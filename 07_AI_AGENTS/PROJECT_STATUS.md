@@ -4,25 +4,28 @@
 > Owned by EDUMID-ORCHESTRATOR.
 
 - **Current phase:** Phase 0 — Requirements & project preparation
-- **Current milestone:** Workspace initialization (this)
-- **Last verified Git commit:** _none yet_
+- **Current milestone:** Workspace initialization + PRS ingestion (done)
+- **Last verified Git commit:** see `git log` (PR ingested)
 - **Latest testing results:** _none yet_
 
 ## Completed modules
-- (none — repository just initialized)
+- Workspace skeleton + master knowledge base
+- **Final Developer Handoff PRS ingested** into `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md`
+  (87 approved decisions, 26 sections, permission reference, data model, workflows,
+  API design, print engine spec, acceptance criteria)
 
 ## Modules in progress
-- Requirements consolidation (master knowledge skeleton in place; PRS pending)
+- Requirements consolidation — PRS present; remaining placeholders to be resolved from PRS
 
 ## Blocked modules
-- All implementation blocked on: final PRS (`01_MASTER_PRS.md`), approved DB technology
-  (`07_TECHNICAL_DECISIONS.md`), approved mobile technology.
+- DB choice (C4), mobile framework (C5) — developer must propose first (see `12_OPEN_QUESTIONS.md`)
+- GST/settlement, retention, physical-printing scope — need professional/contract validation
 
 ## Approved architecture
-- _none yet_ — see `07_TECHNICAL_DECISIONS.md`
+- _none yet_ — see `07_TECHNICAL_DECISIONS.md`; PRS §5 has consolidated build requirements
 
 ## Open decisions
-- See `00_MASTER_KNOWLEDGE/12_OPEN_QUESTIONS.md`
+- See `00_MASTER_KNOWLEDGE/12_OPEN_QUESTIONS.md` (9 open items mapped to PRS §6)
 
 ## Current bugs
 - _none tracked yet_
