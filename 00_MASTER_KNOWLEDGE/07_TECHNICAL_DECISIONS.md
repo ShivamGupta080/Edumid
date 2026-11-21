@@ -40,7 +40,7 @@ comparison, and the owner approves." The comparisons live in `07_AI_AGENTS/Repor
 | Decision | **Flutter** (single Dart codebase, Android + iOS). Rejected: React Native (86), native Kotlin+Swift (83), Kotlin Multiplatform (83). |
 | Weighted score | Flutter **99/110** |
 | Rationale | Best fit for PRS §15 requirements: camera/photo capture quality, offline store + sync, single codebase, own rendering engine for consistent Material You. The only option that can **reuse the existing Flutter repository** (PRS §23 gap 24) — conditional on that audit. |
-| Consequences | Mobile app shell (M25) and the whole mobile layer are **blocked** until the owner approves C5. No part of the mobile layer is final on this ADR. |
+| Consequences | Mobile app shell (M25) and the whole mobile layer are **blocked** until the owner approves C5. **This gates mobile implementation only — it does NOT block unrelated backend foundation work** (auth, RBAC, tenancy, audit, MFA, which are gated by the database decision C4). No part of the mobile layer is final on this ADR. |
 | Follow-ups | 1. **Audit the existing Flutter repository first** (PRS §23 gap 24, §24) — reuse is conditional on it. 2. Confirm camera/offline approach against §14.4 and C43/C68. |
 
 ---

@@ -89,8 +89,9 @@
 
 | Gate | Gates module | Blocks task(s) | Owner | When it must close |
 | --- | --- | --- | --- | --- |
-| Database approval (C4) | All data-tier | T-004…T-051 (all DB work) | Owner | Before foundation (M1) |
-| Mobile framework (C5) | Mobile app | T-039…T-043 | Owner | Before M7 |
+| Database approval (C4) | Database implementation (all data-tier, incl. foundation F1–F5 which needs a DB) | T-004…T-051 (all DB work) | Owner | Before foundation (M1) |
+| Mobile framework (C5) | Mobile implementation only (NOT backend foundation) | T-039…T-043 | Owner | Before M7 |
+| Session values (D-014) | Finalization of the session policy (§13.5) | T-009 | Owner | Before session policy is finalized |
 | GST validation (CA) | Finance | T-030, T-034, T-035 | Owner + CA | Before M6 |
 | Printing SOW | Production/logistics | T-023, T-024, T-025, T-028 | Owner + developer | Before M5 |
 | Retail subsidiary (legal) | Ecommerce seller-of-record | T-044 | Owner + CA/legal | Before M8 |

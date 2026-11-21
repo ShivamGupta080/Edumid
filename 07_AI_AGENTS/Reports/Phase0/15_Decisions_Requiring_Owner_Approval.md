@@ -20,7 +20,7 @@
 | D-011 | §22 | Print specification (bleed, crop marks, ICC profile, PDF/X profile, imposition) | Confirmed with the printing team | §6 | Printing team sign-off | Printing team. Blocks print-engine finalization (M8). |
 | D-012 | §24 | Client-side dependencies (DB schema/sample data, teacher links, brand assets, Play Store, VPS/domains, Razorpay keys, WhatsApp creds, courier, 4K screencast) | Needed from SHRI ENTERPRISES for integration/launch | §6 | — | SHRI ENTERPRISES. Track in M9. |
 | D-013 | §13.1 | Additional legal sign-up fields (address, GSTIN, PAN, contact person) | Still Pending (question Q32) in PRS | §13.1 | Owner confirms required fields | Owner. Small but blocks sign-up form finalization. |
-| D-014 | §13.5 | Session values for Parent, Student, Main Vendor, Sub Vendor | No decision set them; developer proposes, owner approves | §13.5 | Propose token/refresh/lifecycle values | Developer proposes; owner approves. |
+| D-014 | §13.5 | Session values for Parent, Student, Main Vendor, Sub Vendor | **Gate: finalization of the relevant session policy.** No decision set them; developer proposes, owner approves | §13.5 | Propose token/refresh/lifecycle values | Developer proposes; owner approves. Session policy stays provisional until owner approves these values. |
 | D-015 | §14.5 | Sample-proof count (9 vs 10 in SOW) | SOW says 9 in one place, 10 in another; confirm | §14.5 | 9 or 10 | Owner confirms. Minor, non-blocking. |
 | D-016 | §16 | Guest-order recovery | Pending in PRS | §16 | Enable/disable guest order recovery | Owner decides. |
 | D-017 | §15.4 | Public fields on QR verification page + parent phone in vCard | Need privacy approval | §15.4, §15.4 | Exact public field set | Owner with privacy review. |
@@ -29,7 +29,9 @@
 
 | Gate | Decision IDs | Blocks |
 | --- | --- | --- |
-| Owner approval (technical) | D-001, D-002, D-014 | M1 (architecture), M7 (mobile) |
+| Owner approval (technical) | D-001 | Database implementation (all data-tier) |
+| Owner approval (technical) | D-002 | Mobile implementation only (NOT unrelated backend foundation) |
+| Owner approval (technical) | D-014 | Finalization of the relevant session policy (§13.5) |
 | Developer recommend → owner | D-003, D-004, D-009 | AI pipeline, DevOps, performance |
 | Professional validation | D-005, D-006, D-007, D-011 | M6 (finance), M8 (ecommerce), deletion, print engine |
 | Contract step | D-008 | M5 (production) |
@@ -38,7 +40,9 @@
 | Owner minor confirms | D-013, D-015, D-016, D-017 | Sign-up form, minor |
 
 ## Required before Phase 1 starts (blocking)
-- **D-001 (DB)** and **D-002 (mobile)** — the two decisions that gate the architecture milestone M1.
+- **D-001 (PostgreSQL)** gates **database implementation** (all data-tier, including the foundation F1–F5 that needs a database to exist).
+- **D-002 (Flutter)** gates **mobile implementation only** — it does **not** block unrelated backend foundation work.
+- **D-014 (session values)** gates **finalization of the relevant session policy** (§13.5).
 - **D-008 (SOW)** before production; **D-005 (GST)** before finance; **D-006 (subsidiary)** before public ecommerce.
 
 ## What the owner should do next

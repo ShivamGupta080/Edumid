@@ -48,3 +48,18 @@ Committed as a **separate** commit from the original Phase 0 commit (per review 
 - ✅ No requirement invented; no permission added beyond PRS §9/C73.
 - ✅ PostgreSQL and Flutter remain **proposed**, pending explicit owner confirmation.
 - ✅ Foundation endpoints will not be released without their security tests.
+
+## M1 gate refinement (owner review follow-up)
+
+The owner review asked to resolve the remaining M1 gate inconsistency. Applied consistently across the
+approval document (15), the backlog (10) and ADR-002 (07):
+
+- **PostgreSQL approval (D-001 / C4) gates database implementation** — all data-tier, including the
+  foundation F1–F5 that needs a database to exist.
+- **Flutter approval (D-002 / C5) gates mobile implementation only** — it does **not** block
+  unrelated backend foundation work (auth, RBAC, tenancy, audit, MFA).
+- **D-014 session values gate finalization of the relevant session policy (§13.5)** — the session
+  policy stays provisional until the owner approves these values.
+
+The approval document's "Summary by gate" and "Required before Phase 1" sections, and the backlog's
+"Module-specific open-gate table" and foundation-increment rule, now state these consistently.
