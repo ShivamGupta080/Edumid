@@ -1,0 +1,49 @@
+# EDUMID — DECISIONS REQUIRING OWNER APPROVAL (BEFORE PHASE 1)
+
+> Phase 0 deliverable · 21 Nov 2026 · Consolidates every PRS §6 gate that needs the owner's explicit approval (or a professional's input) before Phase 1 starts or before the affected module builds.
+> None of these may be guessed. The owner's decision, or the named professional validation, is the gate.
+
+## The approval list
+
+| # | Decision ID | What | Why approval needed | PRS ref | Options | Recommendation |
+| --- | --- | --- | --- | --- | --- | --- |
+| D-001 | C4 | Database architecture | Developer must submit a written comparison; no DB approved until owner approves | §6, §3.4 | PostgreSQL (score 106/110) vs MySQL (86) vs MongoDB (73) vs hybrid (90) | **PostgreSQL** — best fit for transactional integrity (orders/finance), JSON flexibility, tenant isolation, Node.js integration. Score from deliverable 06. |
+| D-002 | C5 | Mobile framework | Developer must submit a written comparison; no framework approved until owner approves | §6, §3.4 | Flutter (99/110) vs React Native (86) vs native (83) vs Kotlin Multiplatform (83) | **Flutter** — best fit for camera/photo processing, offline, single codebase Android+iOS. Score from deliverable 07. |
+| D-003 | C20, C29 | AI retry limits, intervals, quality thresholds | Developer to recommend, tuned on real school photos | §6 | Propose values (retry count, backoff, face-confidence threshold) | Developer to propose after tuning on sample school photos; do not hard-code arbitrary values. |
+| D-004 | C58 | Backup feasibility + cost | Developer to validate feasibility and cost for RPO 15 min / RTO 4 h | §6 | VPS vs managed DB backup, off-site encrypted copy | Developer feasibility study before build. |
+| D-005 | C8, C50, C77–C79, C86 | GST invoicing, tax treatment, seller-of-record, settlement flow | Requires qualified GST professional / accountant validation | §6 | Professional design review before production deployment | Engage CA; GST design stays provisional until validated. |
+| D-006 | C67, C79 | Retail subsidiary seller-of-record | Confirmation the subsidiary's actual registration + GSTIN supports it | §6 | Legal + GST confirmation | Owner with legal + GST advice. Blocks public eCommerce (M8). |
+| D-007 | C33, C40, C64 | Retention schedules (backup expiry, personal-data retention) | Documented periods per legal advice | §6 | Legal advice | Owner with legal. Blocks data-deletion module. |
+| D-008 | C19, C32, C74 | Physical printing + logistics SOW amendment | Formal addendum approved by both parties | §6 | Addendum covering facilities/staff/machinery/couriers/costs/timelines/acceptance | Owner + developer. Blocks production build (M5). |
+| D-009 | C21 | Performance benchmark profile (server, hardware, worker count, card design, DPI, method) | Developer + owner to define before measuring | §6 | Documented profile; agree alternative target/hardware if KVM2 can't meet it | Define profile early; run on named VPS. |
+| D-010 | §6 | Super Admin config numbers: default advance %, refund limits, commission max, wallet/credit limits, SLA timings | Super Admin configuration (numbers) | §6 | Set limits per C69/C70/C71/C76/C44 | Super Admin to configure; backend reads config, not hard-coded. |
+| D-011 | §22 | Print specification (bleed, crop marks, ICC profile, PDF/X profile, imposition) | Confirmed with the printing team | §6 | Printing team sign-off | Printing team. Blocks print-engine finalization (M8). |
+| D-012 | §24 | Client-side dependencies (DB schema/sample data, teacher links, brand assets, Play Store, VPS/domains, Razorpay keys, WhatsApp creds, courier, 4K screencast) | Needed from SHRI ENTERPRISES for integration/launch | §6 | — | SHRI ENTERPRISES. Track in M9. |
+| D-013 | §13.1 | Additional legal sign-up fields (address, GSTIN, PAN, contact person) | Still Pending (question Q32) in PRS | §13.1 | Owner confirms required fields | Owner. Small but blocks sign-up form finalization. |
+| D-014 | §13.5 | Session values for Parent, Student, Main Vendor, Sub Vendor | No decision set them; developer proposes, owner approves | §13.5 | Propose token/refresh/lifecycle values | Developer proposes; owner approves. |
+| D-015 | §14.5 | Sample-proof count (9 vs 10 in SOW) | SOW says 9 in one place, 10 in another; confirm | §14.5 | 9 or 10 | Owner confirms. Minor, non-blocking. |
+| D-016 | §16 | Guest-order recovery | Pending in PRS | §16 | Enable/disable guest order recovery | Owner decides. |
+| D-017 | §15.4 | Public fields on QR verification page + parent phone in vCard | Need privacy approval | §15.4, §15.4 | Exact public field set | Owner with privacy review. |
+
+## Summary by gate
+
+| Gate | Decision IDs | Blocks |
+| --- | --- | --- |
+| Owner approval (technical) | D-001, D-002, D-014 | M1 (architecture), M7 (mobile) |
+| Developer recommend → owner | D-003, D-004, D-009 | AI pipeline, DevOps, performance |
+| Professional validation | D-005, D-006, D-007, D-011 | M6 (finance), M8 (ecommerce), deletion, print engine |
+| Contract step | D-008 | M5 (production) |
+| Super Admin config | D-010 | Finance, complaints |
+| Client dependencies | D-012 | M9 (launch) |
+| Owner minor confirms | D-013, D-015, D-016, D-017 | Sign-up form, minor |
+
+## Required before Phase 1 starts (blocking)
+- **D-001 (DB)** and **D-002 (mobile)** — the two decisions that gate the architecture milestone M1.
+- **D-008 (SOW)** before production; **D-005 (GST)** before finance; **D-006 (subsidiary)** before public ecommerce.
+
+## What the owner should do next
+1. Approve D-001 (PostgreSQL) and D-002 (Flutter) — the developer's comparisons are ready (deliverables 06, 07).
+2. Confirm D-013, D-015, D-016, D-017 (minor, fast).
+3. Set Super Admin config numbers (D-010) or delegate with limits.
+4. Task the CA/legal/professional validation for D-005, D-006, D-007, D-011.
+5. Provide client-side dependencies (D-012) ahead of M9.
