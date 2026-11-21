@@ -1,0 +1,30 @@
+# Secrets & credentials — never commit
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies / build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs / temp / cache
+logs/
+*.log
+temp/
+.cache/
+
+# Private data — never commit real student/parent/financial data
+uploads/private/
+storage/private/
+backups/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
