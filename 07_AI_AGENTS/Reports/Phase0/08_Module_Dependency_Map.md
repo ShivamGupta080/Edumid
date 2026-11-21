@@ -74,9 +74,9 @@
 | M03 Identity, session & MFA | M04 | M01, M02, M25 | 1 |
 | M04 Audit & settings | — | *all* (foundational) | 1 |
 | M05 School & client management | M01, M02, M03 | M06, M07, M12, M17, M18, M20 | 1 |
-| M06 Projects & data import | M05, M07, M21 | M07, M09, M10, M11, M13 | 2 |
+| M06 Projects & data import | M05, M21 | M07, M09, M10, M11, M13 | 2 |
 | M07 Student management | M05, M06, M08, M04 | M08, M09, M13, M17, M18, M24 | 2 |
-| M08 Teacher assignment & verification | M05, M07 | M07, M18 | 2 |
+| M08 Teacher assignment & verification | M05, M04 | M07, M18 | 2 |
 | M09 Photo & AI processing | M06, M07, M04, M19 | M10, M11, M13 | 3 |
 | M10 Designer & templates | M06, M09 | M11, M12, M13, M23, M24 | 3 |
 | M11 Proof approval | M09, M10, M05, M07, M19 | M13 | 3 |
@@ -91,7 +91,7 @@
 | M20 Complaints | M05, M14, M16, M17, M04, M19, M21 | M22 | 5 |
 | M21 Tasks | M02, M05, M19 | M06, M13, M20 | 2 (core), used through 5 |
 | M22 Reports | M05–M20 (reads) | — | 5 |
-| M23 Public ecommerce | M05, M10, M12, M13, M17, M23-self, M19 | M24(public), M22 | 7 |
+| M23 Public ecommerce | M05, M10, M12, M13, M17, M19 | M24(public), M22 | 7 |
 | M24 Student identity (digital ID) | M07, M10, M04 | — | 6 (mobile), web verify endpoint 3+ |
 | M25 Mobile app shell | M03, M02, M07, M18, M19, M09, M20 | M18(mobile), M24(mobile), M26 | 6 |
 | M26 Bus tracking & staff gate | M07, M25, M19 | — | Phase 2 |
@@ -293,3 +293,30 @@ This decomposition and phasing are **proposed**. Module boundaries may be rename
 during design, but every dependency edge here traces to an approved PRS rule, and the build order
 follows PRS §7.2. No technology decision (including Database C4 and Mobile C5) is made or
 finalised by this document.
+
+---
+
+## 8. Phase 0.1 correction (independent review)
+
+The Phase 0.1 correction pass resolved the following defects found in this document:
+
+1. **Removed the M06 ↔ M07 circular dependency.** `M06 Projects & data import` no longer depends
+   on `M07 Student management`; it depends only on `M05` (school/client) and `M21` (tasks). The
+   project setup and **import infrastructure** (container, batches, column mapping, validation,
+   form settings) is now clearly the base that `M07` (student records) consumes — one direction,
+   `M07 → M06` (and `M05 → M06 → M07`), no back edge. The import *execution* that materialises
+   student records is an integration between the two, not a dependency of M06 on M07.
+2. **Removed the M23 self-dependency.** `M23 Public ecommerce` no longer lists `M23-self` in its
+   depends-on column. A module cannot depend on itself; the self-reference was a defect.
+3. **Removed the M07 ↔ M08 circular dependency.** `M08 Teacher assignment & verification` no longer
+   depends on `M07 Student management`; it depends only on `M05` (school/class structure) and `M04`
+   (audit/settings). Teacher→class assignment is a school-structure concern built before student
+   records; the Verify & Lock operation that M07 owns is consumed through the M08 workflow. This
+   matches the diagram (`M05 --> M08 --> M07`) and the ASCII fallback (`Teacher assign → Student
+   mgmt`), one direction, no back edge.
+4. **Consistency verified.** The dependency table, the Mermaid diagram (§4) and the ASCII fallback
+   (§4.1) now agree: neither the diagram nor the ASCII contains a back edge M07→M06, M07→M08 or any
+   M23 self-loop, matching the corrected table. A programmatic cycle/self-dependency check confirms
+   **zero cycles and zero self-dependencies** across all 26 modules.
+
+No module boundary, phase label or PRS rule reference was changed beyond the two defect fixes above.

@@ -224,3 +224,46 @@ This document **proposes** a mobile framework. It does **not** approve one. Per 
 pipeline and any reuse of the existing Flutter repository are **blocked** until the owner
 approves this recommendation. No part of the mobile layer should be treated as final on the
 basis of this document alone.
+
+
+---
+
+## 7. Mobile application boundaries (Phase 0.1 clarification)
+
+> Documented per PRS §5.1 (Access and device summary) and decision C73 (Staff role and device matrix).
+> **No role permission is invented here and no approved decision (including C73) is changed.**
+> The device matrix below is the approved matrix restated for mobile clarity — if any row disagrees
+> with the PRS, the PRS wins.
+
+### 7.1 Approved mobile surfaces (from PRS §5.1 / C73)
+
+| Surface | Roles | Device | Scope | Notes |
+| --- | --- | --- | --- | --- |
+| **School App** | Principal, Teacher, School Staff, Student | Web + mobile | Own school; Teachers see assigned classes only | Attendance, approvals, rosters, notifications, student-ID features |
+| **Field Executive App** | Field Photographer, Data Collector | **Mobile only** | Assigned schools and projects | Photo capture, data collection, offline sync |
+| **Vendor mobile** | Main Vendor, Vendor Admin | Web + mobile | Own data; view-only Sub Vendor data; own staff | MFA mandatory; no finance/margin beyond own |
+| **Vendor mobile** | Sub Vendor | Web + mobile | Own clients and projects only; single user at launch | No parent/sibling visibility |
+| **Vendor tablet** | Production Manager, Machine Operator | Web or tablet | Assigned vendors only; no finance or margin visibility | Production stages, QC |
+| **Sales** | Sales Person | Mobile + web | Assigned schools/projects | Field + web |
+| **Admin (platform)** | Super Admin, Admin staff | **Web only** | Whole platform | Cannot use the mobile app (BR-011) |
+
+### 7.2 App groupings (explicit scope)
+
+1. **School App** — one app for Principal/Teacher/Student/School Staff surfaces. Role-scoped routes
+   (PRS §15.2) decide which screens load; the app binary is shared, the role decides the home route.
+2. **Field Executive App** — a mobile-only surface for Field Photographer and Data Collector
+   (C14, C35, C73). Mobile-only means **no web counterpart** for these roles.
+3. **Vendor-side mobile** — Main Vendor / Vendor Admin / Sub Vendor / Sales Person get mobile access
+   exactly as the device matrix permits. Production staff use web or tablet, not the phone app.
+
+### 7.3 Explicit exclusions (not invented; from C73 / §5.1)
+
+- Super Admin and Admin staff are **web only** — the mobile app does not expose admin screens (BR-011).
+- No role appears on a surface the device matrix does not grant. If a future requirement needs a new
+  surface, it goes through PRS change control (§26), not a local addition.
+
+### 7.4 Open clarification (recorded, not resolved)
+
+- Whether the **Field Executive App** is a separate binary or a role-scoped mode of the School App is
+  **open** (framework choice C5 and the §23 gap-24 repo audit may decide). This is recorded as an
+  open clarification; it is NOT resolved here and does not change any permission.

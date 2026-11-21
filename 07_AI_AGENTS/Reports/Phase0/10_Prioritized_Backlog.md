@@ -58,12 +58,65 @@
 | T-049 | Security audit + harden | Security | P3 | T-008 | SECURITY | §5.6, §8.1 | No SQLi/XSS | Security test suite | To Do |
 | T-050 | Deployment + CI/CD + docs + training | DevOps | P3 | T-046 | DEVOPS | §8.1, §24 | Deploy; docs; training; 90-day support | §8.1 phase acceptance | To Do |
 | T-051 | Close current-code gaps (24) | All | P2 | varies | All | §23 | Each gap fixed | Per gap | To Do |
-| T-052 | Close PRS §6 open gates (owner/CA/legal) | Governance | P0 | varies | ORCHESTRATOR | §6 | Each gate closed with approval | — | To Do |
+| T-052 | Gate: database approval (C4) | Governance | P0 | T-001 | ORCHESTRATOR | §6, C4 | DB approved | — | To Do |
+| T-053 | Gate: mobile framework approval (C5) | Governance | P0 | T-002 | ORCHESTRATOR | §6, C5 | Mobile approved | — | To Do |
+| T-054 | Gate: GST validation (CA) | Governance | P2 | T-030 | ORCHESTRATOR → CA | §6, C8/C50/C86 | CA validates GST design | — | Blocked on CA |
+| T-055 | Gate: printing SOW amendment | Governance | P2 | T-023 | ORCHESTRATOR → owner | §6, C19/C32/C74 | SOW addendum signed | — | Blocked on contract |
+| T-056 | Gate: retail subsidiary legal validation | Governance | P3 | T-044 | ORCHESTRATOR → CA/legal | §6, C67/C79 | Registration + GSTIN confirmed | — | Blocked on CA/legal |
+| T-057 | Gate: retention advice (legal) | Governance | P2 | T-015 | ORCHESTRATOR → legal | §6, C33/C40/C64 | Retention periods documented | — | Blocked on legal |
+| T-058 | Gate: print spec sign-off (printing team) | Governance | P3 | T-046 | ORCHESTRATOR → printing | §22 | PDF/X, ICC, imposition confirmed | — | Blocked on printing team |
+| T-059 | Gate: AI thresholds (C20/C29) | Governance | P1 | T-017 | AI-PHOTO → owner | §6, C20/C29 | Thresholds tuned + approved | — | To Do |
+| T-060 | Gate: backup feasibility (C58) | Governance | P2 | T-048 | DEVOPS → owner | §6, C58 | Feasibility + cost approved | — | To Do |
+| T-061 | Gate: performance benchmark profile | Governance | P3 | T-047 | QA + owner | §6, C21 | Profile agreed before measuring | — | To Do |
+| T-062 | Gate: Super Admin config numbers | Governance | P2 | T-032 | SUPER ADMIN | §6, C44/C69/C70/C71/C76 | Numbers configured | — | To Do |
+| T-063 | Gate: client-side dependencies | Governance | P3 | T-050 | SHRI ENTERPRISES | §6, §24 | Schema/keys/assets/accounts received | — | To Do |
+| T-064 | Foundation: negative cross-tenant test suite | Security | P0 | T-008 | SECURITY | §2.3, §5.6, §8.2 | Every endpoint returns empty for foreign tenant IDs | Cross-tenant negative tests | To Do |
+| T-065 | Foundation: automated acceptance tests | QA | P0 | T-004, T-007 | QA | §8.2 | Tenancy/sign-up/session/MFA suite in CI | Acceptance test suite | To Do |
 
 ## Backlog summary
 
-- **P0 (blockers):** T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-052 — these gate Phase 1.
+- **P0 (start-of-Phase-1 blockers):** T-001, T-002 (DB + mobile owner approvals), T-003 (knowledge population), T-004…T-009 (identity/MFA/role/tenant-scope foundation), T-052, T-053 (the two approval gates). **These gate the foundation and may start once the Phase 0 report is approved and the database (C4) is approved.**
+- **Module-specific gates (NOT global blockers):** Each PRS §6 gate blocks only the module it belongs to, not all foundation work. See the "Gate: …" tasks T-052…T-063 and the gate table below. **GST (T-054) gates finance; SOW (T-055) gates production/logistics; subsidiary (T-056) gates ecommerce seller-of-record; retention (T-057) gates retention/deletion; print spec (T-058) gates print engine; AI thresholds (T-059) gate the AI pipeline; backup (T-060) gates backups/DR; benchmark (T-061) gates performance; config (T-062) gates finance/complaints config; client deps (T-063) gate integration/launch.**
 - **P1 (core data path):** T-010…T-022 — identity, clients, projects, students, photos, design, proofs, quotes, orders.
 - **P2 (operations/finance):** T-023…T-038, T-048, T-051.
 - **P3 (mobile/public/scale/launch):** T-039…T-050.
-- **Total tasks:** 52. No task invents a requirement; every task references a PRS section + decision IDs.
+- **Total tasks:** 63 (52 original + 11 module-specific gates T-052…T-063).
+- **No task invents a requirement; every task references a PRS section + decision IDs.**
+
+## Module-specific open-gate table
+
+> These gates must be closed **before the module they gate starts**, but they do **not** block unrelated foundation work (per the Phase 0.1 review). E.g. identity/tenancy work (T-004…T-009) is not blocked by the GST validation gate.
+
+| Gate | Gates module | Blocks task(s) | Owner | When it must close |
+| --- | --- | --- | --- | --- |
+| Database approval (C4) | All data-tier | T-004…T-051 (all DB work) | Owner | Before foundation (M1) |
+| Mobile framework (C5) | Mobile app | T-039…T-043 | Owner | Before M7 |
+| GST validation (CA) | Finance | T-030, T-034, T-035 | Owner + CA | Before M6 |
+| Printing SOW | Production/logistics | T-023, T-024, T-025, T-028 | Owner + developer | Before M5 |
+| Retail subsidiary (legal) | Ecommerce seller-of-record | T-044 | Owner + CA/legal | Before M8 |
+| Retention advice (legal) | Retention/deletion | T-015, T-048 | Owner + legal | Before deletion module |
+| Print spec sign-off | Print engine | T-046, T-047 | Printing team | Before M8 |
+| AI thresholds | AI pipeline | T-017 | Developer → owner | Before M4 |
+| Backup feasibility | Backups/DR | T-048 | Developer → owner | Before M9 |
+| Benchmark profile | Performance | T-047 | Developer + owner | Before measuring |
+| Super Admin config | Finance/complaints config | T-032, T-036 | Super Admin | Before M6 |
+| Client deps | Integration/launch | T-044, T-050 | SHRI ENTERPRISES | Before M9 |
+
+## Foundation increment plan (Phase 0.1 revision)
+
+The foundation is built as **coherent increments**, each with its security tests released in the same
+increment. **No foundational endpoint may be released without its security tests.**
+
+| Inc | Increment | Tasks | Security tests required in the same increment |
+| --- | --- | --- | --- |
+| F1 | Server-side authentication (sign-up, OTP, email verify, login, token issue) | T-004, T-005, T-006 | §8.2 sign-up tests; OTP expiry/limits; brute-force lockout |
+| F2 | Server-side authorization + RBAC enforcement (role builder, permission matrix) | T-007 | §8.2 tenancy; Admin-cannot-exceed-own (BR-012); no client role selector |
+| F3 | Tenant isolation (server-side scope enforcement on every endpoint) | T-008 | Cross-tenant negative tests (T-064) — foreign IDs return empty |
+| F4 | Audit events (append-only) | T-008 (part), M04 | Every sensitive action writes an audit event; auditable retrieval |
+| F5 | MFA + session revocation | T-009 | §8.2 sessions/MFA; revocation on role change/suspension |
+| F6 | Negative cross-tenant test suite | T-064 | Automated in CI; gate for every new endpoint |
+| F7 | Automated acceptance tests | T-065 | Tenancy/sign-up/session/MFA suite in CI; regression on every change |
+
+**Rule:** increments F1–F5 may proceed once the database (C4) is approved and the Phase 0 report is
+approved. The GST/CA/legal gates (T-054…T-057) do **not** block F1–F5 — they gate only their own
+modules. F6–F7 are cross-cutting and are built alongside F1–F5, not deferred to the end.

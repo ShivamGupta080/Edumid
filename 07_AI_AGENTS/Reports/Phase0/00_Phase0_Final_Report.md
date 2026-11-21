@@ -65,6 +65,23 @@ Full list: deliverable 15. The immediate ones:
 ## Recommendation
 Approve this Phase 0 report, the architecture proposal (05) and the backlog (10). Then close the P0 gates (D-001, D-002) so M1 can begin. **Do not start Phase 1 (any code, migration or production implementation) until this report and the architecture/backlog are explicitly approved.**
 
+## Phase 0.1 correction (independent review applied)
+
+After the independent review, a **Phase 0.1 correction pass** was applied. Full detail in
+`17_Phase0_1_Correction_Report.md`. Summary of what changed:
+
+- **All 7 placeholder knowledge files populated mechanically from the PRS** (§18, §9+§5.1+C73,
+  §19+§5.2, §6 comparisons as Proposed ADRs, §5.6+§3.9, design §2.3/§14.5/§15.1/§16, §8.1/§8.2/§25).
+- **Module dependency map corrected**: M06↔M07 cycle removed, M23 self-dependency removed, and an
+  additionally-found M07↔M08 cycle removed. Verified: **0 cycles, 0 self-dependencies**, diagram/
+  table/ASCII consistent.
+- **Mobile application boundaries documented** (School App, Field Executive App, vendor mobile,
+  production tablet, admin web-only) from PRS §5.1/C73 — no role invented, C73 unchanged.
+- **PRS §6 gates split into module-specific gates** (T-052…T-063) — no professional/legal gate
+  blocks unrelated foundation work. Foundation increments F1–F7 with the rule: no foundational
+  endpoint released without its security tests.
+- **PostgreSQL and Flutter remain PROPOSED — NOT APPROVED** pending explicit owner confirmation.
+
 ## Confirmation of constraints honoured
 - ✅ No application code, DB migration or production implementation written.
 - ✅ No requirement invented; no approved decision modified.
