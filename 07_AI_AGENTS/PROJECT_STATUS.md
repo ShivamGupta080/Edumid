@@ -3,9 +3,9 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 0.2 — Owner decisions applied (PostgreSQL + Flutter approved; session policy under review; M1 specs prepared)
-- **Current milestone:** M1 implementation specifications prepared (docs only — Phase 1 NOT authorized)
-- **Last verified Git commit:** see `git log` (owner-decision + M1-spec commit)
+- **Current phase:** Phase 0.3 — Pre-M1 independent review COMPLETE (docs only; Phase 1 still NOT authorized)
+- **Current milestone:** Pre-M1 review deliverables in `Reports/PreM1_Review/` — M1 findings (MR-1…12, C-1…4), D-014 provisional, C59/C58 unverified, prototypes not approved
+- **Last verified Git commit:** see `git log` (Pre-M1 review commit)
 - **Latest testing results:** _none yet — no code exists_
 
 ## Completed modules
@@ -29,8 +29,23 @@
 
 ## Open decisions
 - See `00_MASTER_KNOWLEDGE/12_OPEN_QUESTIONS.md` (PRS §6 mirror)
-- **D-014 session policy — UNDER REVIEW** (`Reports/Phase1/M1/00_Session_Policy_Decision_Paper.md`)
+- **D-014 session policy — UNDER REVIEW** (`Reports/PreM1_Review/02_D014_Session_Policy_Review.md`)
+- **C59 isolation approach — UNDER REVIEW** (`Reports/PreM1_Review/03_C59_Security_Decision_Paper.md`)
+- **C58 backup feasibility — UNVERIFIED** (`Reports/PreM1_Review/04_C58_Backup_Feasibility_Report.md`)
+- **Prototype reuse — NO APPROVAL** (`Reports/PreM1_Review/05_Prototype_Inventory_and_PRS_Compliance.md`)
 - **D-003…D-017 — OPEN/BLOCKED** (see `Reports/Phase0/15_Decisions_Requiring_Owner_Approval.md`)
+
+## Pre-M1 independent review (22 Nov 2026 — COMPLETE)
+- **M1 Architecture Review** (`Reports/PreM1_Review/01_M1_Architecture_Review.md`): sound base; **12 missing
+  requirements (MR-1…12)** — `/auth/signup/school` + `/auth/reset-password` endpoints, restricted token for
+  pending accounts, Verify&Lock guard, separate state machines, invoice immutability (C8), vendor/school-code
+  uniqueness (C22), C62 inactivity rule, C66/C62–65 lifecycle permissions, PM/reprint/billing actions, monthly
+  restore test — and **4 contradictions (C-1…4)** — RLS-vs-C59 ordering, BR-027, idle-vs-C62 conflict, §9 subset.
+- **D-014** provisional role-wise comparison (7 roles) — school-side idle is NONE (C62), not 14 days.
+- **C59** proposed defence-in-depth (app-layer primary + RLS second line) — NOT approved.
+- **C58** RPO 15 min / RTO 4 h **UNVERIFIED** — needs a developer feasibility study + PITR drill.
+- **Prototype audit**: 9 prototypes, no permission violation, 3 documentation gaps, role_hub untracked.
+- **Phase 1 still NOT authorized** — all of the above is documentation/planning.
 
 ## Current bugs
 - _none tracked — no code yet_
@@ -50,4 +65,5 @@
 ## Phase gate
 **Phase 1 implementation is NOT authorized.** PostgreSQL (C4) and Flutter (C5) are approved as
 technology; that is not Phase 1 authorization. M1 execution starts only on a separate explicit owner
-instruction. M1 specs are ready in `07_AI_AGENTS/Reports/Phase1/M1/`.
+instruction. M1 specs are ready in `07_AI_AGENTS/Reports/Phase1/M1/`; the Pre-M1 review is in
+`07_AI_AGENTS/Reports/PreM1_Review/`. M1 findings MR-1…12 and C-1…4 must be resolved before M1 build.
