@@ -660,6 +660,7 @@ button { font-family: inherit; }
 .sheet.show { transform:none; }
 .sheet .sheet-grip { width:36px; height:4px; border-radius:2px; background:var(--md-outline-variant); margin:8px auto 12px; }
 .sheet .sheet-title { font-size:16px; font-weight:600; margin:0 4px 6px; }
+.sheet .sheet-sub { font-size:12px; color:var(--md-on-surface-variant); margin:0 4px 10px; }
 .sheet .sheet-item { display:flex; align-items:center; gap:14px; width:100%; padding:12px 8px; border:none; background:none; border-radius:14px; cursor:pointer; font-size:15px; color:var(--md-on-surface); text-align:left; }
 .sheet .sheet-item:hover { background:var(--md-surface-container-high); }
 .sheet .sheet-item .ic { width:22px; height:22px; color:var(--md-on-surface-variant); }
@@ -675,6 +676,51 @@ button { font-family: inherit; }
 /* Ring + bar fill animation */
 .att-ring .ring-fg { transition: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1); }
 .att-bar i { transition: width .9s cubic-bezier(.4,0,.2,1); }
+
+/* Dashboard identity meta (admission / session) */
+.hero-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; position:relative; z-index:1; }
+.hero-meta .hm-chip { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+.hero-meta .hm-chip b { color:var(--md-on-surface); }
+/* ID card status flow (Photo Pending → Delivered) */
+.status-flow { display:flex; align-items:flex-start; margin-top:16px; position:relative; z-index:1; }
+.status-flow .sf-step { display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; min-width:0; }
+.status-flow .sf-dot { width:14px; height:14px; border-radius:50%; background:var(--md-outline-variant); border:2px solid var(--md-outline-variant); }
+.status-flow .sf-step.done .sf-dot { background:var(--md-primary); border-color:var(--md-primary); }
+.status-flow .sf-step.current .sf-dot { background:var(--md-primary-container); border-color:var(--md-primary); box-shadow:0 0 0 3px var(--md-primary-container); }
+.status-flow .sf-step.bad .sf-dot { background:var(--md-error-container); border-color:var(--md-error); }
+.status-flow .sf-line { flex:1; height:2px; background:var(--md-outline-variant); margin-top:6px; }
+.status-flow .sf-lab { font-size:9px; text-align:center; color:var(--md-on-surface-variant); white-space:nowrap; }
+/* Upcoming events */
+.ev-item { display:flex; gap:12px; padding:12px 4px; align-items:center; }
+.ev-item + .ev-item { border-top:1px solid var(--md-outline-variant); }
+.ev-date { width:44px; flex-shrink:0; text-align:center; border-radius:12px; background:var(--md-secondary-container); color:var(--md-on-secondary-container); padding:6px 0; }
+.ev-date .d { font-size:16px; font-weight:800; line-height:1; }
+.ev-date .m { font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+/* Transport */
+.tr-row { display:flex; align-items:center; gap:12px; padding:10px 4px; }
+.tr-ic { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); flex-shrink:0; }
+.tr-ic .ic { width:22px; height:22px; }
+/* Attendance screen: month chips + stats + calendar */
+.month-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.month-chip { flex-shrink:0; padding:7px 14px; border-radius:999px; border:1px solid var(--md-outline-variant); background:transparent; color:var(--md-on-surface-variant); font-size:13px; font-weight:600; cursor:pointer; transition:background .18s, color .18s; }
+.month-chip.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
+.att-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.att-stat { text-align:center; padding:10px 4px; border-radius:14px; background:var(--md-surface-container); }
+.att-stat .v { font-size:18px; font-weight:800; }
+.att-stat .k { font-size:10px; color:var(--md-on-surface-variant); margin-top:2px; }
+.cal-dow { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px; }
+.cal-dow span { text-align:center; font-size:10px; font-weight:700; color:var(--md-on-surface-variant); }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.cal-cell { aspect-ratio:1; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+.cal-cell.present { background:var(--md-primary); color:var(--md-on-primary); }
+.cal-cell.absent { background:var(--md-error-container); color:var(--md-on-error-container); }
+.cal-cell.leave { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.cal-cell.late { background:var(--md-secondary); color:var(--md-on-secondary); }
+.cal-cell.weekend { background:var(--md-surface-container-low); color:var(--md-outline); }
+.cal-cell.blank { background:transparent; }
+.cal-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+.cal-legend .lg { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--md-on-surface-variant); }
+.cal-legend .sw { width:12px; height:12px; border-radius:4px; }
 
 /* Skeleton shimmer */
 .skel { background: linear-gradient(90deg, var(--md-surface-container-high) 25%, var(--md-surface-container-highest) 50%, var(--md-surface-container-high) 75%); background-size:200% 100%; animation: shimmer 1.1s linear infinite; border-radius:12px; }
@@ -707,7 +753,7 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 
 /* ---------- State ---------- */
 const state = {
-  screen: 'student',      // login | otp | student | idcard | qrverify | vcard | reprint | more
+  screen: 'student',      // login | otp | student | idcard | qrverify | vcard | reprint | more | attendance | notices
   theme: 'light',         // light | dark
   seed: '#4F46E5',        // dynamic color seed
   device: 'fill',         // fill | phone | tablet
@@ -717,9 +763,10 @@ const state = {
   otp: ['', '', '', '', '', ''],
   loading: true,          // first-load skeleton
   settings: { notif: true, bio: false },  // app preferences (design-only)
+  attMonth: 'Nov 2026',   // selected month on the attendance screen
 };
 
-const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more'];
+const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices'];
 const NAV = [
   { id: 'student',  icon: 'home',        label: 'Home' },
   { id: 'idcard',   icon: 'badge',       label: 'ID Card' },
@@ -754,6 +801,7 @@ const ICONS = {
   verified: "M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z",
   refresh: "M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8 0 .55.45 1 1 1s1-.45 1-1c0-3.31 2.69-6 6-6 1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35zM6.35 17.65A7.958 7.958 0 0 0 12 20c4.42 0 7.99-3.58 8-8 0-.55-.45-1-1-1s-1 .45-1 1c0 3.31-2.69 6-6 6-1.66 0-3.14-.69-4.22-1.78L11 13H4v7l2.35-2.35z",
   calendar: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z",
+  bus: "M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z",
   schedule: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
   info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
   warning: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
@@ -775,16 +823,32 @@ const student = {
   name: 'Aarav Sharma', className: 'Class 10 · Section A', roll: '10A-23', admission: 'ADM-2024-0871',
   blood: 'B+', validTill: '31 Mar 2027', dob: '14 Aug 2009', father: 'Rakesh Sharma',
   school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
-  present: 142, absent: 10, workingDays: 152, percent: 93,
+  session: '2026–27', idStatus: 'Approved',
+  present: 142, absent: 10, leave: 2, late: 1, workingDays: 152, percent: 93,
+  bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM' },
   qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdHVkZW50IjoiYWRtLTIwMjQtMDg3MSIsImV4cCI6MTc4MTYwMDAwMH0.Ks8dQ2fT1mR9aB4v',
 };
-const notices = [
-  { tag: 'exam',  cat: 'Exam',    title: 'Mid-Term Examination Schedule Released', body: 'Class 10 mid-term exams begin 12 Jan 2027. Time-table is now available on the school portal.', time: 'Today · 09:40' },
-  { tag: 'event', cat: 'Sports',  title: 'Annual Sports Day — Volunteers Needed', body: 'Register for the 200m, long jump and relay events by 20 Dec. Practice starts Monday.', time: 'Yesterday · 15:12' },
-  { tag: 'fee',   cat: 'Fees',    title: 'Fee Payment Window Open', body: 'Q4 fee payment opens 1 Dec. No late fine for payments before 15 Dec.', time: 'Yesterday · 11:05' },
-  { tag: 'exam',  cat: 'Exam',    title: 'Practical Exam Datesheet Released', body: 'Science practicals for Class 10 run 5–9 Jan. Batch slots are published on the portal.', time: 'Mon · 08:30' },
+const idStatusFlow = [
+  { s: 'Photo Pending', ok: false }, { s: 'Proof Pending', ok: false },
+  { s: 'Approved', ok: true }, { s: 'Printing', ok: false }, { s: 'Delivered', ok: false },
 ];
-const notifCount = 3;
+const notices = [
+  { tag: 'exam',      cat: 'Exam',      title: 'Mid-Term Examination Schedule Released', body: 'Class 10 mid-term exams begin 12 Jan 2027. Time-table is now available on the school portal.', time: 'Today · 09:40' },
+  { tag: 'event',     cat: 'Sports',    title: 'Annual Sports Day — Volunteers Needed', body: 'Register for the 200m, long jump and relay events by 20 Dec. Practice starts Monday.', time: 'Yesterday · 15:12' },
+  { tag: 'fee',       cat: 'Fees',      title: 'Fee Payment Window Open', body: 'Q4 fee payment opens 1 Dec. No late fine for payments before 15 Dec.', time: 'Yesterday · 11:05' },
+  { tag: 'exam',      cat: 'Exam',      title: 'Practical Exam Datesheet Released', body: 'Science practicals for Class 10 run 5–9 Jan. Batch slots are published on the portal.', time: 'Mon · 08:30' },
+  { tag: 'att',       cat: 'Attendance',title: 'Absent marked on 19 Nov', body: 'You were marked absent for Thu 19 Nov. Contact your class teacher if this is incorrect.', time: 'Thu · 16:02' },
+  { tag: 'holiday',   cat: 'Holiday',   title: 'School closed 1–2 Dec', body: 'Founders’ Day and local holiday. Classes resume 3 Dec at the usual time.', time: 'Wed · 09:00' },
+  { tag: 'idstatus',  cat: 'ID Card',   title: 'Your card is ready for pickup', body: 'RR-10542 is approved and printed. Collect it from the school office with your student ID.', time: 'Tue · 12:20' },
+  { tag: 'transport', cat: 'Transport', title: 'Bus route change this week', body: 'Route 3 will use the east gate entry 24–28 Nov. Board at your usual stop.', time: 'Mon · 07:00' },
+  { tag: 'emergency', cat: 'Emergency', title: 'School emergency drill', body: 'A safety drill will run 27 Nov at 11:00. Follow your teacher’s instructions.', time: 'Fri · 08:15' },
+];
+const notifCount = 9;
+const events = [
+  { title: 'Annual Sports Day', date: '28 Nov 2026', tag: 'Sports' },
+  { title: 'Science Exhibition', date: '15 Dec 2026', tag: 'Event' },
+  { title: 'Mid-Term Exams begin', date: '12 Jan 2027', tag: 'Exam' },
+];
 const reprints = [
   { id: 'RR-10542', reason: 'Damaged card', date: '18 Nov 2026', status: 'Approved', qty: 1, note: 'Approved by Principal · ready for pickup at school office' },
   { id: 'RR-10987', reason: 'Photo change', date: '03 Nov 2026', status: 'In Review', qty: 1, note: 'Awaiting proof approval' },
@@ -796,6 +860,28 @@ const attWeek = [
   { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 0,  miss: true },
   { d: 'Fri', v: 92,  miss: false },
 ];
+/* per-month attendance summary for the attendance screen (design-only mock) */
+const attMonths = [
+  { m: 'Aug 2026', working: 22, present: 20, absent: 1, leave: 1, late: 0, percent: 91 },
+  { m: 'Sep 2026', working: 24, present: 22, absent: 1, leave: 1, late: 1, percent: 92 },
+  { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
+  { m: 'Nov 2026', working: 21, present: 18, absent: 1, leave: 1, late: 1, percent: 86 },
+];
+/* November 2026 daily marks for the calendar (d = day-of-month; type = mark) */
+const attCalendar = {
+  'Nov 2026': { startWeekday: 0, days: [
+    { d: 1,  type: 'weekend' }, { d: 2,  type: 'present' }, { d: 3,  type: 'present' },
+    { d: 4,  type: 'present' }, { d: 5,  type: 'present' }, { d: 6,  type: 'present' },
+    { d: 7,  type: 'weekend' }, { d: 8,  type: 'weekend' }, { d: 9,  type: 'present' },
+    { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'leave' },
+    { d: 13, type: 'present' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+    { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
+    { d: 19, type: 'absent' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+    { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+    { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+    { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'late' },
+  ] },
+};
 /* ---------- Material You dynamic color scheme (via HCT engine) ---------- */
 function buildScheme(seedHex) {
   const M = window.MCU;
@@ -1017,21 +1103,26 @@ function screenStudent() {
       '<div style="position:relative;z-index:1">' +
         '<div class="hero-name">Hi, ' + student.name.split(' ')[0] + '</div>' +
         '<div class="hero-sub">' + student.className + ' · Roll ' + student.roll + '</div>' +
+        '<div class="hero-meta">' +
+          '<span class="hm-chip">' + ic('badge', 'xs') + ' <b>' + student.admission + '</b></span>' +
+          '<span class="hm-chip">' + ic('calendar', 'xs') + ' ' + student.session + '</span>' +
+        '</div>' +
         '<span class="hero-tag">' + ic('verified', 'xs') + ' ID Verified</span>' +
       '</div>' +
     '</div>' +
+    statusFlow() +
 
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>' +
     '<div class="quick-grid">' +
-      qc('idcard', 'badge', 'Digital ID', 'View & share your card', 0) +
-      qc('qrverify', 'qr', 'QR Verify', 'Public verification link', 1) +
-      qc('vcard', 'vcard', 'vCard', 'Save contact (.vcf)', 2) +
-      qc('reprint', 'refresh', 'Reprint', 'Request a new card', 3) +
+      qc('idcard', 'badge', 'View ID Card', 'Front & back · share', 0) +
+      qc('attendance', 'calendar', 'View Attendance', 'This term summary', 1) +
+      qc('notices', 'notif', 'School Notices', 'Alerts & announcements', 2) +
+      qa('contact-school', 'phone', 'Contact School', 'Office & helpline', 3) +
     '</div>' +
 
     '<div class="home-two-col">' +
     '<div class="stack gap-12" style="margin-top:20px">' +
-      '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Attendance</h2><button class="chip assist" data-act="attendance">' + ic('calendar', 'sm') + ' This term</button></div>' +
+      '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Attendance</h2><button class="chip assist" data-nav="attendance">' + ic('calendar', 'sm') + ' This term</button></div>' +
       '<div class="card filled" style="--i:4">' +
         '<div class="att-row">' +
           '<svg class="att-ring" viewBox="0 0 56 56">' +
@@ -1053,11 +1144,40 @@ function screenStudent() {
     '</div>' +
 
     '<div class="stack gap-12" style="margin-top:20px">' +
-      '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notices</h2><button class="chip assist" data-act="notices">See all</button></div>' +
+      '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notices</h2><button class="chip assist" data-nav="notices">See all</button></div>' +
       '<div class="card flat">' + notices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+      '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Upcoming events</h2></div>' +
+      '<div class="card flat">' + events.map(eventItem).join('') + '</div>' +
+      '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Transport</h2></div>' +
+      '<div class="card flat">' + transportCard() + '</div>' +
     '</div>' +
     '</div>' +
   '</div></section>';
+}
+function statusFlow() {
+  const cur = idStatusFlow.findIndex(x => x.s === student.idStatus);
+  return '<div class="card outlined" style="margin-top:14px">' +
+    '<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="title-small">ID Card Status</span><span class="pill ok"><span class="dot"></span>' + student.idStatus + '</span></div>' +
+    '<div class="status-flow">' + idStatusFlow.map((x, i) =>
+      '<div class="sf-step ' + (i < cur ? 'done' : i === cur ? 'current' : '') + '"><span class="sf-dot"></span><span class="sf-lab">' + x.s + '</span></div>' +
+      (i < idStatusFlow.length - 1 ? '<div class="sf-line"></div>' : '')
+    ).join('') + '</div>' +
+  '</div>';
+}
+function eventItem(e) {
+  const m = e.date.match(/^(\d+) (\w+) (\d+)$/);
+  return '<div class="ev-item">' +
+    '<div class="ev-date"><div class="d">' + (m ? m[1] : '') + '</div><div class="m">' + (m ? m[2] : '') + '</div></div>' +
+    '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + e.title + '</div><div class="body-small t-muted">' + e.date + ' · ' + e.tag + '</div></div>' +
+  '</div>';
+}
+function transportCard() {
+  return '<div class="tr-row">' +
+    '<span class="tr-ic">' + ic('bus') + '</span>' +
+    '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + student.bus.route + '</div>' +
+    '<div class="body-small t-muted">' + student.bus.no + ' · ' + student.bus.stop + ' · pickup ' + student.bus.time + '</div></div>' +
+    '<span class="pill ok"><span class="dot"></span>Assigned</span>' +
+  '</div>';
 }
 function qc(screen, icon, title, sub, i) {
   return '<button class="quick-card" data-nav="' + screen + '" style="--i:' + (i || 0) + '">' +
@@ -1065,8 +1185,15 @@ function qc(screen, icon, title, sub, i) {
     '<span class="qc-title">' + title + '</span>' +
     '<span class="qc-sub">' + sub + '</span></button>';
 }
+function qa(act, icon, title, sub, i) {
+  return '<button class="quick-card" data-act="' + act + '" style="--i:' + (i || 0) + '">' +
+    '<span class="qc-ic">' + ic(icon) + '</span>' +
+    '<span class="qc-title">' + title + '</span>' +
+    '<span class="qc-sub">' + sub + '</span></button>';
+}
 function noticeItem(n, i) {
-  const dotColor = n.tag === 'event' ? 'var(--md-tertiary)' : n.tag === 'fee' ? 'var(--md-secondary)' : 'var(--md-primary)';
+  const dotMap = { exam: 'var(--md-primary)', event: 'var(--md-tertiary)', fee: 'var(--md-secondary)', att: 'var(--md-primary)', holiday: 'var(--md-tertiary)', idstatus: 'var(--md-secondary)', transport: 'var(--md-tertiary)', emergency: 'var(--md-error)' };
+  const dotColor = dotMap[n.tag] || 'var(--md-primary)';
   return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '">' +
     '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '"></span>' +
     '<div style="flex:1;min-width:0">' +
@@ -1263,7 +1390,7 @@ function screenOtp() {
 }
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
-  const back = ['idcard', 'qrverify', 'vcard', 'reprint'].includes(screen);
+  const back = ['idcard', 'qrverify', 'vcard', 'reprint', 'attendance', 'notices'].includes(screen);
   const map = {
     student:  { title: 'EdumID',        sub: student.school,         actions: bellAction() },
     idcard:   { title: 'Digital ID',    sub: 'Watermarked PDF · QR', actions: '' },
@@ -1271,6 +1398,8 @@ function appbarFor(screen) {
     vcard:    { title: 'vCard',         sub: 'Contact card',         actions: '' },
     reprint:  { title: 'Reprint',       sub: 'Class-scoped requests',actions: '' },
     more:     { title: 'More',          sub: 'Settings & account',   actions: '' },
+    attendance: { title: 'Attendance',  sub: student.session,        actions: '' },
+    notices:  { title: 'Notifications', sub: 'School alerts',        actions: '' },
   };
   const m = map[screen] || {};
   return appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
@@ -1285,10 +1414,57 @@ function screenFor(screen) {
     case 'vcard':    return screenVcard();
     case 'reprint':  return screenReprint();
     case 'more':     return screenMore();
+    case 'attendance': return screenAttendance();
+    case 'notices':  return screenNotices();
     case 'login':    return screenLogin();
     case 'otp':      return screenOtp();
     default:         return screenStudent();
   }
+}
+
+/* ---------- Screen: Attendance detail (month + calendar) ---------- */
+function screenAttendance() {
+  const cur = attMonths.find(x => x.m === state.attMonth) || attMonths[attMonths.length - 1];
+  const cal = attCalendar[state.attMonth] || null;
+  const pct = Math.round(cur.present / cur.working * 100);
+  const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  let cells = '';
+  if (cal) {
+    cells += Array(cal.startWeekday).fill('<div class="cal-cell blank"></div>').join('');
+    cal.days.forEach(d => { cells += '<div class="cal-cell ' + d.type + '">' + d.d + '</div>'; });
+    const cellCount = () => (cells.match(/class="cal-cell/g) || []).length;
+    while (cellCount() % 7 !== 0) cells += '<div class="cal-cell blank"></div>';
+  }
+  const mark = (t, c, label) => '<div class="lg"><span class="sw" style="background:' + c + '"></span>' + label + '</div>';
+  return '<section class="screen" data-screen="attendance"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Attendance</h2><span class="pill ok"><span class="dot"></span>' + student.session + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Monthly attendance from ' + student.school + '. Contact your class teacher for any discrepancy.</p>' +
+    '<div class="month-chips">' + attMonths.map(m =>
+      '<button class="month-chip' + (m.m === state.attMonth ? ' active' : '') + '" data-act="att-month" data-month="' + m.m + '">' + m.m + '</button>'
+    ).join('') + '</div>' +
+    '<div class="att-stats" style="margin-top:14px">' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-primary)">' + cur.present + '</div><div class="k">Present</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-error)">' + cur.absent + '</div><div class="k">Absent</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-tertiary)">' + cur.leave + '</div><div class="k">Leave</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-secondary)">' + cur.late + '</div><div class="k">Late</div></div>' +
+    '</div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:12px"><span class="body-medium t-muted">Total working days: <b>' + cur.working + '</b></span><span class="title-small">Attendance <b style="color:var(--md-primary)">' + pct + '%</b></span></div>' +
+    (cal ? '<div class="card flat" style="margin-top:14px"><div class="cal-dow">' + dow.map(d => '<span>' + d + '</span>').join('') + '</div><div class="cal-grid">' + cells + '</div>' +
+      '<div class="cal-legend">' +
+        mark('p', 'var(--md-primary)', 'Present') + mark('a', 'var(--md-error-container)', 'Absent') +
+        mark('l', 'var(--md-tertiary-container)', 'Leave') + mark('t', 'var(--md-secondary)', 'Late') +
+        mark('w', 'var(--md-surface-container-low)', 'Weekend') +
+      '</div></div>' : '<div class="card outlined" style="margin-top:14px"><div class="row"><span class="li-lead">' + ic('info') + '</span><div style="flex:1"><div class="title-small">No calendar for this month</div><div class="body-small t-muted">Select a month with recorded attendance.</div></div></div></div>') +
+  '</div></section>';
+}
+
+/* ---------- Screen: Notices (full notification inbox) ---------- */
+function screenNotices() {
+  return '<section class="screen" data-screen="notices"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok"><span class="dot"></span>' + notifCount + ' new</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">School alerts and announcements. Fee-related notices appear only when authorised and enabled (PRS §15.1).</p>' +
+    '<div class="card flat">' + notices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+  '</div></section>';
 }
 
 /* ---------- Render ---------- */
@@ -1417,6 +1593,26 @@ function closeSheet() {
     setTimeout(() => { el.remove(); }, 260);
   });
 }
+/* Contact School — permission-based (PRS §15.1 / C28 visibility rules) */
+function openContactSheet() {
+  closeSheet();
+  const scrim = document.createElement('div');
+  scrim.className = 'sheet-scrim';
+  scrim.setAttribute('data-act', 'close-sheet');
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML =
+    '<div class="sheet-grip"></div>' +
+    '<div class="sheet-title">Contact ' + student.school + '</div>' +
+    '<div class="sheet-sub">Permission-gated — shown to you by school policy (server-side).</div>' +
+    '<button class="sheet-item" data-act="contact-call">' + ic('phone') + ' School office · +91 98765 43210</button>' +
+    '<button class="sheet-item" data-act="contact-mail">' + ic('mail') + ' Email · office@gvps.edu.in</button>' +
+    '<button class="sheet-item" data-act="contact-route">' + ic('bus') + ' Transport desk · ' + student.bus.route + '</button>' +
+    '<button class="sheet-item" data-act="sheet-more">' + ic('more') + ' More options</button>';
+  document.body.appendChild(scrim);
+  document.body.appendChild(sheet);
+  requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
+}
 
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
@@ -1451,6 +1647,11 @@ function handleAction(act, el) {
     case 'toggle-pass': { const inp = document.getElementById('f-pass'); inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
     case 'notif-toggle': state.settings.notif = !state.settings.notif; render(); snackbar(state.settings.notif ? 'Notifications on — channels sync via PUT /api/auth/profile (PRS §15.1)' : 'Notifications muted'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
+    case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    case 'contact-school': openContactSheet(); break;
+    case 'contact-call': closeSheet(); snackbar('Calling school office +91 98765 43210…'); break;
+    case 'contact-mail': closeSheet(); snackbar('Opening mail to office@gvps.edu.in…'); break;
+    case 'contact-route': closeSheet(); snackbar('Opening ' + student.bus.route + ' details…'); break;
     case 'notices': case 'attendance': case 'profile': case 'privacy': snackbar('Demo action — wired to ' + act + ' endpoint in the app'); break;
     default: snackbar('Demo action: ' + act); break;
   }

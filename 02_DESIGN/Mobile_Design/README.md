@@ -33,11 +33,13 @@ and true dynamic colour (HCT seed → tonal palette), all in a single self-conta
 | --- | --- | --- |
 | `/login` | Login | School code + phone/email + password; "forgot password"; School Admin signup link; rooted-device notice (C42) |
 | `/verify-otp` | OTP | 6-digit OTP boxes, auto-advance, resend timer |
-| `/student` | Home | Identity hero (name, class, roll, ID-verified), quick actions, attendance summary, notices |
+| `/student` | Home | Identity hero (name, class, roll, admission, session, ID-verified), ID-card status flow (5 steps), quick actions (View ID Card / View Attendance / School Notices / Contact School), attendance summary, notices, upcoming events, transport |
 | `/id-card` | Digital ID | Card front/back (flip), watermarked "Digital Copy — For Verification Only", PDF + Share, signed link |
 | `/qr-verify` | QR Verify | Public read-only verification: enrolment status, name, admission no., photo, academic year |
 | `/vcard` | vCard | .vcf download, institution contact, emergency helpline, privacy note (PRS §15.4) |
 | `/reprint-requests` | Reprint | Class-scoped reprint list (status pills) + new-request dialog (two-tier flow) |
+| `/attendance` | Attendance detail | Month selector chips (Aug–Nov 2026), session badge, Present/Absent/Leave/Late tiles, total working days + percentage, colour-coded monthly calendar + legend |
+| `/notices` | Notifications | Full notification inbox: attendance alerts, school notices, exam schedules, holiday/event announcements, ID-card status updates, transport alerts, fee notices (permission-gated), emergency notices |
 
 Bottom navigation (≤5 items per M3): **Home · ID Card · Verify · More**. More menu holds vCard, Reprint,
 QR link, preferences (theme, biometric, language), account and logout.
@@ -63,6 +65,17 @@ QR link, preferences (theme, biometric, language), account and logout.
 - **Richer demo data** (still mock only): notice categories (Exam/Sports/Fees chips), a 4th notice,
   a Rejected reprint entry, a weekly attendance chart (Mon 100, Tue 100, Wed 100, Thu 0-miss, Fri 92),
   and consistent attendance totals (142 present + 10 absent = 152 working days, 93%).
+- **Dashboard widgets** (Student home, per the dashboard field spec): admission-number + academic-session
+  chips in the hero, a 5-step ID-card status flow (Photo Pending → Proof Pending → Approved → Printing →
+  Delivered, current step highlighted), spec-mapped quick actions, an upcoming-events card (date tiles) and a
+  transport card (route, bus no., stop, pickup time, "Assigned" pill). Contact School opens a **permission-gated**
+  bottom sheet (call / email / transport desk) — a demo of PRS §15.1 / C28 visibility rules, no new business logic.
+- **Attendance detail screen**: month selector (Aug–Sep–Oct–Nov 2026), session badge, Present/Absent/Leave/Late
+  tiles, total working days + computed percentage, and a colour-coded monthly calendar with a legend. The
+  November data is self-consistent (18 present + 1 absent + 1 leave + 1 late = 21 working days, 86%).
+- **Notifications screen**: the full 9-notice inbox (attendance alert, school notices, exam schedules, holiday
+  and event announcements, ID-card status, transport alert, fee window, emergency drill), each with a category
+  chip and a colour-coded dot (emergency = error tone).
 - **ID card** — 1050×675 CR80 proportions, scaled with CSS container queries (`cqw`) so it stays crisp at any width;
   navy header, logo, photo, fields, QR (signed-token placeholder), signature line, diagonal watermark.
 - **Icons** — Material Symbols path data (inline SVG, no external dependency).
@@ -78,7 +91,7 @@ The layout reacts to the **frame width**, not the window width, via CSS containe
 | --- | --- |
 | < 600 px | Bottom navigation bar, single column |
 | 600–839 px | Navigation rail (left), single column content |
-| ≥ 840 px | Navigation rail + 4-column quick actions + two-column (attendance / notices) |
+| ≥ 840 px | Navigation rail + 4-column quick actions + two-column (attendance / notices + events + transport) |
 
 **Reviewer controls** (floating palette button, top-right):
 - **Device**: Fill / Phone (400 px) / Tablet (834 px)
@@ -112,6 +125,13 @@ The layout reacts to the **frame width**, not the window width, via CSS containe
   bottom nav on phone and at the corner on the rail layout (no overlap with nav items or rail); share bottom
   sheet opens (4 options) and copy/close works; notification + theme + biometric switches toggle state and
   re-render; reprint cards show correct status pills (ok/warn/bad) and stagger in; notice category chips render.
+- **Dashboard-widget pass** re-verified: home renders the hero chips (ADM-2024-0871 · 2026–27), the 5-step ID
+  status flow with "Approved" as the current step, the 4 spec quick actions, 9 notices, 3 upcoming events and the
+  transport card with no horizontal overflow on phone; `/attendance` renders month chips, the four stat tiles,
+  working days (21) + 86%, and a 30-day November calendar (18 present / 1 absent / 1 leave / 1 late / 9 weekend /
+  5 blanks) with a 5-item legend, and month switching updates the stats; `/notices` renders all 9 notification
+  types; the Contact School sheet opens with 4 options and its call action shows a snackbar; the back button is
+  present on both new screens. All verified at 390×844, 834×1112 and 900×1000 (clean, no clipping).
 - All 26 Material colour roles resolve to non-empty values in **both** light and dark.
 - Card and screen content is illustrative mock data only (no real student data, per development rules).
 - Two layout/colour defects found and fixed during review: (a) colour roles were written as camelCase CSS
