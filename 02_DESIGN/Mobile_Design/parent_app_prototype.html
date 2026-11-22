@@ -743,6 +743,23 @@ button { font-family: inherit; }
 .cal-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
 .cal-legend .lg { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--md-on-surface-variant); }
 .cal-legend .sw { width:12px; height:12px; border-radius:4px; }
+/* Multi-ward: ward switcher chips + ward selection grid */
+.ward-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.ward-chip { flex-shrink:0; display:inline-flex; align-items:center; gap:8px; padding:5px 12px 5px 5px; border-radius:999px; border:1px solid var(--md-outline-variant); background:transparent; color:var(--md-on-surface-variant); font-size:13px; font-weight:600; cursor:pointer; transition:background .18s, color .18s; }
+.ward-chip .avatar { width:28px; height:28px; font-size:11px; }
+.ward-chip.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
+.ward-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ward-card { text-align:left; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:18px; padding:14px; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:transform .15s, background .15s; }
+.ward-card:hover { transform:translateY(-2px); background:var(--md-surface-container-high); }
+.ward-card .wc-top { display:flex; align-items:center; gap:10px; }
+.ward-card .wc-top .avatar { width:44px; height:44px; font-size:15px; }
+.ward-card .wc-name { font-weight:700; font-size:14.5px; color:var(--md-on-surface); }
+.ward-card .wc-cls { font-size:12px; color:var(--md-on-surface-variant); }
+.ward-card .wc-meta { font-size:12px; color:var(--md-on-surface-variant); display:flex; align-items:center; gap:5px; }
+.ward-card .wc-school { font-size:11.5px; color:var(--md-on-surface-variant); }
+.ward-card .wc-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
+.ward-card .wc-open { margin-top:2px; font-size:12px; font-weight:700; color:var(--md-primary); }
+@media (max-width:560px) { .ward-grid { grid-template-columns:1fr; } }
 /* ---- Student profile / timetable / documents ---- */
 .pf-sec-title { font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--md-primary); margin:18px 0 8px; }
 .pf-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--md-outline-variant); }
@@ -854,6 +871,7 @@ const EXTRA_ICONS = {
   edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
   alert: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
+  group: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
 };
 Object.assign(ICONS, EXTRA_ICONS);
 
@@ -1143,9 +1161,11 @@ const state = {
   settings: { notif: true, bio: false },
   confirmInfo: false,
   attMonth: 'Nov 2026',
+  wardId: 'w1',
+  pendingAfter: null,
 };
 
-const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'more', 'login', 'otp'];
+const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'wards', 'ward-dash', 'more', 'login', 'otp'];
 const NAV = [
   { id: 'home',   icon: 'home',    label: 'Home' },
   { id: 'idcard', icon: 'badge',   label: 'ID Card' },
@@ -1163,25 +1183,106 @@ const parent = {
   student: 'Aarav Sharma',
 };
 
-const student = {
-  name: 'Aarav Sharma', className: 'Class 10 · Section A', section: 'A', roll: '10A-23', admission: 'ADM-2024-0871',
-  blood: 'B+', validTill: '31 Mar 2027', dob: '14 Aug 2009', father: 'Rakesh Sharma', gender: 'Male',
-  school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
-  session: '2026–27', idStatus: 'Proof Ready',
-  bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM',
-    speed: '42 km/h', eta: '4 min', nextStop: 'FC Road (Stop 9)', status: 'On time', driver: 'R. Patil',
-    driverPhone: '+91 98••• ••112',
-    capacity: '32 / 45', pickupTime: '07:15 AM', dropTime: '02:45 PM',
-    liveStops: [
-      { name: 'GVPS Depot (Start)',   time: '07:00', state: 'done' },
-      { name: 'MG Road (Stop 12)',    time: '07:15', state: 'done' },
-      { name: 'Bhandarkar Rd (11)',   time: '07:22', state: 'done' },
-      { name: 'FC Road (Stop 9)',     time: '07:29', state: 'next' },
-      { name: 'JM Road (Stop 7)',     time: '07:36', state: 'todo' },
-      { name: 'Campus Gate (Stop 1)', time: '07:45', state: 'todo' },
-    ] },
-  qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdH...aB4v',
-};
+/* Multi-ward model: one parent login may link several wards (children). The active
+   ward is exposed via the live `student` / `proof` bindings so every existing screen
+   reads the selected ward without further changes. Design-only mock data. */
+const wards = [
+  { id: 'w1', name: 'Aarav Sharma', className: 'Class 10 · Section A', section: 'A', roll: '10A-23', admission: 'ADM-2024-0871',
+    blood: 'B+', validTill: '31 Mar 2027', dob: '14 Aug 2009', father: 'Rakesh Sharma', mother: 'Priya Sharma', gender: 'Male',
+    school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
+    session: '2026–27', idStatus: 'Proof Ready',
+    proof: { version: 2, status: 'Ready for Review', photoStatus: 'Captured', studentDataStatus: 'Complete', idStatus: 'Proof Ready', lastUpdated: '22 Nov 2026 · 14:32', front: true, back: true },
+    bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM',
+      speed: '42 km/h', eta: '4 min', nextStop: 'FC Road (Stop 9)', status: 'On time', driver: 'R. Patil',
+      driverPhone: '+91 98••• ••112',
+      capacity: '32 / 45', pickupTime: '07:15 AM', dropTime: '02:45 PM',
+      liveStops: [
+        { name: 'GVPS Depot (Start)',   time: '07:00', state: 'done' },
+        { name: 'MG Road (Stop 12)',    time: '07:15', state: 'done' },
+        { name: 'Bhandarkar Rd (11)',   time: '07:22', state: 'done' },
+        { name: 'FC Road (Stop 9)',     time: '07:29', state: 'next' },
+        { name: 'JM Road (Stop 7)',     time: '07:36', state: 'todo' },
+        { name: 'Campus Gate (Stop 1)', time: '07:45', state: 'todo' },
+      ] },
+    qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdH...aB4v',
+    attMonths: [
+      { m: 'Aug 2026', working: 22, present: 20, absent: 1, leave: 1, late: 0, percent: 91 },
+      { m: 'Sep 2026', working: 24, present: 22, absent: 1, leave: 1, late: 1, percent: 92 },
+      { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
+      { m: 'Nov 2026', working: 21, present: 18, absent: 1, leave: 1, late: 1, percent: 86 },
+    ],
+    attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
+      { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
+      { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
+      { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
+      { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'leave' },
+      { d: 13, type: 'present' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+      { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
+      { d: 19, type: 'absent' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+      { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+      { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+      { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'late' },
+    ] } },
+    notices: [
+      { tag: 'exam', cat: 'Exam', title: 'Mid-Term Examination Schedule Released', body: 'Class 10 mid-term exams begin 12 Jan 2027. Time-table is on the school portal.', time: 'Today · 09:40' },
+      { tag: 'event', cat: 'Sports', title: 'Annual Sports Day — Volunteers Needed', body: 'Register for the 200m, long jump and relay events by 20 Dec.', time: 'Yesterday · 15:12' },
+      { tag: 'att', cat: 'Attendance', title: 'Absent marked on 19 Nov', body: 'Your ward was marked absent for Thu 19 Nov. Contact the class teacher if incorrect.', time: 'Thu · 16:02' },
+      { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
+      { tag: 'idstatus', cat: 'ID Card', title: 'ID card proof ready', body: 'Proof v2 is ready for review in the ID-card workflow.', time: 'Tue · 12:20' },
+      { tag: 'transport', cat: 'Transport', title: 'Bus route change this week', body: 'Route 3 uses the east gate entry 24–28 Nov.', time: 'Mon · 07:00' },
+    ],
+  },
+  { id: 'w2', name: 'Diya Sharma', className: 'Class 8 · Section B', section: 'B', roll: '8B-07', admission: 'ADM-2024-0884',
+    blood: 'O+', validTill: '31 Mar 2027', dob: '03 May 2011', father: 'Rakesh Sharma', mother: 'Priya Sharma', gender: 'Female',
+    school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
+    session: '2026–27', idStatus: 'Photo Pending',
+    proof: { version: 1, status: 'Photo Pending', photoStatus: 'Pending', studentDataStatus: 'Incomplete', idStatus: 'Photo Pending', lastUpdated: '21 Nov 2026 · 10:05', front: false, back: false },
+    bus: { route: 'Route 5 · Riverside', no: 'GVPS-05', stop: 'Gandhi Chowk (Stop 3)', time: '07:25 AM',
+      speed: '38 km/h', eta: '9 min', nextStop: 'Lake Rd (Stop 6)', status: 'On time', driver: 'S. Nair',
+      driverPhone: '+91 97••• ••334',
+      capacity: '18 / 40', pickupTime: '07:25 AM', dropTime: '02:45 PM',
+      liveStops: [
+        { name: 'GVPS Depot (Start)',   time: '07:10', state: 'done' },
+        { name: 'Lake Rd (Stop 6)',     time: '07:25', state: 'done' },
+        { name: 'Gandhi Chowk (3)',     time: '07:32', state: 'next' },
+        { name: 'Stadium Gate (2)',     time: '07:39', state: 'todo' },
+        { name: 'Campus Gate (Stop 1)', time: '07:48', state: 'todo' },
+      ] },
+    qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdH...dD9q',
+    attMonths: [
+      { m: 'Aug 2026', working: 22, present: 18, absent: 3, leave: 1, late: 0, percent: 82 },
+      { m: 'Sep 2026', working: 24, present: 20, absent: 2, leave: 2, late: 0, percent: 83 },
+      { m: 'Oct 2026', working: 21, present: 17, absent: 2, leave: 1, late: 1, percent: 81 },
+      { m: 'Nov 2026', working: 21, present: 15, absent: 3, leave: 2, late: 1, percent: 71 },
+    ],
+    attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
+      { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'absent' },
+      { d: 4, type: 'present' }, { d: 5, type: 'leave' }, { d: 6, type: 'present' },
+      { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
+      { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'leave' },
+      { d: 13, type: 'absent' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+      { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'late' },
+      { d: 19, type: 'absent' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+      { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+      { d: 25, type: 'absent' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+      { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'present' },
+    ] } },
+    notices: [
+      { tag: 'exam', cat: 'Exam', title: 'Class 8 Unit Test 3 Timetable', body: 'Unit Test 3 begins 18 Dec 2026. Syllabus shared by subject teachers.', time: 'Today · 10:20' },
+      { tag: 'att', cat: 'Attendance', title: 'Absent marked on 19 Nov', body: 'Diya was marked absent for Thu 19 Nov. Contact the class teacher if incorrect.', time: 'Thu · 16:02' },
+      { tag: 'event', cat: 'Sports', title: 'Inter-house quiz prelims', body: 'Register your ward for the quiz prelims by 15 Dec.', time: 'Yesterday · 13:30' },
+      { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
+      { tag: 'idstatus', cat: 'ID Card', title: 'Photo re-capture needed', body: 'Student photo pending — a re-capture is required before the proof is generated.', time: 'Tue · 12:20' },
+    ],
+  },
+];
+let student = wards[0];
+let proof = wards[0].proof;
+function ward() { return student; }
+function setWard(id) {
+  const w = wards.find(x => x.id === id) || wards[0];
+  student = w; proof = w.proof;
+}
 
 const idStatusFlow = [
   { s: 'Photo Captured', ok: false }, { s: 'Proof Ready', ok: true },
@@ -1189,15 +1290,7 @@ const idStatusFlow = [
   { s: 'Printing', ok: false }, { s: 'Delivered', ok: false },
 ];
 
-const proof = {
-  version: 2,
-  status: 'Ready for Review',        // Pending / Ready for Review / Approved / Correction Requested / Rejected
-  photoStatus: 'Captured',           // Pending / Captured / Rejected / Approved
-  studentDataStatus: 'Complete',     // Incomplete / Complete
-  idStatus: 'Proof Ready',           // project-defined
-  lastUpdated: '22 Nov 2026 · 14:32',
-  front: true, back: true,
-};
+/* proof is a live binding set by setWard() — the active ward carries its own proof object. */
 
 const parentNotifs = [
   { tag: 'proof',  cat: 'ID Card',   title: 'ID card proof ready for review', body: 'Front and back proof v' + proof.version + ' is ready. Review the details and confirm.', time: 'Today · 11:20' },
@@ -1207,51 +1300,20 @@ const parentNotifs = [
   { tag: 'status', cat: 'ID Card',   title: 'Card dispatched', body: 'Card dispatched to the school for delivery.', time: 'Fri · 16:00' },
   { tag: 'msg',    cat: 'Project',   title: 'Important project message', body: 'Photo re-capture window is open till 30 Nov for rejected photos.', time: 'Thu · 08:00' },
 ];
-const busNotifs = [
-  { tag: 'transport', cat: 'Bus', title: 'Bus departed from depot', body: student.bus.no + ' departed the depot at 07:00 and is on route.', time: 'Today · 07:00' },
-  { tag: 'transport', cat: 'Bus', title: 'Bus approaching your stop', body: 'Reaching ' + student.bus.stop + ' in about ' + student.bus.eta + '.', time: 'Today · 07:11' },
-  { tag: 'transport', cat: 'Bus', title: 'Route change this week', body: 'Route 3 uses the east gate entry 24–28 Nov. Board at your usual stop.', time: 'Mon · 07:00' },
-];
+function busNotifs() {
+  return [
+    { tag: 'transport', cat: 'Bus', title: 'Bus departed from depot', body: student.bus.no + ' departed the depot at 07:00 and is on route.', time: 'Today · 07:00' },
+    { tag: 'transport', cat: 'Bus', title: 'Bus approaching your stop', body: 'Reaching ' + student.bus.stop + ' in about ' + student.bus.eta + '.', time: 'Today · 07:11' },
+    { tag: 'transport', cat: 'Bus', title: 'Route change this week', body: student.bus.route + ' uses the east gate entry 24–28 Nov. Board at your usual stop.', time: 'Mon · 07:00' },
+  ];
+}
 const notifCount = parentNotifs.length;
 const correctionCats = ['Student Name', 'Admission Number', 'Class / Section', 'Date of Birth', 'Gender', 'Blood Group', 'Parent/Guardian Name', 'Mobile Number', 'Address', 'Student Photograph', 'Other'];
 const corrections = [
   { id: 'CR-2211', cat: 'Blood Group', date: '20 Nov 2026', status: 'Accepted', note: 'Blood group corrected from O+ to B+ · proof regenerated' },
   { id: 'CR-2087', cat: 'Mobile Number', date: '12 Nov 2026', status: 'Under Review', note: 'Father mobile update pending school confirmation' },
 ];
-/* Ward attendance + notices (design-only mock; owner-requested preview) */
-const attWeek = [
-  { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 100, miss: false },
-  { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 0,  miss: true },
-  { d: 'Fri', v: 92,  miss: false },
-];
-const attMonths = [
-  { m: 'Aug 2026', working: 22, present: 20, absent: 1, leave: 1, late: 0, percent: 91 },
-  { m: 'Sep 2026', working: 24, present: 22, absent: 1, leave: 1, late: 1, percent: 92 },
-  { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
-  { m: 'Nov 2026', working: 21, present: 18, absent: 1, leave: 1, late: 1, percent: 86 },
-];
-const attCalendar = {
-  'Nov 2026': { startWeekday: 0, days: [
-    { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
-    { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
-    { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
-    { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'leave' },
-    { d: 13, type: 'present' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
-    { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
-    { d: 19, type: 'absent' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
-    { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
-    { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
-    { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'late' },
-  ] },
-};
-const wardNotices = [
-  { tag: 'exam', cat: 'Exam', title: 'Mid-Term Examination Schedule Released', body: 'Class 10 mid-term exams begin 12 Jan 2027. Time-table is on the school portal.', time: 'Today · 09:40' },
-  { tag: 'event', cat: 'Sports', title: 'Annual Sports Day — Volunteers Needed', body: 'Register for the 200m, long jump and relay events by 20 Dec.', time: 'Yesterday · 15:12' },
-  { tag: 'att', cat: 'Attendance', title: 'Absent marked on 19 Nov', body: 'Your ward was marked absent for Thu 19 Nov. Contact the class teacher if incorrect.', time: 'Thu · 16:02' },
-  { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
-  { tag: 'idstatus', cat: 'ID Card', title: 'ID card proof ready', body: 'Proof v2 is ready for review in the ID-card workflow.', time: 'Tue · 12:20' },
-  { tag: 'transport', cat: 'Transport', title: 'Bus route change this week', body: 'Route 3 uses the east gate entry 24–28 Nov.', time: 'Mon · 07:00' },
-];
+/* Ward attendance + notices now live on each ward object (wards[i].attMonths / .attCalendar / .notices). */
 
 /* ---------- Screen: Parent Dashboard (§3) ---------- */
 function screenHome() {
@@ -1268,6 +1330,7 @@ function screenHome() {
         '<span class="hero-tag">' + ic('verified', 'xs') + ' Verified Parent</span>' +
       '</div>' +
     '</div>' +
+    '<div class="card flat" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="title-small">My wards (' + wards.length + ')</span><button class="chip assist" data-nav="wards">Manage</button></div>' + wardChips() + '</div>' +
     statusSummary() +
     statusFlow() +
 
@@ -1279,9 +1342,10 @@ function screenHome() {
       qa('correction-request', 'report', 'Correction Request', 'Report wrong data', 3) +
       qc('attendance', 'calendar', 'Ward Attendance', 'This term summary', 4) +
       qc('notices', 'notif', 'Ward Notices', 'School alerts', 5) +
+      qc('wards', 'group', 'My Wards', 'Select & switch', 6) +
     '</div>' +
 
-    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">' + parent.student + '</h2><span class="pill ok"><span class="dot"></span>' + student.className + '</span></div>' +
+    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">' + student.name + '</h2><span class="pill ok"><span class="dot"></span>' + student.className + '</span></div>' +
     '<div class="card flat" style="margin-top:10px">' +
       '<div class="row" style="gap:14px;padding:4px 0">' +
         '<div style="width:64px;height:72px;border-radius:12px;overflow:hidden;flex-shrink:0;background:var(--md-surface-container-high)">' + photoSvg() + '</div>' +
@@ -1390,12 +1454,12 @@ function screenVerify() {
 /* ---------- Screen: Notifications (§ Screen 4 + §8.1 Bus Notifications) ---------- */
 function screenNotifications() {
   return '<section class="screen" data-screen="notifications"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok"><span class="dot"></span>' + (parentNotifs.length + busNotifs.length) + ' updates</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok"><span class="dot"></span>' + (parentNotifs.length + busNotifs().length) + ' updates</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">ID-card workflow and bus updates for your child. Dispatch/delivery alerts appear where the school authorises them.</p>' +
     '<div class="more-group-title">ID card workflow</div>' +
     '<div class="card flat">' + parentNotifs.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
     '<div class="more-group-title" style="margin-top:16px">Bus</div>' +
-    '<div class="card flat">' + busNotifs.map((n, i) => noticeItem(n, 4 + i)).join('') + '</div>' +
+    '<div class="card flat">' + busNotifs().map((n, i) => noticeItem(n, 4 + i)).join('') + '</div>' +
   '</div></section>';
 }
 
@@ -1507,6 +1571,7 @@ function screenMore() {
       navItem('report', 'Correction Request', 'Report incorrect data', 'correction') +
       navItem('calendar', 'Ward Attendance', 'This term summary (view-only)', 'attendance') +
       navItem('notif', 'Ward Notices', 'School alerts & announcements', 'notices') +
+      navItem('group', 'My Wards', 'Select & switch ward', 'wards') +
     '</div>' +
     '<div class="more-group-title">Preferences</div>' +
     '<div class="card flat">' +
@@ -1566,6 +1631,9 @@ function screenOtp() {
 
 /* ---------- Screen: Ward Attendance (view-only; owner-requested preview) ---------- */
 function screenAttendance() {
+  const w = ward();
+  const attMonths = w.attMonths;
+  const attCalendar = w.attCalendar;
   const cur = attMonths.find(x => x.m === state.attMonth) || attMonths[attMonths.length - 1];
   const cal = attCalendar[state.attMonth] || null;
   const pct = Math.round(cur.present / cur.working * 100);
@@ -1579,8 +1647,9 @@ function screenAttendance() {
   }
   const mark = (t, c, label) => '<div class="lg"><span class="sw" style="background:' + c + '"></span>' + label + '</div>';
   return '<section class="screen" data-screen="attendance"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Attendance</h2><span class="pill ok"><span class="dot"></span>' + student.session + '</span></div>' +
-    '<p class="body-medium t-muted" style="margin:0 0 14px">View-only attendance of ' + student.name.split(' ')[0] + ' from ' + student.school + '. This is outside the approved Parent scope (parent spec: no general school ERP features unless separately approved in the SOW) — shown as a demo preview pending SOW approval.</p>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Attendance</h2><span class="pill ok"><span class="dot"></span>' + w.name.split(' ')[0] + ' · ' + w.session + '</span></div>' +
+    wardChips() +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">View-only attendance of ' + w.name + ' from ' + w.school + '. This is outside the approved Parent scope (parent spec: no general school ERP features unless separately approved in the SOW) — shown as a demo preview pending SOW approval.</p>' +
     '<div class="month-chips">' + attMonths.map(m =>
       '<button class="month-chip' + (m.m === state.attMonth ? ' active' : '') + '" data-act="att-month" data-month="' + m.m + '">' + m.m + '</button>'
     ).join('') + '</div>' +
@@ -1603,16 +1672,77 @@ function screenAttendance() {
 
 /* ---------- Screen: Ward Notices (school announcements) ---------- */
 function screenNotices() {
+  const w = ward();
   return '<section class="screen" data-screen="notices"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Notices</h2><span class="pill ok"><span class="dot"></span>' + wardNotices.length + ' notices</span></div>' +
-    '<p class="body-medium t-muted" style="margin:0 0 14px">School notices and announcements for ' + student.name.split(' ')[0] + ' from ' + student.school + '.</p>' +
-    '<div class="card flat">' + wardNotices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Notices</h2><span class="pill ok"><span class="dot"></span>' + w.notices.length + ' notices</span></div>' +
+    wardChips() +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">School notices and announcements for ' + w.name + ' from ' + w.school + '.</p>' +
+    '<div class="card flat">' + w.notices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+  '</div></section>';
+}
+
+/* ---------- Multi-ward: switcher chips + selection screen + ward dashboard ---------- */
+function wardChips() {
+  return '<div class="ward-chips">' + wards.map(w =>
+    '<button class="ward-chip' + (w.id === state.wardId ? ' active' : '') + '" data-act="ward-pick" data-ward="' + w.id + '">' +
+    avatarSvg(w.name) + '<span>' + w.name.split(' ')[0] + '</span></button>'
+  ).join('') + '</div>';
+}
+function wardCard(w, i) {
+  const pillCls = (s) => s === 'Approved' ? 'ok' : s === 'Ready for Review' ? 'warn' : (s === 'Pending' || s === 'Photo Pending') ? 'warn' : 'bad';
+  return '<button class="ward-card" data-act="ward-pick" data-ward="' + w.id + '" style="--i:' + (i || 0) + '">' +
+    '<div class="wc-top">' + avatarSvg(w.name) +
+      '<div style="flex:1;min-width:0"><div class="wc-name">' + w.name + '</div><div class="wc-cls">' + w.className + '</div></div>' +
+      ic('chev') + '</div>' +
+    '<div class="wc-meta">' + ic('badge', 'xs') + ' ' + w.admission + '</div>' +
+    '<div class="wc-school">' + w.school + '</div>' +
+    '<div class="wc-pills"><span class="pill ' + pillCls(w.proof.photoStatus) + '"><span class="dot"></span>' + w.proof.photoStatus + '</span>' +
+    '<span class="pill ' + pillCls(w.proof.status) + '"><span class="dot"></span>' + w.proof.status + '</span></div>' +
+    '<span class="wc-open">' + ic('visibility', 'xs') + ' Open dashboard</span>' +
+  '</button>';
+}
+function screenWards() {
+  const why = state.pendingAfter === 'attendance' ? 'attendance' : state.pendingAfter === 'notices' ? 'notices' : 'its dashboard & details';
+  return '<section class="screen" data-screen="wards"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">My Wards</h2><span class="pill ok"><span class="dot"></span>' + wards.length + ' linked</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">All wards linked to this parent login. ' + (state.pendingAfter ? 'Choose a ward to view its ' + why + '.' : 'Select a ward to open its dashboard, attendance or notices.') + '</p>' +
+    '<div class="ward-grid">' + wards.map((w, i) => wardCard(w, i)).join('') + '</div>' +
+    '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Multiple wards under one parent login is a design capability; the actual ward–parent linkage is managed by the school on the student record.</div></div></div>' +
+  '</div></section>';
+}
+function screenWardDash() {
+  const w = ward();
+  return '<section class="screen" data-screen="ward-dash"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Dashboard</h2><span class="pill ok"><span class="dot"></span>' + w.session + '</span></div>' +
+    wardChips() +
+    '<div class="id-hero" style="margin-top:14px">' + avatarSvg(w.name) +
+      '<div style="position:relative;z-index:1"><div class="hero-name">' + w.name + '</div><div class="hero-sub">' + w.className + ' · ' + w.school + '</div>' +
+      '<div class="hero-meta"><span class="hm-chip">' + ic('badge', 'xs') + ' <b>' + w.admission + '</b></span><span class="hm-chip">' + ic('person', 'xs') + ' Roll ' + w.roll + '</span></div>' +
+      '<span class="hero-tag">' + ic('verified', 'xs') + ' Ward linked to ' + parent.name + '</span></div></div>' +
+    statusSummary() + statusFlow() +
+    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>' +
+    '<div class="quick-grid">' +
+      qc('idcard', 'badge', 'Student ID Card', 'Front & back · QR', 0) +
+      qc('verify', 'verified', 'Proof Verification', 'Review & confirm', 1) +
+      qc('bus', 'bus', 'Live Bus Tracking', 'ETA & route', 2) +
+      qa('correction-request', 'report', 'Correction Request', 'Report wrong data', 3) +
+      qc('attendance', 'calendar', 'Ward Attendance', 'This term summary', 4) +
+      qc('notices', 'notif', 'Ward Notices', 'School alerts', 5) +
+    '</div>' +
+    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Details</h2></div>' +
+    '<div class="card flat"><table class="kv-table">' +
+      kv('Student Name', w.name) + kv('Admission Number', w.admission) + kv('Class / Section', w.className) +
+      kv('Roll Number', w.roll) + kv('Date of Birth', w.dob) + kv('Gender', w.gender) + kv('Blood Group', w.blood) +
+      kv('Valid Till', w.validTill) + kv('Father / Guardian', w.father) + kv('Mother / Guardian', w.mother) +
+      kv('Address', '12, Green Park, Pune — 411001') +
+    '</table></div>' +
+    '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Details shown are the ones made available for review under the EdumID project (§4) — view-only; corrections go through the Correction Request flow.</div></div></div>' +
   '</div></section>';
 }
 
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
-  const back = ['idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices'].includes(screen);
+  const back = ['idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'wards', 'ward-dash'].includes(screen);
   const map = {
     home:          { title: 'EdumID Parent', sub: parent.name, actions: bellAction() },
     idcard:        { title: 'Student ID Card', sub: 'Watermarked PDF · QR', actions: '' },
@@ -1620,8 +1750,10 @@ function appbarFor(screen) {
     bus:           { title: 'Live Bus Tracking', sub: student.bus.route, actions: '' },
     notifications: { title: 'Notifications', sub: 'ID card & bus', actions: '' },
     correction:    { title: 'Correction Request', sub: 'Student record', actions: '' },
-    attendance:    { title: 'Ward Attendance', sub: student.session, actions: '' },
-    notices:       { title: 'Ward Notices', sub: student.school, actions: '' },
+    attendance:    { title: 'Ward Attendance', sub: student.name.split(' ')[0] + ' · ' + student.session, actions: '' },
+    notices:       { title: 'Ward Notices', sub: student.name.split(' ')[0] + ' · ' + student.school, actions: '' },
+    wards:         { title: 'My Wards', sub: wards.length + ' linked to this parent', actions: '' },
+    'ward-dash':   { title: 'Ward Dashboard', sub: student.className + ' · ' + student.school, actions: '' },
     more:          { title: 'More', sub: 'Settings & account', actions: '' },
   };
   const m = map[screen] || {};
@@ -1639,6 +1771,8 @@ function screenFor(screen) {
     case 'correction':    return screenCorrection();
     case 'attendance':    return screenAttendance();
     case 'notices':       return screenNotices();
+    case 'wards':         return screenWards();
+    case 'ward-dash':     return screenWardDash();
     case 'more':          return screenMore();
     case 'login':         return screenLogin();
     case 'otp':           return screenOtp();
@@ -1699,6 +1833,15 @@ function handleAction(act, el) {
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    case 'ward-pick': {
+      setWard(el.dataset.ward);
+      const dest = state.screen === 'wards' ? (state.pendingAfter || 'ward-dash') : state.screen;
+      state.pendingAfter = null;
+      state.screen = dest;
+      render();
+      snackbar('Ward · ' + ward().name.split(' ')[0] + ' selected');
+      break;
+    }
     case 'contact-driver': snackbar('Calling driver ' + student.bus.driver + ' · ' + student.bus.driverPhone + ' (permitted fields only, C28)'); break;
     case 'school-info': snackbar(student.school + ' · ' + student.schoolCode + ' · office@gvps.edu.in · +91 98765 43210'); break;
     case 'privacy': snackbar('Sessions, permissions and data policy (demo)'); break;
@@ -1715,6 +1858,10 @@ function submitCorrection() {
 }
 function handleNav(id, el) {
   if (id === 'back') { state.screen = state.loggedIn ? 'home' : 'login'; render(); return; }
+  if ((id === 'attendance' || id === 'notices') && state.loggedIn) {
+    if (wards.length > 1 && state.screen !== 'ward-dash') { state.pendingAfter = id; state.screen = 'wards'; render(); return; }
+    state.screen = id; render(); return;
+  }
   if (SCREENS.includes(id) && state.loggedIn) { state.screen = id; render(); }
   else if (id === 'login') { state.screen = 'login'; render(); }
 }
