@@ -24,6 +24,11 @@ pixel-consistent and can be themed with the same seed.
 and related communication workflow**. It does **not** include general school ERP features (fees, attendance,
 homework, timetable, academic reports) unless separately approved in the SOW.
 
+> **Owner-requested addition (22 Nov 2026):** the **Ward Attendance** and **Ward Notices** screens were added at
+> the owner's request. Attendance is a general school ERP feature **outside the approved Parent scope** — it is
+> shown as an honest **demo preview** (mock data only, no business rule invented) labelled on-screen "pending SOW
+> approval". **Notices** are school communication within the Parent workflow and are included without that caveat.
+
 **Files**
 
 | File | Purpose |
@@ -47,7 +52,9 @@ Correction Request) open from the Home quick actions / transport card / See-all 
 | **§8.1 Screen A** | **Live Bus Tracking** (`/bus`) | Live route map with animated bus marker, LIVE pill, 2×2 live stats (ETA / Speed / Next stop / Capacity), pickup-drop times, Refresh, route-stop list with next-stop highlight, driver name + contact (**permitted fields only, C28**) |
 | **§2 Screen 4 / §8.1 Screen B** | **Notifications** (`/notifications`) | ID-card workflow (proof ready for review, correction request updates, ID-card status, dispatch/delivery where authorised) + Bus notifications (departed, approaching, route change) |
 | **§6** | **Correction Request** (`/correction`) | Student name + admission (read-only), Correction Category dropdown (11 categories), Incorrect Information, Correct Information, Correction Description, Supporting Document upload (optional), Request Date / Status (system-generated); previous requests |
-| — | **More** | Parent profile + role; links (Student ID Card, Proof Verification, Live Bus Tracking, Notifications, Correction Request); Preferences (notifications, theme, biometric, language); Account (school info, privacy & security); Log out |
+| **owner-requested** | **Ward Attendance** (`/attendance`) | View-only: month chips (Aug–Nov 2026), Present/Absent/Leave/Late stats, total working days + percentage, monthly calendar with legend; scope note — general school ERP feature, demo preview **pending SOW approval**; read-only with a note that corrections go through the class teacher |
+| **owner-requested** | **Ward Notices** (`/notices`) | School notices & announcements list (exam schedule, sports day, attendance alert, holiday, ID-card proof, bus route change) |
+| — | **More** | Parent profile + role; links (Student ID Card, Proof Verification, Live Bus Tracking, Notifications, Correction Request, Ward Attendance, Ward Notices); Preferences (notifications, theme, biometric, language); Account (school info, privacy & security); Log out |
 | — | **Login / OTP** | Phone-or-email + school code + password, then 6-digit OTP; rooted-device block note (PRS §15.1 · C42) |
 
 ---
@@ -71,7 +78,8 @@ Correction Request) open from the Home quick actions / transport card / See-all 
 | **Review-only, no direct editing** (§4) | Student information renders view-only; the only editable surface is the **Correction Request** screen; "Direct editing is not enabled here" is stated on the Verify screen |
 | **Parent approval ≠ final approval** (§5) | "Approve details" records a parent confirmation only and explicitly states the school (Principal / delegated user) remains the final proof approver |
 | **Bus tracking scope (D-018)** | Live Bus Tracking is shown as **Phase 1 in-scope per owner decision D-018** (amends C75) — labelled on the Bus screen, README and report; mock/demo data only, no new Phase 1 business rule invented |
-| **No general school ERP features** | No fees, attendance, homework, timetable or academic-report screens |
+| **Ward Attendance scope** | Attendance is a general school ERP feature **outside the approved Parent scope** (parent spec scope guard). It is shown at the owner's request as an **honest demo preview** — mock data only, labelled on-screen "pending SOW approval", no business rule invented; not claimed as approved scope. Ward **Notices** are school communication and are included without that caveat |
+| **No general school ERP features** | No fees, homework, timetable or academic-report screens; attendance is present only as the clearly-labelled owner-requested demo preview |
 | **Privacy projection (C28)** | Parent/guardian mobiles **masked** (+91 98••• ••543); no national ID / income / fee-balance / vendor-margin value anywhere (scan clean); driver contact = permitted fields only |
 | **Rooted devices blocked (C42)** | Login note: "Rooted or modified devices are blocked (PRS §15.1 · C42)" |
 | **Notifications channeled via profile** | Notification toggles note sync through `PUT /api/auth/profile` (PRS §15.1) |
@@ -92,10 +100,12 @@ Colour, shape, elevation and typography tokens carry directly from this prototyp
 
 ## 6. Verification (real Chromium, browser harness)
 
-All 8 screens render and navigate (bottom nav + rail + sub-screens with back); card front/back flip; correction
-submit adds a request to the previous-requests list; theme dark/light with all M3 roles resolving; 8-seed
-re-theme; device presets phone/tablet/fill; layout integrity (main content bottom = nav top exactly, no overlap,
-content fully scrollable to the last element); privacy scan clean (no Aadhaar-like numbers, no ₹ amounts, mobiles
-masked); `node --check` on the MCU+app concatenation passes; no console/JS errors; bus screen labels bus tracking
-as Phase 1 in-scope (D-018). One style fix during review: `.list-item .li-title/.li-sub` forced to
-`display:block` so in-card list items stack title-over-sub (the shared base CSS left them inline).
+All 10 screens render and navigate (bottom nav + rail + sub-screens with back); card front/back flip; correction
+submit adds a request to the previous-requests list; ward attendance month chips switch the month; theme
+dark/light with all M3 roles resolving; 8-seed re-theme; device presets phone/tablet/fill; layout integrity (main
+content bottom = nav top exactly, no overlap, content fully scrollable to the last element); privacy scan clean
+(no Aadhaar-like numbers, no ₹ amounts, mobiles masked); `node --check` on the MCU+app concatenation passes; no
+console/JS errors; bus screen labels bus tracking as Phase 1 in-scope (D-018); attendance screen labels itself
+"outside the approved Parent scope … pending SOW approval". One style fix during review:
+`.list-item .li-title/.li-sub` forced to `display:block` so in-card list items stack title-over-sub (the shared
+base CSS left them inline).

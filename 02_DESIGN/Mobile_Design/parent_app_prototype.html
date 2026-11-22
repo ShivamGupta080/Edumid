@@ -1142,9 +1142,10 @@ const state = {
   loading: true,
   settings: { notif: true, bio: false },
   confirmInfo: false,
+  attMonth: 'Nov 2026',
 };
 
-const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'more', 'login', 'otp'];
+const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'more', 'login', 'otp'];
 const NAV = [
   { id: 'home',   icon: 'home',    label: 'Home' },
   { id: 'idcard', icon: 'badge',   label: 'ID Card' },
@@ -1217,6 +1218,40 @@ const corrections = [
   { id: 'CR-2211', cat: 'Blood Group', date: '20 Nov 2026', status: 'Accepted', note: 'Blood group corrected from O+ to B+ · proof regenerated' },
   { id: 'CR-2087', cat: 'Mobile Number', date: '12 Nov 2026', status: 'Under Review', note: 'Father mobile update pending school confirmation' },
 ];
+/* Ward attendance + notices (design-only mock; owner-requested preview) */
+const attWeek = [
+  { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 100, miss: false },
+  { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 0,  miss: true },
+  { d: 'Fri', v: 92,  miss: false },
+];
+const attMonths = [
+  { m: 'Aug 2026', working: 22, present: 20, absent: 1, leave: 1, late: 0, percent: 91 },
+  { m: 'Sep 2026', working: 24, present: 22, absent: 1, leave: 1, late: 1, percent: 92 },
+  { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
+  { m: 'Nov 2026', working: 21, present: 18, absent: 1, leave: 1, late: 1, percent: 86 },
+];
+const attCalendar = {
+  'Nov 2026': { startWeekday: 0, days: [
+    { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
+    { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
+    { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
+    { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'leave' },
+    { d: 13, type: 'present' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+    { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
+    { d: 19, type: 'absent' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+    { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+    { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+    { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'late' },
+  ] },
+};
+const wardNotices = [
+  { tag: 'exam', cat: 'Exam', title: 'Mid-Term Examination Schedule Released', body: 'Class 10 mid-term exams begin 12 Jan 2027. Time-table is on the school portal.', time: 'Today · 09:40' },
+  { tag: 'event', cat: 'Sports', title: 'Annual Sports Day — Volunteers Needed', body: 'Register for the 200m, long jump and relay events by 20 Dec.', time: 'Yesterday · 15:12' },
+  { tag: 'att', cat: 'Attendance', title: 'Absent marked on 19 Nov', body: 'Your ward was marked absent for Thu 19 Nov. Contact the class teacher if incorrect.', time: 'Thu · 16:02' },
+  { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
+  { tag: 'idstatus', cat: 'ID Card', title: 'ID card proof ready', body: 'Proof v2 is ready for review in the ID-card workflow.', time: 'Tue · 12:20' },
+  { tag: 'transport', cat: 'Transport', title: 'Bus route change this week', body: 'Route 3 uses the east gate entry 24–28 Nov.', time: 'Mon · 07:00' },
+];
 
 /* ---------- Screen: Parent Dashboard (§3) ---------- */
 function screenHome() {
@@ -1242,6 +1277,8 @@ function screenHome() {
       qc('verify', 'verified', 'Proof Verification', 'Review & confirm', 1) +
       qc('bus', 'bus', 'Live Bus Tracking', 'ETA & route', 2) +
       qa('correction-request', 'report', 'Correction Request', 'Report wrong data', 3) +
+      qc('attendance', 'calendar', 'Ward Attendance', 'This term summary', 4) +
+      qc('notices', 'notif', 'Ward Notices', 'School alerts', 5) +
     '</div>' +
 
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">' + parent.student + '</h2><span class="pill ok"><span class="dot"></span>' + student.className + '</span></div>' +
@@ -1468,6 +1505,8 @@ function screenMore() {
       navItem('bus', 'Live Bus Tracking', 'ETA, route & driver', 'bus') +
       navItem('notif', 'Notifications', 'ID card & bus updates', 'notifications') +
       navItem('report', 'Correction Request', 'Report incorrect data', 'correction') +
+      navItem('calendar', 'Ward Attendance', 'This term summary (view-only)', 'attendance') +
+      navItem('notif', 'Ward Notices', 'School alerts & announcements', 'notices') +
     '</div>' +
     '<div class="more-group-title">Preferences</div>' +
     '<div class="card flat">' +
@@ -1525,9 +1564,55 @@ function screenOtp() {
   '</div></section>';
 }
 
+/* ---------- Screen: Ward Attendance (view-only; owner-requested preview) ---------- */
+function screenAttendance() {
+  const cur = attMonths.find(x => x.m === state.attMonth) || attMonths[attMonths.length - 1];
+  const cal = attCalendar[state.attMonth] || null;
+  const pct = Math.round(cur.present / cur.working * 100);
+  const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  let cells = '';
+  if (cal) {
+    cells += Array(cal.startWeekday).fill('<div class="cal-cell blank"></div>').join('');
+    cal.days.forEach(d => { cells += '<div class="cal-cell ' + d.type + '">' + d.d + '</div>'; });
+    const cellCount = () => (cells.match(/class="cal-cell/g) || []).length;
+    while (cellCount() % 7 !== 0) cells += '<div class="cal-cell blank"></div>';
+  }
+  const mark = (t, c, label) => '<div class="lg"><span class="sw" style="background:' + c + '"></span>' + label + '</div>';
+  return '<section class="screen" data-screen="attendance"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Attendance</h2><span class="pill ok"><span class="dot"></span>' + student.session + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">View-only attendance of ' + student.name.split(' ')[0] + ' from ' + student.school + '. This is outside the approved Parent scope (parent spec: no general school ERP features unless separately approved in the SOW) — shown as a demo preview pending SOW approval.</p>' +
+    '<div class="month-chips">' + attMonths.map(m =>
+      '<button class="month-chip' + (m.m === state.attMonth ? ' active' : '') + '" data-act="att-month" data-month="' + m.m + '">' + m.m + '</button>'
+    ).join('') + '</div>' +
+    '<div class="att-stats" style="margin-top:14px">' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-primary)">' + cur.present + '</div><div class="k">Present</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-error)">' + cur.absent + '</div><div class="k">Absent</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-tertiary)">' + cur.leave + '</div><div class="k">Leave</div></div>' +
+      '<div class="att-stat"><div class="v" style="color:var(--md-secondary)">' + cur.late + '</div><div class="k">Late</div></div>' +
+    '</div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:12px"><span class="body-medium t-muted">Total working days: <b>' + cur.working + '</b></span><span class="title-small">Attendance <b style="color:var(--md-primary)">' + pct + '%</b></span></div>' +
+    (cal ? '<div class="card flat" style="margin-top:14px"><div class="cal-dow">' + dow.map(d => '<span>' + d + '</span>').join('') + '</div><div class="cal-grid">' + cells + '</div>' +
+      '<div class="cal-legend">' +
+        mark('p', 'var(--md-primary)', 'Present') + mark('a', 'var(--md-error-container)', 'Absent') +
+        mark('l', 'var(--md-tertiary-container)', 'Leave') + mark('t', 'var(--md-secondary)', 'Late') +
+        mark('w', 'var(--md-surface-container-low)', 'Weekend') +
+      '</div></div>' : '') +
+    '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Attendance is read-only for parents; corrections go through the class teacher via the Correction Request flow.</div></div></div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Ward Notices (school announcements) ---------- */
+function screenNotices() {
+  return '<section class="screen" data-screen="notices"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Notices</h2><span class="pill ok"><span class="dot"></span>' + wardNotices.length + ' notices</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">School notices and announcements for ' + student.name.split(' ')[0] + ' from ' + student.school + '.</p>' +
+    '<div class="card flat">' + wardNotices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+  '</div></section>';
+}
+
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
-  const back = ['idcard', 'verify', 'bus', 'notifications', 'correction'].includes(screen);
+  const back = ['idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices'].includes(screen);
   const map = {
     home:          { title: 'EdumID Parent', sub: parent.name, actions: bellAction() },
     idcard:        { title: 'Student ID Card', sub: 'Watermarked PDF · QR', actions: '' },
@@ -1535,6 +1620,8 @@ function appbarFor(screen) {
     bus:           { title: 'Live Bus Tracking', sub: student.bus.route, actions: '' },
     notifications: { title: 'Notifications', sub: 'ID card & bus', actions: '' },
     correction:    { title: 'Correction Request', sub: 'Student record', actions: '' },
+    attendance:    { title: 'Ward Attendance', sub: student.session, actions: '' },
+    notices:       { title: 'Ward Notices', sub: student.school, actions: '' },
     more:          { title: 'More', sub: 'Settings & account', actions: '' },
   };
   const m = map[screen] || {};
@@ -1550,6 +1637,8 @@ function screenFor(screen) {
     case 'bus':           return screenBus();
     case 'notifications': return screenNotifications();
     case 'correction':    return screenCorrection();
+    case 'attendance':    return screenAttendance();
+    case 'notices':       return screenNotices();
     case 'more':          return screenMore();
     case 'login':         return screenLogin();
     case 'otp':           return screenOtp();
@@ -1609,6 +1698,7 @@ function handleAction(act, el) {
     case 'bio': state.settings.bio = !state.settings.bio; render(); snackbar(state.settings.bio ? 'Biometric unlock enabled' : 'Biometric unlock disabled'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
+    case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
     case 'contact-driver': snackbar('Calling driver ' + student.bus.driver + ' · ' + student.bus.driverPhone + ' (permitted fields only, C28)'); break;
     case 'school-info': snackbar(student.school + ' · ' + student.schoolCode + ' · office@gvps.edu.in · +91 98765 43210'); break;
     case 'privacy': snackbar('Sessions, permissions and data policy (demo)'); break;
