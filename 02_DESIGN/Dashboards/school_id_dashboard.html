@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Dashboard — EdumID · DEMO1 SCHOOL · AY 2025-26</title>
+<style>
+  :root{
+    --primary:#1866C0; --primary-dark:#0F4C94; --primary-light:#E7F0FB;
+    --bg:#F1F5F9; --card:#FFFFFF; --text:#1F2937; --muted:#6B7280;
+    --border:#E5E7EB;
+    --blue:#1565C0; --blue-bg:#E3F2FD;
+    --green:#2E7D32; --green-bg:#E8F5E9;
+    --purple:#7B1FA2; --purple-bg:#F3E5F5;
+    --red:#C62828; --red-bg:#FFEBEE;
+    --orange:#EF6C00; --orange-bg:#FFF3E0;
+    --cyan:#0277BD; --cyan-bg:#E1F5FE;
+    --green2:#388E3C; --green2-bg:#E8F5E9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Roboto,-apple-system,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  .app{min-height:100vh;display:flex;flex-direction:column}
+  .ic{width:20px;height:20px;display:inline-block;vertical-align:middle;fill:currentColor;flex-shrink:0}
+  .ic.sm{width:16px;height:16px}
+
+  /* Header */
+  header{background:var(--primary);color:#fff;display:flex;align-items:center;gap:16px;padding:0 18px;height:56px;box-shadow:0 2px 6px rgba(0,0,0,.15);position:sticky;top:0;z-index:20}
+  .hbtn{background:none;border:none;color:#fff;cursor:pointer;padding:6px;border-radius:6px;display:flex;align-items:center}
+  .hbtn:hover{background:rgba(255,255,255,.15)}
+  .h-title{flex:1;text-align:center;font-size:19px;font-weight:600;letter-spacing:.3px}
+  .bell{position:relative}
+  .bell .badge{position:absolute;top:-3px;right:-6px;background:#E53935;color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--primary)}
+
+  .wrap{max-width:1200px;width:100%;margin:0 auto;padding:20px 16px 32px}
+
+  /* School info */
+  .school-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;align-items:center;gap:18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .logo{position:relative;width:76px;height:76px;flex-shrink:0}
+  .logo svg{width:100%;height:100%}
+  .school-info{flex:1;min-width:0}
+  .school-info h1{font-size:24px;font-weight:700;letter-spacing:.2px}
+  .school-meta{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:13.5px}
+  .school-meta span{display:inline-flex;align-items:center;gap:6px}
+  .school-meta .ic{color:var(--primary)}
+  .school-illus{flex-shrink:0;display:none}
+  @media(min-width:640px){.school-illus{display:block}}
+
+  /* Stat cards */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+  @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr);gap:10px}}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .stat .s-top{display:flex;align-items:center;gap:12px;padding:14px 14px 10px}
+  .stat .s-ic{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .stat .s-ic .ic{width:24px;height:24px}
+  .stat .s-body{flex:1;min-width:0}
+  .stat .s-label{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .stat .s-val{font-size:26px;font-weight:700;line-height:1.15;margin-top:2px}
+  .stat .s-foot{display:flex;align-items:center;gap:7px;padding:8px 14px;font-size:12px;font-weight:600}
+  .stat .s-foot .ic{width:14px;height:14px}
+
+  /* Toolbar */
+  .toolbar{display:flex;align-items:center;gap:12px;margin:22px 0 14px;flex-wrap:wrap}
+  .search{flex:1;min-width:220px;display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--muted)}
+  .search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(24,102,192,.12)}
+  .search input{border:none;outline:none;flex:1;font-size:14px;color:var(--text);background:transparent}
+  .filter-btn{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+  .filter-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .filter-btn .ic{color:var(--primary)}
+
+  /* Table */
+  .tbl-title{font-size:15px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin:6px 0 10px;color:#334155}
+  .tbl-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .tbl-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:760px}
+  thead th{background:var(--primary);color:#fff;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;text-align:center;padding:12px 10px;white-space:nowrap}
+  thead th:first-child{text-align:left;padding-left:18px}
+  tbody td{padding:11px 10px;text-align:center;font-size:14px;border-bottom:1px solid var(--border);white-space:nowrap}
+  tbody td:first-child{text-align:left;padding-left:18px}
+  tbody tr:hover{background:#F8FAFC}
+  .cls-badge{display:inline-flex;align-items:center;justify-content:center;min-width:74px;padding:5px 12px;border-radius:8px;font-size:12.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .view-btn{display:inline-flex;align-items:center;gap:5px;background:var(--primary-light);color:var(--primary);border:1px solid var(--primary);border-radius:8px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .view-btn:hover{background:var(--primary);color:#fff}
+  .more-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:6px 4px;margin-left:6px;border-radius:6px}
+  .more-btn:hover{background:#F1F5F9;color:var(--text)}
+  tfoot td{background:var(--primary-light);font-weight:700;font-size:14px;padding:13px 10px;text-align:center}
+  tfoot td:first-child{text-align:left;padding-left:18px}
+  .tbl-empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+
+  /* Footer */
+  footer{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px}
+  .refresh{background:none;border:none;color:var(--primary);cursor:pointer;padding:4px;border-radius:6px;display:flex}
+  .refresh:hover{background:var(--primary-light)}
+  .refresh.spin .ic{animation:rot 1s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:#1F2937;color:#fff;padding:11px 20px;border-radius:10px;font-size:13.5px;opacity:0;transition:.25s;z-index:50;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="hbtn" title="Menu" aria-label="Menu">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </button>
+    <div class="h-title">Dashboard</div>
+    <button class="hbtn bell" title="Notifications" aria-label="Notifications" id="bellBtn">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <span class="badge">19</span>
+    </button>
+  </header>
+
+  <div class="wrap">
+    <!-- School info -->
+    <div class="school-card">
+      <div class="logo">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="48" fill="#fff" stroke="#C62828" stroke-width="1.5"/>
+          <defs><path id="ring" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs>
+          <text font-size="8.2" font-weight="700" letter-spacing="1.1" fill="#1F2937"><textPath href="#ring" startOffset="0%">THE DARJEE SCHOOL</textPath></text>
+          <text font-size="6.4" font-weight="600" letter-spacing="1.4" fill="#6B7280"><textPath href="#ring" startOffset="52%">ESTD 1986</textPath></text>
+          <circle cx="50" cy="50" r="22" fill="#C62828"/>
+          <path d="M50 38 L62 45 V56 L50 63 L38 56 V45 Z" fill="#fff" opacity=".95"/>
+          <circle cx="50" cy="50" r="6" fill="#C62828"/>
+        </svg>
+      </div>
+      <div class="school-info">
+        <h1>DEMO1 SCHOOL</h1>
+        <div class="school-meta">
+          <span><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg> TEST ADDRESS</span>
+          <span><svg class="ic sm" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg> Academic Year 2025-26</span>
+        </div>
+      </div>
+      <div class="school-illus">
+        <svg width="120" height="82" viewBox="0 0 120 82">
+          <rect x="8" y="26" width="104" height="46" rx="3" fill="#FFF3C4"/>
+          <rect x="8" y="26" width="104" height="12" rx="3" fill="#F9D976"/>
+          <path d="M2 30 L60 6 L118 30 L118 34 L2 34 Z" fill="#1866C0"/>
+          <rect x="14" y="40" width="10" height="10" rx="1.5" fill="#BFDBFE"/>
+          <rect x="30" y="40" width="10" height="10" rx="1.5" fill="#BFDBFE"/>
+          <rect x="14" y="54" width="10" height="10" rx="1.5" fill="#BFDBFE"/>
+          <rect x="30" y="54" width="10" height="10" rx="1.5" fill="#BFDBFE"/>
+          <rect x="92" y="40" width="12" height="32" rx="2" fill="#B45309"/>
+          <circle cx="97" cy="60" r="2.6" fill="#7C2D12"/>
+          <rect x="52" y="42" width="26" height="30" rx="2" fill="#1866C0"/>
+          <path d="M56 50 h18 M56 56 h18 M56 62 h18" stroke="#fff" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stats" id="stats"></div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"/></svg>
+        <input id="classSearch" type="text" placeholder="Search by class name" aria-label="Search by class name">
+      </div>
+      <button class="filter-btn" id="filterBtn">
+        <svg class="ic sm" viewBox="0 0 24 24"><path d="M3 5h18v1.5L14 13v6l-4 2v-8L3 6.5V5z"/></svg>
+        Filter
+        <svg class="ic sm" viewBox="0 0 24 24" style="color:inherit"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+    </div>
+
+    <!-- Class wise summary -->
+    <div class="tbl-title">Class Wise Summary</div>
+    <div class="tbl-card">
+      <div class="tbl-scroll">
+        <table id="clsTable">
+          <thead>
+            <tr><th>Class</th><th>Total Student</th><th>With Photo</th><th>Without Photo</th><th>Incomplete Data</th><th>In Printing</th><th>Delivered</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="clsBody"></tbody>
+          <tfoot id="clsFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <span>Last updated: 12 May 2025, 05:41 PM</span>
+      <button class="refresh" id="refreshBtn" title="Refresh" aria-label="Refresh">
+        <svg class="ic sm" viewBox="0 0 24 24"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4c-4.42 0-7.99 3.58-8 8h2a6 6 0 0 1 10.24-4.24L17 11h-4v2h6V7h-1.35zM6 13h4v-2H4v6h1.35v-1.35A7.95 7.95 0 0 0 12 20c4.42 0 7.99-3.58 8-8h-2a6 6 0 0 1-10.24 4.24L7 13h4z"/></svg>
+      </button>
+    </footer>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---- Data (exact from reference dashboard, AY 2025-26) ---- */
+const STATS = [
+  { label:'TOTAL STUDENT',  val:557,  pct:'100%',  color:'#1565C0', bg:'#E3F2FD', icon:'cap' },
+  { label:'TOTAL STAFF',    val:0,    pct:'0%',    color:'#2E7D32', bg:'#E8F5E9', icon:'person' },
+  { label:'WITH PHOTO',     val:322,  pct:'57.8%', color:'#7B1FA2', bg:'#F3E5F5', icon:'camera' },
+  { label:'WITHOUT PHOTO',  val:235,  pct:'42.2%', color:'#C62828', bg:'#FFEBEE', icon:'personx' },
+  { label:'INCOMPLETE DATA',val:63,   pct:'11.3%', color:'#EF6C00', bg:'#FFF3E0', icon:'clip' },
+  { label:'IN PRINTING',    val:41,   pct:'7.4%',  color:'#0277BD', bg:'#E1F5FE', icon:'print' },
+  { label:'DELIVERED',      val:279,  pct:'50.1%', color:'#388E3C', bg:'#E8F5E9', icon:'truck' },
+];
+const ICONS = {
+  cap:'M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z',
+  person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  camera:'M12 15.2c1.77 0 3.2-1.43 3.2-3.2s-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2 1.43 3.2 3.2 3.2zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z',
+  personx:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9.5 3.5c0-2.33 4.67-3.5 7-3.5 1.03 0 2.33.14 3.5.41V17H2.5v-1.5zM22.5 15.5 21 17l1.5 1.5-1.06 1.06L20 18.06 18.5 19.56 17.44 18.5 18.94 17 17.44 15.5 18.5 14.44 20 15.94 21.5 14.44 22.5 15.5z',
+  clip:'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z',
+  print:'M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z',
+  truck:'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 12V9.5h2.5L17 12zM13 8H6v5h7V8z',
+};
+const ROWS = [
+  { cls:'Nursery', color:'#E1BEE7', total:212, photo:1,    without:211, inc:20, print:0, deliv:0 },
+  { cls:'V',       color:'#BBDEFB', total:70,  photo:66,   without:4,   inc:2,  print:0, deliv:0 },
+  { cls:'VI',      color:'#C8E6C9', total:65,  photo:63,   without:2,   inc:1,  print:0, deliv:63 },
+  { cls:'VII',     color:'#FFE0B2', total:85,  photo:74,   without:11,  inc:6,  print:4, deliv:45 },
+  { cls:'VIII',    color:'#F8BBD0', total:70,  photo:65,   without:5,   inc:1,  print:0, deliv:64 },
+  { cls:'IX',      color:'#B2EBF2', total:55,  photo:53,   without:2,   inc:2,  print:0, deliv:51 },
+];
+const TOTALS = [557, 322, 235, 63, 41, 279];
+
+/* ---- Render stat cards ---- */
+const statsEl = document.getElementById('stats');
+statsEl.innerHTML = STATS.map(s =>
+  '<div class="stat">' +
+    '<div class="s-top">' +
+      '<div class="s-ic" style="background:' + s.bg + ';color:' + s.color + '"><svg class="ic" viewBox="0 0 24 24"><path d="' + ICONS[s.icon] + '"/></svg></div>' +
+      '<div class="s-body"><div class="s-label">' + s.label + '</div><div class="s-val">' + s.val + '</div></div>' +
+    '</div>' +
+    '<div class="s-foot" style="background:' + s.bg + ';color:' + s.color + '">' +
+      '<svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm1-13h-2v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>' + s.pct +
+    '</div>' +
+  '</div>'
+).join('');
+
+/* ---- Render table ---- */
+const tbody = document.getElementById('clsBody');
+const tfoot = document.getElementById('clsFoot');
+function renderRows(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  const list = ROWS.filter(r => !q || r.cls.toLowerCase().includes(q));
+  tbody.innerHTML = list.length ? list.map(r =>
+    '<tr>' +
+      '<td><span class="cls-badge" style="background:' + r.color + '">' + r.cls + '</span></td>' +
+      '<td>' + r.total + '</td><td>' + r.photo + '</td><td>' + r.without + '</td>' +
+      '<td>' + r.inc + '</td><td>' + r.print + '</td><td>' + r.deliv + '</td>' +
+      '<td style="text-align:left"><button class="view-btn" data-cls="' + r.cls + '"><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg> View</button>' +
+      '<button class="more-btn" title="More actions"><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button></td>' +
+    '</tr>'
+  ).join('') : '<tr><td colspan="8" class="tbl-empty">No class found</td></tr>';
+  tfoot.innerHTML = '<tr><td>TOTAL</td>' + TOTALS.map(t => '<td>' + t + '</td>').join('') + '<td></td></tr>';
+}
+renderRows('');
+
+/* ---- Interactions ---- */
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg){
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+document.getElementById('classSearch').addEventListener('input', e => renderRows(e.target.value));
+document.getElementById('filterBtn').addEventListener('click', () => {
+  document.getElementById('classSearch').focus();
+  showToast('Filter — pick a status to narrow the summary');
+});
+document.getElementById('refreshBtn').addEventListener('click', e => {
+  e.currentTarget.classList.add('spin');
+  setTimeout(() => { e.currentTarget.classList.remove('spin'); showToast('Dashboard refreshed · data synced'); }, 900);
+});
+document.getElementById('bellBtn').addEventListener('click', () => showToast('19 unread notifications'));
+document.addEventListener('click', e => {
+  const v = e.target.closest('.view-btn');
+  if (v) showToast('Opening class detail — ' + v.dataset.cls + ' (student list, photos, proofs)');
+  const m = e.target.closest('.more-btn');
+  if (m) showToast('More actions for this class');
+});
+</script>
+</body>
+</html>
