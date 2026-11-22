@@ -25,26 +25,48 @@ interactions — all in a single self-contained HTML file.
 
 ---
 
-## 2. Screens (PRS §15.2 Principal routes)
+## 2. Screens (PRS §15.2 Principal routes + A–L scope)
 
 | Route | Screen | Content |
 | --- | --- | --- |
-| `/principal` | KPI Dashboard | Identity hero (name, role, school, AY), KPI stat cards (active projects, school students, pending proofs, open complaints), **Action needed** review queue (proofs · reprints · delivery discrepancies · complaints), quick actions, **attendance weekly chart**, production summary, notices |
-| `/projects` | Projects | Client projects with server-aggregated **stage counts** (Queued → Printing → Finishing → QC → Dispatched → Delivered), weighted progress, vendor + due date, stage funnel per project |
-| `/order-progress` | Order progress | Per-project production summary: stage funnel, progress, **production timeline** (stage events with timestamps, staff, remarks) |
-| `/data` | School data | School-wide roster (**C28**), class filter chips, search, FAB add student |
-| `/data/:id` | Student detail | Full record, photo upload, proof/print status, Digital ID preview, soft delete (**C6** — any school student, photo erased) |
-| `/attendance` | Attendance monitor | School-wide view (**C16 · C34**), by-class summary with per-class bars, 6-day trend chart, class drill-down, **audited override** dialog (records timestamp, previous value, new value, reason) |
-| `/proof-approval` | Proof approval | Default **final approver (C36)** with delegation notice; proof cards with photo, version, tags, remarks; Approve / Request changes (revised proof needs fresh approval) |
-| `/delivery-ack` | Delivery | Multi-level acknowledgement (**C26**): courier, AWB, sent/received/short, **Confirm receipt** (full/partial) and **Report discrepancy** |
-| `/reprint-requests` | Reprints | Two-tier flow (**C25**): Student → Teacher → Principal final approval; Approve / Reject with charge-responsibility note |
-| `/complaints` | Complaints | School-level (**C37 · C44 · C56**): priority tags (Critical/High/Medium/Low), **SLA bars**, assignee, progress, Close / Reopen (7-day window) / Escalate |
-| `/notices` | Notices | GET/POST /api/notices — announcements broadcast to all roles |
-| `/settings` | Settings | Theme + biometric (device-persisted), notification channels + default language (sync via PUT /api/auth/profile), **approval delegation (C36)**, sign out |
+| `/principal` | KPI Dashboard | Identity hero, KPI stat cards (active projects, students, proofs, complaints), **School snapshot** (12 metrics — teachers, staff, drivers, classes, sections, photo/data completion, proof status, ID production/dispatch/delivery, attendance), multi-campus note, **Action needed** queue, quick actions, attendance weekly chart, production summary, notices |
+| `/profile` | My Profile | Full **personal** (10) + **employment** (8) detail — Principal ID, school, campus, designation, session; edit + channels |
+| `/projects` | Projects | Client projects with server-aggregated **stage counts**, weighted progress, vendor + due date, stage funnel |
+| `/order-progress` | Order progress | Per-project production summary: stage funnel, progress, **production timeline** (stage events, timestamps, staff, remarks) |
+| `/data` | School data | School-wide roster (**C28**), **8-column status strip** per student (enrollment · photo · data · proof · ID), search + class chips + **sort** (name/roll/class) + **10 status filters**, FAB add |
+| `/data/:id` | Student detail | Personal, admission, **guardian**, **academic**, **transport**, **ID-card** sections + **12-row permission grid (E)** + soft delete (**C6**) |
+| `/attendance` | Attendance monitor | School-wide (**C16 · C34**), **date/total/present/absent/% tiles**, by-class + 6-day trend + **correction requests** + **audit log** views, class drill-down, **audited override** dialog |
+| `/proof-approval` | Proof approval | **Final approver (C36)** + delegation notice; cards with photo/version/tags/remarks + **toolbar** (view · zoom · previous version · approval history · assign approver); Approve / Request changes |
+| `/delivery-ack` | Delivery | Multi-level ack (**C26**): courier/AWB/sent-received-short, **Confirm receipt** (full/partial) + Report discrepancy |
+| `/reprint-requests` | Reprints | Two-tier flow (**C25**), Approve / Reject with charge-responsibility note |
+| `/complaints` | Complaints | School-level (**C37 · C44 · C56**): priority tags, **SLA bars**, assignee, progress, Close / Reopen (7-day) / Escalate |
+| `/teachers` | Teacher management | **12** teacher cards: empID, designation, dept, classes, subjects, class-teacher, status; actions — view, assign class/subject, class-teacher, attendance, students |
+| `/staff` | School staff | **6** staff cards: designation, dept, role, status; actions — add, view, edit, assign role, configure permissions, **deactivate** (functional) |
+| `/transport` | Drivers & transport | **3** routes + **4** driver cards: vehicle, route, license verification, trips, live GPS flag; actions — assign vehicle/route, live GPS, trips, students, incidents |
+| `/reports` | School reports | **4** report groups (student · teacher · attendance · ID card) with drill-down tables, export, school-scoped (**K**) |
+| `/notices` | Notices | Announcements broadcast to all roles |
+| `/settings` | Settings | Theme + biometric, notification channels + language, **approval delegation (C36)**, sign out |
 
-Bottom navigation (≤5 items per M3): **Home · Data · Attendance · Proofs · More**. The **More sheet** holds
-Projects, Order progress, Delivery, Reprints, Complaints, Notices, Settings and Sign out (with live badges).
-On wide frames the navigation switches to a **NavigationRail** with all nine destinations.
+Bottom navigation (≤5 per M3): **Home · Data · Attendance · Proofs · More**. The **More sheet** is grouped —
+**School** (Profile, Teachers, Staff, Transport, Reports) · **Operations** (Projects, Orders, Delivery, Reprints,
+Complaints) · **Communication** (Notices, Settings) — with live badges. Wide frames switch to a NavigationRail.
+
+## 2b. Attached spec coverage (A–L)
+
+| § | Requirement | Where |
+| --- | --- | --- |
+| **A** | 14-card dashboard + multi-campus restriction | Dashboard snapshot grid + campus note |
+| **B** | Principal profile (personal + employment) | `/profile` |
+| **C** | Student list: 8-column status strip, search/filter/sort, 13 filters | `/data` |
+| **D** | Student detail: personal, admission, guardian, academic, transport, ID-card | `/data/:id` |
+| **E** | Student editing permissions (soft-delete yes, permanent delete no) | Permission grid |
+| **F** | Proof approval: view/zoom/prev-version/history/assign-approver + delegation | `/proof-approval` |
+| **G** | Attendance dashboard + overrides, corrections, audit log | `/attendance` |
+| **H** | Teacher management + assignments | `/teachers` |
+| **I** | School staff management + roles/permissions | `/staff` |
+| **J** | Driver & transport management (vehicle, route, GPS, trips, incidents) | `/transport` |
+| **K** | School reports (student/teacher/attendance/ID-card) | `/reports` |
+| **L** | Notification types (12) | Notices + settings channels |
 
 ---
 

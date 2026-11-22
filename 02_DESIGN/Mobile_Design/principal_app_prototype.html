@@ -932,6 +932,96 @@ button { font-family: inherit; }
 .kpi-tile .kt-title { font-size:15px; font-weight:500; }
 .kpi-tile .kt-sub { font-size:12px; color:var(--md-on-surface-variant); }
 
+/* ---------- Dashboard school snapshot (A) ---------- */
+.snap-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.snap-tile .sn-ic { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+.snap-tile .sn-val { font-size:18px; font-weight:600; line-height:1.1; }
+.snap-tile .sn-lab { font-size:11px; color:var(--md-on-surface-variant); }
+.campus-note { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:14px; background:var(--md-secondary-container); color:var(--md-on-secondary-container); font-size:13px; margin-top:14px; }
+.campus-note .ic { width:18px; height:18px; flex-shrink:0; margin-top:1px; }
+.campus-note b { font-weight:600; }
+
+/* ---------- Section heading with icon ---------- */
+.sec-head { display:flex; align-items:center; gap:8px; margin:22px 0 10px; }
+.sec-head .sh-ic { width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.sec-head .sh-ic .ic { width:16px; height:16px; }
+.sec-head h3 { font-size:15px; font-weight:600; margin:0; }
+
+/* ---------- Status chips strip (C) ---------- */
+.mini-chip { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:500; padding:3px 8px; border-radius:8px; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+.mini-chip.ok { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.mini-chip.warn { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.mini-chip.err { background:var(--md-error-container); color:var(--md-on-error-container); }
+.status-strip { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.status-strip .mini-chip .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+/* ---------- Filter + sort row (C) ---------- */
+.filters-row { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.filters-row .chip { flex-shrink:0; }
+.sort-seg { display:flex; border:1px solid var(--md-outline-variant); border-radius:10px; overflow:hidden; flex-shrink:0; }
+.sort-seg button { border:none; background:transparent; padding:7px 10px; font-size:12px; color:var(--md-on-surface-variant); cursor:pointer; }
+.sort-seg button.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); font-weight:600; }
+.filters-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--md-on-surface-variant); margin:14px 0 6px; }
+
+/* ---------- Person card (H · I · J) ---------- */
+.person-card { display:flex; gap:12px; align-items:flex-start; }
+.person-card .pc-body { flex:1; min-width:0; }
+.person-card .pc-role { font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; }
+.person-card .pc-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.person-card .pc-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.person-card .pc-actions .chip { margin:0; }
+.route-badge { font-size:11px; font-weight:500; padding:4px 9px; border-radius:8px; background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+
+/* ---------- Report card (K) ---------- */
+.rep-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.rep-card { padding:14px; border-radius:16px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); cursor:pointer; transition:background .15s ease, transform .15s ease; }
+.rep-card:hover { background:var(--md-surface-container-high); }
+.rep-card:active { transform:scale(.98); }
+.rep-card .rc-ic { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--md-primary-container); color:var(--md-on-primary-container); margin-bottom:10px; }
+.rep-card .rc-title { font-size:14px; font-weight:600; }
+.rep-card .rc-sub { font-size:11.5px; color:var(--md-on-surface-variant); margin-top:2px; }
+.rep-card .rc-count { font-size:20px; font-weight:600; margin-top:8px; }
+.rep-card .rc-count small { font-size:12px; color:var(--md-on-surface-variant); font-weight:500; }
+
+/* ---------- Report drill table ---------- */
+.tbl { width:100%; border-collapse:collapse; }
+.tbl th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--md-on-surface-variant); padding:8px 6px; border-bottom:1px solid var(--md-outline-variant); }
+.tbl td { padding:10px 6px; font-size:13.5px; border-bottom:1px solid var(--md-outline-variant); }
+.tbl td:last-child, .tbl th:last-child { text-align:right; }
+.tbl tr:last-child td { border-bottom:none; }
+
+/* ---------- Permission grid (E) ---------- */
+.perm-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.perm-item { display:flex; align-items:center; gap:8px; font-size:12.5px; padding:9px 11px; border-radius:12px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.perm-item .pi-ic { width:16px; height:16px; flex-shrink:0; }
+.perm-item.yes .pi-ic { color:var(--md-secondary); }
+.perm-item.no .pi-ic { color:var(--md-error); }
+.perm-item.no { opacity:.85; }
+.perm-item small { color:var(--md-on-surface-variant); display:block; }
+
+/* ---------- Attendance meta (G) ---------- */
+.att-meta-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.att-meta-tile { flex:1; min-width:80px; text-align:center; padding:10px 6px; border-radius:12px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.att-meta-tile .am-val { font-size:18px; font-weight:600; }
+.att-meta-tile .am-lab { font-size:11px; color:var(--md-on-surface-variant); }
+.audit-row { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--md-outline-variant); font-size:13px; }
+.audit-row:last-child { border-bottom:none; }
+.audit-row .ar-ic { width:34px; height:34px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+
+/* ---------- Proof extra actions (F) ---------- */
+.proof-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.proof-toolbar .chip { margin:0; }
+.history-note { display:flex; gap:10px; padding:10px 12px; border-radius:12px; background:var(--md-surface-container-high); font-size:12.5px; margin-top:10px; }
+.history-note .ic { width:16px; height:16px; flex-shrink:0; margin-top:1px; }
+.history-note b { font-weight:600; }
+
+@container (min-width:600px) {
+  .snap-grid { grid-template-columns:repeat(3, 1fr); }
+  .rep-grid { grid-template-columns:repeat(3, 1fr); }
+  .perm-grid { grid-template-columns:repeat(3, 1fr); }
+}
+
 </style>
 </head>
 <body>
@@ -1154,10 +1244,13 @@ const state = {
   selProject: null,
   att: { st1:'P', st2:'P', st3:'A', st4:'P', st5:'P', st6:null, st7:'P', st8:'P', st9:'A', st10:'P', st11:'P', st12:null, st13:'P', st14:'A', st15:'P' }, // per-student attendance for the monitor drill-down
   overrides: [], // audited override log (C16 · C34): { studentName, prev, neu, reason, ts, by }
+  rosterFilter: 'all', // student-list filter chip (C): all | photo-pending | photo-ok | data-incomplete | data-verified | proof-pending | proof-approved | id-production | id-delivered | archived
+  rosterSort: 'name', // student-list sort (C): name | roll | class
+  repGroup: null, // reports drill (K): student | teacher | attendance | idcard
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings'];
+const SCREENS = ['principal','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','profile','teachers','staff','transport','reports'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'data',        icon: 'groups',      label: 'Data' },
@@ -1200,6 +1293,19 @@ const EXTRA_ICONS = {
   pending: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm1-13h-2v6l5.25 3.15.75-1.23-4.5-2.67z",
   analytics: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z",
   blood: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z",
+  directions_bus: "M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z",
+  view_list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+  notifications: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+  supervisor_account: "M16.5 12c1.38 0 2.49-1.12 2.49-2.5S17.88 7 16.5 7 14 8.12 14 9.5s1.12 2.5 2.5 2.5zM9 11c1.66 0 2.99-1.34 2.99-3S10.66 5 9 5 6 6.34 6 8s1.34 3 3 3zm7.5 3c-1.83 0-5.5.92-5.5 2.75V19h11v-2.25c0-1.83-3.67-2.75-5.5-2.75zM9 13c-2.33 0-7 1.17-7 3.5V19h7v-2.5c0-.67.17-1.34.49-1.93C8.7 14.07 8.79 13.42 9 13z",
+  route: "M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v10.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z",
+  assignment_ind: "M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm0 4c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm6 12H6v-1.4c0-2 4-3.1 6-3.1s6 1.1 6 3.1V19z",
+  menu_book: "M21 5c-1.11-.38-2.27-.58-3.5-.58-1.67 0-3.22.41-4.5 1.07-1.28-.66-2.83-1.07-4.5-1.07C7.27 4.42 6.11 4.62 5 5v14.02c1.11-.38 2.27-.58 3.5-.58 1.67 0 3.22.41 4.5 1.07 1.28-.66 2.83-1.07 4.5-1.07 1.23 0 2.39.2 3.5.58V5zM13 18.5c-1.18-.56-2.6-.9-4-.9-.8 0-1.58.1-2.5.3V6.9c.92-.2 1.7-.3 2.5-.3 1.4 0 2.82.34 4 .9v11zM9 9h5v1.5H9V9zm0 3h5v1.5H9V12z",
+  receipt_long: "M19.5 3.5 18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19.09H5V4.91h14v14.18zM6 15h12v2H6v-2zm0-4h12v2H6v-2zm0-4h12v2H6V7z",
+  work: "M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z",
+  block: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+  zoom_in: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2V7z",
+  near_me: "M21 3 3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z",
+  timeline: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C8.02 9.36 8 9.18 8 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z",
 };
 Object.assign(ICONS, EXTRA_ICONS);
 
@@ -1347,6 +1453,105 @@ const notices = [
 ];
 const notifCount = 4;
 const noticeTags = { proof:'Proof', delivery:'Delivery', event:'Event', complaint:'Complaint' };
+
+/* ---------- Principal profile (B) — personal + employment ---------- */
+const principalProfile = {
+  personal: {
+    'Full name': principal.name, 'Profile photo': 'Uploaded · 1:1 crop',
+    'Gender': 'Male', 'Date of birth': '08 Mar 1974',
+    'Mobile number': '+91 98100 12345', 'Alternate mobile': '+91 98100 54321',
+    'Email': 'principal@gvps.edu.in', 'Address': '42, Green Valley Colony, Sector 15, Noida',
+    'Emergency contact name': 'Sunita Khanna', 'Emergency contact number': '+91 98100 98765',
+    'Emergency contact relation': 'Spouse',
+  },
+  employment: {
+    'Principal ID': 'PRN-GVPS-001', 'School': principal.school, 'Campus': 'Main Campus · Noida',
+    'Designation': 'Principal', 'Joining date': '01 Apr 2016',
+    'Employment status': 'Active', 'Academic session': principal.academicYear,
+  },
+};
+
+/* ---------- Teachers (H) — aligned with the classes roster ---------- */
+const teachers = [
+  { id:'t1', name:'Anita Desai',   empID:'TCH-0101', mobile:'+91 98200 10001', designation:'TGT', dept:'Mathematics', classes:['6A'], subjects:['Mathematics'], classTeacher:true, status:'Active' },
+  { id:'t2', name:'Rohit Kulkarni',empID:'TCH-0102', mobile:'+91 98200 10002', designation:'TGT', dept:'Science',     classes:['6B'], subjects:['Science'],    classTeacher:true, status:'Active' },
+  { id:'t3', name:'Meena Joshi',   empID:'TCH-0103', mobile:'+91 98200 10003', designation:'PGT', dept:'English',     classes:['7A','8B'], subjects:['English','Social Science'], classTeacher:true, status:'Active' },
+  { id:'t4', name:'Farhan Ali',    empID:'TCH-0104', mobile:'+91 98200 10004', designation:'PGT', dept:'Social Science',classes:['7B'], subjects:['Social Science'], classTeacher:true, status:'Active' },
+  { id:'t5', name:'Sunita Rao',    empID:'TCH-0105', mobile:'+91 98200 10005', designation:'TGT', dept:'Science',     classes:['8A','9A'], subjects:['Science','Physics'], classTeacher:true, status:'Active' },
+  { id:'t6', name:'Deepak Nair',   empID:'TCH-0106', mobile:'+91 98200 10006', designation:'PGT', dept:'Physics',     classes:['8B'], subjects:['Physics'],    classTeacher:true, status:'Active' },
+  { id:'t7', name:'Kavita Menon',  empID:'TCH-0107', mobile:'+91 98200 10007', designation:'PGT', dept:'Hindi',       classes:['9A','10B'], subjects:['Hindi'], classTeacher:true, status:'Active' },
+  { id:'t8', name:'Arvind Sharma', empID:'TCH-0108', mobile:'+91 98200 10008', designation:'PGT', dept:'Chemistry',   classes:['9B'], subjects:['Chemistry'],  classTeacher:true, status:'Active' },
+  { id:'t9', name:'Priya Verma',   empID:'TCH-0109', mobile:'+91 98200 10009', designation:'PGT', dept:'Biology',     classes:['10A'], subjects:['Biology'],  classTeacher:true, status:'Active' },
+  { id:'t10',name:'Sandeep Bhat',  empID:'TCH-0110', mobile:'+91 98200 10010', designation:'TGT', dept:'Computer Science', classes:['10B','6A'], subjects:['CS'], classTeacher:true, status:'On Leave' },
+  { id:'t11',name:'Rekha D’Souza', empID:'TCH-0111', mobile:'+91 98200 10011', designation:'TGT', dept:'Arts',        classes:[], subjects:['Fine Arts','Music'], classTeacher:false, status:'Active' },
+  { id:'t12',name:'Vikram Joshi',  empID:'TCH-0112', mobile:'+91 98200 10012', designation:'PGT', dept:'Physical Education', classes:[], subjects:['PE'], classTeacher:false, status:'Active' },
+];
+const byTeacher = (id) => teachers.find(t => t.id === id);
+
+/* ---------- School staff (I) ---------- */
+const staff = [
+  { id:'s1', name:'Suresh Kumar',  empID:'STF-0201', mobile:'+91 98300 20001', designation:'Production Manager', dept:'Operations', role:'Production Manager', status:'Active' },
+  { id:'s2', name:'Rajesh D’Souza',empID:'STF-0202', mobile:'+91 98300 20002', designation:'QC Inspector',       dept:'Operations', role:'QC Inspector',     status:'Active' },
+  { id:'s3', name:'Neha Agarwal',  empID:'STF-0203', mobile:'+91 98300 20003', designation:'Data Clerk',         dept:'Administration', role:'Data Clerk', status:'Active' },
+  { id:'s4', name:'Pooja Nair',    empID:'STF-0204', mobile:'+91 98300 20004', designation:'Designer · Pre-Press', dept:'Design', role:'Designer', status:'Active' },
+  { id:'s5', name:'Manoj Yadav',   empID:'STF-0205', mobile:'+91 98300 20005', designation:'Accountant',         dept:'Finance', role:'Accountant', status:'Active' },
+  { id:'s6', name:'Geeta Sharma',  empID:'STF-0206', mobile:'+91 98300 20006', designation:'Office Assistant',   dept:'Administration', role:'Reception', status:'Inactive' },
+];
+
+/* ---------- Drivers & transport (J) ---------- */
+const routes = [
+  { id:'r1', name:'Route 1 · Sector 12-18', bus:'UP-16-B-4211', stop:'Green Valley Gate 2' },
+  { id:'r2', name:'Route 2 · Sector 22-27', bus:'UP-16-B-4473', stop:'Community Centre' },
+  { id:'r3', name:'Route 3 · Village Road', bus:'UP-16-B-4528', stop:'Main Market' },
+];
+const drivers = [
+  { id:'d1', name:'Brijesh Kumar', driverID:'DRV-0301', mobile:'+91 98400 30001', vehicle:'UP-16-B-4211', route:'r1', license:'Verified', status:'Active', trips:4, gps:true },
+  { id:'d2', name:'Ramesh Pal',    driverID:'DRV-0302', mobile:'+91 98400 30002', vehicle:'UP-16-B-4473', route:'r2', license:'Verified', status:'Active', trips:3, gps:true },
+  { id:'d3', name:'Sunil Yadav',   driverID:'DRV-0303', mobile:'+91 98400 30003', vehicle:'UP-16-B-4528', route:'r3', license:'Pending',  status:'Active', trips:2, gps:false },
+  { id:'d4', name:'Dinesh Rawat',  driverID:'DRV-0304', mobile:'+91 98400 30004', vehicle:'—',           route:null,  license:'—',      status:'On Leave', trips:0, gps:false },
+];
+const byRoute = (id) => routes.find(r => r.id === id);
+
+/* ---------- Attendance meta (G): teacher submissions + correction requests + audit log ---------- */
+const attSubmissions = [
+  { teacher:'Anita Desai',   cls:'6A',  submitted:'06:55',  status:'Submitted' },
+  { teacher:'Rohit Kulkarni',cls:'6B',  submitted:'07:02',  status:'Submitted' },
+  { teacher:'Meena Joshi',   cls:'7A',  submitted:'07:10',  status:'Submitted' },
+  { teacher:'Farhan Ali',    cls:'7B',  submitted:'07:18',  status:'Submitted' },
+  { teacher:'Sunita Rao',    cls:'8A',  submitted:'07:25',  status:'Submitted' },
+  { teacher:'Deepak Nair',   cls:'8B',  submitted:'07:31',  status:'Submitted' },
+  { teacher:'Kavita Menon',  cls:'9A',  submitted:'07:40',  status:'Submitted' },
+  { teacher:'Arvind Sharma', cls:'9B',  submitted:'07:44',  status:'Submitted' },
+  { teacher:'Priya Verma',   cls:'10A', submitted:'07:50',  status:'Submitted' },
+  { teacher:'Sandeep Bhat',  cls:'10B', submitted:'—',      status:'Pending' },
+];
+const attCorrections = [
+  { id:'COR-2214', cls:'10A', student:'Vivaan Mehta',   issue:'Marked absent — was on medical leave', by:'Priya Verma', ts:'22 Nov · 08:05', status:'Pending Principal' },
+  { id:'COR-2211', cls:'9B',  student:'Arvind Sharma',  issue:'Duplicate entry (present + absent)',   by:'Arvind Sharma', ts:'22 Nov · 07:58', status:'Approved' },
+  { id:'COR-2208', cls:'7A',  student:'Meena Joshi',    issue:'Late arrival not recorded',           by:'Meena Joshi', ts:'21 Nov · 18:12', status:'Approved' },
+];
+const attAudit = [
+  { ts:'22 Nov · 09:02', by:'Principal · Dr. R. Khanna', student:'Kabir Khan', prev:'Absent', neu:'Present', reason:'Correction by class teacher (attendance re-check)' },
+  { ts:'21 Nov · 10:15', by:'Principal · Dr. R. Khanna', student:'Ananya Singh', prev:'Present', neu:'Absent', reason:'Verified via medical certificate' },
+  { ts:'20 Nov · 08:40', by:'Vice Principal · S. Iyer',  student:'Tanvi Deshpande', prev:'—', neu:'Present', reason:'Duplicate entry corrected' },
+];
+
+/* ---------- Dashboard snapshot counts (A) — derived, internally consistent ---------- */
+const snap = {
+  teachers: teachers.length,
+  staff: staff.length,
+  drivers: drivers.length,
+  classes: classes.length,
+  sections: classes.length,
+  withPhoto: students.filter(s => s.status !== 'Photo Pending').length,
+  withoutPhoto: students.filter(s => s.status === 'Photo Pending').length,
+  dataIncomplete: students.filter(s => s.status === 'Pending').length,
+  proofPending: proofs.filter(p => p.status === 'Pending').length,
+  proofApproved: proofs.filter(p => p.status === 'Approved').length,
+  inProduction: projects.reduce((a,p) => a + (p.stages.Printing + p.stages.Finishing + p.stages.Queued), 0),
+  dispatched: projects.reduce((a,p) => a + (p.stages.Dispatched + p.stages.Delivered), 0),
+  delivered: projects.reduce((a,p) => a + p.stages.Delivered, 0),
+};
 /* ---------- Principal status pill ---------- */
 function pill(status) {
   const ok = ['Verified','Approved','Closed','Resolved','Delivered','Confirmed','Endorsed','Active','Dispatched','Present'].includes(status);
@@ -1360,6 +1565,10 @@ function priorityPill(p) {
   return '<span class="prio ' + cls + '">' + ic('flag', 'xs') + p + '</span>';
 }
 function kv(k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; }
+function perm(icon, label, sub, yes) {
+  return '<div class="perm-item ' + (yes ? 'yes' : 'no') + '"><span class="pi-ic">' + ic(yes ? 'check_circle' : icon) + '</span>' +
+    '<div>' + label + '<small>' + sub + '</small></div></div>';
+}
 
 /* ---------- Shared CR80 ID card (front) — same card the Student app shows ---------- */
 function cf(k, v) { return '<div class="cf-field"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
@@ -1414,6 +1623,9 @@ function screenPrincipal() {
     '<div class="stat-card"><div class="st-ic">' + ic(icon) + '</div><div class="st-val">' + val + '</div>' +
     '<div class="st-label">' + label + '</div>' +
     (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic(up ? 'trending_up' : 'trending_up') + ' ' + delta + '</span>' : '') + '</div>';
+  const sn = (icon, val, label) =>
+    '<div class="snap-tile"><span class="sn-ic">' + ic(icon) + '</span>' +
+    '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div></div>';
 
   /* review queue items (proofs + reprints + partial delivery + open complaints) */
   const queue = [
@@ -1471,6 +1683,26 @@ function screenPrincipal() {
       stat('groups', schoolTotal, 'Students (school)', '10 classes', true) +
       stat('fact_check', pendingProofs, 'Proofs pending', 'v2 · due Fri', true) +
       stat('report', openComplaints, 'Open complaints', '1 critical', true) +
+    '</div>' +
+
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">School snapshot</h2>' +
+      '<span class="pill ok"><span class="dot"></span>' + snap.classes + ' classes · ' + snap.sections + ' sections</span></div>' +
+    '<div class="snap-grid">' +
+      sn('supervisor_account', snap.teachers, 'Teachers') +
+      sn('work', snap.staff, 'School staff') +
+      sn('directions_bus', snap.drivers, 'Drivers') +
+      sn('school', snap.classes, 'Classes') +
+      sn('view_list', snap.sections, 'Sections') +
+      sn('camera', snap.withoutPhoto, 'No photo') +
+      sn('pending', snap.dataIncomplete, 'Data incomplete') +
+      sn('fact_check', snap.proofApproved, 'Proofs approved') +
+      sn('print', snap.inProduction, 'In production') +
+      sn('local_shipping', snap.dispatched, 'Dispatched') +
+      sn('check_circle', snap.delivered, 'Delivered') +
+      sn('today', schoolPct + '%', 'Attendance today') +
+    '</div>' +
+    '<div class="campus-note">' + ic('shield') +
+      '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. When multiple campuses exist, this dashboard shows your campus data plus consolidated school-level figures (PRS §15).</div>' +
     '</div>' +
 
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Action needed</h2>' +
@@ -1606,34 +1838,99 @@ function screenOrders() {
 }
 
 /* ---------- Screen: Data / school roster (/data) ---------- */
+/* Per-student status flags (C): enrollment, photo, data, proof, ID-card. */
+function studentFlags(s) {
+  const proof = proofs.find(p => p.studentId === s.id);
+  const idStatus =
+    s.status === 'In Printing' ? 'id-production' :
+    s.status === 'Verified' ? 'id-delivered' : 'id-none';
+  return {
+    enrollment: s.status === 'Archived' ? 'Archived' : 'Enrolled',
+    photo: s.status === 'Photo Pending' ? 'Photo pending' : 'Photo available',
+    data: s.status === 'Pending' ? 'Data incomplete' : 'Data verified',
+    proof: proof ? (proof.status === 'Pending' ? 'Proof pending' : 'Proof approved') : 'Proof pending',
+    id: idStatus === 'id-production' ? 'ID in production' : idStatus === 'id-delivered' ? 'ID delivered' : 'ID pending',
+    proofK: proof && proof.status === 'Approved' ? 'ok' : 'warn',
+  };
+}
+const ROSTER_FILTERS = [
+  { id:'all',             label:'All' },
+  { id:'photo-pending',   label:'Photo pending' },
+  { id:'photo-ok',        label:'Photo available' },
+  { id:'data-incomplete', label:'Data incomplete' },
+  { id:'data-verified',   label:'Data verified' },
+  { id:'proof-pending',   label:'Proof pending' },
+  { id:'proof-approved',  label:'Proof approved' },
+  { id:'id-production',   label:'ID in production' },
+  { id:'id-delivered',    label:'ID delivered' },
+  { id:'archived',        label:'Deleted / archived' },
+];
 function rosterFiltered() {
   const q = state.search.trim().toLowerCase();
-  return students.filter(s =>
+  const f = state.rosterFilter;
+  let list = students.filter(s =>
     (state.rosterClass === 'all' || s.cls === state.rosterClass) &&
     (!q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q) || s.admission.toLowerCase().includes(q))
   );
+  if (f !== 'all') {
+    list = list.filter(s => {
+      const fl = studentFlags(s);
+      switch (f) {
+        case 'photo-pending':   return fl.photo === 'Photo pending';
+        case 'photo-ok':        return fl.photo === 'Photo available';
+        case 'data-incomplete': return fl.data === 'Data incomplete';
+        case 'data-verified':   return fl.data === 'Data verified';
+        case 'proof-pending':   return fl.proof === 'Proof pending';
+        case 'proof-approved':  return fl.proof === 'Proof approved';
+        case 'id-production':   return fl.id === 'ID in production';
+        case 'id-delivered':    return fl.id === 'ID delivered';
+        case 'archived':        return s.status === 'Archived';
+        default: return true;
+      }
+    });
+  }
+  const sort = state.rosterSort;
+  list = [...list].sort((a,b) => {
+    if (sort === 'roll') return a.roll.localeCompare(b.roll, undefined, { numeric:true });
+    if (sort === 'class') return a.cls.localeCompare(b.cls) || a.roll.localeCompare(b.roll, undefined, { numeric:true });
+    return a.name.localeCompare(b.name);
+  });
+  return list;
 }
 function screenData() {
   const list = rosterFiltered();
   const chips = '<button class="chip filter' + (state.rosterClass === 'all' ? ' selected' : '') + '" data-roster-class="all">All</button>' +
     classes.map(c => '<button class="chip filter' + (state.rosterClass === c.id ? ' selected' : '') + '" data-roster-class="' + c.id + '">' + c.id + '</button>').join('');
+  const fchips = ROSTER_FILTERS.map(f =>
+    '<button class="chip filter' + (state.rosterFilter === f.id ? ' selected' : '') + '" data-roster-filter="' + f.id + '">' + f.label + '</button>').join('');
+  const sortSeg = '<div class="sort-seg" role="group" aria-label="Sort">' +
+    ['name','roll','class'].map(s => '<button class="' + (state.rosterSort === s ? 'active' : '') + '" data-roster-sort="' + s + '">' +
+      (s === 'name' ? 'Name' : s === 'roll' ? 'Roll' : 'Class') + '</button>').join('') + '</div>';
   return '<section class="screen" data-screen="data"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">School data</h2><span class="pill ok"><span class="dot"></span>' + schoolTotal + ' students</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School-wide roster (C28) · GET/POST/PUT/DELETE /api/principal/members — DELETE is soft only (C6).</p>' +
     '<div class="search-box">' + ic('search') + '<input id="roster-search" type="search" placeholder="Search by name, roll or admission no." value="' + state.search + '" aria-label="Search students"></div>' +
-    '<div class="class-chips" style="margin-top:12px">' + chips + '</div>' +
+    '<div class="filters-row"><div class="class-chips" style="margin:0">' + chips + '</div>' + sortSeg + '</div>' +
+    '<div class="filters-label">Status filters</div>' +
+    '<div class="class-chips">' + fchips + '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + list.map(rosterItem).join('') + '</div></div>' +
-    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search or class filter.</p></div>' : '') +
+    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p></div>' : '') +
     '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">' + ic('person_add') + '</button>' +
   '</div></section>';
 }
 function rosterItem(s) {
   const c = clsByName(s.cls);
+  const fl = studentFlags(s);
+  const chip = (k, v) => '<span class="mini-chip ' + k + '"><span class="dot"></span>' + v + '</span>';
   return '<div class="roster-item" data-student="' + s.id + '">' +
     avatarSvg(s.name) +
     '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div>' +
-    '<div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + (c ? ' · ' + c.teacher : '') + '</div></div>' +
-    pill(s.status) +
+    '<div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + (c ? ' · ' + c.teacher : '') + '</div>' +
+    '<div class="status-strip">' +
+      chip('ok', fl.enrollment) + chip(fl.photo === 'Photo pending' ? 'warn' : 'ok', fl.photo) +
+      chip(fl.data === 'Data incomplete' ? 'err' : 'ok', fl.data) +
+      chip(fl.proofK, fl.proof) + chip(fl.id === 'ID in production' ? 'warn' : fl.id === 'ID delivered' ? 'ok' : 'warn', fl.id) +
+    '</div></div>' +
     '<span class="li-trail" style="color:var(--md-on-surface-variant)">' + ic('chev') + '</span></div>';
 }
 
@@ -1662,6 +1959,61 @@ function screenStudent() {
       kv('Date of birth', st.dob) + kv('Blood group', st.blood) + kv('Father / guardian', st.father) +
       kv('Valid till', st.validTill) + kv('Status', st.status) +
     '</table></div>' +
+
+    '<div class="sec-head"><span class="sh-ic">' + ic('supervisor_account') + '</span><h3>Guardian details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' +
+      kv('Father / guardian name', st.father) + kv('Father / guardian mobile', '+91 98' + (st.admission.slice(-4)) + ' 21' + st.roll.slice(-2)) +
+      kv('Mother / guardian name', 'Mrs. ' + st.name.split(' ').slice(-1)[0]) + kv('Mother / guardian mobile', '+91 98' + (st.admission.slice(-4)) + ' 42') +
+      kv('Other guardian', '—') + kv('Relationship', '—') +
+      kv('Guardian email', 'parent@' + st.name.split(' ')[0].toLowerCase() + '.family') +
+      kv('Emergency contact', st.father + ' · ' + '+91 98' + (st.admission.slice(-4)) + ' 21') +
+    '</table></div>' +
+
+    '<div class="sec-head"><span class="sh-ic">' + ic('school') + '</span><h3>Academic details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' +
+      kv('Class & section', st.cls) + kv('Roll number', st.roll) +
+      kv('Class teacher', (clsByName(st.cls) || {}).teacher || '—') +
+      kv('Subjects', byTeacher('t9') ? (byTeacher('t9').subjects.join(', ')) : '—') +
+      kv('Academic session', principal.academicYear) +
+      kv('Enrollment history', 'Admitted ' + st.admission.slice(0,8) + ' · no prior breaks') +
+    '</table></div>' +
+
+    '<div class="sec-head"><span class="sh-ic">' + ic('directions_bus') + '</span><h3>Transport details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' +
+      kv('Transport status', (st.id === 'st2' || st.id === 'st7' ? 'Not availing' : 'Availing')) +
+      kv('Route', byRoute('r1') ? byRoute('r1').name : '—') +
+      kv('Bus', byRoute('r1') ? byRoute('r1').bus : '—') +
+      kv('Stop', byRoute('r1') ? byRoute('r1').stop : '—') +
+      kv('Driver', byId('d1') ? drivers[0].name : '—') +
+      kv('Pickup time', '07:05') + kv('Drop time', '14:30') +
+    '</table></div>' +
+
+    '<div class="sec-head"><span class="sh-ic">' + ic('badge') + '</span><h3>Student ID-card details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' +
+      kv('Card status', st.status) +
+      kv('Photo status', st.status === 'Photo Pending' ? 'Pending' : 'Uploaded') +
+      kv('Proof status', (proofs.find(p => p.studentId === st.id) || {}).status || 'Pending') +
+      kv('Proof version', (proofs.find(p => p.studentId === st.id) || {}).version || 'v1') +
+      kv('Approval status', (proofs.find(p => p.studentId === st.id) || {}).status === 'Approved' ? 'Approved by Principal' : 'Awaiting approval') +
+      kv('Print order', 'PO-33' + (st.roll.slice(-2))) + kv('Production status', st.status === 'In Printing' ? 'In production' : 'Not started') +
+      kv('Dispatch status', st.status === 'In Printing' ? 'Awaiting QC' : '—') + kv('Delivery status', st.status === 'Verified' ? 'Delivered to student' : '—') +
+    '</table></div>' +
+
+    '<div class="sec-head"><span class="sh-ic">' + ic('verified_user') + '</span><h3>Permissions — Principal on this record (E)</h3></div>' +
+    '<div class="perm-grid">' +
+      perm('visibility', 'View any student', 'Authorized school', true) +
+      perm('edit', 'Edit permitted fields', 'Authorized only', true) +
+      perm('badge', 'Change admission no.', 'Platform policy (C24)', false) +
+      perm('school', 'Change class / section', 'Subject to workflow', true) +
+      perm('assignment_ind', 'Assign student class', 'Allowed', true) +
+      perm('task', 'Verify student records', 'Allowed', true) +
+      perm('fact_check', 'Approve school proofs', 'C36 final approver', true) +
+      perm('person_add', 'Delegate proof approval', 'To selected users', true) +
+      perm('delete', 'Soft-delete student', 'Photo erased (C6)', true) +
+      perm('block', 'Permanent delete', 'Super Admin only', false) +
+      perm('calendar', 'View attendance', 'C16', true) +
+      perm('bar_chart', 'View school reports', 'K · reporting', true) +
+    '</div>' +
 
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Actions</h2></div>' +
     '<div class="quick-row">' +
@@ -1703,8 +2055,49 @@ function screenAttendance() {
 
   const head = '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Attendance monitor</h2><span class="pill ok"><span class="dot"></span>' + schoolPct + '% today</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School-wide view (C16 · C34) · GET /api/attendance/summary. Overrides are audited.</p>' +
+    '<div class="card flat" style="margin-bottom:12px"><div class="att-meta-row">' +
+      '<div class="att-meta-tile"><div class="am-val">' + state.attDate + '</div><div class="am-lab">Attendance date</div></div>' +
+      '<div class="att-meta-tile"><div class="am-val">' + schoolTotal + '</div><div class="am-lab">Total students</div></div>' +
+      '<div class="att-meta-tile"><div class="am-val">' + schoolPresent + '</div><div class="am-lab">Present</div></div>' +
+      '<div class="att-meta-tile"><div class="am-val">' + (schoolTotal - schoolPresent) + '</div><div class="am-lab">Absent</div></div>' +
+      '<div class="att-meta-tile"><div class="am-val">' + schoolPct + '%</div><div class="am-lab">Attendance %</div></div>' +
+    '</div></div>' +
     '<div class="subtabs"><button class="' + (view === 'classes' ? 'active' : '') + '" data-att-view="classes">By class</button>' +
-    '<button class="' + (view === 'trend' ? 'active' : '') + '" data-att-view="trend">6-day trend</button></div>';
+    '<button class="' + (view === 'trend' ? 'active' : '') + '" data-att-view="trend">6-day trend</button>' +
+    '<button class="' + (view === 'corrections' ? 'active' : '') + '" data-att-view="corrections">Corrections</button>' +
+    '<button class="' + (view === 'audit' ? 'active' : '') + '" data-att-view="audit">Audit log</button></div>';
+
+  if (view === 'corrections') {
+    return '<section class="screen" data-screen="attendance"><div class="content">' + head +
+      '<div class="screen-head" style="margin-top:6px"><h2 class="headline-small sh-title" style="margin:0">Attendance correction requests</h2>' +
+        '<span class="pill warn"><span class="dot"></span>' + attCorrections.filter(c => c.status === 'Pending Principal').length + ' pending</span></div>' +
+      '<p class="body-medium t-muted" style="margin:0 0 14px">GET /api/attendance/corrections · Principal may submit a correction or authorize an override.</p>' +
+      '<div class="stack gap-12">' + attCorrections.map(c => {
+        const pending = c.status === 'Pending Principal';
+        return '<div class="card req-card"><div class="req-top">' +
+          '<span class="li-lead" style="background:' + (pending ? 'var(--md-primary-container)' : 'var(--md-secondary-container)') + ';color:' + (pending ? 'var(--md-on-primary-container)' : 'var(--md-on-secondary-container)') + '">' + ic('history') + '</span>' +
+          '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + c.id + '</span>' + pill(c.status) + '</div>' +
+          '<div class="req-meta" style="margin-top:4px"><b>' + c.student + '</b> · ' + c.cls + ' · ' + c.issue + '</div>' +
+          '<div class="body-small t-muted" style="margin-top:2px">Raised by ' + c.by + ' · ' + c.ts + '</div></div></div>' +
+          (pending ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="reject-correction" data-id="' + c.id + '">Reject</button><button class="btn filled" data-act="approve-correction" data-id="' + c.id + '">' + ic('check') + ' Authorize override</button></div>' : '') +
+          '</div>';
+      }).join('') + '</div>' +
+    '</div></section>';
+  }
+
+  if (view === 'audit') {
+    return '<section class="screen" data-screen="attendance"><div class="content">' + head +
+      '<div class="screen-head" style="margin-top:6px"><h2 class="headline-small sh-title" style="margin:0">Attendance override audit log</h2></div>' +
+      '<p class="body-medium t-muted" style="margin:0 0 14px">Every override records actor, timestamp, previous value, new value and reason (C16 · C34).</p>' +
+      '<div class="card flat">' + attAudit.map(a =>
+        '<div class="audit-row"><span class="ar-ic">' + ic('verified_user') + '</span>' +
+        '<div style="flex:1;min-width:0"><b>' + a.student + '</b> · ' + a.prev + ' → ' + a.neu +
+        '<div class="body-small t-muted" style="margin-top:2px">' + a.reason + '</div>' +
+        '<div class="body-small t-muted">' + a.by + ' · ' + a.ts + '</div></div></div>'
+      ).join('') + '</div>' +
+      (state.overrides.length ? '<div class="override-note" style="margin-top:14px">' + ic('info') + '<div><b>Session overrides:</b> ' + state.overrides.length + ' recorded just now.</div></div>' : '') +
+    '</div></section>';
+  }
 
   if (view === 'trend') {
     return '<section class="screen" data-screen="attendance"><div class="content">' + head +
@@ -1772,12 +2165,19 @@ function proofCard(pr) {
       '</div>' +
     '</div>' +
     (pr.remarks ? '<div class="req-note" style="margin-top:12px">' + ic('info', 'xs') + ' ' + pr.remarks + '</div>' : '') +
+    '<div class="proof-toolbar">' +
+      '<button class="chip assist" data-act="view-proof" data-id="' + pr.id + '">' + ic('visibility', 'sm') + ' View proof</button>' +
+      '<button class="chip assist" data-act="zoom-proof" data-id="' + pr.id + '">' + ic('zoom_in', 'sm') + ' Zoom</button>' +
+      '<button class="chip assist" data-act="prev-proof" data-id="' + pr.id + '">' + ic('history', 'sm') + ' Previous version</button>' +
+      '<button class="chip assist" data-act="proof-history" data-id="' + pr.id + '">' + ic('task', 'sm') + ' Approval history</button>' +
+      '<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>' +
+    '</div>' +
     (pr.status === 'Pending'
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="proof-changes" data-id="' + pr.id + '">Request changes</button>' +
           '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>' +
         '</div>'
-      : '<div class="req-note" style="margin-top:12px">Approved by Principal · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div>') +
+      : '<div class="history-note" style="margin-top:12px">' + ic('verified_user') + '<div><b>Approved by Principal</b> · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div></div>') +
   '</div>';
 }
 function screenProofs() {
@@ -1924,6 +2324,180 @@ function screenSettings() {
     '<button class="btn error block" style="margin-top:16px" data-act="logout">' + ic('logout') + ' Sign out</button>' +
   '</div></section>';
 }
+/* ---------- Screen: Principal profile (B) ---------- */
+function screenProfile() {
+  const p = principalProfile;
+  const rows = (obj) => Object.entries(obj).map(([k, v]) => kv(k, v)).join('');
+  return '<section class="screen" data-screen="profile"><div class="content">' +
+    '<div class="p-hero">' +
+      avatarSvg(principal.name) +
+      '<div style="position:relative;z-index:1;min-width:0">' +
+        '<div class="hero-name">' + principal.name + '</div>' +
+        '<div class="hero-sub">Principal · Designation</div>' +
+        '<div class="hero-sub" style="opacity:.75">' + p.employment['Principal ID'] + ' · ' + p.employment['Campus'] + '</div>' +
+        '<span class="hero-tag">' + ic('verified_user', 'xs') + ' ' + p.employment['Employment status'] + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="d-actions" style="margin-top:14px"><button class="btn tonal" data-act="edit-profile">' + ic('edit') + ' Edit personal details</button>' +
+      '<button class="btn outlined" data-act="notifications">' + ic('notifications') + ' Channels</button></div>' +
+    '<div class="sec-head"><span class="sh-ic">' + ic('assignment_ind') + '</span><h3>Personal details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' + rows(p.personal) + '</table></div>' +
+    '<div class="sec-head"><span class="sh-ic">' + ic('work') + '</span><h3>Employment details</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' + rows(p.employment) + '</table></div>' +
+    '<div class="conn-banner" style="margin-top:16px">' + ic('info') + '<div><b>B · Profile:</b> Personal and employment details are editable by the Principal; school, campus and Principal ID are set by the School Admin.</div></div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Teacher management (H) ---------- */
+function teacherCard(t) {
+  const cls = t.classes.length ? t.classes.join(', ') : 'Unassigned';
+  const subj = t.subjects.join(', ');
+  const chip = (k, v) => '<span class="mini-chip ' + k + '">' + v + '</span>';
+  return '<div class="card person-card">' +
+    avatarSvg(t.name) +
+    '<div class="pc-body">' +
+      '<div class="row"><div class="title-medium" style="margin:0">' + t.name + '</div>' + pill(t.status) + '</div>' +
+      '<div class="pc-role">' + t.designation + ' · ' + t.dept + ' · ' + t.empID + ' · ' + t.mobile + '</div>' +
+      '<div class="pc-chips">' +
+        chip('ok', 'Class teacher: ' + (t.classTeacher ? 'Yes' : 'No')) +
+        chip('ok', cls) + chip('warn', subj) +
+      '</div>' +
+      '<div class="pc-actions">' +
+        '<button class="chip assist" data-act="view-teacher" data-teacher="' + t.id + '">' + ic('visibility', 'sm') + ' View</button>' +
+        '<button class="chip assist" data-act="assign-class" data-teacher="' + t.id + '">' + ic('school', 'sm') + ' Assign class</button>' +
+        '<button class="chip assist" data-act="assign-subject" data-teacher="' + t.id + '">' + ic('menu_book', 'sm') + ' Assign subject</button>' +
+        '<button class="chip assist" data-act="set-class-teacher" data-teacher="' + t.id + '">' + ic('assignment_ind', 'sm') + ' Class teacher</button>' +
+        '<button class="chip assist" data-act="teacher-attendance" data-teacher="' + t.id + '">' + ic('calendar', 'sm') + ' Attendance</button>' +
+        '<button class="chip assist" data-act="teacher-students" data-teacher="' + t.id + '">' + ic('groups', 'sm') + ' Students</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+function screenTeachers() {
+  return '<section class="screen" data-screen="teachers"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Teachers</h2><span class="pill ok"><span class="dot"></span>' + teachers.length + ' teachers</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">GET/POST/DELETE /api/teacher-assignments · assignments follow the approved permission model (subject-wise if enabled).</p>' +
+    '<div class="stack gap-12">' + teachers.map(teacherCard).join('') + '</div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: School staff (I) ---------- */
+function staffCard(s) {
+  const chip = (k, v) => '<span class="mini-chip ' + k + '">' + v + '</span>';
+  return '<div class="card person-card">' +
+    avatarSvg(s.name) +
+    '<div class="pc-body">' +
+      '<div class="row"><div class="title-medium" style="margin:0">' + s.name + '</div>' + pill(s.status) + '</div>' +
+      '<div class="pc-role">' + s.designation + ' · ' + s.dept + ' · ' + s.empID + ' · ' + s.mobile + '</div>' +
+      '<div class="pc-chips">' + chip('ok', 'Role: ' + s.role) + '</div>' +
+      '<div class="pc-actions">' +
+        '<button class="chip assist" data-act="view-staff" data-staff="' + s.id + '">' + ic('visibility', 'sm') + ' View</button>' +
+        '<button class="chip assist" data-act="edit-staff" data-staff="' + s.id + '">' + ic('edit', 'sm') + ' Edit</button>' +
+        '<button class="chip assist" data-act="assign-role" data-staff="' + s.id + '">' + ic('supervisor_account', 'sm') + ' Assign role</button>' +
+        '<button class="chip assist" data-act="configure-perms" data-staff="' + s.id + '">' + ic('settings', 'sm') + ' Permissions</button>' +
+        '<button class="chip assist" data-act="deactivate-staff" data-staff="' + s.id + '">' + ic('block', 'sm') + ' Deactivate</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+function screenStaff() {
+  return '<section class="screen" data-screen="staff"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">School staff</h2><button class="chip assist" data-act="add-staff">' + ic('add', 'sm') + ' Add staff</button></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">School staff roles and channel access (C73): photographers/data collectors are mobile-only; designers/pre-press/accountants web-only.</p>' +
+    '<div class="stack gap-12">' + staff.map(staffCard).join('') + '</div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Drivers & transport (J) ---------- */
+function driverCard(d) {
+  const r = byRoute(d.route);
+  const chip = (k, v) => '<span class="mini-chip ' + k + '">' + v + '</span>';
+  return '<div class="card person-card">' +
+    avatarSvg(d.name) +
+    '<div class="pc-body">' +
+      '<div class="row"><div class="title-medium" style="margin:0">' + d.name + '</div>' + pill(d.status) + '</div>' +
+      '<div class="pc-role">' + d.driverID + ' · ' + d.mobile + '</div>' +
+      '<div class="pc-chips">' +
+        chip(d.license === 'Verified' ? 'ok' : 'warn', 'License: ' + d.license) +
+        chip('ok', 'Vehicle: ' + d.vehicle) +
+        chip('ok', 'Trips today: ' + d.trips) +
+        (d.gps ? chip('ok', 'Live GPS on') : chip('warn', 'GPS off')) +
+      '</div>' +
+      (r ? '<div class="route-badge" style="margin-top:8px">' + ic('route', 'xs') + ' ' + r.name + ' · ' + r.bus + '</div>' : '') +
+      '<div class="pc-actions">' +
+        '<button class="chip assist" data-act="view-driver" data-driver="' + d.id + '">' + ic('visibility', 'sm') + ' View</button>' +
+        '<button class="chip assist" data-act="assign-vehicle" data-driver="' + d.id + '">' + ic('directions_bus', 'sm') + ' Assign vehicle</button>' +
+        '<button class="chip assist" data-act="assign-route" data-driver="' + d.id + '">' + ic('route', 'sm') + ' Assign route</button>' +
+        '<button class="chip assist" data-act="view-gps" data-driver="' + d.id + '">' + ic('near_me', 'sm') + ' Live GPS</button>' +
+        '<button class="chip assist" data-act="view-trips" data-driver="' + d.id + '">' + ic('timeline', 'sm') + ' Trips</button>' +
+        '<button class="chip assist" data-act="transport-students" data-driver="' + d.id + '">' + ic('groups', 'sm') + ' Students</button>' +
+        '<button class="chip assist" data-act="incident-reports" data-driver="' + d.id + '">' + ic('report', 'sm') + ' Incidents</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+function screenTransport() {
+  return '<section class="screen" data-screen="transport"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Drivers &amp; transport</h2><span class="pill ok"><span class="dot"></span>' + drivers.length + ' drivers</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Driver, vehicle, route assignment; live GPS and trip history when enabled. Transport alerts surface in notifications (L).</p>' +
+    '<div class="screen-head" style="margin-top:0"><h2 class="headline-small sh-title" style="margin:0">Routes</h2></div>' +
+    '<div class="card flat">' + routes.map(r =>
+      '<div class="list-item" style="cursor:default"><span class="li-lead" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('route') + '</span>' +
+      '<span class="li-body"><span class="li-title">' + r.name + '</span><span class="li-sub">' + r.bus + ' · stop: ' + r.stop + '</span></span>' +
+      '<span class="route-badge">' + drivers.filter(d => d.route === r.id).length + ' driver</span></div>'
+    ).join('') + '</div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Drivers</h2></div>' +
+    '<div class="stack gap-12">' + drivers.map(driverCard).join('') + '</div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: School reports (K) ---------- */
+const REP_GROUPS = [
+  { id:'student',  icon:'groups',      title:'Student reports',  sub:'Enrolment, data & photo completion', count: schoolTotal },
+  { id:'teacher',  icon:'supervisor_account', title:'Teacher reports', sub:'Assignments & teacher attendance', count: teachers.length },
+  { id:'attendance', icon:'calendar', title:'Attendance reports', sub:'Daily, class, student & monthly', count: schoolPct + '%' },
+  { id:'idcard',   icon:'badge',      title:'ID card reports',   sub:'Production, dispatch & delivery', count: projects.reduce((a,p) => a + p.qty, 0) },
+];
+function screenReports() {
+  return '<section class="screen" data-screen="reports"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">School reports</h2><button class="chip assist" data-act="export-reports">' + ic('download', 'sm') + ' Export</button></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">All reports are scoped to your authorized school (K). Student, teacher, attendance and ID-card reporting.</p>' +
+    '<div class="rep-grid">' + REP_GROUPS.map(g =>
+      '<div class="rep-card" data-rep-group="' + g.id + '"><div class="rc-ic">' + ic(g.icon) + '</div>' +
+      '<div class="rc-title">' + g.title + '</div><div class="rc-sub">' + g.sub + '</div>' +
+      '<div class="rc-count">' + g.count + '</div></div>'
+    ).join('') + '</div>' +
+    '<div class="conn-banner" style="margin-top:16px">' + ic('info') + '<div><b>K · Reporting:</b> deleted-student and attendance-correction reports are restricted; proof and ID-card statuses reflect the live production pipeline.</div></div>' +
+  '</div></section>';
+}
+function screenReportDrill() {
+  const g = REP_GROUPS.find(x => x.id === state.repGroup);
+  let head = '', rows = '';
+  if (!g) return screenReports();
+  if (g.id === 'student') {
+    head = '<tr><th>Class</th><th>Students</th><th>Present</th><th>%</th></tr>';
+    rows = classes.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
+      '<tr><td><b>Total</b></td><td><b>' + schoolTotal + '</b></td><td><b>' + schoolPresent + '</b></td><td><b>' + schoolPct + '%</b></td></tr>';
+  } else if (g.id === 'teacher') {
+    head = '<tr><th>Teacher</th><th>Designation</th><th>Classes</th><th>Class teacher</th></tr>';
+    rows = teachers.map(t => '<tr><td>' + t.name + '</td><td>' + t.designation + '</td><td>' + (t.classes.join(', ') || '—') + '</td><td>' + (t.classTeacher ? 'Yes' : 'No') + '</td></tr>').join('');
+  } else if (g.id === 'attendance') {
+    head = '<tr><th>Class</th><th>Total</th><th>Present</th><th>Absent</th><th>%</th></tr>';
+    rows = classes.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + (c.total - c.present) + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
+      '<tr><td><b>Total</b></td><td><b>' + schoolTotal + '</b></td><td><b>' + schoolPresent + '</b></td><td><b>' + (schoolTotal - schoolPresent) + '</b></td><td><b>' + schoolPct + '%</b></td></tr>';
+  } else {
+    head = '<tr><th>Project</th><th>Qty</th><th>In production</th><th>Dispatched</th><th>Delivered</th></tr>';
+    rows = projects.map(p => '<tr><td>' + p.name + '</td><td>' + p.qty + '</td><td>' + (p.stages.Printing + p.stages.Finishing + p.stages.Queued) + '</td><td>' + p.stages.Dispatched + '</td><td>' + p.stages.Delivered + '</td></tr>').join('');
+  }
+  return '<section class="screen" data-screen="reports"><div class="content">' +
+    '<button class="chip filter" data-nav="reports" data-rep-back="1">' + ic('back', 'xs') + ' All reports</button>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">' + g.title + '</h2>' +
+      '<button class="chip assist" data-act="export-reports">' + ic('download', 'sm') + ' Export</button></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">' + g.sub + ' · school-scoped (K).</p>' +
+    '<div class="card outlined" style="overflow-x:auto"><table class="tbl">' + head + rows + '</table></div>' +
+  '</div></section>';
+}
+
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
   const map = {
@@ -1939,6 +2513,11 @@ function appbarFor(screen) {
     complaints:  { title: 'Complaints',       sub: 'SLA aware',           actions: '' },
     notices:     { title: 'Notices',          sub: 'Announcements',       actions: '' },
     settings:    { title: 'Settings',         sub: 'Preferences',         actions: '' },
+    profile:     { title: 'Profile',          sub: 'Personal + employment', actions: '' },
+    teachers:    { title: 'Teachers',         sub: 'Management (H)',      actions: '' },
+    staff:       { title: 'School Staff',     sub: 'Management (I)',      actions: '' },
+    transport:   { title: 'Transport',        sub: 'Drivers & routes (J)', actions: '' },
+    reports:     { title: 'School Reports',   sub: 'Reporting (K)',        actions: '' },
   };
   const m = map[screen] || {};
   return appbar({ title: m.title || '', sub: m.sub || '', back: screen === 'student', actions: m.actions || '' });
@@ -1959,6 +2538,11 @@ function screenFor(screen) {
     case 'complaints':  return screenComplaints();
     case 'notices':     return screenNotices();
     case 'settings':    return screenSettings();
+    case 'profile':     return screenProfile();
+    case 'teachers':    return screenTeachers();
+    case 'staff':       return screenStaff();
+    case 'transport':   return screenTransport();
+    case 'reports':     return state.repGroup ? screenReportDrill() : screenReports();
     default:            return screenPrincipal();
   }
 }
@@ -1984,25 +2568,39 @@ function render() {
   if (nm) nm.scrollTop = prevScroll;
 }
 
-/* ---------- More sheet ---------- */
+/* ---------- More sheet (grouped) ---------- */
 const MORE_ITEMS = [
-  { id:'projects',   icon:'assignment',      label:'Projects',       sub:'Client projects' },
-  { id:'orders',     icon:'print',           label:'Order progress', sub:'Production summary' },
-  { id:'delivery',   icon:'local_shipping',  label:'Delivery',       sub:'Receipt sign-off' },
-  { id:'reprints',   icon:'refresh',         label:'Reprints',       sub:'Final approval' },
-  { id:'complaints', icon:'report',          label:'Complaints',     sub:'SLA aware' },
-  { id:'notices',    icon:'notif',          label:'Notices',        sub:'Announcements' },
-  { id:'settings',   icon:'settings',        label:'Settings',       sub:'Preferences' },
+  { id:'profile',    icon:'assignment_ind',    label:'My Profile',      sub:'Personal + employment' },
+  { id:'teachers',   icon:'supervisor_account',label:'Teachers',        sub:'Assignments (H)' },
+  { id:'staff',      icon:'work',              label:'School Staff',    sub:'Roles & permissions (I)' },
+  { id:'transport',  icon:'directions_bus',    label:'Transport',       sub:'Drivers & routes (J)' },
+  { id:'reports',    icon:'bar_chart',         label:'School Reports',  sub:'Reporting (K)' },
+  { id:'projects',   icon:'assignment',        label:'Projects',        sub:'Client projects' },
+  { id:'orders',     icon:'print',             label:'Order progress',  sub:'Production summary' },
+  { id:'delivery',   icon:'local_shipping',    label:'Delivery',        sub:'Receipt sign-off' },
+  { id:'reprints',   icon:'refresh',           label:'Reprints',        sub:'Final approval' },
+  { id:'complaints', icon:'report',            label:'Complaints',      sub:'SLA aware' },
+  { id:'notices',    icon:'notif',             label:'Notices',         sub:'Announcements' },
+  { id:'settings',   icon:'settings',          label:'Settings',        sub:'Preferences' },
+];
+const MORE_GROUPS = [
+  { title:'School', items:['profile','teachers','staff','transport','reports'] },
+  { title:'Operations', items:['projects','orders','delivery','reprints','complaints'] },
+  { title:'Communication', items:['notices','settings'] },
 ];
 function openSheet() {
   const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
   const sh = document.createElement('div'); sh.className = 'sheet';
-  const badges = { complaints: complaints.filter(c => c.status !== 'Closed').length, proofs: proofs.filter(p => p.status === 'Pending').length, reprints: reprints.filter(r => r.status === 'With Principal').length };
+  const badges = { complaints: complaints.filter(c => c.status !== 'Closed').length, proofs: proofs.filter(p => p.status === 'Pending').length, reprints: reprints.filter(r => r.status === 'With Principal').length, reports: 4 };
   sh.innerHTML = '<div class="sheet-handle"></div><div class="sheet-title">More</div>' +
-    MORE_ITEMS.map(m => '<button class="sheet-item" data-nav="' + m.id + '"><span class="si-ic">' + ic(m.icon) + '</span>' +
-      '<span style="flex:1;min-width:0">' + m.label + '<span class="body-small t-muted" style="display:block">' + m.sub + '</span></span>' +
-      (badges[m.id] ? '<span class="badge si-badge">' + badges[m.id] + '</span>' : '') +
-      ic('chev') + '</button>').join('') +
+    MORE_GROUPS.map(grp =>
+      '<div class="more-group-title" style="margin:14px 20px 4px">' + grp.title + '</div>' +
+      grp.items.map(id => { const m = MORE_ITEMS.find(x => x.id === id);
+        return '<button class="sheet-item" data-nav="' + m.id + '"><span class="si-ic">' + ic(m.icon) + '</span>' +
+          '<span style="flex:1;min-width:0">' + m.label + '<span class="body-small t-muted" style="display:block">' + m.sub + '</span></span>' +
+          (badges[m.id] ? '<span class="badge si-badge">' + badges[m.id] + '</span>' : '') +
+          ic('chev') + '</button>'; }).join('')
+    ).join('') +
     '<div class="divider"></div>' +
     '<button class="sheet-item" data-act="logout"><span class="si-ic">' + ic('logout') + '</span><span style="flex:1">Sign out</span>' + ic('chev') + '</button>';
   scrim._s = sh; sh._s = scrim;
@@ -2271,6 +2869,39 @@ function handleAction(act, el) {
     }
     case 'download-pdf': snackbar('Watermarked PDF download started (front + back)', 'View'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
+    case 'edit-profile': snackbar('Edit profile → PUT /api/principal/profile (design stub) · school, campus and Principal ID are School Admin managed'); break;
+    /* Teacher management (H) */
+    case 'view-teacher': { const t = byTeacher(el.dataset.teacher); snackbar('Teacher profile: ' + (t ? t.name : '') + ' · GET /api/principal/members'); break; }
+    case 'assign-class': { const t = byTeacher(el.dataset.teacher); snackbar('Assign class to ' + (t ? t.name : '') + ' → POST /api/teacher-assignments (design stub)'); break; }
+    case 'assign-subject': { const t = byTeacher(el.dataset.teacher); snackbar('Assign subject to ' + (t ? t.name : '') + ' · subject-wise permission model (H)'); break; }
+    case 'set-class-teacher': { const t = byTeacher(el.dataset.teacher); snackbar('Toggle class teacher for ' + (t ? t.name : '') + ' · POST /api/teacher-assignments'); break; }
+    case 'teacher-attendance': { const t = byTeacher(el.dataset.teacher); snackbar('Attendance of ' + (t ? t.name : '') + ' · teacher attendance report (K)'); break; }
+    case 'teacher-students': { const t = byTeacher(el.dataset.teacher); snackbar('Assigned students of ' + (t ? t.name : '') + ' (H)'); break; }
+    /* Staff management (I) */
+    case 'view-staff': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Staff profile: ' + (s ? s.name : '') + ' · GET /api/principal/members'); break; }
+    case 'edit-staff': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Edit ' + (s ? s.name : '') + ' → PUT /api/principal/members (design stub)'); break; }
+    case 'assign-role': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Assign role to ' + (s ? s.name : '') + ' · channel access per C73'); break; }
+    case 'configure-perms': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Configure permissions for ' + (s ? s.name : '') + ' (I)'); break; }
+    case 'add-staff': snackbar('Add staff → POST /api/principal/members (design stub)'); break;
+    case 'deactivate-staff': { const s = staff.find(x => x.id === el.dataset.staff); if (s) { s.status = s.status === 'Active' ? 'Inactive' : 'Active'; render(); snackbar(s.name + ' ' + (s.status === 'Active' ? 'activated' : 'deactivated') + ' · PUT /api/principal/members'); } break; }
+    /* Drivers & transport (J) */
+    case 'view-driver': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Driver profile: ' + (d ? d.name : '') + ' · license ' + (d ? d.license : '')); break; }
+    case 'assign-vehicle': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Assign vehicle to ' + (d ? d.name : '') + ' (J)'); break; }
+    case 'assign-route': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Assign route to ' + (d ? d.name : '') + ' (J)'); break; }
+    case 'view-gps': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Live GPS for ' + (d ? d.name : '') + (d && d.gps ? ' · tracking active' : ' · GPS not enabled on this vehicle')); break; }
+    case 'view-trips': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Trip history: ' + (d ? d.trips : 0) + ' trips today (J)'); break; }
+    case 'transport-students': snackbar('Transport student list · route-wise (J)'); break;
+    case 'incident-reports': snackbar('Incident reports · surfaced in notifications (L)'); break;
+    /* Proof extras (F) */
+    case 'zoom-proof': openProofPreview(el.dataset.id); break;
+    case 'prev-proof': { const pr = proofs.find(x => x.id === el.dataset.id); snackbar('Previous version: v' + ((pr && pr.version === 'v2') ? '1 (superseded)' : '—') + ' · only one revision retained per proof (C36)'); break; }
+    case 'proof-history': { const pr = proofs.find(x => x.id === el.dataset.id); snackbar('Approval history: ' + (pr ? pr.id : '') + ' · submitted → reviewed → approved (audit trail, C36)'); break; }
+    case 'assign-approver': snackbar('Assign proof approver → POST /api/proofs/:id/assign (C36 delegation · does NOT grant unrelated permissions)'); break;
+    /* Attendance corrections (G) */
+    case 'approve-correction': { const c = attCorrections.find(x => x.id === el.dataset.id); if (c) { c.status = 'Approved'; render(); snackbar('Override authorized for ' + c.student + ' · audited (C16)'); } break; }
+    case 'reject-correction': { const c = attCorrections.find(x => x.id === el.dataset.id); if (c) { c.status = 'Rejected'; render(); snackbar('Correction ' + c.id + ' rejected · teacher notified'); } break; }
+    /* Reports (K) */
+    case 'export-reports': snackbar('Export started · school-scoped report (K)'); break;
     case 'logout': snackbar('Signed out · 365-day persistent login revoked (C61)'); break;
     default: snackbar('Demo action: ' + act); break;
   }
@@ -2279,6 +2910,7 @@ function handleNav(id, el) {
   if (id === 'more') { openSheet(); return; }
   if (id === 'back') { state.screen = 'data'; render(); return; }
   if (id === 'student') { state.screen = 'data'; render(); return; }
+  if (id === 'reports' && el && el.dataset.repBack) { state.repGroup = null; state.screen = 'reports'; render(); return; }
   if (id === 'orders') { state.selProject = (el && el.dataset.project) || state.selProject || projects[0].id; }
   if (SCREENS.includes(id) && state.loggedIn) { closeSheet(); state.screen = id; render(); }
 }
@@ -2295,6 +2927,12 @@ document.addEventListener('click', (e) => {
   if (project && !project.closest('[data-act]') && !project.closest('.class-chips')) { state.selProject = project.dataset.project; state.screen = 'orders'; render(); return; }
   const rclass = e.target.closest('[data-roster-class]');
   if (rclass) { state.rosterClass = rclass.dataset.rosterClass; render(); return; }
+  const rfilter = e.target.closest('[data-roster-filter]');
+  if (rfilter) { state.rosterFilter = rfilter.dataset.rosterFilter; render(); return; }
+  const rsort = e.target.closest('[data-roster-sort]');
+  if (rsort) { state.rosterSort = rsort.dataset.rosterSort; render(); return; }
+  const repgrp = e.target.closest('[data-rep-group]');
+  if (repgrp) { state.repGroup = repgrp.dataset.repGroup; state.screen = 'reports'; render(); return; }
   const aclass = e.target.closest('[data-att-class]');
   if (aclass) { state.attClass = aclass.dataset.attClass; state.attView = 'classes'; render(); return; }
   const aview = e.target.closest('[data-att-view]');
