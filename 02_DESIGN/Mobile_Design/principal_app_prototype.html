@@ -1721,6 +1721,47 @@ function screenPrincipal() {
       '<tfoot><tr><td>TOTAL</td><td>' + sumTotal + '</td><td>' + sumWith + '</td><td>' + sumWithout + '</td><td>' + sumInc + '</td><td>' + sumPrint + '</td><td>' + sumDeliv + '</td><td></td></tr></tfoot>' +
     '</table></div></div>';
 
+  /* ---- Restored options from the original prototype (hero + KPI cards + snapshot) ---- */
+  const hero =
+    '<div class="p-hero" style="margin-bottom:16px">' +
+      avatarSvg(principal.name) +
+      '<div style="position:relative;z-index:1;min-width:0">' +
+        '<div class="hero-name">' + principal.name + '</div>' +
+        '<div class="hero-sub">' + principal.role + '</div>' +
+        '<div class="hero-sub" style="opacity:.75">Academic Year ' + principal.academicYear + '</div>' +
+        '<span class="hero-tag">' + ic('verified_user', 'xs') + ' ' + principal.school + '</span>' +
+      '</div>' +
+    '</div>';
+  const kpiStat = (icon, val, label, delta, up) =>
+    '<div class="stat-card"><div class="st-ic">' + ic(icon) + '</div><div class="st-val">' + val + '</div>' +
+    '<div class="st-label">' + label + '</div>' +
+    (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic('trending_up') + ' ' + delta + '</span>' : '') + '</div>';
+  const kpiCards =
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Priority metrics</h2>' +
+      '<button class="chip assist" data-nav="projects">View all</button></div>' +
+    '<div class="stat-grid" style="margin-top:12px">' +
+      kpiStat('assignment', activeProjects, 'Active projects', '+1 vs last term', true) +
+      kpiStat('groups', schoolTotal, 'Students (school)', snap.classes + ' classes', true) +
+      kpiStat('fact_check', pendingProofs, 'Proofs pending', 'v2 · due Fri', true) +
+      kpiStat('report', openComplaints, 'Open complaints', '1 critical', true) +
+    '</div>';
+  const sn = (icon, val, label) =>
+    '<div class="snap-tile"><span class="sn-ic">' + ic(icon) + '</span>' +
+    '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div></div>';
+  const snapTiles = [
+    ['supervisor_account', snap.teachers, 'Teachers'],
+    ['directions_bus', snap.drivers, 'Drivers'],
+    ['school', snap.classes, 'Classes'],
+    ['view_list', snap.sections, 'Sections'],
+    ['fact_check', snap.proofApproved, 'Proofs approved'],
+    ['local_shipping', snap.dispatched, 'Dispatched'],
+    ['today', schoolPct + '%', 'Attendance today'],
+  ];
+  const snapshot =
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">School overview</h2>' +
+      '<span class="pill ok"><span class="dot"></span>' + snap.classes + ' classes · ' + snap.sections + ' sections</span></div>' +
+    '<div class="snap-grid">' + snapTiles.map(t => sn(t[0], t[1], t[2])).join('') + '</div>';
+
   /* review queue items (proofs + reprints + partial delivery + open complaints) */
   const queue = [
     { t:'Proofs to approve', n:pendingProofs, icon:'fact_check', act:'proofs', sub:'C36 · default final approver' },
@@ -1762,9 +1803,12 @@ function screenPrincipal() {
     '<span class="li-trail"><span class="badge">' + q.n + '</span> ' + ic('chev') + '</span></div>';
 
   return '<section class="screen" data-screen="principal"><div class="content">' +
+    hero +
     schoolCard +
     dashStats +
     classTable +
+    kpiCards +
+    snapshot +
 
     '<div class="campus-note">' + ic('shield') +
       '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. When multiple campuses exist, this dashboard shows your campus data plus consolidated school-level figures (PRS §15).</div>' +
