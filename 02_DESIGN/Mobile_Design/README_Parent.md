@@ -1,0 +1,101 @@
+# EdumID — Parent Mobile App · Responsive UI Design Prototype
+
+> Design-phase deliverable for the **Parent** role of the EdumID mobile app (PRS §15.1).
+> Authoritative source: `01_PRODUCT/Parent_Section_Requirements.md` (sections 1–8), `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md`
+> §15 (Android app), §15.1 (scope & rules), §15.3 (mobile API), §15.4 (identity/privacy), and
+> `00_MASTER_KNOWLEDGE/02_APPROVED_DECISIONS.md` (D-018: bus tracking moved Phase 2 → Phase 1).
+> Note: ADR-002 (Flutter) is **PROPOSED, NOT owner-approved**. This is a **design prototype only** — it is not
+> production code and does not commit to the mobile framework. It is **consistent with the Student prototype**
+> (same Material You system, same colour engine, same CR80 card) so both map 1:1 onto the approved framework.
+
+---
+
+## 1. What this is
+
+A high-fidelity, **interactive and responsive** Material You (Material 3) prototype of the EdumID **Parent**
+mobile app. It implements the **Parent section requirements (sections 1–8)** — parent dashboard, student ID card,
+data & proof verification, correction requests, notifications and live bus tracking — with realistic content,
+working navigation, dark/light mode and true dynamic colour (HCT seed → tonal palette), all in a single
+self-contained HTML file. It shares the **exact** Material 3 stylesheet and the bundled
+`@material/material-color-utilities` engine with `student_app_prototype.html`, so the role apps are
+pixel-consistent and can be themed with the same seed.
+
+**Scope guard:** the app covers only the **EdumID student-data collection, ID-card proof verification, correction
+and related communication workflow**. It does **not** include general school ERP features (fees, attendance,
+homework, timetable, academic reports) unless separately approved in the SOW.
+
+**Files**
+
+| File | Purpose |
+| --- | --- |
+| `parent_app_prototype.html` | The entire app, **self-contained**: layout, components, all screens, interactions, mock data, and the bundled Material 3 colour engine (shared with the Student prototype) |
+
+**Open it:** double-click `parent_app_prototype.html` (needs no server, no internet, no sibling files).
+
+---
+
+## 2. Screens (Parent section spec §2, §3, §8)
+
+Bottom navigation (4 items): **Home · ID Card · Verify · More**. Sub-screens (Live Bus Tracking, Notifications,
+Correction Request) open from the Home quick actions / transport card / See-all chip and the **More** menu.
+
+| Spec | Screen | Content |
+| --- | --- | --- |
+| **§2 Screen 1 / §3** | **Home / Parent Dashboard** (`/parent`) | Parent name + role (Father/Mother/Guardian) + school; ID-card project status summary (Photo Status, Student Data Status, Proof Status, ID Card Status, Last Updated); ID-card status flow (Photo Captured → Proof Ready → Review → Approved → Printing → Delivered); Quick Actions — **Student ID Card · Proof Verification · Live Bus Tracking · Correction Request**; student card (photo, name, admission no., class/section, roll, school); Transport live card; Notifications preview |
+| **§2 Screen 2** | **Student ID Card** (`/id-card`) | Front/back CR80 preview with flip, photo, student info, card design, signed-QR placeholder, card status pill; watermarked-PDF + Share actions; signed verification link |
+| **§2 Screen 3 / §4–5** | **Data & Proof Verification** (`/verify`) | Student information **view-only** (§4 — direct editing not enabled); parent/guardian details (§1 — Father/Mother/Other); photo preview + proof status; proof preview (front card) + proof version; buttons — **View proof · Approve details · Request correction · Previous proof**; Confirm-information toggle (enabled case); approval-control note (parent approval does not replace the school's final approver) |
+| **§8.1 Screen A** | **Live Bus Tracking** (`/bus`) | Live route map with animated bus marker, LIVE pill, 2×2 live stats (ETA / Speed / Next stop / Capacity), pickup-drop times, Refresh, route-stop list with next-stop highlight, driver name + contact (**permitted fields only, C28**) |
+| **§2 Screen 4 / §8.1 Screen B** | **Notifications** (`/notifications`) | ID-card workflow (proof ready for review, correction request updates, ID-card status, dispatch/delivery where authorised) + Bus notifications (departed, approaching, route change) |
+| **§6** | **Correction Request** (`/correction`) | Student name + admission (read-only), Correction Category dropdown (11 categories), Incorrect Information, Correct Information, Correction Description, Supporting Document upload (optional), Request Date / Status (system-generated); previous requests |
+| — | **More** | Parent profile + role; links (Student ID Card, Proof Verification, Live Bus Tracking, Notifications, Correction Request); Preferences (notifications, theme, biometric, language); Account (school info, privacy & security); Log out |
+| — | **Login / OTP** | Phone-or-email + school code + password, then 6-digit OTP; rooted-device block note (PRS §15.1 · C42) |
+
+---
+
+## 3. Design system
+
+- **Material You (M3)** throughout — identical to the Student prototype: dynamic colour, tonal surfaces,
+  shape tokens, 4dp spacing grid, state layers, chips, switches, snackbar, navigation bar/rail.
+- **Dynamic colour** — colours generated from a **seed** via the official HCT engine
+  (`themeFromSourceColor` → `SchemeTonalSpot`) **bundled inline**, exactly like Flutter's `ColorScheme.fromSeed`.
+- **Responsive** — container-query driven; phone (360–412), tablet (834) and fill (wide) presets; bottom nav
+  (<600px) swaps to a NavigationRail (≥600px).
+
+---
+
+## 4. Encoded role rules
+
+| Rule | How it is encoded |
+| --- | --- |
+| **Parent = guardian of one student** | Single student context (no multi-child list in this prototype); every screen is scoped to the linked student record |
+| **Review-only, no direct editing** (§4) | Student information renders view-only; the only editable surface is the **Correction Request** screen; "Direct editing is not enabled here" is stated on the Verify screen |
+| **Parent approval ≠ final approval** (§5) | "Approve details" records a parent confirmation only and explicitly states the school (Principal / delegated user) remains the final proof approver |
+| **Bus tracking scope (D-018)** | Live Bus Tracking is shown as **Phase 1 in-scope per owner decision D-018** (amends C75) — labelled on the Bus screen, README and report; mock/demo data only, no new Phase 1 business rule invented |
+| **No general school ERP features** | No fees, attendance, homework, timetable or academic-report screens |
+| **Privacy projection (C28)** | Parent/guardian mobiles **masked** (+91 98••• ••543); no national ID / income / fee-balance / vendor-margin value anywhere (scan clean); driver contact = permitted fields only |
+| **Rooted devices blocked (C42)** | Login note: "Rooted or modified devices are blocked (PRS §15.1 · C42)" |
+| **Notifications channeled via profile** | Notification toggles note sync through `PUT /api/auth/profile` (PRS §15.1) |
+| **Design prototype only** | ADR-002 (Flutter) is Proposed/unapproved — no framework commit; AGENTS.md §2 (no invented business rules), §4 (no unapproved scope) |
+
+---
+
+## 5. Flutter mapping (reference)
+
+Every screen maps 1:1 to an Android route set (PRS §15.2 is parent-route-agnostic; the route names below are
+the design-level surface for the Parent role, to be confirmed against the PRS before backend work):
+
+`/parent` → dashboard; `/id-card` → student ID card; `/verify` → data & proof verification;
+`/bus` → live bus tracking; `/notifications` → notification inbox; `/correction` → correction request.
+Colour, shape, elevation and typography tokens carry directly from this prototype to the Material 3 Flutter theme.
+
+---
+
+## 6. Verification (real Chromium, browser harness)
+
+All 8 screens render and navigate (bottom nav + rail + sub-screens with back); card front/back flip; correction
+submit adds a request to the previous-requests list; theme dark/light with all M3 roles resolving; 8-seed
+re-theme; device presets phone/tablet/fill; layout integrity (main content bottom = nav top exactly, no overlap,
+content fully scrollable to the last element); privacy scan clean (no Aadhaar-like numbers, no ₹ amounts, mobiles
+masked); `node --check` on the MCU+app concatenation passes; no console/JS errors; bus screen labels bus tracking
+as Phase 1 in-scope (D-018). One style fix during review: `.list-item .li-title/.li-sub` forced to
+`display:block` so in-card list items stack title-over-sub (the shared base CSS left them inline).

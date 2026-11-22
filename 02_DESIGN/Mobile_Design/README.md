@@ -22,7 +22,8 @@ and true dynamic colour (HCT seed → tonal palette), all in a single self-conta
 
 **Open it:** double-click `student_app_prototype.html` (needs no server, no internet, no sibling files).
 
-**Sibling role prototypes (same design system):** `teacher_app_prototype.html` (README_Teacher.md),
+**Sibling role prototypes (same design system):** `parent_app_prototype.html` (README_Parent.md),
+`teacher_app_prototype.html` (README_Teacher.md),
 `principal_app_prototype.html` (README_Principal.md),
 `driver_app_prototype.html` (README_Driver.md) and
 `vendor_fe_app_prototype.html` (README_VendorFE.md).
