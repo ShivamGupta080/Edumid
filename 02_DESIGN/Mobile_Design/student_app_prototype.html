@@ -721,6 +721,39 @@ button { font-family: inherit; }
 .cal-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
 .cal-legend .lg { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--md-on-surface-variant); }
 .cal-legend .sw { width:12px; height:12px; border-radius:4px; }
+/* ---- Student profile / timetable / documents ---- */
+.pf-sec-title { font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--md-primary); margin:18px 0 8px; }
+.pf-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--md-outline-variant); }
+.pf-row:last-child { border-bottom:none; }
+.pf-label { font-size:13px; color:var(--md-on-surface-variant); flex-shrink:0; }
+.pf-val { font-size:13px; font-weight:600; text-align:right; word-break:break-word; }
+.pf-val.muted { color:var(--md-on-surface-variant); font-weight:400; }
+.guardian-card { border:1px solid var(--md-outline-variant); border-radius:16px; padding:12px; margin-top:12px; }
+.guardian-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.guardian-head .g-ava { width:40px; height:40px; border-radius:50%; background:var(--md-primary-container); color:var(--md-on-primary-container); display:grid; place-items:center; font-size:16px; font-weight:700; }
+.guardian-role { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--md-secondary); }
+.tt-row { display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--md-outline-variant); align-items:flex-start; }
+.tt-row:last-child { border-bottom:none; }
+.tt-time { flex-shrink:0; width:52px; }
+.tt-time .s { font-size:11px; font-weight:700; color:var(--md-on-surface-variant); }
+.tt-time .e { font-size:10px; color:var(--md-on-surface-variant); opacity:.7; }
+.tt-no { flex-shrink:0; width:26px; height:26px; border-radius:50%; background:var(--md-secondary-container); color:var(--md-on-secondary-container); display:grid; place-items:center; font-size:12px; font-weight:700; }
+.tt-body { flex:1; min-width:0; }
+.tt-subj { font-size:14px; font-weight:600; }
+.tt-meta { font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; }
+.doc-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--md-outline-variant); }
+.doc-row:last-child { border-bottom:none; }
+.doc-ic { width:44px; height:44px; border-radius:14px; background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); display:grid; place-items:center; flex-shrink:0; }
+.doc-ic .ic { width:22px; height:22px; }
+.doc-body { flex:1; min-width:0; }
+.doc-name { font-size:14px; font-weight:600; }
+.doc-note { font-size:12px; color:var(--md-on-surface-variant); margin-top:1px; }
+.doc-act { flex-shrink:0; }
+.today-tt { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--md-outline-variant); }
+.today-tt:last-child { border-bottom:none; }
+.today-tt .p { width:34px; flex-shrink:0; font-size:11px; font-weight:700; color:var(--md-primary); }
+.today-tt .s { font-size:13px; font-weight:600; }
+.today-tt .m { font-size:11px; color:var(--md-on-surface-variant); }
 
 /* Skeleton shimmer */
 .skel { background: linear-gradient(90deg, var(--md-surface-container-high) 25%, var(--md-surface-container-highest) 50%, var(--md-surface-container-high) 75%); background-size:200% 100%; animation: shimmer 1.1s linear infinite; border-radius:12px; }
@@ -764,9 +797,10 @@ const state = {
   loading: true,          // first-load skeleton
   settings: { notif: true, bio: false },  // app preferences (design-only)
   attMonth: 'Nov 2026',   // selected month on the attendance screen
+  ttDay: 'Mon',           // selected day on the timetable screen
 };
 
-const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices'];
+const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices', 'timetable', 'profile', 'documents'];
 const NAV = [
   { id: 'student',  icon: 'home',        label: 'Home' },
   { id: 'idcard',   icon: 'badge',       label: 'ID Card' },
@@ -810,6 +844,10 @@ const ICONS = {
   print: "M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z",
   person: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
   mail: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  clock: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.3l4.5 2.7-.8 1.2z",
+  cert: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8zm0-13c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8c-1.7 0-3-1.3-3-3s1.3-3 3-3 3 1.3 3 3-1.3 3-3 3z",
+  report: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z",
+  circle: "M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4z",
   account: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z",
   language: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
   blood: "M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z",
@@ -820,7 +858,7 @@ function ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 
 
 /* ---------- Mock data (design-only, no real student data) ---------- */
 const student = {
-  name: 'Aarav Sharma', className: 'Class 10 · Section A', roll: '10A-23', admission: 'ADM-2024-0871',
+  name: 'Aarav Sharma', className: 'Class 10 · Section A', section: 'A', roll: '10A-23', admission: 'ADM-2024-0871',
   blood: 'B+', validTill: '31 Mar 2027', dob: '14 Aug 2009', father: 'Rakesh Sharma',
   school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
   session: '2026–27', idStatus: 'Approved',
@@ -882,7 +920,86 @@ const attCalendar = {
     { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'late' },
   ] },
 };
-/* ---------- Material You dynamic color scheme (via HCT engine) ---------- */
+;
+/* ---------- Dashboard: today's timetable (design-only mock) ---------- */
+const todayDay = 'Mon';
+const timetable = {
+  'Mon': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Science', teacher: 'Ms. Iyer', room: 'Lab-1' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'English', teacher: 'Mrs. D\'Souza', room: 'R-204' },
+    { no: 4, start: '11:10', end: '11:55', subj: 'Social Studies', teacher: 'Mr. Rao', room: 'R-204' },
+    { no: 5, start: '12:00', end: '12:45', subj: 'Computer Science', teacher: 'Ms. Nair', room: 'CS-2' },
+  ],
+  'Tue': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'Physics', teacher: 'Ms. Iyer', room: 'Lab-2' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'Hindi', teacher: 'Mr. Verma', room: 'R-204' },
+    { no: 4, start: '11:10', end: '11:55', subj: 'Chemistry', teacher: 'Dr. Pillai', room: 'Lab-1' },
+    { no: 5, start: '12:00', end: '12:45', subj: 'Physical Education', teacher: 'Coach Mehta', room: 'Ground' },
+  ],
+  'Wed': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'English', teacher: 'Mrs. D\'Souza', room: 'R-204' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Biology', teacher: 'Dr. Pillai', room: 'Lab-1' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 4, start: '11:10', end: '11:55', subj: 'Art & Craft', teacher: 'Ms. Fernandes', room: 'Art-1' },
+    { no: 5, start: '12:00', end: '12:45', subj: 'Library', teacher: 'Ms. Joshi', room: 'Library' },
+  ],
+  'Thu': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'Social Studies', teacher: 'Mr. Rao', room: 'R-204' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Science', teacher: 'Ms. Iyer', room: 'Lab-1' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 4, start: '11:10', end: '11:55', subj: 'Hindi', teacher: 'Mr. Verma', room: 'R-204' },
+    { no: 5, start: '12:00', end: '12:45', subj: 'Computer Science', teacher: 'Ms. Nair', room: 'CS-2' },
+  ],
+  'Fri': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'English', teacher: 'Mrs. D\'Souza', room: 'R-204' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Physics', teacher: 'Ms. Iyer', room: 'Lab-2' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 4, start: '11:10', end: '11:55', subj: 'Geography', teacher: 'Mr. Rao', room: 'R-204' },
+    { no: 5, start: '12:00', end: '12:45', subj: 'Sports', teacher: 'Coach Mehta', room: 'Ground' },
+  ],
+  'Sat': [
+    { no: 1, start: '08:00', end: '08:45', subj: 'Mathematics', teacher: 'Mr. Kulkarni', room: 'R-204' },
+    { no: 2, start: '08:50', end: '09:35', subj: 'Hindi', teacher: 'Mr. Verma', room: 'R-204' },
+    { no: 3, start: '09:40', end: '10:25', subj: 'Science', teacher: 'Ms. Iyer', room: 'Lab-1' },
+  ],
+};
+/* ---------- Student profile (design-only mock; sensitive fields masked) ---------- */
+const profile = {
+  personal: [
+    ['Student Full Name', student.name], ['Photo', 'Square (1:1) · uploaded'], ['Gender', 'Male'],
+    ['Date of Birth', '14 Aug 2009'], ['Blood Group', 'B+'], ['Nationality', 'Indian'],
+    ['Religion', 'Hindu (optional)'], ['Student Aadhaar Number', 'XXXX XXXX 4*** (masked)'],
+    ['Student Mobile', '+91 98••• ••210'], ['Student Email', 'aarav@student.gvps.edu'],
+  ],
+  admission: [
+    ['Admission Number', student.admission], ['Admission Date', '02 Apr 2024'], ['Academic Session', student.session],
+    ['Class', student.className], ['Section', student.section], ['Roll Number', student.roll],
+    ['House', 'Blue House'], ['Student Category', 'General'], ['Enrollment Status', 'Active'],
+    ['School/Campus', student.schoolCode + ' · ' + student.school], ['Previous School', 'Sunrise Public School, Pune'],
+    ['Class Teacher', 'Mrs. D\'Souza'], ['Student Type', 'Day Scholar'],
+  ],
+  guardians: [
+    { role: 'Father / Guardian 1', name: 'Rakesh Sharma', relation: 'Father', mobile: '+91 98••• ••543', alt: '—', email: 'rakesh.sharma@example.com', occ: 'Engineer', photo: false, wa: 'Same as mobile' },
+    { role: 'Mother / Guardian 2', name: 'Priya Sharma', relation: 'Mother', mobile: '+91 97••• ••219', alt: '+91 97••• ••218', email: 'priya.sharma@example.com', occ: 'Teacher', photo: true, wa: '+91 97••• ••219' },
+    { role: 'Other Guardian', name: 'Anita Sharma', relation: 'Grandmother', mobile: '+91 99••• ••804', email: '—', address: '12 Lakeview Rd, Pune', emergency: true },
+  ],
+  address: [
+    ['House/Flat Number', 'B-402'], ['Street', 'Lakeview Road'], ['Locality', 'Koregaon Park'],
+    ['Landmark', 'Near City Mall'], ['Village/Town', 'Pune'], ['City', 'Pune'], ['District', 'Pune'],
+    ['State', 'Maharashtra'], ['PIN Code', '411001'], ['Country', 'India'], ['Address Type', 'Permanent (same as current)'],
+  ],
+};
+/* ---------- Student documents (permission-controlled, design-only mock) ---------- */
+const documents = [
+  { icon: 'idcard', name: 'Student ID Card', fn: 'View', auth: 'always', note: 'Digital copy + QR verification' },
+  { icon: 'circle', name: 'School Circular', fn: 'View / download', auth: 'always', note: 'Term-2 circular, 20 Nov 2026' },
+  { icon: 'cert', name: 'Academic Certificate', fn: 'View', auth: 'granted', note: 'Bonafide certificate · valid 12 months' },
+  { icon: 'cert', name: 'Transfer Certificate', fn: 'View', auth: 'restricted', note: 'Issued only on transfer' },
+  { icon: 'report', name: 'Report Card', fn: 'View', auth: 'granted', note: 'Term-1 report card, Oct 2026' },
+  { icon: 'file', name: 'Other Documents', fn: 'Permission-controlled', auth: 'granted', note: 'Fee receipt, transport pass, sports letter' },
+];
 function buildScheme(seedHex) {
   const M = window.MCU;
   if (!M) return null;
@@ -1150,9 +1267,17 @@ function screenStudent() {
       '<div class="card flat">' + events.map(eventItem).join('') + '</div>' +
       '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Transport</h2></div>' +
       '<div class="card flat">' + transportCard() + '</div>' +
+      '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Today\u2019s timetable</h2><button class="chip assist" data-nav="timetable">Full week</button></div>' +
+      '<div class="card flat">' + todayTimetableCard() + '</div>' +
     '</div>' +
     '</div>' +
   '</div></section>';
+}
+function todayTimetableCard() {
+  const rows = (timetable[todayDay] || []).slice(0, 4).map(p =>
+    '<div class="today-tt"><span class="p">P' + p.no + '</span><span class="s">' + p.subj + '</span><span class="m" style="margin-left:auto">' + p.start + ' · ' + p.teacher.split(' ').pop() + '</span></div>'
+  ).join('');
+  return rows + '<div style="text-align:center;margin-top:10px"><button class="chip assist" data-nav="timetable">' + ic('clock', 'sm') + ' View full timetable (' + timetable[todayDay].length + ' periods)</button></div>';
 }
 function statusFlow() {
   const cur = idStatusFlow.findIndex(x => x.s === student.idStatus);
@@ -1332,6 +1457,13 @@ function screenMore() {
       navItem('refresh', 'Reprint request', 'Request a replacement card', 'reprint') +
       navItem('qr', 'QR verification link', 'Public, signed and time-limited', 'qrverify') +
     '</div>' +
+    '<div class="more-group-title">Student</div>' +
+    '<div class="card flat">' +
+      navItem('person', 'Profile', 'Personal, admission, guardians, address', 'profile') +
+      navItem('clock', 'Timetable', 'Weekly periods, day by day', 'timetable') +
+      navItem('file', 'Documents', 'ID card, circular, certificates, report card', 'documents') +
+      item('bus', 'Transport', 'Bus route, stop and pickup time', 'transport-detail') +
+    '</div>' +
     '<div class="more-group-title">Preferences</div>' +
     '<div class="card flat">' +
       '<div class="list-item"><span class="li-lead">' + ic('notif') + '</span><span class="li-body"><span class="li-title">Notifications</span><span class="li-sub">Channels sync through PUT /api/auth/profile</span></span><span class="li-trail"><button class="switch ' + (state.settings.notif ? 'on' : '') + '" data-act="notif-toggle" aria-label="Toggle notifications"><span class="track"></span><span class="thumb"></span></button></span></div>' +
@@ -1344,7 +1476,7 @@ function screenMore() {
     '</div>' +
     '<div class="more-group-title">Account</div>' +
     '<div class="card flat">' +
-      item('account', 'Profile', 'Update photo, email and phone', 'profile') +
+      item('school', 'School information', student.schoolCode + ' · ' + student.school, 'school-info') +
       item('shield', 'Privacy & security', 'Sessions, permissions, data policy', 'privacy') +
     '</div>' +
     '<div class="more-group-title">Session</div>' +
@@ -1390,7 +1522,7 @@ function screenOtp() {
 }
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
-  const back = ['idcard', 'qrverify', 'vcard', 'reprint', 'attendance', 'notices'].includes(screen);
+  const back = ['idcard', 'qrverify', 'vcard', 'reprint', 'attendance', 'notices', 'timetable', 'profile', 'documents'].includes(screen);
   const map = {
     student:  { title: 'EdumID',        sub: student.school,         actions: bellAction() },
     idcard:   { title: 'Digital ID',    sub: 'Watermarked PDF · QR', actions: '' },
@@ -1400,9 +1532,104 @@ function appbarFor(screen) {
     more:     { title: 'More',          sub: 'Settings & account',   actions: '' },
     attendance: { title: 'Attendance',  sub: student.session,        actions: '' },
     notices:  { title: 'Notifications', sub: 'School alerts',        actions: '' },
+    timetable: { title: 'Timetable',    sub: student.className, actions: '' },
+    profile:  { title: 'Profile',       sub: student.name,           actions: '' },
+    documents: { title: 'Documents',    sub: 'Permission-controlled', actions: '' },
   };
   const m = map[screen] || {};
   return appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
+}
+
+/* ---------- Screen: Timetable ---------- */
+function screenTimetable() {
+  const days = Object.keys(timetable);
+  const day = state.ttDay && timetable[state.ttDay] ? state.ttDay : todayDay;
+  const rows = (timetable[day] || []).map(p =>
+    '<div class="tt-row">' +
+      '<div class="tt-time"><div class="s">' + p.start + '</div><div class="e">' + p.end + '</div></div>' +
+      '<span class="tt-no">' + p.no + '</span>' +
+      '<div class="tt-body"><div class="tt-subj">' + p.subj + '</div><div class="tt-meta">' + p.teacher + ' · Room ' + p.room + '</div></div>' +
+    '</div>'
+  ).join('');
+  return '<section class="screen" data-screen="timetable"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Timetable</h2><span class="pill ok"><span class="dot"></span>' + day + ' · ' + student.className + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Monday–Saturday periods, configurable by the school. Tap a day to switch.</p>' +
+    '<div class="month-chips" style="margin-bottom:2px">' + days.map(d =>
+      '<button class="month-chip' + (d === day ? ' active' : '') + '" data-act="tt-day" data-day="' + d + '">' + d + '</button>'
+    ).join('') + '</div>' +
+    '<div class="card flat" style="margin-top:10px">' + (rows || '<div class="row" style="padding:8px 0"><span class="li-lead">' + ic('info') + '</span><div class="title-small">No classes scheduled for ' + day + '</div></div>') + '</div>' +
+    '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Period 4–5 shows a 10:25–11:10 break. Timetable is read-only in this prototype; the school updates it centrally.</div></div></div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Profile ---------- */
+function screenProfile() {
+  const rows = (arr) => arr.map(r => '<div class="pf-row"><span class="pf-label">' + r[0] + '</span><span class="pf-val' + (/masked|optional|••/.test(r[1]) ? ' muted' : '') + '">' + r[1] + '</span></div>').join('');
+  const guard = (g) =>
+    '<div class="guardian-card">' +
+      '<div class="guardian-head"><span class="g-ava">' + (g.photo ? 'P' : (g.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('')) + '</span><div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + g.name + '</div><div class="guardian-role">' + g.role + '</div></div>' +
+      (g.emergency ? '<span class="pill bad">' + ic('alert') + ' Emergency</span>' : '') +
+      '</div>' +
+      '<div class="pf-row"><span class="pf-label">Relation</span><span class="pf-val">' + g.relation + '</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Mobile</span><span class="pf-val muted">' + g.mobile + '</span></div>' +
+      (g.alt && g.alt !== '—' ? '<div class="pf-row"><span class="pf-label">Alternate mobile</span><span class="pf-val muted">' + g.alt + '</span></div>' : '') +
+      '<div class="pf-row"><span class="pf-label">Email</span><span class="pf-val muted">' + g.email + '</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Occupation</span><span class="pf-val">' + g.occ + '</span></div>' +
+      '<div class="pf-row"><span class="pf-label">WhatsApp</span><span class="pf-val muted">' + g.wa + '</span></div>' +
+      (g.address ? '<div class="pf-row"><span class="pf-label">Address</span><span class="pf-val">' + g.address + '</span></div>' : '') +
+    '</div>';
+  return '<section class="screen" data-screen="profile"><div class="content">' +
+    '<div class="id-hero" style="border-radius:20px">' +
+      avatarSvg(student.name) +
+      '<div style="position:relative;z-index:1"><div class="hero-name">' + student.name + '</div><div class="hero-sub">' + student.className + ' · Roll ' + student.roll + '</div>' +
+      '<div class="hero-meta"><span class="hm-chip">' + ic('badge', 'xs') + ' <b>' + student.admission + '</b></span><span class="hm-chip">' + ic('calendar', 'xs') + ' ' + student.session + '</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pf-sec-title">1. Personal information</div>' +
+    '<div class="card flat">' + rows(profile.personal) + '</div>' +
+    '<p class="body-small t-muted" style="margin:6px 2px 0">Sensitive fields (Aadhaar, mobile) are optional, permission-controlled and masked. Aadhaar is not collected by default for ID-card printing (PRS §15.4).</p>' +
+    '<div class="pf-sec-title">2. Admission &amp; school information</div>' +
+    '<div class="card flat">' + rows(profile.admission) + '</div>' +
+    '<p class="body-small t-muted" style="margin:6px 2px 0">Admission number is unique per school policy and cannot be modified without authorisation.</p>' +
+    '<div class="pf-sec-title">3. Parent / guardian information</div>' +
+    '<div class="card flat">' + profile.guardians.map(guard).join('') + '</div>' +
+    '<div class="pf-sec-title">4. Student address</div>' +
+    '<div class="card flat">' + rows(profile.address) + '</div>' +
+    '<div class="pf-sec-title">5. Photo workflow</div>' +
+    '<div class="card flat">' +
+      '<div class="pf-row"><span class="pf-label">Square (1:1)</span><span class="pf-val">Enforced</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Preview before submit</span><span class="pf-val">Yes</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Crop / position</span><span class="pf-val">Available</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Face quality check</span><span class="pf-val">AI-assisted</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Original preserved</span><span class="pf-val">Yes</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Approved photo</span><span class="pf-val muted">Requires authorised workflow to replace</span></div>' +
+    '</div>' +
+    '<div class="row" style="gap:10px;margin-top:16px">' +
+      '<button class="btn filled block" data-act="update-contact">' + ic('edit') + ' Update contact details</button>' +
+      '<button class="btn tonal block" data-act="correction-request">' + ic('report') + ' Correction request</button>' +
+    '</div>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Documents ---------- */
+function screenDocuments() {
+  const authPill = (a) => a === 'restricted'
+    ? '<span class="pill warn">' + ic('lock', 'xs') + ' Restricted</span>'
+    : a === 'granted' ? '<span class="pill ok">' + ic('check', 'xs') + ' Authorised</span>'
+    : '<span class="pill ok">' + ic('check', 'xs') + ' Always</span>';
+  const items = documents.map(d =>
+    '<div class="doc-row">' +
+      '<span class="doc-ic">' + ic(d.icon) + '</span>' +
+      '<div class="doc-body"><div class="doc-name">' + d.name + '</div><div class="doc-note">' + d.note + '</div></div>' +
+      '<span class="doc-act">' + authPill(d.auth) + '</span>' +
+    '</div>'
+  ).join('');
+  return '<section class="screen" data-screen="documents"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Documents</h2><span class="pill ok"><span class="dot"></span>' + documents.length + ' items</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Permission-controlled by the school. Tap an authorised document to view or download (demo).</p>' +
+    '<div class="card flat">' + items + '</div>' +
+    '<p class="body-small t-muted" style="margin:8px 2px 0">"Restricted" documents are shown only when the school grants access; nothing is assumed by the client.</p>' +
+  '</div></section>';
 }
 
 /* ---------- Screen router ---------- */
@@ -1416,6 +1643,9 @@ function screenFor(screen) {
     case 'more':     return screenMore();
     case 'attendance': return screenAttendance();
     case 'notices':  return screenNotices();
+    case 'timetable': return screenTimetable();
+    case 'profile':  return screenProfile();
+    case 'documents': return screenDocuments();
     case 'login':    return screenLogin();
     case 'otp':      return screenOtp();
     default:         return screenStudent();
@@ -1556,6 +1786,30 @@ function closeDialog() {
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 220);
   });
 }
+/* ---------- Attendance correction request (PRS §15.4 · optional workflow) ---------- */
+function openCorrectionDialog() {
+  closeDialog();
+  const dlg = document.createElement('div');
+  dlg.className = 'scrim-layer';
+  const d = document.createElement('div');
+  d.className = 'dialog';
+  d.innerHTML =
+    '<h2 class="d-title">Attendance correction request</h2>' +
+    '<div class="field"><label class="f-label">Date</label><div class="f-box">' + ic('calendar', 'sm') + '<input id="cr-date" type="date" value="2026-11-19"></div></div>' +
+    '<div class="field"><label class="f-label">Issue</label><div class="f-box">' + ic('info', 'sm') + '<select id="cr-reason"><option>Marked absent in error</option><option>Leave not recorded</option><option>Late arrival not recorded</option><option>Wrong working-day count</option></select></div></div>' +
+    '<div class="field"><label class="f-label">Note (optional)</label><div class="f-box">' + ic('info', 'sm') + '<textarea id="cr-note" placeholder="Explain the discrepancy for the class teacher"></textarea></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-correction">Submit</button></div>';
+  document.body.appendChild(dlg);
+  document.body.appendChild(d);
+  requestAnimationFrame(() => { dlg.classList.add('show'); d.classList.add('show'); });
+  dlg._d = d; d._s = dlg;
+}
+function submitCorrection() {
+  const date = (document.getElementById('cr-date') || {}).value || '—';
+  const reason = (document.getElementById('cr-reason') || {}).value || '—';
+  closeDialog();
+  snackbar('Correction request for ' + date + ' submitted (' + reason + ')', 'OK');
+}
 function submitReprint() {
   const reason = (document.getElementById('rr-reason') || {}).value || 'Damaged card';
   const qty = parseInt((document.getElementById('rr-qty') || {}).value || '1', 10) || 1;
@@ -1648,10 +1902,17 @@ function handleAction(act, el) {
     case 'notif-toggle': state.settings.notif = !state.settings.notif; render(); snackbar(state.settings.notif ? 'Notifications on — channels sync via PUT /api/auth/profile (PRS §15.1)' : 'Notifications muted'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    case 'tt-day': state.ttDay = el.dataset.day; render(); snackbar('Timetable · ' + state.ttDay); break;
     case 'contact-school': openContactSheet(); break;
     case 'contact-call': closeSheet(); snackbar('Calling school office +91 98765 43210…'); break;
     case 'contact-mail': closeSheet(); snackbar('Opening mail to office@gvps.edu.in…'); break;
     case 'contact-route': closeSheet(); snackbar('Opening ' + student.bus.route + ' details…'); break;
+    case 'update-contact': snackbar('Contact details (phone/email) are editable per school policy — demo only'); break;
+    case 'correction-request': openCorrectionDialog(); break;
+    case 'submit-correction': submitCorrection(); break;
+    case 'doc-download': snackbar('Downloading ' + (el.dataset.doc || 'document') + '…'); break;
+    case 'school-info': snackbar(student.school + ' · ' + student.schoolCode + ' · Affiliated to State Board · office@gvps.edu.in · +91 98765 43210'); break;
+    case 'transport-detail': snackbar('Transport · ' + student.bus.route + ' · ' + student.bus.no + ' · ' + student.bus.stop + ' · pickup ' + student.bus.time); break;
     case 'notices': case 'attendance': case 'profile': case 'privacy': snackbar('Demo action — wired to ' + act + ' endpoint in the app'); break;
     default: snackbar('Demo action: ' + act); break;
   }

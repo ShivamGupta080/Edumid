@@ -33,13 +33,16 @@ and true dynamic colour (HCT seed → tonal palette), all in a single self-conta
 | --- | --- | --- |
 | `/login` | Login | School code + phone/email + password; "forgot password"; School Admin signup link; rooted-device notice (C42) |
 | `/verify-otp` | OTP | 6-digit OTP boxes, auto-advance, resend timer |
-| `/student` | Home | Identity hero (name, class, roll, admission, session, ID-verified), ID-card status flow (5 steps), quick actions (View ID Card / View Attendance / School Notices / Contact School), attendance summary, notices, upcoming events, transport |
+| `/student` | Home | Identity hero (name, class, roll, admission, session, ID-verified), ID-card status flow (5 steps), quick actions (View ID Card / View Attendance / School Notices / Contact School), attendance summary, notices, upcoming events, transport, today's timetable |
 | `/id-card` | Digital ID | Card front/back (flip), watermarked "Digital Copy — For Verification Only", PDF + Share, signed link |
 | `/qr-verify` | QR Verify | Public read-only verification: enrolment status, name, admission no., photo, academic year |
 | `/vcard` | vCard | .vcf download, institution contact, emergency helpline, privacy note (PRS §15.4) |
 | `/reprint-requests` | Reprint | Class-scoped reprint list (status pills) + new-request dialog (two-tier flow) |
 | `/attendance` | Attendance detail | Month selector chips (Aug–Nov 2026), session badge, Present/Absent/Leave/Late tiles, total working days + percentage, colour-coded monthly calendar + legend |
 | `/notices` | Notifications | Full notification inbox: attendance alerts, school notices, exam schedules, holiday/event announcements, ID-card status updates, transport alerts, fee notices (permission-gated), emergency notices |
+| `/timetable` | Timetable | Day selector (Mon–Sat), period rows (start/end time, period no., subject, teacher, room), break note |
+| `/profile` | Student profile | Hero (photo, name, class, roll, admission, session); Personal info (photo 1:1, gender, DOB, blood group, nationality, religion, **Aadhaar masked**, mobile, email); Admission & school (admission no., date, session, class, section, roll, house, category, enrollment status, school, previous school, class teacher, student type); Parent/Guardian 1-2 + Other (name, relation, mobile, alternate, email, occupation, photo, WhatsApp, emergency flag); Address (house, street, locality, landmark, town, city, district, state, PIN, country, type); Photo workflow (1:1, preview, crop, face-check, original preserved, approved-photo replacement policy); Update-contact + correction-request actions |
+| `/documents` | Documents | Permission-controlled list: ID card, school circular, academic certificate, transfer certificate, report card, other (each with an Always/Authorised/Restricted pill) |
 
 Bottom navigation (≤5 items per M3): **Home · ID Card · Verify · More**. More menu holds vCard, Reprint,
 QR link, preferences (theme, biometric, language), account and logout.
@@ -76,6 +79,13 @@ QR link, preferences (theme, biometric, language), account and logout.
 - **Notifications screen**: the full 9-notice inbox (attendance alert, school notices, exam schedules, holiday
   and event announcements, ID-card status, transport alert, fee window, emergency drill), each with a category
   chip and a colour-coded dot (emergency = error tone).
+- **Student profile, timetable & documents** (full Section 2 of the student spec): a profile screen with five
+  labelled sections (personal, admission & school, parent/guardian ×3, address, photo workflow) where sensitive
+  fields (Aadhaar, mobile) are masked and the photo workflow shows the 1:1 / preview / crop / face-check /
+  original-preserved / approved-photo-replacement rules; a weekly timetable with a Mon–Sat day selector and
+  period rows (time, period no., subject, teacher, room); and a permission-controlled documents screen (ID card,
+  circular, academic certificate, transfer certificate, report card, other) with Always / Authorised / Restricted
+  pills. All mock data only — no business rules invented, no real student data.
 - **ID card** — 1050×675 CR80 proportions, scaled with CSS container queries (`cqw`) so it stays crisp at any width;
   navy header, logo, photo, fields, QR (signed-token placeholder), signature line, diagonal watermark.
 - **Icons** — Material Symbols path data (inline SVG, no external dependency).
@@ -132,6 +142,14 @@ The layout reacts to the **frame width**, not the window width, via CSS containe
   5 blanks) with a 5-item legend, and month switching updates the stats; `/notices` renders all 9 notification
   types; the Contact School sheet opens with 4 options and its call action shows a snackbar; the back button is
   present on both new screens. All verified at 390×844, 834×1112 and 900×1000 (clean, no clipping).
+- **Profile/timetable/documents pass** re-verified: `/timetable` renders the Mon–Sat day chips (switchable),
+  5 period rows (time, period no., subject, teacher, room) and the break note; `/profile` renders all five
+  sections with the Aadhaar/mobile masked, three guardian cards (with the emergency flag) and the photo-workflow
+  rules, and its correction-request button opens a dialog whose submit shows a snackbar; `/documents` renders the
+  6 permission-controlled documents with correct Always/Authorised/Restricted pills; the home now shows a
+  "Today's timetable" widget (4 periods + full-week button); the More menu gained Profile/Timetable/Documents/
+  Transport/School-information entries; and the `student.section` "undefined" leak was fixed (explicit `section`
+  field). No horizontal overflow on phone; all clean in dark mode.
 - All 26 Material colour roles resolve to non-empty values in **both** light and dark.
 - Card and screen content is illustrative mock data only (no real student data, per development rules).
 - Two layout/colour defects found and fixed during review: (a) colour roles were written as camelCase CSS
