@@ -51,6 +51,15 @@ QR link, preferences (theme, biometric, language), account and logout.
   preview the whole app re-themed.
 - **Theme** — light/dark toggle; dark scheme uses M3 tone mapping (surface tone 6, onSurface 90, etc.).
 - **Type** — Roboto (Material default); M3 type scale (display/headline/title/body/label).
+- **Motion & micro-interactions** (enhancement pass): screen-transition fade/slide on navigation, staggered
+  entrance (quick actions, notices, reprint cards via `--i` cascade), press/hover scale on every interactive
+  element, layered hero with tonal gradient + shadow, tonal icon tiles, semantic status pills
+  (ok/warn/bad), M3 FAB (bottom-right), share bottom sheet (scrim + slide-up), attendance ring + bars +
+  weekly mini-chart that animate on entry (count-up, stroke/width/height transitions), and a skeleton
+  shimmer on first load. All animation is disabled under `prefers-reduced-motion`.
+- **Richer demo data** (still mock only): notice categories (Exam/Sports/Fees chips), a 4th notice,
+  a Rejected reprint entry, a weekly attendance chart (Mon 100, Tue 100, Wed 100, Thu 0-miss, Fri 92),
+  and consistent attendance totals (142 present + 10 absent = 152 working days, 93%).
 - **ID card** — 1050×675 CR80 proportions, scaled with CSS container queries (`cqw`) so it stays crisp at any width;
   navy header, logo, photo, fields, QR (signed-token placeholder), signature line, diagonal watermark.
 - **Icons** — Material Symbols path data (inline SVG, no external dependency).
@@ -95,12 +104,22 @@ The layout reacts to the **frame width**, not the window width, via CSS containe
   correct breakpoints (phone → bottom nav; tablet/fill → rail + 4-column quick grid at ≥840px); light and dark
   schemes; seed re-theme (e.g. `#0D9488` → primary `#006a61`); ID card front/back flip is readable and not
   mirrored; reprint dialog opens and submitting adds a request (status "In Review"); login → OTP flow; logout.
+- **Enhancement pass** re-verified: entry animation fills the attendance card (ring → 93%, counts → 142/10/93,
+  bars → 93%/7%, weekly chart → 38/38/38/2/35 px with the Thu miss in the tertiary colour); FAB sits above the
+  bottom nav on phone and at the corner on the rail layout (no overlap with nav items or rail); share bottom
+  sheet opens (4 options) and copy/close works; notification + theme + biometric switches toggle state and
+  re-render; reprint cards show correct status pills (ok/warn/bad) and stagger in; notice category chips render.
 - All 26 Material colour roles resolve to non-empty values in **both** light and dark.
 - Card and screen content is illustrative mock data only (no real student data, per development rules).
 - Two layout/colour defects found and fixed during review: (a) colour roles were written as camelCase CSS
   custom properties while the stylesheet read kebab-case (now kebab-case, all roles resolve); (b) the app
   column lacked `min-height:0`, so tall screens pushed the bottom navigation bar out of the clipped viewport
   (now the bar stays pinned and content scrolls).
+- **Enhancement defects found and fixed**: (a) the weekly-chart bars had zero height (percentage height against
+  a content-sized column) — fixed with a definite-height `.aw-track` wrapper; (b) the FAB bottom offset used a
+  viewport media query while the layout switches on a *container* query — fixed to `@container` so the FAB
+  always clears the nav bar exactly when the nav bar is shown; (c) mock attendance totals were inconsistent
+  (142 + 6 ≠ 152) — set absent to 10 so the total and the 93% agree.
 
 ---
 
