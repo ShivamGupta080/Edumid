@@ -198,17 +198,15 @@ Correction Categories
 
 ---
 
-## 8. Live Bus Tracking (Phase 2 — Deferred per C75)
+## 8. Live Bus Tracking (Phase 1 — Owner-approved, D-018)
 
-**Scope positioning — read before use.**
+**Scope positioning.**
 
-- Approved decision **C75** places "bus tracking and live GPS" in **Phase 2** expansion, explicitly outside the Phase 1 ID-card business workflow. Phase 2 features are **not cancelled** (C75) — bus tracking is deferred, not removed.
-- The Parent section scope guard (intro, above) excludes general school-ERP/transport features unless **separately approved in the SOW**. Bus tracking is a transport feature, so it is excluded from the Phase 1 Parent scope.
-- **This section records future-scope intent only.** It does **not** authorize Phase 1 build, does not commit the SOW, and is **not** an approved requirement until the owner amends C75 and the SOW and records the decision.
+- Owner decision **D-018** (22 Nov 2026) moves "bus tracking and live GPS" from Phase 2 into **Phase 1**, amending the release scope in **C75**. This section is now an **in-scope Phase 1** Parent requirement.
+- The formal Master PRS **C75** text is updated via PRS **§26 change control** (see change log). The **SOW** may require a formal amendment (**C74**) to include bus tracking — a contract step between the parties, flagged here, not resolved.
+- Bus tracking is a transport feature: transport-staff data visibility respects **C28** (transport-related fields only), and all GPS / student-location access is server-side authorized and privacy-reviewed.
 
-**To move Live Bus Tracking into Phase 1**, the owner must formally: (1) amend C75 (release scope), (2) amend the SOW (C74 amendment process), and (3) record the decision in the decision register. Until then, bus tracking remains Phase 2.
-
-### 8.1 Parent-facing screens (illustrative Phase 2 scope, subject to separate SOW approval)
+### 8.1 Parent-facing screens (Phase 1)
 
 **Screen A — Live Bus Tracking**
 
@@ -228,11 +226,16 @@ Correction Categories
 - Route change or delay alert
 - Emergency / incident alert (where authorized)
 
-### 8.2 Open items for Phase 2
+### 8.2 Parent-visible fields (bus assignment)
 
-- Exact data fields and GPS refresh interval, to be finalized in the Phase 2 requirements (subject to owner approval).
-- Transport staff data visibility must respect **C28** (Transport Staff: transport-related fields only) and server-side authorization.
+Add to the student record / parent view: assigned bus route, bus number, pick-up stop, drop stop. Configurable / optional per project scope.
+
+### 8.3 Open items (not decisions — flag for build)
+
+- GPS refresh interval and location retention — to be defined in the M-spec, **configurable**, not hard-coded.
+- Driver-side GPS reporting source (driver app / vehicle device) — to be confirmed in the M-spec; a Driver role exists (PRS + `driver_app_prototype.html`).
+- Privacy review for live location of minors (**C42** notice, **C28** visibility) — professional validation flagged.
 
 ---
 
-**Verification note:** Sections 1–7 restate the owner's Parent-section draft faithfully (tabular content normalized to markdown tables); no new Phase 1 requirement was invented. Section 8 adds Live Bus Tracking **only** as a Phase 2 (deferred) item per approved C75, subject to separate SOW approval — it does not amend the Master PRS or the SOW.
+**Verification note:** Sections 1–7 restate the owner's Parent-section draft faithfully (tabular content normalized to markdown tables); no new Phase 1 requirement was invented there. Section 8 reflects owner decision **D-018** (22 Nov 2026) moving Live Bus Tracking + live GPS to **Phase 1**, amending C75. Formal Master PRS C75 update is pending PRS §26 change control; the SOW amendment (C74) is a contract step, flagged, not resolved.

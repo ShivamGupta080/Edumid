@@ -10,6 +10,7 @@
 | D-001 Database (C4) | **APPROVED** | Owner confirmed "PostgreSQL APPROVED". Recorded as ADR-001 approved. |
 | D-002 Mobile (C5) | **APPROVED** | Owner confirmed "Flutter APPROVED". Recorded as ADR-002 approved (mobile only). |
 | D-014 Session policy | **UNDER REVIEW — NOT APPROVED** | Decision paper prepared; do not finalize session values or implement the final session policy without owner approval. |
+| D-018 Bus tracking + live GPS (C75) | **APPROVED** | Owner confirmed "YES YE PHASE 1 ME AAYEGA" (22 Nov 2026). Moves bus tracking + live GPS from Phase 2 to Phase 1, amending C75 release scope. |
 | D-003…D-017 | **OPEN / BLOCKED** | As listed below; none approved yet. |
 
 > Technology approval (C4, C5) is **not** Phase 1 authorization. A separate explicit owner instruction is required before Phase 1 implementation.
@@ -35,6 +36,7 @@
 | D-015 | §14.5 | Sample-proof count (9 vs 10 in SOW) | SOW says 9 in one place, 10 in another; confirm | §14.5 | 9 or 10 | Owner confirms. Minor, non-blocking. |
 | D-016 | §16 | Guest-order recovery | Pending in PRS | §16 | Enable/disable guest order recovery | Owner decides. |
 | D-017 | §15.4 | Public fields on QR verification page + parent phone in vCard | Need privacy approval | §15.4, §15.4 | Exact public field set | Owner with privacy review. |
+| D-018 | C75 | Release scope: "bus tracking and live GPS" moved from Phase 2 to Phase 1 | **APPROVED.** Owner confirmed "YES YE PHASE 1 ME AAYEGA" (22 Nov 2026). Recorded in change log; Master PRS C75 update via §26 change control; SOW amendment (C74) flagged as a contract step. | §3.11 (C75) | Keep in Phase 2 (C75) vs move to Phase 1 | **Move to Phase 1. D-018 APPROVED (22 Nov 2026).** Parent-facing Live Bus Tracking + Bus Notifications are now Phase 1 in-scope (see `01_PRODUCT/Parent_Section_Requirements.md` §8). |
 
 ## Summary by gate
 
@@ -43,6 +45,7 @@
 | Owner approval (technical) | D-001 | Database implementation (all data-tier) |
 | Owner approval (technical) | D-002 | Mobile implementation only (NOT unrelated backend foundation) |
 | Owner approval (technical) | D-014 | Finalization of the relevant session policy (§13.5) |
+| Owner approval (scope) | D-018 | Bus tracking + live GPS Phase 1 scope (amends C75 release scope) |
 | Developer recommend → owner | D-003, D-004, D-009 | AI pipeline, DevOps, performance |
 | Professional validation | D-005, D-006, D-007, D-011 | M6 (finance), M8 (ecommerce), deletion, print engine |
 | Contract step | D-008 | M5 (production) |
