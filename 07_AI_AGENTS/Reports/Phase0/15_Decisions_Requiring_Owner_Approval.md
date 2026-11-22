@@ -3,12 +3,23 @@
 > Phase 0 deliverable · 21 Nov 2026 · Consolidates every PRS §6 gate that needs the owner's explicit approval (or a professional's input) before Phase 1 starts or before the affected module builds.
 > None of these may be guessed. The owner's decision, or the named professional validation, is the gate.
 
+## Decision status (updated 21 Nov 2026 — owner confirmed)
+
+| Decision | Status | Detail |
+| --- | --- | --- |
+| D-001 Database (C4) | **APPROVED** | Owner confirmed "PostgreSQL APPROVED". Recorded as ADR-001 approved. |
+| D-002 Mobile (C5) | **APPROVED** | Owner confirmed "Flutter APPROVED". Recorded as ADR-002 approved (mobile only). |
+| D-014 Session policy | **UNDER REVIEW — NOT APPROVED** | Decision paper prepared; do not finalize session values or implement the final session policy without owner approval. |
+| D-003…D-017 | **OPEN / BLOCKED** | As listed below; none approved yet. |
+
+> Technology approval (C4, C5) is **not** Phase 1 authorization. A separate explicit owner instruction is required before Phase 1 implementation.
+
 ## The approval list
 
 | # | Decision ID | What | Why approval needed | PRS ref | Options | Recommendation |
 | --- | --- | --- | --- | --- | --- | --- |
-| D-001 | C4 | Database architecture | Developer must submit a written comparison; no DB approved until owner approves | §6, §3.4 | PostgreSQL (score 106/110) vs MySQL (86) vs MongoDB (73) vs hybrid (90) | **PostgreSQL** — best fit for transactional integrity (orders/finance), JSON flexibility, tenant isolation, Node.js integration. Score from deliverable 06. |
-| D-002 | C5 | Mobile framework | Developer must submit a written comparison; no framework approved until owner approves | §6, §3.4 | Flutter (99/110) vs React Native (86) vs native (83) vs Kotlin Multiplatform (83) | **Flutter** — best fit for camera/photo processing, offline, single codebase Android+iOS. Score from deliverable 07. |
+| D-001 | C4 | Database architecture | **APPROVED.** Developer comparison submitted and owner approved | §6, §3.4 | PostgreSQL (score 106/110) vs MySQL (86) vs MongoDB (73) vs hybrid (90) | **PostgreSQL APPROVED.** Recorded as ADR-001 (approved). Gates database implementation (all data-tier). |
+| D-002 | C5 | Mobile framework | **APPROVED.** Developer comparison submitted and owner approved | §6, §3.4 | Flutter (99/110) vs React Native (86) vs native (83) vs Kotlin Multiplatform (83) | **Flutter APPROVED** (mobile implementation only). Recorded as ADR-002 (approved). Does not gate backend foundation. |
 | D-003 | C20, C29 | AI retry limits, intervals, quality thresholds | Developer to recommend, tuned on real school photos | §6 | Propose values (retry count, backoff, face-confidence threshold) | Developer to propose after tuning on sample school photos; do not hard-code arbitrary values. |
 | D-004 | C58 | Backup feasibility + cost | Developer to validate feasibility and cost for RPO 15 min / RTO 4 h | §6 | VPS vs managed DB backup, off-site encrypted copy | Developer feasibility study before build. |
 | D-005 | C8, C50, C77–C79, C86 | GST invoicing, tax treatment, seller-of-record, settlement flow | Requires qualified GST professional / accountant validation | §6 | Professional design review before production deployment | Engage CA; GST design stays provisional until validated. |
@@ -20,7 +31,7 @@
 | D-011 | §22 | Print specification (bleed, crop marks, ICC profile, PDF/X profile, imposition) | Confirmed with the printing team | §6 | Printing team sign-off | Printing team. Blocks print-engine finalization (M8). |
 | D-012 | §24 | Client-side dependencies (DB schema/sample data, teacher links, brand assets, Play Store, VPS/domains, Razorpay keys, WhatsApp creds, courier, 4K screencast) | Needed from SHRI ENTERPRISES for integration/launch | §6 | — | SHRI ENTERPRISES. Track in M9. |
 | D-013 | §13.1 | Additional legal sign-up fields (address, GSTIN, PAN, contact person) | Still Pending (question Q32) in PRS | §13.1 | Owner confirms required fields | Owner. Small but blocks sign-up form finalization. |
-| D-014 | §13.5 | Session values for Parent, Student, Main Vendor, Sub Vendor | **Gate: finalization of the relevant session policy.** No decision set them; developer proposes, owner approves | §13.5 | Propose token/refresh/lifecycle values | Developer proposes; owner approves. Session policy stays provisional until owner approves these values. |
+| D-014 | §13.5 | Session policy | **UNDER REVIEW — NOT APPROVED.** Decision paper prepared; do not finalize session values or implement the final session policy without owner approval | §13.5 | Propose token/refresh/lifecycle values | Session policy stays provisional until owner approves D-014. See ADR-003 + decision paper. |
 | D-015 | §14.5 | Sample-proof count (9 vs 10 in SOW) | SOW says 9 in one place, 10 in another; confirm | §14.5 | 9 or 10 | Owner confirms. Minor, non-blocking. |
 | D-016 | §16 | Guest-order recovery | Pending in PRS | §16 | Enable/disable guest order recovery | Owner decides. |
 | D-017 | §15.4 | Public fields on QR verification page + parent phone in vCard | Need privacy approval | §15.4, §15.4 | Exact public field set | Owner with privacy review. |

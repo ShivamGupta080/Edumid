@@ -3,9 +3,9 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 0.1 — Correction & validation (COMPLETE, awaiting owner review/approval)
-- **Current milestone:** Phase 0 complete + Phase 0.1 correction pass applied (18 deliverables: 17 + correction report)
-- **Last verified Git commit:** see `git log` (Phase 0.1 correction commit)
+- **Current phase:** Phase 0.2 — Owner decisions applied (PostgreSQL + Flutter approved; session policy under review; M1 specs prepared)
+- **Current milestone:** M1 implementation specifications prepared (docs only — Phase 1 NOT authorized)
+- **Last verified Git commit:** see `git log` (owner-decision + M1-spec commit)
 - **Latest testing results:** _none yet — no code exists_
 
 ## Completed modules
@@ -18,32 +18,36 @@
 - _none_ — all Phase 0/0.1 deliverables produced. Knowledge base fully populated.
 
 ## Blocked modules
-- ALL Phase 1 coding blocked on owner review + approval of the corrected Phase 0 report/architecture/backlog
-- DB choice (C4), mobile framework (C5) — recorded as **PROPOSED** (ADR-001 PostgreSQL, ADR-002 Flutter), awaiting explicit owner confirmation
+- ALL Phase 1 coding blocked — **Phase 1 is NOT authorized** (separate explicit owner instruction required)
+- **Session policy (D-014)** — under review; session values stay provisional
 - GST/settlement (CA), retail subsidiary (CA/legal), retention (legal), printing SOW (contract) — module-specific gates, NOT global blockers
 
 ## Approved architecture
-- **None finalized.** Proposed architecture in `05_Proposed_System_Architecture.md`; DB/mobile are **PROPOSED** pending owner confirmation (ADR-001, ADR-002 in `07_TECHNICAL_DECISIONS.md`). No tech locked.
+- **PostgreSQL (ADR-001) and Flutter (ADR-002) — OWNER-APPROVED (21 Nov 2026).** Recorded in `00_MASTER_KNOWLEDGE/07_TECHNICAL_DECISIONS.md` with decision history preserved.
+- **Session policy (ADR-003/D-014) — UNDER REVIEW, NOT APPROVED.** Decision paper prepared; session values stay configurable and provisional until owner approval.
+- **Phase 1 is NOT authorized** — technology approval is not Phase 1 authorization.
 
 ## Open decisions
 - See `00_MASTER_KNOWLEDGE/12_OPEN_QUESTIONS.md` (PRS §6 mirror)
-- **17 decisions requiring owner approval** — see `07_AI_AGENTS/Reports/Phase0/15_Decisions_Requiring_Owner_Approval.md`
-- **12 module-specific open gates** — see `10_Prioritized_Backlog.md` (T-052…T-063)
+- **D-014 session policy — UNDER REVIEW** (`Reports/Phase1/M1/00_Session_Policy_Decision_Paper.md`)
+- **D-003…D-017 — OPEN/BLOCKED** (see `Reports/Phase0/15_Decisions_Requiring_Owner_Approval.md`)
 
 ## Current bugs
 - _none tracked — no code yet_
 
-## Next 10 tasks (from backlog 10)
-1. Owner approves database (C4) — D-001 / T-052
-2. Owner approves mobile framework (C5) — D-002 / T-053
-3. Foundation F1: server-side authentication (T-004, T-005, T-006)
-4. Foundation F2: server-side authorization + RBAC (T-007)
-5. Foundation F3: tenant isolation (T-008) + negative cross-tenant suite (T-064)
-6. Foundation F4: audit events (M04)
-7. Foundation F5: MFA + session revocation (T-009)
-8. Foundation F6: automated acceptance tests (T-065)
-9. Owner confirms minor items (D-013, D-015, D-016, D-017)
-10. Task professional validation (GST, subsidiary, retention, print spec) — module-specific
+## Next 10 tasks (pending owner authorization of Phase 1)
+1. **AWAIT explicit owner instruction to start Phase 1** (not authorized yet)
+2. Owner resolves D-014 session policy (decision paper ready — `Reports/Phase1/M1/00_Session_Policy_Decision_Paper.md`)
+3. M1-T01 Vendor sign-up + approval flow (F1)
+4. M1-T02 School Admin sign-up (F1)
+5. M1-T03 OTP + email verification (F1)
+6. M1-T04 Login + 15-min token + rotating refresh (F1)
+7. M1-T05 Role builder + permission matrix (F2)
+8. M1-T06 Server-side tenant scoping (F3)
+9. M1-T07 Audit events (F4)
+10. M1-T08 MFA + session revocation (F5)
 
 ## Phase gate
-**Phase 1 does not start until the owner reviews and explicitly approves the corrected Phase 0 report, architecture proposal, backlog and the technology decisions (C4, C5).**
+**Phase 1 implementation is NOT authorized.** PostgreSQL (C4) and Flutter (C5) are approved as
+technology; that is not Phase 1 authorization. M1 execution starts only on a separate explicit owner
+instruction. M1 specs are ready in `07_AI_AGENTS/Reports/Phase1/M1/`.

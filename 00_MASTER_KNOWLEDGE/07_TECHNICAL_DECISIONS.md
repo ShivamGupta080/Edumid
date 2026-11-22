@@ -1,47 +1,74 @@
 # EDUMID — TECHNICAL DECISIONS (ADR REGISTER)
 
 > Authoritative source: `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md` (Final Developer Handoff PRS, 3 Nov 2026).
-> Populated by Phase 0.1 Correction Pass · 21 Nov 2026 · Reference: PRS §6, C4, C5, §2.4.
-> **Rule: every ADR below is PROPOSED. Nothing here is owner-approved. Do not build on any ADR until the owner confirms it.**
+> Updated: owner approval of C4 and C5 · 21 Nov 2026 · Reference: PRS §6, C4, C5, §2.4.
+> **Decision history and approval status preserved below.** No ADR may be changed without PRS change control (§26).
 
 This register records technology decisions as Architecture Decision Records (ADRs). Per PRS §6, the
-database (C4) and mobile framework (C5) are "Developer's choice — the developer must submit a written
-comparison, and the owner approves." The comparisons live in `07_AI_AGENTS/Reports/Phase0/06_*` and
-`07_*`; this register records their recommendations as **Proposed** ADRs, **pending owner approval**.
+database (C4) and mobile framework (C5) required the developer to submit a written comparison and the
+owner to approve. The comparisons are in `07_AI_AGENTS/Reports/Phase0/06_*` and `07_*`. Both decisions
+are now **OWNER-APPROVED** (see Approval below). The register keeps the original proposal and the
+approval decision so history is not lost.
 
 ---
 
-## ADR-001 — Database technology (PRS C4) — PROPOSED, NOT APPROVED
+## ADR-001 — Database technology (PRS C4) — **APPROVED**
 
 | Field | Value |
 | --- | --- |
 | ADR ID | ADR-001 |
 | Title | Database architecture |
-| Status | **PROPOSED — awaiting owner approval of C4** |
+| Status | **APPROVED** (owner confirmed, 21 Nov 2026) |
 | PRS ref | C4, §2.4, §6, OQ-01 |
 | Comparison | `07_AI_AGENTS/Reports/Phase0/06_Database_Technology_Comparison.md` |
-| Decision | **Primary: PostgreSQL** (self-hosted on the confirmed Hostinger KVM2 VPS, or managed if the C58 feasibility study shows it is needed). Rejected as primary: MongoDB (73/110). |
+| Decision (approved) | **Primary: PostgreSQL** (self-hosted on the confirmed Hostinger KVM2 VPS, or managed if the C58 feasibility study shows it is needed). Rejected as primary: MongoDB (73/110). |
 | Weighted score | PostgreSQL **106/110**; Hybrid (PG core + doc store for logs) 90; MySQL/MariaDB 86; MongoDB 73 |
 | Rationale | Relational + strong JSONB (fits `custom_fields`, `design_json`); transactional integrity for orders/finance; native row-level security for tenant isolation; PITR supports RPO 15 min / RTO 4 h (C58); first-class Node.js/NestJS ecosystem. |
-| Consequences | Schema, migrations and the isolation mechanism are **blocked** until the owner approves C4 (PRS §6). Do not begin DB work on this ADR. |
+| Consequences | **Approved.** Schema, migrations and the isolation mechanism may now be designed. Build the M1 database design proposal before writing any migration. |
 | Follow-ups | 1. C58 backup feasibility/cost validation (self-hosted vs managed). 2. Confirm row-level security approach for multi-tenant scoping (C59). |
+
+### ADR-001 approval record (decision history)
+| Date | Status | Who | Note |
+| --- | --- | --- | --- |
+| 21 Nov 2026 | PROPOSED | EDUMID-ARCHITECT | Comparison submitted (score 106/110) |
+| 21 Nov 2026 | **APPROVED** | **Owner** | Owner decision D-001 / C4: "PostgreSQL APPROVED" |
 
 ---
 
-## ADR-002 — Mobile framework (PRS C5) — PROPOSED, NOT APPROVED
+## ADR-002 — Mobile framework (PRS C5) — **APPROVED**
 
 | Field | Value |
 | --- | --- |
 | ADR ID | ADR-002 |
 | Title | Mobile application framework |
-| Status | **PROPOSED — awaiting owner approval of C5** |
+| Status | **APPROVED** (owner confirmed, 21 Nov 2026) |
 | PRS ref | C5, §2.4, §6, OQ-02 |
 | Comparison | `07_AI_AGENTS/Reports/Phase0/07_Mobile_Technology_Comparison.md` |
-| Decision | **Flutter** (single Dart codebase, Android + iOS). Rejected: React Native (86), native Kotlin+Swift (83), Kotlin Multiplatform (83). |
+| Decision (approved) | **Flutter** (single Dart codebase, Android + iOS). Rejected: React Native (86), native Kotlin+Swift (83), Kotlin Multiplatform (83). |
 | Weighted score | Flutter **99/110** |
 | Rationale | Best fit for PRS §15 requirements: camera/photo capture quality, offline store + sync, single codebase, own rendering engine for consistent Material You. The only option that can **reuse the existing Flutter repository** (PRS §23 gap 24) — conditional on that audit. |
-| Consequences | Mobile app shell (M25) and the whole mobile layer are **blocked** until the owner approves C5. **This gates mobile implementation only — it does NOT block unrelated backend foundation work** (auth, RBAC, tenancy, audit, MFA, which are gated by the database decision C4). No part of the mobile layer is final on this ADR. |
+| Consequences | **Approved for mobile implementation only.** It does **not** authorize Phase 1 or any backend foundation work. The mobile layer is still gated by the §23 gap-24 repo audit and the separate Phase 1 authorization. |
 | Follow-ups | 1. **Audit the existing Flutter repository first** (PRS §23 gap 24, §24) — reuse is conditional on it. 2. Confirm camera/offline approach against §14.4 and C43/C68. |
+
+### ADR-002 approval record (decision history)
+| Date | Status | Who | Note |
+| --- | --- | --- | --- |
+| 21 Nov 2026 | PROPOSED | EDUMID-ARCHITECT | Comparison submitted (score 99/110) |
+| 21 Nov 2026 | **APPROVED** | **Owner** | Owner decision D-002 / C5: "Flutter APPROVED" |
+
+---
+
+## ADR-003 — Session policy (PRS §13.5) — **UNDER REVIEW, NOT APPROVED**
+
+| Field | Value |
+| --- | --- |
+| ADR ID | ADR-003 |
+| Title | Session policy (access-token lifetime, refresh rotation, idle/absolute lifetime, revocation, concurrent sessions) |
+| Status | **UNDER REVIEW — NOT APPROVED** (owner reviewing D-014) |
+| PRS ref | §13.5, C61, D-014 |
+| Decision paper | `07_AI_AGENTS/Reports/Phase1/M1/00_Session_Policy_Decision_Paper.md` |
+| Decision | **None yet.** The session policy stays provisional. Do not finalize session values or implement the final session policy without owner approval. |
+| Consequences | Identity/authentication architecture (M1) must be designed so the session policy is **configurable** and can be finalized when the owner approves D-014. No hard-coded session lifetimes. |
 
 ---
 
@@ -59,6 +86,7 @@ comparison, and the owner approves." The comparisons live in `07_AI_AGENTS/Repor
 ---
 
 ## Non-finality statement
-No technology is approved by this register. Every ADR is **Proposed** and must be explicitly confirmed
-by the owner before any code, migration or mobile build depends on it. This register is updated only
-through PRS change control (§26) after owner approval.
+ADR-001 (PostgreSQL) and ADR-002 (Flutter) are **owner-approved**. ADR-003 (session policy) is
+**under review, not approved**. Every other technical item above remains open and must not be treated
+as approved. Technology approval (C4, C5) is **not** Phase 1 authorization. This register is updated
+only through PRS change control (§26).

@@ -25,7 +25,7 @@
 
 ## What was planned (steps 9–10)
 9. **Security (deliverable 11):** Full plan — auth, MFA, RBAC + tenant isolation, API security, encryption, sensitive-data handling (photos/Aadhaar/financial), audit logging, mobile security, deletion/retention. Hard rule enforced: no real student data in the knowledge base.
-10. **First milestone (deliverable 09, M1):** Close PRS §6 DB + mobile gates, approve role matrix/state machines/session policy/performance profile, audit existing Flutter repo. **M1 is the recommended first milestone** — it requires the owner's DB + mobile decisions (D-001, D-002).
+10. **First milestone (deliverable 09, M1):** Identity & tenancy foundation. Its DB + mobile gates are now **CLOSED** (PostgreSQL C4 / Flutter C5 owner-approved 21 Nov 2026). M1 is now gated by **D-014 (session policy — UNDER REVIEW)** and by the **separate Phase 1 authorization** (still not given). M1 specifications are prepared in `07_AI_AGENTS/Reports/Phase1/M1/`.
 
 ## Deliverables index (all in `07_AI_AGENTS/Reports/Phase0/`)
 
@@ -49,7 +49,7 @@
 | 16 | Agent Plan | Orchestrator (planning) |
 
 ## Key findings / risks (top 5)
-1. **DB + mobile choices are the critical path** (D-001, D-002) — comparisons are ready, awaiting owner approval. No database or mobile work may proceed until approved (C4, C5).
+1. **DB + mobile choices were the critical path** (D-001, D-002) — both now **owner-approved** (PostgreSQL C4, Flutter C5, 21 Nov 2026). DB design (M1 proposal) may be prepared; Phase 1 execution still needs a separate authorization.
 2. **GST/settlement design** (D-005) and **retail subsidiary registration** (D-006) block finance (M6) and public ecommerce (M8) — need CA/legal.
 3. **Physical printing SOW** (D-008) must be amended before production (M5).
 4. **Placeholder knowledge files** must be populated from the PRS (mechanical) so agents don't invent rules.
@@ -57,13 +57,13 @@
 
 ## Owner decisions required before Phase 1
 Full list: deliverable 15. The immediate ones:
-- **Approve D-001 (database — PostgreSQL recommended)** and **D-002 (mobile — Flutter recommended)**.
+- **D-001 (PostgreSQL) and D-002 (Flutter) — APPROVED (21 Nov 2026).** **D-014 (session policy) — UNDER REVIEW, NOT APPROVED.**
 - Confirm D-013, D-015, D-016, D-017 (minor).
 - Set/authorize Super Admin config numbers (D-010).
 - Task professional validation for D-005, D-006, D-007, D-011; contract step D-008; dependencies D-012.
 
-## Recommendation
-Approve this Phase 0 report, the architecture proposal (05) and the backlog (10). Then close the P0 gates (D-001, D-002) so M1 can begin. **Do not start Phase 1 (any code, migration or production implementation) until this report and the architecture/backlog are explicitly approved.**
+## Recommendation (updated 21 Nov 2026)
+Approve this Phase 0 report, the architecture proposal (05) and the backlog (10). The P0 gates D-001 (PostgreSQL) and D-002 (Flutter) are now **OWNER-APPROVED** (21 Nov 2026) — recorded as ADR-001/ADR-002 approved. D-014 (session policy) is **UNDER REVIEW — NOT APPROVED** (decision paper prepared; session policy stays provisional). **Phase 1 is still NOT authorized** — technology approval is not Phase 1 authorization. A separate explicit owner instruction is required before any Phase 1 code, migration or production implementation.
 
 ## Phase 0.1 correction (independent review applied)
 
@@ -80,12 +80,14 @@ After the independent review, a **Phase 0.1 correction pass** was applied. Full 
 - **PRS §6 gates split into module-specific gates** (T-052…T-063) — no professional/legal gate
   blocks unrelated foundation work. Foundation increments F1–F7 with the rule: no foundational
   endpoint released without its security tests.
-- **PostgreSQL and Flutter remain PROPOSED — NOT APPROVED** pending explicit owner confirmation.
+- **PostgreSQL (C4) and Flutter (C5) are OWNER-APPROVED (21 Nov 2026)** — recorded ADR-001/ADR-002
+  approved, decision history preserved. **Session policy (D-014/ADR-003) is UNDER REVIEW — NOT
+  APPROVED**; a decision paper is prepared and session values stay configurable until approved.
 
 ## Confirmation of constraints honoured
 - ✅ No application code, DB migration or production implementation written.
 - ✅ No requirement invented; no approved decision modified.
-- ✅ DB and mobile remain recommendations pending owner approval (PRS §6).
+- ✅ PostgreSQL (C4) and Flutter (C5) approved as technology (ADR-001/ADR-002); this is NOT Phase 1 authorization.
 - ✅ Existing repo and Git baseline inspected before changes; source documents preserved.
 - ✅ All deliverables saved inside the project workspace.
 - ✅ PROJECT_STATUS.md updated with these results.
