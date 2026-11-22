@@ -700,6 +700,27 @@ button { font-family: inherit; }
 .tr-row { display:flex; align-items:center; gap:12px; padding:10px 4px; }
 .tr-ic { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); flex-shrink:0; }
 .tr-ic .ic { width:22px; height:22px; }
+/* Live bus tracking (Phase 2 preview, C75) */
+.map-wrap { position:relative; border-radius:16px; overflow:hidden; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.map-wrap svg { display:block; width:100%; height:auto; }
+.map-pill { position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:6px; background:var(--md-surface); color:var(--md-on-surface); font-size:11px; font-weight:600; padding:5px 10px; border-radius:20px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+.live-dot { width:8px; height:8px; border-radius:50%; background:var(--md-primary); position:relative; }
+.live-dot::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:2px solid var(--md-primary); animation:pulse 1.6s ease-out infinite; }
+@keyframes pulse { 0% { transform:scale(.6); opacity:.9 } 100% { transform:scale(1.8); opacity:0 } }
+.bus-marker { fill:var(--md-primary); stroke:var(--md-on-primary); stroke-width:2; }
+.bus-marker-badge { fill:var(--md-surface); stroke:var(--md-primary); stroke-width:1.5; }
+.stop-dot { fill:var(--md-surface-container-highest); stroke:var(--md-on-surface-variant); stroke-width:2; }
+.stop-dot.next { fill:var(--md-primary); stroke:var(--md-on-primary); }
+.stop-dot.done { fill:var(--md-primary); stroke:var(--md-primary); }
+.live-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px; }
+.live-stat { background:var(--md-surface-container-low); border-radius:14px; padding:12px 14px; }
+.live-stat .k { font-size:11px; color:var(--md-on-surface-variant); letter-spacing:.3px; }
+.live-stat .v { font-size:18px; font-weight:700; margin-top:2px; }
+.live-stop { display:flex; align-items:center; gap:12px; padding:10px 2px; }
+.live-stop .ls-dot { width:12px; height:12px; border-radius:50%; border:2px solid var(--md-outline); flex-shrink:0; }
+.live-stop.done .ls-dot { background:var(--md-primary); border-color:var(--md-primary); }
+.live-stop.next .ls-dot { background:var(--md-primary); border-color:var(--md-primary); box-shadow:0 0 0 4px var(--md-primary-container); }
+.live-stop .ls-time { font-size:11px; color:var(--md-on-surface-variant); width:44px; text-align:right; flex-shrink:0; }
 /* Attendance screen: month chips + stats + calendar */
 .month-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
 .month-chip { flex-shrink:0; padding:7px 14px; border-radius:999px; border:1px solid var(--md-outline-variant); background:transparent; color:var(--md-on-surface-variant); font-size:13px; font-weight:600; cursor:pointer; transition:background .18s, color .18s; }
@@ -800,7 +821,7 @@ const state = {
   ttDay: 'Mon',           // selected day on the timetable screen
 };
 
-const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices', 'timetable', 'profile', 'documents'];
+const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices', 'timetable', 'profile', 'documents', 'bus'];
 const NAV = [
   { id: 'student',  icon: 'home',        label: 'Home' },
   { id: 'idcard',   icon: 'badge',       label: 'ID Card' },
@@ -863,7 +884,17 @@ const student = {
   school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
   session: '2026–27', idStatus: 'Approved',
   present: 142, absent: 10, leave: 2, late: 1, workingDays: 152, percent: 93,
-  bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM' },
+  bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM',
+    speed: '42 km/h', eta: '4 min', nextStop: 'FC Road (Stop 9)', status: 'On time', driver: 'R. Patil',
+    capacity: '32 / 45', pickupTime: '07:15 AM', dropTime: '02:45 PM',
+    liveStops: [
+      { name: 'GVPS Depot (Start)',   time: '07:00', state: 'done' },
+      { name: 'MG Road (Stop 12)',    time: '07:15', state: 'done' },
+      { name: 'Bhandarkar Rd (11)',   time: '07:22', state: 'done' },
+      { name: 'FC Road (Stop 9)',     time: '07:29', state: 'next' },
+      { name: 'JM Road (Stop 7)',     time: '07:36', state: 'todo' },
+      { name: 'Campus Gate (Stop 1)', time: '07:45', state: 'todo' },
+    ] },
   qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdHVkZW50IjoiYWRtLTIwMjQtMDg3MSIsImV4cCI6MTc4MTYwMDAwMH0.Ks8dQ2fT1mR9aB4v',
 };
 const idStatusFlow = [
@@ -1297,12 +1328,13 @@ function eventItem(e) {
   '</div>';
 }
 function transportCard() {
-  return '<div class="tr-row">' +
+  return '<button class="tr-row" data-nav="bus" style="width:100%;text-align:left;background:none;border:none;cursor:pointer">' +
     '<span class="tr-ic">' + ic('bus') + '</span>' +
     '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + student.bus.route + '</div>' +
     '<div class="body-small t-muted">' + student.bus.no + ' · ' + student.bus.stop + ' · pickup ' + student.bus.time + '</div></div>' +
-    '<span class="pill ok"><span class="dot"></span>Assigned</span>' +
-  '</div>';
+    '<span class="pill ok"><span class="live-dot"></span>Live</span>' +
+    ic('chev') +
+  '</button>';
 }
 function qc(screen, icon, title, sub, i) {
   return '<button class="quick-card" data-nav="' + screen + '" style="--i:' + (i || 0) + '">' +
@@ -1462,7 +1494,7 @@ function screenMore() {
       navItem('person', 'Profile', 'Personal, admission, guardians, address', 'profile') +
       navItem('clock', 'Timetable', 'Weekly periods, day by day', 'timetable') +
       navItem('file', 'Documents', 'ID card, circular, certificates, report card', 'documents') +
-      item('bus', 'Transport', 'Bus route, stop and pickup time', 'transport-detail') +
+      navItem('bus', 'Transport', 'Bus route, live tracking and pickup time', 'bus') +
     '</div>' +
     '<div class="more-group-title">Preferences</div>' +
     '<div class="card flat">' +
@@ -1522,7 +1554,7 @@ function screenOtp() {
 }
 /* ---------- App bar per screen ---------- */
 function appbarFor(screen) {
-  const back = ['idcard', 'qrverify', 'vcard', 'reprint', 'attendance', 'notices', 'timetable', 'profile', 'documents'].includes(screen);
+  const back = ['idcard', 'qrverify', 'vcard', 'reprint', 'attendance', 'notices', 'timetable', 'profile', 'documents', 'bus'].includes(screen);
   const map = {
     student:  { title: 'EdumID',        sub: student.school,         actions: bellAction() },
     idcard:   { title: 'Digital ID',    sub: 'Watermarked PDF · QR', actions: '' },
@@ -1535,6 +1567,7 @@ function appbarFor(screen) {
     timetable: { title: 'Timetable',    sub: student.className, actions: '' },
     profile:  { title: 'Profile',       sub: student.name,           actions: '' },
     documents: { title: 'Documents',    sub: 'Permission-controlled', actions: '' },
+    bus:      { title: 'Live Bus Tracking', sub: student.bus.route,    actions: '' },
   };
   const m = map[screen] || {};
   return appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
@@ -1632,6 +1665,53 @@ function screenDocuments() {
   '</div></section>';
 }
 
+/* ---------- Screen: Live bus tracking (Phase 2 preview, C75) ---------- */
+function screenBus() {
+  const b = student.bus;
+  const stops = [
+    [24, 128], [78, 104], [128, 78], [186, 54], [244, 74], [306, 42]
+  ];
+  const path = 'M' + stops.map(p => p.join(',')).join(' L');
+  const dots = b.liveStops.map((s, i) =>
+    '<circle cx="' + stops[i][0] + '" cy="' + stops[i][1] + '" r="4.5" class="stop-dot ' + (s.state === 'next' ? 'next' : s.state === 'done' ? 'done' : '') + '"/>'
+  ).join('');
+  const liveRows = b.liveStops.map(s =>
+    '<div class="live-stop ' + s.state + '"><span class="ls-dot"></span>' +
+    '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + s.name + '</div>' +
+    (s.state === 'next' ? '<div class="body-small" style="color:var(--md-primary);font-weight:600">Reaching soon</div>' : '') + '</div>' +
+    '<span class="ls-time">' + s.time + '</span></div>'
+  ).join('');
+  const stat = (k, v, c) => '<div class="live-stat"><div class="k">' + k + '</div><div class="v" style="' + (c ? 'color:' + c : '') + '">' + v + '</div></div>';
+  return '<section class="screen" data-screen="bus"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Live tracking</h2><span class="pill ok"><span class="dot"></span>' + b.status + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">' + b.route + ' · ' + b.no + ' · driver ' + b.driver + '. Live position demo — school bus tracking is a Phase 2 feature (C75).</p>' +
+    '<div class="map-wrap">' +
+      '<svg viewBox="0 0 340 160" role="img" aria-label="Live bus route map">' +
+        '<path d="' + path + '" fill="none" stroke="var(--md-outline-variant)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="' + path + '" fill="none" stroke="var(--md-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" opacity=".85"/>' +
+        dots +
+        '<g><animateMotion dur="16s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;0" keyTimes="0;0.55;1" path="' + path + '"/>' +
+          '<circle r="13" fill="var(--md-primary)" opacity=".15"><animate attributeName="r" values="10;15" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".25;0" dur="1.6s" repeatCount="indefinite"/></circle>' +
+          '<rect x="-8" y="-6" width="16" height="12" rx="3" class="bus-marker"/>' +
+          '<rect x="-5" y="-4" width="10" height="4" rx="1" fill="var(--md-on-primary)" opacity=".9"/>' +
+          '<circle cx="-8" cy="4" r="1.6" fill="var(--md-on-primary)"/><circle cx="8" cy="4" r="1.6" fill="var(--md-on-primary)"/>' +
+        '</g>' +
+      '</svg>' +
+      '<div class="map-pill"><span class="live-dot"></span>LIVE · ' + b.nextStop + '</div>' +
+    '</div>' +
+    '<div class="live-stats">' +
+      stat('ETA', b.eta, 'var(--md-primary)') +
+      stat('Speed', b.speed) +
+      stat('Next stop', b.nextStop) +
+      stat('Capacity', b.capacity) +
+    '</div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:12px"><span class="body-small t-muted">Pickup ' + b.pickupTime + ' · drop ' + b.dropTime + '</span>' +
+      '<button class="chip assist" data-act="bus-refresh">' + ic('refresh', 'xs') + ' Refresh</button></div>' +
+    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Route stops</h2></div>' +
+    '<div class="card flat">' + liveRows + '</div>' +
+  '</div></section>';
+}
+
 /* ---------- Screen router ---------- */
 function screenFor(screen) {
   switch (screen) {
@@ -1646,6 +1726,7 @@ function screenFor(screen) {
     case 'timetable': return screenTimetable();
     case 'profile':  return screenProfile();
     case 'documents': return screenDocuments();
+    case 'bus':     return screenBus();
     case 'login':    return screenLogin();
     case 'otp':      return screenOtp();
     default:         return screenStudent();
@@ -1912,6 +1993,7 @@ function handleAction(act, el) {
     case 'submit-correction': submitCorrection(); break;
     case 'doc-download': snackbar('Downloading ' + (el.dataset.doc || 'document') + '…'); break;
     case 'school-info': snackbar(student.school + ' · ' + student.schoolCode + ' · Affiliated to State Board · office@gvps.edu.in · +91 98765 43210'); break;
+    case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
     case 'transport-detail': snackbar('Transport · ' + student.bus.route + ' · ' + student.bus.no + ' · ' + student.bus.stop + ' · pickup ' + student.bus.time); break;
     case 'notices': case 'attendance': case 'profile': case 'privacy': snackbar('Demo action — wired to ' + act + ' endpoint in the app'); break;
     default: snackbar('Demo action: ' + act); break;

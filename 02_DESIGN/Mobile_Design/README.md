@@ -45,6 +45,7 @@ and true dynamic colour (HCT seed → tonal palette), all in a single self-conta
 | `/timetable` | Timetable | Day selector (Mon–Sat), period rows (start/end time, period no., subject, teacher, room), break note |
 | `/profile` | Student profile | Hero (photo, name, class, roll, admission, session); Personal info (photo 1:1, gender, DOB, blood group, nationality, religion, **Aadhaar masked**, mobile, email); Admission & school (admission no., date, session, class, section, roll, house, category, enrollment status, school, previous school, class teacher, student type); Parent/Guardian 1-2 + Other (name, relation, mobile, alternate, email, occupation, photo, WhatsApp, emergency flag); Address (house, street, locality, landmark, town, city, district, state, PIN, country, type); Photo workflow (1:1, preview, crop, face-check, original preserved, approved-photo replacement policy); Update-contact + correction-request actions |
 | `/documents` | Documents | Permission-controlled list: ID card, school circular, academic certificate, transfer certificate, report card, other (each with an Always/Authorised/Restricted pill) |
+| `/bus` | Live bus tracking (Phase 2 preview, C75) | Animated route map (dashed path, done/next/todo stop dots, moving bus marker), LIVE pill, 2×2 live stats (ETA, speed, next stop, capacity), pickup/drop times, Refresh, route-stop list with "Reaching soon" on the next stop |
 
 Bottom navigation (≤5 items per M3): **Home · ID Card · Verify · More**. More menu holds vCard, Reprint,
 QR link, preferences (theme, biometric, language), account and logout.
@@ -88,6 +89,12 @@ QR link, preferences (theme, biometric, language), account and logout.
   period rows (time, period no., subject, teacher, room); and a permission-controlled documents screen (ID card,
   circular, academic certificate, transfer certificate, report card, other) with Always / Authorised / Restricted
   pills. All mock data only — no business rules invented, no real student data.
+- **Live bus tracking** (user-requested addition, shown as a **Phase 2 preview** per C75 — bus tracking and live
+  GPS are a listed Phase 2 feature, not a Phase 1 business rule): an animated route map (dashed path, done/next/
+  todo stop dots, a bus marker that travels the route via SVG `animateMotion`, pulsing LIVE dot), a 2×2 live-stats
+  grid (ETA, speed, next stop, capacity), pickup/drop times with a Refresh action, and a route-stop list that
+  highlights the next stop ("Reaching soon"). Reached from the home Transport card (now "Live") and the More menu;
+  mock data only.
 - **ID card** — 1050×675 CR80 proportions, scaled with CSS container queries (`cqw`) so it stays crisp at any width;
   navy header, logo, photo, fields, QR (signed-token placeholder), signature line, diagonal watermark.
 - **Icons** — Material Symbols path data (inline SVG, no external dependency).
@@ -152,6 +159,12 @@ The layout reacts to the **frame width**, not the window width, via CSS containe
   "Today's timetable" widget (4 periods + full-week button); the More menu gained Profile/Timetable/Documents/
   Transport/School-information entries; and the `student.section` "undefined" leak was fixed (explicit `section`
   field). No horizontal overflow on phone; all clean in dark mode.
+- **Live bus tracking pass** re-verified: the home Transport card now shows a "Live" pill and navigates to `/bus`;
+  `/bus` renders the animated route map (6 stop dots: 3 done, 1 highlighted next, 2 todo; a bus marker travelling
+  the dashed path; pulsing LIVE · FC Road (Stop 9) pill), the 2×2 live stats (ETA 4 min / Speed 42 km/h / Next
+  stop FC Road / Capacity 32/45), pickup/drop times with a working Refresh action (snackbar), and the 6-stop route
+  list with a single "Reaching soon" on the next stop; the More menu Transport item navigates to `/bus` too. No
+  horizontal overflow on phone or tablet (rail); dark mode clean; vision 9/10.
 - All 26 Material colour roles resolve to non-empty values in **both** light and dark.
 - Card and screen content is illustrative mock data only (no real student data, per development rules).
 - Two layout/colour defects found and fixed during review: (a) colour roles were written as camelCase CSS
