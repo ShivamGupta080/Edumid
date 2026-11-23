@@ -997,7 +997,11 @@ button { font-family: inherit; }
 
 /* ---------- Dashboard school snapshot (A) ---------- */
 .snap-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); /* tappable drill-down button reset */ font:inherit; color:inherit; text-align:left; width:100%; cursor:pointer; transition:background var(--expr-dur-xs,140ms) var(--expr-ease,linear), transform var(--expr-dur-xs,140ms) var(--expr-ease-emph,ease), border-color var(--expr-dur-xs,140ms) var(--expr-ease,linear); }
+.snap-tile:hover { background:var(--md-surface-container); border-color:var(--md-outline); }
+.snap-tile:active { transform:scale(.97); }
+.snap-tile:focus-visible { outline:2px solid var(--md-primary); outline-offset:2px; }
+.snap-tile .sn-chev { margin-left:auto; flex-shrink:0; color:var(--md-on-surface-variant); opacity:.7; }
 .snap-tile .sn-ic { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
 .snap-tile .sn-val { font-size:18px; font-weight:600; line-height:1.1; }
 .snap-tile .sn-lab { font-size:11px; color:var(--md-on-surface-variant); }
@@ -2217,9 +2221,19 @@ function screenPrincipal() {
     '<div class="st-label">' + label + '</div>' +
     (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic('trending_up') + ' ' + delta + '</span>' : '') +
     (nav ? '<span class="st-chev">' + ic('chev', 'sm') + '</span>' : '') + '</div>';
-  const sn = (icon, val, label) =>
-    '<div class="snap-tile"><span class="sn-ic">' + ic(icon) + '</span>' +
-    '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div></div>';
+  /* Snapshot tile: now a tappable drill-down. `d` = { screen, filterKey, filter }.
+     Tapping a tile opens the related screen (optionally pre-filtered) — visual
+     drill-down affordance only; counts stay derived, no new business rules. */
+  const sn = (icon, val, label, d) => {
+    const t = d || {};
+    const attrs = 'data-act="snap-drill" data-snap-screen="' + (t.screen || 'data') + '"' +
+      (t.filterKey ? ' data-snap-filter-key="' + t.filterKey + '" data-snap-filter="' + t.filter + '"' : '') +
+      ' aria-label="' + label + ': ' + val + '. Open details"';
+    return '<button class="snap-tile" role="button" tabindex="0" ' + attrs + '>' +
+      '<span class="sn-ic">' + ic(icon) + '</span>' +
+      '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div>' +
+      '<span class="sn-chev">' + ic('chev', 'sm') + '</span></button>';
+  };
 
   /* Consolidated review queue across campuses */
   const queue = [
@@ -2293,14 +2307,14 @@ function screenPrincipal() {
 
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Consolidated snapshot</h2></div>' +
     '<div class="snap-grid">' +
-      sn('supervisor_account', sc.teachers, 'Teachers') +
-      sn('work', sc.staff, 'School staff') +
-      sn('school', sc.classes, 'Classes') +
-      sn('fact_check', sc.proofsPending, 'Proofs pending') +
-      sn('report', sc.complaintsOpen, 'Open complaints') +
-      sn('local_shipping', sc.deliveriesPending, 'Deliveries to confirm') +
-      sn('groups', sc.students, 'Students') +
-      sn('today', sc.pct + '%', 'Attendance today') +
+      sn('supervisor_account', sc.teachers, 'Teachers', { screen:'teachers' }) +
+      sn('work', sc.staff, 'School staff', { screen:'staff' }) +
+      sn('school', sc.classes, 'Classes', { screen:'data' }) +
+      sn('fact_check', sc.proofsPending, 'Proofs pending', { screen:'proofs', filterKey:'proof', filter:'pending' }) +
+      sn('report', sc.complaintsOpen, 'Open complaints', { screen:'complaints' }) +
+      sn('local_shipping', sc.deliveriesPending, 'Deliveries to confirm', { screen:'delivery' }) +
+      sn('groups', sc.students, 'Students', { screen:'data' }) +
+      sn('today', sc.pct + '%', 'Attendance today', { screen:'attendance' }) +
     '</div>' +
 
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Action needed</h2>' +
@@ -3978,6 +3992,18 @@ function handleAction(act, el) {
       state.search = ''; state.rosterClass = 'all'; state.rosterFilter = 'all'; render();
       snackbar('Search and status filters cleared');
       break;
+    /* Consolidated Snapshot drill-down: open the related screen, optionally pre-filtered.
+       filterKey 'roster' -> data roster status filter; 'proof' -> proofs status filter. */
+    case 'snap-drill': {
+      const t = el.dataset.snapScreen || 'data';
+      const fk = el.dataset.snapFilterKey, fv = el.dataset.snapFilter;
+      if (fk === 'roster') { state.search = ''; state.rosterClass = 'all'; state.rosterFilter = fv || 'all'; }
+      else if (fk === 'proof') { state.proofFilter = fv || 'pending'; }
+      state.screen = t; render();
+      const lab = el.querySelector('.sn-lab');
+      snackbar((lab ? lab.textContent : 'Snapshot') + ' — opened');
+      break;
+    }
     /* Campuses: clear the campus search (empty-state CTA). */
     case 'clear-campus-search':
       state.SP_search = ''; render();
