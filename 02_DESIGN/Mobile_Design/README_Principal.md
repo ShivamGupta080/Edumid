@@ -29,7 +29,7 @@ interactions — all in a single self-contained HTML file.
 
 | Route | Screen | Content |
 | --- | --- | --- |
-| `/principal` | KPI Dashboard | Identity hero, KPI stat cards (active projects, students, proofs, complaints), **School snapshot** (12 metrics — teachers, staff, drivers, classes, sections, photo/data completion, proof status, ID production/dispatch/delivery, attendance), multi-campus note, **Action needed** queue, quick actions, attendance weekly chart, production summary, notices |
+| `/principal` | KPI Dashboard | Identity hero, KPI stat cards (active projects, students, proofs, complaints), **School snapshot** (12 metrics — teachers, staff, drivers, classes, sections, photo/data completion, proof status, ID production/dispatch/delivery, attendance), multi-campus note (single-campus scope; consolidated view not developed yet), **Action needed** queue, quick actions, attendance weekly chart, production summary, notices |
 | `/profile` | My Profile | Full **personal** (10) + **employment** (8) detail — Principal ID, school, campus, designation, session; edit + channels |
 | `/projects` | Projects | Client projects with server-aggregated **stage counts**, weighted progress, vendor + due date, stage funnel |
 | `/order-progress` | Order progress | Per-project production summary: stage funnel, progress, **production timeline** (stage events, timestamps, staff, remarks) |
@@ -55,7 +55,7 @@ Complaints) · **Communication** (Notices, Settings) — with live badges. Wide 
 
 | § | Requirement | Where |
 | --- | --- | --- |
-| **A** | 14-card dashboard + multi-campus restriction | Dashboard snapshot grid + campus note |
+| **A** | 14-card dashboard + single-campus restriction (multi-campus consolidated view **not developed yet** — future scope) | Dashboard snapshot grid + campus note |
 | **B** | Principal profile (personal + employment) | `/profile` |
 | **C** | Student list: 8-column status strip, search/filter/sort, 13 filters | `/data` |
 | **D** | Student detail: personal, admission, guardian, academic, transport, ID-card | `/data/:id` |
