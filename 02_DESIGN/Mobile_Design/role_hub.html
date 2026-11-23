@@ -6,73 +6,104 @@
 <title>EdumID — Role Launcher · Connect all users</title>
 <style>
   :root{
-    --primary:#4F46E5; --primary-dark:#3730A3; --primary-light:#EEF2FF;
-    --bg:#F4F6FB; --card:#FFFFFF; --text:#14203F; --muted:#7A8699;
-    --border:#E2E6EF; --navy:#1B2A5E; --green:#16A34A; --green-bg:#E7F6EC;
-    --amber:#B45309; --amber-bg:#FEF3E2;
+    --primary:#00696e; --on-primary:#ffffff;
+    --primary-container:#9cf1f6; --on-primary-container:#002022;
+    --secondary-container:#cce8ea; --on-secondary-container:#051f21;
+    --surface:#f4fbfb; --on-surface:#161d1e;
+    --surface-container-low:#eef5f5; --surface-container:#e8efef; --surface-container-high:#e2e9e9;
+    --outline:#6f7979; --outline-variant:#bfc8c9;
+    --on-surface-variant:#3f4949; --error:#b3261e; --error-container:#f9dedc;
+    --radius-lg:16px; --radius-xl:28px;
+    --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+    --elev-2:0 2px 6px 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.3);
+    --font:Roboto,"Segoe UI",system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Segoe UI',Roboto,-apple-system,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  body{font-family:var(--font);background:var(--surface);color:var(--on-surface);
+    -webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+  :focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:8px}
   .ic{width:24px;height:24px;fill:currentColor;display:inline-block;vertical-align:middle;flex-shrink:0}
-  .ic.sm{width:18px;height:18px}
 
-  .appbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px;height:64px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-  .appbar .mark{width:38px;height:38px;border-radius:11px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff}
-  .appbar .mark .ic{width:22px;height:22px}
+  .appbar{background:var(--primary-container);color:var(--on-primary-container);
+    display:flex;align-items:center;gap:14px;padding:10px 20px;position:sticky;top:0;z-index:20;
+    box-shadow:var(--elev-1);border-radius:0 0 var(--radius-xl) var(--radius-xl)}
+  .appbar .mark{width:40px;height:40px;border-radius:12px;background:var(--primary);
+    display:flex;align-items:center;justify-content:center;color:var(--on-primary);flex-shrink:0}
   .appbar .t{flex:1;min-width:0}
-  .appbar .t .tt{font-size:19px;font-weight:700;letter-spacing:.2px;line-height:1.2}
-  .appbar .t .ts{font-size:12.5px;opacity:.8}
-  .appbar .pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .appbar .tt{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .appbar .ts{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .appbar .pill{background:var(--primary);color:var(--on-primary);border-radius:999px;
+    padding:7px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 
   .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 40px}
-  .hero{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);border-radius:20px;padding:26px 28px;color:#fff;box-shadow:0 10px 28px rgba(79,70,229,.28)}
+  .hero{background:var(--surface-container-low);border-radius:var(--radius-xl);padding:26px 28px;
+    border:1px solid var(--outline-variant);box-shadow:var(--elev-1)}
   .hero h1{font-size:26px;font-weight:800;letter-spacing:.2px}
-  .hero p{margin-top:8px;font-size:14.5px;opacity:.92;max-width:640px;line-height:1.55}
+  .hero p{margin-top:8px;font-size:14.5px;color:var(--on-surface-variant);max-width:660px;line-height:1.55}
   .hero .stats{display:flex;gap:26px;margin-top:18px;flex-wrap:wrap}
-  .hero .stats b{font-size:22px;display:block}
-  .hero .stats span{font-size:12px;opacity:.85;letter-spacing:.3px;text-transform:uppercase}
+  .hero .stats b{font-size:24px;display:block;color:var(--primary);font-weight:800}
+  .hero .stats span{font-size:11.5px;opacity:.8;letter-spacing:.3px;text-transform:uppercase;
+    color:var(--on-surface-variant);font-weight:600}
+  .feat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .feat{display:inline-flex;align-items:center;gap:7px;background:var(--secondary-container);
+    color:var(--on-secondary-container);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600;min-height:36px}
 
-  .grid-title{font-size:15px;font-weight:700;letter-spacing:.4px;margin:26px 0 12px;color:var(--navy)}
+  .grid-title{font-size:15px;font-weight:700;letter-spacing:.4px;margin:26px 0 12px;text-transform:uppercase}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
   @media(max-width:560px){.grid{grid-template-columns:1fr}}
-  .role{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(20,32,63,.05);transition:transform .15s,box-shadow .15s;color:var(--text);text-decoration:none}
-  .role:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(20,32,63,.12)}
+  .role{background:var(--surface-container-low);border:1px solid var(--outline-variant);border-radius:var(--radius-lg);
+    padding:20px;display:flex;flex-direction:column;box-shadow:var(--elev-1);
+    transition:transform .15s,box-shadow .15s;text-decoration:none;color:var(--on-surface)}
+  .role:hover{transform:translateY(-3px);box-shadow:var(--elev-2)}
   .role .r-top{display:flex;align-items:center;gap:13px}
   .role .r-ic{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .role .r-ic .ic{width:26px;height:26px}
   .role .r-name{font-size:17px;font-weight:700}
-  .role .r-role{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
-  .role .r-desc{font-size:13.5px;color:var(--muted);line-height:1.5;margin:12px 0 10px}
+  .role .r-role{font-size:11.5px;color:var(--on-surface-variant);font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+  .role .r-desc{font-size:13.5px;color:var(--on-surface-variant);line-height:1.5;margin:12px 0 10px}
   .role .r-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-  .role .r-chips span{font-size:11px;font-weight:600;color:var(--navy);background:var(--primary-light);border-radius:999px;padding:4px 10px}
-  .role .r-open{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--primary);color:#fff;border:none;border-radius:11px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s}
-  .role .r-open:hover{background:var(--primary-dark)}
+  .role .r-chips span{font-size:11px;font-weight:600;background:var(--surface-container-high);
+    border:1px solid var(--outline-variant);border-radius:999px;padding:4px 10px}
+  .role .r-open{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--primary);color:var(--on-primary);border:none;border-radius:11px;padding:12px;font-size:14px;font-weight:700;
+    cursor:pointer;text-decoration:none;transition:filter .15s;min-height:48px}
+  .role .r-open:hover{filter:brightness(.94)}
   .role .r-open .ic{width:18px;height:18px}
 
-  .note{margin-top:22px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--muted);line-height:1.6}
-  .note b{color:var(--text)}
-  .note .n-ic{width:36px;height:36px;border-radius:10px;background:var(--amber-bg);color:var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-  .note .n-ic .ic{width:20px;height:20px}
-  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .note{margin-top:22px;background:var(--surface-container-low);border:1px solid var(--outline-variant);border-radius:var(--radius-lg);
+    padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--on-surface-variant);line-height:1.6}
+  .note b{color:var(--on-surface)}
+  .note .n-ic{width:36px;height:36px;border-radius:10px;background:var(--error-container);color:var(--error);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  footer{margin-top:26px;text-align:center;color:var(--on-surface-variant);font-size:12.5px;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="appbar">
   <div class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg></div>
   <div class="t"><div class="tt">EdumID · Role Launcher</div><div class="ts">Connect all users — every role prototype built so far</div></div>
-  <span class="pill" id="roleCount">6 roles</span>
+  <span class="pill" id="roleCount">8 roles</span>
 </div>
 
 <div class="wrap">
   <div class="hero">
     <h1>Choose a user role to explore</h1>
-    <p>Every EdumID user role is a self-contained design prototype. Open any role below to preview its app — dashboards, drill-downs, approvals and workflows. All data is demo/fictional; no real student or personal data.</p>
+    <p>Every EdumID user role is a self-contained Material You design prototype. Open any role below to preview its app —
+       dashboards, drill-downs, approvals, workflows, product ordering and the Social / Recognition screen that lets each
+       user share achievements. All data is demo/fictional; no real student or personal data.</p>
     <div class="stats">
-      <div><b>6</b><span>Role apps</span></div>
-      <div><b>18+</b><span>Screens combined</span></div>
+      <div><b id="statRoles">8</b><span>Role apps</span></div>
+      <div><b>60+</b><span>Screens combined</span></div>
       <div><b>M3</b><span>Material You</span></div>
       <div><b>2026-27</b><span>Academic year</span></div>
+    </div>
+    <div class="feat-row">
+      <span class="feat">🪪 Digital ID card + QR verify</span>
+      <span class="feat">🛒 Product gallery + order</span>
+      <span class="feat">📣 Social / Recognition + Instagram share</span>
+      <span class="feat">🚌 Live bus tracking</span>
+      <span class="feat">🔒 C28 privacy-safe · consent-gated</span>
     </div>
   </div>
 
@@ -81,44 +112,51 @@
 
   <div class="note">
     <span class="n-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></span>
-    <div><b>Design prototypes only.</b> These are high-fidelity mocks for UI/UX review — no backend, no real data, no production API. Flutter adoption is proposed under ADR-002 (not yet owner-approved) and Phase 1 implementation is not authorized; the prototypes exist to validate the interaction design for each role before engineering begins.</div>
+    <div><b>Design prototypes only.</b> These are high-fidelity mocks for UI/UX review — no backend, no real data, no production API.
+      Flutter adoption is proposed under ADR-002 (not yet owner-approved) and Phase 1 implementation is not authorized. The
+      recognition / Social cards are C28 privacy-safe — they carry only a name, role and achievement, never national ID, income,
+      fee or contact data, and are consent-gated before any share.</div>
   </div>
 
   <footer>
     EdumID · Student ID Card Platform · Role launcher connects all built prototypes<br>
-    Student · Teacher · Principal · School Staff · Driver · Vendor Field Executive
+    Student · Parent · Teacher · Principal · Super Principal · School Staff · Driver · Vendor Field Executive
   </footer>
 </div>
 
 <script>
 const ROLES = [
   { name:'Student', role:'Student app', file:'student_app_prototype.html', color:'#4F46E5', bg:'#EEF2FF',
-    desc:'The student\u2019s own view — digital ID card with QR, attendance, timetable, documents, reprint requests and notices.',
-    chips:['ID card','QR verify','Attendance','Timetable','Reprint','Notices'],
+    desc:'The student\u2019s own view — digital ID card with QR, attendance, timetable, documents, reprint requests, notices and shareable achievement cards.',
+    chips:['ID card','QR verify','Attendance','Timetable','Reprint','Social share'],
     icon:'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z' },
   { name:'Parent', role:'Parent app', file:'parent_app_prototype.html', color:'#0D9488', bg:'#E8F7F4',
-    desc:'Guardian view — student ID card, data & proof verification, correction requests, notifications and live bus tracking (Phase 1, D-018).',
-    chips:['ID card','Proof verify','Correction','Bus tracking','Notifications'],
+    desc:'Guardian view — student ID card, data &amp; proof verification, correction requests, notifications, live bus tracking (Phase 1, D-018) and proud-parent recognition cards.',
+    chips:['ID card','Proof verify','Correction','Bus tracking','Social share'],
     icon:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm9-7v2h-2v-2h2zm0 4v2h-2v-2h2z' },
   { name:'Teacher', role:'Teacher app', file:'teacher_app_prototype.html', color:'#0EA5E9', bg:'#E8F7FE',
-    desc:'Class-facing workflow — mark attendance, manage the class roster, view student profiles and act on pending tasks.',
-    chips:['Attendance','Roster','Student profiles','Tasks'],
+    desc:'Class-facing workflow — mark attendance, manage the class roster, view student profiles, order ID products and share class &amp; teaching recognition cards.',
+    chips:['Attendance','Roster','Student profiles','Products','Social share'],
     icon:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z' },
   { name:'Principal', role:'Principal app', file:'principal_app_prototype.html', color:'#7C3AED', bg:'#F3EEFE',
-    desc:'School-wide oversight — student ID dashboard, approvals, projects, order progress, delivery, reprints, complaints and reports.',
-    chips:['Dashboard','Approvals','Projects','Delivery','Reports','Complaints'],
+    desc:'School-wide oversight — student ID dashboard, approvals, projects, order progress, delivery, reprints, complaints, reports and campus recognition cards.',
+    chips:['Dashboard','Approvals','Products','Delivery','Reports','Social share'],
     icon:'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z' },
+  { name:'Super Principal', role:'Multi-campus app', file:'super_principal_app_prototype.html', color:'#1B7A3E', bg:'#E7F6EC',
+    desc:'Multi-campus superset above campus Principals — consolidated KPIs across campuses, campus drill-down, group reporting and group-level recognition.',
+    chips:['Multi-campus','Consolidated KPIs','Drill-down','Products','Social share'],
+    icon:'M12 2 1 21h22L12 2zm0 5.5 6.5 11.5h-13L12 7.5z' },
   { name:'School Staff', role:'Staff app', file:'staff_app_prototype.html', color:'#16A34A', bg:'#E7F6EC',
-    desc:'Back-office operations — roles & permissions, student data management and transport coordination.',
-    chips:['Roles','Permissions','Students','Transport'],
+    desc:'Back-office operations — roles &amp; permissions, student data management, transport coordination and staff recognition cards.',
+    chips:['Roles','Permissions','Students','Transport','Social share'],
     icon:'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM8 9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm5 5c0-1.4-1.3-2.5-3-2.5S7 12.6 7 14v.5h6V14zm5-2h-4V9.5h4V12zm0 2.5h-4v-1.5h4v1.5z' },
   { name:'Driver', role:'Driver app', file:'driver_app_prototype.html', color:'#F59E0B', bg:'#FEF6E7',
-    desc:'On the road — assigned route, bus stops, students on board and trip status.',
-    chips:['Route','Stops','Students','Trip status'],
+    desc:'On the road — assigned route, bus stops, students on board, trip status and safe-driving recognition cards.',
+    chips:['Route','Stops','Students','Trip status','Social share'],
     icon:'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 12V9.5h2.5L17 12zM13 8H6v5h7V8z' },
   { name:'Vendor FE', role:'Field Executive', file:'vendor_fe_app_prototype.html', color:'#E11D48', bg:'#FCE9EE',
-    desc:'On the ground — assigned schools, collect student data, capture photos with AI checks and complete batches.',
-    chips:['Schools','Collection','Photo capture','Batches'],
+    desc:'On the ground — assigned schools, collect student data, capture photos with AI checks, complete batches and data-quality recognition cards.',
+    chips:['Schools','Collection','Photo capture','Batches','Social share'],
     icon:'M12 15.2c1.77 0 3.2-1.43 3.2-3.2s-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2 1.43 3.2 3.2 3.2zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z' },
 ];
 
@@ -134,6 +172,7 @@ document.getElementById('roles').innerHTML = ROLES.map(r =>
   '</a>'
 ).join('');
 document.getElementById('roleCount').textContent = ROLES.length + ' roles';
+document.getElementById('statRoles').textContent = ROLES.length;
 </script>
 </body>
 </html>
