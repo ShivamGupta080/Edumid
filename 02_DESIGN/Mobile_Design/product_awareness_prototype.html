@@ -166,6 +166,38 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .scard .st3{font-size:11px;color:var(--on-surface-variant)}
 .badge-tab{background:#e53935;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;margin-left:4px}
 .secttl{font-size:13px;font-weight:700;color:var(--on-surface-variant);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+/* people picker (suggest to specific colleagues) */
+.pgroup{margin-top:12px}
+.pgroup .ghead{display:flex;align-items:center;gap:10px;width:100%;padding:8px 4px;min-height:40px;text-align:left;border-bottom:1px solid var(--outline-variant)}
+.pgroup .ghead .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--outline);display:grid;place-items:center;font-size:13px;color:#fff;flex-shrink:0}
+.pgroup .ghead .gtitle{font-weight:700;flex:1}
+.pgroup .ghead .gcount{font-size:11px;color:var(--on-surface-variant);font-weight:600}
+.pgroup .ghead.on .box{background:var(--primary);border-color:var(--primary)}
+.person{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;text-align:left;border-radius:var(--r-md)}
+.person.on{background:var(--secondary-container)}
+.person .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--outline);display:grid;place-items:center;font-size:12px;color:#fff;flex-shrink:0;margin-left:8px}
+.person.on .box{background:var(--primary);border-color:var(--primary)}
+.person .pname{font-weight:600;flex:1;font-size:14px}
+.person .pmeta{font-size:11px;color:var(--on-surface-variant)}
+/* circular profile-pic avatar (initials) */
+.avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:.3px;overflow:hidden;background-size:cover;background-position:center}
+.avatar.sm{width:28px;height:28px;font-size:11px}
+.avatar.lg{width:44px;height:44px;font-size:15px}
+.scard .avatar{width:46px;height:46px;font-size:15px}
+/* multi-photo thumbnails (composer) + video list + photo strip (popup/page) */
+.thumbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.thumbitem{position:relative;aspect-ratio:1;border-radius:var(--r-md);background-size:cover;background-position:center;overflow:hidden}
+.thumbitem .thumbtag{position:absolute;bottom:4px;left:4px;background:var(--primary);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px}
+.thumbx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;display:grid;place-items:center}
+.vlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.vitem{display:flex;align-items:center;gap:8px;background:var(--sc);border-radius:var(--r-md);padding:8px 10px}
+.vitem-ico{font-size:16px;flex-shrink:0}
+.vitem-label{flex:1;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:4px}
+.pstrip-item{position:relative;flex:0 0 78%;aspect-ratio:4/3;border-radius:var(--r-lg);background-size:cover;background-position:center;scroll-snap-align:start}
+.pstrip-n{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+.mediasec{margin-top:12px}
+.mediasec .msec-ttl{font-size:12px;font-weight:700;color:var(--on-surface-variant);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -175,6 +207,26 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 "use strict";
 var ROLEC={teacher:"#00897b",staff:"#1d6fa5",principal:"#1b7a3e"};
 var ROLEL={teacher:"Teacher",staff:"Staff",principal:"Principal"};
+/* Demo roster — multiple real people per role. Suggest targets INDIVIDUALS, not whole roles. */
+var ROSTER=[
+  {id:"p-t1",name:"Mrs. Anita Sharma",role:"teacher"},
+  {id:"p-t2",name:"Mr. Rajesh Kumar",role:"teacher"},
+  {id:"p-t3",name:"Ms. Pooja Verma",role:"teacher"},
+  {id:"p-s1",name:"Mr. Sunil Yadav",role:"staff"},
+  {id:"p-s2",name:"Ms. Kavita Singh",role:"staff"},
+  {id:"p-s3",name:"Mr. Amit Patel",role:"staff"},
+  {id:"p-pr1",name:"Dr. S. K. Gupta",role:"principal"},
+  {id:"p-pr2",name:"Mrs. Meena Joshi",role:"principal"}
+];
+function peopleById(id){return ROSTER.filter(function(x){return x.id===id;})[0];}
+function peopleByRole(role){return ROSTER.filter(function(x){return x.role===role;});}
+/* The currently signed-in demo person for each role (the "sender"). */
+var ME={teacher:"p-t1",staff:"p-s1",principal:"p-pr1"};
+/* Circular profile-pic: initials over the role colour (swap the img= line for a real photo). */
+function avatar(person,cls){
+  var initials=person.name.split(/\s+/).filter(function(w){return /^[A-Za-z]/.test(w);}).map(function(w){return w[0].toUpperCase();}).slice(0,2).join("");
+  return '<span class="avatar '+(cls||"")+'" style="background:'+ROLEC[person.role]+';" aria-hidden="true">'+initials+'</span>';
+}
 var GRADS=[
   "linear-gradient(135deg,#667eea,#764ba2)",
   "linear-gradient(135deg,#f093fb,#f5576c)",
@@ -199,25 +251,27 @@ function parseVideoLink(url){
   if(m)return{type:"vimeo",id:m[1],src:"https://player.vimeo.com/video/"+m[1],label:"▶ Vimeo video"};
   return null;
 }
-/* Products published by Super Admin. img = uploaded photo (data URL). */
+/* Products published by Super Admin. photos[] = uploaded photos, videos[] = uploaded/linked videos. */
 var PRODUCTS=[
-  {id:1,name:"Smart NFC ID Card",price:"₹120 / card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],img:null,videoLink:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",videoFile:null,roles:["teacher","staff","principal"],isNew:true,scheduled:null,expiry:null},
-  {id:2,name:"QR Digital Certificate",price:"₹40 / cert",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],img:null,videoLink:null,videoFile:null,roles:["principal","teacher"],isNew:true,scheduled:null,expiry:null},
-  {id:3,name:"Photo Merit Certificates",price:"₹60 / cert",desc:"Premium merit certificates with the student photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],img:null,videoLink:null,videoFile:null,roles:["principal"],isNew:false,scheduled:null,expiry:"2026-12-31"}
+  {id:1,name:"Smart NFC ID Card",price:"₹120 / card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],photos:[],videos:[{kind:"yt",src:"https://www.youtube.com/embed/dQw4w9WgXcQ",label:"▶ YouTube video"}],roles:["teacher","staff","principal"],isNew:true,scheduled:null,expiry:null},
+  {id:2,name:"QR Digital Certificate",price:"₹40 / cert",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],photos:[],videos:[],roles:["principal","teacher"],isNew:true,scheduled:null,expiry:null},
+  {id:3,name:"Photo Merit Certificates",price:"₹60 / cert",desc:"Premium merit certificates with the student photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],photos:[],videos:[],roles:["principal"],isNew:false,scheduled:null,expiry:"2026-12-31"}
 ];
 var state={
   view:"vendor",
   screen:"main",           // "main" | product detail via state.detail
   detail:null,
-  composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],img:null,videoLink:"",videoFile:null,roles:["teacher","staff","principal"],scheduled:"",expiry:""},
+  composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],photos:[],videos:[],vlink:"",roles:["teacher","staff","principal"],scheduled:"",expiry:""},
   analytics:{},            // id -> {views:{role:n},clicks:{role:n},suggestions:{role:n}}
   dismissed:{teacher:{},staff:{},principal:{}},
   read:{teacher:{},staff:{},principal:{}},
   tab:{teacher:"notif",staff:"notif",principal:"notif"},   // recipient sub-tab
   suggestions:[],          // {id,from,product,to,read} — sent recommendations
-  suggestFor:null,         // product being suggested (chooser open)
-  suggestSel:[],           // selected target roles in the chooser
+  suggestFor:null,         // product being suggested (picker open)
+  suggestSel:[],           // selected recipient PEOPLE (ids)
+  selAll:{},               // roleId -> bool (group select-all)
   sconfirm:false,          // show the confirm step
+  freshCount:0,            // fresh (non-duplicate) recipients at confirm
   modal:null,modalOpen:false
 };
 function initAnalytics(p){ if(!state.analytics[p.id]) state.analytics[p.id]={views:{},clicks:{},suggestions:{}}; }
@@ -231,19 +285,21 @@ state.analytics[2].suggestions={principal:1,teacher:3};
 function trackView(p,role){var a=state.analytics[p.id];if(a)a.views[role]=(a.views[role]||0)+1;}
 function trackClick(p,role){var a=state.analytics[p.id];if(a)a.clicks[role]=(a.clicks[role]||0)+1;}
 function trackSuggest(p,from){var a=state.analytics[p.id];if(a)a.suggestions[from]=(a.suggestions[from]||0)+1;}
-/* Roles this role is allowed to suggest to (never itself). */
-function suggestOptions(from){return SUGGEST_TO[from]||[];}
-function alreadySuggested(product,from,to){
+/* A role may suggest to any INDIVIDUAL except itself (own role's others are allowed). */
+function suggestRoles(from){return Object.keys(ROLEL);}
+function suggestPeople(from){var me=ME[from];return ROSTER.filter(function(x){return x.id!==me;});}
+function alreadySuggested(product,from,to){ /* to = person id */
   return state.suggestions.filter(function(s){return s.product===product&&s.from===from&&s.to===to;}).length;
 }
 function unreadSuggestions(role){
-  return state.suggestions.filter(function(s){return s.to===role&&!s.read;}).length;
+  return state.suggestions.filter(function(s){var pp=peopleById(s.to);return pp&&pp.role===role&&!s.read;}).length;
 }
-function sendSuggestion(product,from,targets){
-  targets.forEach(function(to){state.suggestions.push({id:Date.now()+Math.random(),from:from,product:product.id,to:to,read:false});trackSuggest(product,from);});
+function sendSuggestion(product,role,people){
+  var from=ME[role];
+  people.forEach(function(pid){state.suggestions.push({id:Date.now()+Math.random(),from:from,product:product.id,to:pid,read:false});trackSuggest(product,role);});
 }
 function markSuggestionsRead(role){
-  state.suggestions.forEach(function(s){if(s.to===role)s.read=true;});
+  state.suggestions.forEach(function(s){var pp=peopleById(s.to);if(pp&&pp.role===role)s.read=true;});
 }
 function unreadCount(role){return visibleFor(role).filter(function(p){return !state.read[role][p.id];}).length;}
 function visibleFor(role){
@@ -256,12 +312,17 @@ function visibleFor(role){
     return true;
   });
 }
-function imgBg(p){return p.img?('background-image:url('+p.img+')'):('background:'+p.grad);}
-function imgInner(p){return p.img?'':'<span class="pemoji">'+p.emoji+'</span>';}
-/* Resolve the video for a product (uploaded file > pasted link). Returns {kind,type,src,label} or null. */
-function getVideo(p){
-  if(p.videoFile)return{kind:"video",src:p.videoFile,label:"🎬 Product video"};
-  var v=parseVideoLink(p.videoLink);
+/* ---- Media: MULTIPLE photos + MULTIPLE videos per product ---- */
+function getPhotos(p){return (p.photos&&p.photos.length)?p.photos:(p.img?[p.img]:[]);}
+function getVideos(p){return (p.videos&&p.videos.length)?p.videos:[];}
+function hasVideo(p){return getVideos(p).length>0;}
+function hasPhoto(p){return getPhotos(p).length>0;}
+function imgBg(p){var ph=getPhotos(p);return ph.length?('background-image:url('+ph[0]+')'):('background:'+p.grad);}
+function imgInner(p){return (getPhotos(p).length||getVideos(p).length)?'':'<span class="pemoji">'+p.emoji+'</span>';}
+/* Normalize a pasted link / uploaded file into a video object. */
+function videoObj(linkOrFile,kindOverride){
+  if(kindOverride==="file")return{kind:"video",src:linkOrFile,label:"🎬 Product video"};
+  var v=parseVideoLink(linkOrFile);
   if(v)return{kind:v.type,src:v.src,label:v.label};
   return null;
 }
@@ -270,12 +331,38 @@ function renderVideo(v){
   if(v.kind==="video")return '<div class="vblock video">'+tag+'<video src="'+v.src+'" controls playsinline preload="metadata"></video></div>';
   return '<div class="vblock '+v.kind+'">'+tag+'<iframe src="'+v.src+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="Product video"></iframe></div>';
 }
+/* Cover media for a card: first video if present, else first photo, else emoji/gradient. */
 function mediaInner(p){
-  var v=getVideo(p);
-  if(v)return renderVideo(v);
-  return '<div class="pimg" style="height:100%;'+imgBg(p)+';">'+imgInner(p)+'</div>';
+  var vs=getVideos(p);
+  if(vs.length)return renderVideo(vs[0]);
+  var ph=getPhotos(p);
+  if(ph.length)return '<div class="pimg" style="height:100%;background-image:url('+ph[0]+');background-size:cover;background-position:center;"></div>';
+  return '<div class="pimg" style="height:100%;background:'+p.grad+';">'+imgInner(p)+'</div>';
 }
-function mediaIcon(p){return getVideo(p)?'▶':'🖼️';}
+/* A scrollable strip of ALL photos (used in popup + product page). */
+function photoStrip(p){
+  var ph=getPhotos(p);if(ph.length<1)return "";
+  if(ph.length===1)return '<div class="pimg" style="height:180px;background-image:url('+ph[0]+');background-size:cover;background-position:center;"></div>';
+  return '<div class="pstrip">'+ph.map(function(src,i){
+    return '<div class="pstrip-item" style="background-image:url('+src+');"><span class="pstrip-n">'+(i+1)+'/'+ph.length+'</span></div>';}).join("")+'</div>';
+}
+function mediaIcon(p){return hasVideo(p)?'▶':'🖼️';}
+/* Full gallery: scrollable photo strip (if >1) + every video stacked. Used in popup + product page. */
+function mediaGallery(p){
+  var ph=getPhotos(p), vs=getVideos(p), out="";
+  if(ph.length>1)out+='<div class="mediasec"><div class="msec-ttl">🖼️ Photos ('+ph.length+')</div>'+photoStrip(p)+'</div>';
+  if(vs.length)out+='<div class="mediasec">'+vs.map(renderVideo).join("")+'</div>';
+  return out;
+}
+/* Single cover block for a card hero: first video if any, else photo strip / photo / gradient. */
+function coverMedia(p){
+  var vs=getVideos(p);
+  if(vs.length)return renderVideo(vs[0]);
+  var ph=getPhotos(p);
+  if(ph.length>1)return photoStrip(p);
+  if(ph.length===1)return '<div class="pimg" style="height:180px;background-image:url('+ph[0]+');background-size:cover;background-position:center;"></div>';
+  return '<div class="pimg" style="height:180px;background:'+p.grad+';">'+imgInner(p)+'</div>';
+}
 /* ===== APPBAR ===== */
 function appbar(){
   var isRec=state.view!=="vendor";
@@ -300,20 +387,21 @@ function composerHtml(){
      +'<div class="field"><label>Product name</label><input data-pa-name value="'+c.name.replace(/"/g,"&quot;")+'" placeholder="e.g. Smart Event Wristband"></div>'
      +'<div class="field"><label>Description</label><textarea data-pa-desc placeholder="What is it and why schools will love it">'+c.desc.replace(/</g,"&lt;")+'</textarea></div>'
      +'<div class="row2"><div class="field"><label>Price</label><input data-pa-price value="'+c.price.replace(/"/g,"&quot;")+'" placeholder="e.g. ₹99 / unit"></div></div>'
-     +'<div class="field"><label>Product image</label>'
-       +'<div class="upload" data-act="upload" aria-label="Upload product photo"><div><div class="up-ico">📷</div><div class="up-txt">'+(c.img?'Change photo':'Upload product photo')+'</div></div></div>'
-       +'<input type="file" id="pa-file" accept="image/*" style="display:none">'
-       +'<input type="file" id="pa-vfile" accept="video/*" style="display:none">'
-       +(c.img?'<div class="pimg mt8" style="height:120px;'+imgBg({img:c.img})+';"><span class="newflag">PHOTO</span></div><button class="btn btn-sm btn-danger mt8" data-act="clearimg">Remove photo</button>'
-             :'<div class="pimg mt8" style="height:120px;background:'+c.grad+';"><span class="pemoji">'+c.emoji+'</span></div>')
+     +'<div class="field"><label>Product photos <span class="small muted">(multiple — pehli cover banegi)</span></label>'
+       +'<div class="upload" data-act="upload" aria-label="Upload product photos"><div><div class="up-ico">📷</div><div class="up-txt">Add photos (aap ek se zyada select kar sakte hain)</div></div></div>'
+       +'<input type="file" id="pa-file" accept="image/*" multiple style="display:none">'
+       +'<input type="file" id="pa-vfile" accept="video/*" multiple style="display:none">'
+       +(c.photos.length?'<div class="thumbgrid">'+c.photos.map(function(src,i){
+            return '<div class="thumbitem" style="background-image:url('+src+');">'+(i===0?'<span class="thumbtag">Cover</span>':'')+'<button class="thumbx" data-act="delphoto" data-val="'+i+'" aria-label="Remove photo '+(i+1)+'">✕</button></div>';}).join("")+'</div>'
+         :'<div class="pimg mt8" style="height:120px;background:'+c.grad+';"><span class="pemoji">'+c.emoji+'</span></div>')
        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'+EMOJIS.map(function(e){return '<button class="check'+(c.emoji===e?' on':'')+'" data-act="emoji" data-val="'+e+'" aria-label="Image '+e+'"><span style="font-size:20px;">'+e+'</span></button>';}).join("")+'</div>'
        +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'+GRADS.map(function(g,i){return '<button data-act="grad" data-val="'+g+'" aria-label="Colour '+(i+1)+'" style="width:34px;height:34px;border-radius:10px;background:'+g+';border:'+(c.grad===g?'3px solid var(--primary)':'2px solid var(--outline-variant)')+';"></button>';}).join("")+'</div></div>'
-     +'<div class="field"><label>Product video — paste a YouTube / Instagram / Vimeo link</label>'
-       +'<input data-pa-vlink value="'+c.videoLink.replace(/"/g,"&quot;")+'" placeholder="https://youtu.be/... or https://instagram.com/reel/...">'
-       +(getVideo(c)?'<div class="vhint">'+getVideo(c).label+' — will show an embedded player in the popup &amp; product page</div>'
-                   :'<div class="vhint">Paste a link above, or upload a video file 👇</div>')
-       +'<div class="upload mt8" data-act="uploadvid" aria-label="Upload product video"><div><div class="up-ico">🎬</div><div class="up-txt">'+(c.videoFile?'Change video file':'Upload video file (mp4 / webm)')+'</div></div></div>'
-       +(c.videoFile?'<button class="btn btn-sm btn-danger mt8" data-act="clearvid">Remove video file</button>':'')
+     +'<div class="field"><label>Product videos <span class="small muted">(multiple — YouTube / Instagram / Vimeo link ya upload)</span></label>'
+       +'<div style="display:flex;gap:8px;"><input data-pa-vlink value="'+c.vlink.replace(/"/g,"&quot;")+'" placeholder="Paste video link..." style="flex:1;"><button class="btn btn-tonal btn-sm" data-act="addvlink">Add</button></div>'
+       +'<div class="upload mt8" data-act="uploadvid" aria-label="Upload product videos"><div><div class="up-ico">🎬</div><div class="up-txt">Upload video files (mp4 / webm — multiple)</div></div></div>'
+       +(c.videos.length?'<div class="vlist">'+c.videos.map(function(v,i){
+            return '<div class="vitem"><span class="vitem-ico">'+(v.kind==="video"?"🎬":"🔗")+'</span><span class="vitem-label">'+v.label+'</span><button class="thumbx" data-act="delvideo" data-val="'+i+'" aria-label="Remove video '+(i+1)+'">✕</button></div>';}).join("")+'</div>'
+         :'<div class="vhint">Koi video nahi — link paste karke Add dabayein, ya upload karein.</div>')
      +'</div>'
      +'<div class="row2"><div class="field"><label>Show from</label><input type="date" data-pa-from min="'+t+'" value="'+c.scheduled+'"></div>'
        +'<div class="field"><label>Show until</label><input type="date" data-pa-until min="'+t+'" value="'+c.expiry+'"></div></div>'
@@ -336,7 +424,8 @@ function publishedCard(p){
    +'<div class="mt12" style="font-weight:600;">'+p.name+'</div>'
    +'<div class="small muted" style="margin-top:4px;">'+p.desc+'</div>'
    +'<div class="small" style="margin-top:4px;font-weight:600;color:var(--primary);">'+(p.price||'—')+'</div>'
-   +(getVideo(p)?'<div class="small" style="color:var(--primary);margin-top:2px;font-weight:600;">'+getVideo(p).label+'</div>':'')
+   +(hasVideo(p)?'<div class="small" style="color:var(--primary);margin-top:2px;font-weight:600;">▶ '+getVideos(p).length+' video'+(getVideos(p).length>1?'s':'')+'</div>':'')
+   +(getPhotos(p).length>1?'<div class="small" style="color:var(--primary);margin-top:2px;font-weight:600;">🖼️ '+getPhotos(p).length+' photos</div>':'')
    +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">'+p.roles.map(function(r){return '<span class="role-tag" style="background:'+ROLEC[r]+';">'+ROLEL[r]+'</span>';}).join("")+'</div>'
    +'<span class="kicker mt8" style="margin-top:10px;">📊 Analytics — who saw it</span>'
    +'<div class="analytics">'
@@ -367,15 +456,16 @@ function recipientTabs(){
 }
 /* ===== PRODUCT GALLERY ===== */
 function galleryCard(p,role){
-  var v=getVideo(p);
+  var v=hasVideo(p), np=getPhotos(p).length;
   return '<div class="gcard"><div class="gimg" style="'+imgBg(p)+';">'+imgInner(p).replace('pemoji','gemoji')
     +(v?'<span class="video-badge">▶</span>':'')
+    +(np>1?'<span class="newflag" style="background:rgba(0,0,0,.55);">🖼️ '+np+'</span>':'')
     +(p.isNew?'<span class="newflag">NEW</span>':'')+'</div>'
    +'<div class="gbody"><div class="gname">'+p.name+'</div>'
    +'<div class="gprice">'+(p.price||'Price on request')+'</div>'
    +'<div class="gactions"><button class="btn btn-filled" data-act="gopen" data-id="'+p.id+'">👁 View</button>'
    +'<button class="btn btn-tonal" data-act="gorder" data-id="'+p.id+'">🛒 Order</button></div>'
-   +(SUGGEST_TO[role]?'<button class="btn btn-outlined btn-block gactions" style="margin-top:6px;" data-act="gsuggest" data-id="'+p.id+'">💡 Suggest to '+SUGGEST_TO[role].map(function(r){return ROLEL[r];}).join(' / ')+'</button>':'')
+   +(SUGGEST_TO[role]?'<button class="btn btn-outlined btn-block gactions" style="margin-top:6px;" data-act="gsuggest" data-id="'+p.id+'">💡 Suggest to colleagues…</button>':'')
    +'</div></div>';
 }
 function galleryHtml(role){
@@ -388,7 +478,7 @@ function galleryHtml(role){
 function notifCard(p,role){
   var unread=!state.read[role][p.id];
   return '<button class="notif'+(unread?' unread':'')+'" data-act="open" data-id="'+p.id+'" aria-label="Open '+p.name+'">'
-   +'<div class="thumb" style="position:relative;'+imgBg(p)+';">'+imgInner(p)+(getVideo(p)?'<span class="video-badge">▶</span>':'')+'</div>'
+   +'<div class="thumb" style="position:relative;'+imgBg(p)+';">'+imgInner(p)+(hasVideo(p)?'<span class="video-badge">▶</span>':'')+(getPhotos(p).length>1?'<span class="newflag" style="background:rgba(0,0,0,.55);bottom:4px;top:auto;">🖼️ '+getPhotos(p).length+'</span>':'')+'</div>'
    +'<div class="body"><div class="ntitle">'+(p.isNew?'🆕 ':'')+p.name+'</div>'
    +'<div class="nsub">New product from EdumID · tap to view'+(p.expiry?' · till '+p.expiry:'')+'</div></div>'
    +(unread?'<span class="dot"></span>':'')
@@ -397,10 +487,12 @@ function notifCard(p,role){
 /* A recommendation received from a colleague (e.g. a Teacher). */
 function suggestionCard(s){
   var p=PRODUCTS.filter(function(x){return x.id===s.product;})[0];if(!p)return "";
+  var sp=peopleById(s.from);
+  var who=sp?(sp.name+" ("+ROLEL[sp.role]+")"):ROLEL[s.from];
   return '<button class="scard'+(s.read?'':' unread')+'" data-act="sopen" data-sid="'+s.id+'" aria-label="Suggested '+p.name+'">'
    +'<div class="thumb" style="'+imgBg(p)+';">'+imgInner(p)+'</div>'
-   +'<div class="body"><div class="st1">💡 '+ROLEL[s.from]+' suggested</div>'
-   +'<div class="st2">'+p.name+'</div>'
+   +'<div class="body"><div class="st1" style="display:flex;align-items:center;gap:6px;">'+(sp?avatar(sp,'sm'):'')+'<span>💡 suggested</span></div>'
+   +'<div class="st2">'+who+'</div>'
    +'<div class="st3">'+(p.price||'Price on request')+' · tap to view &amp; order</div></div>'
    +(s.read?'':'<span class="dot"></span>')
    +'</button>';
@@ -411,7 +503,7 @@ function screenRecipient(){
   if(cur==="gallery"){ body=galleryHtml(role); }
   else{
     var mine=visibleFor(role);
-    var rec=state.suggestions.filter(function(s){return s.to===role;});
+    var rec=state.suggestions.filter(function(s){var pp=peopleById(s.to);return pp&&pp.role===role;});
     var recHtml=rec.length?'<div class="secttl">💡 Suggested to you ('+rec.length+')</div>'+rec.map(suggestionCard).join(""):'';
     body='<h1 class="screen-title">New Products</h1>'
      +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
@@ -425,14 +517,15 @@ function screenRecipient(){
 function modalHtml(){
   var p=state.modal;if(!p)return "";
   return '<div class="modal-back'+(state.modalOpen?' open':'')+'" data-pa-modal><div class="modal" role="dialog" aria-modal="true" aria-label="New product '+p.name+'">'
-   +'<div class="hero" style="'+(getVideo(p)?'height:auto;background:#000;padding:0;':imgBg(p))+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')
-     +(getVideo(p)?renderVideo(getVideo(p)):imgInner(p))
+   +'<div class="hero" style="'+(hasVideo(p)||getPhotos(p).length?'height:auto;background:#000;padding:0;':imgBg(p))+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')
+     +coverMedia(p)
      +(p.expiry?'<span class="expflag">📅 till '+p.expiry+'</span>':'')
      +'<button class="close" data-act="close" aria-label="Close">✕</button></div>'
    +'<div class="mbody"><div class="mtitle">'+p.name+'</div>'
      +'<div class="mfrom">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'
      +'<div class="mdesc">'+p.desc+'</div>'
      +'<div class="feats">'+p.features.map(function(f){return '<span class="feat">'+f+'</span>';}).join("")+'</div>'
+     +(getPhotos(p).length>1?mediaGallery(p):'')
      +'<div class="mactions"><button class="btn btn-filled" data-act="knowmore">Know more</button>'
      +'<button class="btn btn-tonal" data-act="close">Later</button>'
      +'<button class="btn btn-outlined" data-act="dismiss">Don&apos;t show again</button></div>'
@@ -441,53 +534,65 @@ function modalHtml(){
 }
 /* Suggest-to buttons for the current recipient role (none for Super Admin). */
 function suggestHtml(p,role){
-  if(!suggestOptions(role).length)return "";
-  return '<div class="suggests"><button class="btn btn-outlined btn-block" data-act="suggest">💡 Suggest to a colleague…</button>'
-   +'<div class="small muted">Choose exactly who receives this — it is not sent to everyone by default, and duplicates are blocked.</div></div>';
+  if(!suggestPeople(role).length)return "";
+  return '<div class="suggests"><button class="btn btn-outlined btn-block" data-act="suggest">💡 Suggest to colleagues…</button>'
+   +'<div class="small muted">Pick specific teachers, staff or principals — any one, several, or select all. Duplicates are blocked.</div></div>';
 }
-/* Step 1: pick the target role(s). Nothing selected by default. */
-function chooserHtml(){
+/* Step 1: pick specific recipient PEOPLE (any one, several, or all). Nothing pre-selected. */
+function peoplePickerHtml(){
   var p=state.suggestFor;if(!p||state.sconfirm)return "";
-  var from=state.view, opts=suggestOptions(from);
-  return '<div class="modal-back open" data-pa-chooser><div class="modal" role="dialog" aria-modal="true" aria-label="Suggest product to">'
+  var role=state.view, me=ME[role], roles=suggestRoles(role);
+  return '<div class="modal-back open" data-pa-picker><div class="modal" role="dialog" aria-modal="true" aria-label="Suggest to colleagues">'
    +'<div class="mbody" style="padding-top:20px;">'
-     +'<div class="mtitle" style="font-size:18px;">💡 Suggest to…</div>'
-     +'<div class="mfrom"><b>'+p.name+'</b> · select who should receive this recommendation</div>'
-     +opts.map(function(r){
-        var n=alreadySuggested(p.id,from,r), sel=state.suggestSel.indexOf(r)>-1;
-        return '<button class="srole'+(sel?' on':'')+'" data-act="selsrole" data-val="'+r+'" aria-label="Send to '+ROLEL[r]+'">'
-          +'<span class="box">'+(sel?'✓':'')+'</span><span class="sname">'+ROLEL[r]+'</span>'
-          +(n?'<span class="shas">you already suggested ('+n+')</span>':'<span class="shas">new</span>')+'</button>';}).join("")
-     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="snext"'+(state.suggestSel.length?'':' disabled style="opacity:.5;"')+'>Send → ('+state.suggestSel.length+' selected)</button>'
+     +'<div class="mtitle" style="font-size:18px;">💡 Suggest to colleagues</div>'
+     +'<div class="mfrom"><b>'+p.name+'</b> · select who should receive it ('+state.suggestSel.length+' selected)</div>'
+     +roles.map(function(r){
+        var ppl=suggestPeople(role).filter(function(x){return x.role===r;});
+        var all=state.selAll[r];
+        return '<div class="pgroup">'
+          +'<button class="ghead'+(all?' on':'')+'" data-act="selall" data-val="'+r+'" aria-label="Select all '+ROLEL[r]+'">'
+            +'<span class="box">'+(all?'✓':'')+'</span><span class="gtitle">'+ROLEL[r]+'s</span>'
+            +'<span class="gcount">'+(all?'All selected':ppl.length+' people')+'</span></button>'
+          +ppl.map(function(x){
+            var sel=state.suggestSel.indexOf(x.id)>-1;
+            var n=alreadySuggested(p.id,me,x.id);
+            return '<button class="person'+(sel?' on':'')+'" data-act="selperson" data-val="'+x.id+'" aria-label="Send to '+x.name+'">'
+              +'<span class="box">'+(sel?'✓':'')+'</span>'+avatar(x,'sm')
+              +'<span class="pname">'+x.name+'</span>'
+              +(n?'<span class="pmeta">already · '+n+'</span>':'')+'</button>';}).join("")
+          +'</div>';}).join("")
+     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="snext"'+(state.suggestSel.length?'':' disabled style="opacity:.5;"')+'>Send → ('+state.suggestSel.length+')</button>'
      +'<button class="btn btn-tonal" data-act="scancel">Cancel</button></div>'
    +'</div></div></div>';
 }
-/* Step 2: confirm — shows which are new vs already-suggested (no duplicates). */
+/* Step 2: confirm — lists recipients, flags duplicates (blocked), enables Send only if fresh exist. */
 function confirmHtml(){
   var p=state.suggestFor;if(!p||!state.sconfirm)return "";
-  var from=state.view, sel=state.suggestSel;
-  var fresh=sel.filter(function(r){return alreadySuggested(p.id,from,r)===0;});
-  var dup=sel.filter(function(r){return alreadySuggested(p.id,from,r)>0;});
+  var from=ME[state.view], sel=state.suggestSel;
+  var fresh=sel.filter(function(pid){return alreadySuggested(p.id,from,pid)===0;});
+  var dup=sel.filter(function(pid){return alreadySuggested(p.id,from,pid)>0;});
+  state.freshCount=fresh.length;
   return '<div class="modal-back open" data-pa-confirm><div class="modal" role="dialog" aria-modal="true" aria-label="Confirm suggestion">'
    +'<div class="mbody" style="padding-top:20px;">'
      +'<div class="mtitle" style="font-size:18px;">Confirm suggestion</div>'
-     +'<div class="mdesc">Send <b>'+p.name+'</b> recommendation to <b>'+sel.map(function(r){return ROLEL[r];}).join(", ")+'</b>?</div>'
-     +(fresh.length?'<div class="vhint">✅ New notification will be created for: <b>'+fresh.map(function(r){return ROLEL[r];}).join(", ")+'</b></div>':'')
-     +(dup.length?'<div class="vhint" style="color:#c62828;background:#ffebee;">⚠ '+dup.map(function(r){return ROLEL[r];}).join(", ")+' already received this from you — <b>no duplicate</b> will be sent.</div>':'')
-     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="sconfirm">✓ Send</button>'
+     +'<div class="mdesc">Send <b>'+p.name+'</b> recommendation to <b>'+sel.length+' colleague'+(sel.length>1?'s':'')+'</b>?</div>'
+     +(fresh.length?'<div class="vhint">✅ New notification for: <b>'+fresh.map(function(pid){var x=peopleById(pid);return x.name+" ("+ROLEL[x.role]+")";}).join(", ")+'</b></div>':'')
+     +(dup.length?'<div class="vhint" style="color:#c62828;background:#ffebee;">⚠ '+dup.length+' already received this from you — <b>no duplicate</b> will be sent.</div>':'')
+     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="sconfirm"'+(fresh.length?'':' disabled style="opacity:.5;"')+'>✓ Send'+(fresh.length?' ('+fresh.length+')':'')+'</button>'
      +'<button class="btn btn-tonal" data-act="sback">← Back</button></div>'
    +'</div></div></div>';
 }
 /* ===== DETAIL / ORDER PAGE (deep-link) ===== */
 function detailHtml(){
   var p=state.detail;if(!p)return "";
-  return '<div class="detail open" data-pa-detail><div class="dhero" style="'+(getVideo(p)?'height:auto;background:#000;padding:0;':imgBg(p))+';">'
-   +(getVideo(p)?renderVideo(getVideo(p)):imgInner(p))
+  return '<div class="detail open" data-pa-detail><div class="dhero" style="'+(hasVideo(p)||getPhotos(p).length?'height:auto;background:#000;padding:0;':imgBg(p))+';">'
+   +coverMedia(p)
    +'<button class="back" data-act="back" aria-label="Back" style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.35);color:#fff;z-index:3;">←</button></div>'
    +'<div class="dbody"><div class="dtitle">'+p.name+'</div>'
    +'<div class="dprice">'+(p.price||'Price on request')+'</div>'
    +'<div class="small muted">by <b>EdumID</b> · SHRI ENTERPRISES</div>'
    +'<div class="mt12">'+p.desc+'</div>'
+   +(getPhotos(p).length>1?mediaGallery(p):'')
    +'<div class="feats mt12">'+p.features.map(function(f){return '<span class="feat">'+f+'</span>';}).join("")+'</div>'
    +'<div class="card"><div style="font-weight:600;margin-bottom:12px;">🛒 Order / Enquiry</div>'
      +'<div class="field"><label>School name</label><input data-pa-school placeholder="Your school name"></div>'
@@ -504,7 +609,7 @@ function toast(msg){var e=document.querySelector("[data-pa-toast]");if(e)e.remov
 /* ===== RENDER ===== */
 function render(){
   var body=state.view==="vendor"?screenVendor():screenRecipient();
-  document.getElementById("root").innerHTML=appbar()+seg()+body+detailHtml()+modalHtml()+chooserHtml()+confirmHtml();
+  document.getElementById("root").innerHTML=appbar()+seg()+body+detailHtml()+modalHtml()+peoplePickerHtml()+confirmHtml();
   document.title="🐴 EdumID · New Product Awareness";
 }
 function openModal(p){state.modal=p;state.modalOpen=true;render();requestAnimationFrame(function(){var m=document.querySelector("[data-pa-modal]");if(m)m.classList.add("open");});}
@@ -519,15 +624,18 @@ document.getElementById("root").addEventListener("click",function(e){
   else if(a==="grad"){c.grad=el.getAttribute("data-val");render();}
   else if(a==="role"){var r=el.getAttribute("data-val");var i=c.roles.indexOf(r);if(i>-1)c.roles.splice(i,1);else c.roles.push(r);render();}
   else if(a==="upload"){document.getElementById("pa-file").click();}
-  else if(a==="clearimg"){c.img=null;render();}
+  else if(a==="delphoto"){c.photos.splice(+el.getAttribute("data-val"),1);render();}
   else if(a==="uploadvid"){document.getElementById("pa-vfile").click();}
-  else if(a==="clearvid"){c.videoFile=null;render();}
+  else if(a==="addvlink"){var vl=c.vlink.trim();if(!vl){toast("Paste a video link first");return;}
+    var vo=videoObj(vl);if(!vo){toast("Invalid video link (YouTube / Instagram / Vimeo)");return;}
+    c.videos.push(vo);c.vlink="";render();toast("Video added");}
+  else if(a==="delvideo"){c.videos.splice(+el.getAttribute("data-val"),1);render();}
   else if(a==="publish"){
     if(!c.name.trim()){toast("Enter a product name");return;}
     if(!c.roles.length){toast("Select at least one role");return;}
-    var np={id:Date.now(),name:c.name.trim(),price:c.price.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,img:c.img,videoLink:c.videoLink.trim()||null,videoFile:c.videoFile||null,roles:c.roles.slice(),isNew:true,scheduled:c.scheduled||null,expiry:c.expiry||null};
+    var np={id:Date.now(),name:c.name.trim(),price:c.price.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,photos:c.photos.slice(),videos:c.videos.slice(),roles:c.roles.slice(),isNew:true,scheduled:c.scheduled||null,expiry:c.expiry||null};
     PRODUCTS.unshift(np);initAnalytics(np);
-    c.name="";c.desc="";c.price="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];c.img=null;c.videoLink="";c.videoFile=null;c.scheduled="";c.expiry="";
+    c.name="";c.desc="";c.price="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];c.photos=[];c.videos=[];c.vlink="";c.scheduled="";c.expiry="";
     toast("Announcement published · notification + popup sent");
     render();
   }
@@ -550,16 +658,26 @@ document.getElementById("root").addEventListener("click",function(e){
     state.suggestions.forEach(function(x){if(x.id===sid)hit=x;});
     if(hit){hit.read=true;var pp=PRODUCTS.filter(function(x){return x.id===hit.product;})[0];
       if(pp){trackView(pp,state.view);openModal(pp);}}}
-  else if(a==="selsrole"){var sr=el.getAttribute("data-val");var si=state.suggestSel.indexOf(sr);
-    if(si>-1)state.suggestSel.splice(si,1);else state.suggestSel.push(sr);render();}
+  else if(a==="selperson"){var pid=el.getAttribute("data-val");var pi=state.suggestSel.indexOf(pid);
+    if(pi>-1)state.suggestSel.splice(pi,1);else state.suggestSel.push(pid);
+    var person=peopleById(pid);if(person){var rolePpl=suggestPeople(state.view).filter(function(x){return x.role===person.role;});
+      var allSel=rolePpl.every(function(x){return state.suggestSel.indexOf(x.id)>-1;});state.selAll[person.role]=allSel;}
+    render();}
+  else if(a==="selall"){var ar=el.getAttribute("data-val");var apl=suggestPeople(state.view).filter(function(x){return x.role===ar;});
+    var turnOn=!state.selAll[ar];
+    apl.forEach(function(x){var ai=state.suggestSel.indexOf(x.id);
+      if(turnOn&&ai<0)state.suggestSel.push(x.id);
+      if(!turnOn&&ai>-1)state.suggestSel.splice(ai,1);});
+    state.selAll[ar]=turnOn;render();}
   else if(a==="snext"){if(!state.suggestSel.length)return;state.sconfirm=true;render();}
   else if(a==="scancel"){state.suggestFor=null;state.suggestSel=[];state.sconfirm=false;render();}
   else if(a==="sback"){state.sconfirm=false;render();}
-  else if(a==="sconfirm"){var sp3=state.suggestFor,from=state.view,sel=state.suggestSel;
-    var fresh=sel.filter(function(r){return alreadySuggested(sp3.id,from,r)===0;});
-    if(fresh.length)sendSuggestion(sp3,from,fresh);
-    state.suggestFor=null;state.suggestSel=[];state.sconfirm=false;render();
-    toast(fresh.length?("💡 Suggestion sent to "+fresh.map(function(r){return ROLEL[r];}).join(" & ")+" · no duplicates"):"Already suggested — no duplicate sent");}
+  else if(a==="sconfirm"){var sp3=state.suggestFor,sel=state.suggestSel;
+    var fresh=sel.filter(function(pid){return alreadySuggested(sp3.id,ME[state.view],pid)===0;});
+    if(fresh.length)sendSuggestion(sp3,state.view,fresh);
+    state.suggestFor=null;state.suggestSel=[];state.sconfirm=false;state.selAll={};render();
+    var names=fresh.map(function(pid){return peopleById(pid).name;});
+    toast(fresh.length?("💡 Suggestion sent to "+names.join(", ")+" · no duplicates"):"Already suggested — no duplicate sent");}
   else if(a==="knowmore"){var kp=state.modal,kr=state.view;if(kp){closeModal();setTimeout(function(){openDetail(kp,kr);},260);}}
   else if(a==="back"){closeDetail();}
   else if(a==="order"){var sc=document.querySelector("[data-pa-school]");var nm=sc?sc.value.trim():"";
@@ -570,19 +688,23 @@ document.getElementById("root").addEventListener("input",function(e){
   if(t.hasAttribute("data-pa-name"))c.name=t.value;
   else if(t.hasAttribute("data-pa-desc"))c.desc=t.value;
   else if(t.hasAttribute("data-pa-price"))c.price=t.value;
-  else if(t.hasAttribute("data-pa-vlink"))c.videoLink=t.value;
+  else if(t.hasAttribute("data-pa-vlink"))c.vlink=t.value;
   else if(t.hasAttribute("data-pa-from"))c.scheduled=t.value;
   else if(t.hasAttribute("data-pa-until"))c.expiry=t.value;
 });
 document.getElementById("root").addEventListener("change",function(e){
   var id=e.target.id;if(id!=="pa-file"&&id!=="pa-vfile")return;
-  var f=e.target.files[0];if(!f)return;
-  var reader=new FileReader();
-  reader.onload=function(ev){
-    if(id==="pa-file"){state.composer.img=ev.target.result;render();toast("Product photo added");}
-    else{state.composer.videoFile=ev.target.result;render();toast("Product video added");}
-  };
-  reader.readAsDataURL(f);
+  var files=Array.prototype.slice.call(e.target.files);if(!files.length)return;
+  var c=state.composer,done=0;
+  files.forEach(function(f){
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      if(id==="pa-file"){c.photos.push(ev.target.result);}
+      else{c.videos.push({kind:"video",src:ev.target.result,label:"🎬 "+f.name});}
+      done++;if(done===files.length){render();toast(files.length+" "+(id==="pa-file"?"photo(s)":"video(s)")+" added");}
+    };
+    reader.readAsDataURL(f);
+  });
 });
 render();
 window.__pa={state:state,PRODUCTS:PRODUCTS,visibleFor:visibleFor};
