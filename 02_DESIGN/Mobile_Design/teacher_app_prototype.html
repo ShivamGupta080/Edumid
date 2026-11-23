@@ -199,7 +199,7 @@ button { font-family: inherit; }
 /* ---------- Chips ---------- */
 .chip {
   display:inline-flex; align-items:center; gap:6px;
-  height:32px; padding:0 12px; border-radius:8px;
+  min-height:44px; padding:0 14px; border-radius:8px;
   background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant);
   color:var(--md-on-surface-variant); font-size:14px; font-weight:500;
   cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none;
@@ -313,7 +313,7 @@ button { font-family: inherit; }
   background:var(--md-surface-container-high); border-radius:12px;
 }
 .segmented button {
-  border:none; background:none; padding:8px 16px; border-radius:8px;
+  border:none; background:none; padding:8px 16px; min-height:44px; border-radius:8px;
   font-size:14px; font-weight:500; color:var(--md-on-surface-variant);
   cursor:pointer; -webkit-tap-highlight-color:transparent;
 }
@@ -969,6 +969,11 @@ button { font-family: inherit; }
 /* Empty state: next-step CTA */
 .empty-state .es-btn { margin-top:18px; }
 
+/* Touch targets: primary (filled/error) buttons >=48dp; dense media-card chips >=40dp */
+.btn.filled, .btn.error { min-height:48px; }
+.prod-acts .chip { min-height:40px; }
+.pa-chips .chip { min-height:40px; }
+
 /* ---------- Responsive ---------- */
 @container (min-width:840px){
   .stat-grid { grid-template-columns:repeat(4, 1fr); }
@@ -1038,6 +1043,76 @@ button { font-family: inherit; }
 .pa-empty{display:grid;place-items:center;text-align:center;padding:28px 16px;color:var(--md-on-surface-variant)}
 .pa-empty .ic{width:40px;height:40px;margin-bottom:8px}
 
+/* ==========================================================================
+   Social / Recognition screen (design prototype · mock data only, AGENTS.md §2)
+   Ported recognition-card + 9:16 IG-story share-card + QR pattern from
+   social_growth_prototype.html. Cards carry ONLY name + role + achievement (C28).
+   ========================================================================== */
+.soc-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.soc-kpi .k{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);
+  border-radius:16px;padding:14px 8px;text-align:center}
+.soc-kpi .k .v{font-size:24px;font-weight:700;color:var(--md-primary);line-height:1.1}
+.soc-kpi .k .l{font-size:11px;color:var(--md-on-surface-variant);margin-top:4px}
+.soc-privacy{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;
+  color:var(--md-on-surface-variant);background:var(--md-surface-container);
+  border-radius:12px;padding:12px;margin-top:16px}
+.soc-privacy .ic{width:20px;height:20px;flex-shrink:0;color:var(--md-primary)}
+.soc-consent{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;
+  border-radius:16px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.soc-consent .sc-txt{flex:1;min-width:0;font-size:13px;color:var(--md-on-surface-variant)}
+.soc-consent .sc-txt b{color:var(--md-on-surface)}
+.recog-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  padding:12px 8px;border:0;border-bottom:1px solid var(--md-outline-variant);
+  background:none;cursor:pointer;border-radius:12px;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease}
+.recog-item:last-child{border-bottom:none}
+.recog-item:hover{background:var(--md-surface-container-high)}
+.recog-item:active{transform:scale(.985)}
+.recog-item .rg-lead{width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:22px}
+.recog-item .rg-body{flex:1;min-width:0}
+.recog-item .rg-title{font-size:15px;font-weight:500;color:var(--md-on-surface)}
+.recog-item .rg-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
+.recog-item .rg-trail{color:var(--md-on-surface-variant);flex-shrink:0}
+/* 9:16 Instagram-story share card preview */
+.soc-phone{width:216px;aspect-ratio:9/16;margin:0 auto 16px;border-radius:24px;
+  background:#111;padding:8px;box-shadow:0 8px 24px var(--md-shadow)}
+.soc-story{width:100%;height:100%;border-radius:18px;overflow:hidden;position:relative;
+  font-family:"Roboto",sans-serif}
+.soc-story .s-grad{position:absolute;inset:0}
+.soc-story .s-dim{position:absolute;inset:0;background:rgba(0,0,0,.08)}
+.soc-story .s-head{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:8px}
+.soc-story .s-edu{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.soc-story .s-role{margin-left:auto;background:rgba(255,255,255,.92);font-size:10px;font-weight:700;
+  padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.soc-story .s-emoji{position:absolute;top:40px;right:10px;font-size:52px;opacity:.22;transform:rotate(8deg)}
+.soc-story .s-school{position:absolute;top:42px;left:14px;display:flex;align-items:center;gap:10px}
+.soc-story .s-logo{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.95);
+  border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.3);display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:22px}
+.soc-story .s-sname{color:#fff;font-weight:800;font-size:14px;line-height:1.15;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+.soc-story .s-sname small{display:block;font-size:10px;font-weight:600;opacity:.92;margin-top:2px}
+.soc-story .s-who{position:absolute;top:124px;left:14px;display:flex;align-items:center;gap:10px}
+.soc-story .s-av{width:48px;height:48px;border-radius:50%;border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:18px}
+.soc-story .s-name{color:#fff;font-weight:700;font-size:15px;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+.soc-story .s-ach{position:absolute;top:184px;left:14px;right:14px;color:#fff;font-weight:800;
+  font-size:21px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.soc-story .s-sub{position:absolute;top:236px;left:14px;right:14px;color:rgba(255,255,255,.92);
+  font-weight:600;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.soc-story .s-foot{position:absolute;bottom:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px}
+.soc-story .s-qr{background:rgba(255,255,255,.92);border-radius:8px;padding:3px;width:44px;height:44px}
+.soc-story .s-qr svg{width:100%;height:100%;display:block}
+.soc-story .s-handle{color:#fff;font-weight:700;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.soc-story .s-handle small{display:block;font-size:10px;font-weight:500;opacity:.9}
+.soc-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  transform:rotate(-22deg);pointer-events:none;font-weight:800;font-size:30px;
+  letter-spacing:3px;color:rgba(255,255,255,.1);text-transform:uppercase;white-space:nowrap}
+.soc-sharebtns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.soc-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045);color:#fff}
+
 </style>
 </head>
 <body>
@@ -1071,6 +1146,7 @@ const T_state = {
   ttDay: 'Mon', drawerOpen: false,
   selProduct: null,                                   /* product shown on the detail / order page */
   paFor: null, paSel: [], paAll: {}, paConfirm: false, /* suggest-to-colleague picker state */
+  socShares: 0, socReach: 12400, socConsent: false,   /* Social / Recognition (mock) */
 };
 const T_NAV = [
   { id: 'home',       icon: 'home',       label: 'Home' },
@@ -1081,13 +1157,14 @@ const T_NAV = [
 ];
 const T_MORE = [
   { id: 'products',  icon: 'storefront', label: 'Product Gallery', sub: 'Browse and order EdumID products' },
+  { id: 'social',    icon: 'share',      label: 'Social &amp; Recognition', sub: 'Recognition cards &amp; Instagram reach' },
   { id: 'verify',   icon: 'fact_check', label: 'Verify Students', sub: 'Student data verification queue' },
   { id: 'proof',    icon: 'badge',      label: 'Proof Review',    sub: 'Assigned-class proof review' },
   { id: 'timetable',icon: 'schedule',   label: 'Timetable',       sub: 'Today & week' },
   { id: 'notifications', icon: 'notif', label: 'Notifications',   sub: 'Alerts & reminders' },
   { id: 'profile',  icon: 'person',     label: 'Profile',         sub: 'Personal & employment details' },
 ];
-const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','notifications','profile','more','products','product'];
+const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','notifications','profile','more','products','product','social'];
 const T_SEEDS = ['#4F46E5','#1D4ED8','#0D9488','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1139,6 +1216,7 @@ const T_ICONS = {
   cart:"M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.6-1.4 2.4c-.7 1.3.2 3 1.8 3H19v-2H8.4l1.1-2h7.4c.7 0 1.4-.4 1.7-1l3.6-6.5c.4-.7-.1-1.5-.9-1.5H5.2l-.9-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
   videocam:"M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z",
   lightbulb:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
+  share:"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z",
 };
 function T_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (T_ICONS[name] || T_ICONS.info) + '"/></svg>'; }
 
@@ -1213,6 +1291,37 @@ const T_notifs = [
   { type:'assignment', title:'Class assignment change', body:'You are now Class Teacher for 10A (effective today).', time:'20 Nov · 09:00', unread:false },
 ];
 const T_unread = () => T_notifs.filter(n => n.unread).length;
+
+/* ==========================================================================
+   SOCIAL / RECOGNITION (design prototype · mock data only, AGENTS.md §2)
+   Ported from social_growth_prototype.html: recognition cards + 9:16 IG-story
+   share card + deterministic QR. C28-safe: cards carry ONLY name + role +
+   achievement — never national ID, income, fee, contact or vendor margin.
+   Every top-level identifier here is T_-prefixed (MCU engine exports letters).
+   ========================================================================== */
+const T_SOCIAL_GRAD = 'linear-gradient(150deg,#00897b,#004d40)';   /* teacher role colour ramp */
+const T_SOCIAL_CARDS = [
+  { emoji:'📘', title:'Subject Topper',        who:'Ms. R. Iyer',      sub:'Mathematics · Class 10' },
+  { emoji:'🎯', title:'100% Class Result',     who:'Mr. S. Kulkarni',  sub:'Science · Batch 2027' },
+  { emoji:'⭐', title:'Best Teacher Award',    who:'Ms. R. Iyer',      sub:'Academic Year 2026-27' },
+  { emoji:'💡', title:'Innovation in Teaching', who:'Mr. A. Verma',     sub:'EdTech adoption' },
+  { emoji:'📈', title:'Most Improved Class',   who:'Mr. S. Kulkarni',  sub:'Class 9-A · +18% average' },
+  { emoji:'🧑‍🏫', title:'10 Years of Service',   who:'Ms. R. Iyer',      sub:'Long service · Excellence' },
+  { emoji:'🌟', title:'Mentor of the Year',    who:'Mr. A. Verma',     sub:'Peer-nominated' },
+  { emoji:'🪪', title:'ID Card Data Complete', who:'Ms. R. Iyer',      sub:'Class 8-A · 100% submitted' },
+];
+const T_SOCIAL_AVGRADS = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#ff9a56,#ff6a88)','linear-gradient(135deg,#30cfd0,#330867)' ];
+/* Deterministic initials + avatar gradient from a name (stable across renders). */
+function T_socInitials(n){ return (n||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+function T_socAvGrad(n){ let h=0; for(let i=0;i<(n||'').length;i++){ h=(h*31+n.charCodeAt(i))>>>0; } return T_SOCIAL_AVGRADS[h % T_SOCIAL_AVGRADS.length]; }
+function T_socSchoolInit(s){
+  const w=(s||'').split(' ').filter(x=>x.length>2);
+  return ((w.length?w[0][0]:'S')+(w[1]?w[1][0]:'')).toUpperCase();
+}
 
 /* ==========================================================================
    PRODUCT SUGGESTION + DISPLAY (design prototype · mock data only, AGENTS.md §2)
@@ -1438,6 +1547,7 @@ function T_screenHome(){
       qc('goto-verify','fact_check','Verify Students',verPending+' pending')+
       qc('goto-proof','badge','Review Proof',proofPending+' pending')+
       qc('goto-products','storefront','Product Gallery','Browse &amp; order')+
+      qc('goto-social','share','Recognition','Share achievements')+
     '</div>'+
     '<div class="two-col" style="margin-top:20px">'+
       '<div class="stack gap-12"><div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Today’s timetable</h2><button class="chip assist" data-act="goto" data-screen="timetable">Full</button></div>'+
@@ -1514,7 +1624,7 @@ function T_screenStudents(){
     (assigned?('<div class="card flat" style="margin-top:12px"><div class="roster-two-col">'+list.map(item).join('')+'</div></div>'+
       (list.length===0?'<div class="empty-state"><div class="es-ic">'+T_ic('search')+'</div><h3>No students found</h3><p>Try a different name, admission number or roll.</p><button class="btn outlined es-btn" data-act="clear-search">'+T_ic('refresh','sm')+' Clear search</button></div>':'')+
       '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">'+T_ic('add')+'</button>')
-     :'<div class="empty-state"><div class="es-ic">'+T_ic('groups')+'</div><h3>No classes assigned</h3><p>Contact the School Administrator to be assigned a class before you can manage students.</p></div>')+
+     :'<div class="empty-state"><div class="es-ic">'+T_ic('groups')+'</div><h3>No classes assigned</h3><p>Contact the School Administrator to be assigned a class before you can manage students.</p><button class="btn outlined es-btn" data-act="goto" data-screen="profile">'+T_ic('person','sm')+' View my assignments</button></div>')+
   '</div></section>';
 }
 
@@ -1627,7 +1737,7 @@ function T_screenVerify(){
       '<p class="body-small t-muted" style="margin-top:16px">Workflow: Data Collected → Teacher Review → Verify → Record verified. Correction returns for changes.</p>'+
       '<div class="card outlined" style="margin-top:8px"><div class="vsec-title" style="margin-top:0">Verification queue ('+q.length+')</div>'+
       q.map((v,i)=>{const s=T_byId(v.sid); return '<div class="roster-item" data-act="goto-verify" data-idx="'+i+'"><span class="body-medium" style="flex:1">'+s.name+'</span><span class="body-small t-muted">'+v.completeness+'%</span>'+T_pill(v.status)+'</div>';}).join('')+'</div>';
-  })():'<div class="empty-state"><div class="es-ic">'+T_ic('check_circle')+'</div><h3>Verification queue empty</h3><p>All students in your classes are verified.</p></div>';
+  })():'<div class="empty-state"><div class="es-ic">'+T_ic('check_circle')+'</div><h3>Verification queue empty</h3><p>All students in your classes are verified.</p><button class="btn outlined es-btn" data-act="goto-students">'+T_ic('groups','sm')+' Open student list</button></div>';
   return '<section class="screen" data-screen="verify"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Verify Students</h2><span class="pill warn"><span class="dot"></span>'+q.length+' pending</span></div>'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Assigned classes only. Verify collected student data before proof generation.</p>'+list+'</div></section>';
@@ -1651,7 +1761,7 @@ function T_screenProof(){
   return '<section class="screen" data-screen="proof"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Proof Review</h2><span class="pill warn"><span class="dot"></span>'+q.length+' pending</span></div>'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Limited to assigned classes. Final approval remains with the Principal or a delegated approver (C36).</p>'+
-    (q.length?list:'<div class="empty-state"><div class="es-ic">'+T_ic('check_circle')+'</div><h3>No proofs pending</h3><p>All assigned proofs are reviewed.</p></div>')+
+    (q.length?list:'<div class="empty-state"><div class="es-ic">'+T_ic('check_circle')+'</div><h3>No proofs pending</h3><p>All assigned proofs are reviewed.</p><button class="btn outlined es-btn" data-act="goto-verify">'+T_ic('fact_check','sm')+' Go to data verification</button></div>')+
   '</div></section>';
 }
 
@@ -1868,6 +1978,69 @@ function T_screenNotifications(){
     '<div class="card flat"><div class="notif-day">Today</div>'+list+'</div></div></section>';
 }
 
+/* ---------- Social / Recognition ---------- */
+function T_socStoryCard(c){
+  const grad=T_SOCIAL_GRAD, ini=T_socInitials(c.who), av=T_socAvGrad(c.who);
+  const school=T_teacher.school, sIni=T_socSchoolInit(school);
+  return '<div class="soc-phone"><div class="soc-story">'+
+    '<div class="s-grad" style="background:'+grad+'"></div><div class="s-dim"></div>'+
+    /* header: EdumID mark + role badge */
+    '<div class="s-head"><div class="s-edu" style="color:#00695c">E</div>'+
+      '<div class="s-role" style="color:#00695c">Teacher</div></div>'+
+    /* emoji watermark */
+    '<div class="s-emoji">'+(c.emoji||'🏅')+'</div>'+
+    /* school logo (initials) + school name */
+    '<div class="s-school"><div class="s-logo" style="color:#00695c">'+sIni+'</div>'+
+      '<div class="s-sname">'+school+'<small>Proudly on EdumID</small></div></div>'+
+    /* personalised photo (initials-over-colour) + name */
+    '<div class="s-who"><div class="s-av" style="background:'+av+'">'+ini+'</div>'+
+      '<div class="s-name">'+c.who+'</div></div>'+
+    /* achievement */
+    '<div class="s-ach">'+c.title+'</div><div class="s-sub">'+c.sub+'</div>'+
+    /* EdumID watermark */
+    '<div class="soc-wm">EdumID</div>'+
+    /* footer: deterministic QR + @edumid */
+    '<div class="s-foot"><div class="s-qr">'+T_qrSvg('edumid-'+c.title+'-'+c.who)+'</div>'+
+      '<div class="s-handle">@edumid<small>Scan · Verify · Follow</small></div></div>'+
+  '</div></div>';
+}
+function T_screenSocial(){
+  const cards=T_SOCIAL_CARDS;
+  const kpi=(v,l)=>'<div class="k"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>';
+  const item=(c,i)=>'<button class="recog-item" data-act="soc-share" data-idx="'+i+'" aria-label="Share '+c.title+' for '+c.who+'">'+
+    '<span class="rg-lead" style="background:'+T_SOCIAL_GRAD+'">'+c.emoji+'</span>'+
+    '<span class="rg-body"><span class="rg-title">'+c.title+'</span><span class="rg-sub">'+c.who+' · '+c.sub+'</span></span>'+
+    '<span class="rg-trail">'+T_ic('share','sm')+'</span></button>';
+  return '<section class="screen" data-screen="social"><div class="content">'+
+    '<div class="screen-head" style="margin-top:4px"><h2 class="headline-small sh-title" style="margin:0">Recognition</h2>'+
+      '<span class="pill ok"><span class="dot"></span>Shareable</span></div>'+
+    '<p class="body-medium t-muted" style="margin:6px 0 0">Celebrate teacher &amp; class achievements and share them to Instagram — every card carries the EdumID watermark, @edumid and a QR back to the school.</p>'+
+    '<div class="soc-kpi">'+kpi(T_state.socShares,'Shares')+kpi(T_state.socReach.toLocaleString('en-IN'),'Est. reach')+kpi(T_teacher.classes.length,'My classes')+'</div>'+
+    '<div class="soc-privacy">'+T_ic('lock')+'<div><b>C28 privacy:</b> cards carry only a name, role and achievement. National ID, income, fee, contact and vendor-margin fields are never included. Consent is required before any share.</div></div>'+
+    '<div class="soc-consent"><div class="sc-txt"><b>Share consent</b> — I agree to publish these recognition cards (name + role + achievement only).</div>'+
+      '<button class="switch'+(T_state.socConsent?' on':'')+'" data-act="soc-consent" role="switch" aria-checked="'+T_state.socConsent+'" aria-label="Share consent"><span class="track"><span class="thumb"></span></span></button></div>'+
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Recognition cards</h2><span class="body-small t-muted">'+cards.length+'</span></div>'+
+    '<div class="card flat" style="margin-top:10px;padding:6px 8px">'+cards.map(item).join('')+'</div>'+
+  '</div></section>';
+}
+function T_dlgShare(idx){
+  const c=T_SOCIAL_CARDS[+idx]; if(!c) return;
+  const ok=T_state.socConsent;
+  const gate=ok?'':' disabled aria-disabled="true" title="Give share consent first — cards publish name, role and achievement only"';
+  T_openDialog('<h2 class="d-title">Share to Instagram</h2>'+
+    '<div class="pa-from">Teacher recognition · EdumID watermark + @edumid + QR</div>'+
+    T_socStoryCard(c)+
+    '<div class="soc-sharebtns">'+
+      '<button class="btn filled lg block soc-ig" data-act="soc-story" data-idx="'+idx+'"'+gate+'>'+T_ic('share')+' Share to Story</button>'+
+      '<div style="display:flex;gap:8px">'+
+        '<button class="btn tonal" style="flex:1;min-height:48px" data-act="soc-feed" data-idx="'+idx+'"'+gate+'>Share to Feed</button>'+
+        '<button class="btn outlined" style="flex:1;min-height:48px" data-act="soc-reel" data-idx="'+idx+'"'+gate+'>Add to Reel</button>'+
+      '</div>'+
+    '</div>'+
+    (ok?'':'<div class="cf-warn" style="margin-top:12px">'+T_ic('lock','sm')+' Consent is off — turn on <b>Share consent</b> on the Recognition screen before sharing.</div>')+
+    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
+}
+
 /* ---------- More ---------- */
 function T_screenMore(){
   const row=(m)=>'<div class="list-item" data-act="goto" data-screen="'+m.id+'"><span class="li-lead">'+T_ic(m.icon)+'</span>'+
@@ -1896,6 +2069,7 @@ function T_screenFor(s){
     case 'notifications': return T_screenNotifications();
     case 'products': return T_screenProducts();
     case 'product': return T_screenProduct();
+    case 'social': return T_screenSocial();
     case 'more': return T_screenMore();
     default: return T_screenHome();
   }
@@ -1913,11 +2087,12 @@ function T_metaFor(s){
     notifications:{t:'Notifications',s:T_unread()+' unread',a:''},
     products:{t:'Product Gallery',s:T_PRODUCTS.length+' published products',a:''},
     product:{t:'Product',s:'Detail &amp; order',a:''},
+    social:{t:'Social &amp; Recognition',s:T_state.socShares+' shares · '+T_state.socReach.toLocaleString('en-IN')+' reach',a:''},
     profile:{t:'Profile',s:'Personal &amp; employment',a:''},
     more:{t:'More',s:T_teacher.name,a:''},
   };
   const x=m[s]||m.home;
-  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'),actions:x.a});
+  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'||s==='social'),actions:x.a});
 }
 function T_render(){
   const root=document.getElementById('root');
@@ -2059,6 +2234,20 @@ function T_handleAction(act,el){
     case 'notif-read': { const n=T_notifs[+d.idx]; if(n)n.unread=false; T_render(); break; }
     case 'mark-all-read': T_notifs.forEach(n=>{n.unread=false;}); T_render(); T_snackbar('All notifications marked read'); break;
     case 'close-dialog': T_closeDialog(); break;
+    /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
+    case 'goto-social': T_state.screen='social'; T_render(); break;
+    case 'soc-consent': T_state.socConsent=!T_state.socConsent; T_render();
+      T_snackbar(T_state.socConsent?'Consent recorded · name, role and achievement only':'Consent withdrawn — sharing disabled'); break;
+    case 'soc-share': T_dlgShare(d.idx); break;
+    case 'soc-story': case 'soc-feed': case 'soc-reel': {
+      if(!T_state.socConsent){ T_snackbar('Give share consent first'); break; }
+      const c=T_SOCIAL_CARDS[+d.idx]; const before=T_state.socShares;
+      const addReach=120+((before*37)%380);           /* deterministic mock reach delta */
+      T_state.socShares++; T_state.socReach+=addReach;
+      T_closeDialog(); T_render();
+      const where=act==='soc-story'?'Instagram Story':act==='soc-feed'?'Instagram Feed':'an Instagram Reel';
+      T_snackbar('Shared to '+where+' · reach logged','View',function(){ T_state.screen='social'; T_render(); });
+      break; }
     /* ---------- Product suggestion + display (recipient + suggester) ---------- */
     case 'pa-open': {
       const p=T_prod(d.id); if(!p){ T_snackbar('Product not found'); break; }
@@ -2135,6 +2324,7 @@ document.addEventListener('click',(e)=>{
   if(nav){ if(nav.dataset.nav==='back'){
     if(T_state.screen==='product'){T_state.screen='products';}
     else if(T_state.screen==='products'){T_state.screen='more';}
+    else if(T_state.screen==='social'){T_state.screen='more';}
     else {T_state.screen='students';}
     T_render(); } return; }
   const att=e.target.closest('[data-att]');
