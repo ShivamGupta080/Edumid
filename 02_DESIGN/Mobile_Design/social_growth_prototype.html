@@ -5,68 +5,52 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>🐴 EdumID · Social Growth — Instagram Brand Growth Prototype</title>
 <style>
-/* ===== RESET ===== */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-input{font:inherit;color:inherit}
 ul{list-style:none}
 img,svg{display:block;max-width:100%}
-/* ===== M3 TOKENS ===== */
 :root{
   --md-sys-color-primary:#00696e;--md-sys-color-on-primary:#ffffff;
   --md-sys-color-primary-container:#9cf1f6;--md-sys-color-on-primary-container:#002022;
-  --md-sys-color-secondary:#4a6365;--md-sys-color-on-secondary:#ffffff;
   --md-sys-color-secondary-container:#cce8ea;--md-sys-color-on-secondary-container:#051f21;
-  --md-sys-color-tertiary:#635b0e;--md-sys-color-on-tertiary:#ffffff;
   --md-sys-color-tertiary-container:#eeea86;--md-sys-color-on-tertiary-container:#1e1c00;
-  --md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;
-  --md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;
   --md-sys-color-surface:#f4fbfb;--md-sys-color-on-surface:#161d1e;
   --md-sys-color-surface-variant:#dae5e5;--md-sys-color-on-surface-variant:#3f4949;
   --md-sys-color-outline:#6f7979;--md-sys-color-outline-variant:#bfc8c9;
   --md-sys-color-inverse-surface:#2b3233;--md-sys-color-inverse-on-surface:#eef6f6;
-  --md-sys-color-surface-container-lowest:#ffffff;
   --md-sys-color-surface-container-low:#eef5f5;
   --md-sys-color-surface-container:#e8efef;
   --md-sys-color-surface-container-high:#e2e9e9;
-  --md-sys-color-surface-container-highest:#dce4e4;
-  --ig:#833ab4;
-  --radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:28px;
+  --radius-md:12px;--radius-lg:16px;--radius-xl:28px;
   --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
-  --elev-2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);
   --elev-3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);
   --font:Roboto,"Segoe UI",system-ui,sans-serif;
 }
-/* ===== BASE ===== */
 html,body{height:100%}
 body{font-family:var(--font);background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);
   font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
 #root{height:100%;max-width:480px;margin:0 auto;background:var(--md-sys-color-surface);
   display:flex;flex-direction:column;position:relative}
-/* ===== APP BAR ===== */
 .appbar{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
   padding:10px 16px 14px;display:flex;align-items:center;gap:12px;flex-shrink:0;
   border-radius:0 0 var(--radius-xl) var(--radius-xl)}
 .appbar .brand{width:38px;height:38px;border-radius:12px;background:var(--md-sys-color-primary);
   color:var(--md-sys-color-on-primary);display:grid;place-items:center;font-weight:700;font-size:16px;flex-shrink:0}
 .appbar .titles{flex:1;min-width:0}
-.appbar .bar-title{font-size:19px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.appbar .bar-sub{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.appbar .bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
-.appbar .bar-icon:active{background:rgba(0,0,0,.08)}
-/* ===== SCREEN ===== */
+.bar-title{font-size:19px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-sub{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.bar-icon:active{background:rgba(0,0,0,.08)}
 .screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 16px 96px;scrollbar-width:none}
 .screen::-webkit-scrollbar{display:none}
 .screen-title{font-size:22px;font-weight:600;margin-bottom:4px}
 .screen-sub{font-size:13px;color:var(--md-sys-color-on-surface-variant);margin-bottom:16px}
-/* ===== CARDS ===== */
 .card{background:var(--md-sys-color-surface-container-low);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px}
 .card-high{background:var(--md-sys-color-surface-container-high)}
 .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .kpi{background:var(--md-sys-color-surface-container-low);border-radius:var(--radius-lg);padding:14px 10px;text-align:center}
 .kpi .val{font-size:22px;font-weight:700;color:var(--md-sys-color-primary)}
 .kpi .lbl{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-top:2px}
-/* ===== LIST ITEM ===== */
 .list-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-lg);
   background:var(--md-sys-color-surface-container-low);margin-bottom:10px;width:100%;text-align:left;
   transition:transform .1s,background .15s;min-height:64px}
@@ -75,40 +59,35 @@ body{font-family:var(--font);background:var(--md-sys-color-surface);color:var(--
 .list-item .body{flex:1;min-width:0}
 .list-item .title{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list-item .sub{font-size:12px;color:var(--md-sys-color-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list-item .trail{font-size:12px;color:var(--md-sys-color-primary);font-weight:500;flex-shrink:0}
-/* ===== CHIP ===== */
+.list-item .trail{flex-shrink:0}
+.role-tag{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:20px;white-space:nowrap}
 .chip-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
 .chip-row::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;padding:8px 14px;border-radius:var(--radius-xl);background:var(--md-sys-color-surface-container-high);
   color:var(--md-sys-color-on-surface-variant);font-size:13px;font-weight:500;min-height:36px;
   display:inline-flex;align-items:center;gap:6px}
 .chip.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-/* ===== BUTTON ===== */
 .btn{min-height:44px;padding:0 20px;border-radius:var(--radius-xl);font-weight:600;font-size:14px;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,box-shadow .2s}
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
 .btn:active{transform:scale(.97)}
 .btn-filled{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);box-shadow:var(--elev-1)}
 .btn-tonal{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
 .btn-outlined{border:1px solid var(--md-sys-color-outline);color:var(--md-sys-color-primary)}
 .btn-block{width:100%}
 .btn-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045);color:#fff;box-shadow:var(--elev-1)}
-/* ===== FOCUS ===== */
-:focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px;border-radius:var(--radius-sm)}
-/* ===== SHARE SHEET ===== */
+:focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px;border-radius:var(--radius-md)}
 .sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:40;opacity:0;pointer-events:none;
   transition:opacity .25s;display:flex;align-items:flex-end}
 .sheet-backdrop.open{opacity:1;pointer-events:auto}
-.sheet{background:var(--md-sys-color-surface-container-lowest);border-radius:var(--radius-xl) var(--radius-xl) 0 0;
+.sheet{background:#ffffff;border-radius:var(--radius-xl) var(--radius-xl) 0 0;
   width:100%;max-height:92%;overflow-y:auto;padding:8px 16px 24px;transform:translateY(100%);transition:transform .3s}
 .sheet-backdrop.open .sheet{transform:translateY(0)}
 .sheet-handle{width:32px;height:4px;border-radius:2px;background:var(--md-sys-color-outline-variant);margin:8px auto 16px}
 .sheet-title{font-size:18px;font-weight:600;margin-bottom:4px}
 .sheet-sub{font-size:12px;color:var(--md-sys-color-on-surface-variant);margin-bottom:16px}
-/* ===== PHONE PREVIEW (IG STORY) ===== */
 .phone-wrap{display:flex;justify-content:center;margin-bottom:16px}
 .phone{width:230px;height:410px;border-radius:28px;background:#111;padding:8px;box-shadow:var(--elev-3)}
 .phone-screen{width:100%;height:100%;border-radius:22px;overflow:hidden;position:relative}
-/* ===== BOTTOM NAV ===== */
 .bottom-nav{position:absolute;bottom:0;left:0;right:0;background:var(--md-sys-color-surface-container);
   display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20;
   border-top:1px solid var(--md-sys-color-outline-variant)}
@@ -116,14 +95,10 @@ body{font-family:var(--font);background:var(--md-sys-color-surface);color:var(--
   color:var(--md-sys-color-on-surface-variant);font-size:11px;font-weight:500;border-radius:var(--radius-lg)}
 .nav-item.active{color:var(--md-sys-color-primary)}
 .nav-item .nav-ico{font-size:22px;line-height:1}
-.nav-item .nav-pill{background:var(--md-sys-color-secondary-container);border-radius:var(--radius-xl);width:56px;
-  display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:2px}
-/* ===== UTILITY ===== */
 .row{display:flex;align-items:center;gap:10px}
-.spacer{flex:1}
 .muted{color:var(--md-sys-color-on-surface-variant)}
 .small{font-size:12px}
-.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mb8{margin-bottom:8px}.mb16{margin-bottom:16px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;
   border-radius:var(--radius-xl);background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
 .privacy-note{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--md-sys-color-on-surface-variant);
@@ -132,221 +107,186 @@ body{font-family:var(--font);background:var(--md-sys-color-surface);color:var(--
 </style>
 </head>
 <body>
-<div id="root" data-pp-root>
-  <!-- app shell injected by JS -->
-</div>
+<div id="root" data-pp-root></div>
 <script>
 (function(){
 "use strict";
-/* ===== DATA (MOCK — C28-safe: name/class/achievement only, no ID/income/fee) ===== */
-var STUDENTS=[
-  {name:"Aarav Sharma",cls:"Class 8-A",school:"Green Valley (GVPS_1)"},
-  {name:"Diya Patel",cls:"Class 9-B",school:"Green Valley (GVPS_1)"},
-  {name:"Kabir Mehta",cls:"Class 10-A",school:"Riverside (GVPS_2)"}
-];
-var ACHIEVEMENTS=[
-  {id:1,st:0,emoji:"🌟",title:"95% Attendance Star",sub:"Full month · Feb 2027",grad:"linear-gradient(150deg,#f6d365,#fda085)"},
-  {id:2,st:1,emoji:"🏆",title:"Exam Topper",sub:"Class 9-B · Rank 1",grad:"linear-gradient(150deg,#a18cd1,#fbc2eb)"},
-  {id:3,st:2,emoji:"🥇",title:"Sports Champion",sub:"Inter-school · Athletics",grad:"linear-gradient(150deg,#ff9a56,#ff6a88)"},
-  {id:4,st:1,emoji:"💯",title:"Perfect Attendance",sub:"180/180 days",grad:"linear-gradient(150deg,#43e97b,#38f9d7)"},
-  {id:5,st:0,emoji:"🔬",title:"Science Fair Winner",sub:"District level",grad:"linear-gradient(150deg,#4facfe,#00f2fe)"}
+/* ===== ROLE THEMES (colour-coded per role — each role a different amplifier network) ===== */
+var ROLES={
+  student:{label:"Student",color:"#00696e",grad:"linear-gradient(150deg,#4facfe,#00f2fe)"},
+  teacher:{label:"Teacher",color:"#5b3a9e",grad:"linear-gradient(150deg,#a18cd1,#667eea)"},
+  staff:{label:"Staff",color:"#1d6fa5",grad:"linear-gradient(150deg,#36d1dc,#5b86e5)"},
+  parent:{label:"Parent",color:"#c2185b",grad:"linear-gradient(150deg,#f093fb,#f5576c)"},
+  principal:{label:"Principal",color:"#1b7a3e",grad:"linear-gradient(150deg,#43e97b,#38a3a5)"}
+};
+/* ===== DATA (MOCK · C28-safe: name + role + achievement only — no ID/income/fee/contact) ===== */
+var CARDS=[
+  // STUDENT
+  {role:"student",emoji:"🌟",title:"95% Attendance Star",who:"Aarav Sharma",sub:"Class 8-A · Green Valley",grad:ROLES.student.grad},
+  {role:"student",emoji:"🏆",title:"Exam Topper",who:"Diya Patel",sub:"Class 9-B · Rank 1",grad:ROLES.student.grad},
+  {role:"student",emoji:"🔬",title:"Science Fair Winner",who:"Aarav Sharma",sub:"District level",grad:ROLES.student.grad},
+  // TEACHER
+  {role:"teacher",emoji:"📘",title:"Subject Topper",who:"Ms. R. Iyer",sub:"Mathematics · Class 10",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🎯",title:"100% Class Result",who:"Mr. S. Kulkarni",sub:"Science · Batch 2027",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"⭐",title:"Best Teacher Award",who:"Ms. R. Iyer",sub:"Academic Year 2026-27",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"💡",title:"Innovation in Teaching",who:"Mr. A. Verma",sub:"EdTech adoption",grad:ROLES.teacher.grad},
+  // STAFF
+  {role:"staff",emoji:"🧹",title:"Support Hero",who:"Anita (Admin)",sub:"Dept of the Month",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🚌",title:"Safe Transport",who:"Driver Suresh",sub:"1,000 safe trips",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🏅",title:"5 Years of Service",who:"Kiran (Office)",sub:"Long service award",grad:ROLES.staff.grad},
+  // PARENT
+  {role:"parent",emoji:"❤️",title:"Proud Parent",who:"Sharma Family",sub:"Child's achievement",grad:ROLES.parent.grad},
+  {role:"parent",emoji:"🤝",title:"Parent Volunteer",who:"Mehta Family",sub:"Annual Day 2027",grad:ROLES.parent.grad},
+  // PRINCIPAL
+  {role:"principal",emoji:"🏫",title:"Campus Excellence",who:"Dr. S. Gupta",sub:"Green Valley · GVPS_1",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"📊",title:"100% Board Results",who:"Dr. S. Gupta",sub:"Board 2027",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🌳",title:"Green Campus Award",who:"Riverside Academy",sub:"Sustainability",grad:ROLES.principal.grad}
 ];
 var TEMPLATES=[
-  {id:"att",emoji:"🌟",name:"95% Attendance Star",use:"Student / Parent share",grad:"linear-gradient(150deg,#f6d365,#fda085)",title:"95% Attendance Star"},
-  {id:"top",emoji:"🏆",name:"Exam Topper",use:"Student / Parent share",grad:"linear-gradient(150deg,#a18cd1,#fbc2eb)",title:"Exam Topper"},
-  {id:"par",emoji:"❤️",name:"Proud Parent",use:"Parent share",grad:"linear-gradient(150deg,#f093fb,#f5576c)",title:"Proud Parent"},
-  {id:"spo",emoji:"🥇",name:"Sports Champion",use:"Student / Parent share",grad:"linear-gradient(150deg,#ff9a56,#ff6a88)",title:"Sports Champion"},
-  {id:"evt",emoji:"🎉",name:"School Event",use:"School / Admin share",grad:"linear-gradient(150deg,#30cfd0,#330867)",title:"Annual Day 2027"},
-  {id:"wel",emoji:"🎓",name:"Welcome / Orientation",use:"School / Admin share",grad:"linear-gradient(150deg,#43e97b,#38f9d7)",title:"Welcome Aboard"}
+  {role:"student",emoji:"🌟",name:"95% Attendance Star",use:"Student / Parent share",title:"95% Attendance Star",grad:ROLES.student.grad},
+  {role:"student",emoji:"🏆",name:"Exam Topper",use:"Student / Parent share",title:"Exam Topper",grad:ROLES.student.grad},
+  {role:"teacher",emoji:"🎯",name:"100% Class Result",use:"Teacher share",title:"100% Class Result",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"⭐",name:"Best Teacher Award",use:"Teacher share",title:"Best Teacher Award",grad:ROLES.teacher.grad},
+  {role:"staff",emoji:"🧹",name:"Support Hero",use:"Staff share",title:"Support Hero",grad:ROLES.staff.grad},
+  {role:"parent",emoji:"❤️",name:"Proud Parent",use:"Parent share",title:"Proud Parent",grad:ROLES.parent.grad},
+  {role:"principal",emoji:"📊",name:"100% Board Results",use:"Principal share",title:"100% Board Results",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🎉",name:"School Event",use:"School / Admin share",title:"Annual Day 2027",grad:"linear-gradient(150deg,#30cfd0,#330867)"}
 ];
 var PARTNERS=[
   {id:1,name:"Green Valley Public School",loc:"Pune",campuses:3,students:941,emoji:"🏫",reach:"12.4K"},
   {id:2,name:"Riverside Academy",loc:"Mumbai",campuses:1,students:512,emoji:"🎓",reach:"6.8K"},
   {id:3,name:"Sunrise International",loc:"Nagpur",campuses:1,students:388,emoji:"🌈",reach:"4.1K"}
 ];
-/* ===== STATE ===== */
-var state={tab:"home",sheet:null,filter:"All",shared:0,reached:0};
+var state={tab:"home",role:"All",sheet:null,sheetOpen:false,shared:0,reached:12400};
 /* ===== QR (decorative, deterministic) ===== */
 function qrSvg(size){
   var n=13,cell=size/n,p="";
   for(var y=0;y<n;y++){for(var x=0;x<n;x++){
-    var finder=(x<3&&y<3)||(x>=n-3&&y<3)||(x<3&&y>=n-3);
-    var on=finder?((x%3!==1)||(y%3!==1)):(((x*7+y*5+x*y)%3)===0);
-    if(on){p+='<rect x="'+(x*cell).toFixed(2)+'" y="'+(y*cell).toFixed(2)+'" width="'+cell.toFixed(2)+'" height="'+cell.toFixed(2)+'"/>';}
+    var f=(x<3&&y<3)||(x>=n-3&&y<3)||(x<3&&y>=n-3);
+    var on=f?((x%3!==1)||(y%3!==1)):(((x*7+y*5+x*y)%3)===0);
+    if(on)p+='<rect x="'+(x*cell).toFixed(2)+'" y="'+(y*cell).toFixed(2)+'" width="'+cell.toFixed(2)+'" height="'+cell.toFixed(2)+'"/>';
   }}
   return '<svg viewBox="0 0 '+size+' '+size+'" width="44" height="44" aria-hidden="true"><rect width="'+size+'" height="'+size+'" fill="#fff"/><g fill="#111">'+p+'</g></svg>';
 }
-/* ===== SHARE CARD (9:16 IG story) ===== */
+/* ===== SHARE CARD (9:16 IG story) — role badge + watermark + @edumid + QR ===== */
 function cardHtml(o){
-  var name=o.name||"Aarav Sharma",cls=o.cls||"Class 8-A";
-  return '<div style="position:absolute;inset:0;background:'+(o.grad||TEMPLATES[0].grad)+';"></div>'
-   +'<div style="position:absolute;inset:0;background:rgba(0,0,0,.08);"></div>'
+  var rl=ROLES[o.role]||ROLES.student;
+  return '<div style="position:absolute;inset:0;background:'+(o.grad||rl.grad)+';"></div>'
+   +'<div style="position:absolute;inset:0;background:rgba(0,0,0,.06);"></div>'
    +'<div style="position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:8px;">'
-     +'<div style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.9);display:grid;place-items:center;font-weight:800;font-size:13px;color:#00696e;">E</div>'
-     +'<div style="color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4);">EdumID</div></div>'
-   +'<div style="position:absolute;top:52px;right:14px;font-size:64px;opacity:.28;transform:rotate(8deg);">'+(o.emoji||"🌟")+'</div>'
-   +'<div style="position:absolute;top:96px;left:16px;right:16px;">'
-     +'<div style="color:#fff;font-weight:800;font-size:24px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
+     +'<div style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:13px;color:'+rl.color+';">E</div>'
+     +'<div style="color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4);">EdumID</div>'
+     +'<div style="margin-left:auto;background:rgba(255,255,255,.92);color:'+rl.color+';font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;">'+rl.label+'</div></div>'
+   +'<div style="position:absolute;top:60px;right:14px;font-size:64px;opacity:.28;transform:rotate(8deg);">'+(o.emoji||"🏅")+'</div>'
+   +'<div style="position:absolute;top:100px;left:16px;right:16px;">'
+     +'<div style="color:#fff;font-weight:800;font-size:23px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
      +'<div style="color:rgba(255,255,255,.92);font-weight:600;font-size:13px;margin-top:8px;text-shadow:0 1px 3px rgba(0,0,0,.4);">'+(o.sub||"")+'</div></div>'
    +'<div style="position:absolute;bottom:64px;left:16px;right:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);">'
-     +'<div style="font-weight:700;font-size:18px;">'+name+'</div>'
-     +'<div style="font-size:12px;opacity:.92;">'+cls+'</div></div>'
+     +'<div style="font-weight:700;font-size:18px;">'+(o.who||"")+'</div></div>'
    +'<div style="position:absolute;bottom:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;">'
      +'<div style="background:rgba(255,255,255,.92);border-radius:8px;padding:3px;">'+qrSvg(52)+'</div>'
-     +'<div style="color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);">'
-       +'<div style="font-weight:700;font-size:12px;">@edumid</div>'
-       +'<div style="font-size:10px;opacity:.9;">Scan · Verify · Follow</div></div></div>';
+     +'<div style="color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);"><div style="font-weight:700;font-size:12px;">@edumid</div>'
+     +'<div style="font-size:10px;opacity:.9;">Scan · Verify · Follow</div></div></div>';
 }
-/* ===== RENDER: APPBAR ===== */
-var TABS={
-  home:{t:"Grow",s:"Instagram brand growth",ic:"🚀"},
-  cards:{t:"Achievements",s:"Shareable student cards",ic:"🏅"},
-  templates:{t:"Templates",s:"Branded share templates",ic:"🎨"},
-  partners:{t:"Partners",s:"School cross-promotion",ic:"🤝"}
-};
-function appbarHtml(){
-  var t=TABS[state.tab];
-  return '<header class="appbar"><div class="brand">E</div>'
-   +'<div class="titles"><div class="bar-title" data-pp-appbar-title>EdumID '+t.t+'</div>'
-   +'<div class="bar-sub" data-pp-appbar-sub>'+t.s+' · @edumid</div></div>'
-   +'<button class="bar-icon" data-act="help" aria-label="Help">❓</button></header>';
-}
-function navHtml(){
-  var items=[["home","Grow","🚀"],["cards","Cards","🏅"],["templates","Templates","🎨"],["partners","Partners","🤝"]];
-  return '<nav class="bottom-nav" aria-label="Primary">'+items.map(function(it){
-    return '<button class="nav-item'+(state.tab===it[0]?' active':'')+'" data-nav="'+it[0]+'" aria-label="'+it[1]+'">'
-     +'<span class="nav-ico">'+it[2]+'</span><span>'+it[1]+'</span></button>';}).join("")+'</nav>';
-}
-/* ===== RENDER: SCREENS ===== */
+/* ===== APPBAR / NAV ===== */
+var TABS={home:{t:"Grow",s:"Instagram brand growth"},cards:{t:"Recognition",s:"Shareable cards · all roles"},templates:{t:"Templates",s:"Branded share templates"},partners:{t:"Partners",s:"School cross-promotion"}};
+function appbarHtml(){var t=TABS[state.tab];
+  return '<header class="appbar"><div class="brand">E</div><div class="titles"><div class="bar-title">EdumID '+t.t+'</div><div class="bar-sub">'+t.s+' · @edumid</div></div><button class="bar-icon" data-act="help" aria-label="Help">❓</button></header>';}
+function navHtml(){return '<nav class="bottom-nav" aria-label="Primary">'+[["home","Grow","🚀"],["cards","Cards","🏅"],["templates","Templates","🎨"],["partners","Partners","🤝"]].map(function(it){
+  return '<button class="nav-item'+(state.tab===it[0]?' active':'')+'" data-nav="'+it[0]+'" aria-label="'+it[1]+'"><span class="nav-ico">'+it[2]+'</span><span>'+it[1]+'</span></button>';}).join("")+'</nav>';}
+/* ===== SCREENS ===== */
 function screenHome(){
-  var shared=state.shared||0,reached=state.reached||12400;
+  var roleCount=Object.keys(ROLES).length;
   return '<div class="screen" data-pp-screen data-screen="home">'
-   +'<h1 class="screen-title">Instagram Growth</h1>'
-   +'<p class="screen-sub">Turn everyday EdumID moments into brand reach</p>'
-   +'<div class="kpi-row">'
-     +'<div class="kpi"><div class="val" data-pp-shared>'+shared+'</div><div class="lbl">Shares</div></div>'
-     +'<div class="kpi"><div class="val">'+reached.toLocaleString()+'</div><div class="lbl">Est. reach</div></div>'
-     +'<div class="kpi"><div class="val">6</div><div class="lbl">Templates</div></div></div>'
-   +'<div class="card"><div class="badge">🚀 Viral loop</div>'
-     +'<div class="mt8" style="font-weight:600;">Every share = 100–500 people reached</div>'
-     +'<div class="small muted mt8">Parents &amp; students share achievement cards to Instagram Story with the EdumID watermark, @edumid handle and a QR that links back to the brand.</div>'
-     +'<button class="btn btn-tonal btn-block mt12" data-nav="cards">Create an achievement card</button></div>'
-   +'<div class="card card-high"><div class="badge">🤝 B2B</div>'
-     +'<div class="mt8" style="font-weight:600;">School partnership showcase</div>'
-     +'<div class="small muted mt8">Partner schools get a branded showcase page and cross-promote EdumID to their community.</div>'
-     +'<button class="btn btn-tonal btn-block mt12" data-nav="partners">View partner schools</button></div>'
-   +'<div class="privacy-note"><span class="lock">🔒</span><span><b>C28 privacy:</b> Share cards carry only the student name, class and achievement. National ID, income, fee and vendor-margin fields are never included.</span></div>'
-   +'</div>';
+   +'<h1 class="screen-title">Instagram Growth</h1><p class="screen-sub">Every role is a brand ambassador</p>'
+   +'<div class="kpi-row"><div class="kpi"><div class="val">'+state.shared+'</div><div class="lbl">Shares</div></div>'
+   +'<div class="kpi"><div class="val">'+state.reached.toLocaleString()+'</div><div class="lbl">Est. reach</div></div>'
+   +'<div class="kpi"><div class="val">'+roleCount+'</div><div class="lbl">Roles</div></div></div>'
+   +'<div class="card"><div class="badge">🚀 Viral loop</div><div class="mt8" style="font-weight:600;">Students, teachers, staff, parents &amp; principals all share</div>'
+   +'<div class="small muted mt8">Each recognition card goes to Instagram Story with the EdumID watermark, @edumid handle and a QR back to the brand. More roles = more networks reached.</div>'
+   +'<button class="btn btn-tonal btn-block mt12" data-nav="cards">Browse recognition cards</button></div>'
+   +'<div class="card card-high"><div class="badge">👥 All roles</div><div class="mt8" style="font-weight:600;">Colour-coded by role</div>'
+   +'<div class="row mt12" style="flex-wrap:wrap;gap:8px;">'+Object.keys(ROLES).map(function(k){return '<span class="role-tag" style="background:'+ROLES[k].color+';color:#fff;">'+ROLES[k].label+'</span>';}).join("")+'</div>'
+   +'<div class="small muted mt12">Teachers reach academic networks, staff reach the local community, principals reach institutional &amp; B2B audiences — one brand, five amplifiers.</div></div>'
+   +'<div class="privacy-note"><span class="lock">🔒</span><span><b>C28 privacy:</b> Cards carry only a name, role and achievement. National ID, income, fee, contact or vendor-margin fields are never included. Consent is required before any share.</span></div></div>';
 }
 function screenCards(){
-  var f=state.filter;
-  var rows=ACHIEVEMENTS.filter(function(a){return f==="All"||a.emoji===f;});
+  var f=state.role;
+  var rows=CARDS.filter(function(c){return f==="All"||c.role===f;});
+  var chips=["All"].concat(Object.keys(ROLES));
   return '<div class="screen" data-pp-screen data-screen="cards">'
-   +'<h1 class="screen-title">Achievement Cards</h1>'
-   +'<p class="screen-sub">Tap a card to preview &amp; share to Instagram</p>'
-   +'<div class="chip-row" role="tablist">'
-     +["All","🌟","🏆","🥇","💯","🔬"].map(function(c){return '<button class="chip'+(f===c?' active':'')+'" data-act="filter" data-val="'+c+'">'+(c==="All"?"All":c)+'</button>';}).join("")+'</div>'
-   +(rows.length?rows.map(function(a){
-      var s=STUDENTS[a.st];
-      return '<button class="list-item" data-act="share" data-ach="'+a.id+'" aria-label="Share '+a.title+'">'
-       +'<div class="lead" style="background:'+a.grad+';">'+a.emoji+'</div>'
-       +'<div class="body"><div class="title">'+a.title+'</div><div class="sub">'+s.name+' · '+s.cls+'</div></div>'
-       +'<div class="trail">Share ↗</div></button>';}).join("")
-     :'<div class="card" style="text-align:center;"><div style="font-size:40px;">🔍</div><div class="mt8" style="font-weight:600;">No cards for this filter</div><button class="btn btn-tonal mt12" data-act="filter" data-val="All">Show all</button></div>')
-   +'<div class="privacy-note"><span class="lock">🔒</span><span>Cards are consent-gated. Only name, class and achievement are shown — never ID, income or fee data.</span></div>'
-   +'</div>';
+   +'<h1 class="screen-title">Recognition Cards</h1><p class="screen-sub">For every role — tap to preview &amp; share</p>'
+   +'<div class="chip-row">'+chips.map(function(k){var lbl=k==="All"?"All ("+CARDS.length+")":ROLES[k].label+" ("+CARDS.filter(function(c){return c.role===k;}).length+")";
+     return '<button class="chip'+(f===k?' active':'')+'" data-act="role" data-val="'+k+'">'+lbl+'</button>';}).join("")+'</div>'
+   +(rows.length?rows.map(function(c){var rl=ROLES[c.role];
+     return '<button class="list-item" data-act="share" data-idx="'+CARDS.indexOf(c)+'" aria-label="Share '+c.title+'">'
+      +'<div class="lead" style="background:'+c.grad+';">'+c.emoji+'</div>'
+      +'<div class="body"><div class="title">'+c.title+'</div><div class="sub">'+c.who+' · '+c.sub+'</div></div>'
+      +'<div class="trail"><span class="role-tag" style="background:'+rl.color+';color:#fff;">'+rl.label+'</span></div></button>';}).join("")
+    :'<div class="card" style="text-align:center;"><div style="font-size:40px;">🔍</div><div class="mt8" style="font-weight:600;">No cards</div><button class="btn btn-tonal mt12" data-act="role" data-val="All">Show all</button></div>')
+   +'<div class="privacy-note"><span class="lock">🔒</span><span>Consent-gated. Only name, role and achievement — never ID, income, fee or contact data.</span></div></div>';
 }
 function screenTemplates(){
-  var cats=["All","Student","Parent","School"];
+  var chips=["All"].concat(Object.keys(ROLES));var f=state.role;
+  var rows=TEMPLATES.filter(function(t){return f==="All"||t.role===f;});
   return '<div class="screen" data-pp-screen data-screen="templates">'
-   +'<h1 class="screen-title">Branded Templates</h1>'
-   +'<p class="screen-sub">User-generated content at scale</p>'
-   +'<div class="chip-row">'+cats.map(function(c){return '<button class="chip'+(state.filter===c&&c!=="All"?' active':(c==="All"&&state.filter==="All"?' active':''))+'" data-act="tfilter" data-val="'+c+'">'+c+'</button>';}).join("")+'</div>'
-   +TEMPLATES.map(function(t){
-      return '<button class="list-item" data-act="share-t" data-tpl="'+t.id+'" aria-label="Preview '+t.name+'">'
-       +'<div class="lead" style="background:'+t.grad+';">'+t.emoji+'</div>'
-       +'<div class="body"><div class="title">'+t.name+'</div><div class="sub">'+t.use+'</div></div>'
-       +'<div class="trail">Preview ↗</div></button>';}).join("")
+   +'<h1 class="screen-title">Branded Templates</h1><p class="screen-sub">User-generated content at scale</p>'
+   +'<div class="chip-row">'+chips.map(function(k){return '<button class="chip'+(f===k?' active':'')+'" data-act="role" data-val="'+k+'">'+(k==="All"?"All":ROLES[k].label)+'</button>';}).join("")+'</div>'
+   +(rows.length?rows.map(function(t){var rl=ROLES[t.role];
+     return '<button class="list-item" data-act="share-t" data-idx="'+TEMPLATES.indexOf(t)+'" aria-label="Preview '+t.name+'">'
+      +'<div class="lead" style="background:'+t.grad+';">'+t.emoji+'</div>'
+      +'<div class="body"><div class="title">'+t.name+'</div><div class="sub">'+t.use+'</div></div>'
+      +'<div class="trail"><span class="role-tag" style="background:'+rl.color+';color:#fff;">'+rl.label+'</span></div></button>';}).join("")
+    :'<div class="card" style="text-align:center;"><div style="font-size:40px;">🔍</div><div class="mt8" style="font-weight:600;">No templates</div><button class="btn btn-tonal mt12" data-act="role" data-val="All">Show all</button></div>')
    +'</div>';
 }
 function screenPartners(){
-  return '<div class="screen" data-pp-screen data-screen="partners">'
-   +'<h1 class="screen-title">Partner Schools</h1>'
-   +'<p class="screen-sub">Cross-promotion network</p>'
-   +PARTNERS.map(function(p){
-      return '<div class="card"><div class="row"><div class="lead" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--md-sys-color-secondary-container);">'+p.emoji+'</div>'
-       +'<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:15px;">'+p.name+'</div>'
-       +'<div class="small muted">'+p.loc+' · '+p.campuses+' campus'+(p.campuses>1?'es':'')+' · '+p.students+' students</div></div>'
-       +'<span class="badge">'+p.reach+' reach</span></div>'
-       +'<div class="row mt12"><button class="btn btn-tonal" data-act="promo" data-id="'+p.id+'" style="flex:1;">Cross-promote</button>'
-       +'<button class="btn btn-outlined" data-act="share-p" data-id="'+p.id+'" aria-label="Share '+p.name+' showcase">Share ↗</button></div></div>';}).join("")
-   +'</div>';
+  return '<div class="screen" data-pp-screen data-screen="partners"><h1 class="screen-title">Partner Schools</h1><p class="screen-sub">Cross-promotion network</p>'
+   +PARTNERS.map(function(p){return '<div class="card"><div class="row"><div class="lead" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--md-sys-color-secondary-container);">'+p.emoji+'</div>'
+     +'<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:15px;">'+p.name+'</div><div class="small muted">'+p.loc+' · '+p.campuses+' campus'+(p.campuses>1?'es':'')+' · '+p.students+' students</div></div><span class="badge">'+p.reach+' reach</span></div>'
+     +'<div class="row mt12"><button class="btn btn-tonal" data-act="promo" data-id="'+p.id+'" style="flex:1;">Cross-promote</button><button class="btn btn-outlined" data-act="share-p" data-id="'+p.id+'" aria-label="Share '+p.name+'">Share ↗</button></div></div>';}).join("")+'</div>';
 }
 /* ===== SHARE SHEET ===== */
-function sheetHtml(){
-  var o=state.sheet;if(!o)return "";
-  return '<div class="sheet-backdrop'+(state.sheetOpen?' open':'')+'" data-pp-sheet>'
-   +'<div class="sheet" role="dialog" aria-modal="true" aria-label="Share to Instagram">'
-   +'<div class="sheet-handle"></div>'
-   +'<div class="sheet-title">Share to Instagram</div>'
-   +'<div class="sheet-sub">Preview shows exactly what followers see — EdumID watermark + @edumid + QR</div>'
+function sheetHtml(){var o=state.sheet;if(!o)return "";
+  return '<div class="sheet-backdrop'+(state.sheetOpen?' open':'')+'" data-pp-sheet><div class="sheet" role="dialog" aria-modal="true" aria-label="Share to Instagram">'
+   +'<div class="sheet-handle"></div><div class="sheet-title">Share to Instagram</div>'
+   +'<div class="sheet-sub">'+((ROLES[o.role]||{}).label||"EdumID")+' recognition · watermark + @edumid + QR</div>'
    +'<div class="phone-wrap"><div class="phone"><div class="phone-screen">'+cardHtml(o)+'</div></div></div>'
    +'<button class="btn btn-ig btn-block" data-act="ig-story">Share to Instagram Story</button>'
-   +'<div class="row mt8"><button class="btn btn-tonal" data-act="ig-feed" style="flex:1;">Share to Feed</button>'
-   +'<button class="btn btn-outlined" data-act="ig-reel" style="flex:1;">Add to Reel</button></div>'
-   +'<button class="btn btn-block mt12" data-act="close-sheet">Cancel</button>'
-   +'</div></div>';
-}
+   +'<div class="row mt8"><button class="btn btn-tonal" data-act="ig-feed" style="flex:1;">Share to Feed</button><button class="btn btn-outlined" data-act="ig-reel" style="flex:1;">Add to Reel</button></div>'
+   +'<button class="btn btn-block mt12" data-act="close-sheet">Cancel</button></div></div>';}
 /* ===== TOAST ===== */
-function toast(msg,actionLabel,fn){
-  var el=document.querySelector("[data-pp-toast]");
-  if(el)el.remove();
+function toast(msg,al,fn){var e=document.querySelector("[data-pp-toast]");if(e)e.remove();
   var t=document.createElement("div");t.setAttribute("data-pp-toast","");
   t.style.cssText="position:absolute;bottom:84px;left:16px;right:16px;background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);border-radius:var(--radius-md);padding:12px 16px;font-size:13px;box-shadow:var(--elev-3);z-index:60;display:flex;align-items:center;gap:12px;";
-  t.innerHTML='<span style="flex:1;">'+msg+'</span>'+(actionLabel?'<button data-pp-toast-action style="color:var(--md-sys-color-tertiary-container);font-weight:700;">'+actionLabel+'</button>':'');
+  t.innerHTML='<span style="flex:1;">'+msg+'</span>'+(al?'<button data-pp-toast-action style="color:var(--md-sys-color-tertiary-container);font-weight:700;">'+al+'</button>':'');
   document.getElementById("root").appendChild(t);
-  if(actionLabel)t.querySelector("[data-pp-toast-action]").onclick=function(){fn&&fn();t.remove();};
-  setTimeout(function(){t.remove();},3200);
-}
-/* ===== RENDER ROOT ===== */
-function render(){
-  var body=state.tab==="home"?screenHome():state.tab==="cards"?screenCards():state.tab==="templates"?screenTemplates():screenPartners();
-  document.getElementById("root").innerHTML=appbarHtml()+body+navHtml()+sheetHtml();
-  document.title="🐴 EdumID · Social Growth — "+TABS[state.tab].t;
-}
-function openSheet(o){state.sheet=o;state.sheetOpen=true;render();
-  requestAnimationFrame(function(){var b=document.querySelector("[data-pp-sheet]");if(b)b.classList.add("open");});}
-function closeSheet(){var b=document.querySelector("[data-pp-sheet]");state.sheetOpen=false;
-  if(b){b.classList.remove("open");setTimeout(function(){state.sheet=null;render();},280);}else{state.sheet=null;render();}}
-function achById(id){for(var i=0;i<ACHIEVEMENTS.length;i++)if(ACHIEVEMENTS[i].id===id)return ACHIEVEMENTS[i];return null;}
-function tplById(id){for(var i=0;i<TEMPLATES.length;i++)if(TEMPLATES[i].id===id)return TEMPLATES[i];return null;}
+  if(al)t.querySelector("[data-pp-toast-action]").onclick=function(){fn&&fn();t.remove();};
+  setTimeout(function(){t.remove();},3200);}
+/* ===== RENDER ===== */
+function render(){var b=state.tab==="home"?screenHome():state.tab==="cards"?screenCards():state.tab==="templates"?screenTemplates():screenPartners();
+  document.getElementById("root").innerHTML=appbarHtml()+b+navHtml()+sheetHtml();
+  document.title="🐴 EdumID · Social Growth — "+TABS[state.tab].t;}
+function openSheet(o){state.sheet=o;state.sheetOpen=true;render();requestAnimationFrame(function(){var b=document.querySelector("[data-pp-sheet]");if(b)b.classList.add("open");});}
+function closeSheet(){var b=document.querySelector("[data-pp-sheet]");state.sheetOpen=false;if(b){b.classList.remove("open");setTimeout(function(){state.sheet=null;render();},280);}else{state.sheet=null;render();}}
 /* ===== EVENTS ===== */
 document.getElementById("root").addEventListener("click",function(e){
   var nav=e.target.closest("[data-nav]");
-  if(nav){state.tab=nav.getAttribute("data-nav");state.filter="All";render();
-    var sc=document.querySelector("[data-pp-screen]");if(sc)sc.scrollTop=0;return;}
-  var act=e.target.closest("[data-act]");
-  if(!act)return;
-  var a=act.getAttribute("data-act");
-  if(a==="filter"){state.filter=act.getAttribute("data-val");render();}
-  else if(a==="tfilter"){state.filter=act.getAttribute("data-val");render();}
-  else if(a==="share"){var ach=achById(+act.getAttribute("data-ach"));if(!ach)return;var s=STUDENTS[ach.st];
-    openSheet({emoji:ach.emoji,title:ach.title,sub:ach.sub,name:s.name,cls:s.cls,grad:ach.grad});}
-  else if(a==="share-t"){var t=tplById(act.getAttribute("data-tpl"));if(!t)return;
-    openSheet({emoji:t.emoji,title:t.title,sub:t.use,name:"Aarav Sharma",cls:"Class 8-A",grad:t.grad});}
-  else if(a==="share-p"){var id=+act.getAttribute("data-id");var p=PARTNERS.filter(function(x){return x.id===id;})[0]||PARTNERS[0];
-    openSheet({emoji:p.emoji,title:p.name,sub:p.loc+" · "+p.students+" students",name:"Partner Showcase",cls:"@edumid · EdumID",grad:"linear-gradient(150deg,#30cfd0,#330867)"});}
+  if(nav){state.tab=nav.getAttribute("data-nav");state.role="All";render();var s=document.querySelector("[data-pp-screen]");if(s)s.scrollTop=0;return;}
+  var el=e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act");
+  if(a==="role"){state.role=el.getAttribute("data-val");render();}
+  else if(a==="share"){var c=CARDS[+el.getAttribute("data-idx")];if(c)openSheet(c);}
+  else if(a==="share-t"){var t=TEMPLATES[+el.getAttribute("data-idx")];if(t)openSheet({role:t.role,emoji:t.emoji,title:t.title,who:"Aarav Sharma",sub:t.use,grad:t.grad});}
+  else if(a==="share-p"){var id=+el.getAttribute("data-id");var p=PARTNERS.filter(function(x){return x.id===id;})[0]||PARTNERS[0];
+    openSheet({role:"principal",emoji:p.emoji,title:p.name,who:"Partner Showcase",sub:p.loc+" · "+p.students+" students",grad:"linear-gradient(150deg,#30cfd0,#330867)"});}
   else if(a==="close-sheet"){closeSheet();}
-  else if(a==="ig-story"||a==="ig-feed"||a==="ig-reel"){
-    state.shared=(state.shared||0)+1;state.reached=(state.reached||12400)+Math.floor(120+Math.random()*380);
-    closeSheet();setTimeout(function(){toast("Shared to Instagram "+(a==="ig-story"?"Story":a==="ig-feed"?"Feed":"Reel")+" · +"+"reach logged","View",function(){state.tab="home";render();});},320);}
-  else if(a==="promo"){var pid=+act.getAttribute("data-id");var pp=PARTNERS.filter(function(x){return x.id===pid;})[0];
-    toast("Cross-promo drafted for "+(pp?pp.name:"school"),"Send",function(){toast("Promo sent to "+(pp?pp.name:"school"));});}
-  else if(a==="help"){toast("Consent-gated sharing · C28-safe · watermark + @edumid + QR on every card");}
+  else if(a==="ig-story"||a==="ig-feed"||a==="ig-reel"){state.shared++;state.reached+=Math.floor(120+Math.random()*380);closeSheet();
+    setTimeout(function(){toast("Shared to Instagram "+(a==="ig-story"?"Story":a==="ig-feed"?"Feed":"Reel")+" · reach logged","View",function(){state.tab="home";render();});},320);}
+  else if(a==="promo"){var pp=PARTNERS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];toast("Cross-promo drafted for "+(pp?pp.name:"school"),"Send",function(){toast("Promo sent");});}
+  else if(a==="help"){toast("Consent-gated · C28-safe · every card: watermark + @edumid + QR · 5 roles");}
 });
-/* ===== INIT ===== */
 render();
-window.__pp={state:state,openSheet:openSheet,qr:qrSvg};
+window.__sg={state:state,ROLES:ROLES,CARDS:CARDS};
 })();
 </script>
 </body>
