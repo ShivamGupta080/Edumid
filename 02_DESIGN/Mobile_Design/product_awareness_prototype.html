@@ -131,6 +131,25 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .vtag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.4px;z-index:2}
 .vhint{font-size:12px;color:var(--on-surface-variant);background:var(--sc);border-radius:var(--r-md);padding:8px 12px;margin-top:8px}
 .video-badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;z-index:2}
+/* role tabs (Notifications / Gallery) */
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:var(--sc-high);border-radius:var(--r-xl);padding:4px}
+.tabs button{flex:1;min-height:40px;border-radius:var(--r-xl);font-size:13px;font-weight:600;color:var(--on-surface-variant);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tabs button.active{background:var(--primary);color:var(--on-primary);box-shadow:var(--elev-1)}
+/* product gallery grid */
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gcard{background:var(--sc-low);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;transition:transform .1s}
+.gcard:active{transform:scale(.98)}
+.gimg{position:relative;aspect-ratio:4/3;display:grid;place-items:center;background-size:cover;background-position:center}
+.gimg .gemoji{font-size:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+.gbody{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column}
+.gname{font-size:14px;font-weight:600;line-height:1.3}
+.gprice{font-size:12px;font-weight:700;color:var(--primary);margin-top:3px}
+.gactions{display:flex;gap:6px;margin-top:10px}
+.gactions .btn{flex:1;min-height:38px;font-size:12px;padding:0 8px}
+.gempty{grid-column:1/-1;text-align:center;padding:30px 16px;color:var(--on-surface-variant)}
+/* suggest buttons in popup */
+.suggests{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.suggests .btn{width:100%;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -175,19 +194,23 @@ var state={
   screen:"main",           // "main" | product detail via state.detail
   detail:null,
   composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],img:null,videoLink:"",videoFile:null,roles:["teacher","staff","principal"],scheduled:"",expiry:""},
-  analytics:{},            // id -> {views:{role:n},clicks:{role:n}}
+  analytics:{},            // id -> {views:{role:n},clicks:{role:n},suggestions:{role:n}}
   dismissed:{teacher:{},staff:{},principal:{}},
   read:{teacher:{},staff:{},principal:{}},
+  tab:{teacher:"notif",staff:"notif",principal:"notif"},   // recipient sub-tab
   modal:null,modalOpen:false
 };
-function initAnalytics(p){ if(!state.analytics[p.id]) state.analytics[p.id]={views:{},clicks:{}}; }
+function initAnalytics(p){ if(!state.analytics[p.id]) state.analytics[p.id]={views:{},clicks:{},suggestions:{}}; }
 PRODUCTS.forEach(initAnalytics);
 /* seed demo analytics so the Super Admin sees data immediately */
 state.analytics[1].views={teacher:12,staff:8,principal:5}; state.analytics[1].clicks={teacher:3,staff:2,principal:1};
 state.analytics[2].views={principal:6,teacher:4}; state.analytics[2].clicks={principal:2,teacher:1};
 state.analytics[3].views={principal:3}; state.analytics[3].clicks={principal:1};
+state.analytics[1].suggestions={principal:4,teacher:2};
+state.analytics[2].suggestions={principal:1,teacher:3};
 function trackView(p,role){var a=state.analytics[p.id];if(a)a.views[role]=(a.views[role]||0)+1;}
 function trackClick(p,role){var a=state.analytics[p.id];if(a)a.clicks[role]=(a.clicks[role]||0)+1;}
+function trackSuggest(p,from){var a=state.analytics[p.id];if(a)a.suggestions[from]=(a.suggestions[from]||0)+1;}
 function unreadCount(role){return visibleFor(role).filter(function(p){return !state.read[role][p.id];}).length;}
 function visibleFor(role){
   var t=todayStr();
@@ -271,6 +294,7 @@ function publishedCard(p){
   var a=state.analytics[p.id]||{views:{},clicks:{}};
   var tv=Object.values(a.views).reduce(function(x,y){return x+y;},0);
   var tc=Object.values(a.clicks).reduce(function(x,y){return x+y;},0);
+  var ts=Object.values(a.suggestions||{}).reduce(function(x,y){return x+y;},0);
   var t=todayStr();
   var flag = (p.scheduled && p.scheduled>t) ? '<span class="newflag" style="background:#fb8c00;">SCHEDULED</span>' : ((p.expiry && p.expiry<t) ? '<span class="newflag" style="background:#757575;">EXPIRED</span>' : (p.isNew?'<span class="newflag">NEW</span>':''));
   return '<div class="card"><div class="pimg" style="height:120px;'+imgBg(p)+';">'+flag+imgInner(p)
@@ -284,7 +308,8 @@ function publishedCard(p){
    +'<div class="analytics">'
      +'<div class="an"><div class="an-val">'+tv+'</div><div class="an-lbl">👁 Total views</div></div>'
      +'<div class="an"><div class="an-val">'+tc+'</div><div class="an-lbl">🖱 Know-more clicks</div></div>'
-     +["teacher","staff","principal"].map(function(r){return '<div class="an"><div class="an-role" style="color:'+ROLEC[r]+';">'+ROLEL[r]+'</div><div class="an-val">'+(a.views[r]||0)+'</div><div class="an-lbl">👁 views</div></div>';}).join("")
+     +'<div class="an"><div class="an-val">'+ts+'</div><div class="an-lbl">💡 Suggestions sent</div></div>'
+     +["teacher","staff","principal"].map(function(r){return '<div class="an"><div class="an-role" style="color:'+ROLEC[r]+';">'+ROLEL[r]+'</div><div class="an-val">'+(a.views[r]||0)+'</div><div class="an-lbl">👁 · 💡'+((a.suggestions||{})[r]||0)+'</div></div>';}).join("")
    +'</div></div>';
 }
 function screenVendor(){
@@ -295,6 +320,34 @@ function screenVendor(){
    +'<h2 style="font-size:16px;font-weight:600;margin:8px 0 12px;">Published &amp; Analytics ('+PRODUCTS.length+')</h2>'
    +PRODUCTS.map(publishedCard).join("")
    +'</div>';
+}
+/* ===== RECIPIENT TABS (Notifications / Product Gallery) ===== */
+var SUGGEST_TO={teacher:["principal","staff"],staff:["teacher","principal"],principal:["teacher","staff"]};
+function recipientTabs(){
+  var role=state.view, cur=state.tab[role];
+  var tabs=[["notif","🔔 Notifications"]];
+  if(SUGGEST_TO[role])tabs.push(["gallery","🖼️ Product Gallery"]);
+  return '<div class="tabs">'+tabs.map(function(t){
+    return '<button class="'+(cur===t[0]?'active':'')+'" data-act="tab" data-val="'+t[0]+'" aria-label="'+t[1]+'">'+t[1]+'</button>';}).join("")+'</div>';
+}
+/* ===== PRODUCT GALLERY ===== */
+function galleryCard(p,role){
+  var v=getVideo(p);
+  return '<div class="gcard"><div class="gimg" style="'+imgBg(p)+';">'+imgInner(p).replace('pemoji','gemoji')
+    +(v?'<span class="video-badge">▶</span>':'')
+    +(p.isNew?'<span class="newflag">NEW</span>':'')+'</div>'
+   +'<div class="gbody"><div class="gname">'+p.name+'</div>'
+   +'<div class="gprice">'+(p.price||'Price on request')+'</div>'
+   +'<div class="gactions"><button class="btn btn-filled" data-act="gopen" data-id="'+p.id+'">👁 View</button>'
+   +'<button class="btn btn-tonal" data-act="gorder" data-id="'+p.id+'">🛒 Order</button></div>'
+   +(SUGGEST_TO[role]?'<button class="btn btn-outlined btn-block gactions" style="margin-top:6px;" data-act="gsuggest" data-id="'+p.id+'">💡 Suggest to '+SUGGEST_TO[role].map(function(r){return ROLEL[r];}).join(' / ')+'</button>':'')
+   +'</div></div>';
+}
+function galleryHtml(role){
+  return '<h1 class="screen-title">Product Gallery</h1>'
+   +'<p class="screen-sub">Browse EdumID products · order or suggest to colleagues</p>'
+   +(PRODUCTS.length?'<div class="ggrid">'+PRODUCTS.map(function(p){return galleryCard(p,role);}).join("")+'</div>'
+                    :'<div class="gempty"><div class="big">🖼️</div><div style="font-weight:600;">No products yet</div></div>');
 }
 /* ===== RECIPIENT NOTIFICATION LIST ===== */
 function notifCard(p,role){
@@ -307,13 +360,17 @@ function notifCard(p,role){
    +'</button>';
 }
 function screenRecipient(){
-  var role=state.view, mine=visibleFor(role);
-  return '<div class="screen" data-pa-screen data-screen="rec">'
-   +'<h1 class="screen-title">New Products</h1>'
-   +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
-   +'<div class="note"><span class="ico">🖼️</span><span>Tap a notification to see the product image &amp; details in a popup. You can choose <b>Later</b> or <b>Don&apos;t show again</b>.</span></div>'
-   +(mine.length?mine.map(function(p){return notifCard(p,role);}).join(""):'<div class="empty"><div class="big">🔔</div><div style="font-weight:600;">No product updates yet</div></div>')
-   +'</div>';
+  var role=state.view, cur=state.tab[role];
+  var body;
+  if(cur==="gallery"){ body=galleryHtml(role); }
+  else{
+    var mine=visibleFor(role);
+    body='<h1 class="screen-title">New Products</h1>'
+     +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
+     +'<div class="note"><span class="ico">🖼️</span><span>Tap a notification to see the product image &amp; details in a popup. You can choose <b>Later</b> or <b>Don&apos;t show again</b>.</span></div>'
+     +(mine.length?mine.map(function(p){return notifCard(p,role);}).join(""):'<div class="empty"><div class="big">🔔</div><div style="font-weight:600;">No product updates yet</div></div>');
+  }
+  return '<div class="screen" data-pa-screen data-screen="rec">'+recipientTabs()+body+'</div>';
 }
 /* ===== POPUP MODAL ===== */
 function modalHtml(){
@@ -329,7 +386,15 @@ function modalHtml(){
      +'<div class="feats">'+p.features.map(function(f){return '<span class="feat">'+f+'</span>';}).join("")+'</div>'
      +'<div class="mactions"><button class="btn btn-filled" data-act="knowmore">Know more</button>'
      +'<button class="btn btn-tonal" data-act="close">Later</button>'
-     +'<button class="btn btn-outlined" data-act="dismiss">Don&apos;t show again</button></div></div></div></div>';
+     +'<button class="btn btn-outlined" data-act="dismiss">Don&apos;t show again</button></div>'
+     +suggestHtml(p,state.view)
+     +'</div></div></div>';
+}
+/* Suggest-to buttons for the current recipient role (none for Super Admin). */
+function suggestHtml(p,role){
+  var to=SUGGEST_TO[role];if(!to)return "";
+  return '<div class="suggests"><div class="small muted" style="font-weight:600;">💡 Suggest this product to</div>'
+   +to.map(function(r){return '<button class="btn btn-tonal" data-act="suggest" data-val="'+r+'">'+ROLEL[r]+' <span style="opacity:.6;">· send recommendation</span></button>';}).join("")+'</div>';
 }
 /* ===== DETAIL / ORDER PAGE (deep-link) ===== */
 function detailHtml(){
@@ -367,7 +432,7 @@ function closeDetail(){var d=document.querySelector("[data-pa-detail]");if(d){d.
 /* ===== EVENTS ===== */
 document.getElementById("root").addEventListener("click",function(e){
   var el=e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act"),c=state.composer;
-  if(a==="view"){state.view=el.getAttribute("data-val");state.modal=null;state.detail=null;render();}
+  if(a==="view"){state.view=el.getAttribute("data-val");state.tab[state.view]="notif";state.modal=null;state.detail=null;render();}
   else if(a==="emoji"){c.emoji=el.getAttribute("data-val");render();}
   else if(a==="grad"){c.grad=el.getAttribute("data-val");render();}
   else if(a==="role"){var r=el.getAttribute("data-val");var i=c.roles.indexOf(r);if(i>-1)c.roles.splice(i,1);else c.roles.push(r);render();}
@@ -390,6 +455,14 @@ document.getElementById("root").addEventListener("click",function(e){
     if(first){state.read[role][first.id]=true;trackView(first,role);openModal(first);}else{toast("No new product updates");}}
   else if(a==="close"){closeModal();}
   else if(a==="dismiss"){var dp=state.modal,dr=state.view;if(dp&&dr!=="vendor")state.dismissed[dr][dp.id]=true;closeModal();toast("Hidden — you won&apos;t see this again");}
+  else if(a==="tab"){state.tab[state.view]=el.getAttribute("data-val");render();}
+  else if(a==="gopen"){var gp=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!gp)return;
+    state.read[state.view][gp.id]=true;trackView(gp,state.view);openModal(gp);}
+  else if(a==="gorder"){var op=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!op)return;
+    trackClick(op,state.view);state.detail=op;render();requestAnimationFrame(function(){var d=document.querySelector("[data-pa-detail]");if(d)d.classList.add("open");});}
+  else if(a==="gsuggest"){var sp=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!sp)return;
+    trackSuggest(sp,state.view);var to=SUGGEST_TO[state.view]||[];toast("💡 Suggested "+sp.name+" to "+to.map(function(r){return ROLEL[r];}).join(" & "));}
+  else if(a==="suggest"){var sp2=state.modal;if(sp2){trackSuggest(sp2,state.view);var sTo=ROLEL[el.getAttribute("data-val")],sName=sp2.name;closeModal();setTimeout(function(){toast("💡 Suggested "+sName+" to "+sTo);},300);}}
   else if(a==="knowmore"){var kp=state.modal,kr=state.view;if(kp){closeModal();setTimeout(function(){openDetail(kp,kr);},260);}}
   else if(a==="back"){closeDetail();}
   else if(a==="order"){var sc=document.querySelector("[data-pa-school]");var nm=sc?sc.value.trim():"";
