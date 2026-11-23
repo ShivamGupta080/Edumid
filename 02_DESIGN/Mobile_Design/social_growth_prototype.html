@@ -223,27 +223,36 @@ function avGrad(n){ // deterministic pleasant avatar gradient from the name
   var a=[["#667eea","#764ba2"],["#f093fb","#f5576c"],["#4facfe","#00f2fe"],["#43e97b","#38f9d7"],["#fa709a","#fee140"],["#a18cd1","#fbc2eb"],["#ff9a56","#ff6a88"],["#30cfd0","#330867"]][h%8];
   return "linear-gradient(135deg,"+a[0]+","+a[1]+")";
 }
+function schoolInit(s){
+  var w=(s||"").split(" ").filter(function(x){return x.length>2;});
+  return ((w.length?w[0][0]:"S")+((w[1]?w[1][0]:""))).toUpperCase();
+}
 function cardHtml(o){
   var rl=ROLES[o.role]||ROLES.student;
   var who=o.who||"", ini=initials(who);
+  var school=o.school||"Green Valley Public School", sIni=schoolInit(school);
   return '<div style="position:absolute;inset:0;background:'+(o.grad||rl.grad)+';"></div>'
    +'<div style="position:absolute;inset:0;background:rgba(0,0,0,.06);"></div>'
-   /* header: brand + role badge */
-   +'<div style="position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:8px;">'
-     +'<div style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:13px;color:'+rl.color+';">E</div>'
-     +'<div style="color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4);">EdumID</div>'
+   /* header: EdumID SHORT (icon only) + role badge */
+   +'<div style="position:absolute;top:12px;left:16px;right:16px;display:flex;align-items:center;gap:8px;">'
+     +'<div style="width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:12px;color:'+rl.color+';">E</div>'
      +'<div style="margin-left:auto;background:rgba(255,255,255,.92);color:'+rl.color+';font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;">'+rl.label+'</div></div>'
-   /* decorative emoji watermark */
-   +'<div style="position:absolute;top:54px;right:12px;font-size:60px;opacity:.24;transform:rotate(8deg);">'+(o.emoji||"🏅")+'</div>'
-   /* PERSONALISED PHOTO (avatar) with white ring */
-   +'<div style="position:absolute;top:62px;left:16px;width:84px;height:84px;border-radius:50%;background:'+avGrad(who)+';border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);display:grid;place-items:center;color:#fff;font-weight:800;font-size:30px;text-shadow:0 1px 3px rgba(0,0,0,.3);">'+ini+'</div>'
-   /* NAME beside photo */
-   +'<div style="position:absolute;top:80px;left:114px;right:16px;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.4);">'
-     +'<div style="font-weight:800;font-size:20px;line-height:1.1;">'+who+'</div>'
-     +'<div style="font-size:12px;opacity:.92;margin-top:3px;">'+rl.label+' · EdumID</div></div>'
-   /* EVENT / ACHIEVEMENT title */
-   +'<div style="position:absolute;top:168px;left:16px;right:16px;">'
-     +'<div style="color:#fff;font-weight:800;font-size:25px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
+   /* emoji watermark */
+   +'<div style="position:absolute;top:38px;right:12px;font-size:56px;opacity:.22;transform:rotate(8deg);">'+(o.emoji||"🏅")+'</div>'
+   /* SCHOOL LOGO — BIG (promote the school) */
+   +'<div style="position:absolute;top:40px;left:16px;display:flex;align-items:center;gap:12px;">'
+     +'<div style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.95);border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.3);display:grid;place-items:center;color:'+rl.color+';font-weight:800;font-size:26px;">'+sIni+'</div>'
+     +'<div style="color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.4);">'
+       +'<div style="font-weight:800;font-size:16px;line-height:1.1;">'+school+'</div>'
+       +'<div style="font-size:11px;opacity:.92;margin-top:2px;">Proudly on EdumID</div></div></div>'
+   /* PERSONALISED PHOTO + NAME */
+   +'<div style="position:absolute;top:132px;left:16px;display:flex;align-items:center;gap:10px;">'
+     +'<div style="width:56px;height:56px;border-radius:50%;background:'+avGrad(who)+';border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;">'+ini+'</div>'
+     +'<div style="color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.4);">'
+       +'<div style="font-weight:700;font-size:16px;line-height:1.1;">'+who+'</div></div></div>'
+   /* EVENT title */
+   +'<div style="position:absolute;top:202px;left:16px;right:16px;">'
+     +'<div style="color:#fff;font-weight:800;font-size:24px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
      +'<div style="color:rgba(255,255,255,.92);font-weight:600;font-size:13px;margin-top:8px;text-shadow:0 1px 3px rgba(0,0,0,.4);">'+(o.sub||"")+'</div></div>'
    /* footer: @edumid + QR */
    +'<div style="position:absolute;bottom:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;">'
