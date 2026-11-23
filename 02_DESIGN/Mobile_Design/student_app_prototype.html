@@ -12,6 +12,13 @@
    material_color_utilities.js — same algorithm as Flutter's ColorScheme.fromSeed.
    ============================================================================= */
 
+/* ---------- M3 EXPRESSIVE · Roboto Flex variable font (full Expressive, owner Option 3) ----------
+   Roboto Flex (variable) — optical size (opsz 8..144), width (wdth 25..151) and weight
+   (wght 100..1000) axes. Roboto Flex = Roboto + variable axes (satisfies 09_DESIGN_STANDARDS
+   §15.1). Degrades gracefully OFFLINE: the --font stack falls back to Roboto / system-ui when
+   the webfont cannot be fetched, so the prototype still renders. @import must precede rules. */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap');
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin:0; padding:0; height:100%; }
@@ -998,6 +1005,163 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
 }
 @media (max-width:400px){.soc-sharegrid{flex-direction:column;align-items:stretch}.soc-sharegrid .soc-phone{width:180px;margin:0 auto 8px}}
 .soc-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045);color:#fff}
+
+/* ==========================================================================
+   FULL MATERIAL 3 EXPRESSIVE (owner 'Option 3') — Student role.
+   BOLDER than the Teacher Option-2 reference: stronger spring overshoot,
+   more components animated, larger/asymmetric 'cookie' shapes, a heavier
+   expressive type scale. Visual/motion/demo-data ONLY — no business rules.
+   Colour system (var(--md-*)) + Roboto are UNCHANGED.
+   ========================================================================== */
+:root {
+  --font: "Roboto Flex", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* EXPRESSIVE MOTION — under-damped springs (bigger overshoot than Teacher 1.56). */
+  --expr-ease: cubic-bezier(.2,.8,.2,1);            /* expressive emphasized ease-in-out */
+  --expr-spring: cubic-bezier(.32,1.7,.6,1);        /* bouncy spring (pronounced overshoot) */
+  --expr-spring-soft: cubic-bezier(.3,1.42,.52,1);  /* gentler spring for large surfaces */
+  --expr-ease-emph: cubic-bezier(.2,0,0,1);         /* emphasized decelerate */
+  --expr-dur-xs: 120ms;
+  --expr-dur-sm: 220ms;
+  --expr-dur-md: 360ms;
+  --expr-dur-lg: 520ms;
+  /* EXPRESSIVE SHAPE — softer / larger radii (Teacher uses 24/28). */
+  --expr-radius-card: 28px;
+  --expr-radius-hero: 40px;    /* hero/banner goes very large (asymmetric below) */
+  --expr-radius-sheet: 36px;
+  --expr-radius-dialog: 36px;
+  --expr-radius-pill: 999px;
+  --expr-radius-morph: 18px;   /* pressed morph target (pill <-> rounded) */
+  --expr-radius-fab: 22px;     /* FAB pressed morph */
+}
+
+/* Roboto Flex as the single type stack (Roboto Flex -> Roboto -> system, offline-safe). */
+body {
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
+}
+
+/* ---------- EXPRESSIVE VARIABLE TYPE (Roboto Flex axes, pushed past Teacher) ---------- */
+/* Big bold display/headline, tight tracking on large text, strong weight contrast,
+   auto optical sizing for readable body. */
+.display-small   { font-size:42px; line-height:48px; font-weight:700; letter-spacing:-0.75px; font-variation-settings:"opsz" 144; }
+.headline-large  { font-size:38px; line-height:44px; font-weight:680; letter-spacing:-0.5px; font-variation-settings:"opsz" 120; }
+.headline-medium { font-size:33px; line-height:40px; font-weight:650; letter-spacing:-0.4px; font-variation-settings:"opsz" 96; }
+.headline-small  { font-size:27px; line-height:34px; font-weight:620; letter-spacing:-0.2px; font-variation-settings:"opsz" 72; }
+.title-large     { font-size:23px; line-height:30px; font-weight:620; letter-spacing:-0.15px; }
+.appbar .bar-title .title-large { font-weight:620; letter-spacing:-0.15px; font-variation-settings:"opsz" 48; }
+/* Hero greeting + ID-card name — the expressive hero moment. */
+.id-hero .hero-name { font-size:31px; font-weight:720; letter-spacing:-0.7px; line-height:1.12; font-variation-settings:"opsz" 120, "wdth" 96; }
+.id-hero .hero-sub  { font-size:15px; font-weight:450; }
+/* Stat / KPI values — heavy weight contrast vs body. */
+.stat-card .st-val { font-size:34px; font-weight:760; letter-spacing:-0.75px; line-height:1.08; font-variation-settings:"opsz" 96; }
+.soc-kpi .k .v     { font-size:30px; font-weight:760; letter-spacing:-0.6px; line-height:1.08; font-variation-settings:"opsz" 96; }
+.quick-card .qc-title { font-weight:600; }
+
+/* ---------- EXPRESSIVE MOTION (springy / physics-based) ---------- */
+/* Spring keyframes: rise (enter with overshoot + settle — bigger than Teacher) and
+   press (bouncy pulse). */
+@keyframes exprRise {
+  0%   { opacity:0; transform:translateY(24px) scale(.955); }
+  50%  { opacity:1; transform:translateY(-8px) scale(1.02); }
+  75%  { transform:translateY(3px) scale(.995); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes exprPress {
+  0%   { transform:scale(1); }
+  30%  { transform:scale(.92); }
+  65%  { transform:scale(1.04); }
+  100% { transform:scale(1); }
+}
+/* Screen enter — springy rise (overrides the flatter .32s screenIn above). */
+.screen { animation: exprRise var(--expr-dur-md) var(--expr-spring-soft) both; }
+/* Staggered reveal GROUP — extended well beyond Teacher with stat cards, KPI tiles,
+   recog items, timetable rows, week bars and event items, all on the springy exprRise
+   (overrides the flatter .34s rise above). */
+.quick-card, .notice-item, .req-card,
+.stat-card, .soc-kpi .k, .recog-item,
+.tt-row, .aw-col, .ev-item {
+  animation: exprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay: calc(var(--i,0) * 50ms);
+}
+/* Interactive press/hover — springy transform + shape-morph transitions. */
+.btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+.segmented button, .recog-item, .fab, .quick-card, .card, .stat-card,
+.month-chip, .filter-chip, .controls .ctl-chip, .sheet .sheet-item,
+.soc-sharegrid .soc-phone, .soc-tile {
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+/* Bouncy press: quick compress on :active, springy overshoot back on release. */
+.btn:active, .chip:active, .nav-item:active, .rail-item:active,
+.list-item:active, .segmented button:active, .recog-item:active,
+.month-chip:active, .filter-chip:active, .controls .ctl-chip:active,
+.sheet .sheet-item:active {
+  transform: scale(.95);
+  transition-timing-function: var(--expr-ease-emph);
+}
+.quick-card:active, .stat-card.tap:active { transform: scale(.97); }
+.fab:active { transform: scale(.9); transition-timing-function: var(--expr-ease-emph); }
+.icon-btn:active { transform: scale(.9); transition-timing-function: var(--expr-ease-emph); }
+.quick-card:hover, .stat-card.tap:hover { transform: translateY(-4px); box-shadow: 0 10px 24px var(--md-shadow); }
+/* Sheet + dialog + snackbar — springy entrances. */
+.sheet { transition: transform var(--expr-dur-md) var(--expr-spring-soft); }
+.dialog { transition: transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar { transition: transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+/* Nav active pill springs in. */
+.nav-item .nav-ic { transition: background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic { transform: scale(.9); }
+
+/* ---------- EXPRESSIVE SHAPE (large soft radii + morph on press) ---------- */
+.card { border-radius: var(--expr-radius-card); }
+.stat-card { border-radius: var(--expr-radius-card); }
+.quick-card { border-radius: var(--expr-radius-card); }
+.soc-kpi .k { border-radius: var(--expr-radius-card); }
+.live-stat, .att-stat, .guardian-card { border-radius: var(--expr-radius-card); }
+.recog-item, .req-card { border-radius: var(--expr-radius-morph); }
+/* Hero/banner — oversized asymmetric 'cookie' (very large, tasteful). !important
+   reconciles the inline 20px radius on the ID-card screen hero. */
+.id-hero {
+  border-radius: var(--expr-radius-hero) calc(var(--expr-radius-hero) - 10px)
+                 var(--expr-radius-hero) calc(var(--expr-radius-hero) - 10px) !important;
+}
+.sheet { border-radius: var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog { border-radius: var(--expr-radius-dialog); }
+/* Pill-at-rest controls that MORPH to rounded-rect on press (and back). */
+.btn { border-radius: var(--expr-radius-pill); }
+.btn.lg { border-radius: var(--expr-radius-pill); }
+.btn:active { border-radius: var(--expr-radius-morph); }
+.fab, .fab.icon-only { border-radius: var(--expr-radius-pill); }
+.fab:active { border-radius: var(--expr-radius-fab); }
+.chip, .chip.pill { border-radius: var(--expr-radius-pill); }
+.chip:active { border-radius: var(--expr-radius-morph); }
+.chip.filter, .month-chip, .filter-chip, .controls .ctl-chip { border-radius: var(--expr-radius-morph); }
+.chip.filter:active, .month-chip:active, .filter-chip:active, .controls .ctl-chip:active { border-radius: var(--expr-radius-pill); }
+/* Cards subtly morph (softer) while pressed. */
+.quick-card:active, .stat-card.tap:active { border-radius: var(--expr-radius-morph); }
+
+/* ---------- Reduced-motion exemption (extends the earlier reduced-motion list) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .quick-card, .notice-item, .req-card,
+  .stat-card, .soc-kpi .k, .recog-item,
+  .tt-row, .aw-col, .ev-item { animation: none !important; }
+  .btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+  .segmented button, .recog-item, .fab, .quick-card, .card, .stat-card,
+  .month-chip, .filter-chip, .controls .ctl-chip, .sheet .sheet-item,
+  .soc-sharegrid .soc-phone, .soc-tile,
+  .sheet, .dialog, .snackbar { transition: none !important; }
+  .btn:active, .chip:active, .nav-item:active, .rail-item:active,
+  .list-item:active, .segmented button:active, .recog-item:active,
+  .month-chip:active, .filter-chip:active, .controls .ctl-chip:active,
+  .sheet .sheet-item:active, .fab:active, .icon-btn:active,
+  .quick-card:active, .stat-card.tap:active {
+    transform: none !important; border-radius: inherit !important;
+  }
+  .nav-item:active .nav-ic { transform: none !important; }
+}
 
 </style>
 </head>
