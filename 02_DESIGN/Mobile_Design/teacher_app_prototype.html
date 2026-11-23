@@ -978,6 +978,66 @@ button { font-family: inherit; }
   .roster-two-col { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
 }
 
+/* ==========================================================================
+   Product suggestion + display (design prototype · mock data only, AGENTS.md §2)
+   The Teacher is a RECEIVER of published products and a SENDER of suggestions.
+   ========================================================================== */
+.prod-card{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.prod-media{position:relative;aspect-ratio:16/10;background:var(--md-surface-container-high)}
+.prod-media .vblock{height:100%}
+.prod-media .vblock video,.prod-media .vblock iframe{object-fit:cover}
+.prod-name{font-size:14.5px;font-weight:600;line-height:20px;margin:10px 12px 2px;color:var(--md-on-surface)}
+.prod-price{font-size:13px;font-weight:600;color:var(--md-primary);margin:0 12px 8px}
+.prod-acts{display:flex;gap:6px;padding:0 12px 12px;flex-wrap:wrap}
+.prod-acts .chip{min-height:36px;font-size:12.5px}
+.prod-suggest{margin:0 12px 12px}
+.newflag{position:absolute;top:8px;left:8px;background:var(--md-primary);color:var(--md-on-primary);font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:999px;z-index:2}
+.playbadge{position:absolute;bottom:8px;left:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;z-index:2}
+.playbadge .ic{width:18px;height:18px}
+.gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.pa-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.sug-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);width:100%;text-align:left;cursor:pointer;position:relative}
+.sug-card.unread{background:var(--md-secondary-container)}
+.sug-av{width:42px;height:42px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0}
+.sug-body{flex:1;min-width:0}
+.sug-line1{font-size:12.5px;color:var(--md-on-surface-variant);display:flex;align-items:center;gap:6px}
+.sug-line1 b{color:var(--md-on-surface);font-weight:600}
+.sug-prod{font-size:14.5px;font-weight:600;margin-top:2px;color:var(--md-on-surface)}
+.sug-meta{font-size:12.5px;color:var(--md-on-surface-variant);margin-top:2px}
+.sug-dot{width:10px;height:10px;border-radius:50%;background:var(--md-primary);flex-shrink:0}
+.pa-hero{border-radius:18px;overflow:hidden;background:var(--md-surface-container-high)}
+.pa-hero .vblock{margin:0}
+.pa-close{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.45);color:#fff;z-index:3}
+.pa-name{font-size:22px;font-weight:600;line-height:28px;margin:16px 0 4px;color:var(--md-on-surface)}
+.pa-from{font-size:12.5px;color:var(--md-on-surface-variant)}
+.pa-desc{font-size:14px;line-height:20px;color:var(--md-on-surface);margin-top:12px}
+.pa-gallery{margin-top:16px}
+.pa-gtitle{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:8px}
+.pa-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pa-chips .chip{min-height:32px;font-size:12.5px}
+.pa-suggest{margin-top:16px}
+.pa-form{margin-top:16px}
+.dlg-scroll{max-height:min(60vh,560px);overflow-y:auto;padding:0 24px;margin:0 -24px}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:16px 0 0}
+.pk-group{margin-top:14px}
+.pk-ghead{display:flex;align-items:center;gap:10px;padding:8px 6px;width:100%;border:0;background:transparent;cursor:pointer;color:var(--md-on-surface)}
+.pk-check{width:20px;height:20px;border-radius:6px;border:2px solid var(--md-outline);display:grid;place-items:center;flex-shrink:0}
+.pk-check .ic{width:16px;height:16px;opacity:0}
+.pk-ghead.on .pk-check{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.pk-ghead.on .pk-check .ic{opacity:1}
+.pk-gname{font-weight:600;font-size:14px}
+.pk-gcount{font-size:12px;color:var(--md-on-surface-variant)}
+.pk-person{display:flex;align-items:center;gap:12px;padding:8px 6px;width:100%;border:0;border-top:1px solid var(--md-outline-variant);background:transparent;cursor:pointer;color:var(--md-on-surface);text-align:left}
+.pk-person.on{background:var(--md-surface-container-high)}
+.pk-person.on .pk-check{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.pk-person.on .pk-check .ic{opacity:1}
+.pk-name{flex:1;font-size:14px}
+.pk-hint{font-size:11.5px;color:var(--md-error);font-weight:600}
+.cf-warn{background:var(--md-error-container);color:var(--md-on-error-container);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+.cf-ok{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+.pa-empty{display:grid;place-items:center;text-align:center;padding:28px 16px;color:var(--md-on-surface-variant)}
+.pa-empty .ic{width:40px;height:40px;margin-bottom:8px}
+
 </style>
 </head>
 <body>
@@ -1009,6 +1069,8 @@ const T_state = {
   ctlOpen: false, selStudent: null, selClass: 'all', selProof: null,
   search: '', attClass: '10A', attDate: '22 Nov 2026', attStatus: 'Pending',
   ttDay: 'Mon', drawerOpen: false,
+  selProduct: null,                                   /* product shown on the detail / order page */
+  paFor: null, paSel: [], paAll: {}, paConfirm: false, /* suggest-to-colleague picker state */
 };
 const T_NAV = [
   { id: 'home',       icon: 'home',       label: 'Home' },
@@ -1018,13 +1080,14 @@ const T_NAV = [
   { id: 'more',       icon: 'more',       label: 'More' },
 ];
 const T_MORE = [
+  { id: 'products',  icon: 'storefront', label: 'Product Gallery', sub: 'Browse and order EdumID products' },
   { id: 'verify',   icon: 'fact_check', label: 'Verify Students', sub: 'Student data verification queue' },
   { id: 'proof',    icon: 'badge',      label: 'Proof Review',    sub: 'Assigned-class proof review' },
   { id: 'timetable',icon: 'schedule',   label: 'Timetable',       sub: 'Today & week' },
   { id: 'notifications', icon: 'notif', label: 'Notifications',   sub: 'Alerts & reminders' },
   { id: 'profile',  icon: 'person',     label: 'Profile',         sub: 'Personal & employment details' },
 ];
-const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','notifications','profile','more'];
+const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','notifications','profile','more','products','product'];
 const T_SEEDS = ['#4F46E5','#1D4ED8','#0D9488','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1072,6 +1135,10 @@ const T_ICONS = {
   draft:"M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   send:"M2.01 21 23 12 2.01 3 2 10l15 2-15 2z",
   lock:"M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+  storefront:"M4 4h16l1 5v2a3 3 0 0 1-1 2.2V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-6.8A3 3 0 0 1 3 11V9l1-5zm2.2 2L5.3 9h13.4l-.9-3H6.2z",
+  cart:"M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.6-1.4 2.4c-.7 1.3.2 3 1.8 3H19v-2H8.4l1.1-2h7.4c.7 0 1.4-.4 1.7-1l3.6-6.5c.4-.7-.1-1.5-.9-1.5H5.2l-.9-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  videocam:"M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z",
+  lightbulb:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
 };
 function T_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (T_ICONS[name] || T_ICONS.info) + '"/></svg>'; }
 
@@ -1146,6 +1213,74 @@ const T_notifs = [
   { type:'assignment', title:'Class assignment change', body:'You are now Class Teacher for 10A (effective today).', time:'20 Nov · 09:00', unread:false },
 ];
 const T_unread = () => T_notifs.filter(n => n.unread).length;
+
+/* ==========================================================================
+   PRODUCT SUGGESTION + DISPLAY (design prototype · mock data only, AGENTS.md §2)
+   The Teacher is a RECEIVER of published products and a SENDER of suggestions.
+   Every top-level identifier here is T_-prefixed (the MCU engine exports every letter).
+   Data model mirrors the shared spec used by the other role apps.
+   ========================================================================== */
+const T_ROLEL = { teacher:'Teacher', staff:'Staff', principal:'Principal', superprincipal:'Super Principal' };
+const T_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', principal:'#1b7a3e', superprincipal:'#b35300' };
+const T_ROLE_ORDER = ['teacher','staff','principal','superprincipal'];
+/* Signed-in demo person for this app (shared spec) — omitted from its own picker. */
+const T_ME = 'p-t2';
+/* Suggest-to roster: individuals, not whole roles. Gate on identity only. */
+const T_PEOPLE = [
+  { id:'p-t1',   name:'Mrs. Anita Sharma',   role:'teacher' },
+  { id:'p-t2',   name:'Mr. Rajesh Kumar',    role:'teacher' },
+  { id:'p-t3',   name:'Ms. Pooja Verma',     role:'teacher' },
+  { id:'p-s1',   name:'Mr. Sunil Yadav',     role:'staff' },
+  { id:'p-s2',   name:'Ms. Kavita Singh',    role:'staff' },
+  { id:'p-s3',   name:'Mr. Amit Patel',      role:'staff' },
+  { id:'p-pr1',  name:'Dr. S. K. Gupta',     role:'principal' },
+  { id:'p-pr2',  name:'Mrs. Meena Joshi',    role:'principal' },
+  { id:'p-spr1', name:'Mr. Harish Chandra',  role:'superprincipal' },
+];
+const T_person = (id) => T_PEOPLE.filter(p => p.id === id)[0];
+/* Everyone the signed-in teacher may suggest to = everyone-minus-self. */
+const T_suggestPeople = () => T_PEOPLE.filter(p => p.id !== T_ME);
+
+/* Published products. photos[]/videos[] arrays; T_getPhotos/T_getVideos tolerate the
+   older single img/videoLink fields. A pasted link is parsed into a video object
+   BEFORE building videos[] (T_videoObj), and the renderer branches on the STORED kind. */
+const T_PRODUCTS = [
+  { id:1, name:'Smart NFC ID Card', price:'\u20b9120 / card',
+    desc:'Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.',
+    features:['NFC chip','Tap to verify','Tamper-proof'], emoji:'\ud83e\udd6a',
+    grad:'linear-gradient(135deg,#667eea,#764ba2)', photos:[],
+    videos:[{ kind:'yt', src:'https://www.youtube.com/embed/dQw4w9WgXcQ', label:'YouTube video' }],
+    roles:['teacher','staff','principal','superprincipal'], isNew:true, expiry:null },
+  { id:2, name:'QR Digital Certificate', price:'\u20b940 / cert',
+    desc:'Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.',
+    features:['Secure QR','Online verify','Watermarked'], emoji:'\ud83d\udcdc',
+    grad:'linear-gradient(135deg,#4facfe,#00f2fe)', photos:[], videos:[],
+    roles:['principal','teacher','superprincipal'], isNew:true, expiry:null },
+  { id:3, name:'Photo Merit Certificates', price:'\u20b960 / cert',
+    desc:'Premium merit certificates with the student photo printed right on the certificate.',
+    features:['Photo printed','Premium paper','Custom seal'], emoji:'\ud83c\udfc6',
+    grad:'linear-gradient(135deg,#f093fb,#f5576c)', photos:[], videos:[],
+    roles:['principal','superprincipal'], isNew:false, expiry:'2026-12-31' },
+];
+const T_prod = (id) => T_PRODUCTS.filter(p => p.id === +id)[0];
+
+/* Recommendation records {id, product, from, to, read}. Product stored by ID.
+   Duplicate blocking is the triple product-id + from + to. */
+let T_sugSeq = 0;
+const T_suggestions = [
+  { id:++T_sugSeq, product:1, from:'p-s1', to:'p-t2', read:false },
+  { id:++T_sugSeq, product:2, from:'p-t1', to:'p-t2', read:true  },
+  { id:++T_sugSeq, product:1, from:'p-t2', to:'p-s1', read:true  },
+  { id:++T_sugSeq, product:2, from:'p-t2', to:'p-pr1', read:true },
+];
+/* How many times this sender already suggested a product to a person (dup hint / warning). */
+const T_already = (product, from, to) => T_suggestions.filter(s => s.product === product && s.from === from && s.to === to).length;
+/* Unread received suggestions aimed at the signed-in teacher. */
+const T_unreadSugs = () => T_suggestions.filter(s => s.to === T_ME && !s.read).length;
+/* Received suggestions for the signed-in teacher (any sender). */
+const T_mySugs = () => T_suggestions.filter(s => s.to === T_ME);
+/* Total unread feeding the bell = notifications + received suggestions. */
+const T_unreadAll = () => T_unread() + T_unreadSugs();
 
 /* ---------- Material You dynamic colour scheme (HCT) ---------- */
 function T_buildScheme(seedHex) {
@@ -1226,7 +1361,7 @@ function T_appbar(o){
     '<div class="bar-actions">'+(actions||'')+'</div></header>';
 }
 function T_bell(){
-  const u=T_unread();
+  const u=T_unreadAll();
   return '<button class="icon-btn" data-act="goto" data-screen="notifications" aria-label="Notifications">'+T_ic('notif')+(u?'<span class="badge" style="position:absolute;top:8px;right:8px">'+u+'</span>':'')+'</button>';
 }
 function T_navbar(){
@@ -1302,6 +1437,7 @@ function T_screenHome(){
       qc('goto-students','groups','View Students','Assigned roster')+
       qc('goto-verify','fact_check','Verify Students',verPending+' pending')+
       qc('goto-proof','badge','Review Proof',proofPending+' pending')+
+      qc('goto-products','storefront','Product Gallery','Browse &amp; order')+
     '</div>'+
     '<div class="two-col" style="margin-top:20px">'+
       '<div class="stack gap-12"><div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Today’s timetable</h2><button class="chip assist" data-act="goto" data-screen="timetable">Full</button></div>'+
@@ -1539,17 +1675,196 @@ function T_screenTimetable(){
     '<div class="card flat" style="margin-top:12px">'+list+'</div></div></section>';
 }
 
+/* ==========================================================================
+   Product suggestion + display: media helpers, screens & dialogs.
+   ONE coverMedia + ONE mediaGallery reused across the popup, the detail/order
+   page and the gallery thumbnails, so media is consistent everywhere.
+   ========================================================================== */
+/* Multiple photos + multiple videos, tolerant of legacy single img/videoLink fields. */
+function T_getPhotos(p){ return (p.photos && p.photos.length) ? p.photos : (p.img ? [p.img] : []); }
+function T_getVideos(p){ return (p.videos && p.videos.length) ? p.videos : (p.videoLink ? [T_videoObj(p.videoLink)].filter(Boolean) : []); }
+function T_hasVideo(p){ return T_getVideos(p).length > 0; }
+/* Parse a YouTube / Instagram / Vimeo link into an embed, or wrap an uploaded file.
+   Parse BEFORE building videos[]; the renderer then branches on the STORED kind. */
+function T_parseVideoLink(url){
+  const u = (url || '').trim(); if (!u) return null; let m;
+  m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (m) return { kind:'yt', src:'https://www.youtube.com/embed/' + m[1], label:'YouTube video' };
+  m = u.match(/instagram\.com\/(?:p|reel|tv|reels)\/([A-Za-z0-9_-]+)/);
+  if (m) return { kind:'ig', src:'https://www.instagram.com/p/' + m[1] + '/embed', label:'Instagram video' };
+  m = u.match(/vimeo\.com\/(\d+)/);
+  if (m) return { kind:'vimeo', src:'https://player.vimeo.com/video/' + m[1], label:'Vimeo video' };
+  return null;
+}
+function T_videoObj(linkOrFile, isFile){
+  if (isFile) return { kind:'video', src:linkOrFile, label:'Product video' };
+  return T_parseVideoLink(linkOrFile);
+}
+/* Branch on the STORED kind: an uploaded file -> native <video controls playsinline>;
+   any link -> <iframe> with autoplay / encrypted-media / picture-in-picture + fullscreen,
+   in a 16:9 block. */
+function T_renderVideo(v){
+  const tag = '<span class="chip assist" style="position:absolute;top:8px;left:8px;z-index:2;min-height:28px;font-size:11.5px">'+T_ic('videocam','xs')+' '+v.label+'</span>';
+  if (v.kind === 'video') return '<div class="vblock" style="position:relative;aspect-ratio:16/9;background:#000">'+tag+'<video src="'+v.src+'" controls playsinline preload="metadata" style="width:100%;height:100%;display:block"></video></div>';
+  return '<div class="vblock" style="position:relative;aspect-ratio:16/9;background:#000">'+tag+'<iframe src="'+v.src+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="Product video" style="width:100%;height:100%;display:block;border:0"></iframe></div>';
+}
+/* ONE cover block: first video, else first photo, else emoji-on-gradient. */
+function T_coverMedia(p){
+  const vs = T_getVideos(p);
+  if (vs.length) return T_renderVideo(vs[0]);
+  const ph = T_getPhotos(p);
+  if (ph.length) return '<div style="width:100%;height:100%;background-image:url('+ph[0]+');background-size:cover;background-position:center"></div>';
+  return '<div style="width:100%;height:100%;display:grid;place-items:center;background:'+p.grad+'"><span style="font-size:56px">'+p.emoji+'</span></div>';
+}
+function T_mediaBg(p){
+  const ph = T_getPhotos(p);
+  return ph.length ? 'background-image:url('+ph[0]+');background-size:cover;background-position:center' : 'background:'+p.grad;
+}
+/* Scrollable photo strip + every video stacked in order. Reused by popup + detail page. */
+function T_mediaGallery(p){
+  const ph = T_getPhotos(p), vs = T_getVideos(p); let out = '';
+  if (ph.length > 1) out += '<div class="pa-gallery"><div class="pa-gtitle">'+T_ic('camera','sm')+' Photos ('+ph.length+')</div><div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px">'+ph.map((src,i)=>'<div style="flex:0 0 78%;aspect-ratio:4/3;border-radius:14px;background-image:url('+src+');background-size:cover;background-position:center;scroll-snap-align:start;position:relative"><span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px">'+(i+1)+'/'+ph.length+'</span></div>').join('')+'</div></div>';
+  if (vs.length) out += '<div class="pa-gallery"><div class="pa-gtitle">'+T_ic('videocam','sm')+' Videos ('+vs.length+')</div>'+vs.map(T_renderVideo).join('')+'</div>';
+  return out;
+}
+
+/* ---------- Product suggestion + display: cards & screens ---------- */
+function T_sugCard(s){
+  const p = T_prod(s.product); if (!p) return '';
+  const sp = T_person(s.from);
+  const who = sp ? (sp.name + ' (' + T_ROLEL[sp.role] + ')') : 'A colleague';
+  const ini = sp ? sp.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase() : '?';
+  const col = sp ? T_ROLEC[sp.role] : '#666';
+  return '<div class="sug-card'+(s.read?'':' unread')+'" data-act="pa-sugopen" data-id="'+s.id+'" role="button" tabindex="0">'+
+    '<span class="sug-av" style="background:'+col+'" aria-hidden="true">'+ini+'</span>'+
+    '<div class="sug-body"><div class="sug-line1">'+T_ic('lightbulb','xs')+' <b>'+who+'</b> suggested</div>'+
+    '<div class="sug-prod">'+p.name+'</div><div class="sug-meta">'+p.price+'</div></div>'+
+    (s.read?'':'<span class="sug-dot" aria-label="Unread"></span>')+'</div>';
+}
+function T_galleryCard(p){
+  return '<div class="prod-card">'+
+    '<div class="prod-media" style="'+T_mediaBg(p)+'">'+T_coverMedia(p)+
+      (p.isNew?'<span class="newflag">NEW</span>':'')+
+      (T_hasVideo(p)?'<span class="playbadge">'+T_ic('videocam')+'</span>':'')+
+    '</div>'+
+    '<div class="prod-name">'+p.name+'</div><div class="prod-price">'+p.price+'</div>'+
+    '<div class="prod-acts">'+
+      '<button class="chip assist" data-act="pa-open" data-id="'+p.id+'">View</button>'+
+      '<button class="chip assist" data-act="pa-order" data-id="'+p.id+'">'+T_ic('cart','xs')+' Order</button>'+
+    '</div>'+
+    '<div class="prod-suggest"><button class="chip assist" style="width:100%;justify-content:center" data-act="pa-suggest" data-id="'+p.id+'">'+T_ic('lightbulb','xs')+' Suggest to colleague</button></div>'+
+  '</div>';
+}
+/* 1. PRODUCT GALLERY — browsable 2-column grid of all published products. */
+function T_screenProducts(){
+  return '<section class="screen" data-screen="products"><div class="content">'+
+    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Product Gallery</h2>'+
+      '<button class="chip assist" data-act="goto" data-screen="notifications">'+T_ic('lightbulb','sm')+' Suggested to you</button></div>'+
+    '<p class="body-small t-muted" style="margin:6px 0 0">Browse published EdumID products · view, order or suggest to a colleague.</p>'+
+    '<div class="gallery-grid">'+T_PRODUCTS.map(T_galleryCard).join('')+'</div>'+
+    '<div class="conn-banner" style="margin-top:16px">'+T_ic('info')+'<div>Products are published by the Super Admin (Main Vendor). You can view, order and recommend a product to individual colleagues — a suggestion is an explicit opt-in per person and is never broadcast.</div></div>'+
+  '</div></section>';
+}
+/* 4. PRODUCT DETAIL / ORDER page — reachable via Know more and via the Order card action. */
+function T_screenProduct(){
+  const p = T_prod(T_state.selProduct); if (!p) return T_screenProducts();
+  const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">'+f+'</span>').join('');
+  return '<section class="screen" data-screen="product"><div class="content">'+
+    '<div class="pa-hero" style="margin-top:16px">'+T_coverMedia(p)+'</div>'+
+    '<div class="pa-name">'+p.name+'</div><div class="pa-from">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'+
+    '<div style="font-size:20px;font-weight:600;color:var(--md-primary);margin-top:8px">'+p.price+'</div>'+
+    '<div class="pa-desc">'+p.desc+'</div>'+
+    '<div class="pa-gallery">'+T_mediaGallery(p)+'</div>'+
+    '<div class="pa-chips">'+chips+'</div>'+
+    '<div class="card outlined pa-form"><div class="vsec-title" style="margin-top:0">'+T_ic('cart','sm')+' Order / Enquiry</div>'+
+      '<div class="field"><label class="f-label">School name</label><div class="f-box">'+T_ic('school','sm')+'<input id="po-school" placeholder="Green Valley Public School"></div></div>'+
+      '<div class="field"><label class="f-label">Contact person</label><div class="f-box">'+T_ic('person','sm')+'<input id="po-contact" placeholder="Your name"></div></div>'+
+      '<div class="field"><label class="f-label">Phone</label><div class="f-box">'+T_ic('phone','sm')+'<input id="po-phone" placeholder="Mobile number"></div></div>'+
+      '<div class="field"><label class="f-label">Quantity</label><div class="f-box">'+T_ic('cart','sm')+'<input id="po-qty" type="number" min="1" value="100"></div></div>'+
+      '<button class="btn filled block" style="margin-top:14px" data-act="pa-order-submit" data-id="'+p.id+'">'+T_ic('send')+' Place order enquiry</button>'+
+    '</div>'+
+  '</div></section>';
+}
+/* 3. MEDIA POPUP (uses T_openDialog) — hero + name + from-line + description +
+   feature chips + full media gallery + Know more / Later + suggest. */
+function T_dlgProduct(p){
+  const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">'+f+'</span>').join('');
+  T_openDialog('<div class="pa-hero">'+T_coverMedia(p)+
+      (p.isNew?'<span class="newflag">NEW</span>':'')+
+      (T_hasVideo(p)?'<span class="playbadge">'+T_ic('videocam')+'</span>':'')+
+      '<button class="icon-btn pa-close" data-act="close-dialog" aria-label="Close">'+T_ic('close')+'</button></div>'+
+    '<div class="dlg-scroll"><div class="pa-name">'+p.name+'</div>'+
+    '<div class="pa-from">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'+
+    '<div style="font-size:20px;font-weight:600;color:var(--md-primary);margin-top:8px">'+p.price+'</div>'+
+    '<div class="pa-desc">'+p.desc+'</div>'+
+    '<div class="pa-gallery">'+T_mediaGallery(p)+'</div>'+
+    '<div class="pa-chips">'+chips+'</div>'+
+    '<div class="pa-suggest"><button class="btn tonal block" data-act="pa-suggest" data-id="'+p.id+'">'+T_ic('lightbulb')+' Suggest to colleague</button></div></div>'+
+    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Later</button>'+
+    '<button class="btn filled" data-act="pa-knowmore" data-id="'+p.id+'">Know more</button></div>');
+}
+/* 5a. Suggest-to-colleague step A: group colleagues by role, nothing pre-selected,
+   Send/Next disabled until at least one person is ticked, self omitted. */
+function T_dlgPicker(){
+  const p = T_state.paFor; if (!p) return;
+  const me = T_ME, list = T_suggestPeople();
+  const groups = T_ROLE_ORDER.map(r => {
+    const ppl = list.filter(x => x.role === r); if (!ppl.length) return '';
+    const all = T_state.paAll[r];
+    const rows = ppl.map(x => {
+      const sel = T_state.paSel.indexOf(x.id) > -1;
+      const n = T_already(p.id, me, x.id);
+      return '<button class="pk-person'+(sel?' on':'')+'" data-act="pa-sel" data-id="'+x.id+'">'+
+        '<span class="pk-check">'+T_ic('check')+'</span>'+
+        '<span class="sug-av" style="background:'+T_ROLEC[x.role]+';width:34px;height:34px;font-size:13px">'+x.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</span>'+
+        '<span class="pk-name">'+x.name+'</span>'+
+        (n?'<span class="pk-hint">already suggested</span>':'')+'</button>';
+    }).join('');
+    return '<div class="pk-group"><button class="pk-ghead'+(all?' on':'')+'" data-act="pa-selall" data-role="'+r+'">'+
+      '<span class="pk-check">'+T_ic('check')+'</span><span class="pk-gname">'+T_ROLEL[r]+'s</span>'+
+      '<span class="pk-gcount">'+(all?'All selected':ppl.length+' people')+'</span></button>'+rows+'</div>';
+  }).join('');
+  const n = T_state.paSel.length;
+  T_openDialog('<h2 class="d-title">Suggest to colleagues</h2>'+
+    '<div class="pa-from"><b>'+p.name+'</b> · select who should receive it ('+n+' selected)</div>'+
+    '<div class="dlg-scroll">'+groups+'</div>'+
+    '<div class="dlg-foot"><button class="btn text" data-act="pa-cancel">Cancel</button>'+
+    '<button class="btn filled" data-act="pa-next"'+(n?'':' disabled aria-disabled="true" title="Select at least one colleague"')+'>Next ('+n+')</button></div>');
+}
+/* 5b. Step B: confirm exactly who gets a NEW notification; warn red for duplicates. */
+function T_dlgConfirm(){
+  const p = T_state.paFor; if (!p) return;
+  const sel = T_state.paSel;
+  const fresh = sel.filter(pid => T_already(p.id, T_ME, pid) === 0);
+  const dup = sel.filter(pid => T_already(p.id, T_ME, pid) > 0);
+  const okHtml = fresh.length ? '<div class="cf-ok">New notification for: <b>'+fresh.map(pid => { const x = T_person(pid); return x.name + ' (' + T_ROLEL[x.role] + ')'; }).join(', ')+'</b></div>' : '';
+  const dupHtml = dup.length ? '<div class="cf-warn">'+T_ic('warning','sm')+' '+dup.length+' already received this from you — no duplicate will be sent: <b>'+dup.map(pid => T_person(pid).name).join(', ')+'</b></div>' : '';
+  T_openDialog('<h2 class="d-title">Confirm suggestion</h2>'+
+    '<div class="pa-desc" style="margin-top:0">Send a recommendation for <b>'+p.name+'</b> to '+sel.length+' colleague'+(sel.length>1?'s':'')+'?</div>'+
+    okHtml + dupHtml +
+    '<div class="dlg-foot"><button class="btn text" data-act="pa-back">Back</button>'+
+    '<button class="btn filled" data-act="pa-send"'+(fresh.length?'':' disabled aria-disabled="true" title="Everyone selected already received this"')+'>Send'+(fresh.length?' ('+fresh.length+')':'')+'</button></div>');
+}
+
 /* ---------- J. Notifications ---------- */
 function T_screenNotifications(){
   const unread=T_unread();
   const list=T_notifs.map((n,i)=>'<div class="notif-item'+(n.unread?' unread':'')+'"><span class="n-ic">'+T_ic(n.type)+'</span>'+
     '<div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div>'+
     (n.unread?'<button class="icon-btn" data-act="notif-read" data-idx="'+i+'" aria-label="Mark read">'+T_ic('check')+'</button>':'')+'</div>').join('');
+  /* Received suggestions ("Suggested to you") + a path to the product gallery. */
+  const sugs=T_mySugs();
+  const sugHtml=sugs.length
+    ? '<div class="body-small t-muted" style="margin:16px 0 6px;font-weight:600">Suggested to you ('+sugs.length+')</div><div style="display:flex;flex-direction:column;gap:10px">'+sugs.map(T_sugCard).join('')+'</div>'
+    : '';
   return '<section class="screen" data-screen="notifications"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>'+
       (unread?'<button class="chip assist" data-act="mark-all-read">'+T_ic('task_alt','sm')+' Mark all read</button>'
              :'<span class="pill ok"><span class="dot"></span>All read</span>')+'</div>'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Attendance, verification, proof review, timetable, class changes, announcements and urgent alerts.</p>'+
+    sugHtml+
+    '<div class="card flat" style="margin-top:14px"><div class="list-item" data-act="goto" data-screen="products"><span class="li-lead">'+T_ic('storefront')+'</span>'+
+      '<span class="li-body"><span class="li-title">Suggested to you &amp; product updates</span><span class="li-sub">'+T_unreadSugs()+' unread suggestion'+(T_unreadSugs()===1?'':'s')+' · '+T_PRODUCTS.length+' products</span></span><span class="li-trail">'+T_ic('chev')+'</span></div></div>'+
     '<div class="card flat"><div class="notif-day">Today</div>'+list+'</div></div></section>';
 }
 
@@ -1579,6 +1894,8 @@ function T_screenFor(s){
     case 'proof': return T_screenProof();
     case 'timetable': return T_screenTimetable();
     case 'notifications': return T_screenNotifications();
+    case 'products': return T_screenProducts();
+    case 'product': return T_screenProduct();
     case 'more': return T_screenMore();
     default: return T_screenHome();
   }
@@ -1594,11 +1911,13 @@ function T_metaFor(s){
     proof:{t:'Proof Review',s:'Assigned classes',a:''},
     timetable:{t:'Timetable',s:T_state.ttDay+' · week',a:''},
     notifications:{t:'Notifications',s:T_unread()+' unread',a:''},
-    profile:{t:'Profile',s:'Personal & employment',a:''},
+    products:{t:'Product Gallery',s:T_PRODUCTS.length+' published products',a:''},
+    product:{t:'Product',s:'Detail &amp; order',a:''},
+    profile:{t:'Profile',s:'Personal &amp; employment',a:''},
     more:{t:'More',s:T_teacher.name,a:''},
   };
   const x=m[s]||m.home;
-  return T_appbar({title:x.t,sub:x.s,back:s==='student',actions:x.a});
+  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'),actions:x.a});
 }
 function T_render(){
   const root=document.getElementById('root');
@@ -1681,6 +2000,7 @@ function T_handleAction(act,el){
     case 'goto-verify': T_state.screen='verify'; T_render(); break;
     case 'goto-proof': T_state.screen='proof'; T_render(); break;
     case 'goto-students': T_state.screen='students'; T_render(); break;
+    case 'goto-products': T_state.screen='products'; T_render(); break;
     case 'open-class': T_state.screen='students'; T_state.selClass=d.cls; T_render(); break;
     case 'logout': T_snackbar('Signed out (demo)'); break;
     case 'add-student': T_dlgAddStudent(); break;
@@ -1739,6 +2059,72 @@ function T_handleAction(act,el){
     case 'notif-read': { const n=T_notifs[+d.idx]; if(n)n.unread=false; T_render(); break; }
     case 'mark-all-read': T_notifs.forEach(n=>{n.unread=false;}); T_render(); T_snackbar('All notifications marked read'); break;
     case 'close-dialog': T_closeDialog(); break;
+    /* ---------- Product suggestion + display (recipient + suggester) ---------- */
+    case 'pa-open': {
+      const p=T_prod(d.id); if(!p){ T_snackbar('Product not found'); break; }
+      T_dlgProduct(p); break;
+    }
+    case 'pa-knowmore': {
+      const p=T_prod(d.id); T_closeDialog();
+      if(p){ T_state.selProduct=p.id; T_state.screen='product'; }
+      T_render(); break;
+    }
+    case 'pa-order': {
+      const p=T_prod(d.id); if(!p) break;
+      T_state.selProduct=p.id; T_state.screen='product'; T_render(); break;
+    }
+    case 'pa-order-submit': {
+      const p=T_prod(d.id); const q=(document.getElementById('po-qty')||{}).value||'100';
+      T_snackbar('Order enquiry sent for '+(p?p.name:'product')+' · qty '+q+' · EdumID will contact you');
+      break;
+    }
+    case 'pa-suggest': {
+      const p=T_prod(d.id); if(!p) break;
+      T_state.paFor=p; T_state.paSel=[]; T_state.paAll={}; T_state.paConfirm=false; T_dlgPicker(); break;
+    }
+    case 'pa-sel': {
+      const pid=d.id, i=T_state.paSel.indexOf(pid);
+      if(i>-1) T_state.paSel.splice(i,1); else T_state.paSel.push(pid);
+      const person=T_person(pid);
+      if(person){ const grp=T_suggestPeople().filter(x=>x.role===person.role);
+        T_state.paAll[person.role]=grp.every(x=>T_state.paSel.indexOf(x.id)>-1); }
+      T_closeDialog(); T_dlgPicker(); break;
+    }
+    case 'pa-selall': {
+      const r=d.role, turnOn=!T_state.paAll[r];
+      T_suggestPeople().filter(x=>x.role===r).forEach(x=>{
+        const ai=T_state.paSel.indexOf(x.id);
+        if(turnOn && ai<0) T_state.paSel.push(x.id);
+        if(!turnOn && ai>-1) T_state.paSel.splice(ai,1);
+      });
+      T_state.paAll[r]=turnOn;
+      T_closeDialog(); T_dlgPicker(); break;
+    }
+    case 'pa-next': if(T_state.paSel.length){ T_state.paConfirm=true; T_closeDialog(); T_dlgConfirm(); } break;
+    case 'pa-back': T_state.paConfirm=false; T_closeDialog(); T_dlgPicker(); break;
+    case 'pa-cancel': T_state.paFor=null; T_state.paSel=[]; T_state.paAll={}; T_state.paConfirm=false; T_closeDialog(); break;
+    case 'pa-send': {
+      const p=T_state.paFor, sel=T_state.paSel;
+      /* Duplicate blocking: a recommendation is the triple product-id + from + to.
+         Only recipients with no existing record get a notification; the rest are blocked. */
+      const fresh=sel.filter(pid=>T_already(p.id,T_ME,pid)===0);
+      const blocked=sel.length-fresh.length;
+      if(!fresh.length){ T_closeDialog(); T_snackbar('Already suggested — no duplicate sent'); break; }
+      fresh.forEach(pid=>{ T_suggestions.push({ id:++T_sugSeq, product:p.id, from:T_ME, to:pid, read:false }); });
+      T_state.paFor=null; T_state.paSel=[]; T_state.paAll={}; T_state.paConfirm=false;
+      T_closeDialog(); T_render();
+      const names=fresh.map(pid=>{ const x=T_person(pid); return x.name; }).join(', ');
+      T_snackbar('Suggested to '+names+(blocked?' · '+blocked+' duplicate'+(blocked>1?'s':'')+' blocked':' · no duplicates'));
+      break;
+    }
+    /* Tapping a received suggestion marks it read and opens the product popup. */
+    case 'pa-sugopen': {
+      const s=T_suggestions.filter(x=>x.id===+d.id)[0]; if(!s) break;
+      s.read=true; const p=T_prod(s.product);
+      T_render();
+      if(p) T_dlgProduct(p);
+      break;
+    }
     default: T_snackbar('Demo action: '+act); break;
   }
 }
@@ -1746,7 +2132,11 @@ function T_handleAction(act,el){
 /* ---------- Event delegation ---------- */
 document.addEventListener('click',(e)=>{
   const nav=e.target.closest('[data-nav]');
-  if(nav){ if(nav.dataset.nav==='back'){T_state.screen='students';T_render();} return; }
+  if(nav){ if(nav.dataset.nav==='back'){
+    if(T_state.screen==='product'){T_state.screen='products';}
+    else if(T_state.screen==='products'){T_state.screen='more';}
+    else {T_state.screen='students';}
+    T_render(); } return; }
   const att=e.target.closest('[data-att]');
   if(att){ const s=T_byId(att.dataset.att); if(s){ s.att=s.att===att.dataset.val?'':att.dataset.val; if(T_state.attStatus!=='Pending')T_state.attStatus='Pending'; T_render(); } return; }
   const acl=e.target.closest('[data-att-class]');
