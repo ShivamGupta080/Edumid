@@ -150,6 +150,22 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 /* suggest buttons in popup */
 .suggests{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .suggests .btn{width:100%;justify-content:flex-start}
+/* suggestion chooser + received suggestions */
+.srole{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 12px;border-radius:var(--r-md);border:1px solid var(--outline-variant);background:#fff;text-align:left}
+.srole.on{border-color:var(--primary);background:var(--primary-container)}
+.srole .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--outline);display:grid;place-items:center;font-size:13px;color:#fff;flex-shrink:0}
+.srole.on .box{background:var(--primary);border-color:var(--primary)}
+.srole .sname{font-weight:600;flex:1}
+.srole .shas{font-size:11px;color:var(--on-surface-variant)}
+.scards{margin-bottom:16px}
+.scard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-lg);background:var(--tertiary-container);margin-bottom:8px;width:100%;text-align:left}
+.scard .thumb{width:46px;height:46px;border-radius:var(--r-md);flex-shrink:0;display:grid;place-items:center;font-size:22px;overflow:hidden;background-size:cover;background-position:center}
+.scard .body{flex:1;min-width:0}
+.scard .st1{font-size:12px;font-weight:700}
+.scard .st2{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .st3{font-size:11px;color:var(--on-surface-variant)}
+.badge-tab{background:#e53935;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-grid;place-items:center;padding:0 5px;margin-left:4px}
+.secttl{font-size:13px;font-weight:700;color:var(--on-surface-variant);margin:0 0 10px;display:flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -198,6 +214,10 @@ var state={
   dismissed:{teacher:{},staff:{},principal:{}},
   read:{teacher:{},staff:{},principal:{}},
   tab:{teacher:"notif",staff:"notif",principal:"notif"},   // recipient sub-tab
+  suggestions:[],          // {id,from,product,to,read} — sent recommendations
+  suggestFor:null,         // product being suggested (chooser open)
+  suggestSel:[],           // selected target roles in the chooser
+  sconfirm:false,          // show the confirm step
   modal:null,modalOpen:false
 };
 function initAnalytics(p){ if(!state.analytics[p.id]) state.analytics[p.id]={views:{},clicks:{},suggestions:{}}; }
@@ -211,6 +231,20 @@ state.analytics[2].suggestions={principal:1,teacher:3};
 function trackView(p,role){var a=state.analytics[p.id];if(a)a.views[role]=(a.views[role]||0)+1;}
 function trackClick(p,role){var a=state.analytics[p.id];if(a)a.clicks[role]=(a.clicks[role]||0)+1;}
 function trackSuggest(p,from){var a=state.analytics[p.id];if(a)a.suggestions[from]=(a.suggestions[from]||0)+1;}
+/* Roles this role is allowed to suggest to (never itself). */
+function suggestOptions(from){return SUGGEST_TO[from]||[];}
+function alreadySuggested(product,from,to){
+  return state.suggestions.filter(function(s){return s.product===product&&s.from===from&&s.to===to;}).length;
+}
+function unreadSuggestions(role){
+  return state.suggestions.filter(function(s){return s.to===role&&!s.read;}).length;
+}
+function sendSuggestion(product,from,targets){
+  targets.forEach(function(to){state.suggestions.push({id:Date.now()+Math.random(),from:from,product:product.id,to:to,read:false});trackSuggest(product,from);});
+}
+function markSuggestionsRead(role){
+  state.suggestions.forEach(function(s){if(s.to===role)s.read=true;});
+}
 function unreadCount(role){return visibleFor(role).filter(function(p){return !state.read[role][p.id];}).length;}
 function visibleFor(role){
   var t=todayStr();
@@ -248,7 +282,7 @@ function appbar(){
   var title=isRec?("EdumID · "+ROLEL[state.view]):"EdumID · Super Admin";
   var sub=isRec?"New product updates":"Main Vendor · product announcements";
   var bell="";
-  if(isRec){var uc=unreadCount(state.view);
+  if(isRec){var uc=unreadCount(state.view)+unreadSuggestions(state.view);
     bell='<button class="bell" data-act="bell" aria-label="Notifications '+(uc?uc+' unread':'read')+'">🔔'+(uc?'<span class="badge">'+uc+'</span>':'')+'</button>';}
   return '<header class="appbar"><div class="brand">E</div><div class="titles"><div class="bar-title">'+title+'</div><div class="bar-sub">'+sub+'</div></div>'+bell+'</header>';
 }
@@ -325,7 +359,8 @@ function screenVendor(){
 var SUGGEST_TO={teacher:["principal","staff"],staff:["teacher","principal"],principal:["teacher","staff"]};
 function recipientTabs(){
   var role=state.view, cur=state.tab[role];
-  var tabs=[["notif","🔔 Notifications"]];
+  var u=unreadCount(role)+unreadSuggestions(role);
+  var tabs=[["notif","🔔 Notifications"+(u?'<span class="badge-tab">'+u+'</span>':'')]];
   if(SUGGEST_TO[role])tabs.push(["gallery","🖼️ Product Gallery"]);
   return '<div class="tabs">'+tabs.map(function(t){
     return '<button class="'+(cur===t[0]?'active':'')+'" data-act="tab" data-val="'+t[0]+'" aria-label="'+t[1]+'">'+t[1]+'</button>';}).join("")+'</div>';
@@ -359,15 +394,29 @@ function notifCard(p,role){
    +(unread?'<span class="dot"></span>':'')
    +'</button>';
 }
+/* A recommendation received from a colleague (e.g. a Teacher). */
+function suggestionCard(s){
+  var p=PRODUCTS.filter(function(x){return x.id===s.product;})[0];if(!p)return "";
+  return '<button class="scard'+(s.read?'':' unread')+'" data-act="sopen" data-sid="'+s.id+'" aria-label="Suggested '+p.name+'">'
+   +'<div class="thumb" style="'+imgBg(p)+';">'+imgInner(p)+'</div>'
+   +'<div class="body"><div class="st1">💡 '+ROLEL[s.from]+' suggested</div>'
+   +'<div class="st2">'+p.name+'</div>'
+   +'<div class="st3">'+(p.price||'Price on request')+' · tap to view &amp; order</div></div>'
+   +(s.read?'':'<span class="dot"></span>')
+   +'</button>';
+}
 function screenRecipient(){
   var role=state.view, cur=state.tab[role];
   var body;
   if(cur==="gallery"){ body=galleryHtml(role); }
   else{
     var mine=visibleFor(role);
+    var rec=state.suggestions.filter(function(s){return s.to===role;});
+    var recHtml=rec.length?'<div class="secttl">💡 Suggested to you ('+rec.length+')</div>'+rec.map(suggestionCard).join(""):'';
     body='<h1 class="screen-title">New Products</h1>'
      +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
-     +'<div class="note"><span class="ico">🖼️</span><span>Tap a notification to see the product image &amp; details in a popup. You can choose <b>Later</b> or <b>Don&apos;t show again</b>.</span></div>'
+     +recHtml
+     +'<div class="secttl">📣 Product updates</div>'
      +(mine.length?mine.map(function(p){return notifCard(p,role);}).join(""):'<div class="empty"><div class="big">🔔</div><div style="font-weight:600;">No product updates yet</div></div>');
   }
   return '<div class="screen" data-pa-screen data-screen="rec">'+recipientTabs()+body+'</div>';
@@ -392,9 +441,42 @@ function modalHtml(){
 }
 /* Suggest-to buttons for the current recipient role (none for Super Admin). */
 function suggestHtml(p,role){
-  var to=SUGGEST_TO[role];if(!to)return "";
-  return '<div class="suggests"><div class="small muted" style="font-weight:600;">💡 Suggest this product to</div>'
-   +to.map(function(r){return '<button class="btn btn-tonal" data-act="suggest" data-val="'+r+'">'+ROLEL[r]+' <span style="opacity:.6;">· send recommendation</span></button>';}).join("")+'</div>';
+  if(!suggestOptions(role).length)return "";
+  return '<div class="suggests"><button class="btn btn-outlined btn-block" data-act="suggest">💡 Suggest to a colleague…</button>'
+   +'<div class="small muted">Choose exactly who receives this — it is not sent to everyone by default, and duplicates are blocked.</div></div>';
+}
+/* Step 1: pick the target role(s). Nothing selected by default. */
+function chooserHtml(){
+  var p=state.suggestFor;if(!p||state.sconfirm)return "";
+  var from=state.view, opts=suggestOptions(from);
+  return '<div class="modal-back open" data-pa-chooser><div class="modal" role="dialog" aria-modal="true" aria-label="Suggest product to">'
+   +'<div class="mbody" style="padding-top:20px;">'
+     +'<div class="mtitle" style="font-size:18px;">💡 Suggest to…</div>'
+     +'<div class="mfrom"><b>'+p.name+'</b> · select who should receive this recommendation</div>'
+     +opts.map(function(r){
+        var n=alreadySuggested(p.id,from,r), sel=state.suggestSel.indexOf(r)>-1;
+        return '<button class="srole'+(sel?' on':'')+'" data-act="selsrole" data-val="'+r+'" aria-label="Send to '+ROLEL[r]+'">'
+          +'<span class="box">'+(sel?'✓':'')+'</span><span class="sname">'+ROLEL[r]+'</span>'
+          +(n?'<span class="shas">you already suggested ('+n+')</span>':'<span class="shas">new</span>')+'</button>';}).join("")
+     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="snext"'+(state.suggestSel.length?'':' disabled style="opacity:.5;"')+'>Send → ('+state.suggestSel.length+' selected)</button>'
+     +'<button class="btn btn-tonal" data-act="scancel">Cancel</button></div>'
+   +'</div></div></div>';
+}
+/* Step 2: confirm — shows which are new vs already-suggested (no duplicates). */
+function confirmHtml(){
+  var p=state.suggestFor;if(!p||!state.sconfirm)return "";
+  var from=state.view, sel=state.suggestSel;
+  var fresh=sel.filter(function(r){return alreadySuggested(p.id,from,r)===0;});
+  var dup=sel.filter(function(r){return alreadySuggested(p.id,from,r)>0;});
+  return '<div class="modal-back open" data-pa-confirm><div class="modal" role="dialog" aria-modal="true" aria-label="Confirm suggestion">'
+   +'<div class="mbody" style="padding-top:20px;">'
+     +'<div class="mtitle" style="font-size:18px;">Confirm suggestion</div>'
+     +'<div class="mdesc">Send <b>'+p.name+'</b> recommendation to <b>'+sel.map(function(r){return ROLEL[r];}).join(", ")+'</b>?</div>'
+     +(fresh.length?'<div class="vhint">✅ New notification will be created for: <b>'+fresh.map(function(r){return ROLEL[r];}).join(", ")+'</b></div>':'')
+     +(dup.length?'<div class="vhint" style="color:#c62828;background:#ffebee;">⚠ '+dup.map(function(r){return ROLEL[r];}).join(", ")+' already received this from you — <b>no duplicate</b> will be sent.</div>':'')
+     +'<div class="mactions" style="margin-top:14px;"><button class="btn btn-filled" data-act="sconfirm">✓ Send</button>'
+     +'<button class="btn btn-tonal" data-act="sback">← Back</button></div>'
+   +'</div></div></div>';
 }
 /* ===== DETAIL / ORDER PAGE (deep-link) ===== */
 function detailHtml(){
@@ -422,7 +504,7 @@ function toast(msg){var e=document.querySelector("[data-pa-toast]");if(e)e.remov
 /* ===== RENDER ===== */
 function render(){
   var body=state.view==="vendor"?screenVendor():screenRecipient();
-  document.getElementById("root").innerHTML=appbar()+seg()+body+detailHtml()+modalHtml();
+  document.getElementById("root").innerHTML=appbar()+seg()+body+detailHtml()+modalHtml()+chooserHtml()+confirmHtml();
   document.title="🐴 EdumID · New Product Awareness";
 }
 function openModal(p){state.modal=p;state.modalOpen=true;render();requestAnimationFrame(function(){var m=document.querySelector("[data-pa-modal]");if(m)m.classList.add("open");});}
@@ -461,8 +543,23 @@ document.getElementById("root").addEventListener("click",function(e){
   else if(a==="gorder"){var op=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!op)return;
     trackClick(op,state.view);state.detail=op;render();requestAnimationFrame(function(){var d=document.querySelector("[data-pa-detail]");if(d)d.classList.add("open");});}
   else if(a==="gsuggest"){var sp=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!sp)return;
-    trackSuggest(sp,state.view);var to=SUGGEST_TO[state.view]||[];toast("💡 Suggested "+sp.name+" to "+to.map(function(r){return ROLEL[r];}).join(" & "));}
-  else if(a==="suggest"){var sp2=state.modal;if(sp2){trackSuggest(sp2,state.view);var sTo=ROLEL[el.getAttribute("data-val")],sName=sp2.name;closeModal();setTimeout(function(){toast("💡 Suggested "+sName+" to "+sTo);},300);}}
+    state.suggestFor=sp;state.suggestSel=[];state.sconfirm=false;render();}
+  else if(a==="suggest"){var sm=state.modal;if(!sm)return;
+    state.suggestFor=sm;state.suggestSel=[];state.sconfirm=false;state.modal=null;state.modalOpen=false;render();}
+  else if(a==="sopen"){var sid=+el.getAttribute("data-sid"),hit=null;
+    state.suggestions.forEach(function(x){if(x.id===sid)hit=x;});
+    if(hit){hit.read=true;var pp=PRODUCTS.filter(function(x){return x.id===hit.product;})[0];
+      if(pp){trackView(pp,state.view);openModal(pp);}}}
+  else if(a==="selsrole"){var sr=el.getAttribute("data-val");var si=state.suggestSel.indexOf(sr);
+    if(si>-1)state.suggestSel.splice(si,1);else state.suggestSel.push(sr);render();}
+  else if(a==="snext"){if(!state.suggestSel.length)return;state.sconfirm=true;render();}
+  else if(a==="scancel"){state.suggestFor=null;state.suggestSel=[];state.sconfirm=false;render();}
+  else if(a==="sback"){state.sconfirm=false;render();}
+  else if(a==="sconfirm"){var sp3=state.suggestFor,from=state.view,sel=state.suggestSel;
+    var fresh=sel.filter(function(r){return alreadySuggested(sp3.id,from,r)===0;});
+    if(fresh.length)sendSuggestion(sp3,from,fresh);
+    state.suggestFor=null;state.suggestSel=[];state.sconfirm=false;render();
+    toast(fresh.length?("💡 Suggestion sent to "+fresh.map(function(r){return ROLEL[r];}).join(" & ")+" · no duplicates"):"Already suggested — no duplicate sent");}
   else if(a==="knowmore"){var kp=state.modal,kr=state.view;if(kp){closeModal();setTimeout(function(){openDetail(kp,kr);},260);}}
   else if(a==="back"){closeDetail();}
   else if(a==="order"){var sc=document.querySelector("[data-pa-school]");var nm=sc?sc.value.trim():"";
