@@ -325,6 +325,64 @@ button { font-family: inherit; }
 .snackbar.show { transform:translateY(0); opacity:1; pointer-events:auto; }
 .snackbar .snk-action { margin-left:auto; color:var(--md-inverse-primary); font-weight:500; cursor:pointer; }
 
+/* ---------- A11y + UX polish pass (P1) ---------- */
+/* Keyboard focus ring for every interactive control (a11y P1). */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+.snackbar .snk-action {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; min-width:44px; padding:0 14px; border-radius:8px;
+  border:none; background:transparent; font:inherit; font-size:14px; font-weight:600;
+}
+/* Bump small interactive controls to a >=44dp touch target (a11y P1). */
+.chip { min-height:44px; }
+.ctl-chip, .ctl-btn, .sort-seg button, .sheet-item, .role-switch { min-height:44px; min-width:44px; }
+.swatch.ctl-chip { min-width:44px; }
+
+/* Coloured status dots for multi-status list/queue rows (work in light + dark). */
+.sdot {
+  display:inline-block; width:9px; height:9px; border-radius:50%;
+  margin-right:6px; vertical-align:middle; flex-shrink:0;
+}
+.sdot.ok   { background:#2E7D32; }
+.sdot.warn { background:#F9AB00; }
+.sdot.bad  { background:#C62828; }
+.sdot.neutral { background:transparent; border:2px solid var(--md-outline, #79747E); }
+.dark .sdot.ok   { background:#66BB6A; }
+.dark .sdot.warn { background:#FFD54F; }
+.dark .sdot.bad  { background:#EF5350; }
+
+/* Step indicator for multi-section approval / verification flows. */
+.step-ind { display:flex; align-items:flex-start; gap:0; margin:4px 0 14px; }
+.step-ind .stp { display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; text-align:center; }
+.step-ind .stp-dot {
+  width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:700; border:2px solid var(--md-outline, #79747E);
+  color:var(--md-on-surface-variant); background:var(--md-surface, transparent);
+}
+.step-ind .stp.done .stp-dot { background:var(--md-primary); border-color:var(--md-primary); color:var(--md-on-primary); }
+.step-ind .stp.cur  .stp-dot { border-color:var(--md-primary); color:var(--md-primary); box-shadow:0 0 0 4px color-mix(in srgb, var(--md-primary) 22%, transparent); }
+.step-ind .stp-lbl { font-size:11px; line-height:14px; margin-top:6px; color:var(--md-on-surface-variant); }
+.step-ind .stp.cur .stp-lbl { color:var(--md-primary); font-weight:600; }
+.step-ind .stp-line { flex:1; height:2px; background:var(--md-outline-variant, #CAC4D0); margin-top:12px; min-width:12px; }
+.step-ind .stp-line.done { background:var(--md-primary); }
+
+/* Sticky bottom action bar for high-value action screens. */
+.sticky-bar {
+  position:sticky; bottom:0; z-index:20; display:flex; align-items:center; gap:10px;
+  padding:12px 16px; margin:16px -16px 0; border-top:1px solid var(--md-outline-variant, #CAC4D0);
+  background:var(--md-surface-container, var(--md-surface));
+  backdrop-filter:saturate(1.2);
+}
+.sticky-bar .grow { flex:1; }
+.sticky-bar .sb-note { font-size:12px; color:var(--md-on-surface-variant); flex:1; min-width:0; }
+
+/* Bulk-select control (bulk approve proofs). */
+.bulk-check {
+  width:44px; height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center;
+  border:none; background:none; color:var(--md-primary); cursor:pointer; border-radius:8px;
+}
+.bulk-bar[aria-disabled="true"] { opacity:.55; }
+
 /* ---------- Dialog ---------- */
 .scrim-layer {
   position:absolute; inset:0; z-index:50;
@@ -1111,16 +1169,79 @@ function qrSvg(seedStr, cls) {
   return '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>' + rects + '</svg>';
 }
 
-function snackbar(msg, action) {
+function snackbar(msg, action, fn) {
   const el = document.querySelector('.snackbar');
   if (!el) return;
   el.querySelector('.snk-msg').textContent = msg;
   const a = el.querySelector('.snk-action');
   a.textContent = action || '';
   a.style.display = action ? '' : 'none';
+  a.setAttribute('role', 'button');
+  a.setAttribute('tabindex', action ? '0' : '-1');
+  if (action && typeof fn === 'function') {
+    a.dataset.snkFn = '1';
+    snackbar._fn = fn;
+  } else {
+    delete a.dataset.snkFn;
+    snackbar._fn = null;
+  }
   el.classList.add('show');
   clearTimeout(snackbar._t);
-  snackbar._t = setTimeout(() => el.classList.remove('show'), 3200);
+  /* Longer dwell when an action is present so the user can act on it. */
+  snackbar._t = setTimeout(() => el.classList.remove('show'), action ? 5200 : 3200);
+}
+
+/* Delegated activation for the snackbar action (click + Enter/Space). */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('.snackbar .snk-action');
+  if (!a) return;
+  const fn = snackbar._fn;
+  document.querySelector('.snackbar').classList.remove('show');
+  snackbar._fn = null;
+  delete a.dataset.snkFn;
+  if (typeof fn === 'function') fn();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const a = e.target.closest && e.target.closest('.snackbar .snk-action');
+  if (!a) return;
+  e.preventDefault();
+  a.click();
+});
+
+/* Coloured status dot: ok=green / warn=amber / bad=red / neutral=outline (dark-mode safe). */
+function sdot(kind, title) {
+  return '<span class="sdot ' + kind + '" title="' + (title || kind) + '" aria-label="' + (title || kind) + '"></span>';
+}
+/* Map a free-text status to a dot kind. */
+function sdotFor(status) {
+  const s = String(status || '').toLowerCase();
+  if (/(approved|delivered|verified|ok|active|resolved|closed|complete|received)/.test(s)) return 'ok';
+  if (/(pending|partial|warn|in production|review|queued|with principal|photo pending|not marked|in progress|awaiting)/.test(s)) return 'warn';
+  if (/(reject|error|critical|short|absent|inactive|discrepanc|overdue|fail)/.test(s)) return 'bad';
+  return 'neutral';
+}
+
+/* Step indicator for multi-section approval / verification flows.
+   steps: [{label, state}] where state = 'done' | 'cur' | 'todo'. */
+function stepIndicator(steps) {
+  return '<div class="step-ind" role="list" aria-label="Progress">' +
+    steps.map((s, i) => {
+      const done = s.state === 'done';
+      const cur = s.state === 'cur';
+      const mark = done ? '✓' : (i + 1);
+      const line = i < steps.length - 1
+        ? '<div class="stp-line' + (done || steps[i + 1].state === 'done' ? ' done' : '') + '"></div>'
+        : '';
+      return '<div class="stp ' + (done ? 'done' : cur ? 'cur' : 'todo') + '" role="listitem" aria-current="' + (cur ? 'step' : 'false') + '">' +
+        '<span class="stp-dot">' + mark + '</span><span class="stp-lbl">' + s.label + '</span>' + line + '</div>';
+    }).join('') + '</div>';
+}
+
+/* Bulk-select check control for bulk operations. */
+function bulkCheck(id, on) {
+  return '<button class="bulk-check" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" data-bulk="' + id + '" aria-label="Select ' + id + '">' +
+    (on ? ic('check', 'sm') : '') + '</button>';
 }
 
 function appbar(opts) {
@@ -1247,6 +1368,8 @@ const state = {
   rosterFilter: 'all', // student-list filter chip (C): all | photo-pending | photo-ok | data-incomplete | data-verified | proof-pending | proof-approved | id-production | id-delivered | archived
   rosterSort: 'name', // student-list sort (C): name | roll | class
   repGroup: null, // reports drill (K): student | teacher | attendance | idcard
+  proofSel: {}, // bulk-approve selection map: proof id -> true (bulk operation on the Proofs queue)
+  noticesRead: false, // "mark all read" state for the notices / notification screen
 };
 
 /* ---------- Navigation ---------- */
@@ -1702,7 +1825,7 @@ function screenPrincipal() {
       sn('today', schoolPct + '%', 'Attendance today') +
     '</div>' +
     '<div class="campus-note">' + ic('shield') +
-      '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. When multiple campuses exist, this dashboard shows your campus data plus consolidated school-level figures (PRS §15).</div>' +
+      '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. This prototype is scoped to a single campus; the consolidated multi-campus school-level view is not developed yet and is tracked as future scope (PRS §15).</div>' +
     '</div>' +
 
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Action needed</h2>' +
@@ -1749,7 +1872,25 @@ function screenPrincipal() {
   '</div></section>';
 }
 function noticeItem(n) {
-  return '<div class="notice-item"><span class="n-dot" style="background:var(--md-primary)"></span><div style="flex:1;min-width:0"><div class="n-title">' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div></div></div>';
+  const unread = !state.noticesRead && !n.read;
+  return '<div class="notice-item">' + sdot(unread ? 'warn' : 'neutral', unread ? 'Unread' : 'Read') +
+    '<div style="flex:1;min-width:0"><div class="n-title">' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + ' · ' + (noticeTags[n.tag] || '') + '</div></div></div>';
+}
+
+/* Group notices by day bucket derived from their timestamp label. */
+function noticeDay(t) {
+  if (/^today/i.test(t)) return 'Today';
+  if (/^yesterday/i.test(t)) return 'Yesterday';
+  return 'Earlier';
+}
+/* Bulk action: mark every notice as read (header flips to a 'done' state when none left). */
+function markAllRead() {
+  const hadUnread = !state.noticesRead;
+  state.noticesRead = true;
+  render();
+  if (hadUnread) snackbar('All notices marked as read', 'Undo', function () {
+    state.noticesRead = false; render(); snackbar('Unread indicators restored');
+  });
 }
 
 /* ---------- Screen: Projects (/projects) ---------- */
@@ -1914,7 +2055,7 @@ function screenData() {
     '<div class="filters-label">Status filters</div>' +
     '<div class="class-chips">' + fchips + '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + list.map(rosterItem).join('') + '</div></div>' +
-    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p></div>' : '') +
+    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p><button class="btn filled" style="margin-top:16px" data-act="clear-roster-filters">' + ic('refresh', 'sm') + ' Clear filters & search</button></div>' : '') +
     '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">' + ic('person_add') + '</button>' +
   '</div></section>';
 }
@@ -1922,7 +2063,7 @@ function rosterItem(s) {
   const c = clsByName(s.cls);
   const fl = studentFlags(s);
   const chip = (k, v) => '<span class="mini-chip ' + k + '"><span class="dot"></span>' + v + '</span>';
-  return '<div class="roster-item" data-student="' + s.id + '">' +
+  return '<div class="roster-item" role="button" tabindex="0" aria-label="Open ' + s.name + ', ' + s.cls + ', roll ' + s.roll + '" data-student="' + s.id + '">' +
     avatarSvg(s.name) +
     '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div>' +
     '<div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + (c ? ' · ' + c.teacher : '') + '</div>' +
@@ -2029,7 +2170,11 @@ function screenStudent() {
       '<button class="chip assist" data-act="view-proof" data-student="' + st.id + '">' + ic('visibility', 'sm') + ' View</button>' +
     '</div></div>' +
 
-    '<button class="btn error block" style="margin-top:16px" data-act="delete-student" data-student="' + st.id + '">' + ic('delete') + ' Remove student (soft delete · any school student)</button>' +
+    '<div class="sticky-bar" role="group" aria-label="Student actions">' +
+      '<span class="sb-note">' + ic('info', 'xs') + ' ' + st.name + ' · ' + st.status + '</span>' +
+      '<button class="btn outlined" data-act="view-id" data-student="' + st.id + '" title="Preview the digital ID card">' + ic('badge') + ' ID</button>' +
+      '<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>' +
+    '</div>' +
   '</div></section>';
 }
 /* ---------- Screen: Attendance monitor (/attendance) ---------- */
@@ -2074,11 +2219,17 @@ function screenAttendance() {
       '<p class="body-medium t-muted" style="margin:0 0 14px">GET /api/attendance/corrections · Principal may submit a correction or authorize an override.</p>' +
       '<div class="stack gap-12">' + attCorrections.map(c => {
         const pending = c.status === 'Pending Principal';
+        const steps = [
+          { label: 'Teacher raised', state: 'done' },
+          { label: 'Principal authorize', state: pending ? 'cur' : 'done' },
+          { label: 'Synced to school log (C16)', state: pending ? 'todo' : 'done' },
+        ];
         return '<div class="card req-card"><div class="req-top">' +
           '<span class="li-lead" style="background:' + (pending ? 'var(--md-primary-container)' : 'var(--md-secondary-container)') + ';color:' + (pending ? 'var(--md-on-primary-container)' : 'var(--md-on-secondary-container)') + '">' + ic('history') + '</span>' +
-          '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + c.id + '</span>' + pill(c.status) + '</div>' +
+          '<div style="flex:1;min-width:0"><div class="row">' + sdot(sdotFor(c.status), c.status) + '<span class="req-id">' + c.id + '</span>' + pill(c.status) + '</div>' +
           '<div class="req-meta" style="margin-top:4px"><b>' + c.student + '</b> · ' + c.cls + ' · ' + c.issue + '</div>' +
           '<div class="body-small t-muted" style="margin-top:2px">Raised by ' + c.by + ' · ' + c.ts + '</div></div></div>' +
+          stepIndicator(steps) +
           (pending ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="reject-correction" data-id="' + c.id + '">Reject</button><button class="btn filled" data-act="approve-correction" data-id="' + c.id + '">' + ic('check') + ' Authorize override</button></div>' : '') +
           '</div>';
       }).join('') + '</div>' +
@@ -2135,7 +2286,7 @@ function screenAttendance() {
               '<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>' +
             '</div>';
           }).join('') + '</div>'
-        : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>Sample roster not loaded</h3><p>This class has no student records in the design sample. Class summary above is school-wide.</p></div>') +
+        : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>Sample roster not loaded</h3><p>This class has no student records in the design sample. Class summary above is school-wide.</p><button class="btn filled" style="margin-top:16px" data-act="add-student">' + ic('person_add', 'sm') + ' Add a student (C28)</button></div>') +
       (state.overrides && state.overrides.length ? '<div class="override-note" style="margin-top:14px">' + ic('verified_user') +
         '<div><b>Audited overrides (C16):</b> ' + state.overrides.map(o => o.studentName + ' → ' + o.neu + ' (' + o.reason + ')').join(' · ') + '</div></div>' : '') +
     '</div></section>';
@@ -2154,11 +2305,14 @@ function proofCard(pr) {
   const st = byId(pr.studentId);
   if (!st) return '';
   const p = byProject(pr.projectId);
-  return '<div class="card proof-card">' +
+  const pending = pr.status === 'Pending';
+  const sel = !!state.proofSel[pr.id];
+  return '<div class="card proof-card' + (sel ? ' selected' : '') + '">' +
     '<div class="pc-top">' +
+      (pending ? bulkCheck(pr.id, sel) : '') +
       '<div class="pc-photo">' + photoSvg() + '</div>' +
       '<div style="flex:1;min-width:0">' +
-        '<div class="row"><span class="req-id">' + pr.id + '</span>' + pill(pr.status) + '</div>' +
+        '<div class="row">' + sdot(sdotFor(pr.status), pr.status) + '<span class="req-id">' + pr.id + '</span>' + pill(pr.status) + '</div>' +
         '<div class="req-meta" style="margin-top:4px"><b>' + st.name + '</b> · ' + st.cls + ' · Roll ' + st.roll + ' · ' + st.admission + '</div>' +
         '<div class="body-small t-muted" style="margin-top:2px">' + (p ? p.name : '') + ' · proof ' + pr.version + ' · GET /api/proofs/:projectId</div>' +
         '<div class="pc-tags">' + (pr.tags || []).map(t => '<span class="tag-chip ' + t.k + '">' + t.t + '</span>').join('') + '</div>' +
@@ -2185,11 +2339,23 @@ function screenProofs() {
   const pending = proofs.filter(pr => pr.status === 'Pending').length;
   const chips = '<button class="chip filter' + (state.proofFilter === 'pending' ? ' selected' : '') + '" data-proof-filter="pending">Pending (' + pending + ')</button>' +
     '<button class="chip filter' + (state.proofFilter === 'all' ? ' selected' : '') + '" data-proof-filter="all">All</button>';
+  /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected. */
+  const sel = bulkSelected();
+  const nSel = sel.length;
+  const disabled = nSel === 0;
+  const allOn = pending > 0 && nSel === pending;
+  const bulkBar =
+    '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (disabled ? ' aria-disabled="true"' : '') + '>' +
+      '<button class="bulk-check" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" data-act="bulk-all" aria-label="Select all pending proofs">' + (allOn ? ic('check', 'sm') : '') + '</button>' +
+      '<span class="sb-note">Approving <b>' + nSel + ' of ' + pending + '</b> pending proof' + (pending === 1 ? '' : 's') + '</span>' +
+      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+    '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Proof approval</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">You are the default final approver (C36). Delegation active: ' + principal.delegation + '.</p>' +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
     '<div class="stack gap-12">' + list.map(proofCard).join('') + '</div>' +
+    (pending > 0 ? bulkBar : '<div class="empty-state"><div class="es-ic">' + ic('verified_user') + '</div><h3>Queue clear</h3><p>No proofs are waiting on your approval.</p><button class="btn filled" style="margin-top:14px" data-proof-filter="all">View approved proofs</button></div>') +
   '</div></section>';
 }
 
@@ -2233,7 +2399,7 @@ function reprintCard(r) {
   return '<div class="card req-card">' +
     '<div class="req-top">' +
       '<span class="li-lead" style="background:' + (r.status === 'Approved' ? 'var(--md-secondary-container)' : withP ? 'var(--md-primary-container)' : 'var(--md-error-container)') + ';color:' + (r.status === 'Approved' ? 'var(--md-on-secondary-container)' : withP ? 'var(--md-on-primary-container)' : 'var(--md-on-error-container)') + '">' + ic(r.status === 'Approved' ? 'check' : withP ? 'pending' : 'schedule') + '</span>' +
-      '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + r.id + '</span>' + pill(r.status) + '</div>' +
+      '<div style="flex:1;min-width:0"><div class="row">' + sdot(sdotFor(r.status), r.status) + '<span class="req-id">' + r.id + '</span>' + pill(r.status) + '</div>' +
       '<div class="req-meta"><b>' + (st ? st.name : '') + '</b> · ' + (st ? st.cls : '') + ' · ' + r.reason + ' · ' + r.qty + ' card · ' + r.date + '<br>Raised by: ' + r.by + '</div></div>' +
     '</div>' +
     '<div class="req-note" style="margin-top:10px">' + r.note + '</div>' +
@@ -2245,12 +2411,30 @@ function reprintCard(r) {
       : (r.status === 'Pending Teacher' ? '<div class="req-note" style="margin-top:12px">Awaiting Teacher review (two-tier · C25)</div>' : '')) +
   '</div>';
 }
+/* Bulk-approve every reprint awaiting the Principal, with an undoable snackbar. */
+function approveAllReprints() {
+  const sel = reprints.filter(r => r.status === 'With Principal');
+  if (sel.length === 0) return;
+  const snapshot = sel.map(r => ({ id: r.id, status: r.status, note: r.note }));
+  sel.forEach(r => { r.status = 'Approved'; r.note = 'Approved by Principal · printing after production release (C25)'; });
+  render();
+  snackbar('Approved ' + sel.length + ' reprint' + (sel.length > 1 ? 's' : '') + ' (C25)', 'Undo', function () {
+    snapshot.forEach(s => { const r = reprints.find(x => x.id === s.id); if (r) { r.status = s.status; r.note = s.note; } });
+    render();
+    snackbar('Reprint approval undone · prior statuses restored');
+  });
+}
 function screenReprints() {
   const withP = reprints.filter(r => r.status === 'With Principal').length;
+  const bar = withP > 0
+    ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
+        '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
+        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button></div>'
+    : '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + ic('check_circle', 'sm') + ' No reprints awaiting your approval</span></div>';
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">C25: Student → Teacher → <b>Principal final approval</b>. Printing starts only after approval and production release.</p>' +
-    '<div class="stack gap-12">' + reprints.map(reprintCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + reprints.map(reprintCard).join('') + '</div>' + bar +
   '</div></section>';
 }
 
@@ -2261,7 +2445,7 @@ function complaintCard(c) {
   return '<div class="card complaint-card p-' + c.priority.toLowerCase() + '">' +
     '<div class="req-top">' +
       '<span class="li-lead" style="background:' + (c.status === 'Closed' ? 'var(--md-secondary-container)' : 'var(--md-error-container)') + ';color:' + (c.status === 'Closed' ? 'var(--md-on-secondary-container)' : 'var(--md-on-error-container)') + '">' + ic('report') + '</span>' +
-      '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + c.id + '</span>' + priorityPill(c.priority) + ' ' + pill(c.status) + '</div>' +
+      '<div style="flex:1;min-width:0"><div class="row">' + sdot(sdotFor(c.status), c.status) + '<span class="req-id">' + c.id + '</span>' + priorityPill(c.priority) + ' ' + pill(c.status) + '</div>' +
       '<div class="req-meta" style="margin-top:4px"><b>' + c.subject + '</b></div>' +
       '<div class="body-small t-muted" style="margin-top:2px">' + c.category + ' · assigned: ' + c.assignee + ' · opened ' + c.opened + '</div></div>' +
     '</div>' +
@@ -2292,10 +2476,25 @@ function screenComplaints() {
 
 /* ---------- Screen: Notices (/notices) ---------- */
 function screenNotices() {
+  const unread = state.noticesRead ? 0 : notices.filter(n => !n.read).length;
+  const done = unread === 0;
+  const groups = [];
+  notices.forEach(n => {
+    const d = noticeDay(n.time);
+    let g = groups.find(x => x.day === d);
+    if (!g) { g = { day: d, items: [] }; groups.push(g); }
+    g.items.push(n);
+  });
+  const head = done
+    ? '<button class="chip assist" aria-disabled="true" title="No unread notices">' + ic('check', 'sm') + ' All read</button>'
+    : '<button class="chip assist" data-act="mark-all-read" title="Mark all ' + unread + ' notices as read">' + ic('task_alt', 'sm') + ' Mark all read (' + unread + ')</button>';
   return '<section class="screen" data-screen="notices"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notices</h2><button class="chip assist" data-act="new-notice">' + ic('add', 'sm') + ' New</button></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notices</h2>' + head + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">GET/POST /api/notices · announcements broadcast to all roles (PRS §15.3).</p>' +
-    '<div class="card flat">' + notices.map(noticeItem).join('') + '</div>' +
+    groups.map(g =>
+      '<div class="filters-label" style="margin:14px 0 6px">' + g.day + '</div>' +
+      '<div class="card flat">' + g.items.map(noticeItem).join('') + '</div>'
+    ).join('') +
   '</div></section>';
 }
 
@@ -2755,6 +2954,19 @@ function handleAction(act, el) {
     case 'device-phone': state.device = 'phone'; render(); break;
     case 'device-tablet': state.device = 'tablet'; render(); break;
     case 'home': state.screen = 'principal'; render(); break;
+    /* Notices: bulk mark-all-read with undo (notification/inbox screen). */
+    case 'mark-all-read': markAllRead(); break;
+    /* Data roster: clear search + filters (empty-state CTA). */
+    case 'clear-roster-filters':
+      state.search = ''; state.rosterClass = 'all'; state.rosterFilter = 'all'; render();
+      snackbar('Search and status filters cleared');
+      break;
+    /* Bulk operations on the Proofs queue. */
+    case 'bulk-all': toggleBulkAll(); break;
+    case 'bulk-approve': bulkApprove(); break;
+    /* Reprints: bulk final approval with undo + cross-nav to Proofs. */
+    case 'approve-all-reprints': approveAllReprints(); break;
+    case 'proofs-nav': state.proofFilter = 'pending'; state.screen = 'proofs'; render(); break;
     case 'bio': case 'n-proof': case 'n-del': case 'n-sla': {
       const b = el; b.classList.toggle('on');
       const lbl = b.closest('.list-item') ? b.closest('.list-item').querySelector('.li-title').textContent : 'Preference';
@@ -2845,7 +3057,17 @@ function handleAction(act, el) {
       const st = byId(stid);
       const i = students.findIndex(s => s.id === stid);
       if (i > -1) students.splice(i, 1);
-      closeDialog(); state.screen = 'data'; render(); snackbar(st ? st.name + ' removed (soft delete · photo erased · C6)' : 'Student removed'); break;
+      delete state.att[stid];
+      closeDialog(); state.screen = 'data'; render();
+      /* Destructive action: offer UNDO in the snackbar to restore the prior state. */
+      if (st) snackbar(st.name + ' removed (soft delete · photo erased · C6)', 'Undo', function () {
+        students.splice(Math.min(i, students.length), 0, st);
+        state.att[st.id] = null;
+        render();
+        snackbar(st.name + ' restored');
+      });
+      else snackbar('Student removed');
+      break;
     }
     case 'upload-photo': openPhotoUpload(stid); break;
     case 'do-upload': closeDialog(); snackbar('Photo cropped 1:1 → POST /api/students/upload-profile-photo (design stub)'); break;
@@ -2943,6 +3165,8 @@ document.addEventListener('click', (e) => {
   if (cfilter) { state.complaintsFilter = cfilter.dataset.complaintsFilter; render(); return; }
   const seed = e.target.closest('[data-seed]');
   if (seed) { state.seed = seed.dataset.seed; applyScheme(); render(); return; }
+  const bulk = e.target.closest('[data-bulk]');
+  if (bulk) { toggleBulk(bulk.dataset.bulk); return; }
   const act = e.target.closest('[data-act]');
   if (act) { handleAction(act.dataset.act, act); return; }
 });
@@ -2954,6 +3178,46 @@ document.addEventListener('input', (e) => {
     if (nm) { const inp = document.querySelector('#roster-search'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   }
 });
+
+/* ---------- Keyboard activation for non-button clickable elements ----------
+   Cards / rows carry role="button" + tabindex="0" + a data-act / data-nav /
+   data-student attribute; Enter or Space activates them (a11y P1). */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const el = e.target.closest && e.target.closest('[role="button"]');
+  if (!el || el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'INPUT') return;
+  e.preventDefault();
+  el.click();
+});
+
+/* ---------- Bulk operations: live progress + disabled-with-reason + undo ---------- */
+function bulkSelected() { return proofs.filter(pr => state.proofSel[pr.id]); }
+function bulkAllPendingSelected() {
+  const pend = proofs.filter(pr => pr.status === 'Pending');
+  return pend.length > 0 && pend.every(pr => state.proofSel[pr.id]);
+}
+function toggleBulk(id) {
+  state.proofSel[id] = !state.proofSel[id];
+  render();
+}
+function toggleBulkAll() {
+  const on = !bulkAllPendingSelected();
+  proofs.forEach(pr => { if (pr.status === 'Pending') state.proofSel[pr.id] = on; });
+  render();
+}
+function bulkApprove() {
+  const sel = bulkSelected();
+  if (sel.length === 0) return;
+  /* Snapshot prior state so the destructive bulk action is undoable. */
+  const snapshot = sel.map(pr => ({ id: pr.id, status: pr.status, remarks: pr.remarks, tags: pr.tags }));
+  sel.forEach(pr => { pr.status = 'Approved'; pr.remarks = 'Bulk approved · ' + pr.version; pr.tags = [{ t: 'approved', k: 'ok' }]; delete state.proofSel[pr.id]; });
+  render();
+  snackbar('Approved ' + sel.length + ' proof' + (sel.length > 1 ? 's' : '') + ' (C36 audit logged)', 'Undo', function () {
+    snapshot.forEach(s => { const pr = proofs.find(x => x.id === s.id); if (pr) { pr.status = s.status; pr.remarks = s.remarks; pr.tags = s.tags; } });
+    render();
+    snackbar('Bulk approval undone · prior statuses restored');
+  });
+}
 
 /* ---------- Init ---------- */
 applyScheme();
