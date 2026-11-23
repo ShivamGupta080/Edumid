@@ -26,11 +26,13 @@ ul{list-style:none}
 html,body{height:100%}
 body{font-family:var(--font);background:var(--surface);color:var(--on-surface);font-size:14px;line-height:1.5;overflow:hidden}
 #root{height:100%;max-width:480px;margin:0 auto;background:var(--surface);display:flex;flex-direction:column;position:relative}
-.appbar{background:var(--primary-container);color:var(--on-primary-container);padding:10px 16px 14px;display:flex;align-items:center;gap:12px;flex-shrink:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
+.appbar{background:var(--primary-container);color:var(--on-primary-container);padding:10px 16px 14px;display:flex;align-items:center;gap:12px;flex-shrink:0;border-radius:0 0 var(--r-xl) var(--r-xl);z-index:5}
 .appbar .brand{width:38px;height:38px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0}
 .appbar .titles{flex:1;min-width:0}
 .bar-title{font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-sub{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.back:active{background:rgba(0,0,0,.08)}
 .bell{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex-shrink:0}
 .bell:active{background:rgba(0,0,0,.08)}
 .bell .badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--primary-container)}
@@ -39,7 +41,7 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .screen-title{font-size:22px;font-weight:600;margin-bottom:4px}
 .screen-sub{font-size:13px;color:var(--on-surface-variant);margin-bottom:16px}
 .seg{display:flex;background:var(--sc-high);border-radius:var(--r-xl);padding:4px;margin-bottom:16px;flex-wrap:wrap}
-.seg button{flex:1;min-width:72px;min-height:40px;border-radius:var(--r-xl);font-size:12px;font-weight:600;color:var(--on-surface-variant);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.seg button{flex:1;min-width:70px;min-height:40px;border-radius:var(--r-xl);font-size:12px;font-weight:600;color:var(--on-surface-variant);display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .seg button.active{background:var(--primary);color:var(--on-primary);box-shadow:var(--elev-1)}
 .card{background:var(--sc-low);border-radius:var(--r-lg);padding:16px;margin-bottom:12px}
 .card-high{background:var(--sc-high)}
@@ -49,7 +51,9 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .btn-vendor{background:var(--vendor);color:#fff;box-shadow:var(--elev-1)}
 .btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
 .btn-outlined{border:1px solid var(--outline);color:var(--primary)}
+.btn-danger{background:#ffebee;color:#c62828}
 .btn-block{width:100%}
+.btn-sm{min-height:38px;font-size:13px;padding:0 14px}
 :focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:var(--r-md)}
 .role-tag{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;padding:3px 8px;border-radius:20px;color:#fff;white-space:nowrap}
 .kicker{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--r-xl);background:var(--tertiary-container);color:var(--on-tertiary-container)}
@@ -59,32 +63,47 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .field label{display:block;font-size:12px;font-weight:600;color:var(--on-surface-variant);margin-bottom:6px}
 .field input,.field textarea{width:100%;min-height:44px;padding:10px 14px;border-radius:var(--r-md);border:1px solid var(--outline-variant);background:#fff;resize:vertical}
 .field textarea{min-height:70px}
+.row2{display:flex;gap:10px}
+.row2 .field{flex:1}
 .checks{display:flex;gap:8px;flex-wrap:wrap}
 .check{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:var(--r-xl);border:1px solid var(--outline-variant);background:#fff;font-size:12px;font-weight:600;min-height:40px}
 .check.on{background:var(--secondary-container);border-color:var(--primary);color:var(--on-primary-container)}
+/* upload dropzone */
+.upload{border:2px dashed var(--outline);border-radius:var(--r-md);padding:16px;text-align:center;background:#fff;cursor:pointer;min-height:60px;display:grid;place-items:center}
+.upload:active{background:var(--sc-low)}
+.upload .up-ico{font-size:24px}
+.upload .up-txt{font-size:12px;color:var(--on-surface-variant)}
 /* product image block */
-.pimg{border-radius:var(--r-lg);display:grid;place-items:center;position:relative;overflow:hidden}
+.pimg{border-radius:var(--r-lg);display:grid;place-items:center;position:relative;overflow:hidden;background-size:cover;background-position:center}
 .pimg .pemoji{font-size:54px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
 .pimg .newflag{position:absolute;top:10px;left:10px;background:#e53935;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.4px}
+.pimg .expbadge{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
 /* notification list */
 .notif{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-lg);background:var(--sc-low);margin-bottom:10px;width:100%;text-align:left;min-height:72px;transition:transform .1s,background .15s}
 .notif:active{background:var(--sc-high);transform:scale(.985)}
 .notif.unread{background:var(--primary-container)}
-.notif .thumb{width:52px;height:52px;border-radius:var(--r-md);flex-shrink:0;display:grid;place-items:center;font-size:26px;overflow:hidden}
+.notif .thumb{width:52px;height:52px;border-radius:var(--r-md);flex-shrink:0;display:grid;place-items:center;font-size:26px;overflow:hidden;background-size:cover;background-position:center}
 .notif .body{flex:1;min-width:0}
 .notif .ntitle{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .notif .nsub{font-size:12px;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .notif .dot{width:10px;height:10px;border-radius:50%;background:#e53935;flex-shrink:0}
 .empty{text-align:center;padding:30px 16px;color:var(--on-surface-variant)}
 .empty .big{font-size:44px;margin-bottom:8px}
+/* analytics */
+.analytics{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.an{flex:1;min-width:90px;background:#fff;border-radius:var(--r-md);padding:10px;text-align:center}
+.an .an-val{font-size:18px;font-weight:700;color:var(--primary)}
+.an .an-lbl{font-size:10px;color:var(--on-surface-variant);margin-top:2px}
+.an .an-role{font-size:10px;font-weight:700;margin-bottom:2px}
 /* POPUP modal */
 .modal-back{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s}
 .modal-back.open{opacity:1;pointer-events:auto}
 .modal{background:#fff;border-radius:var(--r-xl);width:100%;max-width:380px;max-height:92%;overflow-y:auto;transform:scale(.9);transition:transform .28s;box-shadow:var(--elev-3)}
 .modal-back.open .modal{transform:scale(1)}
-.modal .hero{border-radius:var(--r-xl) var(--r-xl) 0 0;height:170px;display:grid;place-items:center;position:relative}
+.modal .hero{border-radius:var(--r-xl) var(--r-xl) 0 0;height:170px;display:grid;place-items:center;position:relative;background-size:cover;background-position:center}
 .modal .hero .pemoji{font-size:80px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
 .modal .hero .newflag{position:absolute;top:14px;left:14px;background:#e53935;color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:.5px}
+.modal .hero .expflag{position:absolute;bottom:14px;left:14px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px}
 .modal .hero .close{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;display:grid;place-items:center;font-size:18px}
 .modal .mbody{padding:16px}
 .modal .mtitle{font-size:20px;font-weight:700;margin-bottom:4px}
@@ -92,10 +111,19 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .modal .mdesc{font-size:13px;color:var(--on-surface);margin-bottom:12px}
 .feats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .feat{font-size:11px;font-weight:600;padding:4px 10px;border-radius:var(--r-xl);background:var(--sc-high);color:var(--on-surface-variant)}
-.modal .mactions{display:flex;gap:8px}
-.modal .mactions .btn{flex:1}
+.modal .mactions{display:flex;gap:8px;flex-wrap:wrap}
+.modal .mactions .btn{flex:1;min-width:100px}
 .muted{color:var(--on-surface-variant)}.small{font-size:12px}
 .mt8{margin-top:8px}.mt12{margin-top:12px}
+/* DETAIL / ORDER PAGE (deep-link) */
+.detail{position:absolute;inset:0;background:var(--surface);z-index:45;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s}
+.detail.open{transform:translateX(0)}
+.detail .dhero{height:210px;display:grid;place-items:center;position:relative;background-size:cover;background-position:center;flex-shrink:0}
+.detail .dhero .pemoji{font-size:96px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.detail .dbody{flex:1;overflow-y:auto;padding:16px}
+.detail .dtitle{font-size:24px;font-weight:700}
+.detail .dprice{font-size:20px;font-weight:800;color:var(--primary);margin:6px 0 12px}
+.detail .dbar{position:sticky;top:0;background:var(--surface);padding:8px 0;z-index:2}
 </style>
 </head>
 <body>
@@ -114,20 +142,44 @@ var GRADS=[
   "linear-gradient(135deg,#ff9966,#ff5e62)"
 ];
 var EMOJIS=["🪪","📜","🏆","🎫","🖼️","🧾","🎁","📘"];
-/* Pre-published products (Super Admin controlled) */
+function todayStr(){return new Date().toISOString().slice(0,10);}
+/* Products published by Super Admin. img = uploaded photo (data URL). */
 var PRODUCTS=[
-  {id:1,name:"Smart NFC ID Card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],roles:["teacher","staff","principal"],isNew:true},
-  {id:2,name:"QR Digital Certificate",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],roles:["principal","teacher"],isNew:true},
-  {id:3,name:"Photo Merit Certificates",desc:"Premium merit certificates with the student's photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],roles:["principal"],isNew:false}
+  {id:1,name:"Smart NFC ID Card",price:"₹120 / card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],img:null,roles:["teacher","staff","principal"],isNew:true,scheduled:null,expiry:null},
+  {id:2,name:"QR Digital Certificate",price:"₹40 / cert",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],img:null,roles:["principal","teacher"],isNew:true,scheduled:null,expiry:null},
+  {id:3,name:"Photo Merit Certificates",price:"₹60 / cert",desc:"Premium merit certificates with the student photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],img:null,roles:["principal"],isNew:false,scheduled:null,expiry:"2026-12-31"}
 ];
-var EMOJI_PICK=EMOJIS;
 var state={
   view:"vendor",
-  composer:{name:"",desc:"",emoji:"🎁",grad:GRADS[3],roles:["teacher","staff","principal"]},
+  screen:"main",           // "main" | product detail via state.detail
+  detail:null,
+  composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],img:null,roles:["teacher","staff","principal"],scheduled:"",expiry:""},
+  analytics:{},            // id -> {views:{role:n},clicks:{role:n}}
+  dismissed:{teacher:{},staff:{},principal:{}},
   read:{teacher:{},staff:{},principal:{}},
   modal:null,modalOpen:false
 };
-function unreadCount(role){return PRODUCTS.filter(function(p){return p.roles.indexOf(role)>-1 && !state.read[role][p.id];}).length;}
+function initAnalytics(p){ if(!state.analytics[p.id]) state.analytics[p.id]={views:{},clicks:{}}; }
+PRODUCTS.forEach(initAnalytics);
+/* seed demo analytics so the Super Admin sees data immediately */
+state.analytics[1].views={teacher:12,staff:8,principal:5}; state.analytics[1].clicks={teacher:3,staff:2,principal:1};
+state.analytics[2].views={principal:6,teacher:4}; state.analytics[2].clicks={principal:2,teacher:1};
+state.analytics[3].views={principal:3}; state.analytics[3].clicks={principal:1};
+function trackView(p,role){var a=state.analytics[p.id];if(a)a.views[role]=(a.views[role]||0)+1;}
+function trackClick(p,role){var a=state.analytics[p.id];if(a)a.clicks[role]=(a.clicks[role]||0)+1;}
+function unreadCount(role){return visibleFor(role).filter(function(p){return !state.read[role][p.id];}).length;}
+function visibleFor(role){
+  var t=todayStr();
+  return PRODUCTS.filter(function(p){
+    if(p.roles.indexOf(role)<0)return false;
+    if(state.dismissed[role][p.id])return false;
+    if(p.scheduled && p.scheduled>t)return false;
+    if(p.expiry && p.expiry<t)return false;
+    return true;
+  });
+}
+function imgBg(p){return p.img?('background-image:url('+p.img+')'):('background:'+p.grad);}
+function imgInner(p){return p.img?'':'<span class="pemoji">'+p.emoji+'</span>';}
 /* ===== APPBAR ===== */
 function appbar(){
   var isRec=state.view!=="vendor";
@@ -143,68 +195,109 @@ function seg(){
   return '<div class="seg">'+[["vendor","🛠 Super Admin"],["teacher","👨‍🏫 Teacher"],["staff","🏢 Staff"],["principal","🏫 Principal"]].map(function(v){
     return '<button class="'+(state.view===v[0]?"active":"")+'" data-act="view" data-val="'+v[0]+'" aria-label="'+v[1]+'">'+v[1]+'</button>';}).join("")+'</div>';
 }
-/* ===== VENDOR (SUPER ADMIN) COMPOSER + LIST ===== */
-function screenVendor(){
-  var c=state.composer;
-  return '<div class="screen" data-pa-screen data-screen="vendor">'
-   +'<h1 class="screen-title">New Product Announcement</h1>'
-   +'<p class="screen-sub">Push a new product to schools — teachers, staff & principals get an image notification + popup</p>'
+/* ===== VENDOR: COMPOSER ===== */
+function composerHtml(){
+  var c=state.composer, t=todayStr();
+  return '<h1 class="screen-title">New Product Announcement</h1>'
+   +'<p class="screen-sub">Push a new product to schools — recipients get an image notification + popup</p>'
    +'<div class="card">'
-     +'<div class="field"><label>Product name</label><input data-pa-name value="'+c.name.replace(/"/g,"&quot;")+'" placeholder="e.g. Smart NFC ID Card"></div>'
+     +'<div class="field"><label>Product name</label><input data-pa-name value="'+c.name.replace(/"/g,"&quot;")+'" placeholder="e.g. Smart Event Wristband"></div>'
      +'<div class="field"><label>Description</label><textarea data-pa-desc placeholder="What is it and why schools will love it">'+c.desc.replace(/</g,"&lt;")+'</textarea></div>'
-     +'<div class="field"><label>Product image</label><div style="display:flex;gap:8px;flex-wrap:wrap;">'
-       +EMOJI_PICK.map(function(e){return '<button class="check'+(c.emoji===e?' on':'')+'" data-act="emoji" data-val="'+e+'" aria-label="Image '+e+'"><span style="font-size:20px;">'+e+'</span></button>';}).join("")
-       +'</div><div class="pimg mt8" style="height:120px;background:'+c.grad+';"><span class="pemoji">'+c.emoji+'</span></div>'
+     +'<div class="row2"><div class="field"><label>Price</label><input data-pa-price value="'+c.price.replace(/"/g,"&quot;")+'" placeholder="e.g. ₹99 / unit"></div></div>'
+     +'<div class="field"><label>Product image</label>'
+       +'<div class="upload" data-act="upload" aria-label="Upload product photo"><div><div class="up-ico">📷</div><div class="up-txt">'+(c.img?'Change photo':'Upload product photo')+'</div></div></div>'
+       +'<input type="file" id="pa-file" accept="image/*" style="display:none">'
+       +(c.img?'<div class="pimg mt8" style="height:120px;'+imgBg({img:c.img})+';"><span class="newflag">PHOTO</span></div><button class="btn btn-sm btn-danger mt8" data-act="clearimg">Remove photo</button>'
+             :'<div class="pimg mt8" style="height:120px;background:'+c.grad+';"><span class="pemoji">'+c.emoji+'</span></div>')
+       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'+EMOJIS.map(function(e){return '<button class="check'+(c.emoji===e?' on':'')+'" data-act="emoji" data-val="'+e+'" aria-label="Image '+e+'"><span style="font-size:20px;">'+e+'</span></button>';}).join("")+'</div>'
        +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'+GRADS.map(function(g,i){return '<button data-act="grad" data-val="'+g+'" aria-label="Colour '+(i+1)+'" style="width:34px;height:34px;border-radius:10px;background:'+g+';border:'+(c.grad===g?'3px solid var(--primary)':'2px solid var(--outline-variant)')+';"></button>';}).join("")+'</div></div>'
+     +'<div class="row2"><div class="field"><label>Show from</label><input type="date" data-pa-from min="'+t+'" value="'+c.scheduled+'"></div>'
+       +'<div class="field"><label>Show until</label><input type="date" data-pa-until min="'+t+'" value="'+c.expiry+'"></div></div>'
      +'<div class="field"><label>Send to</label><div class="checks">'
        +["teacher","staff","principal"].map(function(r){return '<button class="check'+(c.roles.indexOf(r)>-1?' on':'')+'" data-act="role" data-val="'+r+'">'+ROLEL[r]+'</button>';}).join("")
        +'</div></div>'
      +'<button class="btn btn-vendor btn-block" data-act="publish">📣 Publish announcement</button>'
-   +'</div>'
-   +'<div class="card card-high"><span class="kicker">🛠 Super Admin control</span>'
-     +'<div class="small muted mt8">Only the Main Vendor (Super Admin) can create and publish product announcements. Schools receive them as an image notification and a rich popup — they cannot edit the content.</div></div>'
-   +'<h2 style="font-size:16px;font-weight:600;margin:8px 0 12px;">Published ('+PRODUCTS.length+')</h2>'
-   +PRODUCTS.map(function(p){return publishedCard(p);}).join("")
    +'</div>';
 }
+/* ===== VENDOR: PUBLISHED + ANALYTICS ===== */
 function publishedCard(p){
-  return '<div class="card"><div class="pimg" style="height:120px;background:'+p.grad+';">'+(p.isNew?'<span class="newflag">NEW</span>':'')+'<span class="pemoji">'+p.emoji+'</span></div>'
+  var a=state.analytics[p.id]||{views:{},clicks:{}};
+  var tv=Object.values(a.views).reduce(function(x,y){return x+y;},0);
+  var tc=Object.values(a.clicks).reduce(function(x,y){return x+y;},0);
+  var t=todayStr();
+  var flag = (p.scheduled && p.scheduled>t) ? '<span class="newflag" style="background:#fb8c00;">SCHEDULED</span>' : ((p.expiry && p.expiry<t) ? '<span class="newflag" style="background:#757575;">EXPIRED</span>' : (p.isNew?'<span class="newflag">NEW</span>':''));
+  return '<div class="card"><div class="pimg" style="height:120px;'+imgBg(p)+';">'+flag+imgInner(p)
+    +((p.scheduled||p.expiry)?'<span class="expbadge">📅 '+p.scheduled+' → '+p.expiry+'</span>':'')+'</div>'
    +'<div class="mt12" style="font-weight:600;">'+p.name+'</div>'
-   +'<div class="small muted mt8" style="margin-top:4px;">'+p.desc+'</div>'
-   +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">'+p.roles.map(function(r){return '<span class="role-tag" style="background:'+ROLEC[r]+';">'+ROLEL[r]+'</span>';}).join("")+'</div></div>';
+   +'<div class="small muted" style="margin-top:4px;">'+p.desc+'</div>'
+   +'<div class="small" style="margin-top:4px;font-weight:600;color:var(--primary);">'+(p.price||'—')+'</div>'
+   +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">'+p.roles.map(function(r){return '<span class="role-tag" style="background:'+ROLEC[r]+';">'+ROLEL[r]+'</span>';}).join("")+'</div>'
+   +'<span class="kicker mt8" style="margin-top:10px;">📊 Analytics — who saw it</span>'
+   +'<div class="analytics">'
+     +'<div class="an"><div class="an-val">'+tv+'</div><div class="an-lbl">👁 Total views</div></div>'
+     +'<div class="an"><div class="an-val">'+tc+'</div><div class="an-lbl">🖱 Know-more clicks</div></div>'
+     +["teacher","staff","principal"].map(function(r){return '<div class="an"><div class="an-role" style="color:'+ROLEC[r]+';">'+ROLEL[r]+'</div><div class="an-val">'+(a.views[r]||0)+'</div><div class="an-lbl">👁 views</div></div>';}).join("")
+   +'</div></div>';
+}
+function screenVendor(){
+  return '<div class="screen" data-pa-screen data-screen="vendor">'
+   +composerHtml()
+   +'<div class="card card-high"><span class="kicker">🛠 Super Admin control</span>'
+     +'<div class="small muted mt8">Only the Main Vendor (Super Admin) can create, schedule and publish product announcements. Schools receive an image notification + popup and cannot edit the content. Analytics shows views and clicks per role.</div></div>'
+   +'<h2 style="font-size:16px;font-weight:600;margin:8px 0 12px;">Published &amp; Analytics ('+PRODUCTS.length+')</h2>'
+   +PRODUCTS.map(publishedCard).join("")
+   +'</div>';
 }
 /* ===== RECIPIENT NOTIFICATION LIST ===== */
-function screenRecipient(){
-  var role=state.view;
-  var mine=PRODUCTS.filter(function(p){return p.roles.indexOf(role)>-1;});
-  return '<div class="screen" data-pa-screen data-screen="rec">'
-   +'<h1 class="screen-title">New Products</h1>'
-   +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
-   +'<div class="note"><span class="ico">🖼️</span><span>Tap a notification to see the product image &amp; details in a popup. New products are pushed by the company&apos;s Super Admin.</span></div>'
-   +(mine.length?mine.map(function(p){return notifCard(p,role);}).join(""):'<div class="empty"><div class="big">🔔</div><div style="font-weight:600;">No product updates yet</div></div>')
-   +'</div>';
-}
 function notifCard(p,role){
   var unread=!state.read[role][p.id];
   return '<button class="notif'+(unread?' unread':'')+'" data-act="open" data-id="'+p.id+'" aria-label="Open '+p.name+'">'
-   +'<div class="thumb" style="background:'+p.grad+';">'+p.emoji+'</div>'
+   +'<div class="thumb" style="'+imgBg(p)+';">'+imgInner(p)+'</div>'
    +'<div class="body"><div class="ntitle">'+(p.isNew?'🆕 ':'')+p.name+'</div>'
-   +'<div class="nsub">New product from EdumID · tap to view</div></div>'
+   +'<div class="nsub">New product from EdumID · tap to view'+(p.expiry?' · till '+p.expiry:'')+'</div></div>'
    +(unread?'<span class="dot"></span>':'')
    +'</button>';
+}
+function screenRecipient(){
+  var role=state.view, mine=visibleFor(role);
+  return '<div class="screen" data-pa-screen data-screen="rec">'
+   +'<h1 class="screen-title">New Products</h1>'
+   +'<p class="screen-sub">Updates from EdumID (SHRI ENTERPRISES) for you</p>'
+   +'<div class="note"><span class="ico">🖼️</span><span>Tap a notification to see the product image &amp; details in a popup. You can choose <b>Later</b> or <b>Don&apos;t show again</b>.</span></div>'
+   +(mine.length?mine.map(function(p){return notifCard(p,role);}).join(""):'<div class="empty"><div class="big">🔔</div><div style="font-weight:600;">No product updates yet</div></div>')
+   +'</div>';
 }
 /* ===== POPUP MODAL ===== */
 function modalHtml(){
   var p=state.modal;if(!p)return "";
   return '<div class="modal-back'+(state.modalOpen?' open':'')+'" data-pa-modal><div class="modal" role="dialog" aria-modal="true" aria-label="New product '+p.name+'">'
-   +'<div class="hero" style="background:'+p.grad+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')+'<span class="pemoji">'+p.emoji+'</span>'
+   +'<div class="hero" style="'+imgBg(p)+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')+imgInner(p)
+     +(p.expiry?'<span class="expflag">📅 till '+p.expiry+'</span>':'')
      +'<button class="close" data-act="close" aria-label="Close">✕</button></div>'
    +'<div class="mbody"><div class="mtitle">'+p.name+'</div>'
      +'<div class="mfrom">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'
      +'<div class="mdesc">'+p.desc+'</div>'
      +'<div class="feats">'+p.features.map(function(f){return '<span class="feat">'+f+'</span>';}).join("")+'</div>'
      +'<div class="mactions"><button class="btn btn-filled" data-act="knowmore">Know more</button>'
-     +'<button class="btn btn-tonal" data-act="close">Later</button></div></div></div></div>';
+     +'<button class="btn btn-tonal" data-act="close">Later</button>'
+     +'<button class="btn btn-outlined" data-act="dismiss">Don&apos;t show again</button></div></div></div></div>';
+}
+/* ===== DETAIL / ORDER PAGE (deep-link) ===== */
+function detailHtml(){
+  var p=state.detail;if(!p)return "";
+  return '<div class="detail open" data-pa-detail><div class="dhero" style="'+imgBg(p)+';">'+imgInner(p)
+   +'<button class="back" data-act="back" aria-label="Back" style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.35);color:#fff;">←</button></div>'
+   +'<div class="dbody"><div class="dtitle">'+p.name+'</div>'
+   +'<div class="dprice">'+(p.price||'Price on request')+'</div>'
+   +'<div class="small muted">by <b>EdumID</b> · SHRI ENTERPRISES</div>'
+   +'<div class="mt12">'+p.desc+'</div>'
+   +'<div class="feats mt12">'+p.features.map(function(f){return '<span class="feat">'+f+'</span>';}).join("")+'</div>'
+   +'<div class="card"><div style="font-weight:600;margin-bottom:12px;">🛒 Order / Enquiry</div>'
+     +'<div class="field"><label>School name</label><input data-pa-school placeholder="Your school name"></div>'
+     +'<div class="row2"><div class="field"><label>Contact person</label><input data-pa-contact placeholder="Name"></div>'
+     +'<div class="field"><label>Phone</label><input data-pa-phone placeholder="Mobile"></div></div>'
+     +'<div class="field"><label>Quantity</label><input data-pa-qty type="number" min="1" value="100"></div>'
+     +'<button class="btn btn-filled btn-block" data-act="order">Place order enquiry</button></div></div></div>';
 }
 /* ===== TOAST ===== */
 function toast(msg){var e=document.querySelector("[data-pa-toast]");if(e)e.remove();
@@ -214,42 +307,59 @@ function toast(msg){var e=document.querySelector("[data-pa-toast]");if(e)e.remov
 /* ===== RENDER ===== */
 function render(){
   var body=state.view==="vendor"?screenVendor():screenRecipient();
-  document.getElementById("root").innerHTML=appbar()+seg()+body+modalHtml();
+  document.getElementById("root").innerHTML=appbar()+seg()+body+detailHtml()+modalHtml();
   document.title="🐴 EdumID · New Product Awareness";
 }
 function openModal(p){state.modal=p;state.modalOpen=true;render();requestAnimationFrame(function(){var m=document.querySelector("[data-pa-modal]");if(m)m.classList.add("open");});}
 function closeModal(){var m=document.querySelector("[data-pa-modal]");state.modalOpen=false;if(m){m.classList.remove("open");setTimeout(function(){state.modal=null;render();},260);}else{state.modal=null;render();}}
+function openDetail(p,role){state.detail=p;trackClick(p,role);render();requestAnimationFrame(function(){var d=document.querySelector("[data-pa-detail]");if(d)d.classList.add("open");});}
+function closeDetail(){var d=document.querySelector("[data-pa-detail]");if(d){d.classList.remove("open");setTimeout(function(){state.detail=null;render();},300);}else{state.detail=null;render();}}
 /* ===== EVENTS ===== */
 document.getElementById("root").addEventListener("click",function(e){
-  var el=e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act");
-  if(a==="view"){state.view=el.getAttribute("data-val");state.modal=null;render();}
-  else if(a==="emoji"){state.composer.emoji=el.getAttribute("data-val");render();}
-  else if(a==="grad"){state.composer.grad=el.getAttribute("data-val");render();}
-  else if(a==="role"){var r=el.getAttribute("data-val");var arr=state.composer.roles;var i=arr.indexOf(r);
-    if(i>-1)arr.splice(i,1);else arr.push(r);render();}
+  var el=e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act"),c=state.composer;
+  if(a==="view"){state.view=el.getAttribute("data-val");state.modal=null;state.detail=null;render();}
+  else if(a==="emoji"){c.emoji=el.getAttribute("data-val");render();}
+  else if(a==="grad"){c.grad=el.getAttribute("data-val");render();}
+  else if(a==="role"){var r=el.getAttribute("data-val");var i=c.roles.indexOf(r);if(i>-1)c.roles.splice(i,1);else c.roles.push(r);render();}
+  else if(a==="upload"){document.getElementById("pa-file").click();}
+  else if(a==="clearimg"){c.img=null;render();}
   else if(a==="publish"){
-    var c=state.composer;
     if(!c.name.trim()){toast("Enter a product name");return;}
     if(!c.roles.length){toast("Select at least one role");return;}
-    PRODUCTS.unshift({id:Date.now(),name:c.name.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,roles:c.roles.slice(),isNew:true});
-    c.name="";c.desc="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];
+    var np={id:Date.now(),name:c.name.trim(),price:c.price.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,img:c.img,roles:c.roles.slice(),isNew:true,scheduled:c.scheduled||null,expiry:c.expiry||null};
+    PRODUCTS.unshift(np);initAnalytics(np);
+    c.name="";c.desc="";c.price="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];c.img=null;c.scheduled="";c.expiry="";
     toast("Announcement published · notification + popup sent");
     render();
   }
   else if(a==="open"){var p=PRODUCTS.filter(function(x){return x.id===+el.getAttribute("data-id");})[0];if(!p)return;
-    if(state.view!=="vendor")state.read[state.view][p.id]=true;openModal(p);}
-  else if(a==="bell"){var role=state.view;var first=PRODUCTS.filter(function(x){return x.roles.indexOf(role)>-1 && !state.read[role][x.id];})[0];
-    if(first){state.read[role][first.id]=true;openModal(first);}else{toast("No new product updates");}}
+    if(state.view!=="vendor"){state.read[state.view][p.id]=true;trackView(p,state.view);}openModal(p);}
+  else if(a==="bell"){var role=state.view;var first=visibleFor(role).filter(function(x){return !state.read[role][x.id];})[0];
+    if(first){state.read[role][first.id]=true;trackView(first,role);openModal(first);}else{toast("No new product updates");}}
   else if(a==="close"){closeModal();}
-  else if(a==="knowmore"){toast("Product enquiry sent to EdumID · SHRI ENTERPRISES");}
+  else if(a==="dismiss"){var dp=state.modal,dr=state.view;if(dp&&dr!=="vendor")state.dismissed[dr][dp.id]=true;closeModal();toast("Hidden — you won&apos;t see this again");}
+  else if(a==="knowmore"){var kp=state.modal,kr=state.view;if(kp){closeModal();setTimeout(function(){openDetail(kp,kr);},260);}}
+  else if(a==="back"){closeDetail();}
+  else if(a==="order"){var sc=document.querySelector("[data-pa-school]");var nm=sc?sc.value.trim():"";
+    toast(nm?("Order enquiry sent for "+nm+" · EdumID will contact you"):"Order enquiry sent · EdumID will contact you");}
 });
-/* keep composer text without re-render stomping focus */
 document.getElementById("root").addEventListener("input",function(e){
-  if(e.target.hasAttribute("data-pa-name"))state.composer.name=e.target.value;
-  if(e.target.hasAttribute("data-pa-desc"))state.composer.desc=e.target.value;
+  var c=state.composer,t=e.target;
+  if(t.hasAttribute("data-pa-name"))c.name=t.value;
+  else if(t.hasAttribute("data-pa-desc"))c.desc=t.value;
+  else if(t.hasAttribute("data-pa-price"))c.price=t.value;
+  else if(t.hasAttribute("data-pa-from"))c.scheduled=t.value;
+  else if(t.hasAttribute("data-pa-until"))c.expiry=t.value;
+});
+document.getElementById("root").addEventListener("change",function(e){
+  if(e.target.id!=="pa-file")return;
+  var f=e.target.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){state.composer.img=ev.target.result;render();toast("Product photo added");};
+  reader.readAsDataURL(f);
 });
 render();
-window.__pa={state:state,PRODUCTS:PRODUCTS};
+window.__pa={state:state,PRODUCTS:PRODUCTS,visibleFor:visibleFor};
 })();
 
 </script>
