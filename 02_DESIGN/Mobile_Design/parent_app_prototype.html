@@ -878,6 +878,71 @@ button { font-family: inherit; }
   .btn, .chip, .nav-item, .rail-item, .quick-card, .fab, .card, .list-item { transition:none !important; }
   .att-ring .ring-fg, .att-bar i, .att-week .aw-bar { transition:none !important; }
 }
+
+/* ==========================================================================
+   EdumID UX polish pass (a11y + reachability) — appended, does not alter the
+   M3 token / Roboto / dynamic-colour system above. Design-prototype only.
+   ========================================================================== */
+
+/* 1. Keyboard focus visibility (a11y P1) */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+
+/* 2. Touch-target bump for small interactive controls (>=44dp) */
+.chip { min-height:44px; }
+.segmented button { min-height:44px; min-width:44px; }
+.controls .ctl-chip { min-height:44px; min-width:44px; }
+.month-chip { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+.filter-chip { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+.ward-chip { min-height:44px; }
+.snackbar .snk-action { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:flex-end; padding:0 4px; }
+
+/* 3. Compact coloured status dots (colours readable in light + dark) */
+.st-dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex-shrink:0; vertical-align:middle; }
+.st-dot.ok  { background:#2E7D32; box-shadow:0 0 0 3px rgba(46,125,50,.16); }
+.st-dot.warn{ background:#F9A825; box-shadow:0 0 0 3px rgba(249,168,37,.18); }
+.st-dot.bad { background:#C62828; box-shadow:0 0 0 3px rgba(198,40,40,.16); }
+.st-dot.neutral{ background:transparent; border:2px solid var(--md-outline); }
+.st-dot-row { display:inline-flex; align-items:center; gap:7px; }
+
+/* 4. Sticky bottom action bar (single primary CTA + secondary actions) */
+.action-bar {
+  position:sticky; bottom:0; z-index:20;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  margin:18px -16px 0;
+  background:var(--md-surface-container);
+  border-top:1px solid var(--md-outline-variant);
+  box-shadow:0 -2px 12px var(--md-shadow);
+}
+.action-bar .ab-primary { flex:1 1 220px; }
+.action-bar .btn[disabled] { opacity:.45; cursor:not-allowed; }
+
+/* 5. Step indicator (done = check tick, current = ring) */
+.stepper { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+.step { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px;
+  font-size:12px; font-weight:600; color:var(--md-on-surface-variant);
+  background:var(--md-surface-container-high); border:1px solid var(--md-outline-variant); }
+.step.done { color:var(--md-on-secondary-container); background:var(--md-secondary-container); border-color:transparent; }
+.step.current { color:var(--md-primary); border:2px solid var(--md-primary); padding:5px 11px; box-shadow:0 0 0 3px var(--md-primary-container); }
+.step .step-ic { display:inline-flex; width:16px; height:16px; }
+.step .step-ic .ic { width:16px; height:16px; }
+
+/* 6. Grouped day header on the notification inbox */
+.day-header { display:flex; align-items:center; gap:10px; margin:18px 4px 8px; }
+.day-header:first-child { margin-top:4px; }
+.day-header .dh-label { font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--md-on-surface-variant); }
+.day-header .dh-line { flex:1; height:1px; background:var(--md-outline-variant); }
+
+/* 7. Bulk operations — live progress + selection controls */
+.bulk-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; padding:12px 14px;
+  border-radius:14px; background:var(--md-surface-container-high); border:1px solid var(--md-outline-variant); }
+.bulk-bar .bulk-count { font-size:13px; font-weight:600; color:var(--md-on-surface-variant); }
+.sel-box { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px;
+  border:2px solid var(--md-outline); color:transparent; flex-shrink:0; }
+.sel-box.on { background:var(--md-primary); border-color:var(--md-primary); color:var(--md-on-primary); }
+.sel-box.on .ic { width:14px; height:14px; }
+.bulk-row .sel-toggle { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 8px 0 0;
+  background:none; border:none; color:var(--md-on-surface-variant); font-size:12px; font-weight:600; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1034,16 +1099,18 @@ function qrSvg(seedStr, cls) {
   finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
   return '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/><rect x="0" y="0" width="100" height="100" fill="none"/>' + rects + '</svg>';
 }
-function snackbar(msg, action) {
+function snackbar(msg, action, fn) {
   const el = document.querySelector('.snackbar');
   if (!el) return;
   el.querySelector('.snk-msg').textContent = msg;
   const a = el.querySelector('.snk-action');
   a.textContent = action || '';
   a.style.display = action ? '' : 'none';
+  /* UX polish: an actionable snackbar dwells longer so the Undo/View action is reachable */
+  snackbar._fn = (action && typeof fn === 'function') ? fn : null;
   el.classList.add('show');
   clearTimeout(snackbar._t);
-  snackbar._t = setTimeout(() => el.classList.remove('show'), 3200);
+  snackbar._t = setTimeout(() => el.classList.remove('show'), snackbar._fn ? 5200 : 3200);
 }
 function appbar(opts) {
   const { title, sub, onSurface, back, actions } = opts || {};
@@ -1170,11 +1237,13 @@ function statusFlow() {
 function noticeItem(n, i, badge) {
   const dotMap = { exam: 'var(--md-primary)', event: 'var(--md-tertiary)', fee: 'var(--md-secondary)', att: 'var(--md-primary)', holiday: 'var(--md-tertiary)', idstatus: 'var(--md-secondary)', transport: 'var(--md-tertiary)', emergency: 'var(--md-error)' };
   const dotColor = dotMap[n.tag] || 'var(--md-primary)';
-  return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '">' +
-    '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '"></span>' +
+  /* UX polish: inbox rows track read / unread so 'Mark all read' has visible effect */
+  const unread = state.readNotifs.indexOf(i) === -1;
+  return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '" role="button" tabindex="0" data-act="open-notif" data-notif="' + i + '" aria-label="' + (n.cat || 'Notification') + ': ' + n.title + (unread ? ' (unread)' : ' (read)') + '">' +
+    '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '" title="' + (n.cat || 'Notification') + '"></span>' +
     '<div style="flex:1;min-width:0">' +
-      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span>' + (badge ? '<span class="n-new">' + badge + '</span>' : '') + '</div>' +
-      '<div class="n-title">' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div>' +
+      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span>' + (badge && unread ? '<span class="n-new">' + badge + '</span>' : '') + '</div>' +
+      '<div class="n-title"' + (unread ? ' style="font-weight:700"' : ' style="font-weight:400;opacity:.82"') + '>' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div>' +
     '</div></div>';
 }
 function qc(screen, icon, title, sub, i) {
@@ -1235,6 +1304,52 @@ const state = {
   wardId: 'w1',
   pendingAfter: null,
   noticeFilter: 'all',
+  /* --- UX polish pass (design-prototype state, no new business rules) --- */
+  readNotifs: [],         // indices of notifications marked read on the inbox screen
+  selCorrections: [],     // ids of correction requests selected for bulk withdraw
+  withdrawnCorrections: [], // ids withdrawn (restorable via Undo)
+};
+
+/* ---------- UX polish helpers (attached to `state` — no new top-level names,
+   the inlined material-color-utilities engine exports single-letter globals) ---------- */
+/* 4. Compact coloured status dot: ok=green / warn=amber / bad=red / neutral=outline */
+state.statusDot = function (kind, label) {
+  const k = kind === 'ok' || kind === 'warn' || kind === 'bad' ? kind : 'neutral';
+  return '<span class="st-dot-row"><span class="st-dot ' + k + '" title="' + (label || k) + '"></span>' +
+    '<span style="font-size:12.5px;font-weight:600">' + (label || '') + '</span></span>';
+};
+/* 9. Notification inbox: unread set + Today / Yesterday / Earlier day bucket */
+state.allNotifs = function () {
+  return parentNotifs.concat(busNotifs());
+};
+state.unreadNotifs = function () {
+  return state.allNotifs().filter((n, i) => state.readNotifs.indexOf(i) === -1);
+};
+state.dayBucket = function (time) {
+  if (time.indexOf('Today') === 0) return 'Today';
+  if (time.indexOf('Yesterday') === 0) return 'Yesterday';
+  return 'Earlier';
+};
+/* 7. Step indicator chip: done = check tick, current = ring */
+state.stepChip = function (label, mode) {
+  const icd = mode === 'done' ? '<span class="step-ic">' + ic('check', 'sm') + '</span>' : '';
+  return '<span class="step ' + (mode === 'done' ? 'done' : mode === 'current' ? 'current' : '') + '" ' +
+    'aria-current="' + (mode === 'current' ? 'step' : 'false') + '">' + icd + '<span>' + label + '</span></span>';
+};
+/* 8. Sticky bottom action bar (single primary CTA + secondary actions) */
+state.actionBar = function (primary, secondary) {
+  return '<div class="action-bar" role="toolbar" aria-label="Primary actions">' +
+    '<button class="btn filled lg ab-primary" data-act="' + primary.act + '"' +
+    (primary.disabled ? ' disabled title="' + primary.title + '" aria-disabled="true"' : '') + '>' +
+    primary.label + '</button>' + (secondary || '') + '</div>';
+};
+/* 10. Bulk withdraw helper: live 'x of y' + disabled-with-reason primary submit */
+state.bulkCount = function () { return state.selCorrections.length; };
+state.activeCorrections = function () {
+  return corrections.filter(function (c) { return state.withdrawnCorrections.indexOf(c.id) === -1; });
+};
+state.correctionStatus = function (c) {
+  return state.withdrawnCorrections.indexOf(c.id) !== -1 ? 'Withdrawn' : c.status;
 };
 
 const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'wards', 'ward-dash', 'more', 'login', 'otp'];
@@ -1572,13 +1687,35 @@ function screenVerify() {
 
 /* ---------- Screen: Notifications (§ Screen 4 + §8.1 Bus Notifications) ---------- */
 function screenNotifications() {
+  /* UX polish: 'Mark all read' in the header (flips to an 'All read' state when none unread) */
+  const unread = state.unreadNotifs().length;
+  const headPill = unread
+    ? '<span class="pill ok"><span class="dot"></span>' + unread + ' unread</span>'
+    : '<span class="pill"><span class="st-dot neutral" title="No unread notifications"></span>All read</span>';
+  const markAll = unread
+    ? '<button class="chip assist" data-act="mark-all-read" aria-label="Mark all notifications as read">' + ic('check', 'sm') + ' Mark all read</button>'
+    : '<span class="chip" aria-disabled="true" style="opacity:.6;cursor:default">All read</span>';
+  /* Group every notification under a Today / Yesterday / Earlier day header */
+  const groups = [{ label: 'ID card workflow', items: parentNotifs.map((n, i) => ({ n, i })) },
+                  { label: 'Bus', items: busNotifs().map((n, j) => ({ n, i: parentNotifs.length + j })) }];
+  let body = '';
+  groups.forEach(g => {
+    body += '<div class="more-group-title">' + g.label + '</div>';
+    let lastBucket = null;
+    g.items.forEach(({ n, i }) => {
+      const bucket = state.dayBucket(n.time);
+      if (bucket !== lastBucket) {
+        body += '<div class="day-header"><span class="dh-label">' + bucket + '</span><span class="dh-line"></span></div>';
+        lastBucket = bucket;
+      }
+      body += noticeItem(n, i, (bucket !== 'Earlier' && state.readNotifs.indexOf(i) === -1) ? 'NEW' : '');
+    });
+  });
   return '<section class="screen" data-screen="notifications"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok"><span class="dot"></span>' + (parentNotifs.length + busNotifs().length) + ' updates</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>' + headPill + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">ID-card workflow and bus updates for your child. Dispatch/delivery alerts appear where the school authorises them.</p>' +
-    '<div class="more-group-title">ID card workflow</div>' +
-    '<div class="card flat">' + parentNotifs.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
-    '<div class="more-group-title" style="margin-top:16px">Bus</div>' +
-    '<div class="card flat">' + busNotifs().map((n, i) => noticeItem(n, 4 + i)).join('') + '</div>' +
+    '<div class="row" style="justify-content:flex-end;margin-bottom:6px">' + markAll + '</div>' +
+    body +
   '</div></section>';
 }
 
@@ -1634,8 +1771,23 @@ function screenBus() {
 
 /* ---------- Screen: Correction Request (§6) ---------- */
 function screenCorrection() {
+  /* UX polish: bulk withdraw with LIVE 'x of y' progress; the destructive action is
+     DISABLED-WITH-REASON until at least one request is selected, and offers an UNDO. */
+  const active = state.activeCorrections();
+  const n = state.bulkCount();
+  const total = active.length;
+  const headPill = '<span class="pill ok"><span class="dot"></span>' + active.length + ' active</span>';
+  const bulkBar =
+    '<div class="bulk-bar" role="group" aria-label="Bulk withdraw requests">' +
+      '<span class="bulk-count">' + n + ' of ' + total + ' selected</span>' +
+      '<button class="chip assist" data-act="bulk-select-all" aria-label="Select all correction requests">Select all</button>' +
+      '<button class="chip assist" data-act="bulk-clear" aria-label="Clear selection"' + (n ? '' : ' disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed"') + '>Clear</button>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn error" data-act="bulk-withdraw" aria-label="Withdraw selected correction requests"' +
+        (n ? '' : ' disabled aria-disabled="true" title="Select at least one request to enable Withdraw"') + '>Withdraw selected</button>' +
+    '</div>';
   return '<section class="screen" data-screen="correction"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction Request</h2><span class="pill ok"><span class="dot"></span>' + corrections.length + ' prior</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction Request</h2>' + headPill + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Report incorrect information in the student record. Submitted here, endorsed by the class teacher, signed off by the Principal.</p>' +
     '<div class="card flat">' +
       '<div class="field"><label class="f-label">Student Name</label><div class="f-box">' + ic('person', 'sm') + '<input type="text" value="' + student.name + '" readonly></div></div>' +
@@ -1650,19 +1802,31 @@ function screenCorrection() {
       kv('Request Date', 'System-generated') +
       kv('Request Status', 'System-generated') +
     '</table></div>' +
-    '<button class="btn filled block lg" style="margin-top:16px" data-act="submit-correction">' + ic('send') + ' Submit correction request</button>' +
+    /* UX polish: sticky bottom action bar — single primary CTA + secondary action */
+    state.actionBar(
+      { act: 'submit-correction', label: ic('send') + ' Submit correction request' },
+      '<button class="btn text lg" data-act="correction-help" aria-label="How corrections are endorsed">How it works</button>'
+    ) +
     '<div class="more-group-title" style="margin-top:20px">Previous requests</div>' +
     '<div class="card flat">' + corrections.map((r, i) => reqRow(r, i)).join('') + '</div>' +
+    bulkBar +
   '</div></section>';
 }
 function reqRow(r, i) {
-  const isOk = r.status === 'Accepted';
-  const pill = isOk ? 'ok' : 'warn';
-  return '<div class="req-card" style="--i:' + (i || 0) + '">' +
+  /* status may be overridden by a demo-only bulk withdraw (restorable via Undo) */
+  const status = state.correctionStatus(r);
+  const withdrawn = status === 'Withdrawn';
+  const isOk = status === 'Accepted';
+  const pill = withdrawn ? 'neutral' : isOk ? 'ok' : 'warn';
+  const dotKind = isOk ? 'ok' : withdrawn ? 'neutral' : 'warn';
+  const sel = state.selCorrections.indexOf(r.id) !== -1;
+  return '<div class="req-card" style="--i:' + (i || 0) + (withdrawn ? ';opacity:.72' : '') + '">' +
     '<div class="req-top">' +
-      '<span class="li-lead" style="background:' + (isOk ? 'var(--md-secondary-container)' : 'var(--md-tertiary-container)') + ';color:' + (isOk ? 'var(--md-on-secondary-container)' : 'var(--md-on-tertiary-container)') + '">' + ic(isOk ? 'check' : 'schedule') + '</span>' +
+      '<button class="sel-toggle" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '" data-act="correction-select" data-id="' + r.id + '" aria-label="Select ' + r.id + ' for bulk withdraw">' +
+        '<span class="sel-box' + (sel ? ' on' : '') + '">' + (sel ? ic('check') : '') + '</span></button>' +
+      '<span class="li-lead" style="background:' + (isOk ? 'var(--md-secondary-container)' : 'var(--md-tertiary-container)') + ';color:' + (isOk ? 'var(--md-on-secondary-container)' : 'var(--md-on-tertiary-container)') + '">' + ic(isOk ? 'check' : withdrawn ? 'close' : 'schedule') + '</span>' +
       '<div style="flex:1;min-width:0">' +
-        '<div class="row"><span class="req-id">' + r.id + '</span><span class="pill ' + pill + '">' + r.status + '</span></div>' +
+        '<div class="row"><span class="req-id">' + r.id + '</span>' + state.statusDot(dotKind, status) + '<span class="pill ' + pill + '">' + status + '</span></div>' +
         '<div class="req-meta">' + r.cat + ' · ' + r.date + '</div>' +
       '</div>' +
     '</div>' +
@@ -1820,7 +1984,9 @@ function screenNotices() {
     ).join('') + '</div>' +
     (list.length
       ? '<div class="card flat" style="margin-top:12px">' + list.map((n, i) => noticeItem(n, i, (n.time.indexOf('Today') === 0 || n.time.indexOf('Yesterday') === 0) ? 'NEW' : '')).join('') + '</div>'
-      : '<div class="card outlined" style="margin-top:12px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">No notices in this category.</div></div></div>') +
+      /* UX polish: empty state gets a contextual next-step CTA back to the full list */
+      : '<div class="card outlined" style="margin-top:12px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">No notices in this category.</div></div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn tonal" data-act="notice-filter" data-filter="all">' + ic('notif', 'sm') + ' Show all notices</button></div></div>') +
   '</div></section>';
 }
 
@@ -1970,8 +2136,15 @@ function verifyChecklist(w) {
       '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + f.l + '</div><div class="body-small t-muted">' + f.v + '</div></div>' +
       '<span class="pill ' + (f.ok ? 'ok' : 'warn') + '">' + (f.ok ? 'Verified' : 'Review') + '</span>' +
     '</div>').join('');
+  /* UX polish: a step indicator (done = check tick, current = ring) for the review flow */
+  const stepper = '<div class="stepper">' +
+    state.stepChip('Details verified', 'done') +
+    state.stepChip('Proof review (' + okN + '/' + fields.length + ')', okN === fields.length ? 'done' : 'current') +
+    state.stepChip('School sign-off', 'todo') +
+  '</div>';
   return '<div class="card outlined vc-card" style="margin-top:16px">' +
     '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="title-small">Verification checklist</span><span class="pill ' + (okN === fields.length ? 'ok' : 'warn') + '"><span class="dot"></span>' + okN + ' of ' + fields.length + ' verified</span></div>' +
+    stepper +
     rows +
     '<div class="row" style="margin-top:10px">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Fields marked Review need your attention — use Request correction below.</div></div>' +
   '</div>';
@@ -2090,6 +2263,46 @@ function handleAction(act, el) {
     case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
     case 'notice-filter': state.noticeFilter = el.dataset.filter; render(); break;
+    /* --- UX polish: inbox mark-all-read, bulk withdraw with Undo, notif open --- */
+    case 'mark-all-read': {
+      const snapshot = state.readNotifs.slice();
+      state.readNotifs = state.allNotifs().map((n, i) => i);
+      render();
+      snackbar('All notifications marked as read', 'Undo', function () {
+        state.readNotifs = snapshot;
+        render();
+      });
+      break;
+    }
+    case 'open-notif': {
+      const idx = parseInt(el.dataset.notif, 10);
+      if (!isNaN(idx) && state.readNotifs.indexOf(idx) === -1) { state.readNotifs.push(idx); render(); }
+      const item = state.allNotifs()[idx];
+      snackbar(item ? item.title : 'Notification');
+      break;
+    }
+    case 'correction-select': {
+      const id = el.dataset.id;
+      const at = state.selCorrections.indexOf(id);
+      if (at === -1) state.selCorrections.push(id); else state.selCorrections.splice(at, 1);
+      render();
+      break;
+    }
+    case 'bulk-select-all': state.selCorrections = state.activeCorrections().map(c => c.id); render(); break;
+    case 'bulk-clear': state.selCorrections = []; render(); break;
+    case 'bulk-withdraw': {
+      const ids = state.selCorrections.slice();
+      if (!ids.length) { snackbar('Select at least one request to withdraw'); break; }
+      state.withdrawnCorrections = state.withdrawnCorrections.concat(ids);
+      state.selCorrections = [];
+      render();
+      snackbar(ids.length + ' correction request' + (ids.length > 1 ? 's' : '') + ' withdrawn', 'Undo', function () {
+        state.withdrawnCorrections = state.withdrawnCorrections.filter(id => ids.indexOf(id) === -1);
+        render();
+      });
+      break;
+    }
+    case 'correction-help': snackbar('Corrections are endorsed by the class teacher, then signed off by the Principal (design demo)'); break;
     case 'ward-pick': {
       setWard(el.dataset.ward);
       const dest = state.screen === 'wards' ? (state.pendingAfter || 'ward-dash') : state.screen;
@@ -2124,6 +2337,27 @@ function handleNav(id, el) {
 }
 
 /* ---------- Event delegation ---------- */
+/* UX polish: activate [role=button][data-act] with Enter / Space (a11y) */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const el = t.closest('[role="button"][data-act]');
+  if (!el) return;
+  e.preventDefault();
+  handleAction(el.dataset.act, el);
+});
+/* UX polish: snackbar action button runs its callback then dismisses */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('.snackbar .snk-action');
+  if (!a) return;
+  const fn = snackbar._fn;
+  snackbar._fn = null;
+  const box = a.closest('.snackbar');
+  if (box) box.classList.remove('show');
+  clearTimeout(snackbar._t);
+  if (typeof fn === 'function') fn();
+});
 document.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-nav]');
   if (nav) { handleNav(nav.dataset.nav, nav); return; }
