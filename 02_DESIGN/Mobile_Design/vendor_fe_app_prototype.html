@@ -29,7 +29,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin:0; padding:0; height:100%; }
 body {
-  font-family: "Roboto", "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
   background: var(--md-background);
   color: var(--md-on-background);
   -webkit-font-smoothing: antialiased;
@@ -933,8 +935,270 @@ button { font-family: inherit; }
 .vf-step.on .dot { background:var(--md-primary); color:var(--md-on-primary); }
 @media (max-width:420px) { .vf-form-grid { grid-template-columns:1fr; } }
 
+/* ---------- M3 Expressive tokens: Roboto Flex + motion/shape (V_-namespaced keyframes) ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap');
+:root {
+  --font: "Roboto Flex", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Expressive MOTION — springy / physics-based curves (overshoot then settle). */
+  --expr-ease: cubic-bezier(.2,.8,.2,1);          /* expressive emphasized ease-in-out */
+  --expr-spring: cubic-bezier(.34,1.56,.64,1);    /* under-damped spring (overshoot) */
+  --expr-ease-emph: cubic-bezier(.2,0,0,1);       /* emphasized decelerate */
+  --expr-dur-xs: 140ms;
+  --expr-dur-sm: 240ms;
+  --expr-dur-md: 380ms;
+  /* Expressive SHAPE — softer, larger corner radii + press morph target. */
+  --expr-radius-card: 24px;
+  --expr-radius-hero: 28px;
+  --expr-radius-sheet: 28px;
+  --expr-radius-dialog: 28px;
+  --expr-radius-pill: 999px;
+  --expr-radius-morph: 16px;   /* pressed morph target (pill <-> rounded) */
+}
+
 /* ---------- UX polish: visible keyboard focus ring (a11y P1) ---------- */
 :focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+/* Text inputs opt out of the ring — the field wrapper carries :focus-within instead */
+.field input:focus-visible, .field textarea:focus-visible, .field select:focus-visible,
+.otp-row input:focus-visible { outline:none; }
+.field .f-box:focus-within { box-shadow:0 0 0 2px var(--md-primary); }
+.otp-row:focus-within { box-shadow:0 0 0 2px var(--md-primary); border-radius:12px; }
+
+/* ============================================================
+   CONSISTENT POLISH PASS — a11y, touch targets, sticky CTA,
+   empty-state CTAs, scanning aids. Keeps Material You + Roboto
+   + var(--md-*) (09_DESIGN_STANDARDS §15.1).
+   ============================================================ */
+/* Touch targets: primary buttons >=48dp; dense chips >=40dp */
+.btn.filled, .btn.error { min-height:48px; }
+.vf-tabs .chip, .chip.assist { min-height:40px; }
+
+/* Tappable stat cards on the dashboard (role=button tabindex=0 + chevron) */
+.stat-card {
+  position:relative; background:var(--md-surface-container); border-radius:16px;
+  padding:14px 12px; text-align:left; border:1px solid transparent;
+}
+.stat-card .st-top { display:flex; align-items:center; gap:10px; }
+.stat-card .st-ic { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:var(--md-primary-container); color:var(--md-on-primary-container); flex-shrink:0; }
+.stat-card .st-ic .ic { width:22px; height:22px; }
+.stat-card .st-chev { margin-left:auto; color:var(--md-on-surface-variant); }
+.stat-card .st-val { font-size:26px; font-weight:700; line-height:1.15; margin-top:12px; color:var(--md-primary); }
+.stat-card .st-label { font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; line-height:1.3; }
+.stat-card.tap { cursor:pointer; }
+
+/* Sticky primary CTA bar (ONE filled + ONE outlined) on task screens */
+.sticky-cta { position:sticky; bottom:0; z-index:18; display:flex; gap:10px;
+  padding:12px 0 calc(6px + env(safe-area-inset-bottom)); background:var(--md-surface);
+  border-top:1px solid var(--md-outline-variant); margin-top:18px; }
+.sticky-cta .btn { flex:1; min-height:48px; justify-content:center; }
+
+/* Notifications: grouped day header */
+.notif-day { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--md-on-surface-variant); padding:12px 4px 6px; }
+
+/* Empty state next-step CTA */
+.empty-state { text-align:center; padding:26px 16px; }
+.empty-state .es-btn { margin-top:16px; }
+
+/* ============================================================
+   COLOURFUL PASS (owner: make ui colourful) — full M3 container
+   roles, alternating so tiles/badges are not mono. All var(--md-*).
+   ============================================================ */
+.vf-stat-grid { grid-template-columns:repeat(3,1fr); }
+.stat-card:nth-child(4n+1){ background:var(--md-primary-container); }
+.stat-card:nth-child(4n+1) .st-val{ color:var(--md-on-primary-container); }
+.stat-card:nth-child(4n+1) .st-label{ color:var(--md-on-primary-container); opacity:.82; }
+.stat-card:nth-child(4n+1) .st-ic{ background:var(--md-primary); color:var(--md-on-primary); }
+.stat-card:nth-child(4n+2){ background:var(--md-secondary-container); }
+.stat-card:nth-child(4n+2) .st-val{ color:var(--md-on-secondary-container); }
+.stat-card:nth-child(4n+2) .st-label{ color:var(--md-on-secondary-container); opacity:.82; }
+.stat-card:nth-child(4n+2) .st-ic{ background:var(--md-on-secondary-container); color:var(--md-secondary-container); }
+.stat-card:nth-child(4n+3){ background:var(--md-tertiary-container); }
+.stat-card:nth-child(4n+3) .st-val{ color:var(--md-on-tertiary-container); }
+.stat-card:nth-child(4n+3) .st-label{ color:var(--md-on-tertiary-container); opacity:.82; }
+.stat-card:nth-child(4n+3) .st-ic{ background:var(--md-tertiary); color:var(--md-on-tertiary); }
+.stat-card:nth-child(4n+4){ background:var(--md-surface-container-high); }
+.stat-card:nth-child(4n+4) .st-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+/* Quick-action icon badges cycle the three containers */
+.quick-card:nth-child(4n+1) .qc-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+2) .qc-ic{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.quick-card:nth-child(4n+3) .qc-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.quick-card:nth-child(4n+4) .qc-ic{ background:var(--md-error-container); color:var(--md-on-error-container); }
+/* Category / filter chips colour-coded */
+.chip.assist.active{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); border-color:transparent; }
+.vf-tabs .chip.assist:not(.active){ background:var(--md-surface-container-low); }
+
+/* ---------- Social / Recognition (V_ design prototype · mock data only) ---------- */
+.soc-kpi{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+.soc-kpi .k{ background:var(--md-primary-container); color:var(--md-on-primary-container);
+  border-radius:20px; padding:14px 10px; text-align:center; }
+.soc-kpi .k:nth-child(2){ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.soc-kpi .k:nth-child(3){ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.soc-kpi .k .v{ font-size:24px; font-weight:700; line-height:1.1; }
+.soc-kpi .k .l{ font-size:11px; margin-top:4px; opacity:.85; }
+.soc-privacy{ display:flex; gap:10px; align-items:flex-start; font-size:12.5px; line-height:1.5;
+  margin-top:14px; padding:12px 14px; border-radius:16px;
+  background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant);
+  color:var(--md-on-surface-variant); }
+.soc-privacy .ic{ width:20px; height:20px; flex-shrink:0; color:var(--md-primary); }
+.soc-privacy b{ color:var(--md-on-surface); }
+.soc-consent{ display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px 14px;
+  border-radius:16px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.soc-consent .sc-txt{ flex:1; min-width:0; font-size:13px; color:var(--md-on-surface-variant); }
+.soc-consent .sc-txt b{ color:var(--md-on-surface); }
+/* Recognition cards — varying token/gradient badges (colourful heroes) */
+.recog-item{ display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  padding:12px 8px; border:0; border-bottom:1px solid var(--md-outline-variant);
+  background:none; cursor:pointer; border-radius:12px; font-family:inherit;
+  -webkit-tap-highlight-color:transparent; transition:background .15s ease, transform .15s ease; }
+.recog-item:last-child{ border-bottom:none; }
+.recog-item:hover{ background:var(--md-surface-container-high); }
+.recog-item:active{ transform:scale(.985); }
+.recog-item .rg-lead{ width:44px; height:44px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:22px; }
+.recog-item .rg-body{ flex:1; min-width:0; }
+.recog-item .rg-title{ font-size:15px; font-weight:500; color:var(--md-on-surface); }
+.recog-item .rg-sub{ font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; }
+.recog-item .rg-trail{ color:var(--md-on-surface-variant); flex-shrink:0; }
+.recog-item .grad-1{ background:linear-gradient(135deg,#667eea,#764ba2); }
+.recog-item .grad-2{ background:linear-gradient(135deg,#f093fb,#f5576c); }
+.recog-item .grad-3{ background:linear-gradient(135deg,#4facfe,#00f2fe); }
+.recog-item .grad-4{ background:linear-gradient(135deg,#43e97b,#38f9d7); }
+.recog-item .grad-5{ background:linear-gradient(135deg,#fa709a,#fee140); }
+.recog-item .grad-6{ background:linear-gradient(135deg,#a18cd1,#fbc2eb); }
+.recog-item .grad-7{ background:linear-gradient(135deg,#ff9a56,#ff6a88); }
+.recog-item .grad-8{ background:linear-gradient(135deg,#30cfd0,#330867); }
+/* 9:16 Instagram-story share card preview */
+.soc-phone{ width:216px; aspect-ratio:9/16; margin:0 auto 16px; border-radius:24px;
+  background:#111; padding:8px; box-shadow:0 8px 24px var(--md-shadow); }
+.soc-story{ width:100%; height:100%; border-radius:18px; overflow:hidden; position:relative;
+  font-family:"Roboto",sans-serif; }
+.soc-story .s-grad{ position:absolute; inset:0; }
+.soc-story .s-dim{ position:absolute; inset:0; background:rgba(0,0,0,.08); }
+.soc-story .s-head{ position:absolute; top:12px; left:14px; right:14px; display:flex; align-items:center; gap:8px; }
+.soc-story .s-edu{ width:22px; height:22px; border-radius:7px; background:rgba(255,255,255,.92);
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; }
+.soc-story .s-role{ margin-left:auto; background:rgba(255,255,255,.92); font-size:10px; font-weight:700;
+  padding:3px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.4px; }
+.soc-story .s-emoji{ position:absolute; top:40px; right:10px; font-size:52px; opacity:.22; transform:rotate(8deg); }
+.soc-story .s-school{ position:absolute; top:42px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-logo{ width:60px; height:60px; border-radius:50%; background:rgba(255,255,255,.95);
+  border:3px solid #fff; box-shadow:0 3px 12px rgba(0,0,0,.3); display:flex; align-items:center;
+  justify-content:center; font-weight:800; font-size:20px; }
+.soc-story .s-sname{ color:#fff; font-weight:800; font-size:13px; line-height:1.15; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-sname small{ display:block; font-size:10px; font-weight:600; opacity:.92; margin-top:2px; }
+.soc-story .s-who{ position:absolute; top:122px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-av{ width:48px; height:48px; border-radius:50%; border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:800; font-size:18px; }
+.soc-story .s-name{ color:#fff; font-weight:700; font-size:15px; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-ach{ position:absolute; top:184px; left:14px; right:14px; color:#fff; font-weight:800;
+  font-size:20px; line-height:1.15; text-shadow:0 2px 6px rgba(0,0,0,.35); }
+.soc-story .s-sub{ position:absolute; top:236px; left:14px; right:14px; color:rgba(255,255,255,.92);
+  font-weight:600; font-size:12px; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+.soc-story .s-foot{ position:absolute; bottom:12px; left:12px; right:12px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-qr{ background:rgba(255,255,255,.92); border-radius:8px; padding:3px; width:44px; height:44px; }
+.soc-story .s-qr svg{ width:100%; height:100%; display:block; }
+.soc-story .s-handle{ color:#fff; font-weight:700; font-size:12px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+.soc-story .s-handle small{ display:block; font-size:10px; font-weight:500; opacity:.9; }
+.soc-wm{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  transform:rotate(-22deg); pointer-events:none; font-weight:800; font-size:30px;
+  letter-spacing:3px; color:rgba(255,255,255,.1); text-transform:uppercase; white-space:nowrap; }
+.soc-sharebtns{ display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.soc-ig{ background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045); color:#fff; }
+
+/* ============================================================
+   Material 3 EXPRESSIVE pass (Balanced / owner Option 2) —
+   MOTION + SHAPE + variable type. Keeps the var(--md-*) colour
+   system and Roboto (Flex). Visual/motion only, no new rules.
+   ============================================================ */
+/* Expressive VARIABLE TYPE (Roboto Flex axes) */
+.display-small   { font-size:38px; line-height:44px; font-weight:650; letter-spacing:-0.5px; font-variation-settings:"opsz" 144; }
+.headline-large  { font-size:34px; line-height:40px; font-weight:650; letter-spacing:-0.25px; font-variation-settings:"opsz" 120; }
+.headline-medium { font-size:30px; line-height:36px; font-weight:600; letter-spacing:-0.25px; font-variation-settings:"opsz" 96; }
+.headline-small  { font-size:25px; line-height:32px; font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 72; }
+.title-large     { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.1px; }
+.appbar .bar-title .title-large { font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 48; }
+.id-hero .hero-name { font-weight:600; letter-spacing:-0.1px; }
+.stat-card .st-val { font-size:30px; font-weight:700; letter-spacing:-0.5px; line-height:1.15; font-variation-settings:"opsz" 96; }
+.soc-kpi .k .v { font-size:27px; font-weight:700; letter-spacing:-0.4px; font-variation-settings:"opsz" 96; }
+.quick-card .qc-title { font-weight:600; }
+
+/* Expressive MOTION — spring keyframes (V_-namespaced) */
+@keyframes V_ExprRise {
+  0%   { opacity:0; transform:translateY(18px) scale(.97); }
+  55%  { opacity:1; transform:translateY(-5px) scale(1.012); }
+  80%  { transform:translateY(2px) scale(.998); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes V_ExprPress {
+  0%   { transform:scale(1); }
+  35%  { transform:scale(.94); }
+  70%  { transform:scale(1.02); }
+  100% { transform:scale(1); }
+}
+/* Screen enter — springy rise */
+.screen { animation: V_ExprRise var(--expr-dur-md) var(--expr-spring) both; }
+/* Extended stagger group — KPI/stat/social tiles use the springy rise */
+.quick-card, .notice-item, .req-card, .stat-card, .recog-item, .soc-kpi .k {
+  animation: V_ExprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay: calc(var(--i,0) * 45ms);
+}
+/* Interactive press/hover — springy transform + shape-morph transitions */
+.btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+.segmented button, .recog-item, .fab, .quick-card, .card, .stat-card {
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+.btn:active, .chip:active, .nav-item:active, .rail-item:active,
+.list-item:active, .segmented button:active, .recog-item:active {
+  transform: scale(.96);
+  transition-timing-function: var(--expr-ease-emph);
+}
+.quick-card:active, .stat-card.tap:active { transform: scale(.975); }
+.fab:active { transform: scale(.93); transition-timing-function: var(--expr-ease-emph); }
+.quick-card:hover, .stat-card.tap:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--md-shadow); }
+/* Sheet + dialog + snackbar — springy entrances */
+.sheet { transition: transform var(--expr-dur-md) var(--expr-spring); }
+.dialog { transition: transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar { transition: transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+.nav-item .nav-ic { transition: background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic { transform: scale(.92); }
+
+/* Expressive SHAPE — softer, larger radii + morph on press */
+.card { border-radius: var(--expr-radius-card); }
+.stat-card, .quick-card { border-radius: var(--expr-radius-card); }
+.soc-kpi .k { border-radius: var(--expr-radius-card); }
+.id-hero { border-radius: var(--expr-radius-hero); }
+.sheet { border-radius: var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog { border-radius: var(--expr-radius-dialog); }
+.btn { border-radius: var(--expr-radius-pill); }
+.btn.lg { border-radius: var(--expr-radius-pill); }
+.btn:active { border-radius: var(--expr-radius-morph); }
+.fab, .fab.icon-only { border-radius: var(--expr-radius-pill); }
+.fab:active { border-radius: 18px; }
+.chip { border-radius: var(--expr-radius-pill); }
+.chip.pill { border-radius: var(--expr-radius-pill); }
+.chip:active { border-radius: var(--expr-radius-morph); }
+.chip.filter { border-radius: var(--expr-radius-morph); }
+.chip.filter:active { border-radius: var(--expr-radius-pill); }
+.quick-card:active, .stat-card.tap:active { border-radius: 18px; }
+.recog-item { border-radius: 18px; }
+
+/* Reduced-motion exemption (extends the list above) */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .quick-card, .notice-item, .req-card,
+  .stat-card, .recog-item, .soc-kpi .k { animation: none !important; }
+  .btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+  .segmented button, .recog-item, .fab, .quick-card, .card, .stat-card,
+  .sheet, .dialog, .snackbar { transition: none !important; }
+  .btn:active, .chip:active, .fab:active, .quick-card:active,
+  .recog-item:active, .stat-card.tap:active { transform: none !important; border-radius: inherit !important; }
+  .nav-item:active .nav-ic { transform: none !important; }
+}
 
 </style>
 </head>
@@ -974,8 +1238,11 @@ const V_state = {
   runAi: false,          // AI checks running/ran for the current capture
   aiChecks: { face: null, blur: null, bright: null, bg: null }, // null | 'pass' | 'fail'
   syncBusy: false,
+  socShares: 0,          // Social / Recognition (mock)
+  socReach: 12400,       // mock estimated reach
+  socConsent: false,     // C28: consent required before any share
 };
-const V_SCREENS = ['home', 'profile', 'schools', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more', 'login', 'otp'];
+const V_SCREENS = ['home', 'profile', 'schools', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more', 'login', 'otp', 'social'];
 const V_NAV = [
   { id: 'home',          icon: 'home',    label: 'Home' },
   { id: 'schools',       icon: 'school',  label: 'Schools' },
@@ -1065,6 +1332,10 @@ const V_EXTRA_ICONS = {
   photo: "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
   history: "M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   done_all: "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41 6 19l1.41-1.41L1.83 12 .41 13.41z",
+  task_alt: "M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z",
+  campaign: "M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.08 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z",
+  auto_awesome: "M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z",
+  speed: "M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l1.77 8.65C4.6 17 7.85 20 12 20s7.4-3 7.95-6.66l1.77-8.65c.23-1.06-.48-2.09-1.34-2.23zM12 18c-3.31 0-6.08-2.34-6.72-5.46L4.13 6.1 8 4.83A6.02 6.02 0 0 0 12 6.5a6.02 6.02 0 0 0 4-1.67l3.87 1.27-1.15 6.44C18.08 15.66 15.31 18 12 18z",
 };
 Object.assign(V_ICONS, V_EXTRA_ICONS);
 function V_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (V_ICONS[name] || '') + '"/></svg>'; }
@@ -1133,7 +1404,7 @@ const V_notifications = [
   { icon: 'alert',    tone: '',    cat: 'Assignment removed',   title: 'Assignment removed', body: 'Green Valley Batch 2 was reassigned — not part of your scope now.', time: 'Sun · 12:40', unread: false },
   { icon: 'verified', tone: '',    cat: 'Project completed',    title: 'Batch submitted', body: 'Green Valley Batch 1 of 2 delivered for proof review.', time: 'Sat · 09:15', unread: false },
 ];
-const V_notifUnread = V_notifications.filter(n => n.unread).length;
+/* Unread counts are derived live via V_unread() so mark-all-read clears the bell. */
 
 /* Current student's collection form (editable mock). Filled by V_openStudent(). */
 const V_collect = {
@@ -1143,6 +1414,50 @@ const V_collect = {
   emgName: '', emgPhone: '',
   house: '', street: '', locality: '', landmark: '', town: '', city: 'Pune', district: 'Pune', state: 'Maharashtra', pin: '',
 };
+
+/* ==========================================================================
+   SOCIAL / RECOGNITION (V_ design prototype · mock data only, AGENTS.md §2)
+   Ported from the committed Teacher reference build. C28-safe: recognition
+   cards carry ONLY name + role + achievement — never ID, income, fee,
+   contact or vendor-margin. Consent is required before any share.
+   Every new top-level identifier here is V_-prefixed (the MCU engine exports
+   nearly every single letter as a global).
+   ========================================================================== */
+const V_SOCIAL_GRAD = 'linear-gradient(150deg,#0f766e,#134e4a)';   /* vendor FE role colour ramp */
+const V_SOCIAL_CARDS = [
+  { emoji: '📋', title: 'Data-Complete Batch',   who: 'Vikram Singh', sub: 'Green Valley · 25 of 25 records' },
+  { emoji: '⚡', title: 'Fastest Collection',    who: 'Vikram Singh', sub: 'Sunrise Intl · 55 students · 6 days' },
+  { emoji: '📸', title: 'Photo-Quality Excellence', who: 'Vikram Singh', sub: '100% AI checks passed' },
+  { emoji: '✅', title: '100% Verification',     who: 'Vikram Singh', sub: 'Green Valley Batch 3' },
+  { emoji: '🔁', title: 'Zero-Rework Batch',     who: 'Vikram Singh', sub: 'No correction requests' },
+  { emoji: '🏫', title: 'Campus Hero',           who: 'Vikram Singh', sub: '3 campuses covered' },
+  { emoji: '🏃', title: 'Field Marathon',        who: 'Vikram Singh', sub: '138 students · one week' },
+  { emoji: '🛡️', title: 'Data Guardian',        who: 'Vikram Singh', sub: 'C28 privacy upheld · zero exposure' },
+];
+const V_SOCIAL_AVGRADS = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#ff9a56,#ff6a88)','linear-gradient(135deg,#30cfd0,#330867)' ];
+/* Deterministic initials + avatar gradient from a name (stable across renders). */
+function V_socInitials(n) { return (n || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+function V_socAvGrad(n) { let h = 0; for (let i = 0; i < (n || '').length; i++) { h = (h * 31 + n.charCodeAt(i)) >>> 0; } return V_SOCIAL_AVGRADS[h % V_SOCIAL_AVGRADS.length]; }
+function V_socSchoolInit(s) {
+  const w = (s || '').split(' ').filter(x => x.length > 2);
+  return ((w.length ? w[0][0] : 'S') + (w[1] ? w[1][0] : '')).toUpperCase();
+}
+/* Deterministic decorative QR (design stub — not a scannable payload). */
+function V_qrSvg(seedStr) {
+  let h = 2166136261; for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+  const N = 25, cell = 100 / N; let rects = '';
+  const finder = (x, y) => { rects += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + (7 * cell) + '" height="' + (7 * cell) + '" fill="#111"/><rect x="' + ((x + 1) * cell) + '" y="' + ((y + 1) * cell) + '" width="' + (5 * cell) + '" height="' + (5 * cell) + '" fill="#fff"/><rect x="' + ((x + 2) * cell) + '" y="' + ((y + 2) * cell) + '" width="' + (3 * cell) + '" height="' + (3 * cell) + '" fill="#111"/>'; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const inf = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9); if (inf) continue; if (rnd() > 0.52) rects += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + cell + '" height="' + cell + '" fill="#111"/>'; }
+  finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>' + rects + '</svg>';
+}
+/* Batches completed across assigned schools (mock KPI). */
+function V_batchesDone() { return V_schools.filter(s => s.progress >= 100).length; }
 
 /* ---------- Colour engine ---------- */
 function V_buildScheme(seedHex) {
@@ -1219,7 +1534,16 @@ function V_snackbar(msg, action, fn) {
 function V_kv(k, v, muted) {
   return '<div class="vf-kv"><span class="k">' + k + '</span><span class="v' + (muted ? ' muted' : '') + '">' + v + '</span></div>';
 }
-function V_stat(v, k) { return '<div class="vf-stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>'; }
+/* Stat tile — tappable (role=button tabindex=0 data-act + chevron) when a target is given. */
+function V_stat(v, k, icon, tapAct, tapLabel) {
+  const ic = icon ? '<span class="st-ic">' + V_ic(icon) + '</span>' : '';
+  const chev = tapAct ? V_ic('chev', 'st-chev') : '';
+  const inner = '<div class="st-top">' + ic + chev + '</div><div class="st-val">' + v + '</div><div class="st-label">' + k + '</div>';
+  if (tapAct) {
+    return '<div class="stat-card tap" role="button" tabindex="0" data-act="' + tapAct + '" aria-label="' + (tapLabel || k) + ': ' + v + '. Open">' + inner + '</div>';
+  }
+  return '<div class="stat-card">' + inner + '</div>';
+}
 function V_now() {
   const d = new Date();
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -1237,6 +1561,10 @@ function V_pill(status) {
   const cls = map[s] || '';
   return '<span class="vf-pill ' + cls + '">' + V_ic(icon, 'xs') + ' ' + status + '</span>';
 }
+/* Accessible switch (role=switch + aria-checked) used for consent + preferences. */
+function V_switch(act, on, label) {
+  return '<button class="switch' + (on ? ' on' : '') + '" data-act="' + act + '" role="switch" aria-checked="' + (!!on) + '" aria-label="' + label + '"><span class="track"><span class="thumb"></span></span></button>';
+}
 
 /* ---------- Shell: top app bar ---------- */
 function V_appbar(opts) {
@@ -1247,8 +1575,10 @@ function V_appbar(opts) {
     '<div class="bar-actions">' + (actions || '') + '</div>' +
     '</header>';
 }
+/* Live unread count (replaces the load-time constant so mark-all-read clears the bell) */
+function V_unread() { return V_notifications.filter(n => n.unread).length; }
 function V_bellAction() {
-  const n = V_notifUnread - (V_state.notifSeen ? V_notifUnread : 0);
+  const n = V_unread();
   return '<button class="icon-btn" data-nav="notifications" aria-label="Notifications">' + V_ic('notif') + (n > 0 ? '<span class="badge" style="position:absolute;top:8px;right:8px">' + n + '</span>' : '') + '</button>';
 }
 
@@ -1349,7 +1679,9 @@ function V_screenHome() {
       '</div>' +
     '</div>' +
     '<div class="vf-stat-grid" style="margin-top:14px">' +
-      V_stat(V_schools.length, 'Assigned Schools') + V_stat(totalPending, 'Pending Students') + V_stat(completedProjects, 'Completed Projects') +
+      V_stat(V_schools.length, 'Assigned Schools', 'school', 'goto-schools') +
+      V_stat(totalPending, 'Pending Students', 'person', 'goto-students') +
+      V_stat(completedProjects, 'Completed Projects', 'verified', 'goto-social') +
     '</div>' +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Today\u2019s assignment</h2><button class="chip assist" data-nav="schools">' + V_ic('school', 'sm') + ' My schools</button></div>' +
     '<div class="card flat">' +
@@ -1365,6 +1697,7 @@ function V_screenHome() {
       V_quick('students', 'camera', 'Start Collection', today.name.split(' ')[0], 1) +
       V_quick('students', 'person', 'Pending Students', totalPending + ' left', 2) +
       '<button class="quick-card" style="--i:3" data-act="sync-all"><span class="qc-ic">' + V_ic('sync') + '</span><span class="qc-title">Sync Data</span><span class="qc-sub">Offline records</span></button>' +
+      V_quick('social', 'share', 'Recognition', 'Share achievements', 4) +
     '</div>' +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><button class="chip assist" data-nav="notifications">' + V_ic('notif', 'sm') + ' View all</button></div>' +
     '<div class="card flat">' + V_notifications.slice(0, 3).map(V_noteRow).join('') + '</div>' +
@@ -1377,7 +1710,7 @@ function V_noteRow(n) {
   return '<div class="dr-note">' +
     '<span class="ico ' + (n.tone === 'err' ? 'err' : n.tone === 'info' ? 'info' : '') + '">' + V_ic(n.icon) + '</span>' +
     '<div style="flex:1;min-width:0"><div class="nm">' + n.title + '</div><div class="tx">' + n.body + '</div><div class="tm">' + n.cat + ' · ' + n.time + '</div></div>' +
-    (n.unread && !V_state.notifSeen ? '<span class="unread"></span>' : '') +
+    (n.unread ? '<span class="unread" role="img" aria-label="Unread"></span>' : '') +
   '</div>';
 }
 
@@ -1488,7 +1821,11 @@ function V_screenStudents() {
       statuses.map(st => '<button class="chip assist' + (V_state.filterStatus === st ? ' active' : '') + '" data-act="filter-status" data-v="' + st + '">' + st + '</button>').join('') +
       '<button class="chip assist' + (V_state.filterStatus === '' ? ' active' : '') + '" data-act="filter-status" data-v="">All</button>' +
     '</div>' +
-    '<div class="card flat">' + (rows.map(({ s: row, i }) => V_studentRow(row, i)).join('') || '<div class="row"><span class="li-lead">' + V_ic('search') + '</span><div class="body-small t-muted">No students match the search / filters.</div></div>') + '</div>' +
+    '<div class="card flat">' + (rows.map(({ s: row, i }) => V_studentRow(row, i)).join('') ||
+      '<div class="empty-state"><span class="li-lead" style="margin:0 auto 10px;width:48px;height:48px;border-radius:14px;background:var(--md-surface-container-high);display:flex;align-items:center;justify-content:center">' + V_ic('search') + '</span>' +
+      '<div class="title-medium">No students match the search / filters</div>' +
+      '<div class="body-small t-muted" style="margin-top:4px">Try a different name, admission number or class.</div>' +
+      '<button class="btn outlined es-btn" data-act="clear-filters">Clear filters</button></div>') + '</div>' +
     '<div class="vf-actions">' +
       '<button class="btn tonal" data-act="sync-all">' + V_ic('sync') + ' Sync offline records</button>' +
     '</div>' +
@@ -1558,10 +1895,12 @@ function V_screenCollect() {
     '<div class="vf-tabs">' + tabs.map(t => '<button class="chip assist' + (V_state.tab === t[0] ? ' active' : '') + '" data-act="collect-tab" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
     '<div class="card flat">' + V_collectTab() + '</div>' +
     '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Only fields in the assigned collection template are available. Required: name, admission number, class, section and photo (ID-card projects). Mobile and PIN are format-validated; admission number must be unique in the school.</div></div></div>' +
+    '<div class="sticky-cta">' +
+      '<button class="btn filled" data-act="submit-collect">' + V_ic('done_all') + ' Submit</button>' +
+      '<button class="btn outlined" data-act="go-capture">' + V_ic('camera') + ' ' + (V_state.captured ? 'Retake photo' : 'Capture photo') + '</button>' +
+    '</div>' +
     '<div class="vf-actions">' +
       '<button class="btn tonal" data-act="save-draft">' + V_ic('save') + ' Save draft</button>' +
-      '<button class="btn tonal" data-act="go-capture">' + V_ic('camera') + ' ' + (V_state.captured ? 'Retake photo' : 'Capture photo') + '</button>' +
-      '<button class="btn filled" data-act="submit-collect">' + V_ic('done_all') + ' Submit</button>' +
     '</div>' +
     '<div class="vf-actions">' +
       '<button class="btn text" data-act="prev-student">' + V_ic('prev') + ' Previous</button>' +
@@ -1642,11 +1981,28 @@ function V_screenComplete() {
 }
 
 /* ---------- Screen: Notifications (spec I) ---------- */
+function V_notifDay(n) {
+  const t = n.time || '';
+  if (t.indexOf('Today') === 0) return 'Today';
+  if (t.indexOf('Yesterday') === 0) return 'Yesterday';
+  return 'Earlier';
+}
 function V_screenNotifications() {
+  const unread = V_unread();
+  const days = ['Today', 'Yesterday', 'Earlier'];
+  const groups = days
+    .map(d => ({ d, rows: V_notifications.filter(n => V_notifDay(n) === d) }))
+    .filter(g => g.rows.length)
+    .map(g => '<div class="notif-day">' + g.d + '</div>' + g.rows.map(V_noteRow).join('')).join('');
   return '<section class="screen" data-screen="notifications"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok">' + V_notifications.length + ' alerts</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>' +
+      (unread
+        ? '<button class="chip assist" data-act="mark-all-read" aria-label="Mark all notifications read">' + V_ic('task_alt', 'sm') + ' Mark all read</button>'
+        : '<span class="pill ok"><span class="dot"></span>All read</span>') +
+    '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School / project assignment, collection deadline and reminders, correction requests, sync failures and project completion.</p>' +
-    '<div class="card flat">' + V_notifications.map(V_noteRow).join('') + '</div>' +
+    '<div class="card flat">' + groups + '</div>' +
+    '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Status dots: <b>filled</b> = unread. Mark all read clears the app-bar bell badge too.</div></div></div>' +
   '</div></section>';
 }
 
@@ -1668,8 +2024,9 @@ function V_screenMore() {
       '<div style="position:relative;z-index:1"><div class="hero-name">' + V_fe.name + '</div><div class="hero-sub">' + V_fe.role + ' · ' + V_fe.id + ' · ' + V_fe.vendorCode + '</div></div>' +
     '</div>' +
     '<div class="card flat" style="margin-top:14px">' +
-      item('profile', 'account', 'Profile', 'Personal & employment') +
+      item('profile', 'account', 'Profile', 'Personal &amp; employment') +
       item('notifications', 'notif', 'Notifications', V_notifications.length + ' alerts') +
+      item('social', 'share', 'Social &amp; Recognition', 'Recognition cards &amp; reach') +
       item('schools', 'school', 'Assigned schools', V_schools.length + ' schools') +
     '</div>' +
     '<div class="vf-sec">Not available for Field Executive (C35, C73)</div>' +
@@ -1683,14 +2040,77 @@ function V_screenMore() {
     '</div>' +
     '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Preferences</h2></div>' +
     '<div class="card flat">' +
-      '<div class="list-item" style="cursor:default"><span class="li-lead">' + V_ic('notif') + '</span><span class="li-body"><span class="li-title">Notifications</span><span class="li-sub">Channel prefs sync via PUT /api/auth/profile (PRS §15.1)</span></span><span class="switch' + (V_state.settings.notif ? ' on' : '') + '" data-act="notif-toggle"><span></span></span></div>' +
-      '<div class="list-item" style="cursor:default"><span class="li-lead">' + V_ic('lock') + '</span><span class="li-body"><span class="li-title">Biometric unlock</span><span class="li-sub">Device setting — rooted devices are blocked (C42)</span></span><span class="switch' + (V_state.settings.bio ? ' on' : '') + '" data-act="bio"><span></span></span></div>' +
+      '<div class="list-item" style="cursor:default"><span class="li-lead">' + V_ic('notif') + '</span><span class="li-body"><span class="li-title">Notifications</span><span class="li-sub">Channel prefs sync via PUT /api/auth/profile (PRS §15.1)</span></span>' + V_switch('notif-toggle', V_state.settings.notif, 'Notifications') + '</div>' +
+      '<div class="list-item" style="cursor:default"><span class="li-lead">' + V_ic('lock') + '</span><span class="li-body"><span class="li-title">Biometric unlock</span><span class="li-sub">Device setting — rooted devices are blocked (C42)</span></span>' + V_switch('bio', V_state.settings.bio, 'Biometric unlock') + '</div>' +
     '</div>' +
     '<div class="card flat" style="margin-top:14px">' +
       '<div class="list-item" style="cursor:default"><span class="li-lead">' + V_ic('badge') + '</span><span class="li-body"><span class="li-title">Vendor information</span><span class="li-sub">' + V_fe.vendorCode + ' · ' + V_fe.vendor + '</span></span></div>' +
       '<button class="list-item" data-act="logout"><span class="li-lead">' + V_ic('logout') + '</span><span class="li-body"><span class="li-title">Sign out</span><span class="li-sub">End this Field Executive session</span></span><span class="li-trail">' + V_ic('chev') + '</span></button>' +
     '</div>' +
   '</div></section>';
+}
+
+/* ---------- Screen: Social / Recognition (C28 consent-gated, mock reach) ---------- */
+function V_socStoryCard(c) {
+  const grad = V_SOCIAL_GRAD, ini = V_socInitials(c.who), av = V_socAvGrad(c.who);
+  const school = V_school().name, sIni = V_socSchoolInit(school);
+  return '<div class="soc-phone"><div class="soc-story">' +
+    '<div class="s-grad" style="background:' + grad + '"></div><div class="s-dim"></div>' +
+    /* header: EdumID mark + role badge */
+    '<div class="s-head"><div class="s-edu" style="color:#0f766e">E</div>' +
+      '<div class="s-role" style="color:#0f766e">Field Exec</div></div>' +
+    /* emoji watermark */
+    '<div class="s-emoji">' + (c.emoji || '🏅') + '</div>' +
+    /* school logo (initials) + school name */
+    '<div class="s-school"><div class="s-logo" style="color:#0f766e">' + sIni + '</div>' +
+      '<div class="s-sname">' + school + '<small>Proudly on EdumID</small></div></div>' +
+    /* personalised photo (initials-over-colour) + name */
+    '<div class="s-who"><div class="s-av" style="background:' + av + '">' + ini + '</div>' +
+      '<div class="s-name">' + c.who + '</div></div>' +
+    /* achievement */
+    '<div class="s-ach">' + c.title + '</div><div class="s-sub">' + c.sub + '</div>' +
+    /* EdumID watermark */
+    '<div class="soc-wm">EdumID</div>' +
+    /* footer: deterministic QR + @edumid */
+    '<div class="s-foot"><div class="s-qr">' + V_qrSvg('edumid-' + c.title + '-' + c.who) + '</div>' +
+      '<div class="s-handle">@edumid<small>Scan · Verify · Follow</small></div></div>' +
+  '</div></div>';
+}
+function V_screenSocial() {
+  const cards = V_SOCIAL_CARDS;
+  const kpi = (v, l) => '<div class="k"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+  const item = (c, i) => '<button class="recog-item" style="--i:' + i + '" data-act="soc-share" data-idx="' + i + '" aria-label="Share ' + c.title + ' for ' + c.who + '">' +
+    '<span class="rg-lead grad-' + ((i % 8) + 1) + '">' + c.emoji + '</span>' +
+    '<span class="rg-body"><span class="rg-title">' + c.title + '</span><span class="rg-sub">' + c.who + ' · ' + c.sub + '</span></span>' +
+    '<span class="rg-trail">' + V_ic('share', 'sm') + '</span></button>';
+  return '<section class="screen" data-screen="social"><div class="content">' +
+    '<div class="screen-head" style="margin-top:4px"><h2 class="headline-small sh-title" style="margin:0">Recognition</h2>' +
+      '<span class="pill ok"><span class="dot"></span>' + (V_state.socConsent ? 'Shareable' : 'Consent needed') + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:6px 0 0">Celebrate your own field achievements and share them to Instagram — every card carries the EdumID watermark, @edumid and a QR back to the school.</p>' +
+    '<div class="soc-kpi">' + kpi(V_state.socShares, 'Shares') + kpi(V_state.socReach.toLocaleString('en-IN'), 'Est. reach') + kpi(V_batchesDone(), 'Batches complete') + '</div>' +
+    '<div class="soc-privacy">' + V_ic('lock') + '<div><b>C28 privacy:</b> cards carry only a name, role and achievement. ID numbers, income, fees, contacts and vendor-margin fields are never included. Consent is required before any share.</div></div>' +
+    '<div class="soc-consent"><div class="sc-txt"><b>Share consent</b> — I agree to publish these recognition cards (name + role + achievement only).</div>' +
+      V_switch('soc-consent', V_state.socConsent, 'Share consent') + '</div>' +
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Recognition cards</h2><span class="body-small t-muted">' + cards.length + '</span></div>' +
+    '<div class="card flat" style="margin-top:10px;padding:6px 8px">' + cards.map(item).join('') + '</div>' +
+  '</div></section>';
+}
+function V_dlgShare(idx) {
+  const c = V_SOCIAL_CARDS[+idx]; if (!c) return;
+  const ok = V_state.socConsent;
+  const gate = ok ? '' : ' disabled aria-disabled="true" title="Give share consent first — cards publish name, role and achievement only"';
+  V_openDialog('<h2 class="d-title">Share to Instagram</h2>' +
+    '<div class="body-small t-muted" style="margin:-8px 0 16px">Field Executive recognition · EdumID watermark + @edumid + QR</div>' +
+    V_socStoryCard(c) +
+    '<div class="soc-sharebtns">' +
+      '<button class="btn filled lg block soc-ig" data-act="soc-story" data-idx="' + idx + '"' + gate + '>' + V_ic('share') + ' Share to Story</button>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="btn tonal" style="flex:1;min-height:48px" data-act="soc-feed" data-idx="' + idx + '"' + gate + '>Share to Feed</button>' +
+        '<button class="btn outlined" style="flex:1;min-height:48px" data-act="soc-reel" data-idx="' + idx + '"' + gate + '>Add to Reel</button>' +
+      '</div>' +
+    '</div>' +
+    (ok ? '' : '<div class="soc-privacy" style="margin-top:12px">' + V_ic('lock', 'sm') + '<div>Consent is off — turn on <b>Share consent</b> on the Recognition screen before sharing.</div></div>') +
+    '<div class="d-actions" style="margin-top:16px"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
 }
 
 /* ---------- Screen: Login / OTP ---------- */
@@ -1723,7 +2143,7 @@ function V_focusOtp() {
 
 /* ---------- App bar mapping ---------- */
 function V_appbarFor(screen) {
-  const back = ['profile', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more'].includes(screen);
+  const back = ['profile', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more', 'social'].includes(screen);
   const map = {
     home:          { title: 'EdumID Field Collection', sub: V_fe.vendor, actions: V_bellAction() },
     profile:       { title: 'Profile',                sub: V_fe.name, actions: '' },
@@ -1733,8 +2153,9 @@ function V_appbarFor(screen) {
     collect:       { title: 'Collect',                sub: V_student() ? V_student().adm : '', actions: '' },
     capture:       { title: 'Photo capture',          sub: V_student() ? V_student().adm : '', actions: '' },
     complete:      { title: 'Collection complete',    sub: V_student() ? V_student().adm : '', actions: '' },
-    notifications: { title: 'Notifications',          sub: 'Field alerts', actions: '' },
-    more:          { title: 'More',                   sub: 'Settings & account', actions: '' },
+    notifications: { title: 'Notifications',          sub: V_unread() + ' unread', actions: '' },
+    social:        { title: 'Social &amp; Recognition', sub: V_state.socShares + ' shares · ' + V_state.socReach.toLocaleString('en-IN') + ' reach', actions: '' },
+    more:          { title: 'More',                   sub: 'Settings &amp; account', actions: '' },
   };
   const m = map[screen] || {};
   return V_appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
@@ -1752,6 +2173,7 @@ function V_screenFor(screen) {
     case 'capture':       return V_screenCapture();
     case 'complete':      return V_screenComplete();
     case 'notifications': return V_screenNotifications();
+    case 'social':        return V_screenSocial();
     case 'more':          return V_screenMore();
     case 'login':         return V_screenLogin();
     case 'otp':           return V_screenOtp();
@@ -1855,6 +2277,7 @@ function V_handleAction(act, el) {
     case 'collect-tab': V_state.tab = el.dataset.tab; V_render(); break;
     case 'filter-cls': V_state.filterCls = el.dataset.v; V_render(); break;
     case 'filter-status': V_state.filterStatus = el.dataset.v; V_render(); break;
+    case 'clear-filters': V_state.q = ''; V_state.filterCls = ''; V_state.filterStatus = ''; V_render(); V_snackbar('Filters cleared — showing all students'); break;
     case 'save-draft': V_render(); V_snackbar('Draft saved offline · unique ID assigned (C43)'); break;
     case 'reset-collect':
       V_openStudent(V_state.student);
@@ -1898,6 +2321,34 @@ function V_handleAction(act, el) {
     case 'notif-toggle': V_state.settings.notif = !V_state.settings.notif; V_render(); V_snackbar(V_state.settings.notif ? 'Notifications on' : 'Notifications muted'); break;
     case 'bio': V_state.settings.bio = !V_state.settings.bio; V_render(); V_snackbar(V_state.settings.bio ? 'Biometric unlock enabled' : 'Biometric unlock disabled'); break;
     case 'close-dialog': V_closeDialog(); break;
+    /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
+    case 'goto-social': V_state.screen = 'social'; V_render(); break;
+    case 'goto-schools': V_state.screen = 'schools'; V_render(); break;
+    case 'goto-students': V_state.screen = 'students'; V_render(); break;
+    case 'soc-consent':
+      V_state.socConsent = !V_state.socConsent; V_render();
+      V_snackbar(V_state.socConsent ? 'Consent recorded · name, role and achievement only' : 'Consent withdrawn — sharing disabled');
+      break;
+    case 'soc-share': V_dlgShare(el.dataset.idx); break;
+    case 'soc-story': case 'soc-feed': case 'soc-reel': {
+      if (!V_state.socConsent) { V_snackbar('Give share consent first'); break; }
+      const before = V_state.socShares;
+      const addReach = 120 + ((before * 37) % 380);   /* deterministic mock reach delta */
+      V_state.socShares++; V_state.socReach += addReach;
+      V_closeDialog(); V_render();
+      const where = act === 'soc-story' ? 'Instagram Story' : act === 'soc-feed' ? 'Instagram Feed' : 'an Instagram Reel';
+      V_snackbar('Shared to ' + where + ' · reach logged', 'View', function () { V_state.screen = 'social'; V_render(); });
+      break;
+    }
+    /* ---------- Notifications ---------- */
+    case 'mark-all-read':
+      V_notifications.forEach(n => { n.unread = false; });
+      V_render();
+      V_snackbar('All notifications marked read', 'Undo', function () {
+        V_notifications.forEach((n, i) => { n.unread = i < 4; }); V_render();
+        V_snackbar('Unread state restored');
+      });
+      break;
     default: V_snackbar('Demo action: ' + act); break;
   }
 }
@@ -1930,6 +2381,11 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   const o = e.target.closest && e.target.closest('[data-otp]');
   if (o && e.key === 'Backspace' && !o.value && o.previousElementSibling) o.previousElementSibling.focus();
+  /* Keyboard activation for role="button" elements carrying data-act (a11y) */
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target.closest && e.target.closest('[role="button"][data-act]');
+  if (!t) return;
+  e.preventDefault(); t.click();
 });
 
 /* ---------- Init ---------- */
