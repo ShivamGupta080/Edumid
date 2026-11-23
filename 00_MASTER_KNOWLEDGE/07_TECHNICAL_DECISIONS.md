@@ -72,6 +72,20 @@ approval decision so history is not lost.
 
 ---
 
+## ADR-004 — "Super Principal" multi-campus role + school-code scheme (D-019) — **APPROVED, Option A**
+
+| Field | Value |
+| --- | --- |
+| ADR ID | ADR-004 |
+| Title | "Super Principal" role above campus Principals (multi-campus + multi-Principal oversight) with a `_1/_2/_3` school-code suffix scheme |
+| Status | **APPROVED — Option A (owner, 23 Nov 2026)** |
+| PRS ref | C22, C23, §13/§729 (school code), §15.1–15.3, D-019 |
+| Decision paper | `07_AI_AGENTS/Reports/Phase1/05_Super_Principal_MultiCampus_Decision_Paper.md` |
+| Decision | Add a **Super Principal** school-side role **above** campus Principals. It oversees **multiple campuses / multiple Principals**. School-code scheme: each campus uses the base code **suffixed** (`CODE_1`, `CODE_2`, … `CODE_N`) and signs in with that suffixed code (sees only its own campus); the **Super Principal signs in with the base unsuffixed code** (`CODE`) and reaches all its campuses. This **amends C22** (a parent organisation + cross-campus access is now permitted **for this role only**) and **C23** (Super Principal joins the school-side role list, above Principal). |
+| Consequences | (1) **Master PRS C22/C23/§15 text update is still pending PRS §26 change control** — the PRS is not edited by this ADR; do not treat C22/C23 as silently rewritten. (2) A **cross-campus student-data privacy review (C28)** is required before production build — a Super Principal spans multiple campuses' student data. (3) The auth token must carry a **campus set** (not a single school) for this role, and §15.3 needs cross-campus endpoints. (4) A **design prototype may proceed on proposed defaults** (mobile M3, consistent with the other role apps) — this is design-phase only and is not Phase 1 implementation. (5) Campus isolation for a normal Principal is unchanged (a `CODE_1` Principal still sees only `CODE_1`). |
+
+---
+
 ## Open technical items (NOT decisions — must not be treated as approved)
 
 | Item | PRS ref | Owner |
@@ -87,6 +101,9 @@ approval decision so history is not lost.
 
 ## Non-finality statement
 ADR-001 (PostgreSQL) and ADR-002 (Flutter) are **owner-approved**. ADR-003 (session policy) is
-**under review, not approved**. Every other technical item above remains open and must not be treated
-as approved. Technology approval (C4, C5) is **not** Phase 1 authorization. This register is updated
-only through PRS change control (§26).
+**under review, not approved**. **ADR-004 (Super Principal multi-campus role, D-019) is owner-approved
+(Option A, 23 Nov 2026)** but its **Master PRS C22/C23/§15 text update is still pending PRS §26 change
+control** and a **cross-campus student-data privacy review (C28)** is required before production build;
+its design prototype is design-phase only and is **not** Phase 1 implementation. Every other technical
+item above remains open and must not be treated as approved. Technology approval (C4, C5) is **not**
+Phase 1 authorization. This register is updated only through PRS change control (§26).

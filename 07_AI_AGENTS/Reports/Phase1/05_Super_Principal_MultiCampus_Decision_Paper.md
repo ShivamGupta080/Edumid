@@ -1,13 +1,16 @@
 # EdumID — Decision Paper D-019: "Super Principal" multi-campus role + school-code suffix scheme
 
 **Date:** 23 Nov 2026
-**Status:** **UNDER REVIEW — NOT APPROVED**
+**Status:** **APPROVED — Option A (owner, 23 Nov 2026)**
 **Raised by:** Owner (Shivam Gupta), 23 Nov 2026
 **Source refs:** `01_MASTER_PRS.md` C22 (school branches), C23 (school-side roles), §13/§729 (school code), §15.1 (app scope & roles), §15.2 (routes), §15.3 (API contract), §26 (change control)
 **Related decisions:** D-002 (Flutter — mobile), D-018 (Phase 1 scope)
-**ADR:** none yet (an ADR will be raised only if the owner approves the change)
+**ADR:** ADR-004 raised for the Super Principal multi-campus model (see `00_MASTER_KNOWLEDGE/03_ADRs.md` / the ADR register)
+**Decision (D-019):** The owner chose **Option A** — formally amend approved **C22** (permit a parent organisation + cross-campus access for this role) and **C23** (add "Super Principal" to the school-side role list, above campus Principals), plus the **`_1/_2/_3` school-code suffix scheme**, and design/build the role. **Master PRS C22/C23/§15 update is pending PRS §26 change control** (this paper does not edit the PRS). A **cross-campus student-data privacy review (C28)** is required before production build; the **design prototype may proceed on proposed defaults** (see §6).
 
-> **This paper changes nothing.** No code, no prototype, no schema, and **no edit to the Master PRS** has been made. The "Super Principal" role described below is **not built and must not be built** until the owner formally approves amending C22 and C23 through PRS §26 change control.
+> **History:** raised 23 Nov 2026 as UNDER REVIEW (conflicts with C22/C23 as written). Owner approved **Option A** the same day. The original conflicts in §2 are preserved below as the record of what this decision changes.
+
+> **This paper changes nothing by itself.** No code, prototype, schema, and **no edit to the Master PRS** was made by raising it. Following owner approval of Option A, the design prototype is built under `edumid-m3-prototype`; the **Master PRS C22/C23/§15 text still needs the formal §26 change-control update**.
 
 ---
 
