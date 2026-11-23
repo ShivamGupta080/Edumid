@@ -860,6 +860,56 @@ button { font-family: inherit; }
 .empty-state h3 { font-size:20px; margin:0 0 6px; font-weight:500; }
 .empty-state p { font-size:14px; color:var(--md-on-surface-variant); margin:0; }
 
+/* ---------- A11y + UX polish pass (P1) — staff ---------- */
+/* Keyboard focus ring for every interactive control (a11y P1). */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+.snackbar .snk-action {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; min-width:44px; padding:0 14px; border-radius:8px;
+  border:none; background:transparent; font:inherit; font-size:14px; font-weight:600;
+}
+/* Bump small interactive controls to a >=44dp touch target (a11y P1). */
+.chip { min-height:44px; }
+.ctl-chip, .ctl-btn, .m-act, .tc-actions .chip, .proof-actions .chip, .idcard-actions .btn { min-height:44px; min-width:44px; }
+.swatch.ctl-chip { min-width:44px; }
+
+/* Coloured status dots for multi-status list/queue rows (light + dark safe). */
+.s-sdot {
+  display:inline-block; width:9px; height:9px; border-radius:50%;
+  margin-right:6px; vertical-align:middle; flex-shrink:0;
+}
+.s-sdot.ok   { background:#2E7D32; }
+.s-sdot.warn { background:#F9AB00; }
+.s-sdot.bad  { background:#C62828; }
+.s-sdot.neutral { background:transparent; border:2px solid var(--md-outline, #79747E); }
+.dark .s-sdot.ok   { background:#66BB6A; }
+.dark .s-sdot.warn { background:#FFD54F; }
+.dark .s-sdot.bad  { background:#EF5350; }
+
+/* Step indicator for multi-section approval / verification flows. */
+.s-step-ind { display:flex; align-items:flex-start; gap:0; margin:4px 0 12px; }
+.s-step-ind .stp { display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; text-align:center; }
+.s-step-ind .stp-dot {
+  width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:700; border:2px solid var(--md-outline, #79747E);
+  color:var(--md-on-surface-variant); background:var(--md-surface, transparent);
+}
+.s-step-ind .stp.done .stp-dot { background:var(--md-primary); border-color:var(--md-primary); color:var(--md-on-primary); }
+.s-step-ind .stp.cur  .stp-dot { border-color:var(--md-primary); color:var(--md-primary); box-shadow:0 0 0 4px color-mix(in srgb, var(--md-primary) 22%, transparent); }
+.s-step-ind .stp-lbl { font-size:11px; line-height:14px; margin-top:6px; color:var(--md-on-surface-variant); }
+.s-step-ind .stp.cur .stp-lbl { color:var(--md-primary); font-weight:600; }
+.s-step-ind .stp-line { flex:1; height:2px; background:var(--md-outline-variant, #CAC4D0); margin-top:12px; min-width:12px; }
+.s-step-ind .stp-line.done { background:var(--md-primary); }
+
+/* Sticky bottom action bar for high-value action screens. */
+.s-sticky-bar {
+  position:sticky; bottom:0; z-index:20; display:flex; align-items:center; gap:10px;
+  padding:12px 16px; margin:16px -16px 0; border-top:1px solid var(--md-outline-variant, #CAC4D0);
+  background:var(--md-surface-container, var(--md-surface));
+}
+.s-sticky-bar .sb-note { font-size:12px; color:var(--md-on-surface-variant); flex:1; min-width:0; }
+.s-sticky-bar .btn[aria-disabled="true"] { opacity:.55; }
+
 /* ---------- Permission matrix (C) ---------- */
 .perm-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0;
   border-bottom:1px solid var(--md-outline-variant); font-size:13px; align-items:center; }
@@ -1290,12 +1340,50 @@ function S_qrSvg(seedStr){
   finder(0,0);finder(N-7,0);finder(0,N-7);
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>'+rects+'</svg>';
 }
-function S_snackbar(msg, action){
+function S_snackbar(msg, action, fn){
   const el=document.querySelector('.snackbar'); if(!el)return;
   el.querySelector('.snk-msg').textContent=msg;
   const a=el.querySelector('.snk-action'); a.textContent=action||''; a.style.display=action?'':'none';
+  a.setAttribute('role','button'); a.setAttribute('tabindex', action?'0':'-1');
+  if(action && typeof fn==='function'){ a.dataset.snkFn='1'; S_snackbar._fn=fn; }
+  else { delete a.dataset.snkFn; S_snackbar._fn=null; }
   el.classList.add('show'); clearTimeout(S_snackbar._t);
-  S_snackbar._t=setTimeout(()=>el.classList.remove('show'),3200);
+  /* Longer dwell when an action is present so the user can act on it. */
+  S_snackbar._t=setTimeout(()=>el.classList.remove('show'), action?5200:3200);
+}
+/* Delegated activation for the snackbar action (click + Enter/Space). */
+document.addEventListener('click',(e)=>{
+  const a=e.target.closest('.snackbar .snk-action'); if(!a)return;
+  const fn=S_snackbar._fn;
+  document.querySelector('.snackbar').classList.remove('show');
+  S_snackbar._fn=null; delete a.dataset.snkFn;
+  if(typeof fn==='function') fn();
+});
+document.addEventListener('keydown',(e)=>{
+  if(e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar')return;
+  const a=e.target.closest && e.target.closest('.snackbar .snk-action'); if(!a)return;
+  e.preventDefault(); a.click();
+});
+
+/* Coloured status dot: ok=green / warn=amber / bad=red / neutral=outline (dark-mode safe). */
+function S_sdot(kind, title){ return '<span class="s-sdot '+kind+'" title="'+(title||kind)+'" aria-label="'+(title||kind)+'"></span>'; }
+function S_sdotFor(status){
+  const s=String(status||'').toLowerCase();
+  if(/(approved|verified|ok|active|resolved|complete|paid|present|available|assigned|^in$|delivered|boarded)/.test(s)) return 'ok';
+  if(/(pending|partial|warn|review|queued|hold|progress|inactive|^out$|awaiting|suspended)/.test(s)) return 'warn';
+  if(/(reject|error|critical|absent|overdue|fail|missing|suspend)/.test(s)) return 'bad';
+  return 'neutral';
+}
+/* Step indicator for multi-section approval / verification flows.
+   steps: [{label, state}] where state = 'done' | 'cur' | 'todo'. */
+function S_stepIndicator(steps){
+  return '<div class="s-step-ind" role="list" aria-label="Progress">'+steps.map((s,i)=>{
+    const done=s.state==='done', cur=s.state==='cur';
+    const mark=done?'✓':(i+1);
+    const line=i<steps.length-1?'<div class="stp-line'+(done||steps[i+1].state==='done'?' done':'')+'"></div>':'';
+    return '<div class="stp '+(done?'done':cur?'cur':'todo')+'" role="listitem" aria-current="'+(cur?'step':'false')+'">'+
+      '<span class="stp-dot">'+mark+'</span><span class="stp-lbl">'+s.label+'</span>'+line+'</div>';
+  }).join('')+'</div>';
 }
 function S_kv(k,v,ro){ return '<tr'+(ro?' class="ro"':'')+'><td>'+k+'</td><td>'+v+'</td></tr>'; }
 function S_pill(status){
@@ -1434,7 +1522,7 @@ function S_screenProfile(){
 function S_screenTasks(){
   const prioCls={high:'high',med:'med',low:'low'};
   const card=(t,i)=>'<div class="card outlined task-card" style="margin-top:12px;--i:'+i+'">'+
-    '<div class="tc-head"><div style="flex:1;min-width:0"><span class="tc-prio '+prioCls[t.prio]+'">'+t.prio+' priority</span><div class="tc-title">'+t.title+'</div></div>'+S_pill(t.status)+'</div>'+
+    '<div class="tc-head"><div style="flex:1;min-width:0"><span class="tc-prio '+prioCls[t.prio]+'">'+S_sdot(S_sdotFor(t.status),t.status)+t.prio+' priority</span><div class="tc-title">'+t.title+'</div></div>'+S_pill(t.status)+'</div>'+
     '<div class="tc-desc">'+t.desc+'</div>'+
     '<div class="tc-meta"><span class="m">'+S_ic('calendar')+t.due+'</span><span class="m">'+S_ic('person')+t.assignee+'</span><span class="m">'+S_ic('badge')+t.module+'</span></div>'+
     (t.report?'<div class="req-note" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--md-surface-container-high);font-size:13px">'+S_ic('check','xs')+' Report: '+t.report+'</div>':'')+
@@ -1445,6 +1533,10 @@ function S_screenTasks(){
   return '<section class="screen" data-screen="tasks"><div class="content">'+
     '<div class="card flat" style="padding:14px 16px"><div class="row"><div style="flex:1"><div class="title-medium">Assigned tasks</div><div class="body-small t-muted">'+S_tasks.filter(t=>t.status!=='Completed').length+' pending · '+S_tasks.length+' total · status updates are audited (PRS §14.12)</div></div><div class="profile-photo" style="width:44px;height:48px;border-radius:12px">'+S_staffPhotoSvg()+'</div></div></div>'+
     S_tasks.map(card).join('')+
+    '<div class="s-sticky-bar" role="group" aria-label="Bulk task actions">'+
+      '<span class="sb-note">Live: <b>'+S_tasks.filter(t=>t.status==='Completed').length+' of '+S_tasks.length+'</b> completed</span>'+
+      '<button class="btn tonal" data-act="task-bulk-done" title="Mark every open task completed (each update is audited)">Mark all completed</button>'+
+    '</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>Tasks are assigned by authorised school / vendor users within a project (PRS §14.12). A staff member updates only their own assigned tasks.</div></div>'+
   '</div></section>';
 }
@@ -1456,11 +1548,11 @@ function S_screenStudents(){
   return '<section class="screen" data-screen="students"><div class="content">'+
     S_gate('students')+
     '<div class="search-box" style="margin-top:16px">'+S_ic('search')+'<input id="s-search" placeholder="Search by name, admission no., roll no." value="'+S_state.search.replace(/"/g,'&quot;')+'"></div>'+
-    '<div class="card flat" style="margin-top:12px">'+list.map((s,i)=>'<div class="roster-item" data-student="'+s.id+'">'+
+    '<div class="card flat" style="margin-top:12px">'+list.map((s,i)=>'<div class="roster-item" role="button" tabindex="0" aria-label="Open '+s.name+', '+s.cls+' '+s.sec+', roll '+s.roll+'" data-student="'+s.id+'">'+
       '<div class="avatar">'+s.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</div>'+
       '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">'+s.cls+' '+s.sec+' · '+s.roll+' · '+s.adm+'</div></div>'+
-      S_pill(s.status)+'<span class="li-trail">'+S_ic('chev')+'</span></div>').join('')+
-      (list.length===0?'<div class="empty-state"><div class="es-ic">'+S_ic('search')+'</div><h3>No students found</h3><p>Try a name, admission number or roll number.</p></div>':'')+
+      S_sdot(S_sdotFor(s.status),s.status)+S_pill(s.status)+'<span class="li-trail">'+S_ic('chev')+'</span></div>').join('')+
+      (list.length===0?'<div class="empty-state"><div class="es-ic">'+S_ic('search')+'</div><h3>No students found</h3><p>Try a name, admission number or roll number.</p><button class="btn filled" style="margin-top:16px" data-act="clear-student-search">'+S_ic('refresh','sm')+' Clear search</button></div>':'')+
     '</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>C28: this view is limited to identification and emergency fields. National ID, income and fee balances are removed server-side. Parent contact is visible only when the Principal grants it.</div></div>'+
   '</div></section>';
@@ -1513,7 +1605,10 @@ function S_screenManifest(){
     '<div class="route-hero" style="margin-top:16px"><div class="rh-name">'+r.name+'</div><div class="rh-sub">Bus '+r.bus+' · Driver '+r.driver+'</div>'+
       '<div class="rh-stats"><div class="s"><b>'+boarded+'/'+r.students+'</b>Boarded</div><div class="s"><b>'+r.stops.length+'</b>Stops</div><div class="s"><b>'+(r.students-boarded)+'</b>Remaining</div></div></div>'+
     '<div class="card flat" style="margin-top:16px">'+stops+'</div>'+
-    '<button class="btn filled block lg" style="margin-top:12px" data-act="manifest-close">'+S_ic('check')+' Close manifest</button>'+
+    '<div class="s-sticky-bar" role="group" aria-label="Close manifest">'+
+      '<span class="sb-note"><b>'+boarded+'/'+r.students+'</b> boarded</span>'+
+      '<button class="btn filled" data-act="manifest-close"'+(boarded===0?' disabled aria-disabled="true" title="Board at least one student before closing the manifest"':' title="Close the manifest · '+boarded+' of '+r.students+' boarded · sent to Principal"')+'>'+S_ic('check')+' Close manifest</button>'+
+    '</div>'+
     '<div class="emergency-banner" style="margin-top:16px">'+S_ic('warning')+'<div><div class="eb-title">One-tap guardian call</div><div class="eb-sub">Tap the phone icon next to a student to call the guardian directly (assigned route only).</div></div></div>'+
   '</div></section>';
 }
@@ -1561,8 +1656,11 @@ function S_screenRoute(){
 
 /* ---------- E. Office clerk — corrections (PRS §14.13) ---------- */
 function S_screenCorrections(){
-  const row=(c,i)=>'<div class="card outlined" style="margin-top:12px;--i:'+i+'"><div class="req-top"><div style="flex:1;min-width:0"><div class="req-id">'+c.id+' · '+c.field+'</div><div class="r-name" style="font-size:15px;font-weight:500;margin-top:2px">'+c.student+'</div><div class="req-meta">'+c.from+' → <b>'+c.to+'</b><br>'+c.reason+'<br>'+c.requestedBy+'</div></div>'+S_pill(c.status)+'</div>'+
-    (c.status==='Pending'?'<div class="proof-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="chip assist" data-act="corr-approve" data-id="'+c.id+'">Approve</button><button class="chip assist" data-act="corr-reject" data-id="'+c.id+'">Return</button></div>':'')+'</div>';
+  const row=(c,i)=>'<div class="card outlined" style="margin-top:12px;--i:'+i+'"><div class="req-top"><div style="flex:1;min-width:0"><div class="req-id">'+S_sdot(S_sdotFor(c.status),c.status)+c.id+' · '+c.field+'</div><div class="r-name" style="font-size:15px;font-weight:500;margin-top:2px">'+c.student+'</div><div class="req-meta">'+c.from+' → <b>'+c.to+'</b><br>'+c.reason+'<br>'+c.requestedBy+'</div></div>'+S_pill(c.status)+'</div>'+
+    (c.status==='Pending'?
+      S_stepIndicator([{label:'Requested by clerk',state:'done'},{label:'Office review',state:'cur'},{label:'Synced to school record',state:'todo'}])+
+      '<div class="proof-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="chip assist" data-act="corr-approve" data-id="'+c.id+'">Approve</button><button class="chip assist" data-act="corr-reject" data-id="'+c.id+'">Return</button></div>'
+      : S_stepIndicator([{label:'Requested by clerk',state:'done'},{label:'Office review',state:'done'},{label:'Synced to school record',state:'done'}]))+'</div>';
   return '<section class="screen" data-screen="corrections"><div class="content">'+
     S_gate('corrections')+
     '<div class="card flat" style="margin-top:16px;padding:14px 16px"><div class="title-medium">Correction requests</div><div class="body-small t-muted">Office clerks review corrections, capture / replace photos, verify delivery receipts (§14.13)</div></div>'+
@@ -1598,10 +1696,25 @@ function S_screenSchedule(){
 }
 
 /* ---------- Notifications ---------- */
+function S_notifDay(t){ if(/^today/i.test(t)) return 'Today'; if(/^yesterday/i.test(t)) return 'Yesterday'; return 'Earlier'; }
+function S_markAllRead(){
+  const had=S_unread()>0;
+  S_notifs.forEach(n=>{ n.unread=false; });
+  S_render();
+  if(had) S_snackbar('All notifications marked as read','Undo',function(){ S_notifs[0].unread=true; S_notifs[1].unread=true; S_notifs[2].unread=true; S_render(); S_snackbar('Unread indicators restored'); });
+}
 function S_screenNotifications(){
-  const row=(n,i)=>'<div class="notif-item'+(n.unread?' unread':'')+'" style="--i:'+i+'"><span class="n-ic">'+S_ic(n.type)+'</span><div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div>'+(n.unread?'<button class="icon-btn" data-act="notif-read" data-idx="'+i+'" aria-label="Mark read">'+S_ic('check')+'</button>':'')+'</div>';
+  const unread=S_unread();
+  const done=unread===0;
+  const groups=[];
+  S_notifs.forEach((n,i)=>{ const d=S_notifDay(n.time); let g=groups.find(x=>x.day===d); if(!g){ g={day:d,items:[]}; groups.push(g); } g.items.push([n,i]); });
+  const head=done
+    ? '<button class="chip assist" aria-disabled="true" title="No unread notifications">'+S_ic('check','sm')+' All read</button>'
+    : '<button class="chip assist" data-act="mark-all-read" title="Mark all '+unread+' notifications as read">'+S_ic('task_alt','sm')+' Mark all read ('+unread+')</button>';
+  const row=(n,i)=>'<div class="notif-item'+(n.unread?' unread':'')+'" style="--i:'+i+'">'+S_sdot(n.unread?'warn':'neutral',n.unread?'Unread':'Read')+'<span class="n-ic">'+S_ic(n.type)+'</span><div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div>'+(n.unread?'<button class="icon-btn" data-act="notif-read" data-idx="'+i+'" aria-label="Mark read">'+S_ic('check')+'</button>':'')+'</div>';
   return '<section class="screen" data-screen="notifications"><div class="content">'+
-    '<div class="card flat" style="margin-top:16px">'+S_notifs.map(row).join('')+'</div>'+
+    '<div class="screen-head" style="margin-top:16px"><div class="title-medium">Notifications</div>'+head+'</div>'+
+    groups.map(g=>'<div class="body-small t-muted" style="margin:14px 0 6px;font-weight:600">'+g.day+'</div><div class="card flat">'+g.items.map(p=>row(p[0],p[1])).join('')+'</div>').join('')+
   '</div></section>';
 }
 
@@ -1759,7 +1872,7 @@ function S_handleAction(act,el){
       break;
     }
     case 'board': { const si=+d.stop; const r=S_route('R1'); if(r&&S_manifest[si]&&S_manifest[si][1]){ const k=S_manifest[si][1]; k[2]=k[2]?0:1; r.boarding=Math.max(0, r.boarding+(k[2]?1:-1)); S_render(); S_snackbar('Boarding toggled · stop '+si); } break; }
-    case 'manifest-close': S_render(); S_snackbar('Manifest closed · 42/42 recorded · sent to Principal'); break;
+    case 'manifest-close': { const rr=S_route('R1'); const prior=rr?rr.boarding:0; S_render(); S_snackbar('Manifest closed · '+prior+'/'+(rr?rr.students:0)+' recorded · sent to Principal','Reopen',function(){ if(rr){ rr.boarding=prior; S_state.screen='manifest'; S_render(); S_snackbar('Manifest reopened · boarding restored'); } }); break; }
     case 'corr-approve': { const c=S_corrections.find(x=>x.id===tid); if(c)c.status='Approved'; S_render(); S_snackbar('Correction approved · '+tid); break; }
     case 'corr-reject': { const c=S_corrections.find(x=>x.id===tid); if(c)c.status='Pending'; S_render(); S_snackbar('Returned for changes · '+tid); break; }
     case 'correction-req': S_openDialog('<h2 class="d-title">Request correction</h2><div class="d-body">Two-tier correction flow (PRS §15.3). Admission No. is protected — change requests go to the school office.</div>'+
@@ -1768,6 +1881,20 @@ function S_handleAction(act,el){
       '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="corr-send">'+S_ic('send')+' Submit request</button></div>'); break;
     case 'corr-send': S_closeDialog(); S_render(); S_snackbar('Correction request submitted · routed to office'); break;
     case 'notif-read': { const n=S_notifs[+d.idx]; if(n)n.unread=false; S_render(); break; }
+    case 'mark-all-read': S_markAllRead(); break;
+    case 'clear-student-search': S_state.search=''; S_render(); S_snackbar('Search cleared'); break;
+    /* Bulk operation: mark every open task completed, undoable (live progress shown in the bar). */
+    case 'task-bulk-done': {
+      const snapshot=S_tasks.filter(t=>t.status!=='Completed').map(t=>({ id:t.id, status:t.status }));
+      if(snapshot.length===0){ S_snackbar('No open tasks'); break; }
+      snapshot.forEach(s=>{ const t=S_tasks.find(x=>x.id===s.id); if(t){ t.status='Completed'; t.history.push('22 Nov 12:10 · Completed (bulk)'); } });
+      S_render();
+      S_snackbar('Completed '+snapshot.length+' task'+(snapshot.length>1?'s':'')+' (audited)','Undo',function(){
+        snapshot.forEach(s=>{ const t=S_tasks.find(x=>x.id===s.id); if(t){ t.status=s.status; if(t.history.length) t.history.pop(); } });
+        S_render(); S_snackbar('Bulk completion undone · prior statuses restored');
+      });
+      break;
+    }
     case 'staffid-share': S_snackbar('Share sheet · time-limited staff ID link'); break;
     case 'staffid-pdf': S_snackbar('Staff ID PDF started (design stub)'); break;
     case 'logout': S_snackbar('Signed out (demo) · 365-day session policy applies in production (C61)'); break;
@@ -1790,6 +1917,15 @@ document.addEventListener('click',(e)=>{
 document.addEventListener('input',(e)=>{
   if(e.target.id==='s-search'){ S_state.search=e.target.value; S_render();
     const i=document.querySelector('#s-search'); if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);} }
+});
+
+/* ---------- Keyboard activation for non-button clickable elements ----------
+   Rows carry role="button" + tabindex="0" + data-student; Enter/Space activates. */
+document.addEventListener('keydown',(e)=>{
+  if(e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar')return;
+  const el=e.target.closest && e.target.closest('[role="button"]');
+  if(!el || el.tagName==='BUTTON' || el.tagName==='A' || el.tagName==='INPUT')return;
+  e.preventDefault(); el.click();
 });
 
 /* ---------- Init ---------- */
