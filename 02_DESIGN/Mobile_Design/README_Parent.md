@@ -115,3 +115,13 @@ console/JS errors; bus screen labels bus tracking as Phase 1 in-scope (D-018); a
 "outside the approved Parent scope … pending SOW approval". One style fix during review:
 `.list-item .li-title/.li-sub` forced to `display:block` so in-card list items stack title-over-sub (the shared
 base CSS left them inline).
+
+**UI enrichment pass (owner request "enhance & enrich the UI"):** visual/motion polish only, no business rules —
+attendance summary is now a **donut ring** (month % present) + 2×2 stat cells + a **Mon–Fri week bar chart**
+(absent day in error colour); the Ward Dashboard hero is a **gradient card** with the student photo, three
+status chips (photo / data / ID-card status) and a **workflow progress bar** (N of 6 steps, linked-parent
+caption); each **My Wards** card gained a workflow progress bar + attendance-% pill; the **ward chips** carry a
+status dot; **Ward Notices** gained **category filter chips** (All/Exam/Sports/Attendance/Holiday/ID Card/
+Transport) and **NEW** badges on recent items; entrance stagger extended to the new components
+(`rise` + `--i`, reduced-motion respected). Verified: ring/bars/cells render with correct values, filter chips
+filter the list, hero photo + chips + progress render, layout integrity gap = 0, 0 console errors.

@@ -612,7 +612,7 @@ button { font-family: inherit; }
 @keyframes screenIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 
 /* Staggered reveal for cards */
-.quick-card, .notice-item, .req-card { animation: rise .34s cubic-bezier(.22,.9,.36,1) both; animation-delay: calc(var(--i,0) * 45ms); }
+.quick-card, .notice-item, .req-card, .ward-card, .ward-chip, .att-summary, .filter-chip, .wk-bar { animation: rise .34s cubic-bezier(.22,.9,.36,1) both; animation-delay: calc(var(--i,0) * 45ms); }
 @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 
 /* Press + hover states */
@@ -760,6 +760,44 @@ button { font-family: inherit; }
 .ward-card .wc-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
 .ward-card .wc-open { margin-top:2px; font-size:12px; font-weight:700; color:var(--md-primary); }
 @media (max-width:560px) { .ward-grid { grid-template-columns:1fr; } }
+/* ---- UI enrichment: rings, progress, filter chips, week bars, status dots ---- */
+.att-summary { display:flex; align-items:center; gap:16px; background:var(--md-surface-container); border-radius:18px; padding:16px; }
+.att-ring { position:relative; width:92px; height:92px; flex-shrink:0; }
+.att-ring svg { width:92px; height:92px; transform:rotate(-90deg); }
+.att-ring .ring-bg { fill:none; stroke:var(--md-surface-container-highest); stroke-width:9; }
+.att-ring .ring-fg { fill:none; stroke:var(--md-primary); stroke-width:9; stroke-linecap:round; transition:stroke-dashoffset .9s cubic-bezier(.22,.9,.36,1); }
+.att-ring .ring-label { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.att-ring .ring-label b { font-size:19px; color:var(--md-on-surface); }
+.att-ring .ring-label span { font-size:9px; color:var(--md-on-surface-variant); text-transform:uppercase; letter-spacing:.06em; }
+.att-side { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.att-side .as-cell { text-align:left; padding:6px 8px; border-radius:12px; background:var(--md-surface-container-high); }
+.att-side .as-cell .v { font-size:17px; font-weight:800; }
+.att-side .as-cell .k { font-size:10px; color:var(--md-on-surface-variant); }
+.wk-wrap { display:flex; align-items:flex-end; gap:6px; height:56px; padding:10px 12px 8px; border-radius:14px; background:var(--md-surface-container); }
+.wk-bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.wk-bar .wv { width:100%; border-radius:6px 6px 2px 2px; background:var(--md-primary); opacity:.9; }
+.wk-bar.miss .wv { background:var(--md-error-container); }
+.wk-bar .wd { font-size:9.5px; color:var(--md-on-surface-variant); font-weight:600; }
+.wk-bar .wp { font-size:9px; color:var(--md-on-surface-variant); }
+.prog { height:6px; border-radius:999px; background:var(--md-surface-container-highest); overflow:hidden; }
+.prog > i { display:block; height:100%; border-radius:999px; background:var(--md-primary); transition:width .8s cubic-bezier(.22,.9,.36,1); }
+.prog.thin { height:4px; }
+.filter-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.filter-chip { flex-shrink:0; padding:7px 14px; border-radius:999px; border:1px solid var(--md-outline-variant); background:transparent; color:var(--md-on-surface-variant); font-size:13px; font-weight:600; cursor:pointer; transition:background .18s, color .18s; }
+.filter-chip.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
+.ward-chip .wdot { width:8px; height:8px; border-radius:50%; margin-left:2px; }
+.ward-chip.active .wdot { border:1.5px solid var(--md-on-secondary-container); }
+.wc-prog { display:flex; align-items:center; gap:8px; }
+.wc-prog .prog { flex:1; }
+.wc-prog .plab { font-size:10.5px; font-weight:700; color:var(--md-primary); white-space:nowrap; }
+.wd-hero { position:relative; border-radius:20px; overflow:hidden; padding:18px 16px; background:linear-gradient(135deg, var(--md-primary-container), var(--md-secondary-container)); }
+.wd-hero .wd-photo { position:absolute; right:14px; top:14px; width:64px; height:74px; border-radius:14px; overflow:hidden; box-shadow:0 6px 18px var(--md-shadow); }
+.wd-hero .wd-nm { font-size:19px; font-weight:800; color:var(--md-on-primary-container); }
+.wd-hero .wd-sub { font-size:12.5px; color:var(--md-on-primary-container); opacity:.85; margin-top:2px; }
+.wd-hero .wd-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; position:relative; z-index:1; }
+.wd-hero .wd-chips .pill { background:rgba(255,255,255,.22); color:var(--md-on-primary-container); border-color:transparent; }
+.n-new { margin-left:6px; padding:2px 7px; border-radius:999px; background:var(--md-error); color:#fff; font-size:9px; font-weight:800; letter-spacing:.04em; }
+@media (max-width:560px) { .wd-hero .wd-photo { display:none; } }
 /* ---- Student profile / timetable / documents ---- */
 .pf-sec-title { font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--md-primary); margin:18px 0 8px; }
 .pf-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--md-outline-variant); }
@@ -803,7 +841,7 @@ button { font-family: inherit; }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .screen, .quick-card, .notice-item, .req-card { animation:none !important; }
+  .screen, .quick-card, .notice-item, .req-card, .ward-card, .ward-chip, .att-summary, .filter-chip, .wk-bar { animation:none !important; }
   .btn, .chip, .nav-item, .rail-item, .quick-card, .fab, .card, .list-item { transition:none !important; }
   .att-ring .ring-fg, .att-bar i, .att-week .aw-bar { transition:none !important; }
 }
@@ -1096,13 +1134,13 @@ function statusFlow() {
     ).join('') + '</div>' +
   '</div>';
 }
-function noticeItem(n, i) {
+function noticeItem(n, i, badge) {
   const dotMap = { exam: 'var(--md-primary)', event: 'var(--md-tertiary)', fee: 'var(--md-secondary)', att: 'var(--md-primary)', holiday: 'var(--md-tertiary)', idstatus: 'var(--md-secondary)', transport: 'var(--md-tertiary)', emergency: 'var(--md-error)' };
   const dotColor = dotMap[n.tag] || 'var(--md-primary)';
   return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '">' +
     '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '"></span>' +
     '<div style="flex:1;min-width:0">' +
-      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span></div>' +
+      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span>' + (badge ? '<span class="n-new">' + badge + '</span>' : '') + '</div>' +
       '<div class="n-title">' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div>' +
     '</div></div>';
 }
@@ -1163,6 +1201,7 @@ const state = {
   attMonth: 'Nov 2026',
   wardId: 'w1',
   pendingAfter: null,
+  noticeFilter: 'all',
 };
 
 const SCREENS = ['home', 'idcard', 'verify', 'bus', 'notifications', 'correction', 'attendance', 'notices', 'wards', 'ward-dash', 'more', 'login', 'otp'];
@@ -1211,6 +1250,11 @@ const wards = [
       { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
       { m: 'Nov 2026', working: 21, present: 18, absent: 1, leave: 1, late: 1, percent: 86 },
     ],
+    attWeek: [
+      { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 100, miss: false },
+      { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 0,  miss: true },
+      { d: 'Fri', v: 92,  miss: false },
+    ],
     attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
       { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
       { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
@@ -1254,6 +1298,11 @@ const wards = [
       { m: 'Sep 2026', working: 24, present: 20, absent: 2, leave: 2, late: 0, percent: 83 },
       { m: 'Oct 2026', working: 21, present: 17, absent: 2, leave: 1, late: 1, percent: 81 },
       { m: 'Nov 2026', working: 21, present: 15, absent: 3, leave: 2, late: 1, percent: 71 },
+    ],
+    attWeek: [
+      { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 0,  miss: true },
+      { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 100, miss: false },
+      { d: 'Fri', v: 80,  miss: false },
     ],
     attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
       { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'absent' },
@@ -1630,6 +1679,19 @@ function screenOtp() {
 }
 
 /* ---------- Screen: Ward Attendance (view-only; owner-requested preview) ---------- */
+function attRing(pct) {
+  const C = 2 * Math.PI * 40;
+  const off = C * (1 - pct / 100);
+  return '<div class="att-ring"><svg viewBox="0 0 92 92"><circle class="ring-bg" cx="46" cy="46" r="40"/><circle class="ring-fg" cx="46" cy="46" r="40" stroke-dasharray="' + C + '" stroke-dashoffset="' + off + '"/></svg><div class="ring-label"><b>' + pct + '%</b><span>present</span></div></div>';
+}
+function weekBars(w) {
+  const wk = w.attWeek || [];
+  if (!wk.length) return '';
+  const max = Math.max.apply(null, wk.map(x => x.v).concat([1]));
+  return '<div class="wk-wrap" style="margin-top:10px">' + wk.map((d, i) =>
+    '<div class="wk-bar' + (d.miss ? ' miss' : '') + '" style="--i:' + i + '"><div class="wv" style="height:' + Math.max(10, Math.round(d.v / max * 36)) + 'px"></div><div class="wp">' + d.v + '%</div><div class="wd">' + d.d + '</div></div>'
+  ).join('') + '</div>';
+}
 function screenAttendance() {
   const w = ward();
   const attMonths = w.attMonths;
@@ -1653,13 +1715,17 @@ function screenAttendance() {
     '<div class="month-chips">' + attMonths.map(m =>
       '<button class="month-chip' + (m.m === state.attMonth ? ' active' : '') + '" data-act="att-month" data-month="' + m.m + '">' + m.m + '</button>'
     ).join('') + '</div>' +
-    '<div class="att-stats" style="margin-top:14px">' +
-      '<div class="att-stat"><div class="v" style="color:var(--md-primary)">' + cur.present + '</div><div class="k">Present</div></div>' +
-      '<div class="att-stat"><div class="v" style="color:var(--md-error)">' + cur.absent + '</div><div class="k">Absent</div></div>' +
-      '<div class="att-stat"><div class="v" style="color:var(--md-tertiary)">' + cur.leave + '</div><div class="k">Leave</div></div>' +
-      '<div class="att-stat"><div class="v" style="color:var(--md-secondary)">' + cur.late + '</div><div class="k">Late</div></div>' +
+    '<div class="att-summary" style="margin-top:14px">' +
+      attRing(pct) +
+      '<div class="att-side">' +
+        '<div class="as-cell"><div class="v" style="color:var(--md-primary)">' + cur.present + '</div><div class="k">Present</div></div>' +
+        '<div class="as-cell"><div class="v" style="color:var(--md-error)">' + cur.absent + '</div><div class="k">Absent</div></div>' +
+        '<div class="as-cell"><div class="v" style="color:var(--md-tertiary)">' + cur.leave + '</div><div class="k">Leave</div></div>' +
+        '<div class="as-cell"><div class="v" style="color:var(--md-secondary)">' + cur.late + '</div><div class="k">Late</div></div>' +
+      '</div>' +
     '</div>' +
     '<div class="row" style="justify-content:space-between;margin-top:12px"><span class="body-medium t-muted">Total working days: <b>' + cur.working + '</b></span><span class="title-small">Attendance <b style="color:var(--md-primary)">' + pct + '%</b></span></div>' +
+    weekBars(w) +
     (cal ? '<div class="card flat" style="margin-top:14px"><div class="cal-dow">' + dow.map(d => '<span>' + d + '</span>').join('') + '</div><div class="cal-grid">' + cells + '</div>' +
       '<div class="cal-legend">' +
         mark('p', 'var(--md-primary)', 'Present') + mark('a', 'var(--md-error-container)', 'Absent') +
@@ -1673,23 +1739,35 @@ function screenAttendance() {
 /* ---------- Screen: Ward Notices (school announcements) ---------- */
 function screenNotices() {
   const w = ward();
+  const cats = ['All'].concat([...new Set(w.notices.map(n => n.cat))]);
+  const list = state.noticeFilter === 'all' ? w.notices : w.notices.filter(n => n.cat === state.noticeFilter);
   return '<section class="screen" data-screen="notices"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Notices</h2><span class="pill ok"><span class="dot"></span>' + w.notices.length + ' notices</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Notices</h2><span class="pill ok"><span class="dot"></span>' + list.length + ' notices</span></div>' +
     wardChips() +
-    '<p class="body-medium t-muted" style="margin:0 0 14px">School notices and announcements for ' + w.name + ' from ' + w.school + '.</p>' +
-    '<div class="card flat">' + w.notices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 12px">School notices and announcements for ' + w.name + ' from ' + w.school + '.</p>' +
+    '<div class="filter-chips">' + cats.map(c =>
+      '<button class="filter-chip' + (state.noticeFilter === (c === 'All' ? 'all' : c) ? ' active' : '') + '" data-act="notice-filter" data-filter="' + (c === 'All' ? 'all' : c) + '">' + c + '</button>'
+    ).join('') + '</div>' +
+    (list.length
+      ? '<div class="card flat" style="margin-top:12px">' + list.map((n, i) => noticeItem(n, i, (n.time.indexOf('Today') === 0 || n.time.indexOf('Yesterday') === 0) ? 'NEW' : '')).join('') + '</div>'
+      : '<div class="card outlined" style="margin-top:12px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">No notices in this category.</div></div></div>') +
   '</div></section>';
 }
 
 /* ---------- Multi-ward: switcher chips + selection screen + ward dashboard ---------- */
 function wardChips() {
+  const dotColor = (w) => w.proof.idStatus === 'Proof Ready' ? 'var(--md-tertiary)' : w.proof.photoStatus === 'Pending' ? 'var(--md-error)' : 'var(--md-primary)';
   return '<div class="ward-chips">' + wards.map(w =>
     '<button class="ward-chip' + (w.id === state.wardId ? ' active' : '') + '" data-act="ward-pick" data-ward="' + w.id + '">' +
-    avatarSvg(w.name) + '<span>' + w.name.split(' ')[0] + '</span></button>'
+    avatarSvg(w.name) + '<span>' + w.name.split(' ')[0] + '</span><span class="wdot" style="background:' + dotColor(w) + '"></span></button>'
   ).join('') + '</div>';
 }
 function wardCard(w, i) {
   const pillCls = (s) => s === 'Approved' ? 'ok' : s === 'Ready for Review' ? 'warn' : (s === 'Pending' || s === 'Photo Pending') ? 'warn' : 'bad';
+  const att = w.attMonths.find(x => x.m === state.attMonth) || w.attMonths[w.attMonths.length - 1];
+  const attPct = Math.round(att.present / att.working * 100);
+  const curIdx = Math.max(0, idStatusFlow.findIndex(x => x.s === w.idStatus) + 1);
+  const pct = Math.round(curIdx / idStatusFlow.length * 100);
   return '<button class="ward-card" data-act="ward-pick" data-ward="' + w.id + '" style="--i:' + (i || 0) + '">' +
     '<div class="wc-top">' + avatarSvg(w.name) +
       '<div style="flex:1;min-width:0"><div class="wc-name">' + w.name + '</div><div class="wc-cls">' + w.className + '</div></div>' +
@@ -1697,7 +1775,9 @@ function wardCard(w, i) {
     '<div class="wc-meta">' + ic('badge', 'xs') + ' ' + w.admission + '</div>' +
     '<div class="wc-school">' + w.school + '</div>' +
     '<div class="wc-pills"><span class="pill ' + pillCls(w.proof.photoStatus) + '"><span class="dot"></span>' + w.proof.photoStatus + '</span>' +
-    '<span class="pill ' + pillCls(w.proof.status) + '"><span class="dot"></span>' + w.proof.status + '</span></div>' +
+    '<span class="pill ' + pillCls(w.proof.status) + '"><span class="dot"></span>' + w.proof.status + '</span>' +
+    '<span class="pill ok"><span class="dot"></span>' + attPct + '%</span></div>' +
+    '<div class="wc-prog"><div class="prog thin"><i style="width:' + pct + '%"></i></div><span class="plab">' + curIdx + '/' + idStatusFlow.length + ' steps</span></div>' +
     '<span class="wc-open">' + ic('visibility', 'xs') + ' Open dashboard</span>' +
   '</button>';
 }
@@ -1712,13 +1792,24 @@ function screenWards() {
 }
 function screenWardDash() {
   const w = ward();
+  const curIdx = Math.max(0, idStatusFlow.findIndex(x => x.s === w.idStatus) + 1);
+  const pct = Math.round(curIdx / idStatusFlow.length * 100);
   return '<section class="screen" data-screen="ward-dash"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Ward Dashboard</h2><span class="pill ok"><span class="dot"></span>' + w.session + '</span></div>' +
     wardChips() +
-    '<div class="id-hero" style="margin-top:14px">' + avatarSvg(w.name) +
-      '<div style="position:relative;z-index:1"><div class="hero-name">' + w.name + '</div><div class="hero-sub">' + w.className + ' · ' + w.school + '</div>' +
-      '<div class="hero-meta"><span class="hm-chip">' + ic('badge', 'xs') + ' <b>' + w.admission + '</b></span><span class="hm-chip">' + ic('person', 'xs') + ' Roll ' + w.roll + '</span></div>' +
-      '<span class="hero-tag">' + ic('verified', 'xs') + ' Ward linked to ' + parent.name + '</span></div></div>' +
+    '<div class="wd-hero" style="margin-top:14px">' +
+      '<div class="wd-photo">' + photoSvg() + '</div>' +
+      '<div class="wd-nm">' + w.name + '</div>' +
+      '<div class="wd-sub">' + w.className + ' · ' + w.school + '</div>' +
+      '<div class="wd-sub" style="display:flex;align-items:center;gap:5px">' + ic('badge', 'xs') + ' ' + w.admission + ' · Roll ' + w.roll + '</div>' +
+      '<div class="wd-chips">' +
+        '<span class="pill">' + ic('verified', 'xs') + ' ' + w.proof.photoStatus + '</span>' +
+        '<span class="pill">' + ic('person', 'xs') + ' ' + w.proof.studentDataStatus + '</span>' +
+        '<span class="pill">' + ic('badge', 'xs') + ' ' + w.proof.idStatus + '</span>' +
+      '</div>' +
+      '<div style="margin-top:12px;max-width:230px"><div class="prog"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="body-small" style="margin-top:6px;color:var(--md-on-primary-container);opacity:.85">' + curIdx + ' of ' + idStatusFlow.length + ' workflow steps · linked to ' + parent.name + '</div></div>' +
+    '</div>' +
     statusSummary() + statusFlow() +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>' +
     '<div class="quick-grid">' +
@@ -1833,6 +1924,7 @@ function handleAction(act, el) {
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    case 'notice-filter': state.noticeFilter = el.dataset.filter; render(); break;
     case 'ward-pick': {
       setWard(el.dataset.ward);
       const dest = state.screen === 'wards' ? (state.pendingAfter || 'ward-dash') : state.screen;
