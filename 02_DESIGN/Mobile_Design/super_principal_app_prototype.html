@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EdumID · Super Principal App — Multi-Campus Material You Prototype</title>
 <style>
+/* Roboto Flex (variable) — optical size (opsz 8..144) + width (wdth 25..151) axes.
+   Roboto stays the primary typeface; Flex adds expressive weight/width/opsz axes. */
+@import url("https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap");
 
 /* ============ EdumID Principal App — Material You 3 Design Prototype ============
    PRS §15 · Roles: Principal · Routes /principal /projects /data /attendance
@@ -689,6 +692,8 @@ button { font-family: inherit; }
 }
 .stat-card .st-val { font-size:26px; font-weight:600; line-height:1.2; margin-top:12px; }
 .stat-card .st-label { font-size:13px; color:var(--md-on-surface-variant); margin-top:2px; }
+.stat-card .st-chev { position:absolute; top:12px; right:10px; color:var(--md-on-surface-variant); opacity:.7; }
+.stat-card { position:relative; }
 
 /* ---------- Search ---------- */
 .search-box {
@@ -1173,6 +1178,236 @@ button { font-family: inherit; }
 .conn-banner{display:flex;gap:12px;padding:12px 14px;border-radius:12px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);margin-top:16px;font-size:12.5px;line-height:18px;color:var(--md-on-surface-variant)}
 .conn-banner .ic{width:20px;height:20px;flex-shrink:0;margin-top:1px}
 
+/* ==========================================================================
+   COLOURFUL PASS (owner: "make ui colourful") — M3 container roles, alternating.
+   Stays inside Material You + Roboto + var(--md-*); no brand gradients/theme swap.
+   ========================================================================== */
+/* KPI / stat tiles alternate primary · secondary · tertiary containers. */
+.stat-card:nth-child(3n+1){ background:var(--md-primary-container); border-color:transparent; }
+.stat-card:nth-child(3n+1) .st-ic{ background:var(--md-primary); color:var(--md-on-primary); }
+.stat-card:nth-child(3n+1) .st-val,
+.stat-card:nth-child(3n+1) .st-label{ color:var(--md-on-primary-container); }
+.stat-card:nth-child(3n+1) .st-delta{ color:var(--md-on-primary-container); }
+.stat-card:nth-child(3n+2){ background:var(--md-secondary-container); border-color:transparent; }
+.stat-card:nth-child(3n+2) .st-ic{ background:var(--md-on-secondary-container); color:var(--md-secondary-container); }
+.stat-card:nth-child(3n+2) .st-val,
+.stat-card:nth-child(3n+2) .st-label{ color:var(--md-on-secondary-container); }
+.stat-card:nth-child(3n+2) .st-delta{ color:var(--md-on-secondary-container); }
+.stat-card:nth-child(3n+0){ background:var(--md-tertiary-container); border-color:transparent; }
+.stat-card:nth-child(3n+0) .st-ic{ background:var(--md-tertiary); color:var(--md-on-tertiary); }
+.stat-card:nth-child(3n+0) .st-val,
+.stat-card:nth-child(3n+0) .st-label{ color:var(--md-on-tertiary-container); }
+.stat-card:nth-child(3n+0) .st-delta{ color:var(--md-on-tertiary-container); }
+/* Quick-action icon badges cycle the three containers (+ error for variety). */
+.kpi-tile:nth-child(4n+1) .kt-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.kpi-tile:nth-child(4n+2) .kt-ic{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.kpi-tile:nth-child(4n+3) .kt-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.kpi-tile:nth-child(4n+0) .kt-ic{ background:var(--md-error-container); color:var(--md-on-error-container); }
+/* Consolidated-snapshot tiles get a colourful icon badge per tile. */
+.snap-tile:nth-child(3n+1) .sn-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.snap-tile:nth-child(3n+2) .sn-ic{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.snap-tile:nth-child(3n+0) .sn-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+/* Category / filter chips: active = tertiary container (colour-coded vs neutral). */
+.chip.filter.selected{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); border-color:transparent; }
+.chip.assist{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+/* Status dots: ok=primary · pending=tertiary(info) · bad=error for fast scanning. */
+.sdot.ok{ background:var(--md-primary); }
+.sdot.warn{ background:var(--md-tertiary); }
+.sdot.bad{ background:var(--md-error); }
+
+/* ==========================================================================
+   Social / Recognition screen (design prototype · mock data only, AGENTS.md §2)
+   Ported recognition-card + 9:16 IG-story share-card + QR pattern from
+   social_growth_prototype.html. Cards carry ONLY name + role + achievement (C28).
+   ========================================================================== */
+.soc-kpi{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+.soc-kpi .k{ background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant);
+  border-radius:20px; padding:14px 8px; text-align:center; }
+.soc-kpi .k:nth-child(3n+1){ background:var(--md-primary-container); border-color:transparent; }
+.soc-kpi .k:nth-child(3n+1) .v,
+.soc-kpi .k:nth-child(3n+1) .l{ color:var(--md-on-primary-container); }
+.soc-kpi .k:nth-child(3n+2){ background:var(--md-secondary-container); border-color:transparent; }
+.soc-kpi .k:nth-child(3n+2) .v,
+.soc-kpi .k:nth-child(3n+2) .l{ color:var(--md-on-secondary-container); }
+.soc-kpi .k:nth-child(3n+0){ background:var(--md-tertiary-container); border-color:transparent; }
+.soc-kpi .k:nth-child(3n+0) .v,
+.soc-kpi .k:nth-child(3n+0) .l{ color:var(--md-on-tertiary-container); }
+.soc-kpi .k .v{ font-size:24px; font-weight:700; line-height:1.1; }
+.soc-kpi .k .l{ font-size:11px; color:var(--md-on-surface-variant); margin-top:4px; }
+.soc-privacy{ display:flex; gap:10px; align-items:flex-start; font-size:12.5px; line-height:1.5;
+  color:var(--md-on-surface-variant); background:var(--md-surface-container);
+  border-radius:14px; padding:12px; margin-top:16px; }
+.soc-privacy .ic{ width:20px; height:20px; flex-shrink:0; color:var(--md-primary); }
+.soc-consent{ display:flex; align-items:center; gap:12px; margin-top:16px; padding:12px 14px;
+  border-radius:18px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.soc-consent.on{ background:var(--md-primary-container); border-color:transparent; }
+.soc-consent.on .sc-txt{ color:var(--md-on-primary-container); }
+.soc-consent.on .sc-txt b{ color:var(--md-on-primary-container); }
+.soc-consent .sc-txt{ flex:1; min-width:0; font-size:13px; color:var(--md-on-surface-variant); }
+.soc-consent .sc-txt b{ color:var(--md-on-surface); }
+.recog-item{ display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  padding:12px 8px; border:0; border-bottom:1px solid var(--md-outline-variant);
+  background:none; cursor:pointer; border-radius:16px; font-family:inherit; color:inherit;
+  -webkit-tap-highlight-color:transparent; transition:background .15s ease, transform .15s ease; }
+.recog-item:last-child{ border-bottom:none; }
+.recog-item:hover{ background:var(--md-surface-container-high); }
+.recog-item:active{ transform:scale(.985); }
+.recog-item .rg-lead{ width:44px; height:44px; border-radius:14px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:22px; }
+.recog-item .rg-body{ flex:1; min-width:0; }
+.recog-item .rg-title{ display:block; font-size:15px; font-weight:500; color:var(--md-on-surface); }
+.recog-item .rg-sub{ display:block; font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; }
+.recog-item .rg-trail{ display:flex; align-items:center; gap:8px; color:var(--md-on-surface-variant); flex-shrink:0; }
+.recog-item .rg-shares{ font-size:11px; font-weight:700; color:var(--md-on-tertiary-container);
+  background:var(--md-tertiary-container); border-radius:999px; padding:3px 8px; }
+/* 9:16 Instagram-story share card preview */
+.soc-phone{ width:216px; aspect-ratio:9/16; margin:0 auto 16px; border-radius:24px;
+  background:#111; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.soc-story{ width:100%; height:100%; border-radius:18px; overflow:hidden; position:relative;
+  font-family:"Roboto",sans-serif; }
+.soc-story .s-grad{ position:absolute; inset:0; }
+.soc-story .s-dim{ position:absolute; inset:0; background:rgba(0,0,0,.08); }
+.soc-story .s-head{ position:absolute; top:12px; left:14px; right:14px; display:flex; align-items:center; gap:8px; }
+.soc-story .s-edu{ width:22px; height:22px; border-radius:7px; background:rgba(255,255,255,.92);
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; }
+.soc-story .s-role{ margin-left:auto; background:rgba(255,255,255,.92); font-size:10px; font-weight:700;
+  padding:3px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.4px; }
+.soc-story .s-emoji{ position:absolute; top:40px; right:10px; font-size:52px; opacity:.22; transform:rotate(8deg); }
+.soc-story .s-school{ position:absolute; top:42px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-logo{ width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.95);
+  border:3px solid #fff; box-shadow:0 3px 12px rgba(0,0,0,.3); display:flex; align-items:center;
+  justify-content:center; font-weight:800; font-size:22px; }
+.soc-story .s-sname{ color:#fff; font-weight:800; font-size:14px; line-height:1.15; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-sname small{ display:block; font-size:10px; font-weight:600; opacity:.92; margin-top:2px; }
+.soc-story .s-who{ position:absolute; top:124px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-av{ width:48px; height:48px; border-radius:50%; border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:800; font-size:18px; }
+.soc-story .s-name{ color:#fff; font-weight:700; font-size:15px; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-ach{ position:absolute; top:184px; left:14px; right:14px; color:#fff; font-weight:800;
+  font-size:21px; line-height:1.15; text-shadow:0 2px 6px rgba(0,0,0,.35); }
+.soc-story .s-sub{ position:absolute; top:236px; left:14px; right:14px; color:rgba(255,255,255,.92);
+  font-weight:600; font-size:12px; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+.soc-story .s-foot{ position:absolute; bottom:12px; left:12px; right:12px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-qr{ background:rgba(255,255,255,.92); border-radius:8px; padding:3px; width:44px; height:44px; }
+.soc-story .s-qr svg{ width:100%; height:100%; display:block; }
+.soc-story .s-handle{ color:#fff; font-weight:700; font-size:12px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+.soc-story .s-handle small{ display:block; font-size:10px; font-weight:500; opacity:.9; }
+.soc-wm{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  transform:rotate(-22deg); pointer-events:none; font-weight:800; font-size:30px;
+  letter-spacing:3px; color:rgba(255,255,255,.1); text-transform:uppercase; white-space:nowrap; }
+.soc-sharebtns{ display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.soc-ig{ background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045); color:#fff; }
+
+/* ==========================================================================
+   Material 3 EXPRESSIVE pass — MOTION + SHAPE + VARIABLE TYPE
+   (Balanced / owner "Option 2"). Keeps the M3 var(--md-*) colour system and the
+   Roboto (Flex) typeface. Visual/motion only — no new business rules;
+   Flutter-buildable primitives (ADR-002).
+   ========================================================================== */
+:root{
+  --font:"Roboto Flex","Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --expr-ease:cubic-bezier(.2,.8,.2,1);          /* expressive emphasized ease-in-out */
+  --expr-spring:cubic-bezier(.34,1.56,.64,1);     /* under-damped spring (overshoot) */
+  --expr-ease-emph:cubic-bezier(.2,0,0,1);        /* emphasized decelerate */
+  --expr-dur-xs:140ms;
+  --expr-dur-sm:240ms;
+  --expr-dur-md:380ms;
+  --expr-radius-card:24px;
+  --expr-radius-hero:28px;
+  --expr-radius-sheet:28px;
+  --expr-radius-dialog:28px;
+  --expr-radius-pill:999px;
+  --expr-radius-morph:16px;   /* pressed morph target (pill <-> rounded) */
+}
+body{ font-family:var(--font); }
+/* ---------- Expressive VARIABLE TYPE (Roboto Flex axes) ---------- */
+.display-small  { font-size:38px; line-height:44px; font-weight:650; letter-spacing:-0.5px; font-variation-settings:"opsz" 144; }
+.headline-large { font-size:34px; line-height:40px; font-weight:650; letter-spacing:-0.25px; font-variation-settings:"opsz" 120; }
+.headline-medium{ font-size:30px; line-height:36px; font-weight:600; letter-spacing:-0.25px; font-variation-settings:"opsz" 96; }
+.headline-small { font-size:25px; line-height:32px; font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 72; }
+.title-large    { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.1px; }
+.appbar .bar-title .title-large{ font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 48; }
+.hero-name{ font-weight:650; letter-spacing:-0.3px; font-variation-settings:"opsz" 96; }
+.stat-card .st-val,
+.soc-kpi .k .v{ font-size:28px; font-weight:700; letter-spacing:-0.4px; font-variation-settings:"opsz" 96; }
+/* ---------- Expressive MOTION (springy / physics-based) ---------- */
+@keyframes SP_ExprRise{
+  0%  { opacity:0; transform:translateY(18px) scale(.97); }
+  55% { opacity:1; transform:translateY(-5px) scale(1.012); }
+  80% { transform:translateY(2px) scale(.998); }
+  100%{ opacity:1; transform:none; }
+}
+@keyframes SP_ExprPress{
+  0%  { transform:scale(1); }
+  35% { transform:scale(.94); }
+  70% { transform:scale(1.02); }
+  100%{ transform:scale(1); }
+}
+.screen{ animation:SP_ExprRise var(--expr-dur-md) var(--expr-spring) both; }
+/* Staggered reveal group — stat/quick/snapshot/recognition/KPI tiles rise in sequence. */
+.stat-card,.quick-card,.kpi-tile,.snap-tile,.sp-campus-card,.recog-item,.soc-kpi .k{
+  animation:SP_ExprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay:calc(var(--i,0) * 45ms);
+}
+.stat-grid>.stat-card:nth-child(2),.quick-row>.kpi-tile:nth-child(2),.snap-grid>.snap-tile:nth-child(2){ --i:1; }
+.stat-grid>.stat-card:nth-child(3),.quick-row>.kpi-tile:nth-child(3),.snap-grid>.snap-tile:nth-child(3){ --i:2; }
+.stat-grid>.stat-card:nth-child(4),.quick-row>.kpi-tile:nth-child(4),.snap-grid>.snap-tile:nth-child(4){ --i:3; }
+.stat-grid>.stat-card:nth-child(5),.quick-row>.kpi-tile:nth-child(5),.snap-grid>.snap-tile:nth-child(5){ --i:4; }
+.stat-grid>.stat-card:nth-child(6),.quick-row>.kpi-tile:nth-child(6),.snap-grid>.snap-tile:nth-child(6){ --i:5; }
+.quick-row>.kpi-tile:nth-child(7),.snap-grid>.snap-tile:nth-child(7){ --i:6; }
+.quick-row>.kpi-tile:nth-child(8),.snap-grid>.snap-tile:nth-child(8){ --i:7; }
+.soc-kpi>.k:nth-child(2){ --i:1; }
+.soc-kpi>.k:nth-child(3){ --i:2; }
+.recog-item:nth-child(2){ --i:1; } .recog-item:nth-child(3){ --i:2; } .recog-item:nth-child(4){ --i:3; }
+.recog-item:nth-child(5){ --i:4; } .recog-item:nth-child(6){ --i:5; } .recog-item:nth-child(7){ --i:6; }
+.recog-item:nth-child(8){ --i:7; } .recog-item:nth-child(9){ --i:8; }
+/* Interactive press/hover — springy transform + shape-morph transitions. */
+.btn,.chip,.nav-item,.rail-item,.icon-btn,.list-item,.segmented button,.recog-item,.kpi-tile,.quick-card,.card,.stat-card,.snap-tile{
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+.btn:active,.chip:active,.nav-item:active,.rail-item:active,.list-item:active,.recog-item:active{
+  transform:scale(.96);
+  transition-timing-function:var(--expr-ease-emph);
+}
+.kpi-tile:active,.quick-card:active,.stat-card:active,.snap-tile:active{ transform:scale(.975); }
+.kpi-tile:hover,.quick-card:hover,.stat-card:hover{ transform:translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,.16); }
+.sheet{ transition:transform var(--expr-dur-md) var(--expr-spring); }
+.dialog{ transition:transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar{ transition:transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+.nav-item .nav-ic{ transition:background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic{ transform:scale(.92); }
+/* ---------- Expressive SHAPE (softer, larger radii + morph on press) ---------- */
+.card{ border-radius:var(--expr-radius-card); }
+.stat-card{ border-radius:var(--expr-radius-card); }
+.quick-card,.kpi-tile{ border-radius:var(--expr-radius-card); }
+.snap-tile{ border-radius:20px; }
+.soc-kpi .k{ border-radius:var(--expr-radius-card); }
+.id-hero,.p-hero{ border-radius:var(--expr-radius-hero); }
+.sheet{ border-radius:var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog{ border-radius:var(--expr-radius-dialog); }
+.btn{ border-radius:var(--expr-radius-pill); }
+.btn.lg{ border-radius:var(--expr-radius-pill); }
+.btn:active{ border-radius:var(--expr-radius-morph); }
+.chip{ border-radius:var(--expr-radius-pill); }
+.chip:active{ border-radius:var(--expr-radius-morph); }
+.chip.filter{ border-radius:var(--expr-radius-morph); }
+.chip.filter:active{ border-radius:var(--expr-radius-pill); }
+.kpi-tile:active,.quick-card:active,.stat-card:active{ border-radius:18px; }
+.recog-item{ border-radius:18px; }
+/* ---------- Reduced-motion exemption ---------- */
+@media (prefers-reduced-motion: reduce){
+  .screen,.stat-card,.quick-card,.kpi-tile,.snap-tile,.sp-campus-card,.recog-item,.soc-kpi .k{ animation:none !important; }
+  .btn,.chip,.nav-item,.rail-item,.icon-btn,.list-item,.recog-item,.kpi-tile,.quick-card,.card,.stat-card,.snap-tile,
+  .sheet,.dialog,.snackbar{ transition:none !important; }
+  .btn:active,.chip:active,.nav-item:active,.rail-item:active,.list-item:active,.recog-item:active,
+  .kpi-tile:active,.quick-card:active,.stat-card:active,.snap-tile:active{ transform:none !important; border-radius:inherit !important; }
+  .nav-item:active .nav-ic{ transform:none !important; }
+}
 </style>
 </head>
 <body>
@@ -1229,6 +1464,7 @@ const ICONS = {
   pdf: "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   badge: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM8 9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm5 5c0-1.4-1.3-2.5-3-2.5S7 12.6 7 14v.5h6V14zm5-2h-4V9.5h4V12zm0 2.5h-4v-1.5h4v1.5z",
   qr: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z",
+  lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
 };
 
 function ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
@@ -1473,10 +1709,14 @@ const state = {
   /* --- Super Principal multi-campus state (D-019 / ADR-004) — SP_ namespaced --- */
   SP_campus: 'ALL',   // ALL | GVPS_1 | GVPS_2 | GVPS_3 — consolidated vs single-campus scope
   SP_sel: null,       // campus code drilled into on the Campus detail screen
+  /* Social / Recognition (mock counters + C28 share consent) */
+  SP_socShares: 0,
+  SP_socReach: 12400,
+  SP_socConsent: false,
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','profile','teachers','staff','transport','reports','products','product','pupdates'];
+const SCREENS = ['principal','campuses','campus','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','profile','teachers','staff','transport','reports','products','product','pupdates','social'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -1971,10 +2211,12 @@ function screenPrincipal() {
   const allCampuses = state.SP_campus === 'ALL';
   const sc = SP_stats();                       // summed across the current scope
   const activeProjects = projects.filter(p => p.status === 'In Production' || p.status === 'Dispatched').length;
-  const stat = (icon, val, label, delta, up) =>
-    '<div class="stat-card"><div class="st-ic">' + ic(icon) + '</div><div class="st-val">' + val + '</div>' +
+  const stat = (icon, val, label, delta, up, nav) =>
+    '<div class="stat-card"' + (nav ? ' role="button" tabindex="0" data-nav="' + nav + '" aria-label="' + label + ' — open ' + nav + '"' : '') + '>' +
+    '<div class="st-ic">' + ic(icon) + '</div><div class="st-val">' + val + '</div>' +
     '<div class="st-label">' + label + '</div>' +
-    (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic('trending_up') + ' ' + delta + '</span>' : '') + '</div>';
+    (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic('trending_up') + ' ' + delta + '</span>' : '') +
+    (nav ? '<span class="st-chev">' + ic('chev', 'sm') + '</span>' : '') + '</div>';
   const sn = (icon, val, label) =>
     '<div class="snap-tile"><span class="sn-ic">' + ic(icon) + '</span>' +
     '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div></div>';
@@ -2035,10 +2277,10 @@ function screenPrincipal() {
     '</div>' +
 
     '<div class="stat-grid" style="margin-top:16px">' +
-      stat('apartment', (allCampuses ? SP_CAMPUSES.length + ' · ' : '') + sc.students, 'Students' + (allCampuses ? ' (all campuses)' : ''), sc.classes + ' classes', true) +
-      stat('today', sc.pct + '%', 'Attendance today', sc.present + '/' + sc.students, true) +
-      stat('fact_check', sc.proofsPending, 'Proofs pending', 'across campuses', true) +
-      stat('report', sc.complaintsOpen, 'Open complaints', 'SLA aware', true) +
+      stat('apartment', (allCampuses ? SP_CAMPUSES.length + ' · ' : '') + sc.students, 'Students' + (allCampuses ? ' (all campuses)' : ''), sc.classes + ' classes', true, 'data') +
+      stat('today', sc.pct + '%', 'Attendance today', sc.present + '/' + sc.students, true, 'attendance') +
+      stat('fact_check', sc.proofsPending, 'Proofs pending', 'across campuses', true, 'proofs') +
+      stat('report', sc.complaintsOpen, 'Open complaints', 'SLA aware', true, 'complaints') +
     '</div>' +
 
     switcher +
@@ -2078,6 +2320,7 @@ function screenPrincipal() {
       '<button class="kpi-tile" data-nav="complaints"><span class="kt-ic">' + ic('report') + '</span><span class="kt-title">Complaints</span><span class="kt-sub">' + sc.complaintsOpen + ' open</span></button>' +
       '<button class="kpi-tile" data-nav="reports"><span class="kt-ic">' + ic('bar_chart') + '</span><span class="kt-title">Reports</span><span class="kt-sub">Group view</span></button>' +
       '<button class="kpi-tile" data-nav="products"><span class="kt-ic">' + ic('storefront') + '</span><span class="kt-title">Products</span><span class="kt-sub">' + SP_PRODUCTS.length + ' published</span></button>' +
+      '<button class="kpi-tile" data-nav="social"><span class="kt-ic">' + ic('share') + '</span><span class="kt-title">Recognition</span><span class="kt-sub">Share achievements</span></button>' +
     '</div>' +
 
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Attendance this week</h2>' +
@@ -3101,10 +3344,105 @@ function appbarFor(screen) {
     products:    { title: 'Product Gallery',  sub: SP_PRODUCTS.length + ' published products', actions: '' },
     product:     { title: 'Product',          sub: 'Detail &amp; order enquiry', back: true, actions: '' },
     pupdates:    { title: 'Product Updates',  sub: 'Suggested to you',     actions: '' },
+    social:      { title: 'Recognition',      sub: 'Multi-campus achievements · ' + SP_CAMPUSES.length + ' campuses', back: true, actions: '' },
   };
   const m = map[screen] || {};
-  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product';
+  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social';
   return appbar({ title: m.title || '', sub: m.sub || '', back: hasBack, actions: m.actions || '' });
+}
+
+/* ==========================================================================
+   Social / Recognition (design prototype · mock data only, AGENTS.md §2)
+   Multi-campus leadership achievements. Cards carry ONLY a name, role and
+   achievement (C28-safe): never ID / income / fee / contact / vendor-margin.
+   Consent is required before any share. Every top-level identifier here is
+   SP_-prefixed (the MCU engine exports nearly every single letter globally).
+   ========================================================================== */
+/* Recognition cards — role-relevant to a MULTI-CAMPUS Super Principal. */
+const SP_SOCIAL_CARDS = [
+  { emoji:'🏆', title:'Multi-Campus Excellence Award', who:'Mr. Harish Chandra', sub:'All 3 campuses · AY 2026-27',
+    grad:'linear-gradient(150deg,#4F46E5,#9333EA)' },
+  { emoji:'📊', title:'#1 Group Ranking', who:'Dr. S. K. Gupta', sub:'State board · group category',
+    grad:'linear-gradient(150deg,#0F766E,#065F46)' },
+  { emoji:'🎓', title:'Cross-Campus 100% Results', who:'Mrs. Meena Joshi', sub:'Class 10 · all campuses',
+    grad:'linear-gradient(150deg,#B45309,#DC2626)' },
+  { emoji:'💻', title:'Digital Transformation Lead', who:'Mr. Harish Chandra', sub:'NFC IDs + digital certificates',
+    grad:'linear-gradient(150deg,#1D4ED8,#0EA5E9)' },
+  { emoji:'🏫', title:'Best Campus Network', who:'GVPS Group', sub:'3 campuses · one base code',
+    grad:'linear-gradient(150deg,#7C3AED,#DB2777)' },
+  { emoji:'🤝', title:'Partnership Builder', who:'Mr. Rajesh Kumar', sub:'12 industry + NGO partners',
+    grad:'linear-gradient(150deg,#0369A1,#22D3EE)' },
+  { emoji:'🌱', title:'Sustainability Across Campuses', who:'Ms. Kavita Singh', sub:'Green campus · all 3 sites',
+    grad:'linear-gradient(150deg,#15803D,#84CC16)' },
+  { emoji:'💡', title:'Education Innovator', who:'Mrs. Anita Sharma', sub:'Group-wide teaching innovation',
+    grad:'linear-gradient(150deg,#C026D3,#F59E0B)' },
+];
+/* Decorative per-card avatar gradients (initials-over-colour) — deterministic by name. */
+const SP_SOCIAL_AVGRADS = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#ff9a56,#ff6a88)','linear-gradient(135deg,#30cfd0,#330867)' ];
+function SP_socInitials(n){ return (n || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+function SP_socAvGrad(n){ let h = 0; for (let i = 0; i < (n || '').length; i++) { h = (h * 31 + n.charCodeAt(i)) >>> 0; } return SP_SOCIAL_AVGRADS[h % SP_SOCIAL_AVGRADS.length]; }
+function SP_socSchoolInit(s){
+  const w = (s || '').split(' ').filter(x => x.length > 2);
+  return ((w.length ? w[0][0] : 'S') + (w[1] ? w[1][0] : '')).toUpperCase();
+}
+/* Third KPI is multi-campus-leadership relevant: number of campuses in the network. */
+
+function SP_socStoryCard(c){
+  const school = SP_ID.school, sIni = SP_socSchoolInit(school);
+  return '<div class="soc-phone"><div class="soc-story">' +
+    '<div class="s-grad" style="background:' + c.grad + '"></div><div class="s-dim"></div>' +
+    '<div class="s-head"><div class="s-edu" style="color:#4F46E5">E</div>' +
+      '<div class="s-role" style="color:#4F46E5">Super Principal</div></div>' +
+    '<div class="s-emoji">' + (c.emoji || '🏅') + '</div>' +
+    '<div class="s-school"><div class="s-logo" style="color:#4F46E5">' + sIni + '</div>' +
+      '<div class="s-sname">' + school + '<small>Proudly on EdumID</small></div></div>' +
+    '<div class="s-who"><div class="s-av" style="background:' + SP_socAvGrad(c.who) + '">' + SP_socInitials(c.who) + '</div>' +
+      '<div class="s-name">' + c.who + '</div></div>' +
+    '<div class="s-ach">' + c.title + '</div><div class="s-sub">' + c.sub + '</div>' +
+    '<div class="soc-wm">EdumID</div>' +
+    '<div class="s-foot"><div class="s-qr">' + qrSvg('edumid-' + c.title + '-' + c.who) + '</div>' +
+      '<div class="s-handle">@edumid<small>Scan · Verify · Follow</small></div></div>' +
+  '</div></div>';
+}
+function SP_screenSocial(){
+  const cards = SP_SOCIAL_CARDS;
+  const kpi = (v, l) => '<div class="k"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+  const item = (c, i) => '<button class="recog-item" data-act="soc-share" data-idx="' + i + '" aria-label="Share ' + c.title + ' for ' + c.who + '">' +
+    '<span class="rg-lead" style="background:' + c.grad + '">' + c.emoji + '</span>' +
+    '<span class="rg-body"><span class="rg-title">' + c.title + '</span><span class="rg-sub">' + c.who + ' · ' + c.sub + '</span></span>' +
+    '<span class="rg-trail">' + (state.SP_socShares ? '<span class="rg-shares">' + state.SP_socShares + ' shared</span>' : '') + ic('share', 'sm') + '</span></button>';
+  return '<section class="screen" data-screen="social"><div class="content">' +
+    '<div class="screen-head" style="margin-top:4px"><h2 class="headline-small sh-title" style="margin:0">Recognition</h2>' +
+      '<span class="pill ok"><span class="dot"></span>Shareable</span></div>' +
+    '<p class="body-medium t-muted" style="margin:6px 0 0">Celebrate multi-campus leadership achievements and share them to Instagram — every card carries the EdumID watermark, @edumid and a QR back to the school network.</p>' +
+    '<div class="soc-kpi">' + kpi(state.SP_socShares, 'Shares') + kpi(state.SP_socReach.toLocaleString('en-IN'), 'Est. reach') + kpi(SP_CAMPUSES.length, 'Campuses') + '</div>' +
+    '<div class="soc-privacy">' + ic('lock') + '<div><b>C28 privacy:</b> cards carry only a name, role and achievement. National ID, income, fee, contact and vendor-margin fields are never included. Consent is required before any share.</div></div>' +
+    '<div class="soc-consent' + (state.SP_socConsent ? ' on' : '') + '"><div class="sc-txt"><b>Share consent</b> — I agree to publish these recognition cards (name + role + achievement only).</div>' +
+      '<button class="switch' + (state.SP_socConsent ? ' on' : '') + '" data-act="soc-consent" role="switch" aria-checked="' + state.SP_socConsent + '" aria-label="Share consent"><span class="track"><span class="thumb"></span></span></button></div>' +
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Recognition cards</h2><span class="body-small t-muted">' + cards.length + '</span></div>' +
+    '<div class="card flat" style="margin-top:10px;padding:6px 8px">' + cards.map(item).join('') + '</div>' +
+  '</div></section>';
+}
+function SP_dlgShare(idx){
+  const c = SP_SOCIAL_CARDS[+idx]; if (!c) return;
+  const ok = state.SP_socConsent;
+  const gate = ok ? '' : ' disabled aria-disabled="true" title="Give share consent first — cards publish name, role and achievement only"';
+  openDialog('<h2 class="d-title">Share to Instagram</h2>' +
+    '<div class="pa-from">Multi-campus recognition · EdumID watermark + @edumid + QR</div>' +
+    SP_socStoryCard(c) +
+    '<div class="soc-sharebtns">' +
+      '<button class="btn filled lg block soc-ig" data-act="soc-story" data-idx="' + idx + '"' + gate + '>' + ic('share') + ' Share to Story</button>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="btn tonal" style="flex:1;min-height:48px" data-act="soc-feed" data-idx="' + idx + '"' + gate + '>Share to Feed</button>' +
+        '<button class="btn outlined" style="flex:1;min-height:48px" data-act="soc-reel" data-idx="' + idx + '"' + gate + '>Add to Reel</button>' +
+      '</div>' +
+    '</div>' +
+    (ok ? '' : '<div class="cf-warn" style="margin-top:12px">' + ic('lock', 'sm') + ' Consent is off — turn on <b>Share consent</b> on the Recognition screen before sharing.</div>') +
+    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
 }
 
 /* ==========================================================================
@@ -3394,6 +3732,7 @@ function screenFor(screen) {
     case 'products':    return SP_screenProducts();
     case 'product':     return SP_screenProduct();
     case 'pupdates':    return SP_screenPupdates();
+    case 'social':      return SP_screenSocial();
     default:            return screenPrincipal();
   }
 }
@@ -3436,12 +3775,15 @@ const MORE_ITEMS = [
   /* Product suggestion + display (Super Principal is a receiver + a suggester) */
   { id:'products',   icon:'storefront',        label:'Product Gallery', sub:'Browse &amp; order' },
   { id:'pupdates',   icon:'lightbulb',         label:'Product Updates', sub:'Suggested to you' },
+  /* Social / Recognition (multi-campus leadership achievements) */
+  { id:'social',     icon:'share',             label:'Recognition',     sub:'Multi-campus achievements &amp; Instagram reach' },
 ];
 const MORE_GROUPS = [
   { title:'School', items:['profile','teachers','staff','transport','reports'] },
   { title:'Operations', items:['projects','orders','delivery','reprints','complaints'] },
   { title:'Communication', items:['notices','settings'] },
   { title:'EdumID Products', items:['products','pupdates'] },
+  { title:'Recognition', items:['social'] },
 ];
 function openSheet() {
   const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
@@ -3612,6 +3954,25 @@ function handleAction(act, el) {
     case 'home': state.screen = 'principal'; render(); break;
     /* Notices: bulk mark-all-read with undo (notification/inbox screen). */
     case 'mark-all-read': markAllRead(); break;
+    /* Close any open dialog (Cancel / Later / X). */
+    case 'close-dialog': closeDialog(); break;
+    /* ---------- Social / Recognition (C28: consent gates every share) ---------- */
+    case 'goto-social': state.screen = 'social'; render(); break;
+    case 'soc-consent':
+      state.SP_socConsent = !state.SP_socConsent; render();
+      snackbar(state.SP_socConsent ? 'Consent recorded · name, role and achievement only' : 'Consent withdrawn — sharing disabled');
+      break;
+    case 'soc-share': SP_dlgShare(el.dataset.idx); break;
+    case 'soc-story': case 'soc-feed': case 'soc-reel': {
+      if (!state.SP_socConsent) { snackbar('Give share consent first'); break; }
+      const c = SP_SOCIAL_CARDS[+el.dataset.idx];
+      const before = state.SP_socShares;
+      const addReach = 120 + ((before * 37) % 380);   /* deterministic mock reach delta */
+      state.SP_socShares++; state.SP_socReach += addReach;
+      closeDialog(); render();
+      const where = act === 'soc-story' ? 'Instagram Story' : act === 'soc-feed' ? 'Instagram Feed' : 'an Instagram Reel';
+      snackbar('Shared ' + (c ? c.title : 'card') + ' to ' + where + ' · reach logged', 'View', function () { state.screen = 'social'; render(); });
+      break; }
     /* Data roster: clear search + filters (empty-state CTA). */
     case 'clear-roster-filters':
       state.search = ''; state.rosterClass = 'all'; state.rosterFilter = 'all'; render();
@@ -3860,6 +4221,7 @@ function handleNav(id, el) {
   if (id === 'back') {
     if (state.screen === 'product') state.screen = 'products';
     else if (state.screen === 'products') state.screen = 'pupdates';
+    else if (state.screen === 'social') state.screen = 'principal';
     else if (state.screen === 'campus') state.screen = 'campuses';
     else if (state.screen === 'campuses') state.screen = 'principal';
     else state.screen = 'data';
@@ -3874,6 +4236,9 @@ function handleNav(id, el) {
 
 /* ---------- Event delegation ---------- */
 document.addEventListener('click', (e) => {
+  /* Ignore clicks dispatched from nodes detached by an earlier handler in this
+     same event (a re-render inside a click otherwise re-fires the action). */
+  if (e.target && e.target.isConnected === false) return;
   const nav = e.target.closest('[data-nav]');
   if (nav) { handleNav(nav.dataset.nav, nav); return; }
   const sheetScrim = e.target.closest('.sheet-scrim');
