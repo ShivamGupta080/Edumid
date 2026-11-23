@@ -1234,6 +1234,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
     transform: none !important; border-radius: inherit !important;
   }
 }
+/* ---------- M3 Search box + empty-state (GAP 2 / GAP 3) ---------- */
+.search-box {
+  display:flex; align-items:center; gap:10px;
+  background:var(--md-surface-container-highest); border-radius:28px; padding:2px 16px;
+}
+.search-box .ic { color:var(--md-on-surface-variant); flex-shrink:0; }
+.search-box input {
+  flex:1; min-width:0; border:none; outline:none; background:transparent;
+  padding:14px 0; font-size:16px; color:var(--md-on-surface); font-family:inherit;
+}
+.search-box input::-webkit-search-cancel-button { display:none; -webkit-appearance:none; }
+.search-box .sb-clear {
+  flex-shrink:0; border:none; background:transparent; cursor:pointer;
+  color:var(--md-on-surface-variant); padding:8px; margin-right:-8px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; line-height:0;
+}
+.search-box .sb-clear:active { background:var(--md-surface-container-high); }
+.empty-state { text-align:center; padding:28px 16px; }
+.empty-state .es-ic { width:52px; height:52px; margin:0 auto 10px; border-radius:50%;
+  background:var(--md-surface-container-high); display:flex; align-items:center; justify-content:center; color:var(--md-on-surface-variant); }
+.empty-state .es-ic .ic { width:26px; height:26px; }
+.empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--md-on-surface); }
+.empty-state p { margin:6px 0 0; font-size:12.5px; color:var(--md-on-surface-variant); }
+.empty-state .es-btn { margin-top:18px; }
 </style>
 </head>
 <body>
@@ -1294,6 +1318,7 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 function ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
 /* Extra icons needed by the Parent role (not in the Student base set) */
 const EXTRA_ICONS = {
+  search: 'M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   upload: 'M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z',
   edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
@@ -1607,6 +1632,8 @@ const state = {
   socShares: 0,           // mock: recognition cards shared to Instagram this session
   socReach: 18200,        // mock: estimated Instagram reach
   socConsent: false,      // C28 gate: no share until the guardian opts in
+  /* --- GAP 2: client-side search on the My Wards list (mock data only) --- */
+  PAR_search: '',         // current wards-search query
 };
 
 /* ---------- UX polish helpers (attached to `state` — no new top-level names,
@@ -1803,6 +1830,135 @@ const wards = [
     ],
     attTrend: [
       { m: 'Aug', pct: 82 }, { m: 'Sep', pct: 83 }, { m: 'Oct', pct: 81 }, { m: 'Nov', pct: 71 },
+    ],
+  },
+  /* GAP 2 (search demo): two more mock wards so the My Wards list is a genuine multi-item
+     list to filter. Demo data only — no new business rules. */
+  { id: 'w3', name: 'Kabir Sharma', className: 'Class 6 · Section A', section: 'A', roll: '6A-11', admission: 'ADM-2024-0902',
+    blood: 'A+', validTill: '31 Mar 2027', dob: '22 Jan 2013', father: 'Rakesh Sharma', mother: 'Priya Sharma', gender: 'Male',
+    school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
+    session: '2026–27', idStatus: 'Approved',
+    proof: { version: 2, status: 'Approved', photoStatus: 'Captured', studentDataStatus: 'Complete', idStatus: 'Approved', lastUpdated: '18 Nov 2026 · 09:14', front: true, back: true },
+    bus: { route: 'Route 3 · Green Valley', no: 'GVPS-07', stop: 'MG Road (Stop 12)', time: '07:15 AM',
+      speed: '42 km/h', eta: '4 min', nextStop: 'FC Road (Stop 9)', status: 'On time', driver: 'R. Patil',
+      driverPhone: '+91 98••• ••112',
+      capacity: '32 / 45', pickupTime: '07:15 AM', dropTime: '02:45 PM',
+      liveStops: [
+        { name: 'GVPS Depot (Start)',   time: '07:00', state: 'done' },
+        { name: 'MG Road (Stop 12)',    time: '07:15', state: 'done' },
+        { name: 'Bhandarkar Rd (11)',   time: '07:22', state: 'done' },
+        { name: 'FC Road (Stop 9)',     time: '07:29', state: 'next' },
+        { name: 'JM Road (Stop 7)',     time: '07:36', state: 'todo' },
+        { name: 'Campus Gate (Stop 1)', time: '07:45', state: 'todo' },
+      ] },
+    qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdH...kW3r',
+    attMonths: [
+      { m: 'Aug 2026', working: 22, present: 21, absent: 1, leave: 0, late: 0, percent: 95 },
+      { m: 'Sep 2026', working: 24, present: 23, absent: 1, leave: 0, late: 0, percent: 96 },
+      { m: 'Oct 2026', working: 21, present: 20, absent: 1, leave: 0, late: 0, percent: 95 },
+      { m: 'Nov 2026', working: 21, present: 20, absent: 1, leave: 0, late: 0, percent: 95 },
+    ],
+    attWeek: [
+      { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 100, miss: false },
+      { d: 'Wed', v: 100, miss: false }, { d: 'Thu', v: 100, miss: false },
+      { d: 'Fri', v: 100, miss: false },
+    ],
+    attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
+      { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
+      { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
+      { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
+      { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'present' },
+      { d: 13, type: 'absent' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+      { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
+      { d: 19, type: 'present' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+      { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+      { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+      { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'present' },
+    ] } },
+    notices: [
+      { tag: 'exam', cat: 'Exam', title: 'Class 6 Science Quiz', body: 'Science quiz on 12 Dec 2026. Chapters 4-5.', time: 'Mon · 11:05' },
+      { tag: 'event', cat: 'Sports', title: 'Annual sports meet', body: 'Register your ward for the annual sports meet by 10 Dec.', time: 'Fri · 14:20' },
+      { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
+    ],
+    timeline: [
+      { step: 'Photo captured', date: 'Done', note: 'Square (1:1) photo captured at school', done: true },
+      { step: 'Proof generated', date: 'Done', note: 'Proof v2 generated', done: true },
+      { step: 'Parent review', date: 'Done', note: 'Reviewed & confirmed', done: true },
+      { step: 'School approval', date: 'Done', note: 'Approved by the school', done: true },
+      { step: 'Printing', date: 'In progress', note: 'Card at the production centre', done: false },
+      { step: 'Delivered', date: '—', note: 'Dispatched to the school for collection', done: false },
+    ],
+    activity: [
+      { icon: 'check', title: 'Proof approved by the school', time: '18 Nov · 09:14' },
+      { icon: 'visibility', title: 'Parent review confirmed', time: '17 Nov · 18:40' },
+      { icon: 'notif', title: 'Science quiz posted', time: 'Mon · 11:05' },
+      { icon: 'calendar', title: 'Present all week', time: 'Fri · 16:00' },
+    ],
+    attTrend: [
+      { m: 'Aug', pct: 95 }, { m: 'Sep', pct: 96 }, { m: 'Oct', pct: 95 }, { m: 'Nov', pct: 95 },
+    ],
+  },
+  { id: 'w4', name: 'Meera Sharma', className: 'Class 4 · Section C', section: 'C', roll: '4C-03', admission: 'ADM-2024-0915',
+    blood: 'AB+', validTill: '31 Mar 2027', dob: '07 Sep 2015', father: 'Rakesh Sharma', mother: 'Priya Sharma', gender: 'Female',
+    school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
+    session: '2026–27', idStatus: 'Delivered',
+    proof: { version: 3, status: 'Approved', photoStatus: 'Approved', studentDataStatus: 'Complete', idStatus: 'Delivered', lastUpdated: '05 Nov 2026 · 12:02', front: true, back: true },
+    bus: { route: 'Route 5 · Riverside', no: 'GVPS-05', stop: 'Gandhi Chowk (Stop 3)', time: '07:25 AM',
+      speed: '38 km/h', eta: '9 min', nextStop: 'Lake Rd (Stop 6)', status: 'On time', driver: 'S. Nair',
+      driverPhone: '+91 97••• ••334',
+      capacity: '18 / 40', pickupTime: '07:25 AM', dropTime: '02:45 PM',
+      liveStops: [
+        { name: 'GVPS Depot (Start)',   time: '07:10', state: 'done' },
+        { name: 'Lake Rd (Stop 6)',     time: '07:25', state: 'done' },
+        { name: 'Gandhi Chowk (3)',     time: '07:32', state: 'next' },
+        { name: 'Stadium Gate (2)',     time: '07:39', state: 'todo' },
+        { name: 'Campus Gate (Stop 1)', time: '07:48', state: 'todo' },
+      ] },
+    qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdH...mR4s',
+    attMonths: [
+      { m: 'Aug 2026', working: 22, present: 20, absent: 2, leave: 0, late: 0, percent: 91 },
+      { m: 'Sep 2026', working: 24, present: 22, absent: 2, leave: 0, late: 0, percent: 92 },
+      { m: 'Oct 2026', working: 21, present: 19, absent: 2, leave: 0, late: 0, percent: 90 },
+      { m: 'Nov 2026', working: 21, present: 20, absent: 1, leave: 0, late: 0, percent: 95 },
+    ],
+    attWeek: [
+      { d: 'Mon', v: 100, miss: false }, { d: 'Tue', v: 100, miss: false },
+      { d: 'Wed', v: 0,  miss: true }, { d: 'Thu', v: 100, miss: false },
+      { d: 'Fri', v: 100, miss: false },
+    ],
+    attCalendar: { 'Nov 2026': { startWeekday: 0, days: [
+      { d: 1, type: 'weekend' }, { d: 2, type: 'present' }, { d: 3, type: 'present' },
+      { d: 4, type: 'present' }, { d: 5, type: 'present' }, { d: 6, type: 'present' },
+      { d: 7, type: 'weekend' }, { d: 8, type: 'weekend' }, { d: 9, type: 'present' },
+      { d: 10, type: 'present' }, { d: 11, type: 'present' }, { d: 12, type: 'absent' },
+      { d: 13, type: 'present' }, { d: 14, type: 'weekend' }, { d: 15, type: 'weekend' },
+      { d: 16, type: 'present' }, { d: 17, type: 'present' }, { d: 18, type: 'present' },
+      { d: 19, type: 'present' }, { d: 20, type: 'present' }, { d: 21, type: 'weekend' },
+      { d: 22, type: 'weekend' }, { d: 23, type: 'present' }, { d: 24, type: 'present' },
+      { d: 25, type: 'present' }, { d: 26, type: 'present' }, { d: 27, type: 'present' },
+      { d: 28, type: 'weekend' }, { d: 29, type: 'weekend' }, { d: 30, type: 'present' },
+    ] } },
+    notices: [
+      { tag: 'idstatus', cat: 'ID Card', title: 'ID card ready for collection', body: 'Meera\u2019s ID card has been delivered to the school office.', time: 'Thu · 10:15' },
+      { tag: 'att', cat: 'Attendance', title: 'Absent marked on 12 Nov', body: 'Meera was marked absent for Thu 12 Nov. Contact the class teacher if incorrect.', time: 'Thu · 16:02' },
+      { tag: 'event', cat: 'Sports', title: 'Inter-house quiz prelims', body: 'Register your ward for the quiz prelims by 15 Dec.', time: 'Yesterday · 13:30' },
+    ],
+    timeline: [
+      { step: 'Photo captured', date: 'Done', note: 'Square (1:1) photo captured at school', done: true },
+      { step: 'Proof generated', date: 'Done', note: 'Proof v3 generated', done: true },
+      { step: 'Parent review', date: 'Done', note: 'Reviewed & confirmed', done: true },
+      { step: 'School approval', date: 'Done', note: 'Approved by the school', done: true },
+      { step: 'Printing', date: 'Done', note: 'Card printed at the production centre', done: true },
+      { step: 'Delivered', date: 'Done', note: 'Delivered to the school office', done: true },
+    ],
+    activity: [
+      { icon: 'badge', title: 'ID card delivered to school', time: '05 Nov · 12:02' },
+      { icon: 'check', title: 'Proof approved by the school', time: '02 Nov · 15:30' },
+      { icon: 'notif', title: 'ID card ready for collection', time: 'Thu · 10:15' },
+      { icon: 'calendar', title: 'Absent marked 12 Nov', time: '12 Nov · 16:02' },
+    ],
+    attTrend: [
+      { m: 'Aug', pct: 91 }, { m: 'Sep', pct: 92 }, { m: 'Oct', pct: 90 }, { m: 'Nov', pct: 95 },
     ],
   },
 ];
@@ -2442,12 +2598,39 @@ function wardCard(w, i) {
     '<span class="wc-open">' + ic('visibility', 'xs') + ' Open dashboard</span>' +
   '</button>';
 }
+/* ---------- GAP 2: M3 search box + client-side wards filter (mock data only) ---------- */
+function PAR_searchBox() {
+  return '<div class="search-box">' + ic('search') +
+    '<input id="par-ward-search" type="search" placeholder="Search name, class or admission no." value="' + state.PAR_search + '" aria-label="Search wards">' +
+    (state.PAR_search ? '<button class="sb-clear" data-act="clear-search" aria-label="Clear search">' + ic('close', 'sm') + '</button>' : '') +
+  '</div>';
+}
+function PAR_filteredWards() {
+  const q = state.PAR_search.trim().toLowerCase();
+  if (!q) return wards;
+  return wards.filter(w =>
+    w.name.toLowerCase().includes(q) ||
+    String(w.admission).toLowerCase().includes(q) ||
+    String(w.roll).toLowerCase().includes(q) ||
+    String(w.className).toLowerCase().includes(q) ||
+    String(w.school).toLowerCase().includes(q)
+  );
+}
 function screenWards() {
   const why = state.pendingAfter === 'attendance' ? 'attendance' : state.pendingAfter === 'notices' ? 'notices' : 'its dashboard & details';
+  const list = PAR_filteredWards();
+  const rows = list.map((w, i) => wardCard(w, i)).join('');
   return '<section class="screen" data-screen="wards"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">My Wards</h2><span class="pill ok"><span class="dot"></span>' + wards.length + ' linked</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">All wards linked to this parent login. ' + (state.pendingAfter ? 'Choose a ward to view its ' + why + '.' : 'Select a ward to open its dashboard, attendance or notices.') + '</p>' +
-    '<div class="ward-grid">' + wards.map((w, i) => wardCard(w, i)).join('') + '</div>' +
+    PAR_searchBox() +
+    '<div class="ward-grid"' + (state.PAR_search ? ' style="margin-top:14px"' : '') + '>' +
+      (rows ||
+        '<div class="empty-state" style="grid-column:1/-1"><div class="es-ic">' + ic('search') + '</div>' +
+        '<h3>No wards match your search</h3>' +
+        '<p>Try a name, class, admission number or school.</p>' +
+        '<button class="btn filled es-btn" data-act="clear-search">' + ic('refresh', 'sm') + ' Clear search</button></div>') +
+    '</div>' +
     '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Multiple wards under one parent login is a design capability; the actual ward–parent linkage is managed by the school on the student record.</div></div></div>' +
   '</div></section>';
 }
@@ -2690,6 +2873,13 @@ function handleAction(act, el) {
     case 'bus-refresh': snackbar('Live position refreshed — ' + student.bus.route + ' · ' + student.bus.no + ' · ETA ' + student.bus.eta + ' (demo)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
     case 'notice-filter': state.noticeFilter = el.dataset.filter; render(); break;
+    /* --- GAP 2: reset the wards search (clear affordance + empty-state CTA) --- */
+    case 'clear-search':
+      state.PAR_search = ''; render();
+      const parSb = document.getElementById('par-ward-search');
+      if (parSb) parSb.focus();
+      snackbar('Search cleared');
+      break;
     /* --- UX polish: inbox mark-all-read, bulk withdraw with Undo, notif open --- */
     case 'mark-all-read': {
       const snapshot = state.readNotifs.slice();
@@ -2820,6 +3010,16 @@ document.addEventListener('click', (e) => {
   if (act) { handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
+  /* GAP 2: wards search — update state + re-render, preserving focus and caret */
+  const sb = e.target.closest && e.target.closest('#par-ward-search');
+  if (sb) {
+    state.PAR_search = sb.value;
+    const pos = sb.selectionStart;
+    render();
+    const again = document.getElementById('par-ward-search');
+    if (again) { again.focus(); if (typeof pos === 'number') again.setSelectionRange(pos, pos); }
+    return;
+  }
   const o = e.target.closest('[data-otp]');
   if (o) {
     o.value = o.value.replace(/[^0-9]/g, '');

@@ -1163,6 +1163,30 @@ body {
   .nav-item:active .nav-ic { transform: none !important; }
 }
 
+/* ---------- M3 Search box + empty-state (GAP 2 / GAP 3) ---------- */
+.search-box {
+  display:flex; align-items:center; gap:10px;
+  background:var(--md-surface-container-highest); border-radius:28px; padding:2px 16px;
+}
+.search-box .ic { color:var(--md-on-surface-variant); flex-shrink:0; }
+.search-box input {
+  flex:1; min-width:0; border:none; outline:none; background:transparent;
+  padding:14px 0; font-size:16px; color:var(--md-on-surface); font-family:inherit;
+}
+.search-box input::-webkit-search-cancel-button { display:none; -webkit-appearance:none; }
+.search-box .sb-clear {
+  flex-shrink:0; border:none; background:transparent; cursor:pointer;
+  color:var(--md-on-surface-variant); padding:8px; margin-right:-8px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; line-height:0;
+}
+.search-box .sb-clear:active { background:var(--md-surface-container-high); }
+.empty-state { text-align:center; padding:28px 16px; }
+.empty-state .es-ic { width:52px; height:52px; margin:0 auto 10px; border-radius:50%;
+  background:var(--md-surface-container-high); display:flex; align-items:center; justify-content:center; color:var(--md-on-surface-variant); }
+.empty-state .es-ic .ic { width:26px; height:26px; }
+.empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--md-on-surface); }
+.empty-state p { margin:6px 0 0; font-size:12.5px; color:var(--md-on-surface-variant); }
+.empty-state .es-btn { margin-top:18px; }
 </style>
 </head>
 <body>
@@ -1198,6 +1222,8 @@ const state = {
   allReadFlipped: false,  // header flips to an 'All read' state when none unread
   selReprints: [],        // ids of reprint requests selected for bulk cancel
   cancelledReprints: [],  // ids moved to the recycle bin (restorable via Undo)
+  /* --- GAP 2: client-side search on the Documents list (mock data only) --- */
+  STU_search: '',         // current documents-search query
 };
 
 const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices', 'timetable', 'profile', 'documents', 'bus', 'social'];
@@ -1257,6 +1283,7 @@ const ICONS = {
 /* Extra icons referenced by the Student screens but missing from the base set.
    Without these the Emergency badge and the 'Update contact details' button rendered a blank path. */
 const EXTRA_ICONS = {
+  search: 'M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   alert: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
   edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   star: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
@@ -1952,7 +1979,11 @@ function screenReprint() {
         (n ? '' : ' disabled aria-disabled="true" title="Select at least one request to enable Cancel"') + '>Cancel selected</button>' +
     '</div>';
   const rows = reprints.map((r, i) => reqCard(r, i)).join('') ||
-    '<div class="card outlined"><div class="body-medium t-muted">No reprint requests yet.</div></div>';
+    /* GAP 3: empty-state gets a concrete next-step CTA (reuses the existing new-reprint action) */
+    '<div class="empty-state"><div class="es-ic">' + ic('refresh') + '</div>' +
+      '<h3>No reprint requests yet</h3>' +
+      '<p>Lost or damaged card? Raise a reprint request for your class teacher to endorse.</p>' +
+      '<button class="btn filled es-btn" data-act="new-reprint">' + ic('refresh', 'sm') + ' New reprint request</button></div>';
   return '<section class="screen" data-screen="reprint"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint Requests</h2>' + headPill + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Class-scoped reprint flow: submitted here, endorsed by your teacher, approved by the Principal.</p>' +
@@ -2166,12 +2197,29 @@ function screenProfile() {
 }
 
 /* ---------- Screen: Documents ---------- */
+/* ---------- GAP 2: M3 search box + client-side documents filter (mock data only) ---------- */
+function STU_searchBox() {
+  return '<div class="search-box">' + ic('search') +
+    '<input id="stu-doc-search" type="search" placeholder="Search documents" value="' + state.STU_search + '" aria-label="Search documents">' +
+    (state.STU_search ? '<button class="sb-clear" data-act="clear-search" aria-label="Clear search">' + ic('close', 'sm') + '</button>' : '') +
+  '</div>';
+}
+function STU_filteredDocuments() {
+  const q = state.STU_search.trim().toLowerCase();
+  if (!q) return documents;
+  return documents.filter(d =>
+    d.name.toLowerCase().includes(q) ||
+    String(d.note).toLowerCase().includes(q) ||
+    String(d.fn).toLowerCase().includes(q)
+  );
+}
 function screenDocuments() {
   const authPill = (a) => a === 'restricted'
     ? '<span class="pill warn">' + ic('lock', 'xs') + ' Restricted</span>'
     : a === 'granted' ? '<span class="pill ok">' + ic('check', 'xs') + ' Authorised</span>'
     : '<span class="pill ok">' + ic('check', 'xs') + ' Always</span>';
-  const items = documents.map(d =>
+  const list = STU_filteredDocuments();
+  const items = list.map(d =>
     '<div class="doc-row">' +
       '<span class="doc-ic">' + ic(d.icon) + '</span>' +
       '<div class="doc-body"><div class="doc-name">' + d.name + '</div><div class="doc-note">' + d.note + '</div></div>' +
@@ -2181,7 +2229,12 @@ function screenDocuments() {
   return '<section class="screen" data-screen="documents"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Documents</h2><span class="pill ok"><span class="dot"></span>' + documents.length + ' items</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Permission-controlled by the school. Tap an authorised document to view or download (demo).</p>' +
-    '<div class="card flat">' + items + '</div>' +
+    STU_searchBox() +
+    '<div class="card flat"' + (state.STU_search ? ' style="margin-top:14px"' : '') + '>' + (items ||
+      '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div>' +
+      '<h3>No documents match your search</h3>' +
+      '<p>Try a document name, note or action.</p>' +
+      '<button class="btn filled es-btn" data-act="clear-search">' + ic('refresh', 'sm') + ' Clear search</button></div>') + '</div>' +
     '<p class="body-small t-muted" style="margin:8px 2px 0">"Restricted" documents are shown only when the school grants access; nothing is assumed by the client.</p>' +
   '</div></section>';
 }
@@ -2603,6 +2656,13 @@ function handleAction(act, el) {
     case 'notif-toggle': state.settings.notif = !state.settings.notif; render(); snackbar(state.settings.notif ? 'Notifications on — channels sync via PUT /api/auth/profile (PRS §15.1)' : 'Notifications muted'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    /* --- GAP 2: reset the documents search (clear affordance + empty-state CTA) --- */
+    case 'clear-search':
+      state.STU_search = ''; render();
+      const stuSb = document.getElementById('stu-doc-search');
+      if (stuSb) stuSb.focus();
+      snackbar('Search cleared');
+      break;
     /* --- UX polish: inbox mark-all-read, bulk cancel with Undo, notice open --- */
     case 'mark-all-read': {
       const snapshot = state.readNotices.slice();
@@ -2724,6 +2784,16 @@ document.addEventListener('click', (e) => {
   if (act) { handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
+  /* GAP 2: documents search — update state + re-render, preserving focus and caret */
+  const sb = e.target.closest && e.target.closest('#stu-doc-search');
+  if (sb) {
+    state.STU_search = sb.value;
+    const pos = sb.selectionStart;
+    render();
+    const again = document.getElementById('stu-doc-search');
+    if (again) { again.focus(); if (typeof pos === 'number') again.setSelectionRange(pos, pos); }
+    return;
+  }
   const o = e.target.closest('[data-otp]');
   if (o) {
     o.value = o.value.replace(/[^0-9]/g, '');
