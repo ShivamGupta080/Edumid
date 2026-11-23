@@ -1058,6 +1058,62 @@ button { font-family: inherit; }
   .route-tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 }
 
+/* ---------- Product suggestion + display (design prototype · mock data) ---------- */
+.prod-card{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.prod-media{position:relative;aspect-ratio:16/10;background:var(--md-surface-container-high)}
+.prod-media .vblock{height:100%}
+.prod-media .vblock video,.prod-media .vblock iframe{object-fit:cover}
+.prod-name{font-size:14.5px;font-weight:600;line-height:20px;margin:10px 12px 2px;color:var(--md-on-surface)}
+.prod-price{font-size:13px;font-weight:600;color:var(--md-primary);margin:0 12px 8px}
+.prod-acts{display:flex;gap:6px;padding:0 12px 12px;flex-wrap:wrap}
+.prod-acts .chip{min-height:36px;font-size:12.5px}
+.prod-suggest{margin:0 12px 12px}
+.newflag{position:absolute;top:8px;left:8px;background:var(--md-primary);color:var(--md-on-primary);font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:999px;z-index:2}
+.playbadge{position:absolute;bottom:8px;left:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;z-index:2}
+.playbadge .ic{width:18px;height:18px}
+.gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.sug-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);width:100%;text-align:left;cursor:pointer;position:relative}
+.sug-card.unread{background:var(--md-secondary-container)}
+.sug-av{width:42px;height:42px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0}
+.sug-body{flex:1;min-width:0}
+.sug-line1{font-size:12.5px;color:var(--md-on-surface-variant);display:flex;align-items:center;gap:6px}
+.sug-line1 b{color:var(--md-on-surface);font-weight:600}
+.sug-prod{font-size:14.5px;font-weight:600;margin-top:2px;color:var(--md-on-surface)}
+.sug-meta{font-size:12.5px;color:var(--md-on-surface-variant);margin-top:2px}
+.sug-dot{width:10px;height:10px;border-radius:50%;background:var(--md-primary);flex-shrink:0}
+.pa-hero{border-radius:18px;overflow:hidden;background:var(--md-surface-container-high)}
+.pa-hero .vblock{margin:0}
+.pa-close{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.45);color:#fff;z-index:3}
+.pa-name{font-size:22px;font-weight:600;line-height:28px;margin:16px 0 4px;color:var(--md-on-surface)}
+.pa-from{font-size:12.5px;color:var(--md-on-surface-variant)}
+.pa-desc{font-size:14px;line-height:20px;color:var(--md-on-surface);margin-top:12px}
+.pa-gallery{margin-top:16px}
+.pa-gtitle{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:8px}
+.pa-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pa-chips .chip{min-height:32px;font-size:12.5px}
+.pa-suggest{margin-top:16px}
+.pa-form{margin-top:16px}
+.dlg-scroll{max-height:min(76vh,720px);overflow-y:auto;padding:0 24px}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:16px 24px 8px}
+.pa-badge{position:relative;display:inline-flex}
+.pa-badge .badge{position:absolute;top:-4px;right:-8px}
+.pk-group{margin-top:14px}
+.pk-ghead{display:flex;align-items:center;gap:10px;padding:8px 6px;width:100%;border:0;background:transparent;cursor:pointer;color:var(--md-on-surface)}
+.pk-check{width:20px;height:20px;border-radius:6px;border:2px solid var(--md-outline);display:grid;place-items:center;flex-shrink:0}
+.pk-check .ic{width:16px;height:16px;opacity:0}
+.pk-ghead.on .pk-check{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.pk-ghead.on .pk-check .ic{opacity:1}
+.pk-gname{font-weight:600;font-size:14px}
+.pk-gcount{font-size:12px;color:var(--md-on-surface-variant)}
+.pk-person{display:flex;align-items:center;gap:12px;padding:8px 6px;width:100%;border:0;border-top:1px solid var(--md-outline-variant);background:transparent;cursor:pointer;color:var(--md-on-surface);text-align:left}
+.pk-person.on .pk-check{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.pk-person.on .pk-check .ic{opacity:1}
+.pk-name{flex:1;font-size:14px}
+.pk-hint{font-size:11.5px;color:var(--md-error);font-weight:600}
+.cf-warn{background:var(--md-error-container);color:var(--md-on-error-container);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+.cf-ok{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+.pa-empty{display:grid;place-items:center;text-align:center;padding:36px 16px;color:var(--md-on-surface-variant)}
+.pa-empty .ic{width:40px;height:40px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -1092,6 +1148,9 @@ const S_state = {
   screen: 'home', theme: 'light', seed: '#0F766E', device: 'fill',
   ctlOpen: false, role: 'office', selStudent: null, selTask: null, selRoute: null,
   selInvoice: null, search: '', ttDay: 'Mon', gateDir: 'in',
+  /* product suggestion + display */
+  prevScreen: 'more', selProduct: null, paOpen: false,
+  paFor: null, paSel: [], paAll: {}, paConfirm: false, paFresh: 0,
 };
 
 /* ---------- A. Configurable Staff roles (C23 · C35) ---------- */
@@ -1122,7 +1181,12 @@ function S_navItems(){
 }
 function S_moreItems(){
   const navIds=S_navItems().map(i=>i.id);
-  const mods=[
+  /* Product Gallery + Product Updates are available to every staff role (no perm gate). */
+  const always=[
+    {id:'gallery',icon:'storefront',label:'Product Gallery',sub:'Browse, order & suggest products',perm:null},
+    {id:'products',icon:'cart',label:'Product Updates',sub:'Updates & suggestions for you',perm:null},
+  ];
+  const mods=always.concat([
     {id:'students',icon:'groups',label:'Students',sub:'Search & profile view',perm:'students'},
     {id:'invoices',icon:'receipt',label:'Invoices',sub:'Fee & payment ledger',perm:'invoices'},
     {id:'routes',icon:'route',label:'Routes',sub:'Transport coordination',perm:'routes'},
@@ -1130,13 +1194,13 @@ function S_moreItems(){
     {id:'gate',icon:'scan',label:'Gate Scanner',sub:'Entry / exit logging',perm:'gate'},
     {id:'corrections',icon:'history',label:'Corrections',sub:'Review data corrections',perm:'corrections'},
     {id:'notices',icon:'school',label:'Notices',sub:'School announcements',perm:'notices'},
-  ].filter(m=>S_perm(m.perm) && !navIds.includes(m.id));
+  ]).filter(m=>(m.perm===null || S_perm(m.perm)) && !navIds.includes(m.id));
   return mods;
 }
 
 /* Screen → required permission (undefined = always allowed) */
 const S_SCREEN_PERM = { students:'students', invoices:'invoices', routes:'routes', manifest:'manifest', gate:'gate', corrections:'corrections', notices:'notices' };
-const S_SCREENS = ['home','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more'];
+const S_SCREENS = ['home','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more','gallery','products','product'];
 const S_SEEDS = ['#0F766E','#4F46E5','#1D4ED8','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1188,6 +1252,9 @@ const S_ICONS = {
   pdf:"M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   verified:"M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z",
   person_search:"M10 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h6v-2c0-1.03.39-1.94 1-2.66-.98-.25-2.08-.34-3-.34zm7.5 5.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 0c0-2.49-2-4.5-4.5-4.5-.63 0-1.23.13-1.77.37l-2.23-2.23c.42-.62.7-1.37.7-2.14 0-2.49-2-4.5-4.5-4.5S5 6.51 5 9s2 4.5 4.5 4.5c.77 0 1.52-.28 2.14-.7l2.23 2.23c-.24.54-.37 1.14-.37 1.77 0 2.49 2 4.5 4.5 4.5s4.5-2.01 4.5-4.5z",
+  storefront:"M4 4h16l1 5v2a3 3 0 0 1-1 2.2V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-6.8A3 3 0 0 1 3 11V9l1-5zm2.2 2L5.3 9h13.4l-.9-3H6.2z",
+  cart:"M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.6-1.4 2.4c-.7 1.3.2 3 1.8 3H19v-2H8.4l1.1-2h7.4c.7 0 1.4-.4 1.7-1l3.6-6.5c.4-.7-.1-1.5-.9-1.5H5.2l-.9-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  videocam:"M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z",
 };
 function S_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (S_ICONS[name] || S_ICONS.info) + '"/></svg>'; }
 
@@ -1280,6 +1347,116 @@ const S_notifs = [
   { type:'school', title:'School announcement', body:'Mid-term exams begin 12 Jan 2027. Timetable on portal.', time:'Yesterday · 12:10', unread:false },
 ];
 const S_unread = () => S_notifs.filter(n => n.unread).length;
+/* Unread received product suggestions aimed at the signed-in person (p-s1). */
+const S_unreadSugs = () => S_suggestions.filter(s => s.to === S_ME && !s.read).length;
+/* Total unread feeding the bell = notifications + received suggestions. */
+const S_unreadAll = () => S_unread() + S_unreadSugs();
+
+/* ==========================================================================
+   PRODUCT SUGGESTION + DISPLAY (design prototype · mock data only, AGENTS.md §2)
+   Staff is a RECEIVER of published products and a SENDER of suggestions.
+   Every top-level identifier here is S_-prefixed (MCU engine exports every letter).
+   ========================================================================== */
+const S_ROLEL = { teacher:'Teacher', staff:'Staff', principal:'Principal', superprincipal:'Super Principal' };
+const S_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', principal:'#1b7a3e', superprincipal:'#b35300' };
+const S_ROLE_ORDER = ['teacher','staff','principal','superprincipal'];
+/* Signed-in demo person for this app (shared spec) — omitted from its own picker. */
+const S_ME = 'p-s1';
+/* Suggest-to roster (individuals, not whole roles). */
+const S_PEOPLE = [
+  { id:'p-t1',   name:'Mrs. Anita Sharma',   role:'teacher' },
+  { id:'p-t2',   name:'Mr. Rajesh Kumar',    role:'teacher' },
+  { id:'p-t3',   name:'Ms. Pooja Verma',     role:'teacher' },
+  { id:'p-s1',   name:'Mr. Sunil Yadav',     role:'staff' },
+  { id:'p-s2',   name:'Ms. Kavita Singh',    role:'staff' },
+  { id:'p-s3',   name:'Mr. Amit Patel',      role:'staff' },
+  { id:'p-pr1',  name:'Dr. S. K. Gupta',     role:'principal' },
+  { id:'p-pr2',  name:'Mrs. Meena Joshi',    role:'principal' },
+  { id:'p-spr1', name:'Mr. Harish Chandra',  role:'superprincipal' },
+];
+const S_person = (id) => S_PEOPLE.filter(p => p.id === id)[0];
+/* Everyone the signed-in person may suggest to = everyone-minus-self (identity-only rule). */
+const S_suggestPeople = () => S_PEOPLE.filter(p => p.id !== S_ME);
+
+/* Published products. photos[]/videos[] arrays; getPhotos/getVideos tolerate the
+   older single img/videoLink fields. A pasted link is parsed into a video object
+   BEFORE building videos[] (videoObj), and the renderer branches on the STORED kind. */
+const S_PRODUCTS = [
+  { id:1, name:'Smart NFC ID Card', price:'\u20b9120 / card',
+    desc:'Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.',
+    features:['NFC chip','Tap to verify','Tamper-proof'], emoji:'\ud83e\udd6a',
+    grad:'linear-gradient(135deg,#667eea,#764ba2)', photos:[],
+    videos:[{ kind:'yt', src:'https://www.youtube.com/embed/dQw4w9WgXcQ', label:'YouTube video' }],
+    roles:['teacher','staff','principal','superprincipal'], isNew:true, expiry:null },
+  { id:2, name:'QR Digital Certificate', price:'\u20b940 / cert',
+    desc:'Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.',
+    features:['Secure QR','Online verify','Watermarked'], emoji:'\ud83d\udcdc',
+    grad:'linear-gradient(135deg,#4facfe,#00f2fe)', photos:[], videos:[],
+    roles:['principal','teacher','superprincipal'], isNew:true, expiry:null },
+  { id:3, name:'Photo Merit Certificates', price:'\u20b960 / cert',
+    desc:'Premium merit certificates with the student photo printed right on the certificate.',
+    features:['Photo printed','Premium paper','Custom seal'], emoji:'\ud83c\udfc6',
+    grad:'linear-gradient(135deg,#f093fb,#f5576c)', photos:[], videos:[],
+    roles:['principal','superprincipal'], isNew:false, expiry:'2026-12-31' },
+];
+const S_prod = (id) => S_PRODUCTS.filter(p => p.id === +id)[0];
+
+/* Recommendation records {id, product, from, to, read}. product stored by ID. */
+let S_sugSeq = 0;
+const S_suggestions = [
+  { id:++S_sugSeq, product:1, from:'p-t1',  to:'p-s1', read:false },
+  { id:++S_sugSeq, product:2, from:'p-pr1', to:'p-s1', read:true  },
+  { id:++S_sugSeq, product:2, from:'p-s1',  to:'p-s2', read:true  },
+  { id:++S_sugSeq, product:1, from:'p-s1',  to:'p-pr1', read:true },
+];
+/* Count of times this sender already suggested a product to a person (dup hint/warning). */
+const S_already = (product, from, to) => S_suggestions.filter(s => s.product === product && s.from === from && s.to === to).length;
+
+/* ---- Media: multiple photos + multiple videos, tolerant of legacy fields ---- */
+function S_getPhotos(p){ return (p.photos && p.photos.length) ? p.photos : (p.img ? [p.img] : []); }
+function S_getVideos(p){ return (p.videos && p.videos.length) ? p.videos : (p.videoLink ? [S_videoObj(p.videoLink)].filter(Boolean) : []); }
+function S_hasVideo(p){ return S_getVideos(p).length > 0; }
+/* Parse a YouTube / Instagram / Vimeo link into an embed, or wrap an uploaded file. */
+function S_parseVideoLink(url){
+  const u = (url || '').trim(); if (!u) return null; let m;
+  m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (m) return { kind:'yt', src:'https://www.youtube.com/embed/' + m[1], label:'YouTube video' };
+  m = u.match(/instagram\.com\/(?:p|reel|tv|reels)\/([A-Za-z0-9_-]+)/);
+  if (m) return { kind:'ig', src:'https://www.instagram.com/p/' + m[1] + '/embed', label:'Instagram video' };
+  m = u.match(/vimeo\.com\/(\d+)/);
+  if (m) return { kind:'vimeo', src:'https://player.vimeo.com/video/' + m[1], label:'Vimeo video' };
+  return null;
+}
+function S_videoObj(linkOrFile, isFile){
+  if (isFile) return { kind:'video', src:linkOrFile, label:'Product video' };
+  return S_parseVideoLink(linkOrFile);
+}
+/* Branch on the STORED kind: uploaded file -> native <video>; link -> <iframe>. */
+function S_renderVideo(v){
+  const tag = '<span class="chip assist" style="position:absolute;top:8px;left:8px;z-index:2;min-height:28px;font-size:11.5px">'+S_ic('videocam','xs')+' '+v.label+'</span>';
+  if (v.kind === 'video') return '<div class="vblock" style="position:relative;aspect-ratio:16/9;background:#000">'+tag+'<video src="'+v.src+'" controls playsinline preload="metadata" style="width:100%;height:100%;display:block"></video></div>';
+  return '<div class="vblock" style="position:relative;aspect-ratio:16/9;background:#000">'+tag+'<iframe src="'+v.src+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="Product video" style="width:100%;height:100%;display:block;border:0"></iframe></div>';
+}
+/* ONE cover block reused across popup, detail page and thumbnails:
+   first video, else first photo, else emoji-on-gradient. */
+function S_coverMedia(p){
+  const vs = S_getVideos(p);
+  if (vs.length) return S_renderVideo(vs[0]);
+  const ph = S_getPhotos(p);
+  if (ph.length) return '<div style="width:100%;height:100%;background-image:url('+ph[0]+');background-size:cover;background-position:center"></div>';
+  return '<div style="width:100%;height:100%;display:grid;place-items:center;background:'+p.grad+'"><span style="font-size:56px">'+p.emoji+'</span></div>';
+}
+function S_mediaBg(p){
+  const ph = S_getPhotos(p);
+  return ph.length ? 'background-image:url('+ph[0]+');background-size:cover;background-position:center' : 'background:'+p.grad;
+}
+/* Scrollable photo strip + every video stacked. Reused by popup + detail page. */
+function S_mediaGallery(p){
+  const ph = S_getPhotos(p), vs = S_getVideos(p); let out = '';
+  if (ph.length > 1) out += '<div class="pa-gallery"><div class="pa-gtitle">'+S_ic('camera','sm')+' Photos ('+ph.length+')</div><div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px">'+ph.map((src,i)=>'<div style="flex:0 0 78%;aspect-ratio:4/3;border-radius:14px;background-image:url('+src+');background-size:cover;background-position:center;scroll-snap-align:start;position:relative"><span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px">'+(i+1)+'/'+ph.length+'</span></div>').join('')+'</div></div>';
+  if (vs.length) out += '<div class="pa-gallery"><div class="pa-gtitle">'+S_ic('videocam','sm')+' Videos ('+vs.length+')</div>'+vs.map(S_renderVideo).join('')+'</div>';
+  return out;
+}
 
 /* Gate log */
 const S_gateLog = [
@@ -1411,7 +1588,7 @@ function S_appbar(o){
     '<div class="bar-actions">'+(actions||'')+'</div></header>';
 }
 function S_bell(){
-  const u=S_unread();
+  const u=S_unreadAll();
   return '<button class="icon-btn" data-act="goto" data-screen="notifications" aria-label="Notifications">'+S_ic('notif')+(u?'<span class="badge" style="position:absolute;top:8px;right:8px">'+u+'</span>':'')+'</button>';
 }
 function S_navbar(){
@@ -1468,6 +1645,8 @@ function S_screenHome(){
   };
   const quick=()=>{
     const q=[];
+    q.push(qc('goto-gallery','storefront','Product Gallery','Browse & suggest'));
+    q.push(qc('goto-products','cart','Product Updates','Suggestions for you'));
     if(S_perm('students')) q.push(qc('goto-students','groups','Student Search','Find & view profile'));
     if(S_perm('invoices')) q.push(qc('goto-invoices','receipt','Invoices','Fee & payment ledger'));
     if(S_perm('routes')) q.push(qc('goto-routes','route','Routes','Transport coordination'));
@@ -1712,10 +1891,145 @@ function S_screenNotifications(){
     ? '<button class="chip assist" aria-disabled="true" title="No unread notifications">'+S_ic('check','sm')+' All read</button>'
     : '<button class="chip assist" data-act="mark-all-read" title="Mark all '+unread+' notifications as read">'+S_ic('task_alt','sm')+' Mark all read ('+unread+')</button>';
   const row=(n,i)=>'<div class="notif-item'+(n.unread?' unread':'')+'" style="--i:'+i+'">'+S_sdot(n.unread?'warn':'neutral',n.unread?'Unread':'Read')+'<span class="n-ic">'+S_ic(n.type)+'</span><div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div>'+(n.unread?'<button class="icon-btn" data-act="notif-read" data-idx="'+i+'" aria-label="Mark read">'+S_ic('check')+'</button>':'')+'</div>';
+  const sug=S_suggestions.filter(s=>s.to===S_ME);
+  const sugHtml=sug.length?'<div class="body-small t-muted" style="margin:16px 0 6px;font-weight:600">Suggested to you ('+sug.length+')</div><div style="display:flex;flex-direction:column;gap:10px">'+sug.map(S_sugCard).join('')+'</div>':'';
   return '<section class="screen" data-screen="notifications"><div class="content">'+
     '<div class="screen-head" style="margin-top:16px"><div class="title-medium">Notifications</div>'+head+'</div>'+
+    sugHtml+
     groups.map(g=>'<div class="body-small t-muted" style="margin:14px 0 6px;font-weight:600">'+g.day+'</div><div class="card flat">'+g.items.map(p=>row(p[0],p[1])).join('')+'</div>').join('')+
   '</div></section>';
+}
+
+/* ---------- Product suggestion + display: screens & dialogs ---------- */
+function S_sugCard(s){
+  const p = S_prod(s.product); if (!p) return '';
+  const sp = S_person(s.from);
+  const who = sp ? (sp.name + ' (' + S_ROLEL[sp.role] + ')') : 'A colleague';
+  const ini = sp ? sp.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase() : '?';
+  const col = sp ? S_ROLEC[sp.role] : '#666';
+  return '<div class="sug-card'+(s.read?'':' unread')+'" data-act="sug-open" data-id="'+s.id+'" role="button" tabindex="0">'+
+    '<span class="sug-av" style="background:'+col+'" aria-hidden="true">'+ini+'</span>'+
+    '<div class="sug-body"><div class="sug-line1">'+S_ic('lightbulb','xs')+' <b>'+who+'</b> suggested</div>'+
+    '<div class="sug-prod">'+p.name+'</div><div class="sug-meta">'+p.price+'</div></div>'+
+    (s.read?'':'<span class="sug-dot" aria-label="Unread"></span>')+'</div>';
+}
+function S_galleryCard(p){
+  return '<div class="prod-card">'+
+    '<div class="prod-media" style="'+S_mediaBg(p)+'">'+S_coverMedia(p)+
+      (p.isNew?'<span class="newflag">NEW</span>':'')+
+      (S_hasVideo(p)?'<span class="playbadge">'+S_ic('videocam')+'</span>':'')+
+    '</div>'+
+    '<div class="prod-name">'+p.name+'</div><div class="prod-price">'+p.price+'</div>'+
+    '<div class="prod-acts">'+
+      '<button class="chip assist" data-act="pa-open" data-id="'+p.id+'">View</button>'+
+      '<button class="chip assist" data-act="pa-order" data-id="'+p.id+'">'+S_ic('cart','xs')+' Order</button>'+
+    '</div>'+
+    '<div class="prod-suggest"><button class="chip assist" style="width:100%;justify-content:center" data-act="pa-suggest" data-id="'+p.id+'">'+S_ic('lightbulb','xs')+' Suggest to colleague</button></div>'+
+  '</div>';
+}
+function S_screenGallery(){
+  return '<section class="screen" data-screen="gallery"><div class="content">'+
+    '<div class="title-medium" style="margin-top:16px">Product Gallery</div>'+
+    '<div class="body-small t-muted">Browse published EdumID products · view, order or suggest to a colleague</div>'+
+    '<div class="gallery-grid">'+S_PRODUCTS.map(S_galleryCard).join('')+'</div>'+
+    '<div class="conn-banner" style="margin-top:16px">'+S_ic('info')+'<div>Products are published by the Super Admin (Main Vendor). Staff can view, order and recommend a product to individual colleagues — recommendations are never broadcast.</div></div>'+
+  '</div></section>';
+}
+function S_screenProducts(){
+  const rec = S_suggestions.filter(s => s.to === S_ME);
+  const unread = S_unreadSugs();
+  const cards = rec.length ? rec.map(S_sugCard).join('') : '<div class="pa-empty">'+S_ic('lightbulb')+'<div>No suggestions yet</div></div>';
+  const prods = S_PRODUCTS.map(p =>
+    '<div class="sug-card" data-act="pa-open" data-id="'+p.id+'" role="button" tabindex="0">'+
+      '<div style="width:52px;height:52px;border-radius:14px;background:'+p.grad+';display:grid;place-items:center;font-size:26px;flex-shrink:0">'+p.emoji+'</div>'+
+      '<div class="sug-body"><div class="sug-line1">'+S_ic('storefront','xs')+' New product from EdumID</div>'+
+      '<div class="sug-prod">'+p.name+'</div><div class="sug-meta">'+p.price+'</div></div></div>').join('');
+  return '<section class="screen" data-screen="products"><div class="content">'+
+    '<div class="screen-head" style="margin-top:16px"><div class="title-medium">Product Updates</div>'+
+      (unread?'<button class="chip assist" data-act="sug-read-all">'+S_ic('task_alt','sm')+' Mark read ('+unread+')</button>':'<span class="chip assist">'+S_ic('check','sm')+' All read</span>')+'</div>'+
+    '<div class="body-small t-muted" style="margin:12px 0 6px;font-weight:600">Suggested to you ('+rec.length+')</div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px">'+cards+'</div>'+
+    '<div class="body-small t-muted" style="margin:20px 0 6px;font-weight:600">Product updates ('+S_PRODUCTS.length+')</div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px">'+prods+'</div>'+
+  '</div></section>';
+}
+function S_screenProduct(){
+  const p = S_prod(S_state.selProduct); if (!p) return S_screenGallery();
+  const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">'+f+'</span>').join('');
+  return '<section class="screen" data-screen="product"><div class="content">'+
+    '<div class="pa-hero" style="margin-top:16px">'+S_coverMedia(p)+'</div>'+
+    '<div class="pa-name">'+p.name+'</div><div class="pa-from">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'+
+    '<div style="font-size:20px;font-weight:600;color:var(--md-primary);margin-top:8px">'+p.price+'</div>'+
+    '<div class="pa-desc">'+p.desc+'</div>'+
+    '<div class="pa-gallery">'+S_mediaGallery(p)+'</div>'+
+    '<div class="pa-chips">'+chips+'</div>'+
+    '<div class="card outlined pa-form"><div class="vsec-title" style="margin-top:0">'+S_ic('cart','sm')+' Order / Enquiry</div>'+
+      '<div class="field"><label class="f-label">School name</label><div class="f-box">'+S_ic('school','sm')+'<input id="po-school" placeholder="Green Valley Public School"></div></div>'+
+      '<div class="field"><label class="f-label">Contact person</label><div class="f-box">'+S_ic('person','sm')+'<input id="po-contact" placeholder="Your name"></div></div>'+
+      '<div class="field"><label class="f-label">Phone</label><div class="f-box">'+S_ic('phone','sm')+'<input id="po-phone" placeholder="Mobile number"></div></div>'+
+      '<div class="field"><label class="f-label">Quantity</label><div class="f-box">'+S_ic('cart','sm')+'<input id="po-qty" type="number" min="1" value="100"></div></div>'+
+      '<button class="btn filled block" style="margin-top:14px" data-act="po-submit" data-id="'+p.id+'">'+S_ic('send')+' Place order enquiry</button>'+
+    '</div>'+
+  '</div></section>';
+}
+/* Recipient media popup (uses the app dialog). */
+function S_dlgProduct(p){
+  const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">'+f+'</span>').join('');
+  S_openDialog('<div class="pa-hero">'+S_coverMedia(p)+
+      (p.isNew?'<span class="newflag">NEW</span>':'')+
+      (S_hasVideo(p)?'<span class="playbadge">'+S_ic('videocam')+'</span>':'')+
+      '<button class="icon-btn pa-close" data-act="close-dialog" aria-label="Close">'+S_ic('close')+'</button></div>'+
+    '<div class="dlg-scroll"><div class="pa-name">'+p.name+'</div>'+
+    '<div class="pa-from">from <b>EdumID</b> · SHRI ENTERPRISES · Super Admin</div>'+
+    '<div style="font-size:20px;font-weight:600;color:var(--md-primary);margin-top:8px">'+p.price+'</div>'+
+    '<div class="pa-desc">'+p.desc+'</div>'+
+    '<div class="pa-gallery">'+S_mediaGallery(p)+'</div>'+
+    '<div class="pa-chips">'+chips+'</div>'+
+    '<div class="pa-suggest"><button class="btn tonal block" data-act="pa-suggest" data-id="'+p.id+'">'+S_ic('lightbulb')+' Suggest to colleague</button></div></div>'+
+    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Later</button>'+
+    '<button class="btn filled" data-act="pa-knowmore" data-id="'+p.id+'">Know more</button></div>');
+}
+/* Step A of the suggest-to-colleague picker: group by role, nothing pre-selected. */
+function S_dlgPicker(){
+  const p = S_state.paFor; if (!p) return;
+  const me = S_ME, list = S_suggestPeople();
+  const groups = S_ROLE_ORDER.map(r => {
+    const ppl = list.filter(x => x.role === r); if (!ppl.length) return '';
+    const all = S_state.paAll[r];
+    const rows = ppl.map(x => {
+      const sel = S_state.paSel.indexOf(x.id) > -1;
+      const n = S_already(p.id, me, x.id);
+      return '<button class="pk-person'+(sel?' on':'')+'" data-act="pa-sel" data-id="'+x.id+'">'+
+        '<span class="pk-check">'+S_ic('check')+'</span>'+
+        '<span class="sug-av" style="background:'+S_ROLEC[x.role]+';width:34px;height:34px;font-size:13px">'+x.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</span>'+
+        '<span class="pk-name">'+x.name+'</span>'+
+        (n?'<span class="pk-hint">already suggested</span>':'')+'</button>';
+    }).join('');
+    return '<div class="pk-group"><button class="pk-ghead'+(all?' on':'')+'" data-act="pa-selall" data-role="'+r+'">'+
+      '<span class="pk-check">'+S_ic('check')+'</span><span class="pk-gname">'+S_ROLEL[r]+'s</span>'+
+      '<span class="pk-gcount">'+(all?'All selected':ppl.length+' people')+'</span></button>'+rows+'</div>';
+  }).join('');
+  const n = S_state.paSel.length;
+  S_openDialog('<h2 class="d-title">Suggest to colleagues</h2>'+
+    '<div class="pa-from"><b>'+p.name+'</b> · select who should receive it ('+n+' selected)</div>'+
+    '<div class="dlg-scroll">'+groups+'</div>'+
+    '<div class="dlg-foot"><button class="btn text" data-act="pa-cancel">Cancel</button>'+
+    '<button class="btn filled" data-act="pa-next"'+(n?'':' disabled aria-disabled="true" title="Select at least one colleague"')+'>Next ('+n+')</button></div>');
+}
+/* Step B: confirm exactly who gets a NEW notification; warn red for duplicates. */
+function S_dlgConfirm(){
+  const p = S_state.paFor; if (!p) return;
+  const sel = S_state.paSel;
+  const fresh = sel.filter(pid => S_already(p.id, S_ME, pid) === 0);
+  const dup = sel.filter(pid => S_already(p.id, S_ME, pid) > 0);
+  S_state.paFresh = fresh.length;
+  const okHtml = fresh.length ? '<div class="cf-ok">New notification for: <b>'+fresh.map(pid => { const x = S_person(pid); return x.name + ' (' + S_ROLEL[x.role] + ')'; }).join(', ')+'</b></div>' : '';
+  const dupHtml = dup.length ? '<div class="cf-warn">'+S_ic('warning','sm')+' '+dup.length+' already received this from you — no duplicate will be sent: <b>'+dup.map(pid => S_person(pid).name).join(', ')+'</b></div>' : '';
+  S_openDialog('<h2 class="d-title">Confirm suggestion</h2>'+
+    '<div class="pa-desc" style="margin-top:0">Send a recommendation for <b>'+p.name+'</b> to '+sel.length+' colleague'+(sel.length>1?'s':'')+'?</div>'+
+    okHtml + dupHtml +
+    '<div class="dlg-foot"><button class="btn text" data-act="pa-back">Back</button>'+
+    '<button class="btn filled" data-act="pa-send"'+(fresh.length?'':' disabled aria-disabled="true" title="Everyone selected already received this"')+'>Send'+(fresh.length?' ('+fresh.length+')':'')+'</button></div>');
 }
 
 /* ---------- More ---------- */
@@ -1754,12 +2068,15 @@ function S_screenFor(s){
     case 'staffid': return S_screenStaffId();
     case 'schedule': return S_screenSchedule();
     case 'notifications': return S_screenNotifications();
+    case 'gallery': return S_screenGallery();
+    case 'products': return S_screenProducts();
+    case 'product': return S_screenProduct();
     case 'more': return S_screenMore();
     default: return S_screenHome();
   }
 }
 function S_metaFor(s){
-  const back=['student','route'].includes(s);
+  const back=['student','route','product'].includes(s);
   const m={
     home:{t:'EdumID Staff',s:S_staff.school+' · '+S_role().name,a:S_bell()},
     profile:{t:'Profile',s:'Personal & employment',a:''},
@@ -1775,7 +2092,10 @@ function S_metaFor(s){
     notices:{t:'Notices',s:'School announcements',a:''},
     staffid:{t:'Staff ID',s:'Digital identity',a:''},
     schedule:{t:'Schedule',s:'This week',a:''},
-    notifications:{t:'Notifications',s:S_unread()+' unread',a:''},
+    notifications:{t:'Notifications',s:S_unreadAll()+' unread',a:''},
+    gallery:{t:'Product Gallery',s:S_PRODUCTS.length+' published products',a:''},
+    products:{t:'Product Updates',s:S_unreadSugs()+' suggested to you',a:''},
+    product:{t:'Product',s:'Detail &amp; order',a:''},
     more:{t:'More',s:S_staff.name,a:''},
   };
   const x=m[s]||m.home;
@@ -1838,6 +2158,7 @@ function S_handleAction(act,el){
     case 'set-role': S_state.role=d.role; S_state.screen='home'; S_render(); S_snackbar('Role switched to '+S_ROLES[d.role].name+' (demo · C23)'); break;
     case 'goto': {
       const sc=d.screen||'home';
+      S_state.prevScreen=S_state.screen;
       S_state.screen=S_SCREENS.includes(sc)?sc:'home';
       S_render(); break;
     }
@@ -1850,6 +2171,8 @@ function S_handleAction(act,el){
     case 'goto-notices': S_state.screen='notices'; S_render(); break;
     case 'goto-tasks': S_state.screen='tasks'; S_render(); break;
     case 'goto-staffid': S_state.screen='staffid'; S_render(); break;
+    case 'goto-gallery': S_state.screen='gallery'; S_render(); break;
+    case 'goto-products': S_state.screen='products'; S_render(); break;
     case 'open-route': S_state.selRoute=d.id; S_state.screen='route'; S_render(); break;
     case 'task-open': S_dlgTask(task()); break;
     case 'task-start': { const t=task(); if(t){t.status='In Progress';t.history.push('22 Nov 12:05 · Status changed to In Progress');} S_render(); S_snackbar('Started · '+tid); break; }
@@ -1899,6 +2222,70 @@ function S_handleAction(act,el){
     case 'staffid-pdf': S_snackbar('Staff ID PDF started (design stub)'); break;
     case 'logout': S_snackbar('Signed out (demo) · 365-day session policy applies in production (C61)'); break;
     case 'close-dialog': S_closeDialog(); break;
+    /* ---------- Product suggestion + display (recipient + suggester) ---------- */
+    case 'pa-open': {
+      const p=S_prod(d.id); if(!p){ S_snackbar('Product not found'); break; }
+      S_state.paOpen=true; S_dlgProduct(p); break;
+    }
+    case 'pa-knowmore': {
+      const p=S_prod(d.id); S_closeDialog();
+      if(p){ S_state.selProduct=p.id; S_state.screen='product'; }
+      S_render(); break;
+    }
+    case 'pa-order': {
+      const p=S_prod(d.id); if(!p) break;
+      S_state.selProduct=p.id; S_state.screen='product'; S_render(); break;
+    }
+    case 'pa-suggest': {
+      const p=S_prod(d.id); if(!p) break;
+      S_state.paFor=p; S_state.paSel=[]; S_state.paAll={}; S_state.paConfirm=false; S_dlgPicker(); break;
+    }
+    case 'pa-sel': {
+      const pid=d.id, i=S_state.paSel.indexOf(pid);
+      if(i>-1) S_state.paSel.splice(i,1); else S_state.paSel.push(pid);
+      const person=S_person(pid);
+      if(person){ const grp=S_suggestPeople().filter(x=>x.role===person.role);
+        S_state.paAll[person.role]=grp.every(x=>S_state.paSel.indexOf(x.id)>-1); }
+      S_closeDialog(); S_dlgPicker(); break;
+    }
+    case 'pa-selall': {
+      const r=d.role, turnOn=!S_state.paAll[r];
+      S_suggestPeople().filter(x=>x.role===r).forEach(x=>{
+        const ai=S_state.paSel.indexOf(x.id);
+        if(turnOn && ai<0) S_state.paSel.push(x.id);
+        if(!turnOn && ai>-1) S_state.paSel.splice(ai,1);
+      });
+      S_state.paAll[r]=turnOn;
+      S_closeDialog(); S_dlgPicker(); break;
+    }
+    case 'pa-next': if(S_state.paSel.length){ S_state.paConfirm=true; S_closeDialog(); S_dlgConfirm(); } break;
+    case 'pa-back': S_state.paConfirm=false; S_closeDialog(); S_dlgPicker(); break;
+    case 'pa-cancel': S_state.paFor=null; S_state.paSel=[]; S_state.paAll={}; S_state.paConfirm=false; S_closeDialog(); break;
+    case 'pa-send': {
+      const p=S_state.paFor, sel=S_state.paSel;
+      const fresh=sel.filter(pid=>S_already(p.id,S_ME,pid)===0);
+      const blocked=sel.length-fresh.length;
+      if(!fresh.length){ S_closeDialog(); S_snackbar('Already suggested — no duplicate sent'); break; }
+      fresh.forEach(pid=>{ S_suggestions.push({ id:++S_sugSeq, product:p.id, from:S_ME, to:pid, read:false }); });
+      S_state.paFor=null; S_state.paSel=[]; S_state.paAll={}; S_state.paConfirm=false;
+      S_closeDialog(); S_render();
+      const names=fresh.map(pid=>{ const x=S_person(pid); return x.name; }).join(', ');
+      S_snackbar('Suggested to '+names+(blocked?' · '+blocked+' duplicate'+(blocked>1?'s':'')+' blocked':' · no duplicates'));
+      break;
+    }
+    case 'sug-open': {
+      const s=S_suggestions.filter(x=>x.id===+d.id)[0]; if(!s) break;
+      s.read=true; const p=S_prod(s.product);
+      if(p){ S_state.paOpen=true; S_render(); S_dlgProduct(p); }
+      else S_render();
+      break;
+    }
+    case 'sug-read-all': S_suggestions.forEach(s=>{ if(s.to===S_ME) s.read=true; }); S_render(); S_snackbar('Suggestions marked read'); break;
+    case 'po-submit': {
+      const p=S_prod(d.id); const q=(document.getElementById('po-qty')||{}).value||'100';
+      S_snackbar('Order enquiry sent for '+p.name+' · qty '+q+' · EdumID will contact you');
+      break;
+    }
     default: S_snackbar('Demo action: '+act); break;
   }
 }
@@ -1906,7 +2293,7 @@ function S_handleAction(act,el){
 /* ---------- Event delegation ---------- */
 document.addEventListener('click',(e)=>{
   const nav=e.target.closest('[data-nav]');
-  if(nav){ if(nav.dataset.nav==='back'){ if(S_state.screen==='route'){S_state.screen='routes';} else {S_state.screen='students';} S_render(); } return; }
+  if(nav){ if(nav.dataset.nav==='back'){ if(S_state.screen==='route'){S_state.screen='routes';} else if(S_state.screen==='product'){S_state.screen='gallery';} else if(S_state.screen==='gallery'||S_state.screen==='products'){S_state.screen='more';} else {S_state.screen='students';} S_render(); } return; }
   const student=e.target.closest('[data-student]');
   if(student && !student.closest('[data-act]')){ S_state.selStudent=student.dataset.student; S_state.screen='student'; S_render(); return; }
   const seed=e.target.closest('[data-seed]');
