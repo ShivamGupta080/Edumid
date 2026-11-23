@@ -789,6 +789,71 @@ button { font-family: inherit; }
   .btn, .chip, .nav-item, .rail-item, .quick-card, .fab, .card, .list-item { transition:none !important; }
   .att-ring .ring-fg, .att-bar i, .att-week .aw-bar { transition:none !important; }
 }
+
+/* ==========================================================================
+   EdumID UX polish pass (a11y + reachability) — appended, does not alter the
+   M3 token / Roboto / dynamic-colour system above. Design-prototype only.
+   ========================================================================== */
+
+/* 1. Keyboard focus visibility (a11y P1) */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+
+/* 2. Touch-target bump for small interactive controls (>=44dp) */
+.chip { min-height:44px; }
+.segmented button { min-height:44px; min-width:44px; }
+.controls .ctl-chip { min-height:44px; min-width:44px; }
+.month-chip { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+.filter-chip { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+.ward-chip { min-height:44px; }
+.snackbar .snk-action { min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:flex-end; padding:0 4px; }
+
+/* 3. Compact coloured status dots (colours readable in light + dark) */
+.st-dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex-shrink:0; vertical-align:middle; }
+.st-dot.ok  { background:#2E7D32; box-shadow:0 0 0 3px rgba(46,125,50,.16); }
+.st-dot.warn{ background:#F9A825; box-shadow:0 0 0 3px rgba(249,168,37,.18); }
+.st-dot.bad { background:#C62828; box-shadow:0 0 0 3px rgba(198,40,40,.16); }
+.st-dot.neutral{ background:transparent; border:2px solid var(--md-outline); }
+.st-dot-row { display:inline-flex; align-items:center; gap:7px; }
+
+/* 4. Sticky bottom action bar (single primary CTA + secondary actions) */
+.action-bar {
+  position:sticky; bottom:0; z-index:20;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  margin:18px -16px 0;
+  background:var(--md-surface-container);
+  border-top:1px solid var(--md-outline-variant);
+  box-shadow:0 -2px 12px var(--md-shadow);
+}
+.action-bar .ab-primary { flex:1 1 220px; }
+.action-bar .btn[disabled] { opacity:.45; cursor:not-allowed; }
+
+/* 5. Step indicator (done = check tick, current = ring) */
+.stepper { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+.step { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px;
+  font-size:12px; font-weight:600; color:var(--md-on-surface-variant);
+  background:var(--md-surface-container-high); border:1px solid var(--md-outline-variant); }
+.step.done { color:var(--md-on-secondary-container); background:var(--md-secondary-container); border-color:transparent; }
+.step.current { color:var(--md-primary); border:2px solid var(--md-primary); padding:5px 11px; box-shadow:0 0 0 3px var(--md-primary-container); }
+.step .step-ic { display:inline-flex; width:16px; height:16px; }
+.step .step-ic .ic { width:16px; height:16px; }
+
+/* 6. Grouped day header on the notification inbox */
+.day-header { display:flex; align-items:center; gap:10px; margin:18px 4px 8px; }
+.day-header:first-child { margin-top:4px; }
+.day-header .dh-label { font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--md-on-surface-variant); }
+.day-header .dh-line { flex:1; height:1px; background:var(--md-outline-variant); }
+
+/* 7. Bulk operations — live progress + selection controls */
+.bulk-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; padding:12px 14px;
+  border-radius:14px; background:var(--md-surface-container-high); border:1px solid var(--md-outline-variant); }
+.bulk-bar .bulk-count { font-size:13px; font-weight:600; color:var(--md-on-surface-variant); }
+.sel-box { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px;
+  border:2px solid var(--md-outline); color:transparent; flex-shrink:0; }
+.sel-box.on { background:var(--md-primary); border-color:var(--md-primary); color:var(--md-on-primary); }
+.sel-box.on .ic { width:14px; height:14px; }
+.req-card .sel-toggle { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 8px 0 0;
+  background:none; border:none; color:var(--md-on-surface-variant); font-size:12px; font-weight:600; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -819,6 +884,11 @@ const state = {
   settings: { notif: true, bio: false },  // app preferences (design-only)
   attMonth: 'Nov 2026',   // selected month on the attendance screen
   ttDay: 'Mon',           // selected day on the timetable screen
+  /* --- UX polish pass (design-prototype state, no new business rules) --- */
+  readNotices: [],        // indices of notices marked read on the inbox screen
+  allReadFlipped: false,  // header flips to an 'All read' state when none unread
+  selReprints: [],        // ids of reprint requests selected for bulk cancel
+  cancelledReprints: [],  // ids moved to the recycle bin (restorable via Undo)
 };
 
 const SCREENS = ['student', 'idcard', 'qrverify', 'vcard', 'reprint', 'more', 'attendance', 'notices', 'timetable', 'profile', 'documents', 'bus'];
@@ -875,6 +945,13 @@ const ICONS = {
   link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
   visibility: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
 };
+/* Extra icons referenced by the Student screens but missing from the base set.
+   Without these the Emergency badge and the 'Update contact details' button rendered a blank path. */
+const EXTRA_ICONS = {
+  alert: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
+  edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+};
+Object.assign(ICONS, EXTRA_ICONS);
 function ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
 
 /* ---------- Mock data (design-only, no real student data) ---------- */
@@ -1109,21 +1186,62 @@ function qrSvg(seedStr, cls) {
   finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
   return '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/><rect x="0" y="0" width="100" height="100" fill="none"/>' + rects + '</svg>';
 }
-function snackbar(msg, action) {
+function snackbar(msg, action, fn) {
   const el = document.querySelector('.snackbar');
   if (!el) return;
   el.querySelector('.snk-msg').textContent = msg;
   const a = el.querySelector('.snk-action');
   a.textContent = action || '';
   a.style.display = action ? '' : 'none';
+  /* UX polish: an actionable snackbar dwells longer so the Undo/View action is reachable */
+  snackbar._fn = (action && typeof fn === 'function') ? fn : null;
   el.classList.add('show');
   clearTimeout(snackbar._t);
-  snackbar._t = setTimeout(() => el.classList.remove('show'), 3200);
+  snackbar._t = setTimeout(() => el.classList.remove('show'), snackbar._fn ? 5200 : 3200);
 }
 function shareText(title, text) {
   if (navigator.share) { navigator.share({ title, text }).catch(() => {}); }
   else snackbar('Share: ' + (text || title));
 }
+
+/* ---------- UX polish helpers (attached to `state` — no new top-level names,
+   the inlined material-color-utilities engine exports single-letter globals) ---------- */
+/* 4. Compact coloured status dot: ok=green / warn=amber / bad=red / neutral=outline */
+state.statusDot = function (kind, label) {
+  const k = kind === 'ok' || kind === 'warn' || kind === 'bad' ? kind : 'neutral';
+  return '<span class="st-dot-row"><span class="st-dot ' + k + '" title="' + (label || k) + '"></span>' +
+    '<span style="font-size:12.5px;font-weight:600">' + (label || '') + '</span></span>';
+};
+/* 9. Unread notices for the inbox + a Today/Yesterday/Earlier day header */
+state.unreadNotices = function () {
+  return notices.filter((n, i) => state.readNotices.indexOf(i) === -1);
+};
+state.dayBucket = function (time) {
+  if (time.indexOf('Today') === 0) return 'Today';
+  if (time.indexOf('Yesterday') === 0) return 'Yesterday';
+  return 'Earlier';
+};
+/* 7. Step indicator chip: done = check tick, current = ring */
+state.stepChip = function (label, mode) {
+  const icd = mode === 'done' ? '<span class="step-ic">' + ic('check', 'sm') + '</span>' : '';
+  return '<span class="step ' + (mode === 'done' ? 'done' : mode === 'current' ? 'current' : '') + '" ' +
+    'aria-current="' + (mode === 'current' ? 'step' : 'false') + '">' + icd + '<span>' + label + '</span></span>';
+};
+/* 8. Sticky bottom action bar (single primary CTA + secondary actions) */
+state.actionBar = function (primary, secondary) {
+  return '<div class="action-bar" role="toolbar" aria-label="Primary actions">' +
+    '<button class="btn filled lg ab-primary" data-act="' + primary.act + '"' +
+    (primary.disabled ? ' disabled title="' + primary.title + '" aria-disabled="true"' : '') + '>' +
+    primary.label + '</button>' + (secondary || '') + '</div>';
+};
+/* 10. Bulk helper: live 'x of y' + disabled-with-reason primary submit */
+state.bulkCount = function () { return state.selReprints.length; };
+state.activeReprints = function () {
+  return reprints.filter(function (r) { return state.cancelledReprints.indexOf(r.id) === -1; });
+};
+state.reprintStatus = function (r) {
+  return state.cancelledReprints.indexOf(r.id) !== -1 ? 'Cancelled' : r.status;
+};
 
 /* ---------- Shell: top app bar ---------- */
 function appbar(opts) {
@@ -1312,12 +1430,17 @@ function todayTimetableCard() {
 }
 function statusFlow() {
   const cur = idStatusFlow.findIndex(x => x.s === student.idStatus);
+  /* UX polish: a step indicator (done = check tick, current = ring) mirroring the flow */
+  const stepper = '<div class="stepper">' + idStatusFlow.map((x, i) =>
+    state.stepChip(x.s, i < cur ? 'done' : i === cur ? 'current' : 'todo')
+  ).join('') + '</div>';
   return '<div class="card outlined" style="margin-top:14px">' +
     '<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="title-small">ID Card Status</span><span class="pill ok"><span class="dot"></span>' + student.idStatus + '</span></div>' +
     '<div class="status-flow">' + idStatusFlow.map((x, i) =>
       '<div class="sf-step ' + (i < cur ? 'done' : i === cur ? 'current' : '') + '"><span class="sf-dot"></span><span class="sf-lab">' + x.s + '</span></div>' +
       (i < idStatusFlow.length - 1 ? '<div class="sf-line"></div>' : '')
     ).join('') + '</div>' +
+    stepper +
   '</div>';
 }
 function eventItem(e) {
@@ -1351,11 +1474,13 @@ function qa(act, icon, title, sub, i) {
 function noticeItem(n, i) {
   const dotMap = { exam: 'var(--md-primary)', event: 'var(--md-tertiary)', fee: 'var(--md-secondary)', att: 'var(--md-primary)', holiday: 'var(--md-tertiary)', idstatus: 'var(--md-secondary)', transport: 'var(--md-tertiary)', emergency: 'var(--md-error)' };
   const dotColor = dotMap[n.tag] || 'var(--md-primary)';
-  return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '">' +
-    '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '"></span>' +
+  /* UX polish: inbox rows track read / unread so 'Mark all read' has visible effect */
+  const unread = state.readNotices.indexOf(i) === -1;
+  return '<div class="notice-item" style="--i:' + (5 + (i || 0)) + '" role="button" tabindex="0" data-act="open-notice" data-notice="' + i + '" aria-label="' + (n.cat || 'Notice') + ': ' + n.title + (unread ? ' (unread)' : ' (read)') + '">' +
+    '<span class="n-dot" style="background:' + dotColor + ';color:' + dotColor + '" title="' + (n.cat || 'Notice') + '"></span>' +
     '<div style="flex:1;min-width:0">' +
-      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span></div>' +
-      '<div class="n-title">' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div>' +
+      '<div class="row" style="gap:8px"><span class="n-cat">' + (n.cat || '') + '</span>' + (unread ? '<span class="n-new">NEW</span>' : '') + '</div>' +
+      '<div class="n-title"' + (unread ? ' style="font-weight:700"' : ' style="font-weight:400;opacity:.82"') + '>' + n.title + '</div><div class="n-body">' + n.body + '</div><div class="n-time">' + n.time + '</div>' +
     '</div></div>';
 }
 
@@ -1443,28 +1568,54 @@ function screenVcard() {
 
 /* ---------- Screen: Reprint requests ---------- */
 function screenReprint() {
+  /* UX polish: bulk cancel with LIVE 'x of y' progress; primary destructive action is
+     DISABLED-WITH-REASON until at least one request is selected, and offers an UNDO. */
+  const active = state.activeReprints();
+  const n = state.bulkCount();
+  const total = active.length;
+  const headPill = '<span class="pill ok"><span class="dot"></span>' + active.length + ' active</span>';
+  const bulkBar =
+    '<div class="bulk-bar" role="group" aria-label="Bulk cancel requests">' +
+      '<span class="bulk-count">' + n + ' of ' + total + ' selected</span>' +
+      '<button class="chip assist" data-act="bulk-select-all" aria-label="Select all reprint requests">Select all</button>' +
+      '<button class="chip assist" data-act="bulk-clear" aria-label="Clear selection"' + (n ? '' : ' disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed"') + '>Clear</button>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn error" data-act="bulk-cancel" aria-label="Cancel selected reprint requests"' +
+        (n ? '' : ' disabled aria-disabled="true" title="Select at least one request to enable Cancel"') + '>Cancel selected</button>' +
+    '</div>';
+  const rows = reprints.map((r, i) => reqCard(r, i)).join('') ||
+    '<div class="card outlined"><div class="body-medium t-muted">No reprint requests yet.</div></div>';
   return '<section class="screen" data-screen="reprint"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint Requests</h2><span class="pill ok"><span class="dot"></span>' + reprints.length + ' request' + (reprints.length > 1 ? 's' : '') + '</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint Requests</h2>' + headPill + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Class-scoped reprint flow: submitted here, endorsed by your teacher, approved by the Principal.</p>' +
-    '<div class="stack gap-12">' +
-      reprints.map((r, i) => reqCard(r, i)).join('') +
+    '<div class="stack gap-12">' + rows + '</div>' +
+    '<div class="row" style="gap:10px;margin-top:16px">' +
+      '<button class="btn filled lg" style="flex:1" data-act="new-reprint">' + ic('refresh') + ' New reprint request</button>' +
+      '<button class="btn text lg" data-act="show-cancelled" aria-label="Show cancelled requests">' + (state.cancelledReprints.length ? 'View cancelled (' + state.cancelledReprints.length + ')' : 'View cancelled') + '</button>' +
     '</div>' +
-    '<button class="btn filled block lg" style="margin-top:16px" data-act="new-reprint">' + ic('refresh') + ' New reprint request</button>' +
+    bulkBar +
   '</div></section>';
 }
 function reqCard(r, i) {
-  const isOk = r.status === 'Approved';
-  const isBad = r.status === 'Rejected';
-  const isWarn = r.status === 'In Review';
-  const pill = isOk ? 'ok' : isBad ? 'bad' : 'warn';
+  /* status may be overridden by a demo-only bulk cancel (restorable via Undo) */
+  const status = state.reprintStatus(r);
+  const cancelled = status === 'Cancelled';
+  const isOk = status === 'Approved';
+  const isBad = status === 'Rejected' || cancelled;
+  const isWarn = status === 'In Review';
+  const pill = cancelled ? 'neutral' : isOk ? 'ok' : isBad ? 'bad' : 'warn';
+  const dotKind = isOk ? 'ok' : isBad ? 'bad' : isWarn ? 'warn' : 'neutral';
   const leadBg = isOk ? 'var(--md-secondary-container)' : isBad ? 'var(--md-error-container)' : 'var(--md-tertiary-container)';
   const leadFg = isOk ? 'var(--md-on-secondary-container)' : isBad ? 'var(--md-on-error-container)' : 'var(--md-on-tertiary-container)';
-  const leadIc = isOk ? 'check' : isBad ? 'error' : 'schedule';
-  return '<div class="card req-card" style="--i:' + (i || 0) + '">' +
+  const leadIc = isOk ? 'check' : isBad ? (cancelled ? 'close' : 'error') : 'schedule';
+  const sel = state.selReprints.indexOf(r.id) !== -1;
+  return '<div class="card req-card" style="--i:' + (i || 0) + (cancelled ? ';opacity:.72' : '') + '">' +
     '<div class="req-top">' +
+      '<button class="sel-toggle" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '" data-act="reprint-select" data-id="' + r.id + '" aria-label="Select ' + r.id + ' for bulk cancel">' +
+        '<span class="sel-box' + (sel ? ' on' : '') + '">' + (sel ? ic('check') : '') + '</span></button>' +
       '<span class="li-lead" style="background:' + leadBg + ';color:' + leadFg + '">' + ic(leadIc) + '</span>' +
       '<div style="flex:1;min-width:0">' +
-        '<div class="row"><span class="req-id">' + r.id + '</span><span class="pill ' + pill + '">' + r.status + '</span></div>' +
+        '<div class="row"><span class="req-id">' + r.id + '</span>' + state.statusDot(dotKind, status) + '<span class="pill ' + pill + '">' + status + '</span></div>' +
         '<div class="req-meta">' + r.reason + ' · ' + r.qty + ' card' + (r.qty > 1 ? 's' : '') + ' · ' + r.date + '</div>' +
       '</div>' +
     '</div>' +
@@ -1765,16 +1916,42 @@ function screenAttendance() {
         mark('p', 'var(--md-primary)', 'Present') + mark('a', 'var(--md-error-container)', 'Absent') +
         mark('l', 'var(--md-tertiary-container)', 'Leave') + mark('t', 'var(--md-secondary)', 'Late') +
         mark('w', 'var(--md-surface-container-low)', 'Weekend') +
-      '</div></div>' : '<div class="card outlined" style="margin-top:14px"><div class="row"><span class="li-lead">' + ic('info') + '</span><div style="flex:1"><div class="title-small">No calendar for this month</div><div class="body-small t-muted">Select a month with recorded attendance.</div></div></div></div>') +
+      '</div></div>' : '<div class="card outlined" style="margin-top:14px"><div class="row"><span class="li-lead">' + ic('info') + '</span><div style="flex:1"><div class="title-small">No calendar for this month</div><div class="body-small t-muted">Select a month with recorded attendance.</div></div></div>' +
+      /* UX polish: contextual next-step CTA — jump straight to a month that has records */
+      '<div class="row" style="margin-top:12px"><button class="btn tonal" data-act="att-month" data-month="' + attMonths[attMonths.length - 1].m + '">' + ic('calendar', 'sm') + ' Show ' + attMonths[attMonths.length - 1].m + '</button></div></div>') +
+    /* UX polish: sticky bottom action bar — single primary CTA + secondary actions */
+    state.actionBar(
+      { act: 'correction-request', label: ic('report') + ' Request attendance correction' },
+      '<button class="btn text lg" data-act="contact-school" aria-label="Contact the class teacher">Contact teacher</button>'
+    ) +
   '</div></section>';
 }
 
 /* ---------- Screen: Notices (full notification inbox) ---------- */
 function screenNotices() {
+  /* UX polish: 'Mark all read' in the header (flips to an 'All read' state when none unread) */
+  const unread = state.unreadNotices().length;
+  const headPill = unread
+    ? '<span class="pill ok"><span class="dot"></span>' + unread + ' new</span>'
+    : '<span class="pill"><span class="st-dot neutral" title="No unread notices"></span>All read</span>';
+  const markAll = unread
+    ? '<button class="chip assist" data-act="mark-all-read" aria-label="Mark all notifications as read">' + ic('check', 'sm') + ' Mark all read</button>'
+    : '<span class="chip" aria-disabled="true" style="opacity:.6;cursor:default">All read</span>';
+  /* Group notices under Today / Yesterday / Earlier day headers */
+  let body = '', lastBucket = null;
+  notices.forEach((n, i) => {
+    const bucket = state.dayBucket(n.time);
+    if (bucket !== lastBucket) {
+      body += '<div class="day-header"><span class="dh-label">' + bucket + '</span><span class="dh-line"></span></div>';
+      lastBucket = bucket;
+    }
+    body += noticeItem(n, i);
+  });
   return '<section class="screen" data-screen="notices"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok"><span class="dot"></span>' + notifCount + ' new</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>' + headPill + '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School alerts and announcements. Fee-related notices appear only when authorised and enabled (PRS §15.1).</p>' +
-    '<div class="card flat">' + notices.map((n, i) => noticeItem(n, i)).join('') + '</div>' +
+    '<div class="row" style="justify-content:flex-end;margin-bottom:6px">' + markAll + '</div>' +
+    '<div class="card flat">' + body + '</div>' +
   '</div></section>';
 }
 
@@ -1983,6 +2160,49 @@ function handleAction(act, el) {
     case 'notif-toggle': state.settings.notif = !state.settings.notif; render(); snackbar(state.settings.notif ? 'Notifications on — channels sync via PUT /api/auth/profile (PRS §15.1)' : 'Notifications muted'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
     case 'att-month': state.attMonth = el.dataset.month; render(); snackbar('Attendance · ' + state.attMonth); break;
+    /* --- UX polish: inbox mark-all-read, bulk cancel with Undo, notice open --- */
+    case 'mark-all-read': {
+      const snapshot = state.readNotices.slice();
+      state.readNotices = notices.map((n, i) => i);
+      render();
+      snackbar('All ' + notices.length + ' notifications marked as read', 'Undo', function () {
+        state.readNotices = snapshot;
+        render();
+      });
+      break;
+    }
+    case 'open-notice': {
+      const idx = parseInt(el.dataset.notice, 10);
+      if (!isNaN(idx) && state.readNotices.indexOf(idx) === -1) { state.readNotices.push(idx); render(); }
+      snackbar(notices[idx] ? notices[idx].title : 'Notice');
+      break;
+    }
+    case 'reprint-select': {
+      const id = el.dataset.id;
+      const at = state.selReprints.indexOf(id);
+      if (at === -1) state.selReprints.push(id); else state.selReprints.splice(at, 1);
+      render();
+      break;
+    }
+    case 'bulk-select-all': state.selReprints = state.activeReprints().map(r => r.id); render(); break;
+    case 'bulk-clear': state.selReprints = []; render(); break;
+    case 'bulk-cancel': {
+      const ids = state.selReprints.slice();
+      if (!ids.length) { snackbar('Select at least one request to cancel'); break; }
+      state.cancelledReprints = state.cancelledReprints.concat(ids);
+      state.selReprints = [];
+      render();
+      snackbar(ids.length + ' reprint request' + (ids.length > 1 ? 's' : '') + ' cancelled', 'Undo', function () {
+        state.cancelledReprints = state.cancelledReprints.filter(id => ids.indexOf(id) === -1);
+        render();
+      });
+      break;
+    }
+    case 'show-cancelled': {
+      const n = state.cancelledReprints.length;
+      snackbar(n ? n + ' cancelled request' + (n > 1 ? 's' : '') + ' shown dimmed — press Undo in the snackbar to restore' : 'No cancelled requests');
+      break;
+    }
     case 'tt-day': state.ttDay = el.dataset.day; render(); snackbar('Timetable · ' + state.ttDay); break;
     case 'contact-school': openContactSheet(); break;
     case 'contact-call': closeSheet(); snackbar('Calling school office +91 98765 43210…'); break;
@@ -2006,6 +2226,27 @@ function handleNav(id, el) {
 }
 
 /* ---------- Event delegation ---------- */
+/* UX polish: activate [role=button][data-act] with Enter / Space (a11y) */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const el = t.closest('[role="button"][data-act]');
+  if (!el) return;
+  e.preventDefault();
+  handleAction(el.dataset.act, el);
+});
+/* UX polish: snackbar action button runs its callback then dismisses */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('.snackbar .snk-action');
+  if (!a) return;
+  const fn = snackbar._fn;
+  snackbar._fn = null;
+  const box = a.closest('.snackbar');
+  if (box) box.classList.remove('show');
+  clearTimeout(snackbar._t);
+  if (typeof fn === 'function') fn();
+});
 document.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-nav]');
   if (nav) { handleNav(nav.dataset.nav, nav); return; }
