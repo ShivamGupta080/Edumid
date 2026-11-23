@@ -138,6 +138,10 @@ var CARDS=[
   {role:"teacher",emoji:"📈",title:"Most Improved Class",who:"Mr. S. Kulkarni",sub:"Class 9-A · +18% avg",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"🧑‍🏫",title:"10 Years of Teaching",who:"Ms. R. Iyer",sub:"Long service · Excellence",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"🌟",title:"Mentor of the Year",who:"Mr. A. Verma",sub:"Peer-nominated",grad:ROLES.teacher.grad},
+  // ID CARD DATA PROCESSING (appreciation · assigned classes)
+  {role:"teacher",emoji:"🪪",title:"ID Card Data Complete",who:"Ms. R. Iyer",sub:"Class 8-A · 100% submitted",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"⚡",title:"Fastest Data Processing",who:"Mr. S. Kulkarni",sub:"Class 9-B · done in 2 days",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🏅",title:"100% Class Data",who:"Ms. P. Nair",sub:"Class 6-B · 38/38 students",grad:ROLES.teacher.grad},
   // STAFF
   {role:"staff",emoji:"🧹",title:"Support Hero",who:"Anita (Admin)",sub:"Dept of the Month",grad:ROLES.staff.grad},
   {role:"staff",emoji:"🚌",title:"Safe Transport",who:"Driver Suresh",sub:"1,000 safe trips",grad:ROLES.staff.grad},
@@ -145,6 +149,9 @@ var CARDS=[
   {role:"staff",emoji:"🛡️",title:"Safety Excellence",who:"Ramesh (Lab)",sub:"Zero incidents · 1 yr",grad:ROLES.staff.grad},
   {role:"staff",emoji:"🌱",title:"Green Campus Champion",who:"Sunita (Housekeeping)",sub:"Sustainability drive",grad:ROLES.staff.grad},
   {role:"staff",emoji:"🍽️",title:"Hygiene Excellence",who:"Canteen Team",sub:"A+ health audit",grad:ROLES.staff.grad},
+  // ID CARD DATA PROCESSING (appreciation · processing speed)
+  {role:"staff",emoji:"🪪",title:"ID Card Data Complete",who:"Anita (Admin)",sub:"48 ID cards processed",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"⚡",title:"Fastest Processing",who:"Kiran (Office)",sub:"1-day turnaround",grad:ROLES.staff.grad},
   // PARENT
   {role:"parent",emoji:"❤️",title:"Proud Parent",who:"Sharma Family",sub:"Child's achievement",grad:ROLES.parent.grad},
   {role:"parent",emoji:"🤝",title:"Parent Volunteer",who:"Mehta Family",sub:"Annual Day 2027",grad:ROLES.parent.grad},
@@ -209,21 +216,36 @@ function qrSvg(size){
   }}
   return '<svg viewBox="0 0 '+size+' '+size+'" width="44" height="44" aria-hidden="true"><rect width="'+size+'" height="'+size+'" fill="#fff"/><g fill="#111">'+p+'</g></svg>';
 }
-/* ===== SHARE CARD (9:16 IG story) — role badge + watermark + @edumid + QR ===== */
+/* ===== SHARE CARD (9:16 IG story) — personalised photo + name + role badge + @edumid + QR ===== */
+function initials(n){return (n||"?").split(" ").map(function(w){return w[0];}).slice(0,2).join("").toUpperCase();}
+function avGrad(n){ // deterministic pleasant avatar gradient from the name
+  var h=0;for(var i=0;i<(n||"").length;i++){h=(h*31+n.charCodeAt(i))>>>0;}
+  var a=[["#667eea","#764ba2"],["#f093fb","#f5576c"],["#4facfe","#00f2fe"],["#43e97b","#38f9d7"],["#fa709a","#fee140"],["#a18cd1","#fbc2eb"],["#ff9a56","#ff6a88"],["#30cfd0","#330867"]][h%8];
+  return "linear-gradient(135deg,"+a[0]+","+a[1]+")";
+}
 function cardHtml(o){
   var rl=ROLES[o.role]||ROLES.student;
+  var who=o.who||"", ini=initials(who);
   return '<div style="position:absolute;inset:0;background:'+(o.grad||rl.grad)+';"></div>'
    +'<div style="position:absolute;inset:0;background:rgba(0,0,0,.06);"></div>'
+   /* header: brand + role badge */
    +'<div style="position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:8px;">'
      +'<div style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:13px;color:'+rl.color+';">E</div>'
      +'<div style="color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.4);">EdumID</div>'
      +'<div style="margin-left:auto;background:rgba(255,255,255,.92);color:'+rl.color+';font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;">'+rl.label+'</div></div>'
-   +'<div style="position:absolute;top:60px;right:14px;font-size:64px;opacity:.28;transform:rotate(8deg);">'+(o.emoji||"🏅")+'</div>'
-   +'<div style="position:absolute;top:100px;left:16px;right:16px;">'
-     +'<div style="color:#fff;font-weight:800;font-size:23px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
+   /* decorative emoji watermark */
+   +'<div style="position:absolute;top:54px;right:12px;font-size:60px;opacity:.24;transform:rotate(8deg);">'+(o.emoji||"🏅")+'</div>'
+   /* PERSONALISED PHOTO (avatar) with white ring */
+   +'<div style="position:absolute;top:62px;left:16px;width:84px;height:84px;border-radius:50%;background:'+avGrad(who)+';border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);display:grid;place-items:center;color:#fff;font-weight:800;font-size:30px;text-shadow:0 1px 3px rgba(0,0,0,.3);">'+ini+'</div>'
+   /* NAME beside photo */
+   +'<div style="position:absolute;top:80px;left:114px;right:16px;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.4);">'
+     +'<div style="font-weight:800;font-size:20px;line-height:1.1;">'+who+'</div>'
+     +'<div style="font-size:12px;opacity:.92;margin-top:3px;">'+rl.label+' · EdumID</div></div>'
+   /* EVENT / ACHIEVEMENT title */
+   +'<div style="position:absolute;top:168px;left:16px;right:16px;">'
+     +'<div style="color:#fff;font-weight:800;font-size:25px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35);">'+(o.title||"Achievement")+'</div>'
      +'<div style="color:rgba(255,255,255,.92);font-weight:600;font-size:13px;margin-top:8px;text-shadow:0 1px 3px rgba(0,0,0,.4);">'+(o.sub||"")+'</div></div>'
-   +'<div style="position:absolute;bottom:64px;left:16px;right:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);">'
-     +'<div style="font-weight:700;font-size:18px;">'+(o.who||"")+'</div></div>'
+   /* footer: @edumid + QR */
    +'<div style="position:absolute;bottom:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;">'
      +'<div style="background:rgba(255,255,255,.92);border-radius:8px;padding:3px;">'+qrSvg(52)+'</div>'
      +'<div style="color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);"><div style="font-weight:700;font-size:12px;">@edumid</div>'
