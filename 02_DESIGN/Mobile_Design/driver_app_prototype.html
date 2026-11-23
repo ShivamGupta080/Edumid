@@ -874,6 +874,9 @@ button { font-family: inherit; }
 .dr-note .unread { width:8px; height:8px; border-radius:50%; background:var(--md-primary); flex-shrink:0; margin-top:6px; }
 @media (min-width:840px) { .dr-stat-grid { grid-template-columns:repeat(4,1fr); } .dr-actions { grid-template-columns:repeat(3,1fr); } }
 
+/* ---------- UX polish: visible keyboard focus ring (a11y P1) ---------- */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+
 </style>
 </head>
 <body>
@@ -1097,16 +1100,19 @@ function D_avatarSvg(name, cls) {
 function D_photoSvg() {
   return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="#dbe3f2"/><circle cx="50" cy="40" r="17" fill="#2b3a67"/><path d="M50 62c-14 0-24 8-24 21v17h48V83c0-13-10-21-24-21z" fill="#2b3a67"/></svg>';
 }
-function D_snackbar(msg, action) {
+function D_snackbar(msg, action, fn) {
   const el = document.querySelector('.snackbar');
   if (!el) return;
   el.querySelector('.snk-msg').textContent = msg;
   const a = el.querySelector('.snk-action');
   a.textContent = action || '';
   a.style.display = action ? '' : 'none';
+  /* Action callback (e.g. Undo): wired inline; longer dwell gives time to tap it */
+  el._fn = typeof fn === 'function' ? fn : null;
+  a.onclick = function () { const f = el._fn; el.classList.remove('show'); el._fn = null; clearTimeout(D_snackbar._t); if (f) f(); };
   el.classList.add('show');
   clearTimeout(D_snackbar._t);
-  D_snackbar._t = setTimeout(() => el.classList.remove('show'), 3400);
+  D_snackbar._t = setTimeout(() => { el.classList.remove('show'); el._fn = null; }, fn ? 5200 : 3400);
 }
 function D_kv(k, v, muted) {
   return '<div class="dr-kv"><span class="k">' + k + '</span><span class="v' + (muted ? ' muted' : '') + '">' + v + '</span></div>';
@@ -1707,7 +1713,11 @@ function D_submitIncident() {
   });
   D_state.emergencyFlag = false;
   D_render();
-  D_snackbar('Incident submitted · ' + D_incidents[0].id + ' · status Submitted');
+  D_snackbar('Incident submitted · ' + D_incidents[0].id + ' · status Submitted', 'Undo', function () {
+    D_incidents.shift();
+    D_render();
+    D_snackbar('Incident withdrawn — edit and resubmit');
+  });
 }
 
 /* ---------- Navigation ---------- */
