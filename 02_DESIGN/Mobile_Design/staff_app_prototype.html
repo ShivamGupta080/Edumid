@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EdumID · School Staff App — Responsive Material You Prototype</title>
 <style>
+/* ---------- M3 Expressive: Roboto Flex variable font (must precede all rules) ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap');
 /* ============ EdumID School Staff App — Material You 3 Design Prototype ============
    Role: School Staff · Spec A–E · PRS §15, §15.2 (routes /staff /gate-scanner /bus-manifest),
    §15.3 staff endpoints, §14.13 staff management (C23/C35/C73), C28 privacy projection.
@@ -31,7 +33,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin:0; padding:0; height:100%; }
 body {
-  font-family: "Roboto", "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Roboto Flex", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
   background: var(--md-background);
   color: var(--md-on-background);
   -webkit-font-smoothing: antialiased;
@@ -1114,6 +1119,223 @@ button { font-family: inherit; }
 .cf-ok{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
 .pa-empty{display:grid;place-items:center;text-align:center;padding:36px 16px;color:var(--md-on-surface-variant)}
 .pa-empty .ic{width:40px;height:40px;margin-bottom:8px}
+
+/* ==========================================================================
+   Social / Recognition screen (design prototype · mock data only, AGENTS.md §2)
+   Ported recognition-card + 9:16 IG-story share-card + QR pattern from
+   social_growth_prototype.html via the committed Teacher (T_) build.
+   Cards carry ONLY name + role + achievement (C28). Staff = back-office/support.
+   ========================================================================== */
+.soc-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.soc-kpi .k{border:1px solid transparent;border-radius:16px;padding:14px 8px;text-align:center}
+.soc-kpi .k .v{font-size:24px;font-weight:700;line-height:1.1}
+.soc-kpi .k .l{font-size:11px;margin-top:4px;opacity:.85}
+/* colourful KPI tiles — alternating M3 container roles */
+.soc-kpi .k:nth-child(3n+1){background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.soc-kpi .k:nth-child(3n+2){background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.soc-kpi .k:nth-child(3n+3){background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.soc-privacy{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;
+  color:var(--md-on-surface-variant);background:var(--md-surface-container);
+  border-radius:12px;padding:12px;margin-top:16px}
+.soc-privacy .ic{width:20px;height:20px;flex-shrink:0;color:var(--md-primary)}
+.soc-consent{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;
+  border-radius:16px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.soc-consent .sc-txt{flex:1;min-width:0;font-size:13px;color:var(--md-on-surface-variant)}
+.soc-consent .sc-txt b{color:var(--md-on-surface)}
+.recog-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  padding:12px 8px;border:0;border-bottom:1px solid var(--md-outline-variant);
+  background:none;cursor:pointer;border-radius:12px;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease}
+.recog-item:last-child{border-bottom:none}
+.recog-item:hover{background:var(--md-surface-container-high)}
+.recog-item:active{transform:scale(.985)}
+.recog-item .rg-lead{width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:22px}
+.recog-item .rg-body{flex:1;min-width:0}
+.recog-item .rg-title{font-size:15px;font-weight:500;color:var(--md-on-surface)}
+.recog-item .rg-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
+.recog-item .rg-trail{color:var(--md-on-surface-variant);flex-shrink:0}
+/* 9:16 Instagram-story share card preview */
+.soc-phone{width:216px;aspect-ratio:9/16;margin:0 auto 16px;border-radius:24px;
+  background:#111;padding:8px;box-shadow:0 8px 24px var(--md-shadow)}
+.soc-story{width:100%;height:100%;border-radius:18px;overflow:hidden;position:relative;
+  font-family:"Roboto",sans-serif}
+.soc-story .s-grad{position:absolute;inset:0}
+.soc-story .s-dim{position:absolute;inset:0;background:rgba(0,0,0,.08)}
+.soc-story .s-head{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:8px}
+.soc-story .s-edu{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.soc-story .s-role{margin-left:auto;background:rgba(255,255,255,.92);font-size:10px;font-weight:700;
+  padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.soc-story .s-emoji{position:absolute;top:40px;right:10px;font-size:52px;opacity:.22;transform:rotate(8deg)}
+.soc-story .s-school{position:absolute;top:42px;left:14px;display:flex;align-items:center;gap:10px}
+.soc-story .s-logo{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.95);
+  border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.3);display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:22px}
+.soc-story .s-sname{color:#fff;font-weight:800;font-size:14px;line-height:1.15;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+.soc-story .s-sname small{display:block;font-size:10px;font-weight:600;opacity:.92;margin-top:2px}
+.soc-story .s-who{position:absolute;top:124px;left:14px;display:flex;align-items:center;gap:10px}
+.soc-story .s-av{width:48px;height:48px;border-radius:50%;border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:18px}
+.soc-story .s-name{color:#fff;font-weight:700;font-size:15px;text-shadow:0 2px 5px rgba(0,0,0,.4)}
+.soc-story .s-ach{position:absolute;top:184px;left:14px;right:14px;color:#fff;font-weight:800;
+  font-size:21px;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.soc-story .s-sub{position:absolute;top:236px;left:14px;right:14px;color:rgba(255,255,255,.92);
+  font-weight:600;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.soc-story .s-foot{position:absolute;bottom:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px}
+.soc-story .s-qr{background:rgba(255,255,255,.92);border-radius:8px;padding:3px;width:44px;height:44px}
+.soc-story .s-qr svg{width:100%;height:100%;display:block}
+.soc-story .s-handle{color:#fff;font-weight:700;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.soc-story .s-handle small{display:block;font-size:10px;font-weight:500;opacity:.9}
+.soc-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  transform:rotate(-22deg);pointer-events:none;font-weight:800;font-size:30px;
+  letter-spacing:3px;color:rgba(255,255,255,.1);text-transform:uppercase;white-space:nowrap}
+.soc-sharebtns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.soc-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045);color:#fff}
+
+/* ===== Colourful pass (owner: make ui colourful) — M3 container roles, alternating ===== */
+.stat-card:nth-child(4n+1){ background:var(--md-primary-container); border-color:transparent; }
+.stat-card:nth-child(4n+1) .st-val{ color:var(--md-on-primary-container); }
+.stat-card:nth-child(4n+1) .st-label{ color:var(--md-on-primary-container); opacity:.8; }
+.stat-card:nth-child(4n+1) .st-ic{ background:var(--md-primary); color:var(--md-on-primary); }
+.stat-card:nth-child(4n+2){ background:var(--md-secondary-container); border-color:transparent; }
+.stat-card:nth-child(4n+2) .st-val{ color:var(--md-on-secondary-container); }
+.stat-card:nth-child(4n+2) .st-label{ color:var(--md-on-secondary-container); opacity:.8; }
+.stat-card:nth-child(4n+2) .st-ic{ background:var(--md-on-secondary-container); color:var(--md-secondary-container); }
+.stat-card:nth-child(4n+3){ background:var(--md-tertiary-container); border-color:transparent; }
+.stat-card:nth-child(4n+3) .st-val{ color:var(--md-on-tertiary-container); }
+.stat-card:nth-child(4n+3) .st-label{ color:var(--md-on-tertiary-container); opacity:.8; }
+.stat-card:nth-child(4n+3) .st-ic{ background:var(--md-tertiary); color:var(--md-on-tertiary); }
+.stat-card:nth-child(4n+4){ background:var(--md-surface-container-high); border-color:transparent; }
+.stat-card:nth-child(4n+4) .st-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+1) .qc-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+2) .qc-ic{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.quick-card:nth-child(4n+3) .qc-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.quick-card:nth-child(4n+4) .qc-ic{ background:var(--md-error-container); color:var(--md-on-error-container); }
+.chip.selected{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.more-group-title{ color:var(--md-tertiary); }
+/* recognition badges use varying token gradients (colourful heroes) */
+.recog-item .rg-lead{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.recog-item:nth-child(4n+2) .rg-lead{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.recog-item:nth-child(4n+3) .rg-lead{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.recog-item:nth-child(4n+4) .rg-lead{ background:var(--md-error-container); color:var(--md-on-error-container); }
+
+/* ===== Polish: text-input focus opt-out + notifications day header ===== */
+.search-box input:focus-visible{ outline:none; }
+.search-box:focus-within{ box-shadow:0 0 0 2px var(--md-primary); }
+.notif-day{ font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--md-on-surface-variant); padding:2px 4px; }
+/* Tappable stat cards on the dashboard */
+.stat-card.tap{ cursor:pointer; }
+.stat-card .st-top{ display:flex; align-items:center; gap:10px; }
+.stat-card .st-top .st-ic{ margin-top:0; }
+.stat-card .st-chev{ margin-left:auto; color:var(--md-on-surface-variant); }
+/* Touch targets: primary (filled/error) buttons >=48dp */
+.btn.filled, .btn.error { min-height:48px; }
+
+/* ============================================================
+   Material 3 EXPRESSIVE pass (owner Option 2) — MOTION + SHAPE + TYPE
+   Keeps the M3 var(--md-*) colour system and Roboto (Flex) typeface.
+   Visual/motion only — no new business rules; keyframe names are
+   S_-prefixed so they never collide with the MCU engine globals.
+   ============================================================ */
+:root{
+  --expr-ease: cubic-bezier(.2,.8,.2,1);
+  --expr-spring: cubic-bezier(.34,1.56,.64,1);
+  --expr-ease-emph: cubic-bezier(.2,0,0,1);
+  --expr-dur-xs: 140ms;
+  --expr-dur-sm: 240ms;
+  --expr-dur-md: 380ms;
+  --expr-radius-card: 24px;
+  --expr-radius-hero: 28px;
+  --expr-radius-sheet: 28px;
+  --expr-radius-dialog: 28px;
+  --expr-radius-pill: 999px;
+  --expr-radius-morph: 16px;
+}
+/* Expressive VARIABLE TYPE — bolder/larger display + headline, tighter tracking. */
+.display-small   { font-size:38px; line-height:44px; font-weight:650; letter-spacing:-0.5px; font-variation-settings:"opsz" 144; }
+.headline-large  { font-size:34px; line-height:40px; font-weight:650; letter-spacing:-0.25px; font-variation-settings:"opsz" 120; }
+.headline-medium { font-size:30px; line-height:36px; font-weight:600; letter-spacing:-0.25px; font-variation-settings:"opsz" 96; }
+.headline-small  { font-size:25px; line-height:32px; font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 72; }
+.title-large     { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.1px; }
+.appbar .bar-title .title-large { font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 48; }
+.greet { font-size:27px; font-weight:700; letter-spacing:-0.5px; line-height:1.2; font-variation-settings:"opsz" 96; }
+.id-hero .hero-name { font-weight:600; letter-spacing:-0.1px; }
+.stat-card .st-val { font-size:30px; font-weight:700; letter-spacing:-0.5px; line-height:1.15; font-variation-settings:"opsz" 96; }
+.soc-kpi .k .v { font-size:27px; font-weight:700; letter-spacing:-0.4px; font-variation-settings:"opsz" 96; }
+.quick-card .qc-title { font-weight:600; }
+/* Expressive MOTION — springy rise + press. */
+@keyframes S_ExprRise {
+  0%   { opacity:0; transform:translateY(18px) scale(.97); }
+  55%  { opacity:1; transform:translateY(-5px) scale(1.012); }
+  80%  { transform:translateY(2px) scale(.998); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes S_ExprPress {
+  0%   { transform:scale(1); }
+  35%  { transform:scale(.94); }
+  70%  { transform:scale(1.02); }
+  100% { transform:scale(1); }
+}
+.screen { animation: S_ExprRise var(--expr-dur-md) var(--expr-spring) both; }
+.quick-card, .notice-item, .notif-item, .roster-item, .list-item,
+.stat-card, .recog-item, .soc-kpi .k, .prod-card {
+  animation: S_ExprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay: calc(var(--i,0) * 45ms);
+}
+.btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+.segmented button, .recog-item, .fab, .quick-card, .card, .stat-card {
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+.btn:active, .chip:active, .nav-item:active, .rail-item:active,
+.list-item:active, .segmented button:active, .recog-item:active {
+  transform: scale(.96);
+  transition-timing-function: var(--expr-ease-emph);
+}
+.quick-card:active, .stat-card.tap:active { transform: scale(.975); }
+.fab:active { transform: scale(.93); transition-timing-function: var(--expr-ease-emph); }
+.quick-card:hover, .stat-card.tap:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--md-shadow); }
+.sheet { transition: transform var(--expr-dur-md) var(--expr-spring); }
+.dialog { transition: transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar { transition: transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+.nav-item .nav-ic { transition: background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic { transform: scale(.92); }
+/* Expressive SHAPE — softer radii + morph on press. */
+.card { border-radius: var(--expr-radius-card); }
+.stat-card { border-radius: var(--expr-radius-card); }
+.quick-card { border-radius: var(--expr-radius-card); }
+.soc-kpi .k { border-radius: var(--expr-radius-card); }
+.id-hero { border-radius: var(--expr-radius-hero); }
+.sheet { border-radius: var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog { border-radius: var(--expr-radius-dialog); }
+.btn { border-radius: var(--expr-radius-pill); }
+.btn.lg { border-radius: var(--expr-radius-pill); }
+.btn:active { border-radius: var(--expr-radius-morph); }
+.fab, .fab.icon-only { border-radius: var(--expr-radius-pill); }
+.fab:active { border-radius: 18px; }
+.chip { border-radius: var(--expr-radius-pill); }
+.chip:active { border-radius: var(--expr-radius-morph); }
+.chip.filter { border-radius: var(--expr-radius-morph); }
+.chip.filter:active { border-radius: var(--expr-radius-pill); }
+.quick-card:active, .stat-card.tap:active { border-radius: 18px; }
+.recog-item { border-radius: 18px; }
+/* Reduced-motion exemption for every newly animated component. */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .quick-card, .notice-item, .notif-item, .roster-item, .list-item,
+  .stat-card, .recog-item, .soc-kpi .k, .prod-card { animation: none !important; }
+  .btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+  .segmented button, .recog-item, .fab, .quick-card, .card, .stat-card,
+  .sheet, .dialog, .snackbar { transition: none !important; }
+  .btn:active, .chip:active, .fab:active, .quick-card:active,
+  .recog-item:active, .stat-card.tap:active { transform: none !important; border-radius: inherit !important; }
+  .nav-item:active .nav-ic { transform: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1151,6 +1373,7 @@ const S_state = {
   /* product suggestion + display */
   prevScreen: 'more', selProduct: null, paOpen: false,
   paFor: null, paSel: [], paAll: {}, paConfirm: false, paFresh: 0,
+  socShares: 0, socReach: 8600, socConsent: false,   /* Social / Recognition (mock) */
 };
 
 /* ---------- A. Configurable Staff roles (C23 · C35) ---------- */
@@ -1185,6 +1408,7 @@ function S_moreItems(){
   const always=[
     {id:'gallery',icon:'storefront',label:'Product Gallery',sub:'Browse, order & suggest products',perm:null},
     {id:'products',icon:'cart',label:'Product Updates',sub:'Updates & suggestions for you',perm:null},
+    {id:'social',icon:'share',label:'Social &amp; Recognition',sub:'Recognition cards &amp; Instagram reach',perm:null},
   ];
   const mods=always.concat([
     {id:'students',icon:'groups',label:'Students',sub:'Search & profile view',perm:'students'},
@@ -1200,7 +1424,7 @@ function S_moreItems(){
 
 /* Screen → required permission (undefined = always allowed) */
 const S_SCREEN_PERM = { students:'students', invoices:'invoices', routes:'routes', manifest:'manifest', gate:'gate', corrections:'corrections', notices:'notices' };
-const S_SCREENS = ['home','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more','gallery','products','product'];
+const S_SCREENS = ['home','tasks','students','student','invoices','invoice','routes','route','manifest','gate','corrections','notices','schedule','staffid','notifications','profile','more','gallery','products','product','social'];
 const S_SEEDS = ['#0F766E','#4F46E5','#1D4ED8','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1255,6 +1479,8 @@ const S_ICONS = {
   storefront:"M4 4h16l1 5v2a3 3 0 0 1-1 2.2V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-6.8A3 3 0 0 1 3 11V9l1-5zm2.2 2L5.3 9h13.4l-.9-3H6.2z",
   cart:"M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.6-1.4 2.4c-.7 1.3.2 3 1.8 3H19v-2H8.4l1.1-2h7.4c.7 0 1.4-.4 1.7-1l3.6-6.5c.4-.7-.1-1.5-.9-1.5H5.2l-.9-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
   videocam:"M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z",
+  share:"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z",
+  lightbulb:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
 };
 function S_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (S_ICONS[name] || S_ICONS.info) + '"/></svg>'; }
 
@@ -1351,6 +1577,92 @@ const S_unread = () => S_notifs.filter(n => n.unread).length;
 const S_unreadSugs = () => S_suggestions.filter(s => s.to === S_ME && !s.read).length;
 /* Total unread feeding the bell = notifications + received suggestions. */
 const S_unreadAll = () => S_unread() + S_unreadSugs();
+
+/* ==========================================================================
+   SOCIAL / RECOGNITION (design prototype · mock data only, AGENTS.md §2)
+   Ported from social_growth_prototype.html via the committed Teacher (T_) build:
+   recognition cards + 9:16 IG-story share card + deterministic QR.
+   C28-safe: cards carry ONLY name + role + achievement — never national ID,
+   income, fee, contact or vendor margin. Staff cards are back-office/support.
+   Every new top-level identifier here is S_-prefixed (MCU exports letters).
+   ========================================================================== */
+const S_SOCIAL_CARDS = [
+  { emoji:'🛡️', title:'Support Hero',          who:'Anjali Deshmukh', sub:'Administration · Front-desk rescue' },
+  { emoji:'🚌', title:'Safe Transport',         who:'Ravi Menon',      sub:'Transport Desk · Zero-incident term' },
+  { emoji:'🏅', title:'5-Year Service',         who:'Anjali Deshmukh', sub:'Long service · Excellence' },
+  { emoji:'✅', title:'Safety Excellence',      who:'Kavita Singh',    sub:'Gate &amp; visitor protocol' },
+  { emoji:'🌱', title:'Green Campus Drive',     who:'Sunil Yadav',     sub:'Office · Waste-free week' },
+  { emoji:'🔐', title:'Data Guardian',          who:'Anjali Deshmukh', sub:'Records · 100% C28 audit clean' },
+  { emoji:'🎪', title:'Event Support',          who:'Meera Nair',      sub:'Annual Day · Logistics lead' },
+  { emoji:'📦', title:'Logistics Champion',     who:'Ravi Menon',      sub:'Stores · 42 kits dispatched' },
+];
+const S_SOCIAL_GRAD = 'linear-gradient(150deg,#1d6fa5,#0b3d5c)';   /* staff role colour ramp */
+const S_SOCIAL_AVGRADS = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#ff9a56,#ff6a88)','linear-gradient(135deg,#30cfd0,#330867)' ];
+/* Deterministic initials + avatar gradient from a name (stable across renders). */
+function S_socInitials(n){ return (n||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase(); }
+function S_socAvGrad(n){ let h=0; for(let i=0;i<(n||'').length;i++){ h=(h*31+n.charCodeAt(i))>>>0; } return S_SOCIAL_AVGRADS[h % S_SOCIAL_AVGRADS.length]; }
+function S_socSchoolInit(s){
+  const w=(s||'').split(' ').filter(function(x){return x.length>2;});
+  return ((w.length?w[0][0]:'S')+(w[1]?w[1][0]:'')).toUpperCase();
+}
+function S_socStoryCard(c){
+  const grad=S_SOCIAL_GRAD, ini=S_socInitials(c.who), av=S_socAvGrad(c.who);
+  const school=S_staff.school, sIni=S_socSchoolInit(school);
+  return '<div class="soc-phone"><div class="soc-story">'+
+    '<div class="s-grad" style="background:'+grad+'"></div><div class="s-dim"></div>'+
+    '<div class="s-head"><div class="s-edu" style="color:#1d6fa5">E</div>'+
+      '<div class="s-role" style="color:#1d6fa5">Staff</div></div>'+
+    '<div class="s-emoji">'+(c.emoji||'🏅')+'</div>'+
+    '<div class="s-school"><div class="s-logo" style="color:#1d6fa5">'+sIni+'</div>'+
+      '<div class="s-sname">'+school+'<small>Proudly on EdumID</small></div></div>'+
+    '<div class="s-who"><div class="s-av" style="background:'+av+'">'+ini+'</div>'+
+      '<div class="s-name">'+c.who+'</div></div>'+
+    '<div class="s-ach">'+c.title+'</div><div class="s-sub">'+c.sub+'</div>'+
+    '<div class="soc-wm">EdumID</div>'+
+    '<div class="s-foot"><div class="s-qr">'+S_qrSvg('edumid-'+c.title+'-'+c.who)+'</div>'+
+      '<div class="s-handle">@edumid<small>Scan · Verify · Follow</small></div></div>'+
+  '</div></div>';
+}
+function S_screenSocial(){
+  const cards=S_SOCIAL_CARDS;
+  const kpi=function(v,l){ return '<div class="k"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; };
+  const item=function(c,i){ return '<button class="recog-item" data-act="soc-share" data-idx="'+i+'" aria-label="Share '+c.title+' for '+c.who+'">'+
+    '<span class="rg-lead">'+c.emoji+'</span>'+
+    '<span class="rg-body"><span class="rg-title">'+c.title+'</span><span class="rg-sub">'+c.who+' · '+c.sub+'</span></span>'+
+    '<span class="rg-trail">'+S_ic('share','sm')+'</span></button>'; };
+  return '<section class="screen" data-screen="social"><div class="content">'+
+    '<div class="screen-head" style="margin-top:4px"><h2 class="headline-small sh-title" style="margin:0">Recognition</h2>'+
+      '<span class="pill ok"><span class="dot"></span>Shareable</span></div>'+
+    '<p class="body-medium t-muted" style="margin:6px 0 0">Celebrate staff &amp; back-office achievements and share them to Instagram — every card carries the EdumID watermark, @edumid and a QR back to the school.</p>'+
+    '<div class="soc-kpi">'+kpi(S_state.socShares,'Shares')+kpi(S_state.socReach.toLocaleString('en-IN'),'Est. reach')+kpi(S_role().name.split(' ')[0],'My role')+'</div>'+
+    '<div class="soc-privacy">'+S_ic('lock')+'<div><b>C28 privacy:</b> cards carry only a name, role and achievement. National ID, income, fee, contact and vendor-margin fields are never included. Consent is required before any share.</div></div>'+
+    '<div class="soc-consent"><div class="sc-txt"><b>Share consent</b> — I agree to publish these recognition cards (name + role + achievement only).</div>'+
+      '<button class="switch'+(S_state.socConsent?' on':'')+'" data-act="soc-consent" role="switch" aria-checked="'+S_state.socConsent+'" aria-label="Share consent"><span class="track"><span class="thumb"></span></span></button></div>'+
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Recognition cards</h2><span class="body-small t-muted">'+cards.length+'</span></div>'+
+    '<div class="card flat" style="margin-top:10px;padding:6px 8px">'+cards.map(item).join('')+'</div>'+
+  '</div></section>';
+}
+function S_dlgShare(idx){
+  const c=S_SOCIAL_CARDS[+idx]; if(!c) return;
+  const ok=S_state.socConsent;
+  const gate=ok?'':' disabled aria-disabled="true" title="Give share consent first — cards publish name, role and achievement only"';
+  S_openDialog('<h2 class="d-title">Share to Instagram</h2>'+
+    '<div class="pa-from">Staff recognition · EdumID watermark + @edumid + QR</div>'+
+    S_socStoryCard(c)+
+    '<div class="soc-sharebtns">'+
+      '<button class="btn filled lg block soc-ig" data-act="soc-story" data-idx="'+idx+'"'+gate+'>'+S_ic('share')+' Share to Story</button>'+
+      '<div style="display:flex;gap:8px">'+
+        '<button class="btn tonal" style="flex:1;min-height:48px" data-act="soc-feed" data-idx="'+idx+'"'+gate+'>Share to Feed</button>'+
+        '<button class="btn outlined" style="flex:1;min-height:48px" data-act="soc-reel" data-idx="'+idx+'"'+gate+'>Add to Reel</button>'+
+      '</div>'+
+    '</div>'+
+    (ok?'':'<div class="cf-warn" style="margin-top:12px">'+S_ic('lock','sm')+' Consent is off — turn on <b>Share consent</b> on the Recognition screen before sharing.</div>')+
+    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
+}
 
 /* ==========================================================================
    PRODUCT SUGGESTION + DISPLAY (design prototype · mock data only, AGENTS.md §2)
@@ -1636,16 +1948,20 @@ function S_screenHome(){
   const assigned=S_tasks.length;
   const qc=(act,icon,title,sub)=>'<button class="quick-card" data-act="'+act+'"><span class="qc-ic">'+S_ic(icon)+'</span><span class="qc-title">'+title+'</span><span class="qc-sub">'+sub+'</span></button>';
   const stats=()=>{
-    const s=[ ['assignment',assigned,'Assigned tasks'],['task_alt',pending,'Pending tasks'] ];
-    if(S_perm('students')) s.push(['groups',S_students.length,'Students in scope']);
-    if(S_perm('invoices')) s.push(['receipt',S_invoices.filter(i=>i.status==='Pending').length,'Invoices pending']);
-    if(S_perm('routes')||S_perm('manifest')) s.push(['bus',S_routes.filter(r=>r.status==='Assigned').length,'Active routes']);
-    if(s.length<4) s.push(['notif',S_unread(),'Notifications']);
-    return s.slice(0,4).map(x=>'<div class="stat-card"><div class="st-ic">'+S_ic(x[0])+'</div><div class="st-val">'+x[1]+'</div><div class="st-label">'+x[2]+'</div></div>').join('');
+    const s=[ ['assignment',assigned,'Assigned tasks','goto-tasks'],['task_alt',pending,'Pending tasks','goto-tasks'] ];
+    if(S_perm('students')) s.push(['groups',S_students.length,'Students in scope','goto-students']);
+    if(S_perm('invoices')) s.push(['receipt',S_invoices.filter(i=>i.status==='Pending').length,'Invoices pending','goto-invoices']);
+    if(S_perm('routes')||S_perm('manifest')) s.push(['bus',S_routes.filter(r=>r.status==='Assigned').length,'Active routes','goto-routes']);
+    if(s.length<4) s.push(['notif',S_unread(),'Notifications','goto-notifications']);
+    return s.slice(0,4).map(function(x){
+      return '<div class="stat-card tap" role="button" tabindex="0" data-act="'+x[3]+'" aria-label="'+x[2]+': '+x[1]+' — open">'+
+        '<div class="st-top"><div class="st-ic">'+S_ic(x[0])+'</div><span class="st-chev">'+S_ic('chev','sm')+'</span></div>'+
+        '<div class="st-val">'+x[1]+'</div><div class="st-label">'+x[2]+'</div></div>'; }).join('');
   };
   const quick=()=>{
     const q=[];
     q.push(qc('goto-gallery','storefront','Product Gallery','Browse & suggest'));
+    q.push(qc('goto-social','share','Recognition','Share achievements'));
     q.push(qc('goto-products','cart','Product Updates','Suggestions for you'));
     if(S_perm('students')) q.push(qc('goto-students','groups','Student Search','Find & view profile'));
     if(S_perm('invoices')) q.push(qc('goto-invoices','receipt','Invoices','Fee & payment ledger'));
@@ -2071,12 +2387,13 @@ function S_screenFor(s){
     case 'gallery': return S_screenGallery();
     case 'products': return S_screenProducts();
     case 'product': return S_screenProduct();
+    case 'social': return S_screenSocial();
     case 'more': return S_screenMore();
     default: return S_screenHome();
   }
 }
 function S_metaFor(s){
-  const back=['student','route','product'].includes(s);
+  const back=['student','route','product','social'].includes(s);
   const m={
     home:{t:'EdumID Staff',s:S_staff.school+' · '+S_role().name,a:S_bell()},
     profile:{t:'Profile',s:'Personal & employment',a:''},
@@ -2096,6 +2413,7 @@ function S_metaFor(s){
     gallery:{t:'Product Gallery',s:S_PRODUCTS.length+' published products',a:''},
     products:{t:'Product Updates',s:S_unreadSugs()+' suggested to you',a:''},
     product:{t:'Product',s:'Detail &amp; order',a:''},
+    social:{t:'Social &amp; Recognition',s:'Staff recognition · Instagram reach',a:''},
     more:{t:'More',s:S_staff.name,a:''},
   };
   const x=m[s]||m.home;
@@ -2173,6 +2491,20 @@ function S_handleAction(act,el){
     case 'goto-staffid': S_state.screen='staffid'; S_render(); break;
     case 'goto-gallery': S_state.screen='gallery'; S_render(); break;
     case 'goto-products': S_state.screen='products'; S_render(); break;
+    /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
+    case 'goto-social': S_state.prevScreen=S_state.screen; S_state.screen='social'; S_render(); break;
+    case 'soc-consent': S_state.socConsent=!S_state.socConsent; S_render();
+      S_snackbar(S_state.socConsent?'Consent recorded · name, role and achievement only':'Consent withdrawn — sharing disabled'); break;
+    case 'soc-share': S_dlgShare(d.idx); break;
+    case 'soc-story': case 'soc-feed': case 'soc-reel': {
+      if(!S_state.socConsent){ S_snackbar('Give share consent first'); break; }
+      const c=S_SOCIAL_CARDS[+d.idx]; const before=S_state.socShares;
+      const addReach=120+((before*37)%380);           /* deterministic mock reach delta */
+      S_state.socShares++; S_state.socReach+=addReach;
+      S_closeDialog(); S_render();
+      const where=act==='soc-story'?'Instagram Story':act==='soc-feed'?'Instagram Feed':'an Instagram Reel';
+      S_snackbar('Shared to '+where+' · reach logged','View',function(){ S_state.screen='social'; S_render(); });
+      break; }
     case 'open-route': S_state.selRoute=d.id; S_state.screen='route'; S_render(); break;
     case 'task-open': S_dlgTask(task()); break;
     case 'task-start': { const t=task(); if(t){t.status='In Progress';t.history.push('22 Nov 12:05 · Status changed to In Progress');} S_render(); S_snackbar('Started · '+tid); break; }

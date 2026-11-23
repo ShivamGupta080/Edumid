@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EdumID · Driver (Transport) App — Responsive Material You Prototype</title>
 <style>
+/* Roboto Flex (variable: opsz, wdth, wght) — must precede all rules; degrades to Roboto offline */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap');
 /* ============ EdumID Driver (Transport) App — Material You 3 Design Prototype ============
    Transport management spec A–H · Roles: Driver (School Staff transport sub-role, PRS §14.13)
    Routes: /home /route /trip /students /incident /vehicle /notifications /profile
@@ -16,8 +18,10 @@
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin:0; padding:0; height:100%; }
+:root { --font: "Roboto Flex", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif; }
 body {
-  font-family: "Roboto", "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
+  font-optical-sizing: auto;
   background: var(--md-background);
   color: var(--md-on-background);
   -webkit-font-smoothing: antialiased;
@@ -876,6 +880,215 @@ button { font-family: inherit; }
 
 /* ---------- UX polish: visible keyboard focus ring (a11y P1) ---------- */
 :focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+/* Text inputs opt out (their field wrapper shows the M3 indicator via :focus-within) */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none; }
+
+/* ---------- Touch targets ≥ 44–48dp on small controls (a11y) ---------- */
+.chip { height:40px; padding:0 14px; }
+.btn { height:48px; }
+.ctl-chip { min-height:40px; }
+
+/* ==========================================================================
+   Social / Recognition screen (design prototype · mock data only, AGENTS.md §2)
+   Recognition cards + 9:16 IG-story share card + deterministic QR. Cards carry
+   ONLY name + role + achievement (C28) — never ID / income / fee / contact.
+   ========================================================================== */
+.soc-kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+.soc-kpi .k { border-radius:16px; padding:14px 8px; text-align:center; border:1px solid transparent; }
+.soc-kpi .k .v { font-size:24px; font-weight:700; line-height:1.1; }
+.soc-kpi .k .l { font-size:11px; margin-top:4px; opacity:.85; }
+/* Colourful KPI row — each tile a different M3 container role */
+.soc-kpi .k:nth-child(3n+1) { background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.soc-kpi .k:nth-child(3n+2) { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.soc-kpi .k:nth-child(3n+3) { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.soc-privacy { display:flex; gap:10px; align-items:flex-start; font-size:12.5px; line-height:1.5;
+  color:var(--md-on-surface-variant); background:var(--md-surface-container);
+  border-radius:12px; padding:12px; margin-top:16px; }
+.soc-privacy .ic { width:20px; height:20px; flex-shrink:0; color:var(--md-primary); }
+.soc-consent { display:flex; align-items:center; gap:12px; margin-top:16px; padding:12px 14px;
+  border-radius:16px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.soc-consent .sc-txt { flex:1; min-width:0; font-size:13px; color:var(--md-on-surface-variant); }
+.soc-consent .sc-txt b { color:var(--md-on-surface); }
+.recog-item { display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  padding:12px 8px; border:0; border-bottom:1px solid var(--md-outline-variant);
+  background:none; cursor:pointer; border-radius:12px; font-family:inherit;
+  -webkit-tap-highlight-color:transparent; transition:background .15s ease,transform .15s ease; }
+.recog-item:last-child { border-bottom:none; }
+.recog-item:hover { background:var(--md-surface-container-high); }
+.recog-item:active { transform:scale(.985); }
+.recog-item .rg-lead { width:44px; height:44px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:22px; }
+.recog-item .rg-body { flex:1; min-width:0; }
+.recog-item .rg-title { font-size:15px; font-weight:500; color:var(--md-on-surface); }
+.recog-item .rg-sub { font-size:12px; color:var(--md-on-surface-variant); margin-top:2px; }
+.recog-item .rg-trail { color:var(--md-on-surface-variant); flex-shrink:0; }
+/* 9:16 Instagram-story share card preview */
+.soc-phone { width:216px; aspect-ratio:9/16; margin:0 auto 16px; border-radius:24px;
+  background:#111; padding:8px; box-shadow:0 8px 24px var(--md-shadow); }
+.soc-story { width:100%; height:100%; border-radius:18px; overflow:hidden; position:relative; font-family:"Roboto",sans-serif; }
+.soc-story .s-grad { position:absolute; inset:0; }
+.soc-story .s-dim { position:absolute; inset:0; background:rgba(0,0,0,.08); }
+.soc-story .s-head { position:absolute; top:12px; left:14px; right:14px; display:flex; align-items:center; gap:8px; }
+.soc-story .s-edu { width:22px; height:22px; border-radius:7px; background:rgba(255,255,255,.92);
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; }
+.soc-story .s-role { margin-left:auto; background:rgba(255,255,255,.92); font-size:10px; font-weight:700;
+  padding:3px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.4px; }
+.soc-story .s-emoji { position:absolute; top:40px; right:10px; font-size:52px; opacity:.22; transform:rotate(8deg); }
+.soc-story .s-school { position:absolute; top:42px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-logo { width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.95);
+  border:3px solid #fff; box-shadow:0 3px 12px rgba(0,0,0,.3); display:flex; align-items:center;
+  justify-content:center; font-weight:800; font-size:22px; }
+.soc-story .s-sname { color:#fff; font-weight:800; font-size:14px; line-height:1.15; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-sname small { display:block; font-size:10px; font-weight:600; opacity:.92; margin-top:2px; }
+.soc-story .s-who { position:absolute; top:124px; left:14px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-av { width:48px; height:48px; border-radius:50%; border:3px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:800; font-size:18px; }
+.soc-story .s-name { color:#fff; font-weight:700; font-size:15px; text-shadow:0 2px 5px rgba(0,0,0,.4); }
+.soc-story .s-ach { position:absolute; top:184px; left:14px; right:14px; color:#fff; font-weight:800;
+  font-size:20px; line-height:1.15; text-shadow:0 2px 6px rgba(0,0,0,.35); }
+.soc-story .s-sub { position:absolute; top:238px; left:14px; right:14px; color:rgba(255,255,255,.92);
+  font-weight:600; font-size:11.5px; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+.soc-story .s-foot { position:absolute; bottom:12px; left:12px; right:12px; display:flex; align-items:center; gap:10px; }
+.soc-story .s-qr { background:rgba(255,255,255,.92); border-radius:8px; padding:3px; width:44px; height:44px; }
+.soc-story .s-qr svg { width:100%; height:100%; display:block; }
+.soc-story .s-handle { color:#fff; font-weight:700; font-size:12px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+.soc-story .s-handle small { display:block; font-size:10px; font-weight:500; opacity:.9; }
+.soc-wm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  transform:rotate(-22deg); pointer-events:none; font-weight:800; font-size:30px;
+  letter-spacing:3px; color:rgba(255,255,255,.1); text-transform:uppercase; white-space:nowrap; }
+.soc-sharebtns { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.soc-ig { background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045); color:#fff; }
+
+/* ==========================================================================
+   Colourful pass (owner: make ui colourful) — full M3 container roles, NOT a
+   brand-gradient overhaul. Everything var(--md-*) driven; decorative hero
+   gradients live on the recognition badges / IG-story card only.
+   ========================================================================== */
+.dr-stat-grid > .dr-stat:nth-child(4n+1) { background:var(--md-primary-container); border-color:transparent; }
+.dr-stat-grid > .dr-stat:nth-child(4n+1) .v { color:var(--md-on-primary-container); }
+.dr-stat-grid > .dr-stat:nth-child(4n+1) .k { color:var(--md-on-primary-container); opacity:.85; }
+.dr-stat-grid > .dr-stat:nth-child(4n+2) { background:var(--md-secondary-container); border-color:transparent; }
+.dr-stat-grid > .dr-stat:nth-child(4n+2) .v { color:var(--md-on-secondary-container); }
+.dr-stat-grid > .dr-stat:nth-child(4n+2) .k { color:var(--md-on-secondary-container); opacity:.85; }
+.dr-stat-grid > .dr-stat:nth-child(4n+3) { background:var(--md-tertiary-container); border-color:transparent; }
+.dr-stat-grid > .dr-stat:nth-child(4n+3) .v { color:var(--md-on-tertiary-container); }
+.dr-stat-grid > .dr-stat:nth-child(4n+3) .k { color:var(--md-on-tertiary-container); opacity:.85; }
+.dr-stat-grid > .dr-stat:nth-child(4n+4) { background:var(--md-surface-container-high); border-color:transparent; }
+.quick-card:nth-child(4n+1) .qc-ic { background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+2) .qc-ic { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.quick-card:nth-child(4n+3) .qc-ic { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.quick-card:nth-child(4n+4) .qc-ic { background:var(--md-error-container); color:var(--md-on-error-container); }
+.chip.selected { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); border-color:transparent; }
+/* Status dots on multi-status rows: primary = ok, error = alert, tertiary = info */
+.dr-pill.ok, .dr-pill.done { background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.dr-pill.bad, .dr-pill.err { background:var(--md-error-container); color:var(--md-on-error-container); }
+.dr-pill.info { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+/* Tappable stat cards (deep-link to the screen resolving the count) */
+.dr-stat.tap { cursor:pointer; position:relative; }
+.dr-stat.tap .st-chev { position:absolute; top:8px; right:8px; width:16px; height:16px; opacity:.7; }
+.dr-stat.tap:hover { box-shadow:0 6px 16px var(--md-shadow); }
+/* Grouped day header on the Notifications feed */
+.n-day { font-size:11.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--md-on-surface-variant); padding:14px 6px 6px; }
+/* Sticky primary CTA bar — one filled + one outlined, never three competing */
+.sticky-cta { position:sticky; bottom:0; z-index:20; display:flex; gap:10px;
+  padding:12px 0 max(12px, env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--md-background) 62%,transparent); }
+.sticky-cta .btn { flex:1; min-height:48px; justify-content:center; }
+.empty-state { text-align:center; padding:28px 16px; }
+.empty-state .es-ic { width:52px; height:52px; margin:0 auto 10px; border-radius:50%;
+  background:var(--md-primary-container); color:var(--md-on-primary-container);
+  display:flex; align-items:center; justify-content:center; }
+.empty-state .es-ic .ic { width:26px; height:26px; }
+.empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--md-on-surface); }
+.empty-state p { margin:6px 0 0; font-size:12.5px; color:var(--md-on-surface-variant); }
+.empty-state .es-btn { margin-top:18px; }
+
+/* ============================================================
+   Material 3 EXPRESSIVE — BALANCED (owner "Option 2")
+   Motion + shape + Roboto Flex variable type. Keeps the M3
+   var(--md-*) colour system + Roboto (Flex = Roboto + axes).
+   Visual/motion only — no new business rules (ADR-002).
+   ============================================================ */
+:root {
+  --expr-ease: cubic-bezier(.2,.8,.2,1);
+  --expr-spring: cubic-bezier(.34,1.56,.64,1);
+  --expr-ease-emph: cubic-bezier(.3,1.3,.5,1);
+  --expr-dur-xs: 140ms; --expr-dur-sm: 240ms; --expr-dur-md: 380ms;
+  --expr-radius-card: 24px; --expr-radius-hero: 28px;
+  --expr-radius-sheet: 28px; --expr-radius-dialog: 28px;
+  --expr-radius-pill: 999px; --expr-radius-morph: 16px;
+}
+/* Spring keyframes (D_-prefixed to avoid colliding with the MCU engine globals) */
+@keyframes D_ExprRise {
+  0% { opacity:0; transform:translateY(18px) scale(.97); }
+  55% { opacity:1; transform:translateY(-5px) scale(1.012); }
+  80% { transform:translateY(2px) scale(.998); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes D_ExprPress {
+  0% { transform:scale(1); }
+  35% { transform:scale(.94); }
+  70% { transform:scale(1.02); }
+  100% { transform:scale(1); }
+}
+/* Screen enter — springy rise (overrides the flatter .32s rise above). */
+.screen { animation: D_ExprRise var(--expr-dur-md) var(--expr-spring) both; }
+/* Staggered reveal group — stat / list / kpi / recognition items. */
+.quick-card, .dr-stat, .dr-note, .recog-item, .soc-kpi .k, .list-item {
+  animation: D_ExprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay: calc(var(--i,0) * 45ms);
+}
+/* Interactive press/hover — springy transform + shape-morph transitions. */
+.btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item, .ctl-chip,
+.recog-item, .fab, .quick-card, .card, .dr-stat, .switch {
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+.btn:active, .chip:active, .nav-item:active, .rail-item:active, .ctl-chip:active,
+.list-item:active, .recog-item:active, .switch:active {
+  transform: scale(.96);
+  transition-timing-function: var(--expr-ease-emph);
+}
+.quick-card:active, .dr-stat.tap:active { transform: scale(.975); }
+.fab:active { transform: scale(.93); transition-timing-function: var(--expr-ease-emph); }
+.quick-card:hover, .dr-stat.tap:hover { transform: translateY(-3px); }
+/* Sheet + dialog + snackbar — springy entrances. */
+.sheet { transition: transform var(--expr-dur-md) var(--expr-spring); }
+.dialog { transition: transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar { transition: transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+/* Nav active pill springs in. */
+.nav-item .nav-ic { transition: background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic { transform: scale(.92); }
+
+/* ---------- Expressive SHAPE (softer, larger radii + morph on press) ---------- */
+.card, .dr-stat, .quick-card, .soc-kpi .k { border-radius: var(--expr-radius-card); }
+.id-hero { border-radius: var(--expr-radius-hero); }
+.sheet { border-radius: var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog { border-radius: var(--expr-radius-dialog); }
+/* Pill-at-rest controls MORPH to rounded-rect on press (and back). */
+.btn { border-radius: var(--expr-radius-pill); }
+.btn:active { border-radius: var(--expr-radius-morph); }
+.fab { border-radius: var(--expr-radius-pill); }
+.fab:active { border-radius: 18px; }
+.chip, .ctl-chip { border-radius: var(--expr-radius-pill); }
+.chip:active, .ctl-chip:active { border-radius: var(--expr-radius-morph); }
+.quick-card:active, .dr-stat.tap:active { border-radius: 18px; }
+.recog-item { border-radius: 18px; }
+
+/* ---------- Reduced-motion exemption (mirrors every animated component) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .quick-card, .dr-stat, .dr-note, .recog-item, .soc-kpi .k, .list-item { animation: none !important; }
+  .btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item, .ctl-chip,
+  .recog-item, .fab, .quick-card, .card, .dr-stat, .switch,
+  .sheet, .dialog, .snackbar { transition: none !important; }
+  .btn:active, .chip:active, .fab:active, .quick-card:active, .ctl-chip:active,
+  .recog-item:active, .dr-stat.tap:active, .switch:active { transform: none !important; border-radius: inherit !important; }
+  .nav-item:active .nav-ic { transform: none !important; }
+}
 
 </style>
 </head>
@@ -907,8 +1120,9 @@ const D_state = {
   tripStart: '—', tripEnd: '—', tripPaused: 0, pauseOn: false,
   studentView: 'pickup',       // pickup | drop
   notifSeen: false,
+  socShares: 0, socReach: 12400, socConsent: false,   /* Social / Recognition (mock) */
 };
-const D_SCREENS = ['home', 'route', 'trip', 'students', 'incident', 'vehicle', 'notifications', 'profile', 'more', 'login', 'otp'];
+const D_SCREENS = ['home', 'route', 'trip', 'students', 'incident', 'vehicle', 'notifications', 'profile', 'more', 'login', 'otp', 'social'];
 const D_NAV = [
   { id: 'home',     icon: 'home',    label: 'Home' },
   { id: 'route',    icon: 'route',   label: 'Route' },
@@ -980,6 +1194,7 @@ const D_EXTRA_ICONS = {
   camera: "M12 15.2c1.77 0 3.2-1.43 3.2-3.2s-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2 1.43 3.2 3.2 3.2zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z",
   upload: "M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z",
   steering: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-1.4 0-2.68-.38-3.79-1.04l1.4-4.13c.35.09.72.17 1.1.17h2.58c.38 0 .75-.08 1.1-.17l1.4 4.13C14.68 19.62 13.4 20 12 20zm-5.4-1.6C5.14 17.2 4 14.72 4 12c0-.69.07-1.36.2-2l4.2 1.4c-.06.19-.1.39-.1.6 0 .28.05.54.15.79l-1.85 5.61zM6.4 8.9 12 11.5l5.6-2.6L12 6.3 6.4 8.9zM16.75 13c0-.21-.04-.41-.1-.6l4.2-1.4c.13.64.15 1.31.15 2 0 2.72-1.14 5.2-2.9 6.9l-1.85-5.61c.1-.25.15-.51.15-.79z",
+  task_alt: "M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z",
 };
 Object.assign(D_ICONS, D_EXTRA_ICONS);
 function D_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + D_ICONS[name] + '"/></svg>'; }
@@ -1041,6 +1256,54 @@ const D_notifications = [
 ];
 const D_notifUnread = D_notifications.filter(n => n.unread).length;
 const D_gps = { lat: '18.5623', lng: '73.7880' };
+
+/* ==========================================================================
+   SOCIAL / RECOGNITION (design prototype · mock data only, AGENTS.md §2)
+   Recognition cards + 9:16 IG-story share card + deterministic QR. The Driver
+   SHARES THEIR OWN safety achievements. C28-safe: cards carry ONLY name + role
+   + achievement — never national ID, income, fee or contact. Every top-level
+   identifier here is D_-prefixed (the MCU engine exports every letter).
+   ========================================================================== */
+const D_SOCIAL_GRAD = 'linear-gradient(150deg,#1565c0,#0d3b66)';   /* transport / safety ramp */
+const D_SOCIAL_CARDS = [
+  { emoji: '🛣️',  title: 'Safe-Trip Milestone',    who: 'Rakesh Kumar', sub: '1,000 incident-free trips' },
+  { emoji: '⏱️',  title: 'On-Time Streak',         who: 'Rakesh Kumar', sub: '60 consecutive on-time runs' },
+  { emoji: '🚌',  title: 'Safe Transport Hero',    who: 'Rakesh Kumar', sub: 'Route 3 · Green Valley' },
+  { emoji: '🛡️',  title: 'Zero-Incident Month',    who: 'Rakesh Kumar', sub: 'November 2026 · no reports' },
+  { emoji: '🎒',  title: 'Student-Safety Champion',who: 'Rakesh Kumar', sub: 'Boarding &amp; drop vigilance' },
+  { emoji: '📋',  title: 'Perfect Attendance Run', who: 'Rakesh Kumar', sub: 'Term 1 · no missed duty' },
+  { emoji: '🏅',  title: 'Defensive-Driving Award',who: 'Rakesh Kumar', sub: 'Certified · advanced course' },
+  { emoji: '✅',  title: 'Vehicle Safety Check',   who: 'Rakesh Kumar', sub: '100% pre-trip checks logged' },
+];
+const D_SOCIAL_BADGE_GRADS = [
+  'linear-gradient(135deg,#1565c0,#0d47a1)','linear-gradient(135deg,#00897b,#00695c)',
+  'linear-gradient(135deg,#6a1b9a,#4527a0)','linear-gradient(135deg,#ef6c00,#e65100)',
+  'linear-gradient(135deg,#2e7d32,#1b5e20)','linear-gradient(135deg,#c2185b,#880e4f)',
+  'linear-gradient(135deg,#0277bd,#01579b)','linear-gradient(135deg,#455a64,#263238)' ];
+const D_SOCIAL_AVGRADS = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#ff9a56,#ff6a88)','linear-gradient(135deg,#30cfd0,#330867)' ];
+/* Deterministic initials + avatar gradient from a name (stable across renders). */
+function D_socInitials(n) { return (n || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+function D_socAvGrad(n) { let h = 0; for (let i = 0; i < (n || '').length; i++) { h = (h * 31 + n.charCodeAt(i)) >>> 0; } return D_SOCIAL_AVGRADS[h % D_SOCIAL_AVGRADS.length]; }
+function D_socBadgeGrad(i) { return D_SOCIAL_BADGE_GRADS[((+i || 0) % D_SOCIAL_BADGE_GRADS.length + D_SOCIAL_BADGE_GRADS.length) % D_SOCIAL_BADGE_GRADS.length]; }
+function D_socSchoolInit(s) {
+  const w = (s || '').split(' ').filter(x => x.length > 2);
+  return ((w.length ? w[0][0] : 'S') + (w[1] ? w[1][0] : '')).toUpperCase();
+}
+/* Deterministic QR (FNV-ish hash → xorshift PRNG → module grid + finders). */
+function D_qrSvg(seedStr) {
+  let h = 2166136261; for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+  const N = 25, cell = 100 / N; let rects = '';
+  const finder = (x, y) => { rects += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + (7 * cell) + '" height="' + (7 * cell) + '" fill="#111"/><rect x="' + ((x + 1) * cell) + '" y="' + ((y + 1) * cell) + '" width="' + (5 * cell) + '" height="' + (5 * cell) + '" fill="#fff"/><rect x="' + ((x + 2) * cell) + '" y="' + ((y + 2) * cell) + '" width="' + (3 * cell) + '" height="' + (3 * cell) + '" fill="#111"/>'; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const inf = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9); if (inf) continue; if (rnd() > 0.52) rects += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + cell + '" height="' + cell + '" fill="#111"/>'; }
+  finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>' + rects + '</svg>';
+}
+
 
 /* ---------- Colour engine ---------- */
 function D_buildScheme(seedHex) {
@@ -1118,6 +1381,12 @@ function D_kv(k, v, muted) {
   return '<div class="dr-kv"><span class="k">' + k + '</span><span class="v' + (muted ? ' muted' : '') + '">' + v + '</span></div>';
 }
 function D_stat(v, k) { return '<div class="dr-stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>'; }
+/* Tappable stat card — deep-links to the screen that resolves this count (B8). */
+function D_statTap(act, v, k, nav) {
+  return '<div class="dr-stat tap" role="button" tabindex="0" data-act="' + act + '"' + (nav ? ' data-nav="' + nav + '"' : '') +
+    ' aria-label="' + k + ': ' + v + '. Open"><div class="v">' + v + '</div><div class="k">' + k + '</div>' +
+    '<svg class="ic st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.29 6.71a.996.996 0 0 0 0 1.41L13.17 12l-3.88 3.88a.996.996 0 1 0 1.41 1.41l4.59-4.59a.996.996 0 0 0 0-1.41L10.7 6.7a.996.996 0 0 0-1.41 0z"/></svg></div>';
+}
 function D_tripPill() {
   const s = D_state.tripStatus;
   if (s === 'Active') return '<span class="dr-pill active">' + D_ic('play', 'xs') + ' Active</span>';
@@ -1250,7 +1519,7 @@ function D_screenHome() {
       '<div style="margin-top:8px">' + D_kv('Route', D_route.name) + D_kv('Type', D_trip.type + ' · ' + D_trip.date) + D_kv('Vehicle', D_vehicle.no) + '</div>' +
     '</div>' +
     '<div class="dr-stat-grid" style="margin-top:14px">' +
-      D_stat(D_route.stopsCount, 'Total stops') + D_stat(D_route.studentsCount, 'Students on route') + D_stat(D_notifUnread, 'Notifications') +
+      D_statTap('goto-route', D_route.stopsCount, 'Total stops', 'route') + D_statTap('goto-students', D_route.studentsCount, 'Students on route', 'students') +      D_statTap('goto-notifications', D_notifUnread, 'Notifications') +
     '</div>' +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Trip controls</h2><span class="dr-pill ' + (s === 'Active' ? 'active' : s === 'Paused' ? 'paused' : s === 'Completed' ? 'done' : 'idle') + '">' + s + '</span></div>' +
     '<div class="dr-actions">' + tripActs + '</div>' +
@@ -1260,6 +1529,7 @@ function D_screenHome() {
       D_quick('students', 'person', 'Students', 'Boarding list', 1) +
       D_quick('vehicle', 'bus', 'Vehicle', 'Assigned bus', 2) +
       D_quick('notifications', 'notif', 'Notifications', 'Transport alerts', 3) +
+      D_quick('social', 'share', 'Recognition', 'Share safe trips', 4) +
     '</div>' +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><button class="chip assist" data-nav="notifications">' + D_ic('notif', 'sm') + ' View all</button></div>' +
     '<div class="card flat">' + D_notifications.slice(0, 3).map(D_noteRow).join('') + '</div>' +
@@ -1414,7 +1684,7 @@ function D_screenIncident() {
       '<button class="btn filled block" data-act="submit-incident">' + D_ic('upload') + ' Submit report</button>' +
     '</div>' +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">History</h2><span class="pill ok">' + D_incidents.length + ' reports</span></div>' +
-    '<div class="card flat">' + (hist || '<div class="row"><span class="li-lead">' + D_ic('info') + '</span><div class="body-small t-muted">No incidents reported yet.</div></div>') + '</div>' +
+    '<div class="card flat">' + (hist || '<div class="empty-state"><div class="es-ic">' + D_ic('task_alt') + '</div><h3>No incidents reported yet</h3><p>A clean record is worth celebrating — share a safety milestone instead.</p><button class="btn outlined es-btn" data-nav="social">' + D_ic('share', 'sm') + ' Open Recognition</button></div>') + '</div>' +
   '</div></section>';
 }
 
@@ -1474,11 +1744,77 @@ function D_screenVehicle() {
 
 /* ---------- Screen: Notifications (spec H) ---------- */
 function D_screenNotifications() {
+  /* Grouped day header (B9) — derived from the mock "Today/Yesterday/Day" prefix. */
+  let lastDay = null, grouped = '';
+  D_notifications.forEach(function (n) {
+    const day = String(n.time).split('·')[0].trim();
+    if (day !== lastDay) { grouped += '<div class="n-day">' + day + '</div>'; lastDay = day; }
+    grouped += D_noteRow(n);
+  });
+  const unread = D_notifications.filter(n => n.unread).length;
   return '<section class="screen" data-screen="notifications"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill ok">' + D_notifications.length + ' alerts</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>' +
+      (unread ? '<button class="chip assist" data-act="mark-all-read">' + D_ic('task_alt', 'sm') + 'Mark all read</button>' : '<span class="dr-pill ok">' + D_ic('check', 'xs') + ' All read</span>') +
+    '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Transport notifications: route/vehicle assignment, trip schedule, school emergency, pickup changes, GPS alerts.</p>' +
-    '<div class="card flat">' + D_notifications.map(D_noteRow).join('') + '</div>' +
+    '<div class="card flat">' + grouped + '</div>' +
   '</div></section>';
+}
+
+/* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
+function D_socStoryCard(c, i) {
+  const ini = D_socInitials(c.who), av = D_socAvGrad(c.who);
+  const school = D_driver.school, sIni = D_socSchoolInit(school);
+  return '<div class="soc-phone"><div class="soc-story">' +
+    '<div class="s-grad" style="background:' + D_SOCIAL_GRAD + '"></div><div class="s-dim"></div>' +
+    '<div class="s-head"><div class="s-edu" style="color:#0d3b66">E</div>' +
+      '<div class="s-role" style="color:#0d3b66">Driver</div></div>' +
+    '<div class="s-emoji">' + (c.emoji || '🏅') + '</div>' +
+    '<div class="s-school"><div class="s-logo" style="color:#0d3b66">' + sIni + '</div>' +
+      '<div class="s-sname">' + school + '<small>Proudly on EdumID</small></div></div>' +
+    '<div class="s-who"><div class="s-av" style="background:' + av + '">' + ini + '</div>' +
+      '<div class="s-name">' + c.who + '</div></div>' +
+    '<div class="s-ach">' + c.title + '</div><div class="s-sub">' + c.sub + '</div>' +
+    '<div class="soc-wm">EdumID</div>' +
+    '<div class="s-foot"><div class="s-qr">' + D_qrSvg('edumid-' + c.title + '-' + c.who) + '</div>' +
+      '<div class="s-handle">@edumid<small>Scan · Verify · Follow</small></div></div>' +
+  '</div></div>';
+}
+function D_screenSocial() {
+  const cards = D_SOCIAL_CARDS;
+  const kpi = (v, l) => '<div class="k"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+  const item = (c, i) => '<button class="recog-item" data-act="soc-share" data-idx="' + i + '" aria-label="Share ' + c.title + '">' +
+    '<span class="rg-lead" style="background:' + D_socBadgeGrad(i) + '">' + c.emoji + '</span>' +
+    '<span class="rg-body"><span class="rg-title">' + c.title + '</span><span class="rg-sub">' + c.who + ' · ' + c.sub + '</span></span>' +
+    '<span class="rg-trail">' + D_ic('share', 'sm') + '</span></button>';
+  return '<section class="screen" data-screen="social"><div class="content">' +
+    '<div class="screen-head" style="margin-top:4px"><h2 class="headline-small sh-title" style="margin:0">Recognition</h2>' +
+      '<span class="dr-pill ' + (D_state.socConsent ? 'ok' : 'idle') + '">' + D_ic('verified', 'xs') + ' ' + (D_state.socConsent ? 'Consent on' : 'Shareable') + '</span></div>' +
+    '<p class="body-medium t-muted" style="margin:6px 0 0">Celebrate your transport-safety record and share it to Instagram — every card carries the EdumID watermark, @edumid and a QR back to ' + D_driver.school + '.</p>' +
+    '<div class="soc-kpi">' + kpi(D_state.socShares, 'Shares') + kpi(D_state.socReach.toLocaleString('en-IN'), 'Est. reach') + kpi('1,284', 'Safe trips') + '</div>' +
+    '<div class="soc-privacy">' + D_ic('lock') + '<div><b>C28 privacy:</b> cards carry only a name, role and achievement. National ID, income, fee and contact fields are never included. Consent is required before any share.</div></div>' +
+    '<div class="soc-consent"><div class="sc-txt"><b>Share consent</b> — I agree to publish these recognition cards (name + role + achievement only).</div>' +
+      '<button class="switch' + (D_state.socConsent ? ' on' : '') + '" data-act="soc-consent" role="switch" aria-checked="' + D_state.socConsent + '" aria-label="Share consent"><span class="track"><span class="thumb"></span></span></button></div>' +
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Recognition cards</h2><span class="body-small t-muted">' + cards.length + '</span></div>' +
+    '<div class="card flat" style="margin-top:10px;padding:6px 8px">' + cards.map(item).join('') + '</div>' +
+  '</div></section>';
+}
+function D_dlgShare(idx) {
+  const c = D_SOCIAL_CARDS[+idx]; if (!c) return;
+  const ok = D_state.socConsent;
+  const gate = ok ? '' : ' disabled aria-disabled="true" title="Give share consent first — cards publish name, role and achievement only"';
+  D_openDialog('<h2 class="d-title">Share to Instagram</h2>' +
+    '<div class="body-small t-muted" style="margin:2px 0 12px">Driver recognition · EdumID watermark + @edumid + QR</div>' +
+    D_socStoryCard(c, idx) +
+    '<div class="soc-sharebtns">' +
+      '<button class="btn filled lg block soc-ig" data-act="soc-story" data-idx="' + idx + '"' + gate + '>' + D_ic('share') + ' Share to Story</button>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="btn tonal" style="flex:1;min-height:48px" data-act="soc-feed" data-idx="' + idx + '"' + gate + '>Share to Feed</button>' +
+        '<button class="btn outlined" style="flex:1;min-height:48px" data-act="soc-reel" data-idx="' + idx + '"' + gate + '>Add to Reel</button>' +
+      '</div>' +
+    '</div>' +
+    (ok ? '' : '<div class="soc-privacy" style="margin-top:12px">' + D_ic('lock') + '<div>Consent is off — turn on <b>Share consent</b> on the Recognition screen before sharing.</div></div>') +
+    '<div class="d-actions" style="margin-top:16px"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
 }
 
 /* ---------- Screen: More ---------- */
@@ -1498,7 +1834,8 @@ function D_screenMore() {
       item('vehicle', 'bus', 'Vehicle', D_vehicle.no + ' · ' + D_vehicle.type) +
       item('incident', 'report', 'Report incident', 'Submit & history') +
       item('notifications', 'notif', 'Notifications', D_notifications.length + ' alerts') +
-      item('profile', 'account', 'Profile', 'Personal & employment') +
+      item('social', 'share', 'Social &amp; Recognition', 'Share safety achievements') +
+      item('profile', 'account', 'Profile', 'Personal &amp; employment') +
     '</div>' +
     '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Preferences</h2></div>' +
     '<div class="card flat">' +
@@ -1542,7 +1879,7 @@ function D_focusOtp() {
 
 /* ---------- App bar mapping ---------- */
 function D_appbarFor(screen) {
-  const back = ['incident', 'vehicle', 'notifications', 'profile'].includes(screen);
+  const back = ['incident', 'vehicle', 'notifications', 'profile', 'social'].includes(screen);
   const map = {
     home:          { title: 'EdumID Transport', sub: D_driver.school, actions: D_bellAction() },
     route:         { title: 'Route',            sub: D_route.name, actions: '' },
@@ -1552,7 +1889,8 @@ function D_appbarFor(screen) {
     vehicle:       { title: 'Vehicle',          sub: D_vehicle.no, actions: '' },
     notifications: { title: 'Notifications',    sub: 'Transport alerts', actions: '' },
     profile:       { title: 'Profile',          sub: D_driver.name, actions: '' },
-    more:          { title: 'More',             sub: 'Settings & account', actions: '' },
+    more:          { title: 'More',             sub: 'Settings &amp; account', actions: '' },
+    social:        { title: 'Recognition',      sub: 'Social &amp; safe-trip reach', actions: '' },
   };
   const m = map[screen] || {};
   return D_appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
@@ -1570,6 +1908,7 @@ function D_screenFor(screen) {
     case 'notifications': return D_screenNotifications();
     case 'profile':       return D_screenProfile();
     case 'more':          return D_screenMore();
+    case 'social':        return D_screenSocial();
     case 'login':         return D_screenLogin();
     case 'otp':           return D_screenOtp();
     default:              return D_screenHome();
@@ -1698,6 +2037,26 @@ function D_handleAction(act, el) {
     case 'notif-toggle': D_state.settings.notif = !D_state.settings.notif; D_render(); D_snackbar(D_state.settings.notif ? 'Notifications on' : 'Notifications muted'); break;
     case 'bio': D_state.settings.bio = !D_state.settings.bio; D_render(); D_snackbar(D_state.settings.bio ? 'Biometric unlock enabled' : 'Biometric unlock disabled'); break;
     case 'close-dialog': D_closeDialog(); break;
+    /* ---------- Navigation shortcuts (tappable stat cards) ---------- */
+    case 'goto-route': D_state.screen = 'route'; D_render(); break;
+    case 'goto-students': D_state.screen = 'students'; D_render(); break;
+    case 'goto-notifications': D_state.screen = 'notifications'; D_render(); D_state.notifSeen = true; break;
+    /* ---------- Notifications (B9) ---------- */
+    case 'mark-all-read': D_notifications.forEach(n => { n.unread = false; }); D_state.notifSeen = true; D_render(); D_snackbar('All notifications marked read', 'Undo', function () { D_notifications.forEach(function (n, i) { n.unread = i < 4; }); D_state.notifSeen = false; D_render(); D_snackbar('Restored unread state'); }); break;
+    /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
+    case 'goto-social': D_state.screen = 'social'; D_render(); break;
+    case 'soc-consent': D_state.socConsent = !D_state.socConsent; D_render();
+      D_snackbar(D_state.socConsent ? 'Consent recorded · name, role and achievement only' : 'Consent withdrawn — sharing disabled'); break;
+    case 'soc-share': D_dlgShare(el && el.dataset ? el.dataset.idx : 0); break;
+    case 'soc-story': case 'soc-feed': case 'soc-reel': {
+      if (!D_state.socConsent) { D_snackbar('Give share consent first'); break; }
+      const before = D_state.socShares;
+      const addReach = 120 + ((before * 37) % 380);   /* deterministic mock reach delta */
+      D_state.socShares++; D_state.socReach += addReach;
+      D_closeDialog(); D_render();
+      const where = act === 'soc-story' ? 'Instagram Story' : act === 'soc-feed' ? 'Instagram Feed' : 'an Instagram Reel';
+      D_snackbar('Shared to ' + where + ' · reach logged', 'View', function () { D_state.screen = 'social'; D_render(); });
+      break; }
     default: D_snackbar('Demo action: ' + act); break;
   }
 }
@@ -1747,6 +2106,15 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   const o = e.target.closest && e.target.closest('[data-otp]');
   if (o && e.key === 'Backspace' && !o.value && o.previousElementSibling) o.previousElementSibling.focus();
+});
+/* Enter / Space activation on clickable non-button elements (role=button / data-act / data-nav). */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.matches('button, a, input, textarea, select, [data-otp]')) return;
+  const hit = t.closest('[role="button"], [role="switch"], [data-act], [data-nav]');
+  if (hit) { e.preventDefault(); hit.click(); }
 });
 
 /* ---------- Init ---------- */
