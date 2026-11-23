@@ -1381,6 +1381,28 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
   .recog-item:active, .stat-card.tap:active, .kpi-tile:active { transform: none !important; border-radius: inherit !important; }
   .nav-item:active .nav-ic { transform: none !important; }
 }
+
+/* ---------- GAP1: skeleton / shimmer first-load (design demo, mock) ---------- */
+.pr-skel { padding:4px 0; }
+.pr-skel-row { display:flex; align-items:center; gap:12px; padding:12px 14px;
+  border-bottom:1px solid var(--md-surface-container-lowest); }
+.pr-skel-row:last-child { border-bottom:none; }
+.pr-skel-av { width:40px; height:40px; border-radius:50%; flex:none;
+  background-color:var(--md-surface-container-high);
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0%, var(--md-surface-container-highest) 50%, rgba(255,255,255,0) 100%);
+  background-size:200% 100%; background-repeat:no-repeat;
+  animation:PR_Shimmer 1.2s linear infinite; }
+.pr-skel-lines { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.pr-skel-bar { height:10px; border-radius:8px;
+  background-color:var(--md-surface-container-high);
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0%, var(--md-surface-container-highest) 50%, rgba(255,255,255,0) 100%);
+  background-size:200% 100%; background-repeat:no-repeat;
+  animation:PR_Shimmer 1.2s linear infinite; }
+.pr-skel-bar.w80 { width:80%; } .pr-skel-bar.w55 { width:55%; } .pr-skel-bar.w40 { width:40%; }
+@keyframes PR_Shimmer { from { background-position:-200% 0; } to { background-position:200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pr-skel-av, .pr-skel-bar { animation:none !important; }
+}
 </style>
 </head>
 <body>
@@ -1682,6 +1704,9 @@ const state = {
   socShares: 12,         // mock share count
   socReach: 8400,        // mock estimated reach
   socConsent: false,     // share consent gate — required before any share
+  /* GAP1 — skeleton / shimmer first-load demo (design demo only, mock) */
+  PR_dataLoading: false,     // true while the Data roster shows skeleton rows
+  PR_dataSkeletonShown: false, // ensures the ~600ms skeleton only plays on first entry
 };
 
 /* ---------- Navigation ---------- */
@@ -2376,6 +2401,21 @@ function rosterFiltered() {
   });
   return list;
 }
+/* GAP1 — skeleton rows for the Data roster first-load demo (mock only) */
+function PR_skeletonRows() {
+  var rows = '';
+  for (var i = 0; i < 5; i++) {
+    rows += '<div class="pr-skel-row">' +
+      '<div class="pr-skel-av"></div>' +
+      '<div class="pr-skel-lines">' +
+        '<div class="pr-skel-bar w80"></div>' +
+        '<div class="pr-skel-bar w55"></div>' +
+        '<div class="pr-skel-bar w40"></div>' +
+      '</div></div>';
+  }
+  return '<div class="pr-skel" aria-hidden="true" aria-label="Loading students">' + rows + '</div>';
+}
+
 function screenData() {
   const list = rosterFiltered();
   const chips = '<button class="chip filter' + (state.rosterClass === 'all' ? ' selected' : '') + '" data-roster-class="all">All</button>' +
@@ -2392,8 +2432,8 @@ function screenData() {
     '<div class="filters-row"><div class="class-chips" style="margin:0">' + chips + '</div>' + sortSeg + '</div>' +
     '<div class="filters-label">Status filters</div>' +
     '<div class="class-chips">' + fchips + '</div>' +
-    '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + list.map(rosterItem).join('') + '</div></div>' +
-    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p><button class="btn filled" style="margin-top:16px" data-act="clear-roster-filters">' + ic('refresh', 'sm') + ' Clear filters & search</button></div>' : '') +
+    '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + (state.PR_dataLoading ? PR_skeletonRows() : list.map(rosterItem).join('')) + '</div></div>' +
+    (list.length === 0 && !state.PR_dataLoading ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p><button class="btn filled" style="margin-top:16px" data-act="clear-roster-filters">' + ic('refresh', 'sm') + ' Clear filters & search</button></div>' : '') +
     '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">' + ic('person_add') + '</button>' +
   '</div></section>';
 }
@@ -3466,6 +3506,13 @@ function screenFor(screen) {
 
 /* ---------- Render ---------- */
 function render() {
+  /* GAP1 — skeleton first-load demo: on first entry to the Data roster, show
+     skeleton rows ~600ms then reveal the real (mock) list. Design demo only. */
+  if (state.screen === 'data' && !state.PR_dataSkeletonShown) {
+    state.PR_dataSkeletonShown = true;
+    state.PR_dataLoading = true;
+    setTimeout(function () { state.PR_dataLoading = false; render(); }, 600);
+  }
   const root = document.getElementById('root');
   const mainEl = document.querySelector('.main');
   const prevScroll = mainEl ? mainEl.scrollTop : 0;

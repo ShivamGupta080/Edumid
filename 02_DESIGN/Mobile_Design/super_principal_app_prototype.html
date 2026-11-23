@@ -1412,6 +1412,30 @@ body{ font-family:var(--font); }
   .kpi-tile:active,.quick-card:active,.stat-card:active,.snap-tile:active{ transform:none !important; border-radius:inherit !important; }
   .nav-item:active .nav-ic{ transform:none !important; }
 }
+
+/* ---------- GAP1: skeleton / shimmer first-load (design demo, mock) ---------- */
+.sp-skel { padding:4px 0; display:flex; flex-direction:column; gap:12px; }
+.sp-skel-card { display:flex; align-items:flex-start; gap:14px; padding:16px;
+  border:1px solid var(--md-surface-container-lowest); border-radius:14px;
+  background:var(--md-surface-container-low); }
+.sp-skel-code { width:52px; height:30px; border-radius:8px; flex:none;
+  background-color:var(--md-surface-container-high);
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0%, var(--md-surface-container-highest) 50%, rgba(255,255,255,0) 100%);
+  background-size:200% 100%; background-repeat:no-repeat;
+  animation:SP_Shimmer 1.2s linear infinite; }
+.sp-skel-lines { flex:1; min-width:0; display:flex; flex-direction:column; gap:9px; }
+.sp-skel-bar { height:11px; border-radius:8px;
+  background-color:var(--md-surface-container-high);
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0%, var(--md-surface-container-highest) 50%, rgba(255,255,255,0) 100%);
+  background-size:200% 100%; background-repeat:no-repeat;
+  animation:SP_Shimmer 1.2s linear infinite; }
+.sp-skel-bar.w85 { width:85%; } .sp-skel-bar.w60 { width:60%; } .sp-skel-bar.w45 { width:45%; }
+.sp-skel-metrics { display:flex; gap:10px; margin-top:2px; }
+.sp-skel-metrics .sp-skel-bar { width:48px; height:26px; border-radius:8px; }
+@keyframes SP_Shimmer { from { background-position:-200% 0; } to { background-position:200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-skel-code, .sp-skel-bar { animation:none !important; }
+}
 </style>
 </head>
 <body>
@@ -1717,6 +1741,9 @@ const state = {
   SP_socShares: 0,
   SP_socReach: 12400,
   SP_socConsent: false,
+  /* GAP1 — skeleton / shimmer first-load demo (design demo only, mock) */
+  SP_campusesLoading: false,     // true while the Campuses list shows skeleton rows
+  SP_campusesSkeletonShown: false, // ensures the ~600ms skeleton only plays on first entry
 };
 
 /* ---------- Navigation ---------- */
@@ -2352,6 +2379,24 @@ function screenPrincipal() {
 }
 
 /* ---------- Screen: Campuses (B) — every campus with drill-down ---------- */
+/* GAP1 — skeleton rows for the Campuses first-load demo (mock only) */
+function SP_skeletonRows() {
+  var rows = '';
+  for (var i = 0; i < 4; i++) {
+    rows += '<div class="sp-skel-card">' +
+      '<div class="sp-skel-code"></div>' +
+      '<div class="sp-skel-lines">' +
+        '<div class="sp-skel-bar w85"></div>' +
+        '<div class="sp-skel-bar w60"></div>' +
+        '<div class="sp-skel-metrics">' +
+          '<div class="sp-skel-bar"></div><div class="sp-skel-bar"></div>' +
+          '<div class="sp-skel-bar"></div><div class="sp-skel-bar"></div>' +
+        '</div>' +
+      '</div></div>';
+  }
+  return '<div class="sp-skel" aria-hidden="true" aria-label="Loading campuses">' + rows + '</div>';
+}
+
 function screenCampuses() {
   const q = (state.SP_search || '').trim().toLowerCase();
   const list = SP_CAMPUSES.filter(function (c) {
@@ -2396,7 +2441,9 @@ function screenCampuses() {
       '<div class="att-meta-tile"><div class="am-val">' + SP_CAMPUSES.reduce(function (a, c) { return a + c.classes; }, 0) + '</div><div class="am-lab">Classes</div></div>' +
     '</div></div>' +
     '<div class="search-box">' + ic('search') + '<input id="sp-campus-search" type="search" placeholder="Search by code, name or Principal" value="' + (state.SP_search || '') + '" aria-label="Search campuses"></div>' +
-    (list.length
+    (state.SP_campusesLoading
+      ? SP_skeletonRows()
+      : list.length
       ? '<div class="sp-campus-grid sp-campus-list" style="margin-top:12px">' + list.map(card).join('') + '</div>'
       : '<div class="empty-state"><div class="es-ic">' + ic('apartment') + '</div><h3>No campuses match</h3><p>Try a different campus code, name or Principal.</p>' +
           '<button class="btn filled" style="margin-top:16px" data-act="clear-campus-search">' + ic('refresh', 'sm') + ' Clear search</button></div>') +
@@ -2456,7 +2503,9 @@ function screenCampus() {
             '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div><div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · <span class="sp-code">' + s.campus + '</span></div></div>' +
             '<span class="li-trail">' + ic('chev') + '</span></div>';
         }).join('') + '</div></div>'
-      : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>No students in sample</h3><p>This campus has no student records in the design sample.</p></div>') +
+      : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>No students in sample</h3><p>This campus has no student records in the design sample.</p>' +
+          '<button class="btn filled" style="margin-top:16px" data-nav="campuses">' + ic('apartment', 'sm') + ' Back to campuses</button>' +
+          '<button class="btn outlined" style="margin-top:16px;margin-left:8px" data-sp-scope="ALL">' + ic('visibility', 'sm') + ' View all campuses</button></div>') +
   '</div></section>';
 }
 function noticeItem(n) {
@@ -3753,6 +3802,13 @@ function screenFor(screen) {
 
 /* ---------- Render ---------- */
 function render() {
+  /* GAP1 — skeleton first-load demo: on first entry to the Campuses list, show
+     skeleton cards ~600ms then reveal the real (mock) list. Design demo only. */
+  if (state.screen === 'campuses' && !state.SP_campusesSkeletonShown) {
+    state.SP_campusesSkeletonShown = true;
+    state.SP_campusesLoading = true;
+    setTimeout(function () { state.SP_campusesLoading = false; render(); }, 600);
+  }
   const root = document.getElementById('root');
   const mainEl = document.querySelector('.main');
   const prevScroll = mainEl ? mainEl.scrollTop : 0;
