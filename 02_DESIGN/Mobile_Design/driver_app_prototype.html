@@ -1090,6 +1090,23 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
   .nav-item:active .nav-ic { transform: none !important; }
 }
 
+/* ---------- M3 Search box (GAP 2) ---------- */
+.search-box {
+  display:flex; align-items:center; gap:10px;
+  background:var(--md-surface-container-highest); border-radius:28px; padding:2px 16px;
+}
+.search-box .ic { color:var(--md-on-surface-variant); flex-shrink:0; }
+.search-box input {
+  flex:1; min-width:0; border:none; outline:none; background:transparent;
+  padding:14px 0; font-size:16px; color:var(--md-on-surface); font-family:inherit;
+}
+.search-box input::-webkit-search-cancel-button { display:none; -webkit-appearance:none; }
+.search-box .sb-clear {
+  flex-shrink:0; border:none; background:transparent; cursor:pointer;
+  color:var(--md-on-surface-variant); padding:8px; margin-right:-8px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; line-height:0;
+}
+.search-box .sb-clear:active { background:var(--md-surface-container-high); }
 </style>
 </head>
 <body>
@@ -1119,6 +1136,7 @@ const D_state = {
   tripStatus: 'Not Started',   // Not Started | Active | Paused | Completed
   tripStart: '—', tripEnd: '—', tripPaused: 0, pauseOn: false,
   studentView: 'pickup',       // pickup | drop
+  search: '',                  // students roster search query (design demo, mock data only)
   notifSeen: false,
   socShares: 0, socReach: 12400, socConsent: false,   /* Social / Recognition (mock) */
 };
@@ -1194,6 +1212,7 @@ const D_EXTRA_ICONS = {
   camera: "M12 15.2c1.77 0 3.2-1.43 3.2-3.2s-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2 1.43 3.2 3.2 3.2zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z",
   upload: "M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z",
   steering: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-1.4 0-2.68-.38-3.79-1.04l1.4-4.13c.35.09.72.17 1.1.17h2.58c.38 0 .75-.08 1.1-.17l1.4 4.13C14.68 19.62 13.4 20 12 20zm-5.4-1.6C5.14 17.2 4 14.72 4 12c0-.69.07-1.36.2-2l4.2 1.4c-.06.19-.1.39-.1.6 0 .28.05.54.15.79l-1.85 5.61zM6.4 8.9 12 11.5l5.6-2.6L12 6.3 6.4 8.9zM16.75 13c0-.21-.04-.41-.1-.6l4.2-1.4c.13.64.15 1.31.15 2 0 2.72-1.14 5.2-2.9 6.9l-1.85-5.61c.1-.25.15-.51.15-.79z",
+  search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
   task_alt: "M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z",
 };
 Object.assign(D_ICONS, D_EXTRA_ICONS);
@@ -1621,10 +1640,28 @@ function D_screenTrip() {
 }
 
 /* ---------- Screen: Students on route (spec F) ---------- */
+/* Client-side roster search (GAP 2) — mock data only, name / admission / class / stop. */
+function D_filteredStudents() {
+  const q = D_state.search.trim().toLowerCase();
+  if (!q) return D_students;
+  return D_students.filter(st =>
+    st.name.toLowerCase().includes(q) ||
+    st.adm.toLowerCase().includes(q) ||
+    (st.cls + '-' + st.sec).toLowerCase().includes(q) ||
+    String(st.stop).toLowerCase().includes(q)
+  );
+}
+function D_searchBox() {
+  return '<div class="search-box">' + D_ic('search') +
+    '<input id="d-stud-search" type="search" placeholder="Search name, admission no. or stop" value="' + D_state.search + '" aria-label="Search students on route">' +
+    (D_state.search ? '<button class="sb-clear" data-act="clear-search" aria-label="Clear search">' + D_ic('close', 'sm') + '</button>' : '') +
+  '</div>';
+}
 function D_screenStudents() {
   const view = D_state.studentView;
   const active = D_state.tripStatus === 'Active';
-  const rows = D_students.map(st => {
+  const list = D_filteredStudents();
+  const rows = list.map(st => {
     const status = view === 'pickup' ? st.pick : st.drop;
     const pillCls = status === 'Picked Up' || status === 'Dropped' ? 'ok' : status === 'Absent' ? 'bad' : 'idle';
     const pillIcon = status === 'Picked Up' ? 'check' : status === 'Dropped' ? 'check' : status === 'Absent' ? 'close' : 'schedule';
@@ -1650,12 +1687,17 @@ function D_screenStudents() {
   return '<section class="screen" data-screen="students"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Students</h2><span class="dr-pill ok">' + D_route.studentsCount + ' on route</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Assigned route only. Guardian contact is masked — a one-tap call is allowed for authorised transport staff (PRS §14.13, C28).</p>' +
-    '<div class="segmented" style="margin-bottom:12px">' +
+    D_searchBox() +
+    '<div class="segmented" style="margin:12px 0">' +
       '<button class="' + (view === 'pickup' ? 'active' : '') + '" data-act="student-view" data-view="pickup">Pickup</button>' +
       '<button class="' + (view === 'drop' ? 'active' : '') + '" data-act="student-view" data-view="drop">Drop</button>' +
     '</div>' +
     (D_state.tripStatus === 'Not Started' ? '<div class="card outlined" style="margin-bottom:12px"><div class="row">' + D_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Start the trip to record pickups / drops. Boarding and drop times are captured on confirmation.</div></div></div>' : '') +
-    '<div class="card flat">' + rows + '</div>' +
+    '<div class="card flat">' + (rows ||
+      '<div class="empty-state"><div class="es-ic">' + D_ic('search') + '</div>' +
+      '<h3>No students match your search</h3>' +
+      '<p>Try a name, admission number, class or stop on this route.</p>' +
+      '<button class="btn filled es-btn" data-act="clear-search">' + D_ic('refresh', 'sm') + ' Clear search</button></div>') + '</div>' +
   '</div></section>';
 }
 
@@ -2029,6 +2071,12 @@ function D_handleAction(act, el) {
     case 'call-guardian':
       D_snackbar('One-tap guardian call — ' + (el.dataset.name || 'student') + ' · contact is masked and permission-gated (PRS §14.13, C28)');
       break;
+    case 'clear-search': /* GAP 2: reset roster search (empty-state CTA + clear affordance) */
+      D_state.search = ''; D_render();
+      const ds = document.getElementById('d-stud-search');
+      if (ds) ds.focus();
+      D_snackbar('Search cleared');
+      break;
     case 'toggle-flag': D_state.emergencyFlag = !D_state.emergencyFlag; D_render(); break;
     case 'inc-photo': D_snackbar('Photo attachment (optional) — captured in the real app with device camera'); break;
     case 'submit-incident': D_submitIncident(); break;
@@ -2097,6 +2145,14 @@ document.addEventListener('click', (e) => {
   if (act) { D_handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
+  /* GAP 2: driver roster search — update state, re-render, restore focus + caret. */
+  if (e.target.id === 'd-stud-search') {
+    D_state.search = e.target.value;
+    D_render();
+    const el = document.getElementById('d-stud-search');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    return;
+  }
   const o = e.target.closest('[data-otp]');
   if (o) {
     o.value = o.value.replace(/[^0-9]/g, '');

@@ -1200,6 +1200,23 @@ button { font-family: inherit; }
   .nav-item:active .nav-ic { transform: none !important; }
 }
 
+/* ---------- M3 Search box (GAP 2) ---------- */
+.search-box {
+  display:flex; align-items:center; gap:10px;
+  background:var(--md-surface-container-highest); border-radius:28px; padding:2px 16px;
+}
+.search-box .ic { color:var(--md-on-surface-variant); flex-shrink:0; }
+.search-box input {
+  flex:1; min-width:0; border:none; outline:none; background:transparent;
+  padding:14px 0; font-size:16px; color:var(--md-on-surface); font-family:inherit;
+}
+.search-box input::-webkit-search-cancel-button { display:none; -webkit-appearance:none; }
+.search-box .sb-clear {
+  flex-shrink:0; border:none; background:transparent; cursor:pointer;
+  color:var(--md-on-surface-variant); padding:8px; margin-right:-8px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; line-height:0;
+}
+.search-box .sb-clear:active { background:var(--md-surface-container-high); }
 </style>
 </head>
 <body>
@@ -1233,6 +1250,7 @@ const V_state = {
   submitted: false,      // collection submitted for the current student
   tab: 'basic',          // basic | guardian | address  (collection form tabs)
   q: '',                 // students search query
+  schoolQ: '',           // assigned-schools search query (GAP 2, design demo)
   filterCls: '',         // students filter: class
   filterStatus: '',      // students filter: collection status
   runAi: false,          // AI checks running/ran for the current capture
@@ -1744,6 +1762,22 @@ function V_screenProfile() {
 }
 
 /* ---------- Screen: Assigned schools (spec C) ---------- */
+/* GAP 2: client-side school search (mock data only) — name / code / project. */
+function V_filteredSchools() {
+  const q = V_state.schoolQ.trim().toLowerCase();
+  if (!q) return V_schools;
+  return V_schools.filter(s =>
+    s.name.toLowerCase().includes(q) ||
+    s.code.toLowerCase().includes(q) ||
+    s.project.toLowerCase().includes(q)
+  );
+}
+function V_searchBox(id, value, label, act) {
+  return '<div class="search-box">' + V_ic('search') +
+    '<input id="' + id + '" type="search" placeholder="' + label + '" value="' + value + '" aria-label="Search ' + (act === 'clear-school-search' ? 'assigned schools' : 'students') + '">' +
+    (value ? '<button class="sb-clear" data-act="' + act + '" aria-label="Clear search">' + V_ic('close', 'sm') + '</button>' : '') +
+  '</div>';
+}
 function V_schoolCard(s, idx) {
   const pillCls = s.projectStatus === 'Completed' ? 'ok' : s.projectStatus === 'In Progress' ? 'warn' : '';
   return '<button class="list-item" data-act="open-school" data-school="' + s.id + '">' +
@@ -1754,10 +1788,16 @@ function V_schoolCard(s, idx) {
     '<span class="li-trail">' + V_ic('chev') + '</span></button>';
 }
 function V_screenSchools() {
+  const list = V_filteredSchools();
   return '<section class="screen" data-screen="schools"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Assigned schools</h2><span class="pill ok">' + V_schools.length + ' schools</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Assigned schools</h2><span class="pill ok">' + list.length + ' schools</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Only schools and projects specifically assigned to you are visible. Unassigned schools and sibling-vendor data are not accessible (C35).</p>' +
-    '<div class="card flat">' + V_schools.map(V_schoolCard).join('') + '</div>' +
+    V_searchBox('vf-school-q', V_state.schoolQ, 'Search school name, code or project', 'clear-school-search') +
+    '<div class="card flat" style="margin-top:12px">' + (list.map(V_schoolCard).join('') ||
+      '<div class="empty-state"><div class="es-ic" style="width:48px;height:48px;margin:0 auto 10px;border-radius:14px;background:var(--md-surface-container-high);display:flex;align-items:center;justify-content:center">' + V_ic('search') + '</div>' +
+      '<h3>No schools match your search</h3>' +
+      '<p>Try a school name, code or project name.</p>' +
+      '<button class="btn filled es-btn" data-act="clear-school-search">' + V_ic('refresh', 'sm') + ' Clear search</button></div>') + '</div>' +
     '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Tap a school to open it, view its project, see collection progress and start or resume collection.</div></div></div>' +
   '</div></section>';
 }
@@ -1812,7 +1852,7 @@ function V_screenStudents() {
   return '<section class="screen" data-screen="students"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Student collection</h2><span class="pill ok">' + s.code + '</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 12px">' + s.project + ' · ' + s.pending + ' pending of ' + s.assigned + ' · deadline ' + s.deadline + '</p>' +
-    '<div class="field"><div class="f-box">' + V_ic('search', 'sm') + '<input id="vf-q" placeholder="Search name or admission number" value="' + V_state.q + '"></div></div>' +
+    V_searchBox('vf-q', V_state.q, 'Search name or admission number', 'clear-student-search') +
     '<div class="vf-tabs" style="margin:10px 0">' +
       '<button class="chip assist' + (V_state.filterCls === '' ? ' active' : '') + '" data-act="filter-cls" data-v="">All classes</button>' +
       classes.map(c => '<button class="chip assist' + (V_state.filterCls === c ? ' active' : '') + '" data-act="filter-cls" data-v="' + c + '">' + c + '</button>').join('') +
@@ -1823,9 +1863,12 @@ function V_screenStudents() {
     '</div>' +
     '<div class="card flat">' + (rows.map(({ s: row, i }) => V_studentRow(row, i)).join('') ||
       '<div class="empty-state"><span class="li-lead" style="margin:0 auto 10px;width:48px;height:48px;border-radius:14px;background:var(--md-surface-container-high);display:flex;align-items:center;justify-content:center">' + V_ic('search') + '</span>' +
-      '<div class="title-medium">No students match the search / filters</div>' +
-      '<div class="body-small t-muted" style="margin-top:4px">Try a different name, admission number or class.</div>' +
-      '<button class="btn outlined es-btn" data-act="clear-filters">Clear filters</button></div>') + '</div>' +
+      '<h3>No students match the search / filters</h3>' +
+      '<p class="body-small t-muted" style="margin:6px 0 0">Try a different name, admission number or class.</p>' +
+      '<div class="d-actions" style="justify-content:center;margin-top:16px">' +
+        '<button class="btn filled es-btn" data-act="clear-filters">' + V_ic('refresh', 'sm') + ' Clear filters</button>' +
+        '<button class="btn outlined es-btn" data-nav="schools">' + V_ic('school', 'sm') + ' Back to schools</button>' +
+      '</div></div>') + '</div>' +
     '<div class="vf-actions">' +
       '<button class="btn tonal" data-act="sync-all">' + V_ic('sync') + ' Sync offline records</button>' +
     '</div>' +
@@ -2278,6 +2321,13 @@ function V_handleAction(act, el) {
     case 'filter-cls': V_state.filterCls = el.dataset.v; V_render(); break;
     case 'filter-status': V_state.filterStatus = el.dataset.v; V_render(); break;
     case 'clear-filters': V_state.q = ''; V_state.filterCls = ''; V_state.filterStatus = ''; V_render(); V_snackbar('Filters cleared — showing all students'); break;
+    /* GAP 2: search clear affordances (search-box X + empty-state CTA). */
+    case 'clear-school-search': V_state.schoolQ = ''; V_render();
+      const sq = document.getElementById('vf-school-q'); if (sq) sq.focus();
+      V_snackbar('School search cleared'); break;
+    case 'clear-student-search': V_state.q = ''; V_render();
+      const stq = document.getElementById('vf-q'); if (stq) stq.focus();
+      V_snackbar('Student search cleared'); break;
     case 'save-draft': V_render(); V_snackbar('Draft saved offline · unique ID assigned (C43)'); break;
     case 'reset-collect':
       V_openStudent(V_state.student);
@@ -2371,6 +2421,14 @@ document.addEventListener('click', (e) => {
   if (act) { V_handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
+  /* GAP 2: assigned-schools search — update state, re-render, restore focus + caret. */
+  if (e.target.id === 'vf-school-q') {
+    V_state.schoolQ = e.target.value;
+    V_render();
+    const el = document.getElementById('vf-school-q');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    return;
+  }
   if (e.target.id === 'vf-q') { V_state.q = e.target.value; V_render(); const el = document.getElementById('vf-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } return; }
   const o = e.target.closest('[data-otp]');
   if (o) {
