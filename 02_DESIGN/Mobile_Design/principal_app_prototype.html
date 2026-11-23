@@ -1017,7 +1017,11 @@ button { font-family: inherit; }
 
 /* ---------- Dashboard school snapshot (A) ---------- */
 .snap-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); }
+.snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); /* tappable drill-down button reset */ font:inherit; color:inherit; text-align:left; width:100%; cursor:pointer; transition:background var(--expr-dur-xs,140ms) var(--expr-ease,linear), transform var(--expr-dur-xs,140ms) var(--expr-ease-emph,ease), border-color var(--expr-dur-xs,140ms) var(--expr-ease,linear); }
+.snap-tile:hover { background:var(--md-surface-container); border-color:var(--md-outline); }
+.snap-tile:active { transform:scale(.97); }
+.snap-tile:focus-visible { outline:2px solid var(--md-primary); outline-offset:2px; }
+.snap-tile .sn-chev { margin-left:auto; flex-shrink:0; color:var(--md-on-surface-variant); opacity:.7; }
 .snap-tile .sn-ic { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
 .snap-tile .sn-val { font-size:18px; font-weight:600; line-height:1.1; }
 .snap-tile .sn-lab { font-size:11px; color:var(--md-on-surface-variant); }
@@ -2068,9 +2072,19 @@ function screenPrincipal() {
       '<div class="st-label">' + label + '</div>' +
       (delta ? '<span class="st-delta ' + (up ? 'up' : 'down') + '">' + ic('trending_up', 'sm') + ' ' + delta + '</span>' : '') +
       '<span class="st-chev">' + ic('chev', 'sm') + '</span></div>';
-  const sn = (icon, val, label) =>
-    '<div class="snap-tile"><span class="sn-ic">' + ic(icon) + '</span>' +
-    '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div></div>';
+  /* Snapshot tile: now a tappable drill-down. `d` = { screen, filterKey, filter }.
+     Tapping a tile opens the related screen (optionally pre-filtered) — visual
+     drill-down affordance only; counts stay derived, no new business rules. */
+  const sn = (icon, val, label, d) => {
+    const t = d || {};
+    const attrs = 'data-act="snap-drill" data-snap-screen="' + (t.screen || 'data') + '"' +
+      (t.filterKey ? ' data-snap-filter-key="' + t.filterKey + '" data-snap-filter="' + t.filter + '"' : '') +
+      ' aria-label="' + label + ': ' + val + '. Open details"';
+    return '<button class="snap-tile" role="button" tabindex="0" ' + attrs + '>' +
+      '<span class="sn-ic">' + ic(icon) + '</span>' +
+      '<div><div class="sn-val">' + val + '</div><div class="sn-lab">' + label + '</div></div>' +
+      '<span class="sn-chev">' + ic('chev', 'sm') + '</span></button>';
+  };
 
   /* review queue items (proofs + reprints + partial delivery + open complaints) */
   const queue = [
@@ -2135,18 +2149,18 @@ function screenPrincipal() {
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">School snapshot</h2>' +
       '<span class="pill ok"><span class="dot"></span>' + snap.classes + ' classes · ' + snap.sections + ' sections</span></div>' +
     '<div class="snap-grid">' +
-      sn('supervisor_account', snap.teachers, 'Teachers') +
-      sn('work', snap.staff, 'School staff') +
-      sn('directions_bus', snap.drivers, 'Drivers') +
-      sn('school', snap.classes, 'Classes') +
-      sn('view_list', snap.sections, 'Sections') +
-      sn('camera', snap.withoutPhoto, 'No photo') +
-      sn('pending', snap.dataIncomplete, 'Data incomplete') +
-      sn('fact_check', snap.proofApproved, 'Proofs approved') +
-      sn('print', snap.inProduction, 'In production') +
-      sn('local_shipping', snap.dispatched, 'Dispatched') +
-      sn('check_circle', snap.delivered, 'Delivered') +
-      sn('today', schoolPct + '%', 'Attendance today') +
+      sn('supervisor_account', snap.teachers, 'Teachers', { screen:'teachers' }) +
+      sn('work', snap.staff, 'School staff', { screen:'staff' }) +
+      sn('directions_bus', snap.drivers, 'Drivers', { screen:'transport' }) +
+      sn('school', snap.classes, 'Classes', { screen:'data' }) +
+      sn('view_list', snap.sections, 'Sections', { screen:'data' }) +
+      sn('camera', snap.withoutPhoto, 'No photo', { screen:'data', filterKey:'roster', filter:'photo-pending' }) +
+      sn('pending', snap.dataIncomplete, 'Data incomplete', { screen:'data', filterKey:'roster', filter:'data-incomplete' }) +
+      sn('fact_check', snap.proofApproved, 'Proofs approved', { screen:'proofs', filterKey:'proof', filter:'approved' }) +
+      sn('print', snap.inProduction, 'In production', { screen:'orders' }) +
+      sn('local_shipping', snap.dispatched, 'Dispatched', { screen:'delivery' }) +
+      sn('check_circle', snap.delivered, 'Delivered', { screen:'delivery' }) +
+      sn('today', schoolPct + '%', 'Attendance today', { screen:'attendance' }) +
     '</div>' +
     '<div class="campus-note">' + ic('shield') +
       '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. This prototype is scoped to a single campus; the consolidated multi-campus school-level view is not developed yet and is tracked as future scope (PRS §15).</div>' +
@@ -3670,6 +3684,19 @@ function handleAction(act, el) {
       state.search = ''; state.rosterClass = 'all'; state.rosterFilter = 'all'; render();
       snackbar('Search and status filters cleared');
       break;
+    /* School Snapshot drill-down: open the related screen, optionally pre-filtered.
+       filterKey 'roster' -> data roster status filter; 'proof' -> proofs status filter. */
+    case 'snap-drill': {
+      const t = el.dataset.snapScreen || 'data';
+      const fk = el.dataset.snapFilterKey, fv = el.dataset.snapFilter;
+      if (fk === 'roster') { state.search = ''; state.rosterClass = 'all'; state.rosterFilter = fv || 'all'; }
+      else if (fk === 'proof') { state.proofFilter = fv || 'all'; }
+      if (t === 'orders') { state.selProject = state.selProject || projects[0].id; }
+      state.screen = t; render();
+      const lab = el.querySelector('.sn-lab');
+      snackbar((lab ? lab.textContent : 'Snapshot') + ' — opened');
+      break;
+    }
     /* Bulk operations on the Proofs queue. */
     case 'bulk-all': toggleBulkAll(); break;
     case 'bulk-approve': bulkApprove(); break;
