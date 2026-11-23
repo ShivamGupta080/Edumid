@@ -124,6 +124,13 @@ body{font-family:var(--font);background:var(--surface);color:var(--on-surface);f
 .detail .dtitle{font-size:24px;font-weight:700}
 .detail .dprice{font-size:20px;font-weight:800;color:var(--primary);margin:6px 0 12px}
 .detail .dbar{position:sticky;top:0;background:var(--surface);padding:8px 0;z-index:2}
+/* VIDEO (upload / YouTube / Instagram embed) */
+.vblock{position:relative;width:100%;background:#000;overflow:hidden}
+.vblock.video,.vblock.yt,.vblock.ig{aspect-ratio:16/9}
+.vblock video,.vblock iframe{width:100%;height:100%;border:0;display:block;object-fit:contain;background:#000}
+.vtag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.4px;z-index:2}
+.vhint{font-size:12px;color:var(--on-surface-variant);background:var(--sc);border-radius:var(--r-md);padding:8px 12px;margin-top:8px}
+.video-badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;z-index:2}
 </style>
 </head>
 <body>
@@ -143,17 +150,31 @@ var GRADS=[
 ];
 var EMOJIS=["🪪","📜","🏆","🎫","🖼️","🧾","🎁","📘"];
 function todayStr(){return new Date().toISOString().slice(0,10);}
+/* Parse a YouTube / Instagram / Vimeo link into an embed. Returns {type,id,src,label} or null. */
+function parseVideoLink(url){
+  var u=(url||"").trim();if(!u)return null;
+  var m;
+  m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if(m)return{type:"yt",id:m[1],src:"https://www.youtube.com/embed/"+m[1],label:"▶ YouTube video"};
+  m=u.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
+  if(m)return{type:"yt",id:m[1],src:"https://www.youtube.com/embed/"+m[1],label:"▶ YouTube video"};
+  m=u.match(/instagram\.com\/(?:p|reel|tv|reels)\/([A-Za-z0-9_-]+)/);
+  if(m)return{type:"ig",id:m[1],src:"https://www.instagram.com/p/"+m[1]+"/embed",label:"◎ Instagram video"};
+  m=u.match(/vimeo\.com\/(\d+)/);
+  if(m)return{type:"vimeo",id:m[1],src:"https://player.vimeo.com/video/"+m[1],label:"▶ Vimeo video"};
+  return null;
+}
 /* Products published by Super Admin. img = uploaded photo (data URL). */
 var PRODUCTS=[
-  {id:1,name:"Smart NFC ID Card",price:"₹120 / card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],img:null,roles:["teacher","staff","principal"],isNew:true,scheduled:null,expiry:null},
-  {id:2,name:"QR Digital Certificate",price:"₹40 / cert",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],img:null,roles:["principal","teacher"],isNew:true,scheduled:null,expiry:null},
-  {id:3,name:"Photo Merit Certificates",price:"₹60 / cert",desc:"Premium merit certificates with the student photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],img:null,roles:["principal"],isNew:false,scheduled:null,expiry:"2026-12-31"}
+  {id:1,name:"Smart NFC ID Card",price:"₹120 / card",desc:"Tap-to-verify NFC ID card. Instant attendance + identity check with a single tap on any NFC phone.",features:["NFC chip","Tap to verify","Tamper-proof"],emoji:"🪪",grad:GRADS[0],img:null,videoLink:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",videoFile:null,roles:["teacher","staff","principal"],isNew:true,scheduled:null,expiry:null},
+  {id:2,name:"QR Digital Certificate",price:"₹40 / cert",desc:"Digitally verifiable certificates with a secure QR. Anyone can authenticate a certificate in seconds.",features:["Secure QR","Online verify","Watermarked"],emoji:"📜",grad:GRADS[2],img:null,videoLink:null,videoFile:null,roles:["principal","teacher"],isNew:true,scheduled:null,expiry:null},
+  {id:3,name:"Photo Merit Certificates",price:"₹60 / cert",desc:"Premium merit certificates with the student photo printed right on the certificate.",features:["Photo printed","Premium paper","Custom seal"],emoji:"🏆",grad:GRADS[1],img:null,videoLink:null,videoFile:null,roles:["principal"],isNew:false,scheduled:null,expiry:"2026-12-31"}
 ];
 var state={
   view:"vendor",
   screen:"main",           // "main" | product detail via state.detail
   detail:null,
-  composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],img:null,roles:["teacher","staff","principal"],scheduled:"",expiry:""},
+  composer:{name:"",desc:"",price:"",emoji:"🎁",grad:GRADS[3],img:null,videoLink:"",videoFile:null,roles:["teacher","staff","principal"],scheduled:"",expiry:""},
   analytics:{},            // id -> {views:{role:n},clicks:{role:n}}
   dismissed:{teacher:{},staff:{},principal:{}},
   read:{teacher:{},staff:{},principal:{}},
@@ -180,6 +201,24 @@ function visibleFor(role){
 }
 function imgBg(p){return p.img?('background-image:url('+p.img+')'):('background:'+p.grad);}
 function imgInner(p){return p.img?'':'<span class="pemoji">'+p.emoji+'</span>';}
+/* Resolve the video for a product (uploaded file > pasted link). Returns {kind,type,src,label} or null. */
+function getVideo(p){
+  if(p.videoFile)return{kind:"video",src:p.videoFile,label:"🎬 Product video"};
+  var v=parseVideoLink(p.videoLink);
+  if(v)return{kind:v.type,src:v.src,label:v.label};
+  return null;
+}
+function renderVideo(v){
+  var tag='<span class="vtag">'+v.label+'</span>';
+  if(v.kind==="video")return '<div class="vblock video">'+tag+'<video src="'+v.src+'" controls playsinline preload="metadata"></video></div>';
+  return '<div class="vblock '+v.kind+'">'+tag+'<iframe src="'+v.src+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="Product video"></iframe></div>';
+}
+function mediaInner(p){
+  var v=getVideo(p);
+  if(v)return renderVideo(v);
+  return '<div class="pimg" style="height:100%;'+imgBg(p)+';">'+imgInner(p)+'</div>';
+}
+function mediaIcon(p){return getVideo(p)?'▶':'🖼️';}
 /* ===== APPBAR ===== */
 function appbar(){
   var isRec=state.view!=="vendor";
@@ -207,10 +246,18 @@ function composerHtml(){
      +'<div class="field"><label>Product image</label>'
        +'<div class="upload" data-act="upload" aria-label="Upload product photo"><div><div class="up-ico">📷</div><div class="up-txt">'+(c.img?'Change photo':'Upload product photo')+'</div></div></div>'
        +'<input type="file" id="pa-file" accept="image/*" style="display:none">'
+       +'<input type="file" id="pa-vfile" accept="video/*" style="display:none">'
        +(c.img?'<div class="pimg mt8" style="height:120px;'+imgBg({img:c.img})+';"><span class="newflag">PHOTO</span></div><button class="btn btn-sm btn-danger mt8" data-act="clearimg">Remove photo</button>'
              :'<div class="pimg mt8" style="height:120px;background:'+c.grad+';"><span class="pemoji">'+c.emoji+'</span></div>')
        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'+EMOJIS.map(function(e){return '<button class="check'+(c.emoji===e?' on':'')+'" data-act="emoji" data-val="'+e+'" aria-label="Image '+e+'"><span style="font-size:20px;">'+e+'</span></button>';}).join("")+'</div>'
        +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'+GRADS.map(function(g,i){return '<button data-act="grad" data-val="'+g+'" aria-label="Colour '+(i+1)+'" style="width:34px;height:34px;border-radius:10px;background:'+g+';border:'+(c.grad===g?'3px solid var(--primary)':'2px solid var(--outline-variant)')+';"></button>';}).join("")+'</div></div>'
+     +'<div class="field"><label>Product video — paste a YouTube / Instagram / Vimeo link</label>'
+       +'<input data-pa-vlink value="'+c.videoLink.replace(/"/g,"&quot;")+'" placeholder="https://youtu.be/... or https://instagram.com/reel/...">'
+       +(getVideo(c)?'<div class="vhint">'+getVideo(c).label+' — will show an embedded player in the popup &amp; product page</div>'
+                   :'<div class="vhint">Paste a link above, or upload a video file 👇</div>')
+       +'<div class="upload mt8" data-act="uploadvid" aria-label="Upload product video"><div><div class="up-ico">🎬</div><div class="up-txt">'+(c.videoFile?'Change video file':'Upload video file (mp4 / webm)')+'</div></div></div>'
+       +(c.videoFile?'<button class="btn btn-sm btn-danger mt8" data-act="clearvid">Remove video file</button>':'')
+     +'</div>'
      +'<div class="row2"><div class="field"><label>Show from</label><input type="date" data-pa-from min="'+t+'" value="'+c.scheduled+'"></div>'
        +'<div class="field"><label>Show until</label><input type="date" data-pa-until min="'+t+'" value="'+c.expiry+'"></div></div>'
      +'<div class="field"><label>Send to</label><div class="checks">'
@@ -231,6 +278,7 @@ function publishedCard(p){
    +'<div class="mt12" style="font-weight:600;">'+p.name+'</div>'
    +'<div class="small muted" style="margin-top:4px;">'+p.desc+'</div>'
    +'<div class="small" style="margin-top:4px;font-weight:600;color:var(--primary);">'+(p.price||'—')+'</div>'
+   +(getVideo(p)?'<div class="small" style="color:var(--primary);margin-top:2px;font-weight:600;">'+getVideo(p).label+'</div>':'')
    +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">'+p.roles.map(function(r){return '<span class="role-tag" style="background:'+ROLEC[r]+';">'+ROLEL[r]+'</span>';}).join("")+'</div>'
    +'<span class="kicker mt8" style="margin-top:10px;">📊 Analytics — who saw it</span>'
    +'<div class="analytics">'
@@ -252,7 +300,7 @@ function screenVendor(){
 function notifCard(p,role){
   var unread=!state.read[role][p.id];
   return '<button class="notif'+(unread?' unread':'')+'" data-act="open" data-id="'+p.id+'" aria-label="Open '+p.name+'">'
-   +'<div class="thumb" style="'+imgBg(p)+';">'+imgInner(p)+'</div>'
+   +'<div class="thumb" style="position:relative;'+imgBg(p)+';">'+imgInner(p)+(getVideo(p)?'<span class="video-badge">▶</span>':'')+'</div>'
    +'<div class="body"><div class="ntitle">'+(p.isNew?'🆕 ':'')+p.name+'</div>'
    +'<div class="nsub">New product from EdumID · tap to view'+(p.expiry?' · till '+p.expiry:'')+'</div></div>'
    +(unread?'<span class="dot"></span>':'')
@@ -271,7 +319,8 @@ function screenRecipient(){
 function modalHtml(){
   var p=state.modal;if(!p)return "";
   return '<div class="modal-back'+(state.modalOpen?' open':'')+'" data-pa-modal><div class="modal" role="dialog" aria-modal="true" aria-label="New product '+p.name+'">'
-   +'<div class="hero" style="'+imgBg(p)+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')+imgInner(p)
+   +'<div class="hero" style="'+(getVideo(p)?'height:auto;background:#000;padding:0;':imgBg(p))+';">'+(p.isNew?'<span class="newflag">NEW PRODUCT</span>':'')
+     +(getVideo(p)?renderVideo(getVideo(p)):imgInner(p))
      +(p.expiry?'<span class="expflag">📅 till '+p.expiry+'</span>':'')
      +'<button class="close" data-act="close" aria-label="Close">✕</button></div>'
    +'<div class="mbody"><div class="mtitle">'+p.name+'</div>'
@@ -285,8 +334,9 @@ function modalHtml(){
 /* ===== DETAIL / ORDER PAGE (deep-link) ===== */
 function detailHtml(){
   var p=state.detail;if(!p)return "";
-  return '<div class="detail open" data-pa-detail><div class="dhero" style="'+imgBg(p)+';">'+imgInner(p)
-   +'<button class="back" data-act="back" aria-label="Back" style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.35);color:#fff;">←</button></div>'
+  return '<div class="detail open" data-pa-detail><div class="dhero" style="'+(getVideo(p)?'height:auto;background:#000;padding:0;':imgBg(p))+';">'
+   +(getVideo(p)?renderVideo(getVideo(p)):imgInner(p))
+   +'<button class="back" data-act="back" aria-label="Back" style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.35);color:#fff;z-index:3;">←</button></div>'
    +'<div class="dbody"><div class="dtitle">'+p.name+'</div>'
    +'<div class="dprice">'+(p.price||'Price on request')+'</div>'
    +'<div class="small muted">by <b>EdumID</b> · SHRI ENTERPRISES</div>'
@@ -323,12 +373,14 @@ document.getElementById("root").addEventListener("click",function(e){
   else if(a==="role"){var r=el.getAttribute("data-val");var i=c.roles.indexOf(r);if(i>-1)c.roles.splice(i,1);else c.roles.push(r);render();}
   else if(a==="upload"){document.getElementById("pa-file").click();}
   else if(a==="clearimg"){c.img=null;render();}
+  else if(a==="uploadvid"){document.getElementById("pa-vfile").click();}
+  else if(a==="clearvid"){c.videoFile=null;render();}
   else if(a==="publish"){
     if(!c.name.trim()){toast("Enter a product name");return;}
     if(!c.roles.length){toast("Select at least one role");return;}
-    var np={id:Date.now(),name:c.name.trim(),price:c.price.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,img:c.img,roles:c.roles.slice(),isNew:true,scheduled:c.scheduled||null,expiry:c.expiry||null};
+    var np={id:Date.now(),name:c.name.trim(),price:c.price.trim(),desc:c.desc.trim()||"New product from EdumID.",features:["New"],emoji:c.emoji,grad:c.grad,img:c.img,videoLink:c.videoLink.trim()||null,videoFile:c.videoFile||null,roles:c.roles.slice(),isNew:true,scheduled:c.scheduled||null,expiry:c.expiry||null};
     PRODUCTS.unshift(np);initAnalytics(np);
-    c.name="";c.desc="";c.price="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];c.img=null;c.scheduled="";c.expiry="";
+    c.name="";c.desc="";c.price="";c.roles=["teacher","staff","principal"];c.emoji="🎁";c.grad=GRADS[3];c.img=null;c.videoLink="";c.videoFile=null;c.scheduled="";c.expiry="";
     toast("Announcement published · notification + popup sent");
     render();
   }
@@ -348,14 +400,18 @@ document.getElementById("root").addEventListener("input",function(e){
   if(t.hasAttribute("data-pa-name"))c.name=t.value;
   else if(t.hasAttribute("data-pa-desc"))c.desc=t.value;
   else if(t.hasAttribute("data-pa-price"))c.price=t.value;
+  else if(t.hasAttribute("data-pa-vlink"))c.videoLink=t.value;
   else if(t.hasAttribute("data-pa-from"))c.scheduled=t.value;
   else if(t.hasAttribute("data-pa-until"))c.expiry=t.value;
 });
 document.getElementById("root").addEventListener("change",function(e){
-  if(e.target.id!=="pa-file")return;
+  var id=e.target.id;if(id!=="pa-file"&&id!=="pa-vfile")return;
   var f=e.target.files[0];if(!f)return;
   var reader=new FileReader();
-  reader.onload=function(ev){state.composer.img=ev.target.result;render();toast("Product photo added");};
+  reader.onload=function(ev){
+    if(id==="pa-file"){state.composer.img=ev.target.result;render();toast("Product photo added");}
+    else{state.composer.videoFile=ev.target.result;render();toast("Product video added");}
+  };
   reader.readAsDataURL(f);
 });
 render();
