@@ -1113,6 +1113,27 @@ button { font-family: inherit; }
 .soc-sharebtns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .soc-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 60%,#fcb045);color:#fff}
 
+
+/* ===== Colourful pass (owner: make ui colourful) — M3 container roles, alternating ===== */
+.stat-card:nth-child(4n+1){ background:var(--md-primary-container); border-color:transparent; }
+.stat-card:nth-child(4n+1) .st-val{ color:var(--md-on-primary-container); }
+.stat-card:nth-child(4n+1) .st-label{ color:var(--md-on-primary-container); opacity:.8; }
+.stat-card:nth-child(4n+1) .st-ic{ background:var(--md-primary); color:var(--md-on-primary); }
+.stat-card:nth-child(4n+2){ background:var(--md-secondary-container); border-color:transparent; }
+.stat-card:nth-child(4n+2) .st-val{ color:var(--md-on-secondary-container); }
+.stat-card:nth-child(4n+2) .st-label{ color:var(--md-on-secondary-container); opacity:.8; }
+.stat-card:nth-child(4n+2) .st-ic{ background:var(--md-on-secondary-container); color:var(--md-secondary-container); }
+.stat-card:nth-child(4n+3){ background:var(--md-tertiary-container); border-color:transparent; }
+.stat-card:nth-child(4n+3) .st-val{ color:var(--md-on-tertiary-container); }
+.stat-card:nth-child(4n+3) .st-label{ color:var(--md-on-tertiary-container); opacity:.8; }
+.stat-card:nth-child(4n+3) .st-ic{ background:var(--md-tertiary); color:var(--md-on-tertiary); }
+.stat-card:nth-child(4n+4){ background:var(--md-surface-container-high); border-color:transparent; }
+.stat-card:nth-child(4n+4) .st-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+1) .qc-ic{ background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.quick-card:nth-child(4n+2) .qc-ic{ background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.quick-card:nth-child(4n+3) .qc-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.quick-card:nth-child(4n+4) .qc-ic{ background:var(--md-error-container); color:var(--md-on-error-container); }
+.chip.selected{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
 </style>
 </head>
 <body>
