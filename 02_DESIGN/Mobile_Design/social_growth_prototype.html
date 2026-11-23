@@ -159,6 +159,15 @@ var CARDS=[
   {role:"principal",emoji:"🎓",title:"Top University Placements",who:"Green Valley · Batch 2027",sub:"42 students placed",grad:ROLES.principal.grad},
   {role:"principal",emoji:"🤝",title:"New Partnership",who:"Sunrise International",sub:"Industry MoU signed",grad:ROLES.principal.grad},
   {role:"principal",emoji:"🏛️",title:"25th Year Milestone",who:"Riverside Academy",sub:"Silver jubilee",grad:ROLES.principal.grad},
+  // BIRTHDAY (privacy-safe: no exact date shown — only "Happy Birthday" + first name + class/dept)
+  {role:"student",emoji:"🎂",title:"Happy Birthday",who:"Aarav Sharma",sub:"Class 8-A · Green Valley",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  {role:"teacher",emoji:"🎂",title:"Happy Birthday",who:"Ms. R. Iyer",sub:"Mathematics",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  {role:"principal",emoji:"🎂",title:"Happy Birthday",who:"Dr. S. Gupta",sub:"Green Valley Group",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  {role:"staff",emoji:"🎂",title:"Happy Birthday",who:"Anita (Admin)",sub:"Admin Office",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  // WEEKLY ATTENDANCE STREAK (gamified · role gradient)
+  {role:"student",emoji:"🔥",title:"Weekly Attendance Streak",who:"Aarav Sharma",sub:"Class 8-A · 5/5 days",grad:ROLES.student.grad},
+  {role:"teacher",emoji:"🔥",title:"Weekly Attendance Streak",who:"Ms. R. Iyer",sub:"5/5 days · On time",grad:ROLES.teacher.grad},
+  {role:"staff",emoji:"🔥",title:"Weekly Attendance Streak",who:"Anita (Admin)",sub:"5/5 days",grad:ROLES.staff.grad},
   // TEAM (group achievement — privacy-safe, no individual marks)
   {role:"principal",emoji:"👥",title:"100% Board Results",who:"Class 10 · Batch 2027",sub:"Whole-class achievement",grad:ROLES.principal.grad}
 ];
@@ -178,6 +187,10 @@ var TEMPLATES=[
   {role:"principal",emoji:"🏆",name:"#1 School Ranking",use:"Principal share",title:"#1 School Ranking",grad:ROLES.principal.grad},
   {role:"principal",emoji:"🏛️",name:"25th Year Milestone",use:"School / Alumni share",title:"25th Year Milestone",grad:ROLES.principal.grad},
   {role:"principal",emoji:"👥",name:"Class Board Results",use:"Team / Principal share",title:"100% Board Results",grad:ROLES.principal.grad},
+  {role:"student",emoji:"🎂",name:"Birthday",use:"Student / Teacher / Staff / Principal",title:"Happy Birthday",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  {role:"teacher",emoji:"🎂",name:"Birthday",use:"Teacher / Staff / Principal",title:"Happy Birthday",grad:"linear-gradient(150deg,#f857a6,#ff5858)"},
+  {role:"student",emoji:"🔥",name:"Weekly Attendance Streak",use:"Student share",title:"Weekly Attendance Streak",grad:ROLES.student.grad},
+  {role:"teacher",emoji:"🔥",name:"Weekly Attendance Streak",use:"Teacher / Staff share",title:"Weekly Attendance Streak",grad:ROLES.teacher.grad},
   {role:"principal",emoji:"🎉",name:"School Event",use:"School / Admin share",title:"Annual Day 2027",grad:"linear-gradient(150deg,#30cfd0,#330867)"}
 ];
 var PARTNERS=[
