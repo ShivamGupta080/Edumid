@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🐴 EdumID · ID Card Data Flow — Teacher ↔ Staff</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+ul{list-style:none}
+:root{
+  --primary:#00696e;--on-primary:#fff;--primary-container:#9cf1f6;--on-primary-container:#002022;
+  --secondary-container:#cce8ea;--on-secondary-container:#051f21;
+  --tertiary:#635b0e;--tertiary-container:#eeea86;--on-tertiary-container:#1e1c00;
+  --surface:#f4fbfb;--on-surface:#161d1e;--on-surface-variant:#3f4949;
+  --outline:#6f7979;--outline-variant:#bfc8c9;
+  --inverse-surface:#2b3233;--inverse-on-surface:#eef6f6;
+  --sc-low:#eef5f5;--sc:#e8efef;--sc-high:#e2e9e9;
+  --teacher:#5b3a9e;--staff:#1d6fa5;--done:#1b7a3e;--pending:#8a8a8a;
+  --r-md:12px;--r-lg:16px;--r-xl:28px;
+  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+  --elev-3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);
+  --font:Roboto,"Segoe UI",system-ui,sans-serif;
+}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--surface);color:var(--on-surface);font-size:14px;line-height:1.5;overflow:hidden}
+#root{height:100%;max-width:480px;margin:0 auto;background:var(--surface);display:flex;flex-direction:column;position:relative}
+.appbar{background:var(--primary-container);color:var(--on-primary-container);padding:10px 16px 14px;display:flex;align-items:center;gap:12px;flex-shrink:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
+.appbar .brand{width:38px;height:38px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0}
+.appbar .titles{flex:1;min-width:0}
+.bar-title{font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-sub{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.bar-icon:active{background:rgba(0,0,0,.08)}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 16px 24px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen-title{font-size:22px;font-weight:600;margin-bottom:4px}
+.screen-sub{font-size:13px;color:var(--on-surface-variant);margin-bottom:16px}
+/* view toggle */
+.seg{display:flex;background:var(--sc-high);border-radius:var(--r-xl);padding:4px;margin-bottom:16px}
+.seg button{flex:1;min-height:40px;border-radius:var(--r-xl);font-size:13px;font-weight:600;color:var(--on-surface-variant);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button.active{background:var(--primary);color:var(--on-primary);box-shadow:var(--elev-1)}
+/* pipeline summary */
+.pipeline{background:var(--sc-low);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.pipeline .prow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pstage{flex:1;text-align:center;position:relative}
+.pstage .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff}
+.pstage .cnt{font-size:20px;font-weight:700}
+.pstage .lbl{font-size:10px;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.3px}
+.parrow{color:var(--outline);font-size:18px;padding-bottom:18px}
+/* role chip */
+.role-tag{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;padding:2px 7px;border-radius:20px;color:#fff;white-space:nowrap}
+/* record card */
+.rec{background:var(--sc-low);border-radius:var(--r-lg);padding:14px;margin-bottom:12px}
+.rec .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rec .ava{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex-shrink:0;font-size:15px}
+.rec .who{flex:1;min-width:0}
+.rec .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .cls{font-size:12px;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* stepper */
+.stepper{display:flex;align-items:flex-start;margin:4px 0 12px}
+.step{flex:1;text-align:center;position:relative}
+.step::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:3px;background:var(--outline-variant);z-index:0}
+.step:first-child::before{display:none}
+.step.done::before{background:var(--done)}
+.step .s-dot{width:22px;height:22px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;font-size:11px;font-weight:700;z-index:1;position:relative;border:2px solid var(--outline-variant);background:var(--sc-low);color:var(--on-surface-variant)}
+.step.done .s-dot{background:var(--done);border-color:var(--done);color:#fff}
+.step.current .s-dot{border-color:var(--primary);color:var(--primary);background:var(--secondary-container)}
+.step .s-lbl{font-size:9px;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.2px}
+.step .s-role{font-size:9px;font-weight:700;margin-top:1px}
+.rec .foot{display:flex;align-items:center;gap:10px}
+.rec .status{flex:1;font-size:12px;color:var(--on-surface-variant)}
+.btn{min-height:42px;padding:0 18px;border-radius:var(--r-xl);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn-filled{background:var(--primary);color:var(--on-primary);box-shadow:var(--elev-1)}
+.btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn-teacher{background:var(--teacher);color:#fff}
+.btn-staff{background:var(--staff);color:#fff}
+.btn-done{background:var(--done);color:#fff}
+.btn-wait{background:var(--sc-high);color:var(--on-surface-variant)}
+.btn-block{width:100%}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:var(--r-md)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.kpi{background:var(--sc-low);border-radius:var(--r-lg);padding:12px 6px;text-align:center}
+.kpi .val{font-size:20px;font-weight:700}
+.kpi .lbl{font-size:10px;color:var(--on-surface-variant);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:var(--r-xl);background:var(--tertiary-container);color:var(--on-tertiary-container)}
+.note{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--on-surface-variant);background:var(--sc);border-radius:var(--r-md);padding:12px;margin-bottom:16px}
+.note .ico{font-size:18px;flex-shrink:0}
+.empty{text-align:center;padding:30px 16px;color:var(--on-surface-variant)}
+.empty .big{font-size:44px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="root" data-id-root></div>
+<script>
+(function(){
+"use strict";
+/* ===== STAGES: Submitted(T) -> Verified(T) -> Processed(S) -> Printed(S) ===== */
+var STAGES=[
+  {key:"Submitted",short:"SUB",role:"teacher",ico:"📝"},
+  {key:"Verified",short:"VER",role:"teacher",ico:"✓"},
+  {key:"Processed",short:"PRO",role:"staff",ico:"⚙"},
+  {key:"Printed",short:"PRN",role:"staff",ico:"🖨"}
+];
+var ROLEC={teacher:"#5b3a9e",staff:"#1d6fa5"};
+var ROLEL={teacher:"Teacher",staff:"Staff"};
+/* stage = index of LAST COMPLETED step (0=Submitted .. 3=Printed) */
+var RECORDS=[
+  {id:1,name:"Aarav Sharma",cls:"Class 8-A",stage:0,photo:true},
+  {id:2,name:"Diya Patel",cls:"Class 9-B",stage:1,photo:true},
+  {id:3,name:"Kabir Mehta",cls:"Class 10-A",stage:2,photo:true},
+  {id:4,name:"Isha Rao",cls:"Class 7-C",stage:3,photo:true},
+  {id:5,name:"Rohan Joshi",cls:"Class 8-B",stage:0,photo:false},
+  {id:6,name:"Sara Khan",cls:"Class 9-A",stage:1,photo:true},
+  {id:7,name:"Vikram Singh",cls:"Class 10-B",stage:3,photo:true},
+  {id:8,name:"Neha Gupta",cls:"Class 7-A",stage:2,photo:true}
+];
+var state={view:"both"};
+function pendingStep(rec){return rec.stage+1;} // next step index (0..3); 4 = none
+function holderRole(rec){ // who holds the ball next
+  if(rec.stage>=3)return null;
+  return STAGES[pendingStep(rec)].role;
+}
+function initials(n){return n.split(" ").map(function(w){return w[0];}).slice(0,2).join("").toUpperCase();}
+/* ===== RENDER ===== */
+function appbar(){
+  return '<header class="appbar"><div class="brand">ID</div><div class="titles">'
+   +'<div class="bar-title">ID Card Data · Teacher ↔ Staff</div>'
+   +'<div class="bar-sub">Data processing completion tracker</div></div>'
+   +'<button class="bar-icon" data-act="help" aria-label="Help">❓</button></header>';
+}
+function pipeline(){
+  var counts=[0,0,0,0];RECORDS.forEach(function(r){counts[r.stage]++;});
+  var cols=["#8a8a8a","#5b3a9e","#1d6fa5","#1b7a3e"];
+  return '<div class="pipeline"><div class="prow">'+STAGES.map(function(s,i){
+    return '<div class="pstage"><div class="dot" style="background:'+cols[i]+';">'+s.ico+'</div>'
+     +'<div class="cnt">'+counts[i]+'</div><div class="lbl">'+s.key+'</div>'
+     +'<span class="role-tag" style="background:'+ROLEC[s.role]+';">'+ROLEL[s.role]+'</span></div>'
+     +(i<3?'<div class="parrow">→</div>':'');
+  }).join("")+'</div></div>';
+}
+function kpis(){
+  var total=RECORDS.length;
+  var ver=RECORDS.filter(function(r){return r.stage>=1;}).length;
+  var pro=RECORDS.filter(function(r){return r.stage>=2;}).length;
+  var prn=RECORDS.filter(function(r){return r.stage>=3;}).length;
+  return '<div class="kpi-row">'
+   +'<div class="kpi"><div class="val">'+total+'</div><div class="lbl">Total</div></div>'
+   +'<div class="kpi"><div class="val" style="color:var(--teacher)">'+ver+'</div><div class="lbl">Verified</div></div>'
+   +'<div class="kpi"><div class="val" style="color:var(--staff)">'+pro+'</div><div class="lbl">Processed</div></div>'
+   +'<div class="kpi"><div class="val" style="color:var(--done)">'+prn+'</div><div class="lbl">Printed</div></div></div>';
+}
+function stepper(rec){
+  var pend=pendingStep(rec);
+  return '<div class="stepper">'+STAGES.map(function(s,i){
+    var cls="step"+(i<=rec.stage?" done":"")+(i===pend?" current":"");
+    return '<div class="'+cls+'"><div class="s-dot">'+(i<=rec.stage?"✓":(i+1))+'</div>'
+     +'<div class="s-lbl">'+s.short+'</div>'
+     +'<div class="s-role" style="color:'+ROLEC[s.role]+';">'+ROLEL[s.role][0]+'</div></div>';
+  }).join("")+'</div>';
+}
+function recCard(rec){
+  var pend=pendingStep(rec);var done=rec.stage>=3;var hold=holderRole(rec);
+  var avaCol=done?"var(--done)":(hold?ROLEC[hold]:"var(--pending)");
+  var statusTxt, actionHtml;
+  if(done){statusTxt="✅ Completed · Printed by Staff";
+    actionHtml='<button class="btn btn-wait" disabled style="flex:1;">Completed</button>';}
+  else{
+    var ns=STAGES[pend];
+    var inMyView=(state.view===ns.role)||(state.view==="both");
+    statusTxt="⏳ Awaiting "+ROLEL[ns.role]+" · "+ns.key;
+    if(inMyView){
+      var bcls=ns.role==="teacher"?"btn-teacher":"btn-staff";
+      var lbl=ns.role==="teacher"?"Verify ✓":"Process";
+      if(ns.key==="Printed")lbl="Print 🖨";
+      actionHtml='<button class="btn '+bcls+'" data-act="advance" data-id="'+rec.id+'" style="flex:1;">'+lbl+'</button>';
+    }else{
+      actionHtml='<button class="btn btn-wait" disabled style="flex:1;">'+ROLEL[ns.role]+' to act</button>';
+    }
+  }
+  return '<div class="rec"><div class="top">'
+   +'<div class="ava" style="background:'+avaCol+';">'+initials(rec.name)+'</div>'
+   +'<div class="who"><div class="name">'+rec.name+'</div><div class="cls">'+rec.cls+' · '+(rec.photo?"Photo ✓":"Photo pending")+'</div></div>'
+   +(done?'<span class="role-tag" style="background:var(--done);">Done</span>':'<span class="role-tag" style="background:'+(hold?ROLEC[hold]:"#8a8a8a")+';">'+(hold?ROLEL[hold]:"—")+'</span>')
+   +'</div>'+stepper(rec)+'<div class="foot"><div class="status">'+statusTxt+'</div>'+actionHtml+'</div></div>';
+}
+function filterRecs(){
+  if(state.view==="teacher")return RECORDS.filter(function(r){return r.stage<2;}); // teacher-owned stages
+  if(state.view==="staff")return RECORDS.filter(function(r){return r.stage>=1&&r.stage<3;}); // staff-owned
+  return RECORDS;
+}
+function screen(){
+  var recs=filterRecs();
+  return '<div class="screen" data-id-screen>'
+   +'<h1 class="screen-title">Data Processing</h1>'
+   +'<p class="screen-sub">Teacher verifies → Staff processes &amp; prints</p>'
+   +'<div class="seg" role="tablist">'
+   +[["teacher","👨‍🏫 Teacher"],["staff","🏢 Staff"],["both","📊 Tracker"]].map(function(v){
+     return '<button class="'+(state.view===v[0]?"active":"")+'" data-act="view" data-val="'+v[0]+'" aria-label="'+v[1]+'">'+v[1]+'</button>';}).join("")
+   +'</div>'
+   +pipeline()+kpis()
+   +'<div class="note"><span class="ico">🔒</span><span>Only name, class and photo-status move between Teacher and Staff. No national ID, income or fee data in this flow (C28).</span></div>'
+   +(recs.length?recs.map(recCard).join(""):'<div class="empty"><div class="big">🎉</div><div style="font-weight:600;">Nothing pending for this view</div><div class="small" style="margin-top:4px;">All records are completed or with the other role.</div></div>')
+   +'</div>';
+}
+function toast(msg){var e=document.querySelector("[data-id-toast]");if(e)e.remove();
+  var t=document.createElement("div");t.setAttribute("data-id-toast","");
+  t.style.cssText="position:absolute;bottom:24px;left:16px;right:16px;background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:var(--r-md);padding:12px 16px;font-size:13px;box-shadow:var(--elev-3);z-index:60;";
+  t.textContent=msg;document.getElementById("root").appendChild(t);setTimeout(function(){t.remove();},2600);}
+function render(){
+  document.getElementById("root").innerHTML=appbar()+screen();
+  document.title="🐴 EdumID · ID Card Data Flow — Teacher ↔ Staff";
+}
+/* ===== EVENTS ===== */
+document.getElementById("root").addEventListener("click",function(e){
+  var el=e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act");
+  if(a==="view"){state.view=el.getAttribute("data-val");render();}
+  else if(a==="advance"){
+    var rec=RECORDS.filter(function(r){return r.id===+el.getAttribute("data-id");})[0];if(!rec)return;
+    var pend=pendingStep(rec);var ns=STAGES[pend];
+    rec.stage=pend;
+    toast((ns.role==="teacher"?"Teacher":"Staff")+" · "+ns.key+" ✓ · "+rec.name+(rec.stage>=3?" · Completed":""));
+    render();
+  }
+  else if(a==="help"){toast("Teacher: Submit+Verify · Staff: Process+Print · tracker shows completion");}
+});
+render();
+window.__id={state:state,RECORDS:RECORDS};
+})();
+
+</script>
+</body>
+</html>
