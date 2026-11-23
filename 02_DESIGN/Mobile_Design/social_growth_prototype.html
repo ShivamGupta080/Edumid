@@ -125,31 +125,59 @@ var CARDS=[
   {role:"student",emoji:"🌟",title:"95% Attendance Star",who:"Aarav Sharma",sub:"Class 8-A · Green Valley",grad:ROLES.student.grad},
   {role:"student",emoji:"🏆",title:"Exam Topper",who:"Diya Patel",sub:"Class 9-B · Rank 1",grad:ROLES.student.grad},
   {role:"student",emoji:"🔬",title:"Science Fair Winner",who:"Aarav Sharma",sub:"District level",grad:ROLES.student.grad},
+  {role:"student",emoji:"🎤",title:"Debate Champion",who:"Kabir Mehta",sub:"Inter-school · Best speaker",grad:ROLES.student.grad},
+  {role:"student",emoji:"🎨",title:"Art Champion",who:"Diya Patel",sub:"State-level painting",grad:ROLES.student.grad},
+  {role:"student",emoji:"🏃",title:"Athletics Record",who:"Aarav Sharma",sub:"100m · New school record",grad:ROLES.student.grad},
+  {role:"student",emoji:"💯",title:"Perfect Score",who:"Diya Patel",sub:"Mathematics · 100/100",grad:ROLES.student.grad},
   // TEACHER
   {role:"teacher",emoji:"📘",title:"Subject Topper",who:"Ms. R. Iyer",sub:"Mathematics · Class 10",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"🎯",title:"100% Class Result",who:"Mr. S. Kulkarni",sub:"Science · Batch 2027",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"⭐",title:"Best Teacher Award",who:"Ms. R. Iyer",sub:"Academic Year 2026-27",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"💡",title:"Innovation in Teaching",who:"Mr. A. Verma",sub:"EdTech adoption",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🌈",title:"Zero-Screen-Time Week",who:"Ms. P. Nair",sub:"Class 6-B · Creative learning",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"📈",title:"Most Improved Class",who:"Mr. S. Kulkarni",sub:"Class 9-A · +18% avg",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🧑‍🏫",title:"10 Years of Teaching",who:"Ms. R. Iyer",sub:"Long service · Excellence",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🌟",title:"Mentor of the Year",who:"Mr. A. Verma",sub:"Peer-nominated",grad:ROLES.teacher.grad},
   // STAFF
   {role:"staff",emoji:"🧹",title:"Support Hero",who:"Anita (Admin)",sub:"Dept of the Month",grad:ROLES.staff.grad},
   {role:"staff",emoji:"🚌",title:"Safe Transport",who:"Driver Suresh",sub:"1,000 safe trips",grad:ROLES.staff.grad},
   {role:"staff",emoji:"🏅",title:"5 Years of Service",who:"Kiran (Office)",sub:"Long service award",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🛡️",title:"Safety Excellence",who:"Ramesh (Lab)",sub:"Zero incidents · 1 yr",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🌱",title:"Green Campus Champion",who:"Sunita (Housekeeping)",sub:"Sustainability drive",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🍽️",title:"Hygiene Excellence",who:"Canteen Team",sub:"A+ health audit",grad:ROLES.staff.grad},
   // PARENT
   {role:"parent",emoji:"❤️",title:"Proud Parent",who:"Sharma Family",sub:"Child's achievement",grad:ROLES.parent.grad},
   {role:"parent",emoji:"🤝",title:"Parent Volunteer",who:"Mehta Family",sub:"Annual Day 2027",grad:ROLES.parent.grad},
+  {role:"parent",emoji:"📖",title:"Reading Volunteer",who:"Patel Family",sub:"Library hour · 20 sessions",grad:ROLES.parent.grad},
+  {role:"parent",emoji:"🎉",title:"Event Organizer",who:"Iyer Family",sub:"Sports Day 2027",grad:ROLES.parent.grad},
+  {role:"parent",emoji:"💝",title:"Community Contributor",who:"Gupta Family",sub:"Book donation drive",grad:ROLES.parent.grad},
   // PRINCIPAL
   {role:"principal",emoji:"🏫",title:"Campus Excellence",who:"Dr. S. Gupta",sub:"Green Valley · GVPS_1",grad:ROLES.principal.grad},
   {role:"principal",emoji:"📊",title:"100% Board Results",who:"Dr. S. Gupta",sub:"Board 2027",grad:ROLES.principal.grad},
-  {role:"principal",emoji:"🌳",title:"Green Campus Award",who:"Riverside Academy",sub:"Sustainability",grad:ROLES.principal.grad}
+  {role:"principal",emoji:"🌳",title:"Green Campus Award",who:"Riverside Academy",sub:"Sustainability",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🏆",title:"#1 School Ranking",who:"Green Valley Group",sub:"City ranking 2027",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🎓",title:"Top University Placements",who:"Green Valley · Batch 2027",sub:"42 students placed",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🤝",title:"New Partnership",who:"Sunrise International",sub:"Industry MoU signed",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🏛️",title:"25th Year Milestone",who:"Riverside Academy",sub:"Silver jubilee",grad:ROLES.principal.grad},
+  // TEAM (group achievement — privacy-safe, no individual marks)
+  {role:"principal",emoji:"👥",title:"100% Board Results",who:"Class 10 · Batch 2027",sub:"Whole-class achievement",grad:ROLES.principal.grad}
 ];
 var TEMPLATES=[
   {role:"student",emoji:"🌟",name:"95% Attendance Star",use:"Student / Parent share",title:"95% Attendance Star",grad:ROLES.student.grad},
   {role:"student",emoji:"🏆",name:"Exam Topper",use:"Student / Parent share",title:"Exam Topper",grad:ROLES.student.grad},
+  {role:"student",emoji:"🎤",name:"Debate Champion",use:"Student / Parent share",title:"Debate Champion",grad:ROLES.student.grad},
   {role:"teacher",emoji:"🎯",name:"100% Class Result",use:"Teacher share",title:"100% Class Result",grad:ROLES.teacher.grad},
   {role:"teacher",emoji:"⭐",name:"Best Teacher Award",use:"Teacher share",title:"Best Teacher Award",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"🌈",name:"Zero-Screen-Time Week",use:"Teacher share",title:"Zero-Screen-Time Week",grad:ROLES.teacher.grad},
+  {role:"teacher",emoji:"📈",name:"Most Improved Class",use:"Teacher / Principal share",title:"Most Improved Class",grad:ROLES.teacher.grad},
   {role:"staff",emoji:"🧹",name:"Support Hero",use:"Staff share",title:"Support Hero",grad:ROLES.staff.grad},
+  {role:"staff",emoji:"🛡️",name:"Safety Excellence",use:"Staff share",title:"Safety Excellence",grad:ROLES.staff.grad},
   {role:"parent",emoji:"❤️",name:"Proud Parent",use:"Parent share",title:"Proud Parent",grad:ROLES.parent.grad},
+  {role:"parent",emoji:"📖",name:"Reading Volunteer",use:"Parent share",title:"Reading Volunteer",grad:ROLES.parent.grad},
   {role:"principal",emoji:"📊",name:"100% Board Results",use:"Principal share",title:"100% Board Results",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🏆",name:"#1 School Ranking",use:"Principal share",title:"#1 School Ranking",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"🏛️",name:"25th Year Milestone",use:"School / Alumni share",title:"25th Year Milestone",grad:ROLES.principal.grad},
+  {role:"principal",emoji:"👥",name:"Class Board Results",use:"Team / Principal share",title:"100% Board Results",grad:ROLES.principal.grad},
   {role:"principal",emoji:"🎉",name:"School Event",use:"School / Admin share",title:"Annual Day 2027",grad:"linear-gradient(150deg,#30cfd0,#330867)"}
 ];
 var PARTNERS=[
