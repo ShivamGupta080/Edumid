@@ -22,11 +22,36 @@
    material_color_utilities.js — same algorithm as Flutter's ColorScheme.fromSeed.
    ============================================================================= */
 
+/* ---------- M3 Expressive: Roboto Flex variable font + motion/shape tokens ---------- */
+/* Roboto Flex (variable) — optical size (opsz 8..144), width (wdth 25..151) and
+   weight (wght 100..1000) axes. Degrades gracefully offline: the --font stack falls
+   back to Roboto / system-ui when the webfont can't be fetched. */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap');
+:root {
+  --font: "Roboto Flex", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Expressive MOTION — springy / physics-based curves (overshoot then settle). */
+  --expr-ease: cubic-bezier(.2,.8,.2,1);          /* expressive emphasized ease-in-out */
+  --expr-spring: cubic-bezier(.34,1.56,.64,1);    /* under-damped spring (overshoot) */
+  --expr-ease-emph: cubic-bezier(.2,0,0,1);       /* emphasized decelerate */
+  --expr-dur-xs: 140ms;
+  --expr-dur-sm: 240ms;
+  --expr-dur-md: 380ms;
+  /* Expressive SHAPE — softer, larger corner radii. */
+  --expr-radius-card: 24px;
+  --expr-radius-hero: 28px;
+  --expr-radius-sheet: 28px;
+  --expr-radius-dialog: 28px;
+  --expr-radius-pill: 999px;
+  --expr-radius-morph: 16px;   /* pressed morph target (pill <-> rounded) */
+}
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin:0; padding:0; height:100%; }
 body {
-  font-family: "Roboto", "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
   background: var(--md-background);
   color: var(--md-on-background);
   -webkit-font-smoothing: antialiased;
@@ -1134,6 +1159,113 @@ button { font-family: inherit; }
 .quick-card:nth-child(4n+3) .qc-ic{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
 .quick-card:nth-child(4n+4) .qc-ic{ background:var(--md-error-container); color:var(--md-on-error-container); }
 .chip.selected{ background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+
+/* ============================================================
+   Material 3 EXPRESSIVE pass — MOTION + SHAPE + VARIABLE TYPE
+   (Balanced / owner "Option 2"). Keeps the M3 var(--md-*) colour
+   system and Roboto (Flex) typeface. Visual/motion only — no new
+   business rules; Flutter-buildable primitives (ADR-002).
+   ============================================================ */
+
+/* ---------- Expressive VARIABLE TYPE (Roboto Flex axes) ---------- */
+/* Bolder / larger display + headline, tighter tracking on big display,
+   auto optical sizing for readable body. */
+.display-small   { font-size:38px; line-height:44px; font-weight:650; letter-spacing:-0.5px; font-variation-settings:"opsz" 144; }
+.headline-large  { font-size:34px; line-height:40px; font-weight:650; letter-spacing:-0.25px; font-variation-settings:"opsz" 120; }
+.headline-medium { font-size:30px; line-height:36px; font-weight:600; letter-spacing:-0.25px; font-variation-settings:"opsz" 96; }
+.headline-small  { font-size:25px; line-height:32px; font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 72; }
+.title-large     { font-size:22px; line-height:28px; font-weight:600; letter-spacing:-0.1px; }
+.appbar .bar-title .title-large { font-weight:600; letter-spacing:-0.1px; font-variation-settings:"opsz" 48; }
+/* Hero greeting + KPI values — expressive emphasis. */
+.greet { font-size:27px; font-weight:700; letter-spacing:-0.5px; line-height:1.2; font-variation-settings:"opsz" 96; }
+.id-hero .hero-name { font-weight:600; letter-spacing:-0.1px; }
+.stat-card .st-val { font-size:30px; font-weight:700; letter-spacing:-0.5px; line-height:1.15; font-variation-settings:"opsz" 96; }
+.soc-kpi .k .v { font-size:27px; font-weight:700; letter-spacing:-0.4px; font-variation-settings:"opsz" 96; }
+.quick-card .qc-title { font-weight:600; }
+
+/* ---------- Expressive MOTION (springy / physics-based) ---------- */
+/* Spring keyframes: rise (enter with overshoot + settle) and press (bouncy pulse). */
+@keyframes exprRise {
+  0%   { opacity:0; transform:translateY(18px) scale(.97); }
+  55%  { opacity:1; transform:translateY(-5px) scale(1.012); }
+  80%  { transform:translateY(2px) scale(.998); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes exprPress {
+  0%   { transform:scale(1); }
+  35%  { transform:scale(.94); }
+  70%  { transform:scale(1.02); }
+  100% { transform:scale(1); }
+}
+/* Screen enter — springy rise. */
+.screen { animation: exprRise var(--expr-dur-md) var(--expr-spring) both; }
+/* Staggered reveal GROUP — extended with KPI/stat/social/KPI-tile components,
+   all using the springy exprRise (overrides the flatter .34s rise above). */
+.quick-card, .notice-item, .req-card,
+.stat-card, .recog-item, .soc-kpi .k {
+  animation: exprRise var(--expr-dur-md) var(--expr-spring) both;
+  animation-delay: calc(var(--i,0) * 45ms);
+}
+/* Interactive press/hover — springy transform + shape-morph transitions. */
+.btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+.segmented button, .recog-item, .fab, .quick-card, .card, .stat-card {
+  transition:
+    transform var(--expr-dur-sm) var(--expr-spring),
+    border-radius var(--expr-dur-sm) var(--expr-ease),
+    background-color .2s var(--expr-ease),
+    box-shadow .2s var(--expr-ease);
+}
+/* Bouncy press: quick compress on :active, springy overshoot back on release. */
+.btn:active, .chip:active, .nav-item:active, .rail-item:active,
+.list-item:active, .segmented button:active, .recog-item:active {
+  transform: scale(.96);
+  transition-timing-function: var(--expr-ease-emph);
+}
+.quick-card:active, .stat-card.tap:active { transform: scale(.975); }
+.fab:active { transform: scale(.93); transition-timing-function: var(--expr-ease-emph); }
+.quick-card:hover, .stat-card.tap:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--md-shadow); }
+/* Sheet + dialog + snackbar — springy entrances. */
+.sheet { transition: transform var(--expr-dur-md) var(--expr-spring); }
+.dialog { transition: transform var(--expr-dur-md) var(--expr-spring), opacity .2s var(--expr-ease); }
+.snackbar { transition: transform var(--expr-dur-sm) var(--expr-spring), opacity .2s var(--expr-ease); }
+/* Nav active pill springs in. */
+.nav-item .nav-ic { transition: background-color var(--expr-dur-sm) var(--expr-ease), transform var(--expr-dur-sm) var(--expr-spring); }
+.nav-item:active .nav-ic { transform: scale(.92); }
+
+/* ---------- Expressive SHAPE (softer, larger radii + morph on press) ---------- */
+.card { border-radius: var(--expr-radius-card); }
+.stat-card { border-radius: var(--expr-radius-card); }
+.quick-card { border-radius: var(--expr-radius-card); }
+.soc-kpi .k { border-radius: var(--expr-radius-card); }
+.id-hero { border-radius: var(--expr-radius-hero); }
+.sheet { border-radius: var(--expr-radius-sheet) var(--expr-radius-sheet) 0 0; }
+.dialog { border-radius: var(--expr-radius-dialog); }
+/* Pill-at-rest controls that MORPH to rounded-rect on press (and back). */
+.btn { border-radius: var(--expr-radius-pill); }
+.btn.lg { border-radius: var(--expr-radius-pill); }
+.btn:active { border-radius: var(--expr-radius-morph); }
+.fab, .fab.icon-only { border-radius: var(--expr-radius-pill); }
+.fab:active { border-radius: 18px; }
+.chip { border-radius: var(--expr-radius-pill); }
+.chip.pill { border-radius: var(--expr-radius-pill); }
+.chip:active { border-radius: var(--expr-radius-morph); }
+.chip.filter { border-radius: var(--expr-radius-morph); }
+.chip.filter:active { border-radius: var(--expr-radius-pill); }
+/* Cards subtly morph (softer) while pressed. */
+.quick-card:active, .stat-card.tap:active { border-radius: 18px; }
+.recog-item { border-radius: 18px; }
+
+/* ---------- Reduced-motion exemption (extends the list above) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .quick-card, .notice-item, .req-card,
+  .stat-card, .recog-item, .soc-kpi .k { animation: none !important; }
+  .btn, .chip, .nav-item, .rail-item, .icon-btn, .list-item,
+  .segmented button, .recog-item, .fab, .quick-card, .card, .stat-card,
+  .sheet, .dialog, .snackbar { transition: none !important; }
+  .btn:active, .chip:active, .fab:active, .quick-card:active,
+  .recog-item:active, .stat-card.tap:active { transform: none !important; border-radius: inherit !important; }
+  .nav-item:active .nav-ic { transform: none !important; }
+}
 </style>
 </head>
 <body>
