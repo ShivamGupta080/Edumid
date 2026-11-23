@@ -125,3 +125,14 @@ status dot; **Ward Notices** gained **category filter chips** (All/Exam/Sports/A
 Transport) and **NEW** badges on recent items; entrance stagger extended to the new components
 (`rise` + `--i`, reduced-motion respected). Verified: ring/bars/cells render with correct values, filter chips
 filter the list, hero photo + chips + progress render, layout integrity gap = 0, 0 console errors.
+
+**UX-depth pass (owner request "more detailed and easy to use"):** detail + usability only, no business rules —
+a **Next-step guidance card** (Home + Ward Dashboard) that derives the single next actionable step from the
+ward's existing proof statuses (photo → data → proof review → card), lists all four as a checklist with
+done/pending states and a "Next" tag, and offers a full-width **Go** button to the right screen; an **ID-card
+workflow timeline** (ID Card screen) with dated steps (photo captured → proof generated → parent review →
+school approval → printing → delivered); a **verification checklist** (Verify screen) with per-field
+Verified/Review state and an "N of 8 verified" summary; **Recent activity** + a **4-month attendance trend
+bar chart** (Ward Dashboard). Verified: next-step titles correct per ward (Aarav "Proof ready — review it",
+Diya "Student photo pending"), Go button navigates to Verify, checklist 8/8 for Aarav, timeline 6 steps / 2
+done for Aarav, activity 4 rows, trend 4 bars (91/92/90/86% Aarav), 0 console errors.

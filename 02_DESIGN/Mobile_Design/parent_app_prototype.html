@@ -797,6 +797,39 @@ button { font-family: inherit; }
 .wd-hero .wd-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; position:relative; z-index:1; }
 .wd-hero .wd-chips .pill { background:rgba(255,255,255,.22); color:var(--md-on-primary-container); border-color:transparent; }
 .n-new { margin-left:6px; padding:2px 7px; border-radius:999px; background:var(--md-error); color:#fff; font-size:9px; font-weight:800; letter-spacing:.04em; }
+/* UX depth: next-step guidance, workflow timeline, verify checklist, activity, trend */
+.ns-card { border-left:3px solid var(--md-primary); }
+.ns-title { font-size:15px; font-weight:700; color:var(--md-on-surface); }
+.ns-row { display:flex; align-items:center; gap:10px; padding:7px 0; }
+.ns-row + .ns-row { border-top:1px solid var(--md-outline-variant); }
+.ns-ic { width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); flex-shrink:0; }
+.ns-ic.done { background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.ns-ring { width:9px; height:9px; border-radius:50%; border:2px solid var(--md-outline); display:inline-block; }
+.ns-lb { flex:1; font-size:13px; color:var(--md-on-surface-variant); }
+.ns-row.next .ns-lb { color:var(--md-on-surface); font-weight:700; }
+.ns-tag { font-size:9px; font-weight:800; letter-spacing:.04em; color:var(--md-on-primary-container); background:var(--md-primary-container); padding:2px 7px; border-radius:999px; }
+.wf-timeline { display:flex; flex-direction:column; }
+.wf-step { display:flex; gap:12px; position:relative; padding-bottom:16px; }
+.wf-step:last-child { padding-bottom:0; }
+.wf-step::before { content:''; position:absolute; left:11px; top:24px; bottom:2px; width:2px; background:var(--md-outline-variant); }
+.wf-step:last-child::before { display:none; }
+.wf-node { width:24px; height:24px; border-radius:50%; border:2px solid var(--md-outline); display:inline-flex; align-items:center; justify-content:center; color:var(--md-outline); background:var(--md-surface); flex-shrink:0; z-index:1; }
+.wf-step.done .wf-node { background:var(--md-primary); border-color:var(--md-primary); color:var(--md-on-primary); }
+.wf-date { font-size:10.5px; color:var(--md-on-surface-variant); white-space:nowrap; }
+.vc-row { display:flex; align-items:center; gap:10px; padding:8px 0; }
+.vc-row + .vc-row { border-top:1px solid var(--md-outline-variant); }
+.vc-ic { width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.vc-ic.ok { background:var(--md-primary-container); color:var(--md-on-primary-container); }
+.vc-ic.warn { background:var(--md-error-container); color:var(--md-on-error-container); }
+.act-row { display:flex; align-items:center; gap:10px; padding:6px 0; }
+.act-row + .act-row { border-top:1px solid var(--md-outline-variant); }
+.act-lead { width:34px; height:34px; border-radius:50%; flex-shrink:0; }
+.tr-wrap { display:flex; align-items:flex-end; gap:14px; height:96px; padding:4px 2px 0; }
+.tr-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.tr-bar { width:100%; max-width:34px; height:62px; display:flex; align-items:flex-end; border-radius:8px 8px 3px 3px; background:var(--md-surface-container-high); overflow:hidden; }
+.tr-bar i { width:100%; background:var(--md-primary); border-radius:8px 8px 3px 3px; display:block; }
+.tr-m { font-size:10px; color:var(--md-on-surface-variant); font-weight:600; }
+.tr-p { font-size:10px; color:var(--md-on-surface-variant); }
 @media (max-width:560px) { .wd-hero .wd-photo { display:none; } }
 /* ---- Student profile / timetable / documents ---- */
 .pf-sec-title { font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--md-primary); margin:18px 0 8px; }
@@ -1275,6 +1308,23 @@ const wards = [
       { tag: 'idstatus', cat: 'ID Card', title: 'ID card proof ready', body: 'Proof v2 is ready for review in the ID-card workflow.', time: 'Tue · 12:20' },
       { tag: 'transport', cat: 'Transport', title: 'Bus route change this week', body: 'Route 3 uses the east gate entry 24–28 Nov.', time: 'Mon · 07:00' },
     ],
+    timeline: [
+      { step: 'Photo captured', date: '19 Nov 2026', note: 'Square (1:1) photo captured by the school', done: true },
+      { step: 'Proof generated', date: '21 Nov 2026', note: 'Front & back proof v2 generated', done: true },
+      { step: 'Parent review', date: 'Pending', note: 'Review & confirm the proof details', done: false },
+      { step: 'School approval', date: '—', note: 'Principal approves the final proof', done: false },
+      { step: 'Printing', date: '—', note: 'Card printed at the production centre', done: false },
+      { step: 'Delivered', date: '—', note: 'Dispatched to the school for collection', done: false },
+    ],
+    activity: [
+      { icon: 'verified', title: 'Proof v2 generated & ready for review', time: '22 Nov · 14:32' },
+      { icon: 'check', title: 'Correction accepted — blood group updated', time: '20 Nov · 11:05' },
+      { icon: 'visibility', title: 'Student photo captured by school', time: '19 Nov · 15:40' },
+      { icon: 'notif', title: 'Mid-term exam schedule posted', time: '18 Nov · 09:40' },
+    ],
+    attTrend: [
+      { m: 'Aug', pct: 91 }, { m: 'Sep', pct: 92 }, { m: 'Oct', pct: 90 }, { m: 'Nov', pct: 86 },
+    ],
   },
   { id: 'w2', name: 'Diya Sharma', className: 'Class 8 · Section B', section: 'B', roll: '8B-07', admission: 'ADM-2024-0884',
     blood: 'O+', validTill: '31 Mar 2027', dob: '03 May 2011', father: 'Rakesh Sharma', mother: 'Priya Sharma', gender: 'Female',
@@ -1322,6 +1372,23 @@ const wards = [
       { tag: 'event', cat: 'Sports', title: 'Inter-house quiz prelims', body: 'Register your ward for the quiz prelims by 15 Dec.', time: 'Yesterday · 13:30' },
       { tag: 'holiday', cat: 'Holiday', title: 'School closed 1–2 Dec', body: 'Founders\u2019 Day and local holiday. Classes resume 3 Dec.', time: 'Wed · 09:00' },
       { tag: 'idstatus', cat: 'ID Card', title: 'Photo re-capture needed', body: 'Student photo pending — a re-capture is required before the proof is generated.', time: 'Tue · 12:20' },
+    ],
+    timeline: [
+      { step: 'Photo captured', date: 'Pending', note: 'Square (1:1) photo — school re-capture required', done: false },
+      { step: 'Proof generated', date: '—', note: 'Awaiting the student photo', done: false },
+      { step: 'Parent review', date: '—', note: 'Review & confirm the proof details', done: false },
+      { step: 'School approval', date: '—', note: 'Principal approves the final proof', done: false },
+      { step: 'Printing', date: '—', note: 'Card printed at the production centre', done: false },
+      { step: 'Delivered', date: '—', note: 'Dispatched to the school for collection', done: false },
+    ],
+    activity: [
+      { icon: 'visibility', title: 'Photo re-capture needed', time: '21 Nov · 10:05' },
+      { icon: 'report', title: 'Correction raised — photo re-capture', time: '20 Nov · 16:20' },
+      { icon: 'notif', title: 'Unit Test 3 timetable posted', time: '19 Nov · 10:20' },
+      { icon: 'calendar', title: 'Leave marked 5 Nov', time: '05 Nov · 09:00' },
+    ],
+    attTrend: [
+      { m: 'Aug', pct: 82 }, { m: 'Sep', pct: 83 }, { m: 'Oct', pct: 81 }, { m: 'Nov', pct: 71 },
     ],
   },
 ];
@@ -1382,6 +1449,7 @@ function screenHome() {
     '<div class="card flat" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="title-small">My wards (' + wards.length + ')</span><button class="chip assist" data-nav="wards">Manage</button></div>' + wardChips() + '</div>' +
     statusSummary() +
     statusFlow() +
+    nextSteps(student) +
 
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>' +
     '<div class="quick-grid">' +
@@ -1437,6 +1505,7 @@ function screenIdcard() {
       '<div style="flex:1"><div class="title-small">Signed verification link</div><div class="body-small t-muted">Valid until ' + student.validTill + ' · expires after viewing</div></div>' +
       '<button class="chip assist" data-act="copy-link">' + ic('share', 'sm') + ' Copy</button></div>' +
     '</div>' +
+    workflowTimeline(student) +
   '</div></section>';
 }
 
@@ -1454,6 +1523,7 @@ function screenVerify() {
   return '<section class="screen" data-screen="verify"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Data &amp; Proof Verification</h2><span class="pill ' + (proof.status === 'Ready for Review' ? 'warn' : 'ok') + '"><span class="dot"></span>v' + proof.version + '</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Review the student details made available for review under the EdumID project, then confirm or request a correction. Direct editing is not enabled here.</p>' +
+    verifyChecklist(student) +
 
     '<div class="pf-sec-title">1. Student information (view-only)</div>' +
     '<div class="card flat"><table class="kv-table">' +
@@ -1810,7 +1880,7 @@ function screenWardDash() {
       '<div style="margin-top:12px;max-width:230px"><div class="prog"><i style="width:' + pct + '%"></i></div>' +
       '<div class="body-small" style="margin-top:6px;color:var(--md-on-primary-container);opacity:.85">' + curIdx + ' of ' + idStatusFlow.length + ' workflow steps · linked to ' + parent.name + '</div></div>' +
     '</div>' +
-    statusSummary() + statusFlow() +
+    statusSummary() + statusFlow() + nextSteps(w) +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>' +
     '<div class="quick-grid">' +
       qc('idcard', 'badge', 'Student ID Card', 'Front & back · QR', 0) +
@@ -1820,6 +1890,7 @@ function screenWardDash() {
       qc('attendance', 'calendar', 'Ward Attendance', 'This term summary', 4) +
       qc('notices', 'notif', 'Ward Notices', 'School alerts', 5) +
     '</div>' +
+    activityCard(w) + trendCard(w) +
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Details</h2></div>' +
     '<div class="card flat"><table class="kv-table">' +
       kv('Student Name', w.name) + kv('Admission Number', w.admission) + kv('Class / Section', w.className) +
@@ -1829,6 +1900,100 @@ function screenWardDash() {
     '</table></div>' +
     '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Details shown are the ones made available for review under the EdumID project (§4) — view-only; corrections go through the Correction Request flow.</div></div></div>' +
   '</div></section>';
+}
+
+/* ---------- UX depth: next-step guidance, workflow timeline, verify checklist, activity/trend ---------- */
+function nextSteps(w) {
+  const s = w.proof;
+  const steps = [
+    { k: 'photo', label: 'Student photo', ok: s.photoStatus === 'Captured' || s.photoStatus === 'Approved', go: 'verify' },
+    { k: 'data',  label: 'Student data',  ok: s.studentDataStatus === 'Complete', go: 'verify' },
+    { k: 'proof', label: 'Proof review',  ok: s.status === 'Approved', go: 'verify' },
+    { k: 'card',  label: 'ID card issued', ok: s.idStatus === 'Delivered', go: 'idcard' },
+  ];
+  const first = steps.find(x => !x.ok);
+  const doneN = steps.filter(x => x.ok).length;
+  const title = !first ? 'All steps complete'
+    : first.k === 'photo' ? 'Student photo pending'
+    : first.k === 'data' ? 'Verify student data'
+    : first.k === 'proof' ? 'Proof ready — review it'
+    : 'Card not issued yet';
+  const sub = !first ? 'The ID card has been printed and dispatched to the school.'
+    : first.k === 'proof' ? 'Proof v' + s.version + ' is ready for review. Check the details and confirm.'
+    : first.k === 'photo' ? 'The school has not captured the photo yet. Complete it in Proof Verification.'
+    : first.k === 'data' ? 'Some student details are incomplete. Verify them in Proof Verification.'
+    : 'Track the card on the ID Card screen.';
+  const rows = steps.map(st =>
+    '<div class="ns-row' + (st === first ? ' next' : '') + '">' +
+      '<span class="ns-ic' + (st.ok ? ' done' : '') + '">' + (st.ok ? ic('check', 'xs') : '<i class="ns-ring"></i>') + '</span>' +
+      '<span class="ns-lb">' + st.label + '</span>' +
+      (st === first ? '<span class="ns-tag">Next</span>' : '') +
+    '</div>').join('');
+  const btn = !first ? 'View ID card' : first.k === 'proof' ? 'Review proof' : first.k === 'card' ? 'View ID card' : 'Open Proof Verification';
+  return '<div class="card ns-card" style="margin-top:14px">' +
+    '<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="title-small">Next step</span><span class="body-small t-muted">' + doneN + ' of ' + steps.length + ' done</span></div>' +
+    '<div class="ns-title">' + title + '</div>' +
+    '<div class="body-small t-muted" style="margin:2px 0 10px">' + sub + '</div>' +
+    rows +
+    '<button class="btn filled" style="margin-top:12px;width:100%" data-nav="' + (first ? first.go : 'idcard') + '">' + ic('chev', 'sm') + ' ' + btn + '</button>' +
+  '</div>';
+}
+
+function workflowTimeline(w) {
+  const rows = w.timeline.map(t =>
+    '<div class="wf-step' + (t.done ? ' done' : '') + '">' +
+      '<span class="wf-node">' + (t.done ? ic('check', 'xs') : '') + '</span>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="row" style="justify-content:space-between"><span class="title-small" style="margin:0">' + t.step + '</span><span class="wf-date">' + t.date + '</span></div>' +
+        '<div class="body-small t-muted">' + t.note + '</div>' +
+      '</div>' +
+    '</div>').join('');
+  return '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Workflow &amp; timeline</h2></div>' +
+    '<div class="card flat" style="margin-top:10px"><div class="wf-timeline">' + rows + '</div></div>';
+}
+
+function verifyChecklist(w) {
+  const fields = [
+    { l: 'Student name', v: w.name, ok: true },
+    { l: 'Admission number', v: w.admission, ok: true },
+    { l: 'Class / section', v: w.className, ok: true },
+    { l: 'Roll number', v: w.roll, ok: true },
+    { l: 'Date of birth', v: w.dob, ok: true },
+    { l: 'Gender', v: w.gender, ok: true },
+    { l: 'Blood group', v: w.blood, ok: true },
+    { l: 'Student photo', v: w.proof.photoStatus, ok: w.proof.photoStatus === 'Captured' },
+  ];
+  const okN = fields.filter(f => f.ok).length;
+  const rows = fields.map(f =>
+    '<div class="vc-row">' +
+      '<span class="vc-ic ' + (f.ok ? 'ok' : 'warn') + '">' + (f.ok ? ic('check', 'xs') : ic('alert', 'xs')) + '</span>' +
+      '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + f.l + '</div><div class="body-small t-muted">' + f.v + '</div></div>' +
+      '<span class="pill ' + (f.ok ? 'ok' : 'warn') + '">' + (f.ok ? 'Verified' : 'Review') + '</span>' +
+    '</div>').join('');
+  return '<div class="card outlined vc-card" style="margin-top:16px">' +
+    '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="title-small">Verification checklist</span><span class="pill ' + (okN === fields.length ? 'ok' : 'warn') + '"><span class="dot"></span>' + okN + ' of ' + fields.length + ' verified</span></div>' +
+    rows +
+    '<div class="row" style="margin-top:10px">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Fields marked Review need your attention — use Request correction below.</div></div>' +
+  '</div>';
+}
+
+function activityCard(w) {
+  const rows = w.activity.map(a =>
+    '<div class="act-row">' +
+      '<span class="li-lead act-lead">' + ic(a.icon, 'sm') + '</span>' +
+      '<div style="flex:1;min-width:0"><div class="title-small" style="margin:0">' + a.title + '</div><div class="body-small t-muted">' + a.time + '</div></div>' +
+    '</div>').join('');
+  return '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Recent activity</h2></div>' +
+    '<div class="card flat" style="margin-top:10px">' + rows + '</div>';
+}
+
+function trendCard(w) {
+  const max = Math.max.apply(null, w.attTrend.map(t => t.pct).concat([100]));
+  const bars = w.attTrend.map(t =>
+    '<div class="tr-col"><div class="tr-bar"><i style="height:' + Math.round(t.pct / max * 100) + '%"></i></div><div class="tr-m">' + t.m + '</div><div class="tr-p">' + t.pct + '%</div></div>').join('');
+  return '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Attendance trend</h2><span class="body-small t-muted">Last 4 months</span></div>' +
+    '<div class="card flat" style="margin-top:10px"><div class="tr-wrap">' + bars + '</div>' +
+    '<div class="row" style="margin-top:8px">' + ic('calendar', 'xs') + '<div class="body-small t-muted">View-only preview — attendance is outside the approved Parent scope.</div></div></div>';
 }
 
 /* ---------- App bar per screen ---------- */
