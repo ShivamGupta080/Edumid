@@ -879,6 +879,96 @@ button { font-family: inherit; }
 /* ---------- Two-column (wide) ---------- */
 .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
 
+/* ================== UX polish pass 2 — a11y, touch targets, sticky CTAs,
+   scanning aids, progress & feedback. Keeps the Material You system
+   (Roboto + M3 colour) per EdumID 09_DESIGN_STANDARDS §15.1. ================== */
+
+/* Visible keyboard focus on every interactive element (a11y P1) */
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:2px; border-radius:8px; }
+.search-box input:focus-visible { outline:none; }
+.search-box:focus-within { box-shadow:0 0 0 2px var(--md-primary); }
+
+/* Search box clear affordance */
+.search-box .clear-btn { border:none; background:var(--md-surface-container-high);
+  color:var(--md-on-surface-variant); width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.search-box .clear-btn .ic { width:18px; height:18px; }
+
+/* Roster scanning dots (Data / Photo / Proof at a glance) */
+.r-dots { display:flex; gap:5px; align-items:center; margin-top:7px; }
+.r-dots .dot3 { width:10px; height:10px; border-radius:50%; box-shadow:0 0 0 3px color-mix(in srgb, currentColor 0%, transparent); }
+.dot3.ok{background:#16a34a;} .dot3.warn{background:#f59e0b;} .dot3.bad{background:#ef4444;} .dot3.neutral{background:var(--md-outline);}
+[data-theme="dark"] .dot3.ok{background:#4ade80;} [data-theme="dark"] .dot3.warn{background:#fbbf24;} [data-theme="dark"] .dot3.bad{background:#f87171;}
+.r-dots .dl { font-size:10px; color:var(--md-on-surface-variant); margin-left:6px; }
+
+/* Tappable stat cards on the dashboard */
+.stat-card.tap { cursor:pointer; }
+.stat-card.tap:hover { transform:translateY(-2px); box-shadow:0 6px 16px var(--md-shadow); }
+.stat-card .st-top { display:flex; align-items:center; gap:10px; }
+.stat-card .st-top .st-ic { margin-top:0; }
+.stat-card .st-chev { margin-left:auto; color:var(--md-on-surface-variant); }
+.greet { font-size:22px; font-weight:600; line-height:1.25; margin-top:14px; position:relative; z-index:1; }
+.greet-date { font-size:13px; color:var(--md-on-surface-variant); margin-top:2px; position:relative; z-index:1; }
+.day-progress { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:13px;
+  color:var(--md-on-surface-variant); position:relative; z-index:1; }
+.day-progress .progress { flex:1; background:color-mix(in srgb, var(--md-on-primary-container) 30%, transparent); }
+.day-progress .progress > div { background:var(--md-on-primary-container); }
+
+/* Attendance: sticky action bar + progress + 48dp targets */
+.att-actionbar { position:sticky; bottom:0; z-index:20; margin-top:16px;
+  padding:12px 2px calc(10px + env(safe-area-inset-bottom));
+  background:var(--md-surface); border-top:1px solid var(--md-outline-variant); }
+.att-progress { display:flex; align-items:center; gap:12px; margin-bottom:12px; font-size:13px;
+  color:var(--md-on-surface-variant); }
+.att-progress b { color:var(--md-on-surface); }
+.att-progress .progress { flex:1; }
+.att-actionbar .att-row-btns { display:flex; gap:8px; flex-wrap:wrap; }
+.att-actionbar .btn { flex:1; min-height:48px; justify-content:center; }
+.att-mark .att-btn { min-width:44px; height:44px; padding:0 10px; font-size:13px; border-radius:12px; }
+.att-mark .att-btn.none { border-style:dashed; color:var(--md-outline); }
+
+/* Student detail: sticky primary CTA bar + tappable guardian phone */
+.sticky-cta { position:sticky; bottom:0; z-index:20; display:flex; gap:10px;
+  padding:12px 0 calc(6px + env(safe-area-inset-bottom)); background:var(--md-surface);
+  border-top:1px solid var(--md-outline-variant); margin-top:18px; }
+.sticky-cta .btn { flex:1; min-height:48px; justify-content:center; }
+.tel-link { display:inline-flex; align-items:center; gap:5px; color:var(--md-primary); text-decoration:none; font-weight:500; }
+.tel-link .ic { width:15px; height:15px; }
+.kv-action { border:none; background:none; padding:0; color:var(--md-primary); cursor:pointer;
+  display:inline-flex; align-items:center; gap:4px; font:inherit; font-weight:500; }
+.kv-action .ic { width:16px; height:16px; }
+
+/* Verify: step indicator */
+.steps { display:flex; align-items:flex-start; margin:16px 0 2px; }
+.steps .step { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; position:relative; }
+.steps .step::before { content:''; position:absolute; top:11px; left:-50%; width:100%; height:2px;
+  background:var(--md-outline-variant); z-index:0; }
+.steps .step:first-child::before { display:none; }
+.steps .step.done::before { background:var(--md-primary); }
+.steps .step .s-dot { width:24px; height:24px; border-radius:50%; background:var(--md-surface-container-highest);
+  color:var(--md-on-surface-variant); display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; z-index:1; }
+.steps .step.done .s-dot { background:var(--md-primary); color:var(--md-on-primary); }
+.steps .step.cur .s-dot { background:var(--md-primary-container); color:var(--md-on-primary-container);
+  box-shadow:0 0 0 4px var(--md-primary-container); }
+.steps .step .s-lab { font-size:10px; text-align:center; color:var(--md-on-surface-variant); white-space:nowrap; }
+.steps .step.done .s-lab, .steps .step.cur .s-lab { color:var(--md-on-surface); font-weight:600; }
+
+/* Timetable: current-period highlight */
+.tt-row.now { background:var(--md-primary-container); border-radius:12px; padding-left:10px; padding-right:10px; }
+.tt-row.now .tt-sub { color:var(--md-on-primary-container); }
+.tt-row.now .tt-meta, .tt-row.now .tt-room, .tt-row.now .tt-time { color:var(--md-on-primary-container); }
+.tt-now-tag { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.5px; color:var(--md-primary); margin-bottom:2px; }
+.tt-row.free .tt-sub { color:var(--md-outline); font-style:italic; }
+
+/* Notifications: mark-all-read + grouped day header */
+.notif-day { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--md-on-surface-variant); padding:14px 4px 6px; }
+
+/* Empty state: next-step CTA */
+.empty-state .es-btn { margin-top:18px; }
+
 /* ---------- Responsive ---------- */
 @container (min-width:840px){
   .stat-grid { grid-template-columns:repeat(4, 1fr); }
@@ -1107,12 +1197,14 @@ function T_qrSvg(seedStr){
   finder(0,0);finder(N-7,0);finder(0,N-7);
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>'+rects+'</svg>';
 }
-function T_snackbar(msg, action){
+function T_snackbar(msg, action, fn){
   const el=document.querySelector('.snackbar'); if(!el)return;
   el.querySelector('.snk-msg').textContent=msg;
   const a=el.querySelector('.snk-action'); a.textContent=action||''; a.style.display=action?'':'none';
+  el._fn=fn||null;
   el.classList.add('show'); clearTimeout(T_snackbar._t);
-  T_snackbar._t=setTimeout(()=>el.classList.remove('show'),3200);
+  /* Longer dwell when an action (e.g. Undo) is offered — gives the user time to tap it */
+  T_snackbar._t=setTimeout(()=>{ el.classList.remove('show'); el._fn=null; }, fn?5200:3200);
 }
 function T_kv(k,v,ro){ return '<tr'+(ro?' class="ro"':'')+'><td>'+k+'</td><td>'+v+'</td></tr>'; }
 function T_pill(status){
@@ -1179,20 +1271,30 @@ function T_screenHome(){
   const attPending=T_classes.filter(c=>c.attendance==='Pending').length;
   const verPending=T_verifyQueue.length;
   const proofPending=T_proofQueue.length;
-  const stat=(icon,val,label)=>'<div class="stat-card"><div class="st-ic">'+T_ic(icon)+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>';
+  const stat=(icon,val,label,act)=>act
+    ? '<div class="stat-card tap" role="button" tabindex="0" data-act="'+act+'" aria-label="'+label+': '+val+'. Open"><div class="st-top"><div class="st-ic">'+T_ic(icon)+'</div>'+T_ic('chev','st-chev')+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>'
+    : '<div class="stat-card"><div class="st-ic">'+T_ic(icon)+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>';
   const qc=(act,icon,title,sub)=>'<button class="quick-card" data-act="'+act+'"><span class="qc-ic">'+T_ic(icon)+'</span><span class="qc-title">'+title+'</span><span class="qc-sub">'+sub+'</span></button>';
   const today='Mon';
   const tt=T_tt[today];
+  const hr=new Date().getHours();
+  const greet=(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening');
+  const greetDate=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const dayDone=T_classes.filter(c=>c.attendance!=='Pending').length;
+  const dayPct=T_classes.length?Math.round(dayDone/T_classes.length*100):0;
   return '<section class="screen" data-screen="home"><div class="content">'+
     '<div class="id-hero"><div class="profile-photo" style="width:64px;height:64px;border-radius:50%">'+T_teacherPhotoSvg()+'</div>'+
-      '<div style="position:relative;z-index:1"><div class="hero-name">'+T_teacher.name+'</div>'+
+      '<div style="position:relative;z-index:1"><div class="greet" style="margin-top:0">'+greet+'</div>'+
+      '<div class="hero-name">'+T_teacher.name+'</div>'+
       '<div class="hero-sub">'+T_teacher.designation+' · '+T_teacher.employeeId+'</div>'+
       '<span class="hero-tag">'+T_ic('verified','xs')+' '+T_teacher.school+'</span></div></div>'+
+    '<div class="day-progress"><div class="progress" role="progressbar" aria-valuenow="'+dayPct+'" aria-valuemin="0" aria-valuemax="100"><div style="width:'+dayPct+'%"></div></div>'+
+      '<span><b>'+dayDone+'/'+T_classes.length+'</b> classes · '+(attPending?'<b>'+attPending+'</b> attendance pending':greetDate)+'</span></div>'+
     '<div class="stat-grid" style="margin-top:16px">'+
-      stat('today','2','Today’s classes')+
-      stat('groups',inScope.length,'Assigned students')+
-      stat('fact_check',attPending,'Attendance pending')+
-      stat('badge',proofPending,'Proof review pending')+
+      stat('today','2','Today’s classes','goto-attendance')+
+      stat('groups',inScope.length,'Assigned students','goto-students')+
+      stat('fact_check',attPending,'Attendance pending','goto-attendance')+
+      stat('badge',proofPending,'Proof review pending','goto-proof')+
     '</div>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>'+
     '<div class="quick-row">'+
@@ -1262,16 +1364,19 @@ function T_screenStudents(){
   const list=T_rosterFiltered();
   const chips='<button class="chip filter'+(T_state.selClass==='all'?' selected':'')+'" data-class="all">All</button>'+
     T_teacher.classes.map(c=>'<button class="chip filter'+(T_state.selClass===c?' selected':'')+'" data-class="'+c+'">'+c+'</button>').join('');
-  const item=(s)=>'<div class="roster-item" data-student="'+s.id+'">'+T_avatar(s.name)+
+  const dot=(st)=>{const v=(st||'').toLowerCase(); const c=(v.includes('verified')||v.includes('available')||v.includes('complete'))?'ok':(v.includes('pending')||v.includes('incomplete'))?'warn':(v.includes('reject'))?'bad':'neutral'; return '<span class="dot3 '+c+'" title="'+st+'" aria-label="'+st+'"></span>';};
+  const item=(s)=>'<div class="roster-item" data-student="'+s.id+'" role="button" tabindex="0" aria-label="'+s.name+', '+s.cls+'-'+s.sec+'">'+T_avatar(s.name)+
     '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">Adm '+s.adm+' · '+s.cls+'-'+s.sec+' · Roll '+s.roll+'</div>'+
-    '<div class="r-meta">Data '+s.dataStatus+' · Photo '+s.photoStatus+' · Proof '+s.proofStatus+'</div></div>'+
-    T_pill(s.dataStatus)+T_ic('chev')+'</div>';
+    '<div class="r-dots" aria-hidden="true">'+dot(s.dataStatus)+dot(s.photoStatus)+dot(s.proofStatus)+'<span class="dl">Data · Photo · Proof</span></div></div>'+
+    T_ic('chev')+'</div>';
+  const searchBox='<div class="search-box">'+T_ic('search')+'<input id="t-search" type="search" placeholder="Search name / admission / roll" value="'+T_state.search+'" aria-label="Search students">'+
+    (T_state.search?'<button class="clear-btn" data-act="clear-search" aria-label="Clear search">'+T_ic('close')+'</button>':'')+'</div>';
   return '<section class="screen" data-screen="students"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Students</h2><span class="pill ok"><span class="dot"></span>'+list.length+' in scope</span></div>'+
-    '<div class="search-box">'+T_ic('search')+'<input id="t-search" type="search" placeholder="Search name / admission / roll" value="'+T_state.search+'" aria-label="Search students"></div>'+
+    searchBox+
     '<div class="class-chips" style="margin-top:12px">'+chips+'</div>'+
     (assigned?('<div class="card flat" style="margin-top:12px"><div class="roster-two-col">'+list.map(item).join('')+'</div></div>'+
-      (list.length===0?'<div class="empty-state"><div class="es-ic">'+T_ic('search')+'</div><h3>No students found</h3><p>Try a different search or class filter.</p></div>':'')+
+      (list.length===0?'<div class="empty-state"><div class="es-ic">'+T_ic('search')+'</div><h3>No students found</h3><p>Try a different name, admission number or roll.</p><button class="btn outlined es-btn" data-act="clear-search">'+T_ic('refresh','sm')+' Clear search</button></div>':'')+
       '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">'+T_ic('add')+'</button>')
      :'<div class="empty-state"><div class="es-ic">'+T_ic('groups')+'</div><h3>No classes assigned</h3><p>Contact the School Administrator to be assigned a class before you can manage students.</p></div>')+
   '</div></section>';
@@ -1286,10 +1391,11 @@ function T_screenStudent(){
     T_kv('Class',st.cls)+T_kv('Section',st.sec)+T_kv('Roll number',st.roll)+T_kv('Date of birth',st.dob)+T_kv('Gender',st.gender)+
     T_kv('Blood group',st.blood)+'<span class="label-small t-muted">if permitted</span>'+
     T_kv('Mobile',st.mob)+'<span class="label-small t-muted">if applicable</span>'+T_kv('Address',st.addr)+'<span class="label-small t-muted">if permitted</span>';
-  const guardian=T_kv('Father / guardian',st.fg)+'<tr><td>Father mobile</td><td>'+st.fgm+'</td></tr>'+
-    T_kv('Mother',st.mg)+'<tr><td>Mother mobile</td><td>'+st.mgm+'</td></tr>'+
+  const tel=(num)=>'<a class="tel-link" href="tel:'+String(num).replace(/[^0-9+]/g,'')+'">'+T_ic('phone')+' '+num+'</a>';
+  const guardian=T_kv('Father / guardian',st.fg)+'<tr><td>Father mobile</td><td>'+tel(st.fgm)+'</td></tr>'+
+    T_kv('Mother',st.mg)+'<tr><td>Mother mobile</td><td>'+tel(st.mgm)+'</td></tr>'+
     T_kv('Guardian',st.g)+'<tr><td>Guardian relation</td><td>'+st.grel+'</td></tr>'+
-    T_kv('Guardian mobile',st.gm)+'<tr><td>Emergency contact</td><td>'+st.ec+'</td></tr>';
+    T_kv('Guardian mobile',tel(st.gm))+'<tr><td>Emergency contact</td><td>'+st.ec+'</td></tr>';
   const academic=T_kv('Class',st.cls)+T_kv('Section',st.sec)+T_kv('Roll number',st.roll)+T_kv('Academic session',st.session)+
     T_kv('Class teacher',st.classTeacher)+T_kv('Enrollment status',T_pill(st.enroll));
   const perm=(a,ok)=>'<div class="perm-row"><span>'+a+'</span><span class="'+(ok?'allow':'deny')+'">'+(ok?'Permitted':'Not permitted')+'</span></div>';
@@ -1314,6 +1420,8 @@ function T_screenStudent(){
     '<button class="chip assist" style="margin-top:12px" data-act="upload-photo">'+T_ic('camera','sm')+' Update photo (1:1)</button>'+
     '<div class="card outlined" style="margin-top:16px"><div class="vsec-title" style="margin-top:0">Permissions</div>'+perms+'</div>'+
     '<button class="btn error block" style="margin-top:16px" data-act="delete-student">'+T_ic('delete')+' Soft-delete student (assigned class, policy)</button>'+
+    '<div class="sticky-cta"><button class="btn filled" data-act="goto-verify">'+T_ic('fact_check')+' Verify data</button>'+
+      '<button class="btn outlined" data-act="edit-student">'+T_ic('edit')+' Edit fields</button></div>'+
   '</div></section>';
 }
 function T_qc2(act,icon,title,sub){ return '<button class="quick-card" data-act="'+act+'"><span class="qc-ic">'+T_ic(icon)+'</span><span class="qc-title">'+title+'</span><span class="qc-sub">'+sub+'</span></button>'; }
@@ -1347,10 +1455,14 @@ function T_screenAttendance(){
       '<button class="chip assist" data-act="att-reset">Reset</button></div>'+
     '<div class="card flat" style="margin-top:12px">'+inCls.map(row).join('')+'</div>'+
     '<p class="body-small t-muted" style="margin-top:12px">After submission, changes are restricted and audited. Use <b>Correction Request</b> for later edits.</p>'+
-    '<div class="class-actions" style="margin-top:4px">'+
-      '<button class="btn outlined" data-act="att-draft">'+T_ic('draft')+' Save Draft</button>'+
-      '<button class="btn filled" data-act="att-submit">'+T_ic('send')+' Submit</button>'+
-      '<button class="chip assist" data-act="att-correction">Correction Request</button></div>'+
+    '<div class="att-actionbar"><div class="att-progress">'+
+      '<div class="progress" role="progressbar" aria-valuenow="'+done+'" aria-valuemin="0" aria-valuemax="'+inCls.length+'"><div style="width:'+(inCls.length?Math.round(done/inCls.length*100):0)+'%"></div></div>'+
+      '<span><b>'+done+' of '+inCls.length+'</b> marked'+(done<inCls.length?' · <b>'+(inCls.length-done)+'</b> left':' · complete')+'</span></div>'+
+      '<div class="att-row-btns">'+
+        '<button class="btn outlined" data-act="att-draft">'+T_ic('draft','sm')+' Save Draft</button>'+
+        '<button class="chip assist" data-act="att-correction">Correction</button>'+
+        '<button class="btn filled" data-act="att-submit"'+(done===0?' disabled title="Mark at least one student before submitting" aria-disabled="true"':'')+'>'+T_ic('send','sm')+' Submit</button>'+
+      '</div></div>'+
   '</div></section>';
 }
 
@@ -1367,6 +1479,9 @@ function T_screenVerify(){
       '<div style="margin-top:10px">'+T_pill(cur.status)+'</div></div></div>'+
       '<div class="card outlined" style="margin-top:16px"><div class="row"><span class="body-medium">Data completeness</span><b>'+cur.completeness+'%</b></div>'+
       '<div class="progress" style="margin-top:8px"><div style="width:'+cur.completeness+'%"></div></div></div>'+
+      (function(){ const gOk=cur.completeness>=70;
+        const arr=[['Personal','done'],['Guardian',gOk?'done':''],['Address',gOk?'done':''],['Academic','done'],['Review','cur']];
+        return '<div class="steps">'+arr.map((s,i)=>'<div class="step '+(s[1]||'')+'"><div class="s-dot">'+(s[1]==='done'?T_ic('check','sm'):(i+1))+'</div><div class="s-lab">'+s[0]+'</div></div>').join('')+'</div>'; })()+
       T_section('Review sections',secs)+
       '<div class="field" style="margin-top:12px"><label class="f-label">Verification remarks</label><div class="f-box">'+T_ic('info','sm')+'<textarea id="t-vremarks" placeholder="Optional remarks">'+cur.remarks+'</textarea></div></div>'+
       '<div class="proof-actions"><button class="btn filled" data-act="verify-student">'+T_ic('check')+' Verify</button>'+
@@ -1408,9 +1523,15 @@ function T_screenProof(){
 function T_screenTimetable(){
   const day=T_state.ttDay;
   const rows=T_tt[day]||[];
-  const list=rows.map(r=>'<div class="tt-row"><div class="tt-time">'+r[0]+'<br>'+r[1]+'</div>'+
-    '<div><div class="tt-sub">'+(r[2]==='—'?'Free period':r[4])+'</div><div class="tt-meta">'+(r[2]==='—'?'':'Class '+r[2]+' '+r[3]+' · '+r[4])+'</div></div>'+
-    '<div class="tt-room">'+(r[5]==='—'?'':'Room '+r[5])+'</div></div>').join('');
+  const todayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
+  const nowIdx=(day===todayName)?(function(){ const now=new Date(); const cur=now.getHours()*60+now.getMinutes();
+    for(let i=0;i<rows.length;i++){ const s=rows[i][0].split(':'), e=rows[i][1].split(':');
+      const sm=+s[0]*60+ +s[1], en=+e[0]*60+ +e[1]; if(cur>=sm&&cur<en) return i; } return -1; })():-1;
+  const list=rows.map((r,i)=>{ const isNow=(i===nowIdx); const isFree=(r[2]==='—');
+    return '<div class="tt-row'+(isNow?' now':'')+(isFree?' free':'')+'"><div class="tt-time">'+r[0]+'<br>'+r[1]+'</div>'+
+    '<div>'+(isNow?'<div class="tt-now-tag">'+T_ic('schedule','sm')+' Now</div>':'')+
+    '<div class="tt-sub">'+(isFree?'Free period':r[4])+'</div><div class="tt-meta">'+(isFree?'':'Class '+r[2]+' '+r[3]+' · '+r[4])+'</div></div>'+
+    '<div class="tt-room">'+(r[5]==='—'?'':'Room '+r[5])+'</div></div>'; }).join('');
   const chips=T_DAYS.map(d=>'<button class="chip'+(day===d?' selected':'')+'" data-tt-day="'+d+'">'+d+'</button>').join('');
   return '<section class="screen" data-screen="timetable"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Timetable</h2><span class="pill ok"><span class="dot"></span>Week</span></div>'+
@@ -1420,13 +1541,16 @@ function T_screenTimetable(){
 
 /* ---------- J. Notifications ---------- */
 function T_screenNotifications(){
+  const unread=T_unread();
   const list=T_notifs.map((n,i)=>'<div class="notif-item'+(n.unread?' unread':'')+'"><span class="n-ic">'+T_ic(n.type)+'</span>'+
     '<div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div>'+
     (n.unread?'<button class="icon-btn" data-act="notif-read" data-idx="'+i+'" aria-label="Mark read">'+T_ic('check')+'</button>':'')+'</div>').join('');
   return '<section class="screen" data-screen="notifications"><div class="content">'+
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><span class="pill warn"><span class="dot"></span>'+T_unread()+' unread</span></div>'+
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2>'+
+      (unread?'<button class="chip assist" data-act="mark-all-read">'+T_ic('task_alt','sm')+' Mark all read</button>'
+             :'<span class="pill ok"><span class="dot"></span>All read</span>')+'</div>'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Attendance, verification, proof review, timetable, class changes, announcements and urgent alerts.</p>'+
-    '<div class="card flat">'+list+'</div></div></section>';
+    '<div class="card flat"><div class="notif-day">Today</div>'+list+'</div></div></section>';
 }
 
 /* ---------- More ---------- */
@@ -1590,8 +1714,18 @@ function T_handleAction(act,el){
     case 'att-all': { T_students.filter(s=>s.cls===T_state.attClass).forEach(s=>s.att=d.val); T_render(); T_snackbar(d.val==='P'?'All marked Present':'All marked Absent'); break; }
     case 'att-reset': { T_students.filter(s=>s.cls===T_state.attClass).forEach(s=>s.att=''); T_state.attStatus='Pending'; T_render(); T_snackbar('Reset'); break; }
     case 'att-draft': T_snackbar('Draft saved · '+T_state.attClass); break;
-    case 'att-submit': { T_state.attStatus='Submitted'; const c=T_classes.find(x=>x.cls===T_state.attClass); if(c)c.attendance='Completed';
-      T_render(); T_snackbar('Attendance submitted for '+T_state.attClass+' · now restricted & audited'); break; }
+    case 'att-submit': {
+      const snap=T_students.filter(s=>s.cls===T_state.attClass).map(s=>({id:s.id,att:s.att}));
+      T_state.attStatus='Submitted'; const c=T_classes.find(x=>x.cls===T_state.attClass); if(c)c.attendance='Completed';
+      T_render();
+      T_snackbar('Attendance submitted for '+T_state.attClass+' · now restricted & audited','Undo',function(){
+        snap.forEach(p=>{ const s=T_byId(p.id); if(s)s.att=p.att; });
+        T_state.attStatus='Pending'; const c2=T_classes.find(x=>x.cls===T_state.attClass); if(c2)c2.attendance='Pending';
+        T_render(); T_snackbar('Submission undone — you can edit again');
+      });
+      break; }
+    case 'clear-search': T_state.search=''; T_state.selClass='all'; T_render();
+      { const si=document.querySelector('#t-search'); if(si)si.focus(); } break;
     case 'att-correction': T_snackbar('Correction request opened (authorized workflow)'); break;
     case 'verify-student': { const q=T_verifyQueue.shift(); T_render(); T_snackbar('Verified '+(q?T_byId(q.sid).name:'student')+' · GET/POST /api/teacher/verify'); break; }
     case 'verify-correction': { const q2=T_verifyQueue.shift(); T_render(); T_snackbar('Correction requested · '+(q2?T_byId(q2.sid).name:'student')+' returned for changes'); break; }
@@ -1603,6 +1737,7 @@ function T_handleAction(act,el){
     case 'proof-correction': { const p3=T_proofQueue.shift(); T_render(); T_snackbar('Correction requested for '+(p3?p3.version:'proof')); break; }
     case 'proof-open': T_snackbar('Zoom / full preview (PDF · design stub)'); break;
     case 'notif-read': { const n=T_notifs[+d.idx]; if(n)n.unread=false; T_render(); break; }
+    case 'mark-all-read': T_notifs.forEach(n=>{n.unread=false;}); T_render(); T_snackbar('All notifications marked read'); break;
     case 'close-dialog': T_closeDialog(); break;
     default: T_snackbar('Demo action: '+act); break;
   }
@@ -1626,6 +1761,19 @@ document.addEventListener('click',(e)=>{
   if(seed){ T_state.seed=seed.dataset.seed; T_applyScheme(); T_render(); return; }
   const act=e.target.closest('[data-act]');
   if(act){ T_handleAction(act.dataset.act,act); return; }
+});
+/* Snackbar action button (e.g. Undo) */
+document.addEventListener('click',(e)=>{
+  const sa=e.target.closest('.snk-action');
+  if(sa){ const el=sa.closest('.snackbar'); const fn=el&&el._fn;
+    el.classList.remove('show'); el._fn=null; clearTimeout(T_snackbar._t);
+    if(typeof fn==='function')fn(); }
+});
+/* Keyboard activation for role="button" elements that carry data-act (a11y) */
+document.addEventListener('keydown',(e)=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  const t=e.target.closest('[role="button"][data-act]'); if(!t)return;
+  e.preventDefault(); t.click();
 });
 document.addEventListener('input',(e)=>{
   if(e.target.id==='t-search'){ T_state.search=e.target.value; T_render();

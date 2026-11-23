@@ -118,6 +118,32 @@ real breakpoints faithfully (same breakpoints as the Student app).
 
 ---
 
+## 6.5 UX polish pass (detail + ease-of-use)
+
+A second pass deepened usability on top of the A–J build while **keeping the Material You system** (the generic
+"swap Roboto for a trendy font / purple gradient" advice was deliberately **not** adopted — it conflicts with
+`09_DESIGN_STANDARDS` §15.1). What it added:
+
+- **Accessibility**: visible `:focus-visible` rings on every control; `role="progressbar"` + `aria-valuenow`;
+  `aria-label` / `role="button"` on tappable cards and roster rows; **Enter/Space** activation for card buttons;
+  touch targets bumped to **44–48dp**.
+- **Dashboard (A)**: time-based greeting, live date, a **day-progress bar** ("2/2 classes · attendance pending"),
+  and the **stat cards are now tappable** (deep-link to Attendance / Students / Proof).
+- **Student list (D)**: **status dots** (Data · Photo · Proof) for fast scanning; a **search-clear (✕)** button;
+  an empty state with a **"Clear search" CTA**; keyboard-focusable rows.
+- **Student detail (E)**: guardian/Father/Mother mobiles are **tappable `tel:` links**; a **sticky bottom action
+  bar** keeps the primary **"Verify data"** CTA always reachable.
+- **Attendance (F)**: live **"x of y marked · z left"** progress; the actions moved into a **sticky bottom bar**;
+  Submit is **disabled with a reason** until ≥1 student is marked; submitting offers **Undo** (restores marks +
+  Pending status) — no more fear of an irreversible-looking submit.
+- **Verify (G)**: a **step indicator** Personal → Guardian → Address → Academic → Review reflecting completeness.
+- **Timetable (I)**: a **"Now"** highlight on the current period + italic free periods.
+- **Notifications (J)**: **"Mark all read"** (header flips to "All read") + a "Today" group header.
+
+Detail: `07_AI_AGENTS/Reports/Phase1/03_Teacher_UX_Polish_Report.md`.
+
+---
+
 ## 7. Verification performed
 
 Rendered in real Chromium and **functionally verified** (DOM + visual):
