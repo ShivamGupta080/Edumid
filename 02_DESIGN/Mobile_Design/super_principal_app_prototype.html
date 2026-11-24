@@ -2393,7 +2393,7 @@ function SP_classSummary() {
     '<summary role="button" tabindex="0" aria-label="Class wise summary">' +
       '<span class="cws-sum-ic">' + ic('school') + '</span>' +
       '<span class="cws-sum-t"><span class="cws-sum-title">Class wise summary</span>' +
-      '<span class="cws-sum-sub">' + classes.length + ' classes &middot; ' + T.total + ' students &middot; complete school snapshot</span></span>' +
+      '<span class="cws-sum-sub">' + scopedClasses.length + ' classes &middot; ' + T.total + ' students &middot; ' + (scope === 'ALL' ? 'complete school snapshot' : SP_scopeName()) + '</span></span>' +
       '<span class="cws-sum-chev">' + ic('chev') + '</span></summary>' +
     '<div class="cws-body">' +
       '<div class="cws-controls">' +
@@ -3112,7 +3112,14 @@ function screenAttendance() {
 
   if (state.attClass !== 'all') {
     const c = clsByName(state.attClass);
-    const inCls = students.filter(s => s.cls === state.attClass);
+    /* Campus scope: build the roster from the campus-tagged pool (base + SP_roster) and
+       filter to the selected campus, so a class drill-down shows that campus's students
+       — never the base single-campus list. */
+    const attScope = state.SP_campus || 'ALL';
+    let attPool = students.map(function (s) { return Object.assign({}, s, { campus: s.campus || 'GVPS_1' }); });
+    SP_roster.forEach(function (s) { if (!attPool.some(function (p) { return p.id === s.id; })) attPool.push(s); });
+    if (attScope !== 'ALL') attPool = attPool.filter(function (s) { return s.campus === attScope; });
+    const inCls = attPool.filter(s => s.cls === state.attClass);
     const marked = inCls.filter(s => state.att[s.id]).length;
     const present = inCls.filter(s => state.att[s.id] === 'P').length;
     return '<section class="screen" data-screen="attendance"><div class="content">' +
@@ -3531,19 +3538,25 @@ function screenReports() {
 }
 function screenReportDrill() {
   const g = REP_GROUPS.find(x => x.id === state.repGroup);
+  /* Campus scope: report tables use the selected campus's classes (SP_classesFor), not the
+     base single-campus list, so enrolment/attendance totals match the campus selection. */
+  const repClasses = SP_classesFor(state.SP_campus || 'ALL');
+  const repTotal = repClasses.reduce((a, c) => a + c.total, 0);
+  const repPresent = repClasses.reduce((a, c) => a + c.present, 0);
+  const repPct = repTotal ? Math.round(repPresent / repTotal * 100) : 0;
   let head = '', rows = '';
   if (!g) return screenReports();
   if (g.id === 'student') {
     head = '<tr><th>Class</th><th>Students</th><th>Present</th><th>%</th></tr>';
-    rows = classes.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
-      '<tr><td><b>Total</b></td><td><b>' + schoolTotal + '</b></td><td><b>' + schoolPresent + '</b></td><td><b>' + schoolPct + '%</b></td></tr>';
+    rows = repClasses.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
+      '<tr><td><b>Total</b></td><td><b>' + repTotal + '</b></td><td><b>' + repPresent + '</b></td><td><b>' + repPct + '%</b></td></tr>';
   } else if (g.id === 'teacher') {
     head = '<tr><th>Teacher</th><th>Designation</th><th>Classes</th><th>Class teacher</th></tr>';
     rows = teachers.map(t => '<tr><td>' + t.name + '</td><td>' + t.designation + '</td><td>' + (t.classes.join(', ') || '—') + '</td><td>' + (t.classTeacher ? 'Yes' : 'No') + '</td></tr>').join('');
   } else if (g.id === 'attendance') {
     head = '<tr><th>Class</th><th>Total</th><th>Present</th><th>Absent</th><th>%</th></tr>';
-    rows = classes.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + (c.total - c.present) + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
-      '<tr><td><b>Total</b></td><td><b>' + schoolTotal + '</b></td><td><b>' + schoolPresent + '</b></td><td><b>' + (schoolTotal - schoolPresent) + '</b></td><td><b>' + schoolPct + '%</b></td></tr>';
+    rows = repClasses.map(c => '<tr><td>' + c.id + '</td><td>' + c.total + '</td><td>' + c.present + '</td><td>' + (c.total - c.present) + '</td><td>' + Math.round(c.present / c.total * 100) + '%</td></tr>').join('') +
+      '<tr><td><b>Total</b></td><td><b>' + repTotal + '</b></td><td><b>' + repPresent + '</b></td><td><b>' + (repTotal - repPresent) + '</b></td><td><b>' + repPct + '%</b></td></tr>';
   } else {
     head = '<tr><th>Project</th><th>Qty</th><th>In production</th><th>Dispatched</th><th>Delivered</th></tr>';
     rows = projects.map(p => '<tr><td>' + p.name + '</td><td>' + p.qty + '</td><td>' + (p.stages.Printing + p.stages.Finishing + p.stages.Queued) + '</td><td>' + p.stages.Dispatched + '</td><td>' + p.stages.Delivered + '</td></tr>').join('');
