@@ -1806,7 +1806,7 @@ const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'data',        icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
-  { id: 'proofs',      icon: 'fact_check',  label: 'Proofs' },
+  { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'more',        icon: 'more_horiz',  label: 'More' },
 ];
 const RAIL = [
@@ -1814,7 +1814,7 @@ const RAIL = [
   { id: 'projects',    icon: 'assignment',  label: 'Projects' },
   { id: 'data',        icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
-  { id: 'proofs',      icon: 'fact_check',  label: 'Proofs' },
+  { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'orders',      icon: 'print',       label: 'Orders' },
   { id: 'delivery',    icon: 'local_shipping', label: 'Delivery' },
   { id: 'reprints',    icon: 'refresh',     label: 'Reprints' },
@@ -2274,7 +2274,7 @@ function screenPrincipal() {
 
   /* review queue items (proofs + reprints + partial delivery + open complaints) */
   const queue = [
-    { t:'Proofs to approve', n:pendingProofs, icon:'fact_check', act:'proofs', sub:'C36 · default final approver' },
+    { t:'Correction request pending', n:pendingProofs, icon:'fact_check', act:'proofs', sub:'C36 · default final approver' },
     { t:'Reprints with you', n:pendingReprints, icon:'refresh', act:'reprints', sub:'C25 · final approval' },
     { t:'Delivery discrepancies', n:pendingDelivery, icon:'local_shipping', act:'delivery', sub:'C26 · receipt confirm' },
     { t:'Open complaints', n:openComplaints, icon:'report', act:'complaints', sub:'C37 · SLA aware' },
@@ -2300,7 +2300,6 @@ function screenPrincipal() {
 
   const quick = [
     { act:'attendance', icon:'calendar', title:'Attendance', sub:'Monitor + override (C34)' },
-    { act:'proofs', icon:'fact_check', title:'Proof approval', sub:'Review ' + pendingProofs + ' proofs' },
     { act:'projects', icon:'assignment', title:'Projects', sub:activeProjects + ' active' },
     { act:'orders', icon:'print', title:'Order progress', sub:'Production summary' },
     { act:'delivery', icon:'local_shipping', title:'Delivery', sub:'Sign-off (C26)' },
@@ -2328,7 +2327,6 @@ function screenPrincipal() {
     '<div class="stat-grid" style="margin-top:16px">' +
       stat('assignment', activeProjects, 'Active projects', '+1 vs last term', true, 'projects') +
       stat('groups', schoolTotal, 'Students (school)', '10 classes', true, 'data') +
-      stat('fact_check', pendingProofs, 'Proofs pending', 'v2 · due Fri', true, 'proofs') +
       stat('report', openComplaints, 'Open complaints', '1 critical', true, 'complaints') +
     '</div>' +
 
@@ -2893,7 +2891,7 @@ function screenProofs() {
       '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Proof approval</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">You are the default final approver (C36). Delegation active: ' + principal.delegation + '.</p>' +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
     '<div class="stack gap-12">' + list.map(proofCard).join('') + '</div>' +
@@ -3058,7 +3056,7 @@ function screenSettings() {
       row('Default language', 'Syncs via PUT /api/auth/profile', '<span class="pill ok">English</span>') +
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Notifications</div>' +
-      row('Proof approvals', 'C36 · approval reminders', sw('n-proof', true, 'n-proof')) +
+      row('Correction request alerts', 'C36 · approval reminders', sw('n-proof', true, 'n-proof')) +
       row('Delivery alerts', 'C26 · receipt confirmations', sw('n-del', true, 'n-del')) +
       row('Complaint SLA', 'C44 · deadline reminders', sw('n-sla', false, 'n-sla')) +
     '</div>' +
@@ -3255,7 +3253,7 @@ function appbarFor(screen) {
     data:        { title: 'School Data',      sub: 'School-wide roster',  actions: '' },
     student:     { title: 'Student',          sub: 'Connected detail',    actions: '' },
     attendance:  { title: 'Attendance',       sub: 'School-wide monitor', actions: '' },
-    proofs:      { title: 'Proof Approval',   sub: 'C36 · final approver', actions: '' },
+    proofs:      { title: 'Correction request pending', sub: 'C36 · final approver', actions: '' },
     orders:      { title: 'Order Progress',   sub: 'Production summary',  actions: '' },
     delivery:    { title: 'Delivery',         sub: 'Receipt acknowledgement', actions: '' },
     reprints:    { title: 'Reprints',         sub: 'Final approval',      actions: '' },

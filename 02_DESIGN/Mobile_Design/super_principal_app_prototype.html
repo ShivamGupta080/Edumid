@@ -1852,7 +1852,7 @@ const RAIL = [
   { id: 'projects',    icon: 'assignment',  label: 'Projects' },
   { id: 'data',        icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
-  { id: 'proofs',      icon: 'fact_check',  label: 'Proofs' },
+  { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'orders',      icon: 'print',       label: 'Orders' },
   { id: 'delivery',    icon: 'local_shipping', label: 'Delivery' },
   { id: 'reprints',    icon: 'refresh',     label: 'Reprints' },
@@ -2425,7 +2425,7 @@ function screenPrincipal() {
 
   /* Consolidated review queue across campuses */
   const queue = [
-    { t:'Proofs to approve', n:sc.proofsPending, icon:'fact_check', act:'proofs', sub:'C36 · ' + SP_scopeName() },
+    { t:'Correction request pending', n:sc.proofsPending, icon:'fact_check', act:'proofs', sub:'C36 · ' + SP_scopeName() },
     { t:'Open complaints', n:sc.complaintsOpen, icon:'report', act:'complaints', sub:'C37 · across campuses' },
     { t:'Delivery discrepancies', n:sc.deliveriesPending, icon:'local_shipping', act:'delivery', sub:'C26 · receipt confirm' },
     { t:'Active projects', n:activeProjects, icon:'assignment', act:'orders', sub:'Production summary' },
@@ -2481,7 +2481,6 @@ function screenPrincipal() {
     '<div class="stat-grid" style="margin-top:16px">' +
       stat('apartment', (allCampuses ? SP_CAMPUSES.length + ' · ' : '') + sc.students, 'Students' + (allCampuses ? ' (all campuses)' : ''), sc.classes + ' classes', true, 'data') +
       stat('today', sc.pct + '%', 'Attendance today', sc.present + '/' + sc.students, true, 'attendance') +
-      stat('fact_check', sc.proofsPending, 'Proofs pending', 'across campuses', true, 'proofs') +
       stat('report', sc.complaintsOpen, 'Open complaints', 'SLA aware', true, 'complaints') +
     '</div>' +
 
@@ -2522,7 +2521,6 @@ function screenPrincipal() {
       '<button class="kpi-tile" data-nav="campuses"><span class="kt-ic">' + ic('apartment') + '</span><span class="kt-title">Campuses</span><span class="kt-sub">' + SP_CAMPUSES.length + ' campuses</span></button>' +
       '<button class="kpi-tile" data-nav="attendance"><span class="kt-ic">' + ic('calendar') + '</span><span class="kt-title">Attendance</span><span class="kt-sub">Consolidated</span></button>' +
       '<button class="kpi-tile" data-nav="data"><span class="kt-ic">' + ic('groups') + '</span><span class="kt-title">Students</span><span class="kt-sub">Cross-campus</span></button>' +
-      '<button class="kpi-tile" data-nav="proofs"><span class="kt-ic">' + ic('fact_check') + '</span><span class="kt-title">Proofs</span><span class="kt-sub">' + sc.proofsPending + ' pending</span></button>' +
       '<button class="kpi-tile" data-nav="complaints"><span class="kt-ic">' + ic('report') + '</span><span class="kt-title">Complaints</span><span class="kt-sub">' + sc.complaintsOpen + ' open</span></button>' +
       '<button class="kpi-tile" data-nav="reports"><span class="kt-ic">' + ic('bar_chart') + '</span><span class="kt-title">Reports</span><span class="kt-sub">Group view</span></button>' +
       '<button class="kpi-tile" data-nav="products"><span class="kt-ic">' + ic('storefront') + '</span><span class="kt-title">Products</span><span class="kt-sub">' + SP_PRODUCTS.length + ' published</span></button>' +
@@ -3193,7 +3191,7 @@ function screenProofs() {
       '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Proof approval</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">You are the default final approver (C36). Delegation active: ' + principal.delegation + '.</p>' +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
     '<div class="stack gap-12">' + list.map(proofCard).join('') + '</div>' +
@@ -3357,7 +3355,7 @@ function screenSettings() {
       row('Default language', 'Syncs via PUT /api/auth/profile', '<span class="pill ok">English</span>') +
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Notifications</div>' +
-      row('Proof approvals', 'C36 · approval reminders', sw('n-proof', true, 'n-proof')) +
+      row('Correction request alerts', 'C36 · approval reminders', sw('n-proof', true, 'n-proof')) +
       row('Delivery alerts', 'C26 · receipt confirmations', sw('n-del', true, 'n-del')) +
       row('Complaint SLA', 'C44 · deadline reminders', sw('n-sla', false, 'n-sla')) +
     '</div>' +
@@ -3560,7 +3558,7 @@ function appbarFor(screen) {
     data:        { title: 'Student Roster',   sub: 'Cross-campus · base code ' + SP_ID.baseCode,  actions: '' },
     student:     { title: 'Student',          sub: 'Connected detail',    actions: '' },
     attendance:  { title: 'Attendance',       sub: 'Consolidated across campuses', actions: '' },
-    proofs:      { title: 'Proof Approval',   sub: 'C36 · final approver', actions: '' },
+    proofs:      { title: 'Correction request pending', sub: 'C36 · final approver', actions: '' },
     orders:      { title: 'Order Progress',   sub: 'Production summary',  actions: '' },
     delivery:    { title: 'Delivery',         sub: 'Receipt acknowledgement', actions: '' },
     reprints:    { title: 'Reprints',         sub: 'Final approval',      actions: '' },
