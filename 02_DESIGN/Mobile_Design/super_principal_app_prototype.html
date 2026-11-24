@@ -4278,6 +4278,58 @@ function openProofPreview(id) {
     '<div class="d-actions" style="margin-top:16px"><button class="btn text" data-act="close-dialog">Close</button></div>'
   );
 }
+function SP_cfChoice(f){ return ['Dropdown','Checkbox','Radio','Multi-select'].indexOf(f.type) >= 0; }
+function SP_cfInput(f){
+  var id = 'T-cfv-' + f.id;
+  var opts = f.options || [];
+  switch (f.type) {
+    case 'Number':    return '<input id="'+id+'" type="number" inputmode="numeric" placeholder="Enter a number">';
+    case 'Email':     return '<input id="'+id+'" type="email" placeholder="name@yourdomain.com">';
+    case 'Phone':     return '<input id="'+id+'" type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit number">';
+    case 'Date':      return '<input id="'+id+'" type="date">';
+    case 'Text area': return '<textarea id="'+id+'" rows="3" placeholder="Multi-line text"></textarea>';
+    case 'Image':     return '<input id="'+id+'" type="file" accept="image/*">';
+    case 'Dropdown':  return '<select id="'+id+'">' + opts.map(function(o){ return '<option>'+o+'</option>'; }).join('') + '</select>';
+    case 'Radio':     return '<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0">' + opts.map(function(o){ return '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="radio" name="'+id+'"> '+o+'</label>'; }).join('') + '</div>';
+    case 'Checkbox':
+    case 'Multi-select': return '<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0">' + opts.map(function(o){ return '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-cfgroup="T-cfv-' + f.id + '" value="'+o+'"> '+o+'</label>'; }).join('') + '</div>';
+    default:          return '<input id="'+id+'" type="text" placeholder="Text">';
+  }
+}
+function SP_cfFieldsHtml(){
+  var cfg = state.fs;
+  var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
+  if (!list.length) return '';
+  return '<div class="more-group-title" style="margin:18px 0 4px">Additional details</div>' +
+    list.filter(function(f){ return f.on !== false; }).map(function(f){
+      return '<div class="field"><label class="f-label">'+f.label+(f.req?' *':'')+'</label><div class="f-box">'+SP_cfInput(f)+'</div></div>';
+    }).join('');
+}
+function SP_cfWireConstraints(){
+  var dlg = document.querySelectorAll('.dialog'); dlg = dlg[dlg.length-1]; if (!dlg) return;
+  dlg.querySelectorAll('input[type=tel]').forEach(function(i){ i.addEventListener('input', function(){ i.value = i.value.replace(/\D/g,'').slice(0,10); }); });
+  dlg.querySelectorAll('input[type=number]').forEach(function(i){ i.addEventListener('input', function(){ i.value = i.value.replace(/[^0-9.]/g,''); }); });
+}
+function SP_cfCollect(){
+  var cfg = state.fs;
+  var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
+  var out = {};
+  list.filter(function(f){ return f.on !== false; }).forEach(function(f){
+    if (SP_cfChoice(f) && (f.type === 'Checkbox' || f.type === 'Multi-select')) {
+      var picked = [].slice.call(document.querySelectorAll('input[data-cfgroup="T-cfv-' + f.id + '"]:checked')).map(function(c){ return c.value; });
+      out[f.label] = picked.join(', ');
+    } else if (f.type === 'Radio') {
+      var r = document.querySelector('input[name="T-cfv-' + f.id + '"]:checked');
+      out[f.label] = r ? r.parentNode.textContent.trim() : '';
+    } else {
+      var el = document.getElementById('T-cfv-' + f.id);
+      out[f.label] = el ? el.value : '';
+    }
+  });
+  return out;
+}
+
+
 function openAddStudent() {
   openDialog(
     '<h2 class="d-title">Add student</h2>' +
@@ -4287,6 +4339,7 @@ function openAddStudent() {
     field('Roll number', 'badge', '<input id="as-roll" type="text" placeholder="e.g. 10A-24">') +
     field('Date of birth', 'calendar', '<input id="as-dob" type="text" placeholder="e.g. 12 Mar 2009">') +
     field('Blood group', 'blood', '<select id="as-blood"><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select>') +
+    SP_cfFieldsHtml() +
     '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-student">Add student</button></div>'
   );
 }
@@ -4524,7 +4577,7 @@ function handleAction(act, el) {
       const id = 'st' + Date.now();
       students.push(mkStudent(id, name, cls, roll, 'ADM-' + (9000 + students.length), dob, blood, '—', 'Photo Pending'));
       state.att[id] = null;
-      closeDialog(); state.screen = 'data'; render(); snackbar('Added ' + name + ' to ' + cls); break;
+      closeDialog(); state.screen = 'data'; render(); const cfv = SP_cfCollect(); const cfN = Object.keys(cfv).filter(k => cfv[k]).length; snackbar('Added ' + name + ' to ' + cls + (cfN ? ' · ' + cfN + ' custom field' + (cfN > 1 ? 's' : '') : '')); break;
     }
     case 'edit-student': openEditStudent(stid); break;
     case 'save-student': {

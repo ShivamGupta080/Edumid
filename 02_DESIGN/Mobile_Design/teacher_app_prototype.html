@@ -1302,6 +1302,13 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 
 /* ---------- State ---------- */
 const T_state = {
+  fs: { custom: { student: [
+      { id:'cf1', label:'Section', type:'Dropdown', options:['A','B','C'], on:true, req:false },
+      { id:'cf2', label:'Parent WhatsApp', type:'Phone', on:true, req:true },
+      { id:'cf3', label:'Transport mode', type:'Radio', options:['Bus','Self','Walk'], on:true, req:false },
+      { id:'cf4', label:'Allergies', type:'Multi-select', options:['Peanuts','Dairy','Pollen','None'], on:true, req:false },
+      { id:'cf5', label:'Notes', type:'Text area', on:true, req:false }
+    ] } },
   screen: 'home', theme: 'light', seed: '#4F46E5', device: 'fill',
   ctlOpen: false, selStudent: null, selClass: 'all', selProof: null,
   search: '', attClass: '10A', attDate: '22 Nov 2026', attStatus: 'Pending',
@@ -2284,6 +2291,59 @@ function T_closeDialog(){
   document.querySelectorAll('.scrim-layer').forEach(el=>el.classList.remove('show'));
   document.querySelectorAll('.dialog').forEach(el=>{el.classList.remove('show');setTimeout(()=>{el._s&&el._s.remove();el.remove();},220);});
 }
+/* ---------- Custom-field renderer (collection form) ----------
+   Renders the fields configured in Form Settings, by type, with the constraints
+   chosen there. Design prototype: reads the in-app config, no backend (AGENTS.md 2). */
+function T_cfChoice(f){ return ['Dropdown','Checkbox','Radio','Multi-select'].indexOf(f.type) >= 0; }
+function T_cfInput(f){
+  var id = 'T-cfv-' + f.id;
+  var opts = f.options || [];
+  switch (f.type) {
+    case 'Number':    return '<input id="'+id+'" type="number" inputmode="numeric" placeholder="Enter a number">';
+    case 'Email':     return '<input id="'+id+'" type="email" placeholder="name@yourdomain.com">';
+    case 'Phone':     return '<input id="'+id+'" type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit number">';
+    case 'Date':      return '<input id="'+id+'" type="date">';
+    case 'Text area': return '<textarea id="'+id+'" rows="3" placeholder="Multi-line text"></textarea>';
+    case 'Image':     return '<input id="'+id+'" type="file" accept="image/*">';
+    case 'Dropdown':  return '<select id="'+id+'">' + opts.map(function(o){ return '<option>'+o+'</option>'; }).join('') + '</select>';
+    case 'Radio':     return '<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0">' + opts.map(function(o){ return '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="radio" name="'+id+'"> '+o+'</label>'; }).join('') + '</div>';
+    case 'Checkbox':
+    case 'Multi-select': return '<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0">' + opts.map(function(o){ return '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-cfgroup="T-cfv-' + f.id + '" value="'+o+'"> '+o+'</label>'; }).join('') + '</div>';
+    default:          return '<input id="'+id+'" type="text" placeholder="Text">';
+  }
+}
+function T_cfFieldsHtml(){
+  var cfg = T_state.fs;
+  var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
+  if (!list.length) return '';
+  return '<div class="more-group-title" style="margin:18px 0 4px">Additional details</div>' +
+    list.filter(function(f){ return f.on !== false; }).map(function(f){
+      return '<div class="field"><label class="f-label">'+f.label+(f.req?' *':'')+'</label><div class="f-box">'+T_cfInput(f)+'</div></div>';
+    }).join('');
+}
+function T_cfWireConstraints(){
+  var dlg = document.querySelectorAll('.dialog'); dlg = dlg[dlg.length-1]; if (!dlg) return;
+  dlg.querySelectorAll('input[type=tel]').forEach(function(i){ i.addEventListener('input', function(){ i.value = i.value.replace(/\D/g,'').slice(0,10); }); });
+  dlg.querySelectorAll('input[type=number]').forEach(function(i){ i.addEventListener('input', function(){ i.value = i.value.replace(/[^0-9.]/g,''); }); });
+}
+function T_cfCollect(){
+  var cfg = T_state.fs;
+  var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
+  var out = {};
+  list.filter(function(f){ return f.on !== false; }).forEach(function(f){
+    if (T_cfChoice(f) && (f.type === 'Checkbox' || f.type === 'Multi-select')) {
+      var picked = [].slice.call(document.querySelectorAll('input[data-cfgroup="T-cfv-' + f.id + '"]:checked')).map(function(c){ return c.value; });
+      out[f.label] = picked.join(', ');
+    } else if (f.type === 'Radio') {
+      var r = document.querySelector('input[name="T-cfv-' + f.id + '"]:checked');
+      out[f.label] = r ? r.parentNode.textContent.trim() : '';
+    } else {
+      var el = document.getElementById('T-cfv-' + f.id);
+      out[f.label] = el ? el.value : '';
+    }
+  });
+  return out;
+}
 function T_dlgAddStudent(){
   T_openDialog('<h2 class="d-title">Add student</h2><div class="d-body">Add into an assigned class only (BR-047 · C24). Admission No. is set by the School Admin and is read-only for teachers.</div>'+
     '<div class="field"><label class="f-label">Class</label><div class="f-box">'+T_ic('school','sm')+'<select id="as-cls">'+T_teacher.classes.map(c=>'<option>'+c+'</option>').join('')+'</select></div></div>'+
@@ -2291,7 +2351,8 @@ function T_dlgAddStudent(){
     '<div class="field"><label class="f-label">Roll number</label><div class="f-box">'+T_ic('badge','sm')+'<input id="as-roll" placeholder="e.g. 10A-24"></div></div>'+
     '<div class="field"><label class="f-label">Date of birth</label><div class="f-box">'+T_ic('calendar','sm')+'<input id="as-dob" placeholder="dd Mmm yyyy"></div></div>'+
     '<div class="field"><label class="f-label">Blood group</label><div class="f-box">'+T_ic('blood','sm')+'<select id="as-blood"><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></div></div>'+
-    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-student">Add student</button></div>');
+    T_cfFieldsHtml() + '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-student">Add student</button></div>');
+  requestAnimationFrame(function(){ T_cfWireConstraints(); });
 }
 function T_dlgEditStudent(id){
   const st=T_byId(id);
@@ -2354,7 +2415,9 @@ function T_handleAction(act,el){
       const dob=(document.getElementById('as-dob')||{}).value||'—';
       const blood=(document.getElementById('as-blood')||{}).value||'O+';
       T_students.push(T_mk('st'+Date.now(),name,cls,cls.slice(-1),roll,'ADM-'+(9000+T_students.length),dob,'—',blood,'—','—','—','—','—','—','—','—','—','—','Incomplete','Pending','Pending',''));
-      T_closeDialog(); T_state.screen='students'; T_render(); T_snackbar('Added '+name+' to '+cls); break;
+      var cfv = T_cfCollect();
+      var cfFilled = Object.keys(cfv).filter(function(k){ return cfv[k]; }).length;
+      T_closeDialog(); T_state.screen='students'; T_render(); T_snackbar('Added '+name+' to '+cls+(cfFilled?' · '+cfFilled+' custom field'+(cfFilled>1?'s':''):'')); break;
     }
     case 'edit-student': T_dlgEditStudent(sid); break;
     case 'save-student': {
