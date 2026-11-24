@@ -2770,7 +2770,7 @@ function studentFlags(s) {
     enrollment: s.status === 'Archived' ? 'Archived' : 'Enrolled',
     photo: s.status === 'Photo Pending' ? 'Photo pending' : 'Photo available',
     data: s.status === 'Pending' ? 'Data incomplete' : 'Data verified',
-    proof: proof ? (proof.status === 'Pending' ? 'Proof pending' : 'Proof approved') : 'Proof pending',
+    proof: proof ? (proof.status === 'Pending' ? 'Correction requests' : 'Proof approved') : 'Correction requests',
     id: idStatus === 'id-production' ? 'ID in production' : idStatus === 'id-delivered' ? 'ID delivered' : 'ID pending',
     proofK: proof && proof.status === 'Approved' ? 'ok' : 'warn',
   };
@@ -2781,7 +2781,7 @@ const ROSTER_FILTERS = [
   { id:'photo-ok',        label:'Photo available' },
   { id:'data-incomplete', label:'Data incomplete' },
   { id:'data-verified',   label:'Data verified' },
-  { id:'proof-pending',   label:'Proof pending' },
+  { id:'proof-pending',   label:'Correction requests' },
   { id:'proof-approved',  label:'Proof approved' },
   { id:'id-production',   label:'ID in production' },
   { id:'id-delivered',    label:'ID delivered' },
@@ -2809,7 +2809,7 @@ function rosterFiltered() {
         case 'photo-ok':        return fl.photo === 'Photo available';
         case 'data-incomplete': return fl.data === 'Data incomplete';
         case 'data-verified':   return fl.data === 'Data verified';
-        case 'proof-pending':   return fl.proof === 'Proof pending';
+        case 'proof-pending':   return fl.proof === 'Correction requests';
         case 'proof-approved':  return fl.proof === 'Proof approved';
         case 'id-production':   return fl.id === 'ID in production';
         case 'id-delivered':    return fl.id === 'ID delivered';
