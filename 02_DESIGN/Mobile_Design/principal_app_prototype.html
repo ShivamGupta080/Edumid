@@ -3652,7 +3652,15 @@ function PR_dlgShare(idx){
 
 const PR_FS_FIELDS = {student: [{k:"admno",label:"Admission Number",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"cls",label:"Class & section",on:true,req:true,lock:false},{k:"pphone",label:"Parent phone",on:true,req:true,lock:false},{k:"gender",label:"Gender",on:true,req:false,lock:false},{k:"dob",label:"Date of birth",on:true,req:false,lock:false},{k:"blood",label:"Blood group",on:true,req:false,lock:false},{k:"pguard",label:"Parent / guardian details",on:true,req:false,lock:false},{k:"email",label:"Email",on:true,req:false,lock:false},{k:"address",label:"Address",on:true,req:false,lock:false},{k:"photo",label:"Photo",on:true,req:false,lock:false},{k:"session",label:"Academic session",on:false,req:false,lock:false},{k:"board",label:"Boarding type",on:false,req:false,lock:false},{k:"transport",label:"Transport mode",on:false,req:false,lock:false},{k:"house",label:"House",on:false,req:false,lock:false},{k:"vehicle",label:"Vehicle number",on:false,req:false,lock:false},{k:"aadhaar",label:"Aadhaar",on:false,req:false,lock:false},{k:"rfid",label:"RFID",on:false,req:false,lock:false},{k:"religion",label:"Religion / caste",on:false,req:false,lock:false}], teacher: [{k:"empid",label:"Employee ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"classes",label:"Assigned classes",on:true,req:true,lock:false},{k:"subjects",label:"Subjects",on:false,req:false,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"email",label:"Email",on:false,req:false,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}], staff: [{k:"staffid",label:"Staff ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"dept",label:"Department / duty",on:true,req:true,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}]};
 function PR_fsDefaults(){ return { admn:'manual', tab:'student', custom: {student:[],teacher:[],staff:[]}, fields: JSON.parse(JSON.stringify(PR_FS_FIELDS)) }; }
+/* --- Cross-role config linking (design prototype) ---
+   The Principal owns the ID-card Form Settings. Teachers/Staff only FILL the form, they
+   don't configure it. So the Principal PUBLISHES its custom-field config to a shared
+   localStorage key on every change, and the Teacher/Staff collection apps READ that key
+   to render the same option-driven fields. Key = 'edumid.formsettings.v1'. Falls back to
+   the seeded mock when nothing is published yet. Display-only (AGENTS.md 2). */
+function PR_fsPublish(){ try{ localStorage.setItem('edumid.formsettings.v1', JSON.stringify(state.fs.custom||{})); }catch(e){} }
 if (!state.fs) state.fs = PR_fsDefaults();   // deferred init (PR_FS_FIELDS is declared just above)
+PR_fsPublish();                              // publish seeded defaults on first load
 function PR_fsTabLabel(t){ return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff'); }
 function PR_openAddField(){
   state.fs.newType = 'Text';
@@ -4136,20 +4144,20 @@ function handleAction(act, el) {
       if (PR_isChoice(t) && !(state.fs.newOpts && state.fs.newOpts.length)) { snackbar('Add at least one option for ' + t); var oi=document.getElementById('PR-cf-opt'); oi && oi.focus(); break; }
       state.fs.custom[state.fs.tab] = state.fs.custom[state.fs.tab] || [];
       state.fs.custom[state.fs.tab].push({ id:'cf'+Date.now(), k:'cf_'+label.toLowerCase().replace(/[^a-z0-9]+/g,'_'), label:label, type:t, options:(PR_isChoice(t)? (state.fs.newOpts||[]).map(function(o){return o.label;}) : undefined), on:state.fs.newVis!==false, req:(state.fs.newVis!==false && state.fs.newReq===true) });
-      closeDialog(); render(); snackbar('Custom field "'+label+'" added'); break; }
+      closeDialog(); render(); snackbar('Custom field "'+label+'" added'); PR_fsPublish(); break; }
     case 'PR-cf-freq': {
       var arr = state.fs.custom[state.fs.tab] || [];
       var f1 = arr.find(function(x){ return x.id === el.dataset.id; });
-      if (f1 && f1.on) { f1.req = !f1.req; render(); } break; }
+      if (f1 && f1.on) { f1.req = !f1.req; PR_fsPublish(); render(); } break; }
     case 'PR-cf-fon': {
       var arr2 = state.fs.custom[state.fs.tab] || [];
       var f2 = arr2.find(function(x){ return x.id === el.dataset.id; });
-      if (f2) { f2.on = !f2.on; if (!f2.on) f2.req = false; render(); } break; }
+      if (f2) { f2.on = !f2.on; if (!f2.on) f2.req = false; PR_fsPublish(); render(); } break; }
     case 'PR-cf-del': {
       var arr3 = state.fs.custom[state.fs.tab] || [];
       var f3 = arr3.find(function(x){ return x.id === el.dataset.id; });
       state.fs.custom[state.fs.tab] = arr3.filter(function(x){ return x.id !== el.dataset.id; });
-      render(); snackbar('Custom field deleted'); break; }
+      PR_fsPublish(); render(); snackbar('Custom field deleted'); break; }
     case 'ctl': state.ctlOpen = !state.ctlOpen; render(); break;
     case 'device-fill': state.device = 'fill'; render(); break;
     case 'device-phone': state.device = 'phone'; render(); break;

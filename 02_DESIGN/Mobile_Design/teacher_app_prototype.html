@@ -2312,8 +2312,18 @@ function T_cfInput(f){
     default:          return '<input id="'+id+'" type="text" placeholder="Text">';
   }
 }
+/* Cross-role config linking: the Teacher collection form READS the custom-field config the
+   Principal publishes to localStorage ('edumid.formsettings.v1'). Falls back to the seeded
+   mock when the Principal hasn't published yet. Display-only (AGENTS.md 2). */
+function T_cfConfig(){
+  try{
+    var raw = localStorage.getItem('edumid.formsettings.v1');
+    if (raw) { var pub = JSON.parse(raw); if (pub && pub.student) return pub; }
+  }catch(e){}
+  return T_state.fs;
+}
 function T_cfFieldsHtml(){
-  var cfg = T_state.fs;
+  var cfg = T_cfConfig();
   var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
   if (!list.length) return '';
   return '<div class="more-group-title" style="margin:18px 0 4px">Additional details</div>' +
@@ -2327,7 +2337,7 @@ function T_cfWireConstraints(){
   dlg.querySelectorAll('input[type=number]').forEach(function(i){ i.addEventListener('input', function(){ i.value = i.value.replace(/[^0-9.]/g,''); }); });
 }
 function T_cfCollect(){
-  var cfg = T_state.fs;
+  var cfg = T_cfConfig();
   var list = ((cfg && cfg.custom && cfg.custom.student) ? cfg.custom.student : ((cfg && cfg.student) ? cfg.student : []));
   var out = {};
   list.filter(function(f){ return f.on !== false; }).forEach(function(f){
