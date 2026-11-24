@@ -75,6 +75,8 @@ button { font-family: inherit; }
   background: var(--md-surface);
   color: var(--md-on-surface);
 }
+  .scr-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 7px;margin-right:8px;border-radius:999px;background:var(--md-primary-container,#cfe9ea);color:var(--md-on-primary-container,#002022);font-size:11px;font-weight:800;letter-spacing:.4px;line-height:1;vertical-align:middle;flex-shrink:0;user-select:none;white-space:nowrap}
+  .appbar .bar-title{display:flex;align-items:center}
 .appbar .bar-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .appbar .bar-sub  { display:block; font-size:12px; color: var(--md-on-surface-variant); font-weight:400; letter-spacing:0.2px; }
 .appbar.centered { justify-content:center; }
@@ -1589,7 +1591,7 @@ function V_appbar(opts) {
   const { title, sub, back, actions } = opts || {};
   return '<header class="appbar">' +
     (back ? '<button class="icon-btn" data-nav="back" aria-label="Back">' + V_ic('back') + '</button>' : '') +
-    '<div class="bar-title"><span class="title-large">' + title + '</span>' + (sub ? '<span class="bar-sub">' + sub + '</span>' : '') + '</div>' +
+    '<div class="bar-title">' + ((opts && opts.scrNum) || '') + '<span class="title-large">' + title + '</span>' + (sub ? '<span class="bar-sub">' + sub + '</span>' : '') + '</div>' +
     '<div class="bar-actions">' + (actions || '') + '</div>' +
     '</header>';
 }
@@ -2200,8 +2202,14 @@ function V_appbarFor(screen) {
     social:        { title: 'Social &amp; Recognition', sub: V_state.socShares + ' shares · ' + V_state.socReach.toLocaleString('en-IN') + ' reach', actions: '' },
     more:          { title: 'More',                   sub: 'Settings &amp; account', actions: '' },
   };
+/* review aid: screen number = role prefix + 1-based index in V_SCREENS */
+function V_scrBadge(screen){
+  var i = V_SCREENS.indexOf(screen);
+  return i < 0 ? '' : '<span class="scr-num">V' + (i + 1) + '</span>';
+}
+
   const m = map[screen] || {};
-  return V_appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '' });
+  return V_appbar({ title: m.title || '', sub: m.sub || '', back, actions: m.actions || '', scrNum: V_scrBadge(screen) });
 }
 
 /* ---------- Screen router ---------- */

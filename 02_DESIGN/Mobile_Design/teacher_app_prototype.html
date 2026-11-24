@@ -95,6 +95,8 @@ button { font-family: inherit; }
   background: var(--md-surface);
   color: var(--md-on-surface);
 }
+  .scr-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 7px;margin-right:8px;border-radius:999px;background:var(--md-primary-container,#cfe9ea);color:var(--md-on-primary-container,#002022);font-size:11px;font-weight:800;letter-spacing:.4px;line-height:1;vertical-align:middle;flex-shrink:0;user-select:none;white-space:nowrap}
+  .appbar .bar-title{display:flex;align-items:center}
 .appbar .bar-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .appbar .bar-sub  { display:block; font-size:12px; color: var(--md-on-surface-variant); font-weight:400; letter-spacing:0.2px; }
 .appbar.centered { justify-content:center; }
@@ -1619,7 +1621,7 @@ function T_appbar(o){
   const {title,sub,onSurface,back,actions}=o||{};
   return '<header class="appbar '+(onSurface?'on-surface':'')+'">'+
     (back?'<button class="icon-btn '+(onSurface?'on-surface':'')+'" data-nav="back" aria-label="Back">'+T_ic('back')+'</button>':'')+
-    '<div class="bar-title"><span class="title-large">'+title+'</span>'+(sub?'<span class="bar-sub">'+sub+'</span>':'')+'</div>'+
+    '<div class="bar-title">' + ((o && o.scrNum) || '') + '<span class="title-large">'+title+'</span>'+(sub?'<span class="bar-sub">'+sub+'</span>':'')+'</div>'+
     '<div class="bar-actions">'+(actions||'')+'</div></header>';
 }
 function T_bell(){
@@ -2244,8 +2246,14 @@ function T_metaFor(s){
     profile:{t:'Profile',s:'Personal &amp; employment',a:''},
     more:{t:'More',s:T_teacher.name,a:''},
   };
+/* review aid: screen number = role prefix + 1-based index in T_SCREENS */
+function T_scrBadge(screen){
+  var i = T_SCREENS.indexOf(screen);
+  return i < 0 ? '' : '<span class="scr-num">T' + (i + 1) + '</span>';
+}
+
   const x=m[s]||m.home;
-  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'||s==='social'),actions:x.a});
+  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'||s==='social'),actions:x.a,scrNum:T_scrBadge(s)});
 }
 function T_render(){
   const root=document.getElementById('root');
