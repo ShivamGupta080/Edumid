@@ -3007,8 +3007,24 @@ function screenStudent() {
 /* ---------- Screen: Attendance monitor (/attendance) ---------- */
 function screenAttendance() {
   const view = state.attView;
-  const maxP = Math.max(...attTrend.map(d => d.present));
-  const week = attTrend.map(d => {
+  /* Campus scope: the 6-day trend is stored per-campus (base GVPS_1 figure). Under a single
+     campus show that campus's trend; under ALL scale to the full multi-campus enrolment so
+     the chart, enrolled count and "best day" all match the selected scope. */
+  const attScope = state.SP_campus || 'ALL';
+  const scopeStats = SP_stats();
+  const scopeEnrolled = scopeStats.students;
+  const scopePresent = scopeStats.present;
+  const scopePct = scopeStats.pct;
+  /* The stored trend is the base (GVPS_1) campus's figures. Scale it to the selected
+     scope's real enrolment so the chart + best-day stay proportional to that scope. */
+  const baseCampus = SP_byCode('GVPS_1');
+  const baseEnrolled = baseCampus ? baseCampus.students : (SP_CAMPUSES[0] ? SP_CAMPUSES[0].students : 1);
+  const scale = baseEnrolled ? (scopeEnrolled / baseEnrolled) : 1;
+  const scopedTrend = attTrend.map(function (d) {
+    return Object.assign({}, d, { present: Math.round(d.present * scale) });
+  });
+  const maxP = Math.max(...scopedTrend.map(d => d.present));
+  const week = scopedTrend.map(d => {
     const h = Math.round(d.present / maxP * 100);
     return '<div class="aw-col"><span class="aw-val">' + d.present + '</span>' +
       '<div class="aw-track"><div class="aw-bar' + (d.today ? ' today' : '') + '"><i style="height:' + h + '%"></i></div></div>' +
@@ -3100,12 +3116,17 @@ function screenAttendance() {
     return '<section class="screen" data-screen="attendance"><div class="content">' + head +
       '<div class="card flat" style="margin-top:14px">' +
         '<div class="row" style="margin-bottom:8px"><span class="li-lead" style="width:44px;height:44px;background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('bar_chart') + '</span>' +
-        '<div style="flex:1"><div class="title-medium">Last 6 school days</div><div class="body-small t-muted">School-wide present count · ' + schoolTotal + ' enrolled</div></div></div>' +
+        '<div style="flex:1"><div class="title-medium">Last 6 school days</div><div class="body-small t-muted">' + (attScope === 'ALL' ? 'All-campus present count' : SP_scopeName() + ' present count') + ' · ' + scopeEnrolled + ' enrolled</div></div></div>' +
         '<div class="att-week" style="height:180px">' + week + '</div>' +
       '</div>' +
       '<div class="card outlined" style="margin-top:14px"><table class="kv-table">' +
-        kv('Enrolled (school)', schoolTotal) + kv('Present today', schoolPresent) + kv('Absent today', schoolTotal - schoolPresent) +
-        kv('Attendance today', schoolPct + '%') + kv('Best day (week)', 'Wed · 411 (95%)') +
+        kv('Enrolled', scopeEnrolled) + kv('Present today', scopePresent) + kv('Absent today', scopeEnrolled - scopePresent) +
+        kv('Attendance today', scopePct + '%') + kv('Best day (week)', (function () {
+          var best = scopedTrend[0];
+          scopedTrend.forEach(function (d) { if (d.present > best.present) best = d; });
+          var pct = scopeEnrolled ? Math.round(best.present / scopeEnrolled * 100) : 0;
+          return best.day + ' · ' + best.present + ' (' + pct + '%)';
+        })()) +
       '</table></div>' +
     '</div></section>';
   }
