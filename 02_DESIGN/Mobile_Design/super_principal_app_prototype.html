@@ -2340,8 +2340,16 @@ function SP_classSummary() {
   var inPrinting = function(st) { return st.status === 'In Printing' || st.status === 'In Production'; };
   var delivered = function(st) { return st.status === 'Delivered'; };
 
-  var rows = classes.map(function(c) {
-    var cs = students.filter(function(s) { return (s.class || s.cls) === c.id; });
+  /* Campus scope (design prototype): the class-wise summary must respect the selected
+     campus. 'ALL' aggregates every campus; a specific code shows only that campus.
+     Uses the campus-tagged SP_classes + SP_roster (NOT the base single-campus arrays),
+     so single- and multi-campus views never mix. */
+  var scope = state.SP_campus || 'ALL';
+  var scopedClasses = scope === 'ALL' ? SP_classes : SP_classes.filter(function(c){ return c.campus === scope; });
+  var pool = SP_roster.filter(function(s){ return scope === 'ALL' || s.campus === scope; });
+
+  var rows = scopedClasses.map(function(c) {
+    var cs = pool.filter(function(s) { return (s.class || s.cls) === c.id && (s.campus || scope) === c.campus; });
     var total = cs.length;
     var withPhoto = cs.filter(function(s) { return !photoPending(s); }).length;
     var withoutPhoto = cs.filter(photoPending).length;
@@ -2492,12 +2500,13 @@ function screenPrincipal() {
       '<span class="pill ok"><span class="dot"></span>' + sc.campuses + ' of ' + SP_CAMPUSES.length + ' campuses</span></div>' +
     '<div class="sp-campus-grid">' + campusCards + '</div>' +
 
-    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Consolidated snapshot</h2></div>' +
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">' +
+      (allCampuses ? 'Consolidated snapshot' : 'Campus snapshot · ' + SP_scopeName()) + '</h2></div>' +
     '<div class="snap-grid">' +
       sn('supervisor_account', sc.teachers, 'Teachers', { screen:'teachers' }) +
       sn('work', sc.staff, 'School staff', { screen:'staff' }) +
       sn('school', sc.classes, 'Classes', { screen:'data' }) +
-      sn('fact_check', sc.proofsPending, 'Proofs pending', { screen:'proofs', filterKey:'proof', filter:'pending' }) +
+      sn('fact_check', sc.proofsPending, 'Correction request pending', { screen:'proofs', filterKey:'proof', filter:'pending' }) +
       sn('report', sc.complaintsOpen, 'Open complaints', { screen:'complaints' }) +
       sn('local_shipping', sc.deliveriesPending, 'Deliveries to confirm', { screen:'delivery' }) +
       sn('groups', sc.students, 'Students', { screen:'data' }) +
@@ -2582,7 +2591,7 @@ function screenCampuses() {
           '<div class="scc-m"><b>' + c.students + '</b><span>Students</span></div>' +
           '<div class="scc-m"><b>' + c.classes + '</b><span>Classes</span></div>' +
           '<div class="scc-m"><b>' + c.teachers + '</b><span>Teachers</span></div>' +
-          '<div class="scc-m"><b>' + c.proofsPending + '</b><span>Proofs pending</span></div>' +
+          '<div class="scc-m"><b>' + c.proofsPending + '</b><span>Correction request pending</span></div>' +
           '<div class="scc-m"><b>' + c.complaintsOpen + '</b><span>Complaints open</span></div>' +
         '</div>' +
         '<div class="scc-sub" style="margin-top:8px;display:flex;align-items:center;gap:8px">' +
@@ -2650,7 +2659,7 @@ function screenCampus() {
       kv('Principal', c.principal) +
       kv('Vice Principal', c.vicePrincipal) +
       kv('School staff', c.staff) +
-      kv('Proofs pending', c.proofsPending) +
+      kv('Correction request pending', c.proofsPending) +
       kv('Complaints open', c.complaintsOpen) +
       kv('Deliveries to confirm', c.deliveriesPending) +
       kv('Sign-in scope', 'Campus Principal only (' + c.code + ')') +
