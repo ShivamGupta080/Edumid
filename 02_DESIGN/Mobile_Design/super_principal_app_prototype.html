@@ -242,6 +242,18 @@ button { font-family: inherit; }
 .field .f-error { display:block; margin:6px 12px 0; font-size:12px; color:var(--md-error); letter-spacing:0.4px; }
 
 /* ---------- Switch ---------- */
+  /* Form Settings screen */
+  .segmented button sp-fstab-active {}
+  .sp-fstab {}
+  .sp-fsfield { display:flex; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid var(--md-outline-variant); }
+  .sp-fsfield:first-of-type { border-top:none; }
+  .sp-fsfield .li-body { flex:1; min-width:0; }
+  .sp-fsctrl { display:flex; align-items:center; flex-shrink:0; }
+  .sp-fsctext { font-size:11.5px; color:var(--md-on-surface-variant); font-weight:600; }
+  .sp-fslock { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.3px; text-transform:uppercase;
+    color:var(--md-on-secondary-container); background:var(--md-secondary-container); border-radius:999px; padding:2px 7px; vertical-align:middle; }
+  .sp-fsreqlock { font-size:11.5px; color:var(--md-on-surface-variant); font-weight:600; }
+  .switch.off-disabled { opacity:.4; pointer-events:none; }
 .switch {
   position:relative; width:52px; height:32px; border:none; background:none;
   cursor:pointer; flex-shrink:0; -webkit-tap-highlight-color:transparent;
@@ -1713,6 +1725,7 @@ const state = {
   device: 'fill',
   loggedIn: true,
   ctlOpen: false,
+  fs: null,   // Form Settings config (PRS 14.3 design prototype) — lazy-init below, SP_FS_FIELDS is declared later
   sheetOpen: false,
   selStudent: null,
   rosterClass: 'all',
@@ -1749,7 +1762,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','profile','teachers','staff','transport','reports','products','product','pupdates','social'];
+const SCREENS = ['principal','campuses','campus','projects','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -3202,6 +3215,10 @@ function screenSettings() {
       '<div class="list-item" style="cursor:default"><span class="li-body"><span class="li-title">Default final approver</span><span class="li-sub">' + principal.delegation + '</span></span></div>' +
       '<div class="d-actions" style="padding:0 16px 12px"><button class="btn tonal" data-act="delegate">' + ic('person_add') + ' Manage delegates</button></div>' +
     '</div>' +
+    '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Student data</div>' +
+      '<div class="list-item" data-nav="formset"><span class="li-lead">' + ic('settings') + '</span><span class="li-body"><span class="li-title">ID card form settings</span><span class="li-sub">Fields shown &amp; mandatory · admission number mode</span></span>' + ic('chev') + '</div>' +
+    '</div>' +
+
     '<button class="btn error block" style="margin-top:16px" data-act="logout">' + ic('logout') + ' Sign out</button>' +
   '</div></section>';
 }
@@ -3400,6 +3417,7 @@ function appbarFor(screen) {
     complaints:  { title: 'Complaints',       sub: 'SLA aware',           actions: '' },
     notices:     { title: 'Notices',          sub: 'Announcements',       actions: '' },
     settings:    { title: 'Settings',         sub: 'Preferences',         actions: '' },
+    formset:    { title: 'Form Settings',  sub: 'Campus ID-card form',    back: true, actions: '' },
     profile:     { title: 'Profile',          sub: 'Personal + employment', actions: '' },
     teachers:    { title: 'Teachers',         sub: 'Management (H)',      actions: '' },
     staff:       { title: 'School Staff',     sub: 'Management (I)',      actions: '' },
@@ -3418,7 +3436,7 @@ function SP_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social';
+  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social' || screen === 'formset';
   return appbar({ title: m.title || '', sub: m.sub || '', back: hasBack, actions: m.actions || '', scrNum: SP_scrBadge(screen) });
 }
 
@@ -3779,6 +3797,59 @@ function SP_dlgConfirm(){
 }
 
 /* ---------- Screen router ---------- */
+const SP_FS_FIELDS = {student: [{k:"admno",label:"Admission Number",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"cls",label:"Class & section",on:true,req:true,lock:false},{k:"pphone",label:"Parent phone",on:true,req:true,lock:false},{k:"gender",label:"Gender",on:true,req:false,lock:false},{k:"dob",label:"Date of birth",on:true,req:false,lock:false},{k:"blood",label:"Blood group",on:true,req:false,lock:false},{k:"pguard",label:"Parent / guardian details",on:true,req:false,lock:false},{k:"email",label:"Email",on:true,req:false,lock:false},{k:"address",label:"Address",on:true,req:false,lock:false},{k:"photo",label:"Photo",on:true,req:false,lock:false},{k:"session",label:"Academic session",on:false,req:false,lock:false},{k:"board",label:"Boarding type",on:false,req:false,lock:false},{k:"transport",label:"Transport mode",on:false,req:false,lock:false},{k:"house",label:"House",on:false,req:false,lock:false},{k:"vehicle",label:"Vehicle number",on:false,req:false,lock:false},{k:"aadhaar",label:"Aadhaar",on:false,req:false,lock:false},{k:"rfid",label:"RFID",on:false,req:false,lock:false},{k:"religion",label:"Religion / caste",on:false,req:false,lock:false}], teacher: [{k:"empid",label:"Employee ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"classes",label:"Assigned classes",on:true,req:true,lock:false},{k:"subjects",label:"Subjects",on:false,req:false,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"email",label:"Email",on:false,req:false,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}], staff: [{k:"staffid",label:"Staff ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"dept",label:"Department / duty",on:true,req:true,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}]};
+function SP_fsDefaults(){ return { admn:'manual', tab:'student', fields: JSON.parse(JSON.stringify(SP_FS_FIELDS)) }; }
+if (!state.fs) state.fs = SP_fsDefaults();   // deferred init (SP_FS_FIELDS is declared just above)
+function SP_fsTabLabel(t){ return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff'); }
+function SP_screenFormset(){
+  var fs = state.fs, tab = fs.tab, list = fs.fields[tab];
+  var tabBtn = function(id,label){ return '<button class="SP-fstab'+(tab===id?' active':'')+'" data-act="fs-tab" data-tab="'+id+'">'+label+'</button>'; };
+  var admAuto = fs.admn === 'auto';
+  var admCard =
+    '<div class="card flat" style="margin-top:12px">'+
+      '<div class="more-group-title" style="margin:16px 16px 4px">Admission Number <span class="SP-fslock">primary key</span></div>'+
+      '<div class="list-item" style="cursor:default">'+
+        '<span class="li-body"><span class="li-title">Auto-generate number</span>'+
+        '<span class="li-sub">'+(admAuto?'System allots the next unique number to every student on manual entry by Teacher or Staff (BR-040).':'School allots its own Admission / SR number. Enter it manually - it must stay unique within the school (BR-040).')+'</span></span>'+
+        '<button class="switch'+(admAuto?' on':'')+'" data-act="fs-admn" aria-label="Auto-generate admission number"><span class="track"></span><span class="thumb"></span></button>'+
+      '</div>'+
+      '<div class="list-item" style="cursor:default;border-top:1px solid var(--md-outline-variant)">'+
+        '<span class="li-body"><span class="li-title">'+(admAuto?'Next number (preview)':'Entry mode')+'</span>'+
+        '<span class="li-sub">'+(admAuto?'Assigned automatically while a Teacher or Staff adds the student.':'Teacher / Staff type the unique number. Blank or duplicate is rejected.')+'</span></span>'+
+        '<span class="pill '+(admAuto?'ok':'')+'">'+(admAuto?'AUTO · 2127':'MANUAL')+'</span>'+
+      '</div>'+
+      '<div class="list-item" style="cursor:default;border-top:1px solid var(--md-outline-variant)">'+
+        '<span class="li-body"><span class="li-title">Editable by Teacher?</span><span class="li-sub">Admission Number is protected from Teacher editing (BR-041 / C24).</span></span>'+
+        '<span class="pill">Locked</span>'+
+      '</div>'+
+    '</div>';
+  var rows = list.map(function(f){
+    var reqBtn = f.lock
+      ? '<span class="SP-fsreqlock">Always required</span>'
+      : '<button class="switch'+(f.req?' on':'')+(f.on?'':' off-disabled')+'" data-act="fs-req" data-f="'+f.k+'"'+(f.on?'':' disabled aria-disabled="true"')+' aria-label="Required: '+f.label+'"><span class="track"></span><span class="thumb"></span></button>';
+    var onBtn = f.lock
+      ? '<span class="SP-fsreqlock">Always shown</span>'
+      : '<button class="switch'+(f.on?' on':'')+'" data-act="fs-on" data-f="'+f.k+'" aria-label="Show: '+f.label+'"><span class="track"></span><span class="thumb"></span></button>';
+    return '<div class="SP-fsfield">'+
+        '<span class="li-body"><span class="li-title">'+f.label+(f.lock?' <span class="SP-fslock">key</span>':'')+'</span></span>'+
+        '<span class="SP-fsctrl"><span class="SP-fsctext">Required</span>'+reqBtn+'<span class="SP-fsctext" style="margin-left:14px">Show</span>'+onBtn+'</span>'+
+      '</div>';
+  }).join('');
+  var enabled = list.filter(function(f){ return f.on; }).length;
+  return '<section class="screen" data-screen="formset"><div class="content">'+
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Form Settings</h2>'+
+      '<button class="btn filled sm" data-act="fs-save">'+ic('task_alt','sm')+' Save</button></div>'+
+    '<p class="body-medium t-muted" style="margin:0 0 10px">Choose which ID-card form fields are shown to the user and which are mandatory to fill. Applies to the collection form used by Teachers and Staff (PRS 14.3).</p>'+
+    '<div class="segmented" style="margin:0 0 4px">'+tabBtn('student','Students')+tabBtn('teacher','Teachers')+tabBtn('staff','Staff')+'</div>'+
+    admCard+
+    '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">'+SP_fsTabLabel(tab)+' fields <span class="pill '+(enabled===list.length?'ok':'')+'" style="margin-left:6px">'+enabled+'/'+list.length+' shown</span></div>'+
+      rows+'</div>'+
+    '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Authority note</div>'+
+      '<div style="padding:0 16px 16px"><span class="pill warn">PRS check</span>'+
+      '<p class="body-small t-muted" style="margin:8px 0 0">PRS 14.3 assigns Form Settings to the Vendor or School Admin; the Principal row is "edit fields until Verify &amp; Lock". Principal / Super Principal configuring this screen is an owner-requested extension to be reconciled with the PRS. Teachers tab is mock data - the PRS defines no Teacher ID-card form.</p></div></div>'+
+  '</div></section>';
+}
+
 function screenFor(screen) {
   switch (screen) {
     case 'principal':   return screenPrincipal();
@@ -3795,6 +3866,7 @@ function screenFor(screen) {
     case 'complaints':  return screenComplaints();
     case 'notices':     return screenNotices();
     case 'settings':    return screenSettings();
+    case 'formset':   return SP_screenFormset();
     case 'profile':     return screenProfile();
     case 'teachers':    return screenTeachers();
     case 'staff':       return screenStaff();
@@ -4025,6 +4097,19 @@ function handleAction(act, el) {
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
   switch (act) {
     case 'theme': state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyScheme(); render(); break;
+    /* ---- Form Settings (design prototype, PRS 14.3) ---- */
+    case 'fs-tab': state.fs.tab = el.dataset.tab || 'student'; render(); break;
+    case 'fs-admn': state.fs.admn = state.fs.admn === 'auto' ? 'manual' : 'auto'; render();
+      snackbar(state.fs.admn === 'auto' ? 'Auto-generate ON - system allots unique numbers' : 'Manual mode - school enters unique Admission / SR numbers'); break;
+    case 'fs-on': {
+      var fl = state.fs.fields[state.fs.tab].find(function(x){ return x.k === el.dataset.f; });
+      if (fl && !fl.lock) { fl.on = !fl.on; if (!fl.on) fl.req = false; render(); }
+      break; }
+    case 'fs-req': {
+      var fq = state.fs.fields[state.fs.tab].find(function(x){ return x.k === el.dataset.f; });
+      if (fq && !fq.lock && fq.on) { fq.req = !fq.req; render(); }
+      break; }
+    case 'fs-save': snackbar('Form settings saved'); break;
     case 'ctl': state.ctlOpen = !state.ctlOpen; render(); break;
     case 'device-fill': state.device = 'fill'; render(); break;
     case 'device-phone': state.device = 'phone'; render(); break;
@@ -4314,6 +4399,7 @@ function handleNav(id, el) {
     else if (state.screen === 'social') state.screen = 'principal';
     else if (state.screen === 'campus') state.screen = 'campuses';
     else if (state.screen === 'campuses') state.screen = 'principal';
+    else if (state.screen === 'formset') state.screen = 'settings';
     else state.screen = 'data';
     render(); return;
   }
