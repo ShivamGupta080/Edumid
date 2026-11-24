@@ -1505,6 +1505,26 @@ body{ font-family:var(--font); }
   .PR-fstype .chip.selected { font-weight:700; }
   .PR-fscustom .PR-fslock { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
 
+  /* rail More button */
+  .rail .rail-more { width:56px; display:flex; flex-direction:column; align-items:center; gap:4px; border:none; background:none; color:var(--md-on-surface-variant); font-size:11px; font-weight:600; padding:8px 0; border-radius:16px; cursor:pointer; }
+  .rail .rail-more:hover { background:var(--md-surface-container); }
+  /* custom field dialog */
+  .PR-cf-opts { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+  .PR-cf-opt { display:inline-flex; align-items:center; gap:6px; background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-radius:999px; padding:4px 6px 4px 12px; font-size:12.5px; font-weight:600; }
+  .PR-cf-opt button { border:none; background:transparent; color:inherit; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .PR-cf-opt button:hover { background:rgba(0,0,0,.08); }
+  .PR-cf-addrow { display:flex; gap:8px; align-items:center; }
+  .PR-cf-addrow .f-box { flex:1; }
+  .PR-cf-preview { border:1px dashed var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin-top:8px; background:var(--md-surface-container-low); }
+  .PR-cf-preview .f-label { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--md-on-surface-variant); }
+  .PR-cf-hint { font-size:12px; color:var(--md-on-surface-variant); margin:6px 2px 0; }
+  /* responsive custom-field rows (container query — matches device-frame phone/tablet) */
+  @container (max-width:560px) {
+    .PR-fsfield, .SP-fsfield { flex-wrap:wrap; gap:8px; }
+    .PR-fsctrl, .SP-fsctrl { width:100%; justify-content:flex-end; padding-left:44px; }
+    .PR-fsctext { margin:0 6px 0 0; }
+  }
+
 </style>
 </head>
 <body>
@@ -2304,6 +2324,7 @@ function rail() {
     '<button class="rail-item' + (state.screen === n.id ? ' active' : '') + '" data-nav="' + n.id + '" aria-label="' + n.label + '">' +
     ic(n.icon) + '<span>' + n.label + '</span></button>'
   ).join('') + '<div class="rail-spacer"></div>' +
+    '<button class="rail-more" data-nav="more" aria-label="More options">' + ic('more') + '<span>More</span></button>' +
     '<button class="rail-item" data-act="theme" aria-label="Toggle theme">' + ic(state.theme === 'dark' ? 'light' : 'dark') + '</button>' +
     '</nav>';
 }
@@ -3932,25 +3953,86 @@ if (!state.fs) state.fs = SP_fsDefaults();   // deferred init (SP_FS_FIELDS is d
 function SP_fsTabLabel(t){ return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff'); }
 function SP_openAddField(){
   state.fs.newType = 'Text';
+  state.fs.newOpts = [];
+  state.fs.newReq = true; state.fs.newVis = true;
+  SP_renderFieldDialog('');
+}
+function SP_isChoice(t){ return ['Dropdown', 'Checkbox', 'Radio', 'Multi-select'].indexOf(t) >= 0; }
+function SP_renderFieldDialog(labelVal){
+  var t = state.fs.newType || 'Text';
+  var opts = state.fs.newOpts || [];
+  var optsHtml = opts.map(function(o){
+    return '<span class="PR-cf-opt">'+o.label+'<button data-act="SP-cf-optdel" data-id="'+o.id+'" aria-label="Remove '+o.label+'">'+ic('close','sm')+'</button></span>';
+  }).join('');
+  var optSection = SP_isChoice(t)
+    ? '<div class="field" style="margin-top:12px"><label class="f-label">Options</label>'+
+        '<div class="PR-cf-addrow"><div class="f-box">'+ic('add','sm')+
+          '<input id="SP-cf-opt" type="text" placeholder="Type option and press +" data-cf-optin></div>'+
+          '<button class="btn tonal sm" data-act="SP-cf-optadd" aria-label="Add option">'+ic('add','sm')+'+</button></div>'+
+        '<div class="PR-cf-opts" id="SP-cf-opts">'+(optsHtml || '')+'</div>'+
+        (opts.length ? '' : '<p class="PR-cf-hint">Add the choices users will pick from.</p>')+
+      '</div>'
+    : '';
+  var pvIn =
+      t === 'Number'      ? '<input type="number" class="PR-cf-pv-in" placeholder="Enter a number">' :
+      t === 'Email'       ? '<input type="email" class="PR-cf-pv-in" placeholder="name@yourdomain.com">' :
+      t === 'Phone'       ? '<input type="tel" class="PR-cf-pv-in" maxlength="10" placeholder="10-digit number">' :
+      t === 'Date'        ? '<input type="date" class="PR-cf-pv-in">' :
+      t === 'Text area'   ? '<textarea rows="3" class="PR-cf-pv-in" placeholder="Multi-line text"></textarea>' :
+      t === 'Image'       ? '<input type="file" accept="image/*" class="PR-cf-pv-in">' :
+      t === 'Dropdown'    ? '<select class="PR-cf-pv-in">' + opts.map(function(o){ return '<option>'+o.label+'</option>'; }).join('') + (opts.length?'':'<option>Option</option>') + '</select>' :
+      t === 'Radio'       ? opts.map(function(o){ return '<label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="radio" name="pvradio"> '+o.label+'</label>'; }).join('') || '<input type="radio" disabled>' :
+      (t === 'Checkbox' || t === 'Multi-select') ? opts.map(function(o){ return '<label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox"> '+o.label+'</label>'; }).join('') || '<input type="checkbox" disabled>' :
+                            '<input type="text" class="PR-cf-pv-in" placeholder="Text">';
+  var preview =
+    '<div class="PR-cf-preview"><label class="f-label">Field preview</label><div style="margin-top:6px">'+
+      '<div class="field" style="margin:0"><label class="f-label">'+(labelVal||'Field label')+(state.fs.newReq?' *':'')+'</label>'+
+      '<div class="f-box">'+pvIn+'</div></div>'+
+    '</div></div>';
+
   openDialog(
     '<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">'+
       '<span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">'+ic('edit','sm')+'</span>'+
       '<h2 class="d-title" style="margin:0">Add custom field</h2></div>'+
     '<div class="d-body">'+
       '<div class="field"><label class="f-label">Field label *</label><div class="f-box">'+ic('edit','sm')+
-        '<input id="SP-cf-label" type="text" placeholder="e.g. Email, Roll number, Section"></div></div>'+
+        '<input id="SP-cf-label" type="text" placeholder="e.g. Section, Roll number" value="'+(labelVal||'')+'"></div></div>'+
       '<div class="field" style="margin-top:14px"><label class="f-label">Field type</label>'+
-        '<div class="PR-fstype">'+'<button type="button" class="chip selected" data-act="SP-fstype" data-t="Text"><span class="pill" style="margin-right:6px;font-weight:700">Tt</span>Text</button><button type="button" class="chip" data-act="SP-fstype" data-t="Number"><span class="pill" style="margin-right:6px;font-weight:700">#</span>Number</button><button type="button" class="chip" data-act="SP-fstype" data-t="Email"><span class="pill" style="margin-right:6px;font-weight:700">@</span>Email</button><button type="button" class="chip" data-act="SP-fstype" data-t="Phone"><span class="pill" style="margin-right:6px;font-weight:700">Tel</span>Phone</button><button type="button" class="chip" data-act="SP-fstype" data-t="Date"><span class="pill" style="margin-right:6px;font-weight:700">Cal</span>Date</button><button type="button" class="chip" data-act="SP-fstype" data-t="Dropdown"><span class="pill" style="margin-right:6px;font-weight:700">v</span>Dropdown</button><button type="button" class="chip" data-act="SP-fstype" data-t="Checkbox"><span class="pill" style="margin-right:6px;font-weight:700">[v]</span>Checkbox</button><button type="button" class="chip" data-act="SP-fstype" data-t="Radio"><span class="pill" style="margin-right:6px;font-weight:700">( )</span>Radio</button><button type="button" class="chip" data-act="SP-fstype" data-t="Multi-select"><span class="pill" style="margin-right:6px;font-weight:700">||</span>Multi-select</button><button type="button" class="chip" data-act="SP-fstype" data-t="Text area"><span class="pill" style="margin-right:6px;font-weight:700">¶</span>Text area</button><button type="button" class="chip" data-act="SP-fstype" data-t="Image"><span class="pill" style="margin-right:6px;font-weight:700">Img</span>Image</button>'+'</div></div>'+
+        '<div class="PR-fstype">'+'<button type="button" class="chip" data-act="SP-fstype" data-t="Text"><span class="pill" style="margin-right:6px;font-weight:700">Tt</span>Text</button><button type="button" class="chip" data-act="SP-fstype" data-t="Number"><span class="pill" style="margin-right:6px;font-weight:700">#</span>Number</button><button type="button" class="chip" data-act="SP-fstype" data-t="Email"><span class="pill" style="margin-right:6px;font-weight:700">@</span>Email</button><button type="button" class="chip" data-act="SP-fstype" data-t="Phone"><span class="pill" style="margin-right:6px;font-weight:700">Tel</span>Phone</button><button type="button" class="chip" data-act="SP-fstype" data-t="Date"><span class="pill" style="margin-right:6px;font-weight:700">Cal</span>Date</button><button type="button" class="chip" data-act="SP-fstype" data-t="Dropdown"><span class="pill" style="margin-right:6px;font-weight:700">▾</span>Dropdown</button><button type="button" class="chip" data-act="SP-fstype" data-t="Checkbox"><span class="pill" style="margin-right:6px;font-weight:700">[v]</span>Checkbox</button><button type="button" class="chip" data-act="SP-fstype" data-t="Radio"><span class="pill" style="margin-right:6px;font-weight:700">( )</span>Radio</button><button type="button" class="chip" data-act="SP-fstype" data-t="Multi-select"><span class="pill" style="margin-right:6px;font-weight:700">||</span>Multi-select</button><button type="button" class="chip" data-act="SP-fstype" data-t="Text area"><span class="pill" style="margin-right:6px;font-weight:700">¶</span>Text area</button><button type="button" class="chip" data-act="SP-fstype" data-t="Image"><span class="pill" style="margin-right:6px;font-weight:700">Img</span>Image</button>'+'</div></div>'+
+      optSection+
+      preview+
       '<div class="list-item" style="cursor:default;margin-top:8px">'+
         '<span class="li-body"><span class="li-title">Required field</span><span class="li-sub">User must fill this field</span></span>'+
-        '<button class="switch on" data-act="SP-cf-req" aria-label="Required field"><span class="track"></span><span class="thumb"></span></button></div>'+
+        '<button class="switch'+(state.fs.newReq?' on':'')+'" data-act="SP-cf-req" aria-label="Required field"><span class="track"></span><span class="thumb"></span></button></div>'+
       '<div class="list-item" style="cursor:default">'+
         '<span class="li-body"><span class="li-title">Visible in form</span><span class="li-sub">Shown to users filling the form</span></span>'+
-        '<button class="switch on" data-act="SP-cf-vis" aria-label="Visible in form"><span class="track"></span><span class="thumb"></span></button></div>'+
+        '<button class="switch'+(state.fs.newVis?' on':'')+'" data-act="SP-cf-vis" aria-label="Visible in form"><span class="track"></span><span class="thumb"></span></button></div>'+
     '</div>'+
     '<div class="d-actions">'+
       '<button class="btn text" data-act="close-dialog">Cancel</button>'+
       '<button class="btn filled" data-act="SP-cf-add">'+ic('add','sm')+' Add field</button></div>');
+
+  // select the active type chip
+  document.querySelectorAll('.PR-fstype .chip').forEach(function(c){ c.classList.toggle('selected', c.dataset.t === t); });
+  // live label -> preview title
+  var lbl = document.getElementById('SP-cf-label');
+  if (lbl) lbl.addEventListener('input', function(){ var pv=lbl.closest('.d-body').querySelector('.PR-cf-preview .field .f-label'); if(pv) pv.textContent = lbl.value + (state.fs.newReq?' *':''); });
+  // type-specific live constraints on the preview input
+  var liveDlg = document.querySelectorAll('.dialog'); liveDlg = liveDlg[liveDlg.length-1];
+  var pvBox = liveDlg ? liveDlg.querySelector('.PR-cf-preview input, .PR-cf-preview textarea') : null;
+  if (pvBox && t === 'Phone') pvBox.addEventListener('input', function(){ pvBox.value = pvBox.value.replace(/\D/g,'').slice(0,10); });
+  if (pvBox && t === 'Number') pvBox.addEventListener('input', function(){ pvBox.value = pvBox.value.replace(/[^0-9.]/g,''); });
+  // options input: Enter adds
+  var optIn = document.getElementById('SP-cf-opt');
+  if (optIn) optIn.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); SP_addOpt(); } });
+}
+function SP_addOpt(){
+  var inp = document.getElementById('SP-cf-opt'); if (!inp) return;
+  var v = inp.value.trim(); if (!v) { inp.focus(); return; }
+  state.fs.newOpts = state.fs.newOpts || [];
+  state.fs.newOpts.push({ id:'o'+Date.now(), label:v });
+  SP_renderFieldDialog((document.getElementById('SP-cf-label')||{}).value || '');
+  var back = document.getElementById('SP-cf-opt'); if (back) back.focus();
 }
 
 function SP_screenFormset(){
@@ -4281,19 +4363,26 @@ function handleAction(act, el) {
       break; }
     case 'fs-save': snackbar('Form settings saved'); break;
     case 'SP-addfield': SP_openAddField(); break;
-    case 'SP-fstype': { state.fs.newType = el.dataset.t;
-      document.querySelectorAll('.PR-fstype .chip').forEach(function(c){ c.classList.toggle('selected', c.dataset.t === el.dataset.t); });
+    case 'SP-fstype': {
+      state.fs.newType = el.dataset.t;
+      if (SP_isChoice(state.fs.newType) && !(state.fs.newOpts && state.fs.newOpts.length)) state.fs.newOpts = [];
+      SP_renderFieldDialog((document.getElementById('SP-cf-label')||{}).value || '');
       break; }
-    case 'SP-cf-req': { var b=el; b.classList.toggle('on'); break; }
-    case 'SP-cf-vis': { var b=el; b.classList.toggle('on'); break; }
+    case 'SP-cf-optadd': SP_addOpt(); break;
+    case 'SP-cf-optdel': {
+      state.fs.newOpts = (state.fs.newOpts||[]).filter(function(o){ return o.id !== el.dataset.id; });
+      SP_renderFieldDialog((document.getElementById('SP-cf-label')||{}).value || '');
+      break; }
+    case 'SP-cf-req': { state.fs.newReq = !state.fs.newReq; el.classList.toggle('on'); var pv=document.querySelector('.PR-cf-preview .field .f-label'); var lb=(document.getElementById('SP-cf-label')||{}).value||'Field label'; if(pv) pv.textContent = lb + (state.fs.newReq?' *':''); break; }
+    case 'SP-cf-vis': { state.fs.newVis = !state.fs.newVis; el.classList.toggle('on'); break; }
     case 'SP-cf-add': {
       var inp = document.getElementById('SP-cf-label');
       var label = inp ? inp.value.trim() : '';
       if (!label) { snackbar('Enter a field label'); inp && inp.focus(); break; }
-      var reqOn = !!document.querySelector('[data-act="SP-cf-req"]').classList.contains('on');
-      var visOn = !!document.querySelector('[data-act="SP-cf-vis"]').classList.contains('on');
+      var t = state.fs.newType || 'Text';
+      if (SP_isChoice(t) && !(state.fs.newOpts && state.fs.newOpts.length)) { snackbar('Add at least one option for ' + t); var oi=document.getElementById('SP-cf-opt'); oi && oi.focus(); break; }
       state.fs.custom[state.fs.tab] = state.fs.custom[state.fs.tab] || [];
-      state.fs.custom[state.fs.tab].push({ id:'cf'+Date.now(), k:'cf_'+label.toLowerCase().replace(/[^a-z0-9]+/g,'_'), label:label, type:state.fs.newType||'Text', on:visOn, req:(visOn&&reqOn) });
+      state.fs.custom[state.fs.tab].push({ id:'cf'+Date.now(), k:'cf_'+label.toLowerCase().replace(/[^a-z0-9]+/g,'_'), label:label, type:t, options:(SP_isChoice(t)? (state.fs.newOpts||[]).map(function(o){return o.label;}) : undefined), on:state.fs.newVis!==false, req:(state.fs.newVis!==false && state.fs.newReq===true) });
       closeDialog(); render(); snackbar('Custom field "'+label+'" added'); break; }
     case 'SP-cf-freq': {
       var arr = state.fs.custom[state.fs.tab] || [];
@@ -4658,7 +4747,6 @@ document.addEventListener('click', (e) => {
   if (act) { handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
-document.addEventListener('input', (e) => {
   const cs = e.target.closest('#SP-cws-search');
   if (cs) {
     const q = cs.value.trim().toLowerCase();
@@ -4666,7 +4754,6 @@ document.addEventListener('input', (e) => {
       tr.classList.toggle('cws-row-hide', q ? tr.getAttribute('data-cws-row').indexOf(q) < 0 : false);
     });
   }
-});
 
   const s = e.target.closest('#roster-search');
   if (s) {
@@ -4674,9 +4761,9 @@ document.addEventListener('input', (e) => {
     const nm = document.querySelector('.main');
     if (nm) { const inp = document.querySelector('#roster-search'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   }
-  const cs = e.target.closest('#sp-campus-search');
-  if (cs) {
-    state.SP_search = cs.value; render();
+  const cs2 = e.target.closest('#sp-campus-search');
+  if (cs2) {
+    state.SP_search = cs2.value; render();
     const nm = document.querySelector('.main');
     if (nm) { const inp = document.querySelector('#sp-campus-search'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   }
