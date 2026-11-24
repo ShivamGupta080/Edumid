@@ -1448,6 +1448,23 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 @media (prefers-reduced-motion: reduce) {
   .pr-skel-av, .pr-skel-bar { animation:none !important; }
 }
+  /* Form Settings — alignment + custom fields */
+  .PR-fsfield { display:flex; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid var(--md-outline-variant); }
+  .PR-fsfield:first-child { border-top:none; }
+  .PR-fsfield .li-body { flex:1; min-width:0; }
+  .PR-fsctrl { display:flex; align-items:center; flex-shrink:0; }
+  .PR-fsctext { font-size:12px; color:var(--md-on-surface-variant); margin:0 8px 0 0; }
+  .PR-fsdel { width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--md-error);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0; }
+  .PR-fsdel:hover { background:var(--md-error-container); }
+  .PR-fs-empty { display:flex; gap:10px; align-items:flex-start; padding:14px 16px 16px; color:var(--md-on-surface-variant); }
+  .PR-fs-empty .ic { color:var(--md-primary); flex-shrink:0; margin-top:1px; }
+  .PR-fs-add { border:1px solid var(--md-primary); color:var(--md-primary); background:var(--md-surface); border-radius:999px; padding:6px 14px; font:inherit; font-weight:700; font-size:12.5px; cursor:pointer; min-height:36px; display:inline-flex; align-items:center; gap:4px; }
+  .PR-fs-add:hover { background:var(--md-primary-container); }
+  .PR-fstype { display:flex; flex-wrap:wrap; gap:8px; }
+  .PR-fstype .chip { min-height:36px; }
+  .PR-fstype .chip.selected { font-weight:700; }
+  .PR-fscustom .PR-fslock { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+
 </style>
 </head>
 <body>
@@ -3608,9 +3625,32 @@ function PR_dlgShare(idx){
 }
 
 const PR_FS_FIELDS = {student: [{k:"admno",label:"Admission Number",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"cls",label:"Class & section",on:true,req:true,lock:false},{k:"pphone",label:"Parent phone",on:true,req:true,lock:false},{k:"gender",label:"Gender",on:true,req:false,lock:false},{k:"dob",label:"Date of birth",on:true,req:false,lock:false},{k:"blood",label:"Blood group",on:true,req:false,lock:false},{k:"pguard",label:"Parent / guardian details",on:true,req:false,lock:false},{k:"email",label:"Email",on:true,req:false,lock:false},{k:"address",label:"Address",on:true,req:false,lock:false},{k:"photo",label:"Photo",on:true,req:false,lock:false},{k:"session",label:"Academic session",on:false,req:false,lock:false},{k:"board",label:"Boarding type",on:false,req:false,lock:false},{k:"transport",label:"Transport mode",on:false,req:false,lock:false},{k:"house",label:"House",on:false,req:false,lock:false},{k:"vehicle",label:"Vehicle number",on:false,req:false,lock:false},{k:"aadhaar",label:"Aadhaar",on:false,req:false,lock:false},{k:"rfid",label:"RFID",on:false,req:false,lock:false},{k:"religion",label:"Religion / caste",on:false,req:false,lock:false}], teacher: [{k:"empid",label:"Employee ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"classes",label:"Assigned classes",on:true,req:true,lock:false},{k:"subjects",label:"Subjects",on:false,req:false,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"email",label:"Email",on:false,req:false,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}], staff: [{k:"staffid",label:"Staff ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"dept",label:"Department / duty",on:true,req:true,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}]};
-function PR_fsDefaults(){ return { admn:'manual', tab:'student', fields: JSON.parse(JSON.stringify(PR_FS_FIELDS)) }; }
+function PR_fsDefaults(){ return { admn:'manual', tab:'student', custom: {student:[],teacher:[],staff:[]}, fields: JSON.parse(JSON.stringify(PR_FS_FIELDS)) }; }
 if (!state.fs) state.fs = PR_fsDefaults();   // deferred init (PR_FS_FIELDS is declared just above)
 function PR_fsTabLabel(t){ return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff'); }
+function PR_openAddField(){
+  state.fs.newType = 'Text';
+  openDialog(
+    '<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">'+
+      '<span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">'+ic('edit','sm')+'</span>'+
+      '<h2 class="d-title" style="margin:0">Add custom field</h2></div>'+
+    '<div class="d-body">'+
+      '<div class="field"><label class="f-label">Field label *</label><div class="f-box">'+ic('edit','sm')+
+        '<input id="PR-cf-label" type="text" placeholder="e.g. Email, Roll number, Section"></div></div>'+
+      '<div class="field" style="margin-top:14px"><label class="f-label">Field type</label>'+
+        '<div class="PR-fstype">'+'<button type="button" class="chip selected" data-act="PR-fstype" data-t="Text"><span class="pill" style="margin-right:6px;font-weight:700">Tt</span>Text</button><button type="button" class="chip" data-act="PR-fstype" data-t="Number"><span class="pill" style="margin-right:6px;font-weight:700">#</span>Number</button><button type="button" class="chip" data-act="PR-fstype" data-t="Email"><span class="pill" style="margin-right:6px;font-weight:700">@</span>Email</button><button type="button" class="chip" data-act="PR-fstype" data-t="Phone"><span class="pill" style="margin-right:6px;font-weight:700">Tel</span>Phone</button><button type="button" class="chip" data-act="PR-fstype" data-t="Date"><span class="pill" style="margin-right:6px;font-weight:700">Cal</span>Date</button><button type="button" class="chip" data-act="PR-fstype" data-t="Dropdown"><span class="pill" style="margin-right:6px;font-weight:700">v</span>Dropdown</button><button type="button" class="chip" data-act="PR-fstype" data-t="Checkbox"><span class="pill" style="margin-right:6px;font-weight:700">[v]</span>Checkbox</button><button type="button" class="chip" data-act="PR-fstype" data-t="Radio"><span class="pill" style="margin-right:6px;font-weight:700">( )</span>Radio</button><button type="button" class="chip" data-act="PR-fstype" data-t="Multi-select"><span class="pill" style="margin-right:6px;font-weight:700">||</span>Multi-select</button><button type="button" class="chip" data-act="PR-fstype" data-t="Text area"><span class="pill" style="margin-right:6px;font-weight:700">¶</span>Text area</button><button type="button" class="chip" data-act="PR-fstype" data-t="Image"><span class="pill" style="margin-right:6px;font-weight:700">Img</span>Image</button>'+'</div></div>'+
+      '<div class="list-item" style="cursor:default;margin-top:8px">'+
+        '<span class="li-body"><span class="li-title">Required field</span><span class="li-sub">User must fill this field</span></span>'+
+        '<button class="switch on" data-act="PR-cf-req" aria-label="Required field"><span class="track"></span><span class="thumb"></span></button></div>'+
+      '<div class="list-item" style="cursor:default">'+
+        '<span class="li-body"><span class="li-title">Visible in form</span><span class="li-sub">Shown to users filling the form</span></span>'+
+        '<button class="switch on" data-act="PR-cf-vis" aria-label="Visible in form"><span class="track"></span><span class="thumb"></span></button></div>'+
+    '</div>'+
+    '<div class="d-actions">'+
+      '<button class="btn text" data-act="close-dialog">Cancel</button>'+
+      '<button class="btn filled" data-act="PR-cf-add">'+ic('add','sm')+' Add field</button></div>');
+}
+
 function PR_screenFormset(){
   var fs = state.fs, tab = fs.tab, list = fs.fields[tab];
   var tabBtn = function(id,label){ return '<button class="PR-fstab'+(tab===id?' active':'')+'" data-act="fs-tab" data-tab="'+id+'">'+label+'</button>'; };
@@ -3646,6 +3686,16 @@ function PR_screenFormset(){
       '</div>';
   }).join('');
   var enabled = list.filter(function(f){ return f.on; }).length;
+  var cf = fs.custom[tab] || [];
+  var cfList = cf.map(function(f){
+    var reqB = '<button class="switch'+(f.req?' on':'')+(f.on?'':' off-disabled')+'" data-act="PR-cf-freq" data-id="'+f.id+'"'+(f.on?'':' disabled aria-disabled="true"')+' aria-label="Required: '+f.label+'"><span class="track"></span><span class="thumb"></span></button>';
+    var onB = '<button class="switch'+(f.on?' on':'')+'" data-act="PR-cf-fon" data-id="'+f.id+'" aria-label="Show: '+f.label+'"><span class="track"></span><span class="thumb"></span></button>';
+    return '<div class="PR-fsfield">'+
+        '<span class="li-body"><span class="li-title">'+f.label+' <span class="PR-fslock">'+f.type+'</span></span></span>'+
+        '<span class="PR-fsctrl"><span class="PR-fsctext">Required</span>'+reqB+'<span class="PR-fsctext" style="margin-left:14px">Show</span>'+onB+
+          '<button class="PR-fsdel" data-act="PR-cf-del" data-id="'+f.id+'" aria-label="Delete '+f.label+'">'+ic('delete','sm')+'</button></span>'+
+      '</div>';
+  }).join('');
   return '<section class="screen" data-screen="formset"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Form Settings</h2>'+
       '<button class="btn filled sm" data-act="fs-save">'+ic('task_alt','sm')+' Save</button></div>'+
@@ -3654,7 +3704,12 @@ function PR_screenFormset(){
     admCard+
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">'+PR_fsTabLabel(tab)+' fields <span class="pill '+(enabled===list.length?'ok':'')+'" style="margin-left:6px">'+enabled+'/'+list.length+' shown</span></div>'+
       rows+'</div>'+
-    '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Authority note</div>'+
+    '<div class="card flat" style="margin-top:12px">'+
+      '<div class="more-group-title" style="margin:16px 16px 4px"><span style="color:var(--md-primary)">Custom fields</span>'+
+        '<button class="PR-fs-add" style="margin-left:auto" data-act="PR-addfield">'+ic('add','sm')+' Add Field</button></div>'+
+      (cfList || '<div class="PR-fs-empty">'+ic('info','sm')+'<span>No custom fields yet. Tap <b>+ Add Field</b> to create one for this tab.'+'</span></div>')+
+    '</div>'+
+'<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Authority note</div>'+
       '<div style="padding:0 16px 16px"><span class="pill warn">PRS check</span>'+
       '<p class="body-small t-muted" style="margin:8px 0 0">PRS 14.3 assigns Form Settings to the Vendor or School Admin; the Principal row is "edit fields until Verify &amp; Lock". Principal / Super Principal configuring this screen is an owner-requested extension to be reconciled with the PRS. Teachers tab is mock data - the PRS defines no Teacher ID-card form.</p></div></div>'+
   '</div></section>';
@@ -3919,6 +3974,34 @@ function handleAction(act, el) {
       if (fq && !fq.lock && fq.on) { fq.req = !fq.req; render(); }
       break; }
     case 'fs-save': snackbar('Form settings saved'); break;
+    case 'PR-addfield': PR_openAddField(); break;
+    case 'PR-fstype': { state.fs.newType = el.dataset.t;
+      document.querySelectorAll('.PR-fstype .chip').forEach(function(c){ c.classList.toggle('selected', c.dataset.t === el.dataset.t); });
+      break; }
+    case 'PR-cf-req': { var b=el; b.classList.toggle('on'); break; }
+    case 'PR-cf-vis': { var b=el; b.classList.toggle('on'); break; }
+    case 'PR-cf-add': {
+      var inp = document.getElementById('PR-cf-label');
+      var label = inp ? inp.value.trim() : '';
+      if (!label) { snackbar('Enter a field label'); inp && inp.focus(); break; }
+      var reqOn = !!document.querySelector('[data-act="PR-cf-req"]').classList.contains('on');
+      var visOn = !!document.querySelector('[data-act="PR-cf-vis"]').classList.contains('on');
+      state.fs.custom[state.fs.tab] = state.fs.custom[state.fs.tab] || [];
+      state.fs.custom[state.fs.tab].push({ id:'cf'+Date.now(), k:'cf_'+label.toLowerCase().replace(/[^a-z0-9]+/g,'_'), label:label, type:state.fs.newType||'Text', on:visOn, req:(visOn&&reqOn) });
+      closeDialog(); render(); snackbar('Custom field "'+label+'" added'); break; }
+    case 'PR-cf-freq': {
+      var arr = state.fs.custom[state.fs.tab] || [];
+      var f1 = arr.find(function(x){ return x.id === el.dataset.id; });
+      if (f1 && f1.on) { f1.req = !f1.req; render(); } break; }
+    case 'PR-cf-fon': {
+      var arr2 = state.fs.custom[state.fs.tab] || [];
+      var f2 = arr2.find(function(x){ return x.id === el.dataset.id; });
+      if (f2) { f2.on = !f2.on; if (!f2.on) f2.req = false; render(); } break; }
+    case 'PR-cf-del': {
+      var arr3 = state.fs.custom[state.fs.tab] || [];
+      var f3 = arr3.find(function(x){ return x.id === el.dataset.id; });
+      state.fs.custom[state.fs.tab] = arr3.filter(function(x){ return x.id !== el.dataset.id; });
+      render(); snackbar('Custom field deleted'); break; }
     case 'ctl': state.ctlOpen = !state.ctlOpen; render(); break;
     case 'device-fill': state.device = 'fill'; render(); break;
     case 'device-phone': state.device = 'phone'; render(); break;
