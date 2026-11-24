@@ -1030,6 +1030,37 @@ button { font-family: inherit; }
 .kpi-tile .kt-sub { font-size:12px; color:var(--md-on-surface-variant); }
 
 /* ---------- Dashboard school snapshot (A) ---------- */
+  /* Class Wise Summary dropdown (dashboard) */
+  .cws-panel { border:1px solid var(--md-outline-variant); border-radius:16px; background:var(--md-surface-container-low); overflow:hidden; }
+  .cws-panel > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; padding:14px 16px; min-height:52px; }
+  .cws-panel > summary::-webkit-details-marker { display:none; }
+  .cws-panel > summary:hover { background:var(--md-surface-container); }
+  .cws-sum-ic { width:40px;height:40px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .cws-sum-t { flex:1; min-width:0; }
+  .cws-sum-title { font-weight:700; font-size:15px; }
+  .cws-sum-sub { font-size:12px; color:var(--md-on-surface-variant); }
+  .cws-sum-chev { transition:transform .18s ease; color:var(--md-on-surface-variant); }
+  .cws-panel[open] .cws-sum-chev { transform:rotate(180deg); }
+  .cws-body { border-top:1px solid var(--md-outline-variant); padding:14px 16px 16px; }
+  .cws-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .cws-search { flex:1; min-width:160px; display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--md-outline-variant); border-radius:999px; background:var(--md-surface); }
+  .cws-search input { border:none; outline:none; background:transparent; font:inherit; color:inherit; width:100%; }
+  .cws-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .cws-wrap { overflow-x:auto; }
+  .cws-table { width:100%; border-collapse:collapse; font-size:12.5px; min-width:560px; }
+  .cws-table th { text-align:left; padding:8px 10px; background:var(--md-primary); color:var(--md-on-primary); font-weight:700; white-space:nowrap; position:sticky; top:0; }
+  .cws-table th:first-child { border-top-left-radius:10px; }
+  .cws-table th:last-child { border-top-right-radius:10px; }
+  .cws-table td { padding:9px 10px; border-bottom:1px solid var(--md-outline-variant); white-space:nowrap; }
+  .cws-table tbody tr:hover { background:var(--md-surface-container); }
+  .cws-class { display:inline-block; padding:3px 10px; border-radius:999px; font-weight:700; font-size:11.5px; background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+  .cws-num { font-variant-numeric:tabular-nums; }
+  .cws-zero { color:var(--md-outline); }
+  .cws-view { border:1px solid var(--md-primary); color:var(--md-primary); background:var(--md-surface); border-radius:999px; padding:5px 14px; font:inherit; font-weight:700; font-size:12px; cursor:pointer; min-height:32px; }
+  .cws-view:hover { background:var(--md-primary-container); }
+  .cws-tr-total td { background:var(--md-primary-container); color:var(--md-on-primary-container); font-weight:800; border-bottom:none; }
+  .cws-tr-total .cws-class { background:var(--md-primary); color:var(--md-on-primary); }
+  .cws-row-hide { display:none; }
 .snap-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .snap-tile { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); /* tappable drill-down button reset */ font:inherit; color:inherit; text-align:left; width:100%; cursor:pointer; transition:background var(--expr-dur-xs,140ms) var(--expr-ease,linear), transform var(--expr-dur-xs,140ms) var(--expr-ease-emph,ease), border-color var(--expr-dur-xs,140ms) var(--expr-ease,linear); }
 .snap-tile:hover { background:var(--md-surface-container); border-color:var(--md-outline); }
@@ -1691,6 +1722,7 @@ const state = {
   device: 'fill',
   loggedIn: true,
   ctlOpen: false,
+  cwsFilter: 'all',   // Class Wise Summary status filter (dashboard dropdown)
   fs: null,   // Form Settings config (PRS 14.3 design prototype) — lazy-init below, PR_FS_FIELDS is declared later
   sheetOpen: false,
   selStudent: null,
@@ -2100,6 +2132,75 @@ function rail() {
 }
 
 /* ---------- Screen: Principal KPI dashboard (/principal) ---------- */
+/* ---------- Class Wise Summary (dashboard dropdown) ----------
+   Design prototype: per-class school snapshot derived from the mock `students` array.
+   No new business rules (AGENTS.md 2); counts are computed, not asserted. */
+function PR_classSummary() {
+  var clsName = function(c) { return c.name || c.id; };
+  var photoPending = function(st) { return st.status === 'Photo Pending'; };
+  var dataIncomplete = function(st) { return st.status === 'Pending' || st.status === 'Data Incomplete'; };
+  var inPrinting = function(st) { return st.status === 'In Printing' || st.status === 'In Production'; };
+  var delivered = function(st) { return st.status === 'Delivered'; };
+
+  var rows = classes.map(function(c) {
+    var cs = students.filter(function(s) { return (s.class || s.cls) === c.id; });
+    var total = cs.length;
+    var withPhoto = cs.filter(function(s) { return !photoPending(s); }).length;
+    var withoutPhoto = cs.filter(photoPending).length;
+    var incomplete = cs.filter(dataIncomplete).length;
+    var printing = cs.filter(inPrinting).length;
+    var deliv = cs.filter(delivered).length;
+    var statuses = ['with','without','incomplete','printing','delivered'].filter(function(k, idx) {
+      return [withPhoto, withoutPhoto, incomplete, printing, deliv][idx] > 0;
+    }).join(' ');
+    return { c:c, total:total, withPhoto:withPhoto, withoutPhoto:withoutPhoto,
+             incomplete:incomplete, printing:printing, delivered:deliv, statuses:statuses };
+  });
+
+  var T = rows.reduce(function(a, r) {
+    a.total += r.total; a.withPhoto += r.withPhoto; a.withoutPhoto += r.withoutPhoto;
+    a.incomplete += r.incomplete; a.printing += r.printing; a.delivered += r.delivered; return a;
+  }, { total:0, withPhoto:0, withoutPhoto:0, incomplete:0, printing:0, delivered:0 });
+
+  var chip = function(f, label) { return '<button class="chip' + (state.cwsFilter === f ? ' active' : '') + '" data-act="PR-cws-filter" data-f="' + f + '">' + label + '</button>'; };
+
+  var pass = function(r) {
+    var f = state.cwsFilter || 'all';
+    if (f === 'photo') return r.withoutPhoto === 0;
+    if (f === 'nophoto') return r.withoutPhoto > 0;
+    if (f === 'incomplete') return r.incomplete > 0;
+    if (f === 'printing') return r.printing > 0;
+    return true;
+  };
+
+  var body = rows.filter(pass).map(function(r) {
+    var n = function(v) { return '<td class="cws-num' + (v === 0 ? ' cws-zero' : '') + '">' + v + '</td>'; };
+    return '<tr data-cws-row="' + clsName(r.c).toLowerCase() + '">' +
+      '<td><span class="cws-class">' + clsName(r.c) + '</span></td>' + n(r.total) + n(r.withPhoto) + n(r.withoutPhoto) + n(r.incomplete) + n(r.printing) + n(r.delivered) +
+      '<td><button class="cws-view" data-nav="data" data-snap-filter-key="rosterClass" data-snap-filter="' + clsName(r.c) + '">View</button></td></tr>';
+  }).join('');
+
+  var tn = function(v) { return '<td class="cws-num">' + v + '</td>'; };
+  var totalRow = '<tr class="cws-tr-total"><td><span class="cws-class">TOTAL</span></td>' + tn(T.total) + tn(T.withPhoto) + tn(T.withoutPhoto) + tn(T.incomplete) + tn(T.printing) + tn(T.delivered) + '<td></td></tr>';
+
+  return '<details class="cws-panel" data-cws-panel>' +
+    '<summary role="button" tabindex="0" aria-label="Class wise summary">' +
+      '<span class="cws-sum-ic">' + ic('school') + '</span>' +
+      '<span class="cws-sum-t"><span class="cws-sum-title">Class wise summary</span>' +
+      '<span class="cws-sum-sub">' + classes.length + ' classes &middot; ' + T.total + ' students &middot; complete school snapshot</span></span>' +
+      '<span class="cws-sum-chev">' + ic('chev') + '</span></summary>' +
+    '<div class="cws-body">' +
+      '<div class="cws-controls">' +
+        '<label class="cws-search">' + ic('search', 'sm') + '<input type="search" id="PR-cws-search" placeholder="Search by class name" aria-label="Search by class name"></label>' +
+      '</div>' +
+      '<div class="cws-chips">' + chip('all','All') + chip('photo','Complete photo') + chip('nophoto','Photo pending') + chip('incomplete','Incomplete data') + chip('printing','In printing') + '</div>' +
+      '<div class="cws-wrap"><table class="cws-table">' +
+        '<thead><tr><th>Class</th><th>Total</th><th>With photo</th><th>Without photo</th><th>Incomplete</th><th>In printing</th><th>Delivered</th><th>Actions</th></tr></thead>' +
+        '<tbody>' + (body || '<tr><td colspan="8" style="padding:16px;text-align:center;color:var(--md-on-surface-variant)">No class matches.</td></tr>') + totalRow + '</tbody>' +
+      '</table></div>' +
+    '</div></details>';
+}
+
 function screenPrincipal() {
   const activeProjects = projects.filter(p => p.status === 'In Production' || p.status === 'Dispatched').length;
   const pendingProofs = proofs.filter(p => p.status === 'Pending').length;
@@ -2202,6 +2303,9 @@ function screenPrincipal() {
       sn('check_circle', snap.delivered, 'Delivered', { screen:'delivery' }) +
       sn('today', schoolPct + '%', 'Attendance today', { screen:'attendance' }) +
     '</div>' +
+    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Class wise summary</h2>' +
+      '<span class="pill"><span class="dot"></span>Form fields &amp; quantity</span></div>' +
+    '<div style="margin-top:10px">' + PR_classSummary() + '</div>' +
     '<div class="campus-note">' + ic('shield') +
       '<div><b>Multi-campus:</b> every count above is restricted to your authorized school. This prototype is scoped to a single campus; the consolidated multi-campus school-level view is not developed yet and is tracked as future scope (PRS §15).</div>' +
     '</div>' +
@@ -3799,6 +3903,9 @@ function handleAction(act, el) {
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
   switch (act) {
     case 'theme': state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyScheme(); render(); break;
+    case 'PR-cws-filter': state.cwsFilter = (state.cwsFilter === (el.dataset.f)) ? 'all' : el.dataset.f; render();
+      { const d = document.querySelector('[data-cws-panel]'); if (d) d.open = true; }
+      break;
     /* ---- Form Settings (design prototype, PRS 14.3) ---- */
     case 'fs-tab': state.fs.tab = el.dataset.tab || 'student'; render(); break;
     case 'fs-admn': state.fs.admn = state.fs.admn === 'auto' ? 'manual' : 'auto'; render();
@@ -4141,6 +4248,16 @@ document.addEventListener('click', (e) => {
   if (act) { handleAction(act.dataset.act, act); return; }
 });
 document.addEventListener('input', (e) => {
+document.addEventListener('input', (e) => {
+  const cs = e.target.closest('#PR-cws-search');
+  if (cs) {
+    const q = cs.value.trim().toLowerCase();
+    document.querySelectorAll('[data-cws-row]').forEach(function (tr) {
+      tr.classList.toggle('cws-row-hide', q ? tr.getAttribute('data-cws-row').indexOf(q) < 0 : false);
+    });
+  }
+});
+
   const s = e.target.closest('#roster-search');
   if (s) {
     state.search = s.value; render();
