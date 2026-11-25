@@ -28,7 +28,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:var(--font);background:#e7ecec;color:var(--md-on-surface);
-  display:flex;align-items:flex-start;justify-content:center;gap:26px;padding:16px;overflow:hidden}
+  display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:20px;padding:44px 16px 16px;overflow:auto}
 button{font-family:inherit}
 [data-screenbox]{background:var(--surface);color:var(--on-surface)}
 
@@ -226,6 +226,7 @@ button{font-family:inherit}
   <header class="appbar">
     <button class="back" id="ED_nBack" aria-label="Back"></button>
     <div class="t"><h1><span class="scr-num">N1</span>Add Notice</h1><p>Sunrise Public School</p></div>
+    <button class="hact" id="ED_nBell" aria-label="Notifications" style="position:relative"></button>
     <button class="hact" id="ED_nHist" aria-label="Notice history"></button>
   </header>
   <main class="screen" id="ED_nScreen"></main>
@@ -241,6 +242,17 @@ button{font-family:inherit}
   </header>
   <main class="screen" id="ED_vScreen"></main>
   <div class="action-bar" id="ED_vActions"></div>
+</div>
+
+<!-- ============ SCREEN 3: ATTENDANCE NOTIFICATION SETTINGS ============ -->
+<div class="device-frame screen-notice" id="ED_atFrame" data-screenbox>
+  <header class="appbar">
+    <button class="back" id="ED_aBack" aria-label="Back"></button>
+    <div class="t"><h1><span class="scr-num">A1</span>Attendance Alerts</h1><p>Notification settings · Principal</p></div>
+    <button class="hact" id="ED_aInfo" aria-label="About"></button>
+  </header>
+  <main class="screen" id="ED_aScreen"></main>
+  <div class="action-bar" id="ED_aActions"></div>
 </div>
 
 <script>
@@ -264,7 +276,9 @@ var ED_IC={
   close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
   info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
   people:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
-  bolt:'<path d="M7 2v11h3v9l7-12h-4l4-8z"/>'
+  bolt:'<path d="M7 2v11h3v9l7-12h-4l4-8z"/>',
+  bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>'
 };
 function ED_ic(n,s){var p=ED_IC[n];s=s||22;
   return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="'+s+'"></svg>';}
@@ -274,8 +288,17 @@ function ED_esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 var ED_state={
   n:{step:1,title:'',desc:'',date:'Today',dateLabel:'Nov 25, 2026',aud:'everyone',
      classes:['Class 10A'],push:true,schedule:false,attach:false},
-  v:{sel:null,clips:{Present:null,Absent:null,Leave:null}}
+  v:{sel:null,clips:{Present:null,Absent:null,Leave:null}},
+  at:{master:true,on:{Present:false,Absent:true,Leave:true},
+      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false},
+  notif:[], notifRead:false
 };
+// seed a few already-published notifications
+ED_state.notif=[
+  {id:'n3',title:'Fee Reminder',sub:'Term-2 fee due by Nov 30',time:'Yesterday',aud:'Everyone',unread:true,kind:'fee'},
+  {id:'n2',title:'Sports Day',sub:'Annual sports meet on Dec 5',time:'Nov 20',aud:'All classes',unread:true,kind:'event'},
+  {id:'n1',title:'PTM Schedule',sub:'Parent-teacher meet, Nov 28',time:'Nov 18',aud:'Staff only',unread:false,kind:'notice'}
+];
 var ED_AUD=[
   {id:'everyone',t:'Everyone',s:'All staff & students',ic:'people'},
   {id:'staff',t:'Staff only',s:'Teachers & admin',ic:'people'},
@@ -416,6 +439,47 @@ function ED_vRender(){
     '<button class="btn primary" data-act="vsave" '+(canSave?'':'disabled')+'>'+ED_ic('check',18)+'Save clips ('+done+'/3)</button>';
 }
 
+/* ---------- attendance notification settings ---------- */
+function ED_aRender(){
+  var at=ED_state.at, s=document.getElementById('ED_aScreen');
+  function trow(label,sub,key,on){
+    return '<div class="toggle-row"><span class="tr-t"><b>'+label+'</b><span>'+sub+'</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="attoggle" data-k="'+key+'"></button></div>';
+  }
+  var h='<div class="hero" style="background:var(--brand-grad)"><span class="h-ic">'+ED_icS('sliders')+'</span>'+
+        '<span class="h-t"><b>Attendance call alerts</b><span>Parents get a voice call per status</span></span></div>';
+  // master
+  h+='<div class="section-h"><h2>Master</h2></div><div class="card">'+
+     trow('Attendance notifications','Turn all attendance alerts on / off','master',at.master)+'</div>';
+  var dim=at.master?'':'opacity:.5;pointer-events:none';
+  h+='<div class="section-h"><h2>Notify on status</h2><span class="count">per attendance status</span></div>'+
+     '<div class="card" style="'+dim+'">'+
+       trow('Present','Call when marked present','on.Present',at.on.Present)+
+       trow('Absent','Call when marked absent','on.Absent',at.on.Absent)+
+       trow('Leave','Call when leave is approved','on.Leave',at.on.Leave)+
+     '</div>';
+  // delivery options
+  h+='<div class="section-h"><h2>Delivery</h2></div><div class="card" style="'+dim+'">'+
+     trow('Use uploaded call clips','Voice clips from Voice Call Clips','callClip',at.callClip)+
+     trow('Daily summary','One digest of the day\'s attendance','dailySummary',at.dailySummary)+
+     '</div>';
+  if(at.dailySummary){
+    h+='<div class="card" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;'+dim+'">'+
+       '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
+       '<span style="flex:1;font-size:13px">Summary time</span>'+
+       '<span style="font-size:13px;font-weight:700;color:var(--brand)" data-act="attime">'+ED_esc(at.summaryTime)+' ▾</span></div>';
+  }
+  h+='<div class="card" style="margin-top:12px;'+dim+'">'+
+     trow('Quiet hours','No calls 9 PM – 7 AM','quiet',at.quiet)+'</div>';
+  h+='<div class="hint" style="margin-top:12px">Settings apply to the Principal &amp; Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.</div>';
+  s.innerHTML=h;
+  var onCount=['Present','Absent','Leave'].filter(function(k){return at.on[k];}).length;
+  document.getElementById('ED_aActions').innerHTML=
+    '<button class="btn text" data-act="atreset">Reset</button>'+
+    '<button class="btn primary" data-act="atsave" '+(at.master?'':'disabled')+'>'+ED_ic('check',18)+
+      'Save ('+onCount+' of 3 statuses)</button>';
+}
+
 /* ---------- snackbars ---------- */
 function ED_snack(frameSel,msg,actLabel,fn){
   var frame=document.getElementById(frameSel);
@@ -452,6 +516,45 @@ function ED_nPreview(){
 }
 function ED_nCloseSheet(){ var s=document.getElementById('ED_nScrim'); if(s) s.remove(); }
 
+/* ---------- notifications (published notices) ---------- */
+function ED_notifBadge(){
+  var unread=ED_state.notif.filter(function(n){return n.unread;}).length;
+  var b=document.getElementById('ED_nBell');
+  if(!b) return;
+  b.innerHTML=ED_ic('bell',20)+(unread?'<span style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;'+
+    'border-radius:20px;background:#fff;color:var(--brand);font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px">'+unread+'</span>':'');
+}
+function ED_notifOpen(){
+  var frame=document.getElementById('ED_noticeFrame');
+  var old=document.getElementById('ED_notifScrim'); if(old) old.remove();
+  var wrap=document.createElement('div'); wrap.className='scrim'; wrap.id='ED_notifScrim';
+  var unread=ED_state.notif.filter(function(n){return n.unread;}).length;
+  var items=ED_state.notif.map(function(n){
+    return '<div class="clip" style="align-items:flex-start">'+
+      '<span style="color:var(--brand);flex:0 0 auto;margin-top:2px">'+ED_ic('megaphone',20)+'</span>'+
+      '<span class="c-t"><b>'+ED_esc(n.title)+'</b>'+
+        '<span class="c-sub">'+ED_esc(n.sub)+'</span>'+
+        '<span class="c-sub" style="margin-top:4px"><span class="badge '+(n.unread?'warn':'none')+'">'+(n.unread?'New':'Read')+'</span>'+
+        ' '+ED_esc(n.aud)+' · '+ED_esc(n.time)+'</span></span>'+
+    '</div>';
+  }).join('');
+  wrap.innerHTML='<div class="sheet" role="dialog" aria-label="Notifications">'+
+    '<div class="grabber"></div>'+
+    '<div class="sheet-head"><span class="h-ic" style="color:var(--brand)">'+ED_ic('bell',22)+'</span>'+
+      '<span class="sh-t"><h3>Notifications</h3><p>'+(unread?unread+' unread':'All caught up')+' · notices appear here</p></span>'+
+      '<button class="hact" data-act="notifclose" style="background:#e2e9e9;color:#5a6470">'+ED_ic('close',20)+'</button></div>'+
+    '<div class="sheet-body">'+
+      '<div class="section-h"><h2>Published notices</h2>'+(unread?'<button class="chip" data-act="notifread">Mark all read</button>':'')+'</div>'+
+      '<div class="card">'+items+'</div>'+
+      '<div class="hint" style="margin:12px 0 14px">Every notice you publish lands here and pushes to the selected audience.</div>'+
+    '</div>'+
+    '<div class="sheet-actions"><button class="btn text" data-act="notifclose">Close</button>'+
+      '<button class="btn primary" data-act="ngotonew">'+ED_ic('megaphone',18)+'New notice</button></div>'+
+  '</div>';
+  frame.appendChild(wrap);
+}
+function ED_notifClose(){ var s=document.getElementById('ED_notifScrim'); if(s) s.remove(); }
+
 /* ---------- voice: mock upload ---------- */
 var ED_MOCKS={Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},Leave:{name:'leave-clip.mp3',dur:'0:07'}};
 
@@ -469,9 +572,29 @@ document.addEventListener('click',function(e){
   if(a==='nclose'){ ED_nCloseSheet(); return; }
   if(a==='npublish'){
     ED_nCloseSheet();
-    ED_snack('ED_noticeFrame','Notice published to '+(ED_state.n.aud==='classes'?ED_state.n.classes.length+' classes':'everyone'),'Undo',function(){ ED_snack('ED_noticeFrame','Publish undone'); });
+    var st=ED_state.n;
+    var audTxt=st.aud==='classes'?st.classes.join(', '):(ED_AUD.filter(function(x){return x.id===st.aud;})[0]||{t:'Everyone'}).t;
+    ED_state.notif.unshift({id:'n'+(ED_state.notif.length+1),title:st.title.trim()||'Untitled notice',
+      sub:st.desc.trim()||'No description',time:'Just now',aud:audTxt,unread:true,kind:'notice'});
+    ED_notifBadge();
+    ED_snack('ED_noticeFrame','Published · notification sent to '+audTxt,'View',function(){ ED_notifOpen(); });
     return;
   }
+  if(a==='nbell'){ ED_notifOpen(); return; }
+  if(a==='notifclose'){ ED_notifClose(); return; }
+  if(a==='notifread'){ ED_state.notif.forEach(function(n){n.unread=false;}); ED_notifBadge(); ED_notifOpen(); return; }
+  if(a==='ngotonew'){ ED_notifClose(); return; }
+  // attendance notification settings
+  if(a==='attoggle'){
+    var kk=t.getAttribute('data-k');
+    if(kk==='master'){ ED_state.at.master=!(t.getAttribute('aria-checked')==='true'); }
+    else if(kk.indexOf('on.')===0){ var sk=kk.slice(3); ED_state.at.on[sk]=!(t.getAttribute('aria-checked')==='true'); }
+    else { ED_state.at[kk]=!(t.getAttribute('aria-checked')==='true'); }
+    ED_aRender(); return;
+  }
+  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
+    ED_snack('ED_atFrame','Saved · calls on for '+oc+' of 3 statuses'); return; }
   // voice
   if(a==='vsel'){ ED_state.v.sel=(ED_state.v.sel===t.getAttribute('data-v'))?null:t.getAttribute('data-v'); ED_vRender(); return; }
   if(a==='vupload'){ var k=t.getAttribute('data-v'); ED_state.v.clips[k]={name:ED_MOCKS[k].name,dur:ED_MOCKS[k].dur};
@@ -485,12 +608,20 @@ document.addEventListener('click',function(e){
 });
 document.getElementById('ED_nBack').addEventListener('click',function(){ ED_snack('ED_noticeFrame','Back to quick actions'); });
 document.getElementById('ED_nHist').addEventListener('click',function(){ ED_snack('ED_noticeFrame','Showing notice history'); });
+document.getElementById('ED_nBell').addEventListener('click',ED_notifOpen);
 document.getElementById('ED_vBack').addEventListener('click',function(){ ED_snack('ED_voiceFrame','Back to quick actions'); });
 document.getElementById('ED_vHelp').addEventListener('click',function(){ ED_snack('ED_voiceFrame','How voice call clips work'); });
+document.getElementById('ED_aBack').addEventListener('click',function(){ ED_snack('ED_atFrame','Back to quick actions'); });
+document.getElementById('ED_aInfo').addEventListener('click',function(){ ED_snack('ED_atFrame','Attendance alerts drive parent voice calls'); });
 
 /* init */
 document.getElementById('ED_nBack').innerHTML=ED_ic('back',20);
 document.getElementById('ED_nHist').innerHTML=ED_ic('history',20);
+document.getElementById('ED_nBell').innerHTML=ED_ic('bell',20);
+document.getElementById('ED_aBack').innerHTML=ED_ic('back',20);
+document.getElementById('ED_aInfo').innerHTML=ED_ic('info',20);
+ED_notifBadge();
+ED_aRender();
 document.getElementById('ED_vBack').innerHTML=ED_ic('back',20);
 document.getElementById('ED_vHelp').innerHTML=ED_ic('info',20);
 ED_nRender();
