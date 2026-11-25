@@ -186,6 +186,20 @@ button{font-family:inherit}
 .progress{height:6px;border-radius:6px;background:var(--md-surface-container-high);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--brand);border-radius:6px;transition:width .3s}
 
+/* sms preview */
+.sms-prev{margin-top:12px;padding:14px}
+.sms-prev .sp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sms-prev .sp-h b{font-size:12px;font-weight:700;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.3px}
+.sms-bubble{background:#e8f7ee;border:1px solid #c6e9d4;border-radius:14px 14px 14px 4px;padding:12px 14px;position:relative}
+.sms-bubble .sm-msg{font-size:13px;line-height:1.55;color:#1b3a28;white-space:pre-wrap}
+.sms-bubble .sm-field{font-weight:700;color:#12331f}
+.sms-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #c6e9d4}
+.sms-foot .sf-txt{font-size:10.5px;color:#3c6b4f;font-weight:600}
+.sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}
+.sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.sms-var .vchip{font-size:10px;font-weight:600;color:var(--brand-dark);background:var(--brand-light);
+  border-radius:6px;padding:3px 7px}
+
 /* snackbar */
 .snackbar{position:absolute;left:12px;right:12px;bottom:14px;z-index:60;background:var(--md-inverse-surface);
   color:var(--md-on-inverse-surface);border-radius:var(--r-md);padding:12px 14px;font-size:12.5px;
@@ -278,7 +292,8 @@ var ED_IC={
   people:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
   bolt:'<path d="M7 2v11h3v9l7-12h-4l4-8z"/>',
   bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
-  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>'
+  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
+  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>'
 };
 function ED_ic(n,s){var p=ED_IC[n];s=s||22;
   return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="'+s+'"></svg>';}
@@ -440,6 +455,25 @@ function ED_vRender(){
     '<button class="btn primary" data-act="vsave" '+(canSave?'':'disabled')+'>'+ED_ic('check',18)+'Save clips ('+done+'/3)</button>';
 }
 
+/* ---------- SMS format preview (locked EdumID branding) ---------- */
+function ED_smsPreview(){
+  var msg='<span class="sm-field">Sunrise Public School</span>: Dear Parent, '+
+          '<span class="sm-field">Aarav Sharma</span> was marked '+
+          '<span class="sm-field">Absent</span> on '+
+          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>.';
+  return '<div class="sms-prev">'+
+    '<div class="sp-h">'+ED_ic('phone',16)+'<b>SMS format</b></div>'+
+    '<div class="sms-bubble"><div class="sm-msg">'+msg+'</div>'+
+      '<div class="sms-foot" data-act="atbrand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>'+
+        '<span class="lock">'+ED_ic('lock',12)+'Cannot be changed</span></div></div>'+
+    '<div class="sms-var">'+
+      ['Student name','Status','Time &amp; date','School name','Powered by EdumID (locked)'].map(function(v){
+        return '<span class="vchip">'+v+'</span>';}).join('')+
+    '</div>'+
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the EdumID signature. School name and the Powered-by line are fixed branding.</div>'+
+  '</div>';
+}
+
 /* ---------- attendance notification settings ---------- */
 function ED_aRender(){
   var at=ED_state.at, s=document.getElementById('ED_aScreen');
@@ -476,7 +510,8 @@ function ED_aRender(){
          '<span style="flex:1;font-size:12px;color:var(--on-surface-variant);line-height:1.4">'+
            '<b style="color:var(--brand-dark)">Free daily SMS</b> — attendance summary sent to each parent&apos;s mobile at no cost. '+
            '<span data-act="atsmscount">'+(at.smsCount||0)+' sent today</span></span></div>'+
-       '</div>';
+       '</div>'+
+       ED_smsPreview();
   }
   if(at.dailySummary){
     h+='<div class="card" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;'+dim+'">'+
@@ -610,6 +645,7 @@ document.addEventListener('click',function(e){
   if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
   if(a==='atstime'){ var times=['5:00 PM','5:30 PM','6:00 PM','Right after attendance']; var ci=times.indexOf(ED_state.at.smsTime); ED_state.at.smsTime=times[(ci+1)%times.length]; ED_aRender(); ED_snack('ED_atFrame','SMS time set to '+ED_state.at.smsTime); return; }
   if(a==='atsmscount'){ ED_snack('ED_atFrame','Free SMS: no per-message charge. Daily attendance summary goes to every parent.'); return; }
+  if(a==='atbrand'){ ED_snack('ED_atFrame','Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
   if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
     var ch=[]; if(ED_state.at.callClip) ch.push('voice call'); if(ED_state.at.smsDaily) ch.push('free SMS'); if(ED_state.at.dailySummary) ch.push('summary');
     ED_snack('ED_atFrame','Saved · '+oc+' of 3 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
