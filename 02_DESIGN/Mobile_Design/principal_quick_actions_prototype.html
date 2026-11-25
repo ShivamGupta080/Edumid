@@ -324,7 +324,16 @@ var QA_state={
     {act:'teacher',title:'Meera Verma',sub:'Mathematics · T-104',time:'Yesterday'}
   ],
   counts:{class:6,teacher:18,student:246,staff:9,notice:4},
-  fs:{student:true,teacher:true,staff:false,visibleToParent:true}
+  fs:{student:true,teacher:true,staff:false,visibleToParent:true},
+  classType:'class',   // 'class' | 'course' for the Add Class sheet
+  classes:[
+    {type:'class', name:'Class 6', group:'A', year:'2026–27', students:38},
+    {type:'class', name:'Class 7', group:'B', year:'2026–27', students:41},
+    {type:'class', name:'Class 8', group:'A', year:'2026–27', students:36},
+    {type:'class', name:'Class 10', group:'C', year:'2026–27', students:33},
+    {type:'course', name:'Computer Science', group:'Sem 2', year:'2026–27', students:29},
+    {type:'course', name:'Physical Education', group:'Sem 1', year:'2026–27', students:22}
+  ]
 };
 
 var QA_ACTIONS=[
@@ -438,6 +447,17 @@ function QA_select(label,val,opts,req){
   return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label><select class="sel">'+
     opts.map(function(o){return '<option'+(o===val?' selected':'')+'>'+QA_esc(o)+'</option>';}).join('')+'</select></div>';
 }
+function QA_classListHtml(){
+  var items=QA_state.classes.filter(function(c){return c.type===QA_state.classType;});
+  if(!items.length) return '<div class="empty" style="padding:14px">No '+QA_state.classType+' added yet.</div>';
+  return '<div class="recent">'+items.map(function(c){
+    var code=(c.type==='class')?(c.name.replace(/\D+/g,'')||'')+c.group:(c.name.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+c.group.replace(/\D+/g,'');
+    return '<div class="recent-item"><span class="ri-ic">'+QA_icSz(c.type==='class'?'class':'teacher',18)+'</span>'+
+      '<span class="ri-t"><b>'+QA_esc(c.name)+' '+QA_esc(c.group)+'</b>'+
+      '<span>'+QA_esc(c.year)+' · '+c.students+' students · code '+QA_esc(code)+'</span></span>'+
+      '<span class="ri-time">'+(c.type==='class'?'Class':'Course')+'</span></div>';
+  }).join('')+'</div>';
+}
 function QA_sheetOpen(id){
   QA_state.sheet=id; QA_state.file=null;
   var meta=QA_SHEET_META[id];
@@ -466,10 +486,23 @@ function QA_saveLabel(id){
 }
 function QA_sheetBody(id){
   switch(id){
-    case 'class': return QA_field('Class name','Class 8',true,'e.g. Class 8')+
-      QA_select('Section','A',['A','B','C','D'])+QA_select('Academic year','2026–27',['2026–27','2027–28'])+
+    case 'class': return '' +
+      '<div class="segmented" style="width:100%;margin:2px 0 14px;display:flex">'+
+        ['class','course'].map(function(k){
+          var lab=(k==='class')?'Class':'Course';
+          return '<button style="flex:1" data-act="classtype" data-val="'+k+'" aria-pressed="'+(QA_state.classType===k)+'">'+lab+'</button>';
+        }).join('')+
+      '</div>'+
+      QA_field('Add Class / Course Name','',true,'e.g. '+(QA_state.classType==='class'?'Class 8':'Physics'))+
+      '<div class="row2">'+
+        QA_select(QA_state.classType==='class'?'Section':'Semester','',QA_state.classType==='class'?['A','B','C','D']:['Sem 1','Sem 2'])+
+        QA_select('Year','2026–27',['2026–27','2027–28'])+
+      '</div>'+
       QA_select('Class teacher','Assign later',['Assign later','Meera Verma','Rakesh Kumar','Sunita Rao'])+
-      '<div class="hint">A unique class code (e.g. 8A) is generated automatically on save.</div>';
+      '<div class="hint">A unique code (e.g. '+(QA_state.classType==='class'?'8A':'PHY-S1')+') is generated automatically on save.</div>'+
+      '<div class="section-h" style="margin:16px 2px 6px"><h2>Already added '+(QA_state.classType==='class'?'classes':'courses')+'</h2>'+
+        '<span class="count">'+QA_state.classes.filter(function(c){return c.type===QA_state.classType;}).length+'</span></div>'+
+      QA_classListHtml();
     case 'teacher': return QA_field('Full name','',true,'e.g. Meera Verma')+
       '<div class="row2">'+QA_field('Phone','',true,'10-digit mobile','tel')+QA_field('Employee ID','','','e.g. T-105')+'</div>'+
       QA_select('Subject','Select subject',['Select subject','Mathematics','Science','English','Hindi','Social Science'])+
@@ -604,6 +637,20 @@ function QA_commit(id){
     qr:['QR code downloaded','Branded · PNG'],voice:['Call clip uploaded','School Office alert']
   };
   var s=sample[id]||['Saved','Quick action'];
+  if(id==='class'){
+    var body=QA_el('QA_sheetBody');
+    var nameEl=body?body.querySelector('.inp'):null;
+    var selEls=body?body.querySelectorAll('.sel'):[];
+    var nm=nameEl&&nameEl.value.trim()?nameEl.value.trim():'New '+(QA_state.classType==='class'?'Class':'Course');
+    var grp=(selEls[0]&&selEls[0].value)?selEls[0].value:(QA_state.classType==='class'?'A':'Sem 1');
+    var yr=(selEls[1]&&selEls[1].value)?selEls[1].value:'2026–27';
+    var code=(QA_state.classType==='class')?(nm.replace(/\D+/g,'')||'X')+grp
+      :(nm.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+grp.replace(/\D+/g,'');
+    QA_state.classes.push({type:QA_state.classType,name:nm,group:grp,year:yr,students:0});
+    QA_state.counts.class=QA_state.classes.length;
+    s=[nm+' '+grp,(QA_state.classType==='class'?'Class':'Course')+' · '+yr+' · code '+code];
+    map.class=(QA_state.classType==='class')?'Class saved':'Course saved';
+  }
   QA_state.recent.unshift({act:id,title:s[0],sub:s[1],time:'Just now'});
   if(QA_state.recent.length>6) QA_state.recent.pop();
   if(id==='form'){ try{localStorage.setItem('edumid.formsettings.v1',JSON.stringify(QA_state.fs));}catch(e){} }
@@ -630,6 +677,11 @@ document.addEventListener('click',function(e){
   if(a==='cancel-custom'){ QA_sheetClose(); return; }
   if(a==='close-custom'){ if(e.target.classList.contains('scrim')) QA_sheetClose(); return; }
   if(a==='save'){ QA_commit(t.getAttribute('data-id')); return; }
+  if(a==='classtype'){
+    QA_state.classType=t.getAttribute('data-val');
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('class');
+    return;
+  }
   if(a==='chip'){
     var on=t.getAttribute('aria-pressed')==='true';
     t.setAttribute('aria-pressed',String(!on));
