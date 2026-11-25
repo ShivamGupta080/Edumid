@@ -306,7 +306,8 @@ var ED_state={
   v:{sel:null,clips:{Present:null,Absent:null,Leave:null}},
   at:{master:true,on:{Present:false,Absent:true,Leave:true},
       callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
-      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0},
+      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
+      appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true},
   notif:[], notifRead:false
 };
 // seed a few already-published notifications
@@ -457,20 +458,26 @@ function ED_vRender(){
 
 /* ---------- SMS format preview (locked EdumID branding) ---------- */
 function ED_smsPreview(){
+  var at=ED_state.at;
   var msg='<span class="sm-field">Sunrise Public School</span>: Dear Parent, '+
           '<span class="sm-field">Aarav Sharma</span> was marked '+
           '<span class="sm-field">Absent</span> on '+
-          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>.';
+          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>. '+
+          'For quick update use '+
+          '<span class="sm-field">'+ED_esc(at.appName)+'</span> app: '+
+          '<span class="sm-field">'+ED_esc(at.appLink)+'</span>';
   return '<div class="sms-prev">'+
     '<div class="sp-h">'+ED_ic('phone',16)+'<b>SMS format</b></div>'+
     '<div class="sms-bubble"><div class="sm-msg">'+msg+'</div>'+
       '<div class="sms-foot" data-act="atbrand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>'+
         '<span class="lock">'+ED_ic('lock',12)+'Cannot be changed</span></div></div>'+
     '<div class="sms-var">'+
-      ['Student name','Status','Time &amp; date','School name','Powered by EdumID (locked)'].map(function(v){
+      ['Student name','Status','Time &amp; date','School name','School EdumID app','App link','Powered by EdumID (locked)'].map(function(v){
         return '<span class="vchip">'+v+'</span>';}).join('')+
     '</div>'+
-    '<div class="hint" style="margin-top:8px">Every SMS ends with the EdumID signature. School name and the Powered-by line are fixed branding.</div>'+
+    '<div class="link-box" style="margin-top:10px"><span class="lb-url">'+ED_esc(at.appLink)+'</span>'+
+      '<button class="btn primary sm" data-act="atcopylink">Copy</button></div>'+
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the school&apos;s EdumID app + link for quick updates, then the mandatory EdumID signature. The Powered-by line is fixed branding.</div>'+
   '</div>';
 }
 
@@ -642,10 +649,11 @@ document.addEventListener('click',function(e){
     else { ED_state.at[kk]=!(t.getAttribute('aria-checked')==='true'); }
     ED_aRender(); return;
   }
-  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
   if(a==='atstime'){ var times=['5:00 PM','5:30 PM','6:00 PM','Right after attendance']; var ci=times.indexOf(ED_state.at.smsTime); ED_state.at.smsTime=times[(ci+1)%times.length]; ED_aRender(); ED_snack('ED_atFrame','SMS time set to '+ED_state.at.smsTime); return; }
   if(a==='atsmscount'){ ED_snack('ED_atFrame','Free SMS: no per-message charge. Daily attendance summary goes to every parent.'); return; }
   if(a==='atbrand'){ ED_snack('ED_atFrame','Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
+  if(a==='atcopylink'){ ED_snack('ED_atFrame','App link copied: '+ED_state.at.appLink); return; }
   if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
     var ch=[]; if(ED_state.at.callClip) ch.push('voice call'); if(ED_state.at.smsDaily) ch.push('free SMS'); if(ED_state.at.dailySummary) ch.push('summary');
     ED_snack('ED_atFrame','Saved · '+oc+' of 3 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
