@@ -290,7 +290,8 @@ var ED_state={
      classes:['Class 10A'],push:true,schedule:false,attach:false},
   v:{sel:null,clips:{Present:null,Absent:null,Leave:null}},
   at:{master:true,on:{Present:false,Absent:true,Leave:true},
-      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false},
+      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
+      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0},
   notif:[], notifRead:false
 };
 // seed a few already-published notifications
@@ -447,7 +448,7 @@ function ED_aRender(){
       '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="attoggle" data-k="'+key+'"></button></div>';
   }
   var h='<div class="hero" style="background:var(--brand-grad)"><span class="h-ic">'+ED_icS('sliders')+'</span>'+
-        '<span class="h-t"><b>Attendance call alerts</b><span>Parents get a voice call per status</span></span></div>';
+        '<span class="h-t"><b>Attendance call alerts</b><span>Voice call + free daily SMS to parents</span></span></div>';
   // master
   h+='<div class="section-h"><h2>Master</h2></div><div class="card">'+
      trow('Attendance notifications','Turn all attendance alerts on / off','master',at.master)+'</div>';
@@ -459,10 +460,24 @@ function ED_aRender(){
        trow('Leave','Call when leave is approved','on.Leave',at.on.Leave)+
      '</div>';
   // delivery options
-  h+='<div class="section-h"><h2>Delivery</h2></div><div class="card" style="'+dim+'">'+
-     trow('Use uploaded call clips','Voice clips from Voice Call Clips','callClip',at.callClip)+
-     trow('Daily summary','One digest of the day\'s attendance','dailySummary',at.dailySummary)+
+  h+='<div class="section-h"><h2>Delivery</h2><span class="count">free channels</span></div><div class="card" style="'+dim+'">'+
+     trow('Voice call (clip)','Parents hear it as an incoming call','callClip',at.callClip)+
+     trow('Daily SMS','Free SMS on parents&apos; mobile','smsDaily',at.smsDaily)+
+     trow('Daily summary','One digest of the day&apos;s attendance','dailySummary',at.dailySummary)+
      '</div>';
+  if(at.smsDaily){
+    h+='<div class="card" style="margin-top:12px;padding:0;'+dim+'">'+
+       '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--outline)">'+
+         '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
+         '<span style="flex:1;font-size:13px">SMS time</span>'+
+         '<span style="font-size:13px;font-weight:700;color:var(--brand)" data-act="atstime">'+ED_esc(at.smsTime)+' ▾</span></div>'+
+       '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px">'+
+         '<span style="color:var(--brand)">'+ED_ic('check',20)+'</span>'+
+         '<span style="flex:1;font-size:12px;color:var(--on-surface-variant);line-height:1.4">'+
+           '<b style="color:var(--brand-dark)">Free daily SMS</b> — attendance summary sent to each parent&apos;s mobile at no cost. '+
+           '<span data-act="atsmscount">'+(at.smsCount||0)+' sent today</span></span></div>'+
+       '</div>';
+  }
   if(at.dailySummary){
     h+='<div class="card" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;'+dim+'">'+
        '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
@@ -592,9 +607,12 @@ document.addEventListener('click',function(e){
     else { ED_state.at[kk]=!(t.getAttribute('aria-checked')==='true'); }
     ED_aRender(); return;
   }
-  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atstime'){ var times=['5:00 PM','5:30 PM','6:00 PM','Right after attendance']; var ci=times.indexOf(ED_state.at.smsTime); ED_state.at.smsTime=times[(ci+1)%times.length]; ED_aRender(); ED_snack('ED_atFrame','SMS time set to '+ED_state.at.smsTime); return; }
+  if(a==='atsmscount'){ ED_snack('ED_atFrame','Free SMS: no per-message charge. Daily attendance summary goes to every parent.'); return; }
   if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
-    ED_snack('ED_atFrame','Saved · calls on for '+oc+' of 3 statuses'); return; }
+    var ch=[]; if(ED_state.at.callClip) ch.push('voice call'); if(ED_state.at.smsDaily) ch.push('free SMS'); if(ED_state.at.dailySummary) ch.push('summary');
+    ED_snack('ED_atFrame','Saved · '+oc+' of 3 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
   // voice
   if(a==='vsel'){ ED_state.v.sel=(ED_state.v.sel===t.getAttribute('data-v'))?null:t.getAttribute('data-v'); ED_vRender(); return; }
   if(a==='vupload'){ var k=t.getAttribute('data-v'); ED_state.v.clips[k]={name:ED_MOCKS[k].name,dur:ED_MOCKS[k].dur};
