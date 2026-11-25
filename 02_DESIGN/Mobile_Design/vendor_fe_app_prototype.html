@@ -2259,6 +2259,9 @@ function V_closeDialog() {
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 220);
   });
 }
+/* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
+document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) V_closeDialog(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) V_closeDialog(); });
 
 /* ---------- Render ---------- */
 function V_render() {

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://shop.edumid.example/</loc></url>
+  <url><loc>https://shop.edumid.example/products.html</loc></url>
+  <url><loc>https://shop.edumid.example/product.html</loc></url>
+  <url><loc>https://shop.edumid.example/checkout.html</loc></url>
+  <url><loc>https://shop.edumid.example/about.html</loc></url>
+  <url><loc>https://shop.edumid.example/faq.html</loc></url>
+  <url><loc>https://shop.edumid.example/contact.html</loc></url>
+  <url><loc>https://shop.edumid.example/privacy.html</loc></url>
+  <url><loc>https://shop.edumid.example/terms.html</loc></url>
+  <url><loc>https://shop.edumid.example/returns.html</loc></url>
+</urlset>

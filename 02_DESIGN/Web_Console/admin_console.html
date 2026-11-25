@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID Console — Internal Admin</title>
+<style>/* ============================================================================
+   EdumID Web Console — Shared Design System (Material 3, web-adapted)
+   ----------------------------------------------------------------------------
+   One shared token + component layer inlined into EVERY role web app so all
+   six consoles look and behave like one product. Web form (not the phone frame
+   used by the mobile prototypes): fixed sidebar + top bar + 12-col CSS grid.
+
+   Palette is hand-derived from ONE seed (#4F5BD5 indigo) in the Material 3
+   tonal scheme — same ColorScheme.fromSeed family the mobile apps use via the
+   MCU engine, but written as a fixed token block (no engine, web is a focused
+   multi-role console, so the lightweight no-engine variant is correct here).
+
+   Rules every app inherits (do NOT override per-role):
+   - Light + dark via [data-theme].
+   - Sidebar 256px desktop -> icon rail 76px (<=1180px) -> off-canvas (<=820px).
+   - 12-column content grid, 24px gutters, KPI strip max 6 cards.
+   - Colour is for STATE only (success/warn/danger/info). Never decorative.
+   - Tabular numerals for every metric/table cell.
+   - :focus-visible ring on every interactive element (a11y P1).
+   - Touch/click targets >= 44px on small controls.
+   ========================================================================== */
+
+:root {
+  /* --- M3 tonal tokens (light) --- */
+  --primary: #4F5BD5;
+  --on-primary: #FFFFFF;
+  --primary-container: #E2E7FF;
+  --on-primary-container: #00105C;
+  --secondary: #5B5D72;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0E0F9;
+  --on-secondary-container: #191A2C;
+  --tertiary: #6B52B5;
+  --tertiary-container: #E8DDFF;
+  --on-tertiary-container: #22005D;
+  --surface: #FBF8FF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F5F2FA;
+  --surface-container: #EFEDF5;
+  --surface-container-high: #E9E7F0;
+  --surface-container-highest: #E3E1EA;
+  --on-surface: #1A1B21;
+  --on-surface-variant: #45464F;
+  --outline: #767780;
+  --outline-variant: #C6C6D0;
+  --inverse-surface: #2F3036;
+  --inverse-on-surface: #F1F0F7;
+  --scrim: rgba(0, 0, 0, 0.42);
+
+  /* --- state colours (semantic, reserved) --- */
+  --success: #1E8E5A;
+  --success-container: #CFF2E1;
+  --warn: #9A6400;
+  --warn-container: #FFE9C2;
+  --danger: #B3261E;
+  --danger-container: #FCD9D6;
+  --info: #0B6BCB;
+  --info-container: #D3E4FF;
+
+  /* --- shape + elevation --- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .04);
+  --elev-2: 0 2px 6px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .06);
+  --elev-3: 0 8px 24px rgba(0, 0, 0, .12);
+
+  /* --- layout --- */
+  --sidebar-w: 256px;
+  --rail-w: 76px;
+  --topbar-h: 64px;
+  --gutter: 24px;
+  --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+}
+
+[data-theme="dark"] {
+  --primary: #BAC3FF;
+  --on-primary: #232D6F;
+  --primary-container: #36439C;
+  --on-primary-container: #E2E7FF;
+  --secondary: #C4C5DD;
+  --on-secondary: #2C2D42;
+  --secondary-container: #43465C;
+  --on-secondary-container: #E0E0F9;
+  --tertiary: #D1BCFF;
+  --tertiary-container: #4F2E96;
+  --on-tertiary-container: #E8DDFF;
+  --surface: #121318;
+  --surface-container-lowest: #0C0D11;
+  --surface-container-low: #1A1B21;
+  --surface-container: #1E1F26;
+  --surface-container-high: #292A31;
+  --surface-container-highest: #34353D;
+  --on-surface: #E4E1EA;
+  --on-surface-variant: #C6C6D0;
+  --outline: #90909A;
+  --outline-variant: #45464F;
+  --inverse-surface: #E4E1EA;
+  --inverse-on-surface: #2F3036;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --success: #7FD6A8;
+  --success-container: #0F4D31;
+  --warn: #F0C173;
+  --warn-container: #5C3D00;
+  --danger: #F2B8B5;
+  --danger-container: #5C1A16;
+  --info: #A8C8FF;
+  --info-container: #0B3D7A;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --elev-2: 0 2px 8px rgba(0, 0, 0, .5);
+  --elev-3: 0 8px 28px rgba(0, 0, 0, .6);
+}
+
+/* ============================= RESET / BASE ============================= */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--on-surface);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul, ol { list-style: none; }
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* tabular numerals everywhere numbers matter */
+.num, td.num, .kpi-value, .metric, .amount {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ============================= APP SHELL ============================= */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: var(--surface-container-low);
+  border-right: 1px solid var(--outline-variant);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width .22s cubic-bezier(.4, 0, .2, 1);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  min-height: var(--topbar-h);
+  border-bottom: 1px solid var(--outline-variant);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid; place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex: 0 0 auto;
+  letter-spacing: -.5px;
+}
+.brand-text { min-width: 0; }
+.brand-name { font-weight: 700; font-size: 16px; letter-spacing: -.2px; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+.app.rail .brand-text, .app.rail .nav-label, .app.rail .nav-group-title,
+.app.rail .nav-badge, .app.rail .sidebar-foot-text { display: none; }
+.app.rail .nav-item { justify-content: center; }
+.app.rail .brand { justify-content: center; padding: 18px 0; }
+
+.nav-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 16px;
+  min-height: 0;
+}
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 16px 12px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.nav-item.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-weight: 600;
+}
+.nav-item svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.nav-label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-badge {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: inline-grid;
+  place-items: center;
+}
+.nav-badge.warn { background: var(--warn-container); color: var(--warn); }
+.nav-badge.danger { background: var(--danger-container); color: var(--danger); }
+
+.sidebar-foot {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--outline-variant);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-foot .avatar { width: 34px; height: 34px; }
+.sidebar-foot-text { min-width: 0; }
+.sidebar-foot-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-foot-role { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 1;
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline-variant);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--gutter);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.icon-btn {
+  width: 44px; height: 44px;
+  border-radius: var(--r-md);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  display: grid; place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.icon-btn svg { width: 22px; height: 22px; }
+.page-title { font-size: 18px; font-weight: 650; letter-spacing: -.2px; white-space: nowrap; }
+.topbar-search {
+  flex: 1 1 auto;
+  max-width: 420px;
+  margin-left: 8px;
+  position: relative;
+}
+.topbar-search input {
+  width: 100%;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  padding: 0 16px 0 42px;
+  font-size: 14px;
+}
+.topbar-search input:focus { outline: none; border-color: var(--primary); background: var(--surface-container-lowest); }
+.topbar-search svg { position: absolute; left: 14px; top: 11px; width: 20px; height: 20px; color: var(--on-surface-variant); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dot-indicator { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+
+/* ---------- Content ---------- */
+.content {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 2;
+  padding: var(--gutter);
+  overflow-x: hidden;
+}
+.page-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+.page-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -.4px; }
+.page-head p { color: var(--on-surface-variant); font-size: 14px; margin-top: 4px; }
+.page-head .head-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--gutter);
+}
+
+/* ============================= COMPONENTS ============================= */
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--elev-1);
+}
+.card-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 15px; font-weight: 650; letter-spacing: -.1px; }
+.card-sub { font-size: 12px; color: var(--on-surface-variant); }
+.card-head .card-action { margin-left: auto; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+
+/* ---------- KPI / metric card ---------- */
+.kpi {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  box-shadow: var(--elev-1);
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.kpi-top { display: flex; align-items: center; gap: 10px; color: var(--on-surface-variant); font-size: 13px; font-weight: 500; }
+.kpi-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; flex: 0 0 auto;
+  background: var(--primary-container); color: var(--on-primary-container);
+}
+.kpi-icon svg { width: 19px; height: 19px; }
+.kpi-value { font-size: 30px; font-weight: 750; letter-spacing: -.8px; line-height: 1.1; }
+.kpi-compare { font-size: 12.5px; color: var(--on-surface-variant); display: flex; align-items: center; gap: 5px; }
+.kpi-compare .up { color: var(--success); font-weight: 650; }
+.kpi-compare .down { color: var(--danger); font-weight: 650; }
+.kpi-spark { margin-top: 2px; }
+.kpi-spark svg { width: 100%; height: 34px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .06s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { box-shadow: var(--elev-2); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-tonal:hover { background: var(--surface-container-highest); }
+.btn-outline { background: transparent; border-color: var(--outline); color: var(--on-surface); }
+.btn-outline:hover { background: var(--surface-container); }
+.btn-text { background: transparent; color: var(--primary); padding: 0 12px; }
+.btn-text:hover { background: var(--surface-container); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn[disabled], .btn.disabled {
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  box-shadow: none;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ---------- Chips / status ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 600;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  border: 0;
+  cursor: default;
+  white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.clickable { cursor: pointer; }
+.chip.clickable:hover { background: var(--surface-container-highest); }
+.chip.success { background: var(--success-container); color: var(--success); }
+.chip.warn { background: var(--warn-container); color: var(--warn); }
+.chip.danger { background: var(--danger-container); color: var(--danger); }
+.chip.info { background: var(--info-container); color: var(--info); }
+.chip.primary { background: var(--primary-container); color: var(--on-primary-container); }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Table ---------- */
+.table-wrap {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  overflow: auto;
+  background: var(--surface-container-lowest);
+  box-shadow: var(--elev-1);
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 640px;
+}
+table.data th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 12px 16px;
+  background: var(--surface-container);
+  border-bottom: 1px solid var(--outline-variant);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+table.data td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+}
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr:hover { background: var(--surface-container-low); }
+table.data .cell-main { font-weight: 600; color: var(--on-surface); }
+table.data .cell-sub { font-size: 12px; color: var(--on-surface-variant); }
+table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+.empty svg { width: 44px; height: 44px; margin: 0 auto 12px; opacity: .5; }
+.empty-title { font-weight: 650; color: var(--on-surface); margin-bottom: 6px; }
+.empty .btn { margin-top: 14px; }
+
+/* ---------- Avatar ---------- */
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.avatar.lg { width: 52px; height: 52px; font-size: 16px; }
+.avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Progress ---------- */
+.progress { height: 8px; border-radius: 999px; background: var(--surface-container-high); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
+.progress.warn > span { background: var(--warn); }
+.progress.success > span { background: var(--success); }
+
+/* ---------- Timeline ---------- */
+.timeline { position: relative; padding-left: 26px; }
+.timeline::before { content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: var(--outline-variant); }
+.tl-item { position: relative; padding-bottom: 18px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -26px; top: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface-container-lowest);
+  border: 3px solid var(--primary);
+}
+.tl-dot.success { border-color: var(--success); }
+.tl-dot.warn { border-color: var(--warn); }
+.tl-dot.danger { border-color: var(--danger); }
+.tl-title { font-size: 14px; font-weight: 600; }
+.tl-meta { font-size: 12px; color: var(--on-surface-variant); }
+.tl-body { font-size: 13px; color: var(--on-surface-variant); margin-top: 2px; }
+
+/* ---------- Key/value ---------- */
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-items: baseline; }
+.kv dt { font-size: 13px; color: var(--on-surface-variant); }
+.kv dd { font-size: 14px; font-weight: 550; text-align: right; }
+
+/* ---------- Dialog / modal ---------- */
+.modal-scrim {
+  position: fixed; inset: 0;
+  background: var(--scrim);
+  z-index: 100;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-scrim.open { display: flex; }
+.modal {
+  background: var(--surface-container-low);
+  border-radius: var(--r-xl);
+  box-shadow: var(--elev-3);
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  animation: modalIn .18s cubic-bezier(.2, 0, 0, 1);
+}
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.modal-head { padding: 22px 24px 8px; display: flex; align-items: flex-start; gap: 12px; }
+.modal-title { font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+.modal-body { padding: 8px 24px 20px; overflow-y: auto; }
+.modal-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--outline-variant);
+  display: flex; gap: 10px; justify-content: flex-end;
+  background: var(--surface-container-low);
+}
+
+/* ---------- Form controls ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+.field input, .field select, .field textarea {
+  height: 46px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline);
+  background: var(--surface-container-lowest);
+  padding: 0 14px;
+  font-size: 14px;
+  transition: border-color .15s;
+}
+.field textarea { height: auto; min-height: 90px; padding: 12px 14px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }
+.field .hint { font-size: 12px; color: var(--on-surface-variant); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+/* ---------- Toast / snackbar ---------- */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--inverse-surface);
+  color: var(--inverse-on-surface);
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--elev-3);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 48px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+/* ---------- Banner / alert ---------- */
+.banner {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  font-size: 13.5px;
+  border: 1px solid transparent;
+}
+.banner svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; }
+.banner.info { background: var(--info-container); color: var(--info); }
+.banner.warn { background: var(--warn-container); color: var(--warn); }
+.banner.danger { background: var(--danger-container); color: var(--danger); }
+.banner.success { background: var(--success-container); color: var(--success); }
+.banner strong { display: block; margin-bottom: 2px; }
+
+/* ---------- Tabs (in-page) ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--outline-variant); margin-bottom: 20px; overflow-x: auto; }
+.tab {
+  padding: 12px 16px;
+  border: 0; background: transparent;
+  font-size: 14px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--on-surface); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* ---------- Stat list / mini bars ---------- */
+.stat-list { display: flex; flex-direction: column; gap: 14px; }
+.stat-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+.stat-label { font-size: 13.5px; font-weight: 550; }
+.stat-val { font-size: 14px; font-weight: 700; }
+.stat-bar { grid-column: 1 / -1; }
+
+/* ---------- Segmented control ---------- */
+.segmented { display: inline-flex; background: var(--surface-container); border-radius: 999px; padding: 4px; gap: 2px; }
+.segmented button {
+  border: 0; background: transparent;
+  height: 34px; padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.segmented button.active { background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: var(--elev-1); }
+
+/* ============================= RESPONSIVE ============================= */
+@media (max-width: 1180px) {
+  .app, .app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: none; }
+  .app .nav-item { justify-content: center; }
+  .app .brand { justify-content: center; padding: 18px 0; }
+  .span-3 { grid-column: span 6; }
+  .span-4 { grid-column: span 6; }
+}
+@media (max-width: 820px) {
+  .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform .24s cubic-bezier(.4, 0, .2, 1);
+    box-shadow: none;
+  }
+  .app.nav-open .sidebar { transform: translateX(0); box-shadow: var(--elev-3); }
+  .app.nav-open::after {
+    content: ''; position: fixed; inset: 0;
+    background: var(--scrim); z-index: 80;
+  }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: block; }
+  .app .nav-item { justify-content: flex-start; }
+  .app .brand { justify-content: flex-start; padding: 18px 20px; }
+  .topbar { grid-column: 1; }
+  .content { grid-column: 1; padding: 18px; }
+  .page-title { font-size: 16px; }
+  .topbar-search { display: none; }
+  .span-3, .span-4, .span-6, .span-8 { grid-column: span 12; }
+  .form-row { grid-template-columns: 1fr; }
+  .page-head h1 { font-size: 22px; }
+  .grid-12 { gap: 16px; }
+}
+@media (max-width: 480px) {
+  .content { padding: 14px; }
+  .kpi-value { font-size: 26px; }
+  .card { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div class="brand-text">
+        <div class="brand-name">EdumID</div>
+        <div class="brand-sub">Admin Console</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="AD_nav"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar">RA</div>
+      <div class="sidebar-foot-text">
+        <div class="sidebar-foot-name">Rohit Anand</div>
+        <div class="sidebar-foot-role">Internal Admin</div>
+      </div>
+      <button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out" style="margin-left:auto"></button>
+    </div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" title="Menu" aria-label="Toggle navigation"></button>
+    <span class="chip" id="AD_chip">AD1</span>
+    <div class="page-title" id="AD_title">Dashboard</div>
+    <div class="topbar-search">
+      <span id="AD_searchIcon"></span>
+      <input id="AD_search" type="search" placeholder="Search tickets, vendors, users…" aria-label="Search">
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" title="Toggle theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="open-notifs" title="Notifications" aria-label="Notifications" style="position:relative"><span class="dot-indicator" style="position:absolute"></span></button>
+      <div class="avatar sm">RA</div>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<!-- Ticket detail / work modal -->
+<div class="modal-scrim" id="AD_modalTicket">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="AD_tkTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="AD_tkTitle">Ticket</div>
+        <div class="card-sub" id="AD_tkSub"></div>
+      </div>
+      <button class="icon-btn" data-act="close-modal" data-modal="AD_modalTicket" aria-label="Close" style="margin-left:auto"></button>
+    </div>
+    <div class="modal-body" id="AD_tkBody"></div>
+    <div class="modal-foot" id="AD_tkFoot"></div>
+  </div>
+</div>
+
+<!-- Import job detail modal -->
+<div class="modal-scrim" id="AD_modalImport">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="AD_imTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="AD_imTitle">Import job</div>
+        <div class="card-sub" id="AD_imSub"></div>
+      </div>
+      <button class="icon-btn" data-act="close-modal" data-modal="AD_modalImport" aria-label="Close" style="margin-left:auto"></button>
+    </div>
+    <div class="modal-body" id="AD_imBody"></div>
+    <div class="modal-foot" id="AD_imFoot"></div>
+  </div>
+</div>
+
+<!-- Notifications modal -->
+<div class="modal-scrim" id="AD_modalNotifs">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="AD_ntTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="AD_ntTitle">Notifications</div>
+        <div class="card-sub">Platform alerts for your queue</div>
+      </div>
+      <button class="icon-btn" data-act="close-modal" data-modal="AD_modalNotifs" aria-label="Close" style="margin-left:auto"></button>
+    </div>
+    <div class="modal-body" id="AD_ntBody"></div>
+    <div class="modal-foot"></div>
+  </div>
+</div>
+
+<div class="toast"></div>
+<script>/* ============================================================================
+   EdumID Web Console — Shared icon library + shell behaviour
+   ----------------------------------------------------------------------------
+   ICONS is a CLOSED map: ic('name') returns the SVG for a key, or a blank
+   <svg> if the key is missing (silent, no error). Before adding ic('x'),
+   confirm x exists below. Every icon is a 24x24 stroke icon (Lucide-style,
+   stroke=currentColor, fill=none, stroke-width=2, round caps/joins).
+
+   SHELL helpers (IIFE-scoped per app — do NOT declare a global named W_ twice;
+   each role app should namespace its own state, e.g. SA_, AD_, VN_, SV_, PM_, ST_).
+   - theme init from localStorage('edumid-theme') else prefers-color-scheme
+   - theme toggle -> sets data-theme on <html> + persists
+   - sidebar collapse (desktop rail) + mobile off-canvas toggle
+   - toast(msg) snackbar
+   - modal open/close by id (openModal/closeModal) with close-first guard
+   ========================================================================== */
+
+const ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  userPlus: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+  userCheck: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14h.01"/>',
+  school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 5-3-3-6 6 3 3"/><path d="m8 9 8 8"/><path d="M3 22h18"/><path d="M6 12 4 14v6"/>',
+  factory: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  fileText: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  creditCard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  barChart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  lineChart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  pieChart: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  trendingUp: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  trendingDown: '<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 4.5 1.2 6.6 2.2 7.7"/><path d="M6.2 6.2A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 11s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  xCircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  alertCircle: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  calendar: '<rect x="3" y="4" width="16" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  qrCode: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><path d="M14 14h1v1"/><path d="M17 17h1v1"/>',
+  printer: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  externalLink: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  slash: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<path d="m6 3 14 9-14 9V3z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.69 3L3 13"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  shoppingCart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.414 2.414 0 0 0 3.414 0l6.586-6.586a2.414 2.414 0 0 0 0-3.414Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  percent: '<line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  messageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  graduationCap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  sliders: '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'
+};
+
+/** Render a closed-map icon. Missing key -> blank svg (no error). */
+function ic(name, cls) {
+  const body = Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : '';
+  return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+}
+
+/* ------------------------------ Shell behaviour ------------------------------ */
+(function () {
+  // Theme init: persisted choice wins, else system.
+  var saved = null;
+  try { saved = localStorage.getItem('edumid-theme'); } catch (e) { /* file:// may block */ }
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', saved || (sysDark ? 'dark' : 'light'));
+
+  window.W_toggleTheme = function () {
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', cur);
+    try { localStorage.setItem('edumid-theme', cur); } catch (e) { }
+    var btns = document.querySelectorAll('[data-act="toggle-theme"]');
+    for (var i = 0; i < btns.length; i++) btns[i].innerHTML = ic(cur === 'dark' ? 'sun' : 'moon');
+    window.W_toast(cur === 'dark' ? 'Dark theme on' : 'Light theme on');
+  };
+
+  window.W_toggleRail = function () {
+    document.querySelector('.app').classList.toggle('rail');
+  };
+  window.W_toggleNav = function () {
+    document.querySelector('.app').classList.toggle('nav-open');
+  };
+  window.W_closeNav = function () {
+    document.querySelector('.app').classList.remove('nav-open');
+  };
+
+  var _toastTimer = null;
+  window.W_toast = function (msg) {
+    var t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  };
+
+  // Modals: ALWAYS close-first to avoid stacked overlays.
+  window.W_openModal = function (id) {
+    var all = document.querySelectorAll('.modal-scrim');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('open');
+    var m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  };
+  window.W_closeModal = function (id) {
+    if (id) {
+      var m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    } else {
+      var all = document.querySelectorAll('.modal-scrim.open');
+      for (var j = 0; j < all.length; j++) all[j].classList.remove('open');
+    }
+  };
+})();
+</script>
+<script>/* ============================================================================
+   EdumID Web Console — Internal Admin role app (scoped-down ops console)
+   Namespace: AD_  (do NOT redeclare ic / ICONS / W_*)
+   Permission notes (PRS §5.1/C73, §9 matrix; BR-011/012/021/023/030/093/096/097/099,
+   C2/C37/C41/C54/C60/C61/C66):
+   - Admin CANNOT grant permissions beyond own (BR-012) / exceed Super Admin scope.
+   - Admin & Super Admin cannot use mobile app (BR-011) -> NO mobile features shown.
+   - FINAL vendor role assignment (Main/Sub) is Super Admin override only (C2/C41).
+   - Suspend school user = Super Admin/Principal only (C66).
+   - Create Admin staff = Super Admin only (C54).
+   - Close escalated ticket routes to Super Admin (C37 handoff, not close button).
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------- Constants ------------------------------- */
+  var AD_routeDefault = 'dashboard';
+  var AD_now = Date.now();
+  var AD_HOUR = 3600e3;
+
+  /* ------------------------------- Mock data ------------------------------- */
+  var AD_tickets = [
+    { id: 'TK-2026-0142', subject: 'Order delivery delayed — school books', from: 'Sunrise Public School, Jaipur', cat: 'Order & Delivery', prio: 'High', assignee: 'Rohit Anand', status: 'open', created: AD_now - 26 * AD_HOUR, slaH: 6, history: [['opened', AD_now - 26 * AD_HOUR], ['escalated', AD_now - 5 * AD_HOUR]] },
+    { id: 'TK-2026-0141', subject: 'OTP not received on login', from: 'Vendor: mID1012 — Gupta Printers', cat: 'Account Access', prio: 'Normal', assignee: 'Rohit Anand', status: 'in_progress', created: AD_now - 9 * AD_HOUR, slaH: 18, history: [['opened', AD_now - 9 * AD_HOUR], ['assigned', AD_now - 8 * AD_HOUR]] },
+    { id: 'TK-2026-0139', subject: 'Wrong fee amount shown in invoice', from: 'Green Valley School, Pune', cat: 'Billing & Payment', prio: 'Normal', assignee: 'Meera Joshi', status: 'awaiting_confirm', created: AD_now - 30 * AD_HOUR, slaH: 4, history: [['opened', AD_now - 30 * AD_HOUR], ['resolved', AD_now - 3 * AD_HOUR]] },
+    { id: 'TK-2026-0136', subject: 'Payment debit but order not confirmed', from: 'Lotus International School, Delhi', cat: 'Payment', prio: 'High', assignee: 'Super Admin', status: 'escalated', created: AD_now - 40 * AD_HOUR, slaH: 2, history: [['opened', AD_now - 40 * AD_HOUR], ['escalated', AD_now - 20 * AD_HOUR]] },
+    { id: 'TK-2026-0133', subject: 'KYC document upload failing', from: 'Vendor: mID1027 — Sharma Bindery', cat: 'Vendor KYC', prio: 'Low', assignee: 'Rohit Anand', status: 'closed', created: AD_now - 5 * 24 * AD_HOUR, slaH: 0, history: [['opened', AD_now - 5 * 24 * AD_HOUR], ['closed', AD_now - 4 * 24 * AD_HOUR]] },
+    { id: 'TK-2026-0130', subject: 'Duplicate student ID created', from: 'Sunrise Public School, Jaipur', cat: 'Data Integrity', prio: 'Normal', assignee: 'Meera Joshi', status: 'open', created: AD_now - 3 * AD_HOUR, slaH: 21, history: [['opened', AD_now - 3 * AD_HOUR]] }
+  ];
+
+  var AD_vendors = [
+    { id: 'mID1008', name: 'Rahul Enterprises', type: 'Printing', verified: false, role: null, applied: AD_now - 2 * 24 * AD_HOUR },
+    { id: 'mID1012', name: 'Gupta Printers', type: 'Printing', verified: false, role: null, applied: AD_now - 4 * 24 * AD_HOUR },
+    { id: 'mID1027', name: 'Sharma Bindery', type: 'Binding', verified: true, role: 'Sub', applied: AD_now - 12 * 24 * AD_HOUR },
+    { id: 'mID1031', name: 'Krishna Stationers', type: 'Stationery', verified: false, role: null, applied: AD_now - 1 * 24 * AD_HOUR },
+    { id: 'mID1040', name: 'Mehta Offset Works', type: 'Printing', verified: true, role: 'Main', applied: AD_now - 20 * 24 * AD_HOUR },
+    { id: 'mID1044', name: 'Balaji Lamination', type: 'Lamination', verified: false, role: null, applied: AD_now - 6 * 24 * AD_HOUR }
+  ];
+
+  var AD_verifs = [
+    { id: 'V-8841', user: 'Sunrise Public School', type: 'Email', sub: 'principal@sunrise.edu.in', status: 'pending', attempts: 2, last: AD_now - 20 * 3600e3, max: 5 },
+    { id: 'V-8840', user: 'Vendor mID1012 — Gupta Printers', type: 'OTP', sub: '+91 98220 11234', status: 'pending', attempts: 4, last: AD_now - 3 * 3600e3, max: 5 },
+    { id: 'V-8839', user: 'Green Valley School, Pune', type: 'Email', sub: 'admin@greenvalley.edu.in', status: 'pending', attempts: 1, last: AD_now - 2 * 3600e3, max: 5 },
+    { id: 'V-8837', user: 'Lotus International School', type: 'OTP', sub: '+91 99887 66543', status: 'pending', attempts: 3, last: AD_now - 30 * 3600e3, max: 5 },
+    { id: 'V-8835', user: 'Krishna Stationers', type: 'Email', sub: 'accounts@krishna.in', status: 'done', attempts: 2, last: AD_now - 2 * 24 * 3600e3, max: 5 },
+    { id: 'V-8832', user: 'Balaji Lamination', type: 'OTP', sub: '+91 99110 45678', status: 'pending', attempts: 5, last: AD_now - 1 * 3600e3, max: 5 }
+  ];
+
+  var AD_users = [
+    { id: 'U-10021', name: 'Sunrise Public School', type: 'School', role: 'Principal', status: 'active', created: '2025-11-02' },
+    { id: 'U-10018', name: 'Rahul Enterprises', type: 'Vendor', role: 'Main Vendor', status: 'active', created: '2025-10-28' },
+    { id: 'U-10012', name: 'Green Valley School', type: 'School', role: 'Admin', status: 'active', created: '2025-10-15' },
+    { id: 'U-10007', name: 'Meera Joshi', type: 'Staff', role: 'Admin Staff', status: 'active', created: '2025-09-30' },
+    { id: 'U-10003', name: 'Balaji Lamination', type: 'Vendor', role: 'Sub Vendor', status: 'suspended', created: '2025-09-12' },
+    { id: 'U-09990', name: 'Lotus International School', type: 'School', role: 'Principal', status: 'active', created: '2025-08-21' },
+    { id: 'U-09981', name: 'Sharma Bindery', type: 'Vendor', role: 'Sub Vendor', status: 'active', created: '2025-08-04' },
+    { id: 'U-09977', name: 'Nitin Verma', type: 'Staff', role: 'Production Manager', status: 'active', created: '2025-07-19' }
+  ];
+
+  var AD_imports = [
+    { id: 'IMP-2026-0118', name: 'students_master_2026.xlsx', rows: 52000, done: 52000, accepted: 51240, rejected: 760, status: 'success', started: AD_now - 3 * 3600e3, by: 'Rohit Anand', err: true },
+    { id: 'IMP-2026-0117', name: 'fee_structure_phase2.csv', rows: 48000, done: 31200, accepted: 30880, rejected: 320, status: 'running', started: AD_now - 1 * 3600e3, by: 'Rohit Anand', err: true },
+    { id: 'IMP-2026-0116', name: 'vendor_master_q3.xlsx', rows: 12500, done: 12500, accepted: 11910, rejected: 590, status: 'failed', started: AD_now - 8 * 3600e3, by: 'Meera Joshi', err: true },
+    { id: 'IMP-2026-0115', name: 'attendance_seed.csv', rows: 51200, done: 51200, accepted: 50980, rejected: 220, status: 'success', started: AD_now - 26 * 3600e3, by: 'Meera Joshi', err: false }
+  ];
+
+  var AD_photoJobs = [
+    { id: 'PJ-22091', item: 'Student ID cards — Sunrise Public School', kind: 'Photo crop', status: 'processing', progress: 62, queued: 1180, total: 1900 },
+    { id: 'PJ-22088', item: 'Class group photos — Green Valley', kind: 'AI collage', status: 'needs_review', progress: 100, queued: 340, total: 340 },
+    { id: 'PJ-22086', item: 'Staff ID cards — Lotus International', kind: 'Photo crop', status: 'queued', progress: 0, queued: 0, total: 260 },
+    { id: 'PJ-22084', item: 'Result card photos — batch 4', kind: 'AI enhance', status: 'success', progress: 100, queued: 0, total: 1500 },
+    { id: 'PJ-22079', item: 'Fees receipt photos — batch 2', kind: 'OCR', status: 'failed', progress: 41, queued: 0, total: 890 }
+  ];
+
+  var AD_catalogue = [
+    { id: 'CAT-041', name: 'Student ID Card (PVC, CR80)', type: 'ID Card', price: 95, moq: 50, stock: 'In stock', status: 'active', updated: '2026-11-20' },
+    { id: 'CAT-042', name: 'School Photo Album (A4)', type: 'Album', price: 480, moq: 10, stock: 'In stock', status: 'active', updated: '2026-11-18' },
+    { id: 'CAT-043', name: 'Report Card (A5, both sides)', type: 'Print', price: 12, moq: 100, stock: 'In stock', status: 'active', updated: '2026-11-15' },
+    { id: 'CAT-044', name: 'Lamination Pouch (ID size)', type: 'Lamination', price: 6, moq: 200, stock: 'Low', status: 'active', updated: '2026-11-12' },
+    { id: 'CAT-045', name: 'Fees Receipt Book (100 leaves)', type: 'Stationery', price: 110, moq: 20, stock: 'In stock', status: 'active', updated: '2026-11-08' },
+    { id: 'CAT-039', name: 'Legacy Admission Register (discontinued)', type: 'Print', price: 320, moq: 5, stock: 'Discontinued', status: 'deleted', updated: '2026-10-30' }
+  ];
+
+  var AD_audit = [
+    { id: 'AUD-5521', ts: AD_now - 1 * 3600e3, actor: 'Rohit Anand', action: 'verify_vendor', target: 'mID1044 — Balaji Lamination', detail: 'KYC documents verified (Admin view)', ip: '10.20.4.11' },
+    { id: 'AUD-5518', ts: AD_now - 3 * 3600e3, actor: 'Super Admin', action: 'assign_role', target: 'mID1040 — Mehta Offset Works', detail: 'Role assigned: Main Vendor (Super Admin override)', ip: '10.20.1.2' },
+    { id: 'AUD-5513', ts: AD_now - 6 * 3600e3, actor: 'Meera Joshi', action: 'import_run', target: 'IMP-2026-0117', detail: 'Bulk import started (fee_structure_phase2.csv)', ip: '10.20.4.14' },
+    { id: 'AUD-5509', ts: AD_now - 9 * 3600e3, actor: 'Rohit Anand', action: 'ticket_assign', target: 'TK-2026-0141', detail: 'Ticket assigned to self', ip: '10.20.4.11' },
+    { id: 'AUD-5504', ts: AD_now - 22 * 3600e3, actor: 'Super Admin', action: 'suspend_user', target: 'U-10003 — Balaji Lamination', detail: 'Account suspended (Super Admin)', ip: '10.20.1.2' },
+    { id: 'AUD-5498', ts: AD_now - 30 * 3600e3, actor: 'System', action: 'sla_breach', target: 'TK-2026-0130', detail: 'SLA warning raised (auto)', ip: 'system' }
+  ];
+
+  var AD_notifs = [
+    { t: 'SLA breach warning', m: 'Ticket TK-2026-0136 (escalated) approaching SLA deadline — 2h left.', level: 'danger', ts: AD_now - 1 * 3600e3 },
+    { t: 'Import needs attention', m: 'IMP-2026-0116 failed at 41% — 590 rows rejected. Review error file.', level: 'warn', ts: AD_now - 4 * 3600e3 },
+    { t: 'Photo job needs review', m: 'PJ-22088 (Green Valley collage) is queued for human review.', level: 'info', ts: AD_now - 7 * 3600e3 },
+    { t: 'Wallet credit nearing limit', m: 'mID1012 Gupta Printers wallet at 92% of credit limit (BR-093).', level: 'warn', ts: AD_now - 12 * 3600e3 },
+    { t: 'Verification pending', m: 'Vendor mID1012 OTP follow-up: 4/5 attempts used. Resend limited.', level: 'info', ts: AD_now - 20 * 3600e3 }
+  ];
+
+  var AD_wallets = [
+    { id: 'mID1012', name: 'Gupta Printers', credit: 500000, used: 460000 },
+    { id: 'mID1008', name: 'Rahul Enterprises', credit: 300000, used: 255000 },
+    { id: 'mID1027', name: 'Sharma Bindery', credit: 200000, used: 164000 },
+    { id: 'mID1040', name: 'Mehta Offset Works', credit: 400000, used: 208000 }
+  ];
+
+  /* ------------------------------- State ------------------------------- */
+  var AD_state = { route: AD_routeDefault, search: '', tFilter: 'all' };
+  var AD_activeTicket = null;
+  var AD_activeImport = null;
+
+  /* ------------------------------- Routes ------------------------------- */
+  var AD_routes = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Monitoring' },
+    { id: 'tickets', label: 'Support & Tickets', icon: 'inbox', group: 'Monitoring', badge: 4 },
+    { id: 'vendors', label: 'Vendor Applications', icon: 'shield', group: 'Monitoring', badge: 3 },
+    { id: 'verifications', label: 'Verifications', icon: 'userCheck', group: 'Monitoring', badge: 4 },
+    { id: 'users', label: 'Users Directory', icon: 'users', group: 'Organisation' },
+    { id: 'dataops', label: 'Data Operations', icon: 'database', group: 'Organisation', badge: 2 },
+    { id: 'catalogue', label: 'Catalogue', icon: 'package', group: 'Organisation' },
+    { id: 'audit', label: 'Audit Log', icon: 'fileText', group: 'Governance' },
+    { id: 'settings', label: 'Settings', icon: 'settings', group: 'Governance' }
+  ];
+
+  /* ------------------------------- Helpers ------------------------------- */
+  function AD_h(n) { return Math.max(0, Math.floor(n)); }
+  function AD_pct(n, d) { return d === 0 ? 0 : Math.min(100, Math.round((n / d) * 100)); }
+  function AD_inr(n) { return '₹' + n.toLocaleString('en-IN'); }
+  function AD_ago(ms) {
+    var m = Math.max(0, Math.round(ms / 60000));
+    if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (h < 24) return h + ' hr ago';
+    return Math.round(h / 24) + ' day ago';
+  }
+  function AD_chip(status) {
+    var m = { open: ['warn', 'Open'], in_progress: ['info', 'In progress'], awaiting_confirm: ['primary', 'Awaiting confirm'], escalated: ['danger', 'Escalated'], closed: ['success', 'Closed'],
+      success: ['success', 'Success'], running: ['info', 'Running'], failed: ['danger', 'Failed'], queued: ['warn', 'Queued'], processing: ['info', 'Processing'], needs_review: ['warn', 'Needs review'],
+      pending: ['warn', 'Pending'], done: ['success', 'Done'], active: ['success', 'Active'], suspended: ['danger', 'Suspended'], deleted: ['danger', 'Deleted'], verified: ['success', 'Verified'],
+      main: ['primary', 'Main'], sub: ['info', 'Sub'] };
+    var c = m[status] || ['warn', status];
+    return '<span class="chip ' + c[0] + '"><span class="dot"></span>' + c[1] + '</span>';
+  }
+  function AD_lockNote(text) {
+    return '<span class="chip warn" style="cursor:not-allowed" title="' + text + '"><span class="dot"></span>' + ic('lock') + 'Super Admin only</span>';
+  }
+  function AD_spark(points, color) {
+    var w = 120, h = 34, max = Math.max.apply(null, points), min = Math.min.apply(null, points);
+    var rng = (max - min) || 1;
+    var step = w / (points.length - 1);
+    var pts = points.map(function (p, i) { return (i * step).toFixed(1) + ',' + (h - 4 - ((p - min) / rng) * (h - 8)).toFixed(1); }).join(' ');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function AD_fmtDT(ms) {
+    var d = new Date(ms);
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function AD_slaMeta(t) {
+    if (t.status === 'closed') return { cls: 'success', label: 'Closed on time' };
+    var rem = t.created + t.slaH * AD_HOUR - AD_now;
+    var breach = t.status === 'escalated' && rem < 3 * AD_HOUR;
+    if (rem <= 0) return { cls: 'danger', label: 'SLA breached' };
+    var hrs = Math.max(1, Math.round(rem / AD_HOUR));
+    return { cls: breach ? 'danger' : (hrs <= 4 ? 'warn' : 'success'), label: (breach ? 'At risk · ' : '') + hrs + 'h left' };
+  }
+  function AD_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  /* ------------------------------- Nav ------------------------------- */
+  function AD_buildNav() {
+    var groups = [];
+    var order = [];
+    AD_routes.forEach(function (r) { if (order.indexOf(r.group) < 0) order.push(r.group); });
+    order.forEach(function (g) {
+      var items = AD_routes.filter(function (r) { return r.group === g; });
+      groups.push('<div class="nav-group-title">' + g + '</div>' + items.map(function (r) {
+        var badge = r.badge ? '<span class="nav-badge warn">' + r.badge + '</span>' : '';
+        return '<button class="nav-item' + (AD_state.route === r.id ? ' active' : '') + '" data-nav="' + r.id + '" title="' + r.label + '">' + ic(r.icon) + '<span class="nav-label">' + r.label + '</span>' + badge + '</button>';
+      }).join(''));
+    });
+    document.getElementById('AD_nav').innerHTML = groups.join('');
+  }
+
+  /* ------------------------------- Screens ------------------------------- */
+  function AD_screenDashboard() {
+    var openTickets = AD_tickets.filter(function (t) { return t.status !== 'closed'; }).length;
+    var pendVerifs = AD_verifs.filter(function (v) { return v.status === 'pending'; }).length;
+    var activeClients = AD_users.filter(function (u) { return u.status === 'active' && u.type !== 'Staff'; }).length;
+    var slaToday = AD_tickets.filter(function (t) { return t.status !== 'closed' && (AD_now - t.created) / AD_HOUR > t.slaH; }).length;
+    var inProd = 148;
+
+    var kpis = [
+      { label: 'Open support tickets', value: openTickets, cmp: '+2 today', up: true, icon: 'inbox', spark: [5, 7, 6, 8, 9, 11, 14, 18] },
+      { label: 'Pending verifications', value: pendVerifs, cmp: '-1 vs yesterday', up: false, icon: 'userCheck', spark: [9, 8, 8, 7, 6, 6, 5, 5] },
+      { label: 'Active clients', value: activeClients, cmp: '+3 this week', up: true, icon: 'users', spark: [118, 120, 124, 128, 131, 136, 141, 148] },
+      { label: 'Orders in production', value: inProd, cmp: '+12 vs last wk', up: true, icon: 'factory', spark: [98, 104, 112, 118, 125, 132, 140, 148] },
+      { label: 'SLA breaches today', value: slaToday, cmp: '2 critical', up: true, danger: true, icon: 'alert', spark: [1, 0, 2, 1, 3, 2, 4, 2] }
+    ];
+    var kpiHtml = kpis.map(function (k, i) {
+      return '<div class="kpi"><div class="kpi-top"><div class="kpi-icon">' + ic(k.icon) + '</div>' + k.label + '</div><div class="kpi-value">' + k.value + '</div>' +
+        '<div class="kpi-compare"><span class="' + (k.up ? 'up' : 'down') + '">' + (k.up ? '▲' : '▼') + ' ' + k.cmp + '</span></div>' +
+        '<div class="kpi-spark">' + AD_spark(k.spark, k.danger ? 'var(--danger)' : 'var(--primary)') + '</div></div>';
+    }).join('');
+
+    var myQueue = AD_tickets.filter(function (t) { return t.assignee === 'Rohit Anand' && t.status !== 'closed'; });
+    var queueHtml = myQueue.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th><th>SLA</th><th></th></tr></thead><tbody>' +
+      myQueue.map(function (t) {
+        var sla = AD_slaMeta(t);
+        return '<tr><td><div class="cell-main">' + t.id + '</div></td><td><div class="cell-main">' + AD_esc(t.subject) + '</div><div class="cell-sub">' + AD_esc(t.from) + '</div></td>' +
+          '<td>' + AD_chip(t.prio === 'High' ? 'danger' : t.prio === 'Low' ? 'success' : 'warn') + '</td><td>' + AD_chip(t.status) + '</td>' +
+          '<td><span class="chip ' + sla.cls + '">' + sla.label + '</span></td>' +
+          '<td><div class="row-actions"><button class="btn btn-sm btn-text" data-act="open-ticket" data-id="' + t.id + '">' + ic('eye') + 'View</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>' :
+      '<div class="empty">' + ic('inbox') + '<div class="empty-title">No tickets in your queue</div><div>Naya ticket aate hi yahan dikhega.</div></div>';
+
+    var walletRows = AD_wallets.map(function (w) {
+      var p = AD_pct(w.used, w.credit);
+      var cls = p >= 90 ? 'danger' : (p >= 75 ? 'warn' : '');
+      return '<div class="stat-row"><span class="stat-label">' + AD_esc(w.name) + ' <span class="cell-sub">' + w.id + '</span></span><span class="stat-val">' + AD_inr(w.used) + '</span><div class="stat-bar"><div class="progress ' + cls + '"><span style="width:' + p + '%"></span></div></div><div class="cell-sub">' + p + '% of ' + AD_inr(w.credit) + ' credit limit' + (p >= 90 ? ' — nearing limit (BR-093)' : '') + '</div></div>';
+    }).join('');
+
+    return '<div class="page-head"><div><h1>Dashboard</h1><p>Platform operations overview — Internal Admin scope</p></div></div>' +
+      '<div class="grid-12" style="gap:20px">' + kpiHtml + '</div>' +
+      '<div class="grid-12" style="margin-top:24px">' +
+      '<div class="card span-8"><div class="card-head"><div><div class="card-title">My queue</div><div class="card-sub">Tickets assigned to you (Rohit Anand)</div></div><button class="btn btn-sm btn-text card-action" data-nav="tickets">View all</button></div>' + queueHtml + '</div>' +
+      '<div class="card span-4"><div class="card-head"><div><div class="card-title">Platform health</div><div class="card-sub">Wallet credit limits nearing (BR-093)</div></div></div><div class="stat-list">' + walletRows + '</div>' +
+      '<div class="banner info" style="margin-top:16px">' + ic('info') + '<div><strong>System status</strong>All core services operational. 2 import jobs active.</div></div></div>' +
+      '</div>';
+  }
+
+  function AD_screenTickets() {
+    var filt = AD_state.tFilter;
+    var list = AD_tickets.filter(function (t) { return filt === 'all' ? true : t.status === filt; });
+    if (AD_state.search) {
+      var q = AD_state.search.toLowerCase();
+      list = list.filter(function (t) { return (t.id + ' ' + t.subject + ' ' + t.from + ' ' + t.cat).toLowerCase().indexOf(q) >= 0; });
+    }
+    var rows = list.length ? list.map(function (t) {
+      var sla = AD_slaMeta(t);
+      var act = t.status === 'escalated'
+        ? '<button class="btn btn-sm btn-text" data-act="open-ticket" data-id="' + t.id + '">' + ic('eye') + 'View (SA handoff)</button>'
+        : '<button class="btn btn-sm btn-text" data-act="open-ticket" data-id="' + t.id + '">' + ic('eye') + 'View / Work</button>';
+      return '<tr><td><div class="cell-main">' + t.id + '</div><div class="cell-sub">' + AD_ago(AD_now - t.created) + '</div></td>' +
+        '<td><div class="cell-main">' + AD_esc(t.subject) + '</div><div class="cell-sub">' + AD_esc(t.from) + '</div></td>' +
+        '<td>' + AD_chip(t.prio === 'High' ? 'danger' : t.prio === 'Low' ? 'success' : 'warn') + '</td>' +
+        '<td>' + AD_esc(t.assignee) + '</td><td>' + AD_chip(t.status) + '</td>' +
+        '<td><span class="chip ' + sla.cls + '">' + sla.label + '</span></td>' +
+        '<td><div class="row-actions">' + act + '</div></td></tr>';
+    }).join('') : '<tr><td colspan="7"><div class="empty">' + ic('inbox') + '<div class="empty-title">No tickets found</div><div>Filter ya search change karke dekhein.</div></div></td></tr>';
+
+    var segs = [['all', 'All'], ['open', 'Open'], ['in_progress', 'In progress'], ['awaiting_confirm', 'Awaiting confirm'], ['escalated', 'Escalated'], ['closed', 'Closed']];
+    return '<div class="page-head"><div><h1>Support &amp; Tickets</h1><p>Unique ticket numbers with assignee tracking (BR-096) · SLA notifications (BR-099)</p></div><div class="head-actions"><button class="btn btn-tonal" data-act="new-ticket">' + ic('plus') + 'New ticket</button></div></div>' +
+      '<div class="banner warn" style="margin-bottom:20px">' + ic('alert') + '<div><strong>Escalated ticket closure — Super Admin handoff</strong>Escalated tickets (TK-2026-0136) route to the Super Admin for final close (C37). You can work them but the Close action is shown as a handoff.</div></div>' +
+      '<div class="filter-row" style="margin-bottom:16px"><div class="segmented">' + segs.map(function (s) { return '<button class="' + (filt === s[0] ? 'active' : '') + '" data-act="t-filter" data-f="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Assignee</th><th>Status</th><th>SLA</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenVendors() {
+    var rows = AD_vendors.map(function (v) {
+      var roleBtn = v.role
+        ? '<span class="chip ' + (v.role === 'Main' ? 'primary' : 'info') + '">' + v.role + ' Vendor</span>'
+        : '<button class="btn btn-sm btn-outline" disabled title="Final role assignment (Main/Sub) is Super Admin override only (C2/C41)">' + ic('lock') + 'Assign role</button>';
+      var verifyBtn = v.verified
+        ? '<span class="chip success"><span class="dot"></span>Verified</span>'
+        : '<button class="btn btn-sm btn-text" data-act="verify-vendor" data-id="' + v.id + '">' + ic('check') + 'Verify</button>';
+      return '<tr><td><div class="cell-main">' + v.id + '</div></td><td><div class="cell-main">' + AD_esc(v.name) + '</div><div class="cell-sub">' + v.type + ' · applied ' + AD_ago(AD_now - v.applied) + '</div></td>' +
+        '<td>' + verifyBtn + '</td><td>' + roleBtn + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-text" data-act="open-vendor" data-id="' + v.id + '">' + ic('eye') + 'Details</button></div></td></tr>';
+    }).join('');
+    return '<div class="page-head"><div><h1>Vendor Applications</h1><p>Review &amp; verify — final role assignment is Super Admin override only (C2/C41)</p></div></div>' +
+      '<div class="banner info" style="margin-bottom:20px">' + ic('info') + '<div><strong>Role assignment locked for Admin</strong>Aap vendors ko verify kar sakte hain, lekin Main/Sub role assign karna sirf Super Admin ke paas hai (C2/C41).</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Vendor</th><th>Name</th><th>Verification</th><th>Role assignment</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenVerifs() {
+    var rows = AD_verifs.map(function (v) {
+      var left = v.max - v.attempts;
+      var act = v.status === 'done'
+        ? '<span class="chip success"><span class="dot"></span>Verified</span>'
+        : (left <= 0
+          ? '<button class="btn btn-sm btn-outline" disabled title="Resend limit reached (BR-021/BR-030)">' + ic('lock') + 'Resend limit hit</button>'
+          : '<button class="btn btn-sm btn-text" data-act="resend-verif" data-id="' + v.id + '">' + ic('refresh') + 'Resend (' + left + ' left)</button>');
+      return '<tr><td><div class="cell-main">' + v.id + '</div></td><td><div class="cell-main">' + AD_esc(v.user) + '</div><div class="cell-sub">' + AD_esc(v.sub) + '</div></td>' +
+        '<td><span class="chip ' + (v.type === 'Email' ? 'info' : 'primary') + '">' + v.type + '</span></td>' +
+        '<td>' + AD_chip(v.status) + '</td><td class="num">' + v.attempts + ' / ' + v.max + '</td><td class="cell-sub">' + AD_ago(AD_now - v.last) + '</td><td>' + act + '</td></tr>';
+    }).join('');
+    return '<div class="page-head"><div><h1>Verifications</h1><p>Pending email / OTP follow-ups — resend with limits (BR-021 / BR-030)</p></div></div>' +
+      '<div class="banner info" style="margin-bottom:20px">' + ic('info') + '<div><strong>Resend throttled</strong>Har verification ke resend attempts limited hain — limit cross hone par option lock ho jata hai.</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>ID</th><th>User</th><th>Type</th><th>Status</th><th class="num">Attempts</th><th>Last sent</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenUsers() {
+    var q = AD_state.search.toLowerCase();
+    var list = AD_users.filter(function (u) { return !q || (u.name + ' ' + u.type + ' ' + u.role).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) {
+      return '<div class="page-head"><div><h1>Users Directory</h1><p>Platform users — read-mostly. Suspend = Super Admin/Principal only (C66)</p></div></div>' +
+        '<div class="banner warn" style="margin-bottom:20px">' + ic('alert') + '<div><strong>Scoped-down view</strong>Admin staff creation is Super Admin&rsquo;s (C54) — not shown here. Suspend of a school user is Super Admin/Principal only (C66).</div></div>' +
+        '<div class="table-wrap"><table class="data"><thead><tr><th>User</th><th>Name</th><th>Role</th><th>Status</th><th>Joined</th><th style="text-align:right">Actions</th></tr></thead><tbody><tr><td colspan="6"><div class="empty">' + ic('users') + '<div class="empty-title">No users match your search</div><div>Search term change karke dekhein.</div></div></td></tr></tbody></table></div>';
+    }
+    var rows = list.map(function (u) {
+      var isSchool = u.type === 'School';
+      var suspendBtn = isSchool
+        ? '<button class="btn btn-sm btn-outline" disabled title="Suspend school user is Super Admin/Principal only (C66)">' + ic('lock') + 'Suspend</button>'
+        : (u.status === 'active'
+          ? '<button class="btn btn-sm btn-outline" data-act="toast" data-msg="Suspend (C66) is Super Admin only — action withheld">' + ic('lock') + 'Suspend</button>'
+          : '<button class="btn btn-sm btn-text" data-act="toast" data-msg="Restore (C66) is Super Admin only — action withheld">Restore</button>');
+      return '<tr><td><div class="cell-main">' + u.id + '</div></td><td><div class="cell-main">' + AD_esc(u.name) + '</div><div class="cell-sub">' + u.type + '</div></td>' +
+        '<td><span class="chip ' + (u.type === 'School' ? 'primary' : u.type === 'Vendor' ? 'info' : 'warn') + '">' + u.role + '</span></td>' +
+        '<td>' + AD_chip(u.status) + '</td><td class="cell-sub">' + u.created + '</td>' +
+        '<td><div class="row-actions">' + suspendBtn + '<button class="btn btn-sm btn-text" data-act="view-user" data-id="' + u.id + '">' + ic('eye') + 'View</button></div></td></tr>';
+    }).join('');
+    return '<div class="page-head"><div><h1>Users Directory</h1><p>Platform users — read-mostly. Suspend = Super Admin/Principal only (C66)</p></div></div>' +
+      '<div class="banner warn" style="margin-bottom:20px">' + ic('alert') + '<div><strong>Scoped-down view</strong>Admin staff creation is Super Admin&rsquo;s (C54) — not shown here. Suspend of a school user is Super Admin/Principal only (C66).</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>User</th><th>Name</th><th>Role</th><th>Status</th><th>Joined</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenDataOps() {
+    var impRows = AD_imports.map(function (j) {
+      var p = AD_pct(j.done, j.rows);
+      var err = j.err && j.rejected > 0 ? '<button class="btn btn-sm btn-text" data-act="dl-err" data-id="' + j.id + '">' + ic('download') + 'Error file</button>' : '';
+      return '<tr><td><div class="cell-main">' + j.id + '</div><div class="cell-sub">by ' + j.by + '</div></td>' +
+        '<td><div class="cell-main">' + AD_esc(j.name) + '</div><div class="cell-sub num">' + j.rows.toLocaleString('en-IN') + ' rows</div></td>' +
+        '<td>' + AD_chip(j.status) + '</td>' +
+        '<td style="min-width:180px"><div class="progress ' + (j.status === 'failed' ? 'warn' : j.status === 'success' ? 'success' : '') + '"><span style="width:' + p + '%"></span></div><div class="cell-sub num" style="margin-top:4px">' + p + '% · ' + j.done.toLocaleString('en-IN') + '/' + j.rows.toLocaleString('en-IN') + '</div></td>' +
+        '<td class="num"><span class="chip success">' + j.accepted.toLocaleString('en-IN') + '</span> <span class="chip danger">' + j.rejected.toLocaleString('en-IN') + '</span></td>' +
+        '<td><div class="row-actions">' + err + '<button class="btn btn-sm btn-text" data-act="open-import" data-id="' + j.id + '">' + ic('eye') + 'Detail</button></div></td></tr>';
+    }).join('');
+
+    var photoRows = AD_photoJobs.map(function (j) {
+      return '<tr><td><div class="cell-main">' + j.id + '</div></td><td><div class="cell-main">' + AD_esc(j.item) + '</div><div class="cell-sub">' + j.kind + '</div></td>' +
+        '<td>' + AD_chip(j.status) + '</td>' +
+        '<td><div class="progress ' + (j.status === 'success' ? 'success' : j.status === 'failed' ? 'warn' : '') + '"><span style="width:' + j.progress + '%"></span></div></td>' +
+        '<td class="num">' + j.queued.toLocaleString('en-IN') + '</td>' +
+        '<td><div class="row-actions">' + (j.status === 'needs_review' ? '<button class="btn btn-sm btn-text" data-act="review-photo" data-id="' + j.id + '">' + ic('eye') + 'Review</button>' : '') + '</div></td></tr>';
+    }).join('');
+
+    return '<div class="page-head"><div><h1>Data Operations</h1><p>Bulk import jobs (19.4) + photo / AI job queue (19.5)</p></div></div>' +
+      '<div class="card span-12" style="margin-bottom:24px"><div class="card-head"><div><div class="card-title">Bulk data-import monitor</div><div class="card-sub">Chunked background jobs — 50k+ rows, progress + accepted/rejected</div></div><button class="btn btn-sm btn-tonal card-action" data-act="new-import">' + ic('upload') + 'New import</button></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Job</th><th>File</th><th>Status</th><th>Progress</th><th class="num">Accepted / Rejected</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + impRows + '</tbody></table></div></div>' +
+      '<div class="card span-12"><div class="card-head"><div><div class="card-title">Photo / AI job queue</div><div class="card-sub">Queued · processing · success · failed · needs-review</div></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Job</th><th>Item</th><th>Status</th><th>Progress</th><th class="num">Queued</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + photoRows + '</tbody></table></div></div>';
+  }
+
+  function AD_screenCatalogue() {
+    var q = AD_state.search.toLowerCase();
+    var list = AD_catalogue.filter(function (c) { return !q || (c.name + ' ' + c.type).toLowerCase().indexOf(q) >= 0; });
+    var rows = list.length ? list.map(function (c) {
+      var delBtn = c.status === 'deleted'
+        ? '<span class="chip danger"><span class="dot"></span>Deleted</span>'
+        : '<button class="btn btn-sm btn-text" data-act="soft-delete" data-id="' + c.id + '">' + ic('trash') + 'Delete</button>';
+      return '<tr><td><div class="cell-main">' + c.id + '</div></td><td><div class="cell-main">' + AD_esc(c.name) + '</div><div class="cell-sub">' + c.type + '</div></td>' +
+        '<td class="num amount">' + AD_inr(c.price) + '</td><td class="num">' + c.moq + '</td>' +
+        '<td><span class="chip ' + (c.stock === 'Low' ? 'warn' : c.stock === 'Discontinued' ? 'danger' : 'success') + '">' + c.stock + '</span></td>' +
+        '<td>' + AD_chip(c.status) + '</td><td class="cell-sub">' + c.updated + '</td>' +
+        '<td><div class="row-actions">' + delBtn + '</div></td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty">' + ic('package') + '<div class="empty-title">No catalogue items match</div><div>Search term change karke dekhein.</div></div></td></tr>';
+    return '<div class="page-head"><div><h1>Catalogue</h1><p>Master catalogue — soft-delete only (BR-097). Hard delete not in Admin scope.</p></div><div class="head-actions"><button class="btn btn-primary" data-act="toast" data-msg="Add item is a Super Admin catalogue operation — not in Admin scope">' + ic('plus') + 'Add item</button></div></div>' +
+      '<div class="banner warn" style="margin-bottom:20px">' + ic('alert') + '<div><strong>Soft-delete only (BR-097)</strong>Items mark as deleted, never removed permanently. Hard delete is Super Admin only.</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Item</th><th>Name</th><th class="num">Price</th><th class="num">MOQ</th><th>Stock</th><th>Status</th><th>Updated</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenAudit() {
+    var rows = AD_audit.map(function (a) {
+      return '<tr><td><div class="cell-main">' + a.id + '</div></td><td class="cell-sub">' + AD_fmtDT(a.ts) + '</td>' +
+        '<td><div class="cell-main">' + AD_esc(a.actor) + '</div></td><td><span class="chip info">' + AD_esc(a.action) + '</span></td>' +
+        '<td><div class="cell-main">' + AD_esc(a.target) + '</div><div class="cell-sub">' + AD_esc(a.detail) + '</div></td>' +
+        '<td class="cell-sub">' + a.ip + '</td><td><div class="row-actions"><button class="btn btn-sm btn-text" data-act="audit-detail" data-id="' + a.id + '">' + ic('eye') + 'Detail</button></div></td></tr>';
+    }).join('');
+    return '<div class="page-head"><div><h1>Audit Log</h1><p>Read-only platform audit trail — no edit / delete in Admin scope</p></div><div class="head-actions"><button class="btn btn-outline" data-act="toast" data-msg="Audit export is Super Admin only">' + ic('download') + 'Export</button></div></div>' +
+      '<div class="banner info" style="margin-bottom:20px">' + ic('info') + '<div><strong>Read-only</strong>Audit entries cannot be edited or deleted by Admin (Super Admin only).</div></div>' +
+      '<div class="filter-row" style="margin-bottom:16px"><select class="field" style="height:42px;border-radius:999px;border:1px solid var(--outline-variant);background:var(--surface-container);padding:0 14px" aria-label="Filter action"><option>All actions</option><option>verify_vendor</option><option>assign_role</option><option>import_run</option><option>suspend_user</option></select></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Entry</th><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>IP</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function AD_screenSettings() {
+    return '<div class="page-head"><div><h1>Settings</h1><p>Own MFA &amp; session — platform security policy is Super Admin only</p></div></div>' +
+      '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div><div class="card-title">My security (C60 / C61)</div><div class="card-sub">MFA and active sessions for your own account</div></div></div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Two-factor authentication (MFA)</span><span class="chip success"><span class="dot"></span>Enabled</span></div>' +
+      '<div class="stat-row"><span class="stat-label">MFA method</span><span class="stat-val">Authenticator app (TOTP)</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Last sign-in</span><span class="stat-val">Today, 09:12 IST</span></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn btn-tonal" data-act="toast" data-msg="MFA already enabled — no change made">' + ic('shieldCheck') + 'MFA enabled</button><button class="btn btn-outline" data-act="toast" data-msg="Session revoked — prototype">' + ic('logout') + 'Sign out other sessions</button></div>' +
+      '<div class="banner success" style="margin-top:18px">' + ic('check') + '<div><strong>MFA mandatory (C73)</strong>Internal Admin access requires MFA — it cannot be turned off for this account.</div></div></div>' +
+      '<div class="card span-6"><div class="card-head"><div><div class="card-title">Active sessions</div><div class="card-sub">Devices currently signed in to your account</div></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Device</th><th>Location</th><th>Last active</th><th></th></tr></thead><tbody>' +
+      '<tr><td><div class="cell-main">Chrome · Windows</div><div class="cell-sub">This device</div></td><td>New Delhi, IN</td><td class="cell-sub">Now</td><td><span class="chip success"><span class="dot"></span>Current</span></td></tr>' +
+      '<tr><td><div class="cell-main">Firefox · Windows</div></td><td>New Delhi, IN</td><td class="cell-sub">2 hr ago</td><td><button class="btn btn-sm btn-text" data-act="toast" data-msg="Session revoked — prototype">Revoke</button></td></tr>' +
+      '</tbody></table></div></div>' +
+      '<div class="card span-12"><div class="card-head"><div><div class="card-title">Platform security policy</div><div class="card-sub">Password policy, login rules, OTP window</div></div></div>' +
+      '<div class="banner warn">' + ic('lock') + '<div><strong>Locked — Super Admin only</strong>Platform-level security policy editing is outside the Admin scope. Aap sirf apne account ke MFA/session manage kar sakte hain.</div></div>' +
+      '<div class="filter-row" style="margin-top:16px"><button class="btn btn-outline" disabled title="Platform security policy — Super Admin only">' + ic('lock') + 'Edit policy (locked)</button></div></div>' +
+      '</div>';
+  }
+
+  /* ------------------------------- Modal builders ------------------------------- */
+  function AD_openTicketModal(id) {
+    var t = AD_tickets.filter(function (x) { return x.id === id; })[0];
+    if (!t) { W_toast('Ticket not found'); return; }
+    AD_activeTicket = t;
+    var sla = AD_slaMeta(t);
+    var historyHtml = t.history.slice().reverse().map(function (h) {
+      var st = h[0];
+      var dot = st === 'escalated' ? 'danger' : st === 'closed' ? 'success' : st === 'resolved' ? 'success' : 'warn';
+      var label = st.charAt(0).toUpperCase() + st.slice(1);
+      return '<div class="tl-item"><span class="tl-dot ' + dot + '"></span><div class="tl-title">' + label + '</div><div class="tl-meta">' + AD_fmtDT(h[1]) + '</div></div>';
+    }).join('');
+    document.getElementById('AD_tkTitle').textContent = t.id;
+    document.getElementById('AD_tkSub').textContent = t.subject;
+    document.getElementById('AD_tkBody').innerHTML =
+      '<div class="kv"><dt>Raised by</dt><dd>' + AD_esc(t.from) + '</dd><dt>Category</dt><dd>' + t.cat + '</dd><dt>Priority</dt><dd>' + t.prio + '</dd><dt>Assignee</dt><dd>' + AD_esc(t.assignee) + '</dd><dt>Status</dt><dd>' + AD_chip(t.status) + '</dd><dt>SLA</dt><dd><span class="chip ' + sla.cls + '">' + sla.label + '</span></dd></div>' +
+      '<div style="margin-top:18px"><div class="card-sub" style="margin-bottom:10px;font-weight:650">Description</div><div style="font-size:14px">' + AD_esc(t.subject) + ' — reported ' + AD_ago(AD_now - t.created) + '. ' + (t.status === 'escalated' ? 'Escalated to Super Admin for final closure (C37).' : '') + '</div></div>' +
+      '<div style="margin-top:18px"><div class="card-sub" style="margin-bottom:10px;font-weight:650">Timeline</div><div class="timeline">' + historyHtml + '</div></div>';
+    var foot;
+    if (t.status === 'closed') {
+      foot = '<button class="btn btn-text" data-act="close-modal" data-modal="AD_modalTicket">Close</button><span class="chip success" style="align-self:center"><span class="dot"></span>Closed by complainant confirmation</span>';
+    } else if (t.status === 'escalated') {
+      foot = '<button class="btn btn-text" data-act="close-modal" data-modal="AD_modalTicket">Close</button><button class="btn btn-tonal" disabled title="Escalated closure routes to Super Admin (C37)">' + ic('arrowRight') + 'Handoff to Super Admin</button>';
+    } else if (t.status === 'awaiting_confirm') {
+      foot = '<button class="btn btn-text" data-act="close-modal" data-modal="AD_modalTicket">Close</button><button class="btn btn-primary" data-act="close-ticket" data-id="' + t.id + '">' + ic('check') + 'Confirm complainant resolved (C37)</button>';
+    } else {
+      foot = '<button class="btn btn-text" data-act="close-modal" data-modal="AD_modalTicket">Close</button><button class="btn btn-primary" data-act="resolve-ticket" data-id="' + t.id + '">' + ic('check') + 'Mark resolved</button><button class="btn btn-outline" data-act="escalate-ticket" data-id="' + t.id + '">' + ic('arrowRight') + 'Escalate</button>';
+    }
+    document.getElementById('AD_tkFoot').innerHTML = foot;
+    W_openModal('AD_modalTicket');
+  }
+
+  function AD_openImportModal(id) {
+    var j = AD_imports.filter(function (x) { return x.id === id; })[0];
+    if (!j) { W_toast('Job not found'); return; }
+    AD_activeImport = j;
+    var p = AD_pct(j.done, j.rows);
+    document.getElementById('AD_imTitle').textContent = j.id;
+    document.getElementById('AD_imSub').textContent = j.name;
+    document.getElementById('AD_imBody').innerHTML =
+      '<div class="kv"><dt>Started</dt><dd>' + AD_ago(AD_now - j.started) + '</dd><dt>By</dt><dd>' + AD_esc(j.by) + '</dd><dt>Status</dt><dd>' + AD_chip(j.status) + '</dd><dt>Rows</dt><dd class="num">' + j.rows.toLocaleString('en-IN') + '</dd><dt>Accepted</dt><dd class="num" style="color:var(--success)">' + j.accepted.toLocaleString('en-IN') + '</dd><dt>Rejected</dt><dd class="num" style="color:var(--danger)">' + j.rejected.toLocaleString('en-IN') + '</dd></div>' +
+      '<div style="margin-top:18px"><div class="cell-sub" style="margin-bottom:8px">Progress — ' + p + '%</div><div class="progress ' + (j.status === 'success' ? 'success' : j.status === 'failed' ? 'warn' : '') + '"><span style="width:' + p + '%"></span></div><div class="cell-sub num" style="margin-top:6px">' + j.done.toLocaleString('en-IN') + ' of ' + j.rows.toLocaleString('en-IN') + ' rows processed</div></div>' +
+      (j.err && j.rejected > 0 ? '<div class="banner warn" style="margin-top:16px">' + ic('alert') + '<div><strong>' + j.rejected.toLocaleString('en-IN') + ' rows rejected</strong>Download the error file to review the rejection reasons. Valid rows committed; invalid rows skipped.</div></div>' : '') +
+      '<div style="margin-top:18px"><div class="card-sub" style="margin-bottom:10px;font-weight:650">Chunk progress (workflow 19.4)</div><div class="timeline">' +
+      '<div class="tl-item"><span class="tl-dot success"></span><div class="tl-title">Chunk 1 · 10,000 rows</div><div class="tl-meta">Committed · accepted, 0 rejected</div></div>' +
+      '<div class="tl-item"><span class="tl-dot ' + (j.status === 'failed' ? 'danger' : 'success') + '"></span><div class="tl-title">Chunk 2 · 10,000 rows</div><div class="tl-meta">' + (j.status === 'failed' ? 'Failed — schema error in row 10,442' : 'Committed') + '</div></div>' +
+      '<div class="tl-item"><span class="tl-dot warn"></span><div class="tl-title">Chunk 3 · ' + (j.status === 'running' ? 'processing now' : '10,000 rows') + '</div><div class="tl-meta">' + (j.status === 'running' ? 'In progress…' : 'Pending') + '</div></div>' +
+      '</div></div>';
+    document.getElementById('AD_imFoot').innerHTML =
+      '<button class="btn btn-text" data-act="close-modal" data-modal="AD_modalImport">Close</button>' +
+      (j.err && j.rejected > 0 ? '<button class="btn btn-outline" data-act="dl-err" data-id="' + j.id + '">' + ic('download') + 'Download error file</button>' : '') +
+      (j.status === 'failed' ? '<button class="btn btn-primary" data-act="toast" data-msg="Retry import — prototype action">' + ic('refresh') + 'Retry</button>' : '');
+    W_openModal('AD_modalImport');
+  }
+
+  function AD_openNotifsModal() {
+    document.getElementById('AD_ntBody').innerHTML = AD_notifs.map(function (n) {
+      var cls = n.level === 'danger' ? 'danger' : n.level === 'warn' ? 'warn' : 'info';
+      return '<div class="tl-item"><span class="tl-dot ' + cls + '"></span><div class="tl-title">' + AD_esc(n.t) + '</div><div class="tl-meta">' + AD_ago(AD_now - n.ts) + '</div><div class="tl-body">' + AD_esc(n.m) + '</div></div>';
+    }).join('');
+    W_openModal('AD_modalNotifs');
+  }
+
+  function AD_openVendorModal(id) {
+    var v = AD_vendors.filter(function (x) { return x.id === id; })[0];
+    if (!v) { W_toast('Vendor not found'); return; }
+    W_toast(v.id + ' — ' + v.name + (v.verified ? ' (verified)' : ' (pending verification)'));
+  }
+
+  /* ------------------------------- Screens map ------------------------------- */
+  var AD_screens = {
+    dashboard: AD_screenDashboard,
+    tickets: AD_screenTickets,
+    vendors: AD_screenVendors,
+    verifications: AD_screenVerifs,
+    users: AD_screenUsers,
+    dataops: AD_screenDataOps,
+    catalogue: AD_screenCatalogue,
+    audit: AD_screenAudit,
+    settings: AD_screenSettings
+  };
+
+  /* ------------------------------- Render ------------------------------- */
+  function AD_render() {
+    var idx = 0;
+    for (var i = 0; i < AD_routes.length; i++) if (AD_routes[i].id === AD_state.route) { idx = i; break; }
+    var r = AD_routes[idx];
+    document.getElementById('AD_chip').textContent = 'AD' + (idx + 1);
+    document.getElementById('AD_title').textContent = r.label;
+    var fn = AD_screens[r.id];
+    document.getElementById('view').innerHTML = fn ? fn() : '<div class="empty">' + ic('alert') + '<div class="empty-title">Route not found</div></div>';
+    AD_buildNav();
+    if (window.matchMedia && window.matchMedia('(max-width:820px)').matches) W_closeNav();
+  }
+
+  /* ------------------------------- Actions ------------------------------- */
+  var AD_actions = {
+    'toggle-nav': function () {
+      if (window.matchMedia && window.matchMedia('(max-width:820px)').matches) W_toggleNav();
+      else W_toggleRail();
+    },
+    'toggle-theme': function () { W_toggleTheme(); },
+    'open-notifs': function () { AD_openNotifsModal(); },
+    'close-modal': function (el) { W_closeModal(el.getAttribute('data-modal')); },
+    't-filter': function (el) { AD_state.tFilter = el.getAttribute('data-f'); AD_render(); },
+    'open-ticket': function (el) { AD_openTicketModal(el.getAttribute('data-id')); },
+    'open-import': function (el) { AD_openImportModal(el.getAttribute('data-id')); },
+    'open-vendor': function (el) { AD_openVendorModal(el.getAttribute('data-id')); },
+    'verify-vendor': function (el) {
+      var id = el.getAttribute('data-id');
+      AD_vendors.forEach(function (v) { if (v.id === id) v.verified = true; });
+      W_toast(id + ' verified. Role assignment still needs Super Admin (C2/C41).');
+      AD_render();
+    },
+    'resend-verif': function (el) {
+      var id = el.getAttribute('data-id');
+      var v = AD_verifs.filter(function (x) { return x.id === id; })[0];
+      if (v && v.attempts < v.max) { v.attempts++; v.last = AD_now; W_toast(id + ' — OTP/email resent (' + (v.max - v.attempts) + ' attempts left)'); }
+      else W_toast('Resend limit reached (BR-021/BR-030)');
+      AD_render();
+    },
+    'resolve-ticket': function (el) {
+      var id = el.getAttribute('data-id');
+      AD_tickets.forEach(function (t) { if (t.id === id && t.status !== 'escalated' && t.status !== 'closed') { t.status = 'awaiting_confirm'; t.history.push(['resolved', AD_now]); } });
+      W_toast(id + ' marked resolved — awaiting complainant confirmation (C37).');
+      AD_render();
+    },
+    'escalate-ticket': function (el) {
+      var id = el.getAttribute('data-id');
+      AD_tickets.forEach(function (t) { if (t.id === id) { t.status = 'escalated'; t.assignee = 'Super Admin'; t.history.push(['escalated', AD_now]); } });
+      W_toast(id + ' escalated — closure now routes to Super Admin (C37).');
+      AD_render();
+    },
+    'close-ticket': function (el) {
+      var id = el.getAttribute('data-id');
+      AD_tickets.forEach(function (t) { if (t.id === id) { t.status = 'closed'; t.history.push(['closed', AD_now]); } });
+      W_closeModal('AD_modalTicket');
+      W_toast(id + ' closed — complainant confirmed resolution (C37).');
+      AD_render();
+    },
+    'soft-delete': function (el) {
+      var id = el.getAttribute('data-id');
+      AD_catalogue.forEach(function (c) { if (c.id === id && c.status !== 'deleted') { c.status = 'deleted'; } });
+      W_toast(id + ' soft-deleted (BR-097).');
+      AD_render();
+    },
+    'dl-err': function () { W_toast('Error file download started — prototype'); },
+    'review-photo': function () { W_toast('Photo job opened for human review — prototype'); },
+    'new-ticket': function () { W_toast('New ticket form — prototype'); },
+    'new-import': function () { W_toast('New import wizard — prototype'); },
+    'audit-detail': function (el) { W_toast('Audit entry ' + el.getAttribute('data-id') + ' — read-only detail'); },
+    'view-user': function (el) { W_toast('User ' + el.getAttribute('data-id') + ' — read-only profile'); },
+    'toast': function (el) { W_toast(el.getAttribute('data-msg') || 'Prototype action'); },
+    'logout': function () { W_toast('Sign-out is Super Admin / self-managed — prototype'); }
+  };
+
+  /* ------------------------------- Events ------------------------------- */
+  document.addEventListener('click', function (e) {
+    var nav = e.target.closest('[data-nav]');
+    if (nav) {
+      AD_state.route = nav.getAttribute('data-nav');
+      AD_state.search = '';
+      AD_render();
+      return;
+    }
+    var actEl = e.target.closest('[data-act]');
+    if (actEl) {
+      var act = actEl.getAttribute('data-act');
+      if (AD_actions[act]) { AD_actions[act](actEl); return; }
+    }
+    if (e.target.classList && e.target.classList.contains('modal-scrim')) W_closeModal();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') W_closeModal(); });
+  var searchEl = document.getElementById('AD_search');
+  if (searchEl) {
+    searchEl.addEventListener('input', function (e) { AD_state.search = e.target.value.trim(); AD_render(); });
+  }
+
+  /* ------------------------------- Init ------------------------------- */
+  function AD_init() {
+    document.querySelector('[data-act="toggle-nav"]').innerHTML = ic('menu');
+    document.querySelector('[data-act="toggle-theme"]').innerHTML = ic(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon');
+    document.querySelector('[data-act="open-notifs"]').innerHTML = ic('bell');
+    document.querySelector('[data-act="logout"]').innerHTML = ic('logout');
+    document.getElementById('AD_searchIcon').innerHTML = ic('search');
+    document.querySelector('.brand-sub').textContent = 'Admin Console';
+    AD_render();
+  }
+  AD_init();
+})();
+</script>
+</body>
+</html>

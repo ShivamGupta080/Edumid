@@ -2401,9 +2401,13 @@ function PAR_closeDialog() {
     setTimeout(() => { if (el._s) el._s.remove(); el.remove(); }, 220);
   });
 }
+/* Modal hygiene (fix): tap the dimmed backdrop to dismiss an open dialog (Escape already handled). */
+document.addEventListener('click', (e) => {
+  if (e.target.classList && e.target.classList.contains('scrim-layer')) PAR_closeDialog();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (document.querySelector('.dialog.show')) { PAR_closeDialog(); }
+  if (document.querySelector('.dialog')) { PAR_closeDialog(); }
 });
 function PAR_dlgShare(idx) {
   const c = PAR_SOCIAL_CARDS[+idx]; if (!c) return;

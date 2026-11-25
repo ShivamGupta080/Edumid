@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checkout — Guest Order & Secure Payment | EdumID</title>
+<meta name="description" content="Order as a guest with Razorpay (mock) payment and track your order by signed token.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://shop.edumid.example/checkout.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Checkout — Guest Order & Secure Payment | EdumID">
+<meta property="og:description" content="Order as a guest with Razorpay (mock) payment and track your order by signed token.">
+<meta property="og:url" content="https://shop.edumid.example/checkout.html">
+<meta property="og:image" content="assets/og-placeholder.svg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="stylesheet" href="assets/site.css">
+<!-- GA4 (gtag.js) placeholder — replace G-XXXXXXX; Facebook Pixel placeholder — replace PIXEL-ID. No external calls in this offline prototype. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="header-in">
+    <button class="icon-btn nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-nav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="brand" href="index.html" aria-label="EdumID home">
+      <span class="brand-mark" aria-hidden="true">E</span>
+      <span class="brand-txt"><b>EdumID</b><span>Custom school printing</span></span>
+    </a>
+    <nav id="main-nav" class="main-nav" aria-label="Primary">
+      <a href="products.html">Shop</a>
+      <a href="about.html">About</a>
+      <a href="faq.html">FAQ</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <a class="icon-btn cart-btn" href="checkout.html" aria-label="Cart and checkout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11L21 7H6"/></svg>
+        <span class="cart-count" hidden>0</span>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="scrim"></div>
+
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="products.html">Shop</a> › Checkout</nav>
+    <h1>Checkout</h1>
+    <p>Order as a guest — no account required. You’ll get a signed token to track your order.</p>
+  </div>
+</section>
+
+<div class="wrap checkout">
+  <form data-checkout data-total="2496" data-token-seed="seed" novalidate>
+    <div class="panel">
+      <h2>Your details</h2>
+      <p class="hint">Guest checkout — an account is optional and only created if you choose to save your designs.</p>
+      <div class="form-grid">
+        <div class="input" data-required><label for="fn">First name</label><input id="fn" autocomplete="given-name"><span class="err">Required</span></div>
+        <div class="input" data-required><label for="ln">Last name</label><input id="ln" autocomplete="family-name"><span class="err">Required</span></div>
+        <div class="input" data-required><label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@school.edu"><span class="err">Enter a valid email</span></div>
+        <div class="input" data-required><label for="ph">Phone</label><input id="ph" data-phone type="tel" autocomplete="tel" placeholder="+91 98765 43210"><span class="err">Enter a valid phone</span></div>
+        <div class="input full" data-required><label for="org">School / organisation (optional)</label><input id="org" autocomplete="organization"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Shipping address</h2>
+      <div class="form-grid">
+        <div class="input full" data-required><label for="a1">Address line 1</label><input id="a1" autocomplete="address-line1"></div>
+        <div class="input full"><label for="a2">Address line 2</label><input id="a2" autocomplete="address-line2"></div>
+        <div class="input" data-required><label for="city">City</label><input id="city" autocomplete="address-level2"></div>
+        <div class="input" data-required><label for="st">State</label>
+          <select id="st" autocomplete="address-level1"><option value="">Select…</option><option>Maharashtra</option><option>Karnataka</option><option>Delhi</option><option>Tamil Nadu</option><option>Gujarat</option><option>West Bengal</option><option>Other</option></select></div>
+        <div class="input" data-required><label for="pin">PIN code</label><input id="pin" inputmode="numeric" autocomplete="postal-code"></div>
+        <div class="input full"><label for="note">Delivery note (optional)</label><input id="note" placeholder="Gate 2, office hours 9–4"></div>
+      </div>
+    </div>
+
+    <div class="panel" data-pay-panel>
+      <h2>Payment</h2>
+      <p class="hint">Payments processed by Razorpay (mocked in this prototype). The retail subsidiary is the seller of record.</p>
+      <div class="pay-methods">
+        <label class="pay-opt"><input type="radio" name="pay" checked><span>UPI / Razorpay Checkout</span><span class="note">Cards, UPI, netbanking, wallets</span></label>
+        <label class="pay-opt"><input type="radio" name="pay"><span>Bank transfer (NEFT)</span><span class="note">Order starts after clearance</span></label>
+        <label class="pay-opt"><input type="radio" name="pay"><span>Purchase order (schools)</span><span class="note">Approved institutions only</span></label>
+      </div>
+      <button type="button" class="btn btn-p mt-16" data-pay-btn style="width:100%;height:52px;font-size:16px">Pay ₹2,496 securely →</button>
+      <p class="muted" style="font-size:12px;margin-top:10px;text-align:center">Mock gateway — no real payment is taken in this prototype.</p>
+    </div>
+
+    <div class="panel" data-order-result hidden>
+      <h2>✓ Order placed (mock)</h2>
+      <p class="hint">Payment verified. Save your signed tracking token — no login needed to track.</p>
+      <p style="font-size:15px">Tracking token: <code data-token style="background:var(--surface-low);padding:3px 9px;border-radius:7px;font-weight:800;color:var(--info)">—</code></p>
+      <div class="token-box">
+        <b>Track by token</b><br>
+        Enter this token on the <a href="contact.html">contact page</a> or quote it to support to get live status. The token is signed — only EdumID can issue or verify it.
+      </div>
+      <div class="after-order mt-16">
+        <b>What happens next</b>
+        <ol>
+          <li>Your order creates a customer identity, payment state and product configuration in our system.</li>
+          <li>An internal project and a Print Order appear on the production vendor’s dashboard automatically.</li>
+          <li>Production starts, and you can track it with the token above.</li>
+        </ol>
+      </div>
+      <div class="pdp-cta"><a class="btn btn-p" href="products.html">Continue shopping</a><a class="btn btn-o" href="contact.html">Need help?</a></div>
+    </div>
+  </form>
+
+  <aside class="summary-card">
+    <div class="panel">
+      <h2>Order summary</h2>
+      <div class="sum-item">
+        <span class="art" style="background:linear-gradient(135deg,#4F5BD5,#8B5CF6)">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.8"/></svg></span>
+        <span><span class="nm">School ID Card — PVC</span><span class="qt">100 pcs · Gloss · QR add-on</span></span>
+      </div>
+      <div class="sum-item">
+        <span class="art" style="background:linear-gradient(135deg,#0EA5A4,#06B6D4)">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5" aria-hidden="true"><path d="M4 9c4-2 12-2 16 0M6 9v8M10 9v8M14 9v8M18 9v8"/></svg></span>
+        <span><span class="nm">Woven Lanyard — 20mm</span><span class="qt">100 pcs</span></span>
+      </div>
+      <div class="sum-totals">
+        <div class="pb-row"><span>Subtotal</span><span>₹2,115.00</span></div>
+        <div class="pb-row"><span>GST (18%)</span><span>₹380.70</span></div>
+        <div class="pb-row"><span>Shipping</span><span class="badge badge-ok">Free</span></div>
+        <div class="pb-row total"><span>Total</span><span data-summary-total>₹2,495.70</span></div>
+      </div>
+      <div class="token-box">
+        <b>No account needed</b><br>
+        Registered users can also save designs, keep an address book, view order history and reorder in one tap.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="panel" data-pay-modal hidden style="position:fixed;inset:0;margin:0;border-radius:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:60;padding:20px">
+  <div style="background:var(--surface-card);border-radius:var(--r-lg);max-width:400px;width:100%;padding:26px;text-align:center;box-shadow:var(--elev-3)">
+    <div style="width:56px;height:56px;border-radius:14px;background:color-mix(in srgb,var(--info) 14%,transparent);color:var(--info);display:grid;place-items:center;margin:0 auto 14px;font-size:24px">🔒</div>
+    <h2 style="font-size:19px;font-weight:800">Razorpay Checkout (mock)</h2>
+    <p class="muted" style="font-size:14px;margin-top:8px">Pay ₹2,495.70 to EdumID Retail. This simulated gateway confirms payment after a moment.</p>
+    <p class="muted" data-pay-timer style="font-size:12.5px;margin-top:6px"></p>
+    <div class="pdp-cta" style="justify-content:center;margin-top:20px">
+      <button type="button" class="btn btn-p" data-pay-confirm>Confirm payment</button>
+      <button type="button" class="btn btn-o" data-pay-cancel>Cancel</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span class="brand-txt"><b>EdumID</b><span>Custom school printing</span></span></a>
+        <p>Design and order ID cards, certificates, marksheets, diaries, lanyards and yearbooks online — with live pricing and pan-India delivery.</p>
+        <div class="mock-note">Design prototype. All products, prices, reviews and offers are mock/sample data for demonstration only.</div>
+      </div>
+      <div class="foot-col">
+        <h3>Shop</h3>
+        <a href="products.html">All products</a>
+        <a href="product.html">ID Cards</a>
+        <a href="product.html">Certificates</a>
+        <a href="product.html">Diaries &amp; Yearbooks</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="foot-col">
+        <h3>Company</h3>
+        <a href="about.html">About us</a>
+        <a href="faq.html">FAQ</a>
+        <a href="contact.html">Contact</a>
+        <a href="returns.html">Returns &amp; Refunds</a>
+      </div>
+      <div class="foot-col">
+        <h3>Legal</h3>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="returns.html">Shipping Policy</a>
+        <a href="contact.html">Report an issue</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 EdumID (retail subsidiary is seller of record). Prototype — not a live store.</span>
+      <span><a href="sitemap.xml">Sitemap</a> · GA4 &amp; Facebook Pixel placeholders</span>
+    </div>
+  </div>
+</footer>
+
+<div class="floaters">
+  <a class="fab fab-wa" href="https://wa.me/910000000000" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp (sample number)">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1-.9-.3-3-1.2-4.6-3.3-1.2-1.6-1.4-2.6-1.5-3.1 0-.5.3-1.3.8-1.7.3-.2.6-.2.8-.2h.5c.2 0 .3.1.5.5l.7 1.6c.1.2 0 .4-.1.5l-.5.6c-.1.2-.1.3 0 .5.4.7 1.6 2 2.7 2.4.2.1.4.1.5-.1l.6-.7c.2-.2.3-.2.5-.1l1.6.8c.3.2.4.3.4.5s0 .8-.2 1z"/></svg>
+  </a>
+  <button class="fab fab-chat" type="button" data-chat-toggle aria-label="Open live chat widget" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
+    <span class="ping" aria-hidden="true"></span>
+  </button>
+</div>
+<div class="chat-panel" data-chat-panel role="dialog" aria-label="Live chat (sample widget)">
+  <div class="chat-head">
+    <span class="avatar" style="background:rgba(255,255,255,.2);width:34px;height:34px;font-size:13px">E</span>
+    <span><b>EdumID Support</b><span>Typically replies in a few minutes</span></span>
+    <button class="x" type="button" data-chat-close aria-label="Close chat">×</button>
+  </div>
+  <div class="chat-body" data-chat-body>
+    <div class="msg bot">Hi there 👋 Need help choosing a product, checking bulk pricing, or tracking an order? Ask away — this is a sample chat widget.</div>
+  </div>
+  <form class="chat-foot" data-chat-form>
+    <label class="sr-only" for="chat-in">Type your message</label>
+    <input id="chat-in" data-chat-input type="text" placeholder="Type a message…" autocomplete="off">
+    <button type="submit" aria-label="Send message">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6z"/></svg>
+    </button>
+  </form>
+  <div class="chat-demo">Sample widget — no live agent connected</div>
+</div>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

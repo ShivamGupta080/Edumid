@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Sub Vendor Console</title>
+<style>
+/* ============================================================================
+   EdumID Web Console — Shared Design System (Material 3, web-adapted)
+   ----------------------------------------------------------------------------
+   One shared token + component layer inlined into EVERY role web app so all
+   six consoles look and behave like one product. Web form (not the phone frame
+   used by the mobile prototypes): fixed sidebar + top bar + 12-col CSS grid.
+
+   Palette is hand-derived from ONE seed (#4F5BD5 indigo) in the Material 3
+   tonal scheme — same ColorScheme.fromSeed family the mobile apps use via the
+   MCU engine, but written as a fixed token block (no engine, web is a focused
+   multi-role console, so the lightweight no-engine variant is correct here).
+
+   Rules every app inherits (do NOT override per-role):
+   - Light + dark via [data-theme].
+   - Sidebar 256px desktop -> icon rail 76px (<=1180px) -> off-canvas (<=820px).
+   - 12-column content grid, 24px gutters, KPI strip max 6 cards.
+   - Colour is for STATE only (success/warn/danger/info). Never decorative.
+   - Tabular numerals for every metric/table cell.
+   - :focus-visible ring on every interactive element (a11y P1).
+   - Touch/click targets >= 44px on small controls.
+   ========================================================================== */
+
+:root {
+  /* --- M3 tonal tokens (light) --- */
+  --primary: #4F5BD5;
+  --on-primary: #FFFFFF;
+  --primary-container: #E2E7FF;
+  --on-primary-container: #00105C;
+  --secondary: #5B5D72;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0E0F9;
+  --on-secondary-container: #191A2C;
+  --tertiary: #6B52B5;
+  --tertiary-container: #E8DDFF;
+  --on-tertiary-container: #22005D;
+  --surface: #FBF8FF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F5F2FA;
+  --surface-container: #EFEDF5;
+  --surface-container-high: #E9E7F0;
+  --surface-container-highest: #E3E1EA;
+  --on-surface: #1A1B21;
+  --on-surface-variant: #45464F;
+  --outline: #767780;
+  --outline-variant: #C6C6D0;
+  --inverse-surface: #2F3036;
+  --inverse-on-surface: #F1F0F7;
+  --scrim: rgba(0, 0, 0, 0.42);
+
+  /* --- state colours (semantic, reserved) --- */
+  --success: #1E8E5A;
+  --success-container: #CFF2E1;
+  --warn: #9A6400;
+  --warn-container: #FFE9C2;
+  --danger: #B3261E;
+  --danger-container: #FCD9D6;
+  --info: #0B6BCB;
+  --info-container: #D3E4FF;
+
+  /* --- shape + elevation --- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .04);
+  --elev-2: 0 2px 6px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .06);
+  --elev-3: 0 8px 24px rgba(0, 0, 0, .12);
+
+  /* --- layout --- */
+  --sidebar-w: 256px;
+  --rail-w: 76px;
+  --topbar-h: 64px;
+  --gutter: 24px;
+  --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+}
+
+[data-theme="dark"] {
+  --primary: #BAC3FF;
+  --on-primary: #232D6F;
+  --primary-container: #36439C;
+  --on-primary-container: #E2E7FF;
+  --secondary: #C4C5DD;
+  --on-secondary: #2C2D42;
+  --secondary-container: #43465C;
+  --on-secondary-container: #E0E0F9;
+  --tertiary: #D1BCFF;
+  --tertiary-container: #4F2E96;
+  --on-tertiary-container: #E8DDFF;
+  --surface: #121318;
+  --surface-container-lowest: #0C0D11;
+  --surface-container-low: #1A1B21;
+  --surface-container: #1E1F26;
+  --surface-container-high: #292A31;
+  --surface-container-highest: #34353D;
+  --on-surface: #E4E1EA;
+  --on-surface-variant: #C6C6D0;
+  --outline: #90909A;
+  --outline-variant: #45464F;
+  --inverse-surface: #E4E1EA;
+  --inverse-on-surface: #2F3036;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --success: #7FD6A8;
+  --success-container: #0F4D31;
+  --warn: #F0C173;
+  --warn-container: #5C3D00;
+  --danger: #F2B8B5;
+  --danger-container: #5C1A16;
+  --info: #A8C8FF;
+  --info-container: #0B3D7A;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --elev-2: 0 2px 8px rgba(0, 0, 0, .5);
+  --elev-3: 0 8px 28px rgba(0, 0, 0, .6);
+}
+
+/* ============================= RESET / BASE ============================= */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--on-surface);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul, ol { list-style: none; }
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* tabular numerals everywhere numbers matter */
+.num, td.num, .kpi-value, .metric, .amount {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ============================= APP SHELL ============================= */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: var(--surface-container-low);
+  border-right: 1px solid var(--outline-variant);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width .22s cubic-bezier(.4, 0, .2, 1);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  min-height: var(--topbar-h);
+  border-bottom: 1px solid var(--outline-variant);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid; place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex: 0 0 auto;
+  letter-spacing: -.5px;
+}
+.brand-text { min-width: 0; }
+.brand-name { font-weight: 700; font-size: 16px; letter-spacing: -.2px; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+.app.rail .brand-text, .app.rail .nav-label, .app.rail .nav-group-title,
+.app.rail .nav-badge, .app.rail .sidebar-foot-text { display: none; }
+.app.rail .nav-item { justify-content: center; }
+.app.rail .brand { justify-content: center; padding: 18px 0; }
+
+.nav-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 16px;
+  min-height: 0;
+}
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 16px 12px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.nav-item.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-weight: 600;
+}
+.nav-item svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.nav-label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-badge {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: inline-grid;
+  place-items: center;
+}
+.nav-badge.warn { background: var(--warn-container); color: var(--warn); }
+.nav-badge.danger { background: var(--danger-container); color: var(--danger); }
+
+.sidebar-foot {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--outline-variant);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-foot .avatar { width: 34px; height: 34px; }
+.sidebar-foot-text { min-width: 0; }
+.sidebar-foot-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-foot-role { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 1;
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline-variant);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--gutter);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.icon-btn {
+  width: 44px; height: 44px;
+  border-radius: var(--r-md);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  display: grid; place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.icon-btn svg { width: 22px; height: 22px; }
+.page-title { font-size: 18px; font-weight: 650; letter-spacing: -.2px; white-space: nowrap; }
+.topbar-search {
+  flex: 1 1 auto;
+  max-width: 420px;
+  margin-left: 8px;
+  position: relative;
+}
+.topbar-search input {
+  width: 100%;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  padding: 0 16px 0 42px;
+  font-size: 14px;
+}
+.topbar-search input:focus { outline: none; border-color: var(--primary); background: var(--surface-container-lowest); }
+.topbar-search svg { position: absolute; left: 14px; top: 11px; width: 20px; height: 20px; color: var(--on-surface-variant); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dot-indicator { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+
+/* ---------- Content ---------- */
+.content {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 2;
+  padding: var(--gutter);
+  overflow-x: hidden;
+}
+.page-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+.page-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -.4px; }
+.page-head p { color: var(--on-surface-variant); font-size: 14px; margin-top: 4px; }
+.page-head .head-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--gutter);
+}
+
+/* ============================= COMPONENTS ============================= */
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--elev-1);
+}
+.card-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 15px; font-weight: 650; letter-spacing: -.1px; }
+.card-sub { font-size: 12px; color: var(--on-surface-variant); }
+.card-head .card-action { margin-left: auto; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+
+/* ---------- KPI / metric card ---------- */
+.kpi {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  box-shadow: var(--elev-1);
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.kpi-top { display: flex; align-items: center; gap: 10px; color: var(--on-surface-variant); font-size: 13px; font-weight: 500; }
+.kpi-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; flex: 0 0 auto;
+  background: var(--primary-container); color: var(--on-primary-container);
+}
+.kpi-icon svg { width: 19px; height: 19px; }
+.kpi-value { font-size: 30px; font-weight: 750; letter-spacing: -.8px; line-height: 1.1; }
+.kpi-compare { font-size: 12.5px; color: var(--on-surface-variant); display: flex; align-items: center; gap: 5px; }
+.kpi-compare .up { color: var(--success); font-weight: 650; }
+.kpi-compare .down { color: var(--danger); font-weight: 650; }
+.kpi-spark { margin-top: 2px; }
+.kpi-spark svg { width: 100%; height: 34px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .06s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { box-shadow: var(--elev-2); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-tonal:hover { background: var(--surface-container-highest); }
+.btn-outline { background: transparent; border-color: var(--outline); color: var(--on-surface); }
+.btn-outline:hover { background: var(--surface-container); }
+.btn-text { background: transparent; color: var(--primary); padding: 0 12px; }
+.btn-text:hover { background: var(--surface-container); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn[disabled], .btn.disabled {
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  box-shadow: none;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ---------- Chips / status ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 600;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  border: 0;
+  cursor: default;
+  white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.clickable { cursor: pointer; }
+.chip.clickable:hover { background: var(--surface-container-highest); }
+.chip.success { background: var(--success-container); color: var(--success); }
+.chip.warn { background: var(--warn-container); color: var(--warn); }
+.chip.danger { background: var(--danger-container); color: var(--danger); }
+.chip.info { background: var(--info-container); color: var(--info); }
+.chip.primary { background: var(--primary-container); color: var(--on-primary-container); }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Table ---------- */
+.table-wrap {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  overflow: auto;
+  background: var(--surface-container-lowest);
+  box-shadow: var(--elev-1);
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 640px;
+}
+table.data th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 12px 16px;
+  background: var(--surface-container);
+  border-bottom: 1px solid var(--outline-variant);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+table.data td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+}
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr:hover { background: var(--surface-container-low); }
+table.data .cell-main { font-weight: 600; color: var(--on-surface); }
+table.data .cell-sub { font-size: 12px; color: var(--on-surface-variant); }
+table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+.empty svg { width: 44px; height: 44px; margin: 0 auto 12px; opacity: .5; }
+.empty-title { font-weight: 650; color: var(--on-surface); margin-bottom: 6px; }
+.empty .btn { margin-top: 14px; }
+
+/* ---------- Avatar ---------- */
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.avatar.lg { width: 52px; height: 52px; font-size: 16px; }
+.avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Progress ---------- */
+.progress { height: 8px; border-radius: 999px; background: var(--surface-container-high); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
+.progress.warn > span { background: var(--warn); }
+.progress.success > span { background: var(--success); }
+
+/* ---------- Timeline ---------- */
+.timeline { position: relative; padding-left: 26px; }
+.timeline::before { content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: var(--outline-variant); }
+.tl-item { position: relative; padding-bottom: 18px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -26px; top: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface-container-lowest);
+  border: 3px solid var(--primary);
+}
+.tl-dot.success { border-color: var(--success); }
+.tl-dot.warn { border-color: var(--warn); }
+.tl-dot.danger { border-color: var(--danger); }
+.tl-title { font-size: 14px; font-weight: 600; }
+.tl-meta { font-size: 12px; color: var(--on-surface-variant); }
+.tl-body { font-size: 13px; color: var(--on-surface-variant); margin-top: 2px; }
+
+/* ---------- Key/value ---------- */
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-items: baseline; }
+.kv dt { font-size: 13px; color: var(--on-surface-variant); }
+.kv dd { font-size: 14px; font-weight: 550; text-align: right; }
+
+/* ---------- Dialog / modal ---------- */
+.modal-scrim {
+  position: fixed; inset: 0;
+  background: var(--scrim);
+  z-index: 100;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-scrim.open { display: flex; }
+.modal {
+  background: var(--surface-container-low);
+  border-radius: var(--r-xl);
+  box-shadow: var(--elev-3);
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  animation: modalIn .18s cubic-bezier(.2, 0, 0, 1);
+}
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.modal-head { padding: 22px 24px 8px; display: flex; align-items: flex-start; gap: 12px; }
+.modal-title { font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+.modal-body { padding: 8px 24px 20px; overflow-y: auto; }
+.modal-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--outline-variant);
+  display: flex; gap: 10px; justify-content: flex-end;
+  background: var(--surface-container-low);
+}
+
+/* ---------- Form controls ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+.field input, .field select, .field textarea {
+  height: 46px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline);
+  background: var(--surface-container-lowest);
+  padding: 0 14px;
+  font-size: 14px;
+  transition: border-color .15s;
+}
+.field textarea { height: auto; min-height: 90px; padding: 12px 14px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }
+.field .hint { font-size: 12px; color: var(--on-surface-variant); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+/* ---------- Toast / snackbar ---------- */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--inverse-surface);
+  color: var(--inverse-on-surface);
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--elev-3);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 48px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+/* ---------- Banner / alert ---------- */
+.banner {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  font-size: 13.5px;
+  border: 1px solid transparent;
+}
+.banner svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; }
+.banner.info { background: var(--info-container); color: var(--info); }
+.banner.warn { background: var(--warn-container); color: var(--warn); }
+.banner.danger { background: var(--danger-container); color: var(--danger); }
+.banner.success { background: var(--success-container); color: var(--success); }
+.banner strong { display: block; margin-bottom: 2px; }
+
+/* ---------- Tabs (in-page) ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--outline-variant); margin-bottom: 20px; overflow-x: auto; }
+.tab {
+  padding: 12px 16px;
+  border: 0; background: transparent;
+  font-size: 14px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--on-surface); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* ---------- Stat list / mini bars ---------- */
+.stat-list { display: flex; flex-direction: column; gap: 14px; }
+.stat-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+.stat-label { font-size: 13.5px; font-weight: 550; }
+.stat-val { font-size: 14px; font-weight: 700; }
+.stat-bar { grid-column: 1 / -1; }
+
+/* ---------- Segmented control ---------- */
+.segmented { display: inline-flex; background: var(--surface-container); border-radius: 999px; padding: 4px; gap: 2px; }
+.segmented button {
+  border: 0; background: transparent;
+  height: 34px; padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.segmented button.active { background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: var(--elev-1); }
+
+/* ============================= RESPONSIVE ============================= */
+@media (max-width: 1180px) {
+  .app, .app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: none; }
+  .app .nav-item { justify-content: center; }
+  .app .brand { justify-content: center; padding: 18px 0; }
+  .span-3 { grid-column: span 6; }
+  .span-4 { grid-column: span 6; }
+}
+@media (max-width: 820px) {
+  .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform .24s cubic-bezier(.4, 0, .2, 1);
+    box-shadow: none;
+  }
+  .app.nav-open .sidebar { transform: translateX(0); box-shadow: var(--elev-3); }
+  .app.nav-open::after {
+    content: ''; position: fixed; inset: 0;
+    background: var(--scrim); z-index: 80;
+  }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: block; }
+  .app .nav-item { justify-content: flex-start; }
+  .app .brand { justify-content: flex-start; padding: 18px 20px; }
+  .topbar { grid-column: 1; }
+  .content { grid-column: 1; padding: 18px; }
+  .page-title { font-size: 16px; }
+  .topbar-search { display: none; }
+  .span-3, .span-4, .span-6, .span-8 { grid-column: span 12; }
+  .form-row { grid-template-columns: 1fr; }
+  .page-head h1 { font-size: 22px; }
+  .grid-12 { gap: 16px; }
+}
+@media (max-width: 480px) {
+  .content { padding: 14px; }
+  .kpi-value { font-size: 26px; }
+  .card { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---- Sub Vendor role-app local additions (layout only, no token overrides) ---- */
+.sv-pagehead { margin-bottom: 20px; }
+.sv-stack { display: flex; flex-direction: column; gap: 20px; }
+.sv-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gutter); }
+@media (max-width: 1180px) { .sv-kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 820px) { .sv-kpis { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+.sv-table-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.sv-table-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.1px; }
+.sv-table-head .spacer { margin-left: auto; }
+.sv-locked { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-md); border: 1px dashed var(--outline); background: var(--surface-container); }
+.sv-locked .sv-locked-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-container-high); color: var(--on-surface-variant); flex: 0 0 auto; }
+.sv-confirm { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-container); color: var(--warn); font-size: 13.5px; flex-wrap: wrap; margin-bottom: 16px; }
+.sv-confirm.danger { background: var(--danger-container); color: var(--danger); }
+.sv-confirm .grow { flex: 1 1 auto; min-width: 200px; }
+.sv-rate { display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--outline-variant); }
+.sv-rate:last-child { border-bottom: 0; }
+.sv-rate .r-name { font-weight: 600; font-size: 14px; }
+.sv-rate .r-sub { font-size: 12px; color: var(--on-surface-variant); }
+.sv-tpl { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--outline-variant); flex-wrap: wrap; }
+.sv-tpl:last-child { border-bottom: 0; }
+.sv-tpl .r-name { font-weight: 600; font-size: 14px; }
+.sv-tpl .r-sub { font-size: 12px; color: var(--on-surface-variant); }
+.sv-stepper { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 6px 0; }
+.sv-step { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.sv-step-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--outline-variant); background: var(--surface-container-lowest); color: var(--on-surface-variant); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+.sv-step-dot svg { width: 15px; height: 15px; }
+.sv-step-label { font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; }
+.sv-step.done .sv-step-dot { border-color: var(--success); background: var(--success-container); color: var(--success); }
+.sv-step.done .sv-step-label { color: var(--on-surface); }
+.sv-step.cur .sv-step-dot { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.sv-step.cur .sv-step-label { color: var(--on-surface); font-weight: 650; }
+.sv-step-bar { height: 2px; background: var(--outline-variant); flex: 1 1 22px; min-width: 14px; margin: 0 8px; }
+.sv-step-bar.done { background: var(--success); }
+@media (max-width: 820px) { .sv-step-label { max-width: 90px; white-space: normal; line-height: 1.2; } .sv-rate { grid-template-columns: 1fr 1fr; } }
+
+</style>
+</head>
+<body>
+/* Sub Vendor console — body shell (SV_) */
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div class="brand-text">
+        <div class="brand-name">EdumID</div>
+        <div class="brand-sub">Sub Vendor Console</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="sv-nav"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar">AK</div>
+      <div class="sidebar-foot-text">
+        <div class="sidebar-foot-name">Anand Kulkarni</div>
+        <div class="sidebar-foot-role">Sub Vendor · mID1013 · single-user</div>
+      </div>
+    </div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" aria-label="Toggle navigation"></button>
+    <span class="chip primary" id="sv-badge">SV1</span>
+    <span class="page-title" id="sv-title">Dashboard</span>
+    <div class="topbar-search">
+      <input type="search" id="sv-search" placeholder="Search my clients, projects, quotes…" aria-label="Search">
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="open-notifs" aria-label="Notifications" style="position:relative">
+        <span class="dot-indicator"></span>
+      </button>
+      <div class="avatar">AK</div>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<!-- Modal: notifications -->
+<div class="modal-scrim" id="svModalNotifs" role="dialog" aria-modal="true" aria-labelledby="svNotifsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svNotifsTitle">Notifications</div>
+        <div class="card-sub">Alerts for my own clients &amp; projects</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svNotifsBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-notifs">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: add client (workflow 19.3, self-approved) -->
+<div class="modal-scrim" id="svModalClient" role="dialog" aria-modal="true" aria-labelledby="svClientTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svClientTitle">Add client</div>
+        <div class="card-sub">Workflow 19.3 · self-approved · Principal login created</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svClientBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-client">Cancel</button>
+      <button class="btn btn-primary" data-act="save-client">Add &amp; create Principal login</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: quote builder -->
+<div class="modal-scrim" id="svModalQuote" role="dialog" aria-modal="true" aria-labelledby="svQuoteTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svQuoteTitle">Build &amp; send quote</div>
+        <div class="card-sub">Reprint lines use my parent's inherited rates (C57)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svQuoteBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-quote">Cancel</button>
+      <button class="btn btn-primary" data-act="send-quote">Send quote</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: print-order verify & confirm (BR-075) -->
+<div class="modal-scrim" id="svModalOrder" role="dialog" aria-modal="true" aria-labelledby="svOrderTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svOrderTitle">Verify &amp; confirm print order</div>
+        <div class="card-sub">Releases to production · irreversible, audited (BR-075)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svOrderBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-order">Cancel</button>
+      <button class="btn btn-danger" data-act="confirm-order">Confirm &amp; release</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: submit refund request (C70 — submit only) -->
+<div class="modal-scrim" id="svModalRefund" role="dialog" aria-modal="true" aria-labelledby="svRefundTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svRefundTitle">Submit refund request</div>
+        <div class="card-sub">C70 · I submit, parent mID1012 approves</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svRefundBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-refund">Cancel</button>
+      <button class="btn btn-primary" data-act="submit-refund">Submit request</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="svToast"></div>
+<script>
+/* ============================================================================
+   EdumID Web Console — Shared icon library + shell behaviour
+   ----------------------------------------------------------------------------
+   ICONS is a CLOSED map: ic('name') returns the SVG for a key, or a blank
+   <svg> if the key is missing (silent, no error). Before adding ic('x'),
+   confirm x exists below. Every icon is a 24x24 stroke icon (Lucide-style,
+   stroke=currentColor, fill=none, stroke-width=2, round caps/joins).
+
+   SHELL helpers (IIFE-scoped per app — do NOT declare a global named W_ twice;
+   each role app should namespace its own state, e.g. SA_, AD_, VN_, SV_, PM_, ST_).
+   - theme init from localStorage('edumid-theme') else prefers-color-scheme
+   - theme toggle -> sets data-theme on <html> + persists
+   - sidebar collapse (desktop rail) + mobile off-canvas toggle
+   - toast(msg) snackbar
+   - modal open/close by id (openModal/closeModal) with close-first guard
+   ========================================================================== */
+
+const ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  userPlus: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+  userCheck: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14h.01"/>',
+  school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 5-3-3-6 6 3 3"/><path d="m8 9 8 8"/><path d="M3 22h18"/><path d="M6 12 4 14v6"/>',
+  factory: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  fileText: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  creditCard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  barChart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  lineChart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  pieChart: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  trendingUp: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  trendingDown: '<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 4.5 1.2 6.6 2.2 7.7"/><path d="M6.2 6.2A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 11s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  xCircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  alertCircle: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  calendar: '<rect x="3" y="4" width="16" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  qrCode: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><path d="M14 14h1v1"/><path d="M17 17h1v1"/>',
+  printer: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  externalLink: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  slash: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<path d="m6 3 14 9-14 9V3z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.69 3L3 13"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  shoppingCart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.414 2.414 0 0 0 3.414 0l6.586-6.586a2.414 2.414 0 0 0 0-3.414Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  percent: '<line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  messageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  graduationCap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  sliders: '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'
+};
+
+/** Render a closed-map icon. Missing key -> blank svg (no error). */
+function ic(name, cls) {
+  const body = Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : '';
+  return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+}
+
+/* ------------------------------ Shell behaviour ------------------------------ */
+(function () {
+  // Theme init: persisted choice wins, else system.
+  var saved = null;
+  try { saved = localStorage.getItem('edumid-theme'); } catch (e) { /* file:// may block */ }
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', saved || (sysDark ? 'dark' : 'light'));
+
+  window.W_toggleTheme = function () {
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', cur);
+    try { localStorage.setItem('edumid-theme', cur); } catch (e) { }
+    var btns = document.querySelectorAll('[data-act="toggle-theme"]');
+    for (var i = 0; i < btns.length; i++) btns[i].innerHTML = ic(cur === 'dark' ? 'sun' : 'moon');
+    window.W_toast(cur === 'dark' ? 'Dark theme on' : 'Light theme on');
+  };
+
+  window.W_toggleRail = function () {
+    document.querySelector('.app').classList.toggle('rail');
+  };
+  window.W_toggleNav = function () {
+    document.querySelector('.app').classList.toggle('nav-open');
+  };
+  window.W_closeNav = function () {
+    document.querySelector('.app').classList.remove('nav-open');
+  };
+
+  var _toastTimer = null;
+  window.W_toast = function (msg) {
+    var t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  };
+
+  // Modals: ALWAYS close-first to avoid stacked overlays.
+  window.W_openModal = function (id) {
+    var all = document.querySelectorAll('.modal-scrim');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('open');
+    var m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  };
+  window.W_closeModal = function (id) {
+    if (id) {
+      var m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    } else {
+      var all = document.querySelectorAll('.modal-scrim.open');
+      for (var j = 0; j < all.length; j++) all[j].classList.remove('open');
+    }
+  };
+})();
+</script>
+<script>
+/* ==========================================================================
+   EdumID Web Console — Sub Vendor role app (namespaced SV_)
+   Web-only · own-scope ONLY · single-user account at launch (C54/§14.13).
+   - Cannot create Sub Vendors (BR-001) — no such action anywhere.
+   - Never reads parent's direct clients or sibling Sub Vendors' data (BR-004).
+   - Uses parent Main Vendor's reprint rates, read-only (C57).
+   - Sees NO parent commercial/margin data (BR-094 inverse).
+   - Submits refund requests; never self-approves (C70).
+   Mock data only. No real student PII.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------ helpers ------------------------------ */
+  function SV_es(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function SV_inr(n) {
+    n = Number(n) || 0;
+    return '₹' + n.toLocaleString('en-IN');
+  }
+  function SV_inrShort(n) {
+    n = Number(n) || 0;
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(2) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(2) + ' L';
+    if (n >= 1000) return '₹' + (n / 1000).toFixed(1) + 'K';
+    return SV_inr(n);
+  }
+  function SV_num(n) { return (Number(n) || 0).toLocaleString('en-IN'); }
+  function SV_chip(text, tone) {
+    return '<span class="chip ' + (tone || '') + '"><span class="dot"></span>' + SV_es(text) + '</span>';
+  }
+  function SV_spark(vals, tone) {
+    var w = 120, h = 34, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    var pts = vals.map(function (v, i) {
+      var x = (i / (vals.length - 1)) * w;
+      var y = h - ((v - mn) / ((mx - mn) || 1)) * (h - 6) - 3;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    var col = tone === 'down' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : 'var(--primary)';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function SV_kpi(label, icon, value, compare, upDown, spark, sparkTone) {
+    return '<div class="kpi">' +
+      '<div class="kpi-top"><span class="kpi-icon">' + ic(icon) + '</span>' + SV_es(label) + '</div>' +
+      '<div class="kpi-value num">' + value + '</div>' +
+      '<div class="kpi-compare"><span class="' + (upDown > 0 ? 'up' : upDown < 0 ? 'down' : '') + '">' +
+      (upDown > 0 ? '▲' : upDown < 0 ? '▼' : '•') + '</span>' + SV_es(compare) + '</div>' +
+      '<div class="kpi-spark">' + SV_spark(spark, sparkTone) + '</div>' +
+      '</div>';
+  }
+  function SV_pageHead(title, sub, actions) {
+    return '<div class="page-head sv-pagehead"><div><h1>' + SV_es(title) + '</h1><p>' + SV_es(sub) + '</p></div>' +
+      '<div class="head-actions">' + (actions || '') + '</div></div>';
+  }
+  function SV_empty(icon, title, sub, cta) {
+    return '<div class="empty">' + ic(icon) + '<div class="empty-title">' + SV_es(title) + '</div>' +
+      '<div>' + SV_es(sub) + '</div>' + (cta || '') + '</div>';
+  }
+  function SV_banner(tone, strong, body) {
+    return '<div class="banner ' + tone + '">' + ic(tone === 'danger' ? 'alert' : tone === 'warn' ? 'alertCircle' : 'info') +
+      '<div><strong>' + SV_es(strong) + '</strong>' + SV_es(body) + '</div></div>';
+  }
+  /* Locked / withheld affordance — the Sub Vendor uniqueness marker. */
+  function SV_locked(title, reason, actionLabel) {
+    return '<div class="sv-locked"><div class="sv-locked-ic">' + ic('lock') + '</div>' +
+      '<div><div style="font-weight:650">' + SV_es(title) + '</div>' +
+      '<div class="cell-sub">' + SV_es(reason) + '</div></div>' +
+      '<span class="spacer" style="margin-left:auto"></span>' +
+      '<button class="btn btn-outline disabled" disabled>' + ic('lock') + SV_es(actionLabel || 'Locked') + '</button></div>';
+  }
+  function SV_singleNote() {
+    return SV_banner('info', 'Single-user account', 'This Sub Vendor account is single-user at launch (C54, §14.13). There is no staff management — only you sign in and act.');
+  }
+  function SV_tableHead(cols) {
+    return '<thead><tr>' + cols.map(function (c) { return '<th>' + SV_es(c) + '</th>'; }).join('') + '</tr></thead>';
+  }
+  function SV_confirmBar(kind, id, txt) {
+    var pend = SV_state.pending[kind + ':' + id];
+    if (!pend) return '';
+    var danger = pend.danger;
+    return '<div class="sv-confirm' + (danger ? ' danger' : '') + '">' + ic('alert') +
+      '<span class="grow">' + SV_es(txt) + '</span>' +
+      '<button class="btn btn-sm btn-text" data-act="cancel-' + kind + '" data-id="' + SV_es(id) + '">Undo</button>' +
+      '<button class="btn btn-sm ' + (danger ? 'btn-danger' : 'btn-primary') + '" data-act="do-' + kind + '" data-id="' + SV_es(id) + '">Confirm ' + SV_es(pend.label) + '</button></div>';
+  }
+  /* state-machine stepper for a project */
+  function SV_stepper(stages, current) {
+    var html = '<div class="sv-stepper">';
+    stages.forEach(function (s, i) {
+      var cls = i < current ? 'done' : i === current ? 'cur' : '';
+      html += '<div class="sv-step ' + cls + '"><span class="sv-step-dot">' + (i < current ? ic('check') : (i + 1)) + '</span>' +
+        '<span class="sv-step-label">' + SV_es(s) + '</span></div>';
+      if (i < stages.length - 1) html += '<span class="sv-step-bar' + (i < current ? ' done' : '') + '"></span>';
+    });
+    return html + '</div>';
+  }
+
+  /* ------------------------------ mock data ------------------------------ */
+  var SV_me = { id: 'mID1013', name: 'Krishna Data Services', parent: 'mID1012', parentName: 'Krishna Digital Xpress', city: 'Secunderabad, TS', user: 'Anand Kulkarni', role: 'Sub Vendor · single-user' };
+
+  var SV_clients = [
+    { id: 'C-3312', name: 'St. Anne’s High School', city: 'Hyderabad', gstin: '36ABCDE1234F1Z5', students: 1240, principal: 'Sr. Mary Thomas', status: 'Active', since: 'Jun 2025' },
+    { id: 'C-3318', name: 'Nalanda Vidyalaya', city: 'Secunderabad', gstin: '36PQRSX6789K1Z2', students: 860, principal: 'R. Srinivas', status: 'Active', since: 'Sep 2025' },
+    { id: 'C-3324', name: 'Little Flower Convent', city: 'Warangal', gstin: '36LMNOP4567Q1Z9', students: 640, principal: 'Sr. Grace', status: 'Onboarding', since: 'Nov 2026' }
+  ];
+
+  var SV_projects = [
+    { id: 'P-8801', client: 'C-3312', clientName: 'St. Anne’s High School', stage: 3, stages: ['Draft', 'Data Collection', 'Design', 'Proof Sent', 'Proof Rework', 'Proof Approved', 'Ready for Print Order'], students: 1240, updated: '24 Nov 2026', note: 'Proof sent to Principal · awaiting response' },
+    { id: 'P-8802', client: 'C-3318', clientName: 'Nalanda Vidyalaya', stage: 1, stages: ['Draft', 'Data Collection', 'Design', 'Proof Sent', 'Proof Rework', 'Proof Approved', 'Ready for Print Order'], students: 860, updated: '23 Nov 2026', note: 'Photo matching 92% complete' },
+    { id: 'P-8803', client: 'C-3324', clientName: 'Little Flower Convent', stage: 0, stages: ['Draft', 'Data Collection', 'Design', 'Proof Sent', 'Proof Rework', 'Proof Approved', 'Ready for Print Order'], students: 640, updated: '21 Nov 2026', note: 'Awaiting signed order form' }
+  ];
+
+  var SV_aiQueue = [
+    { id: 'B-5511', client: 'C-3312', cls: 'Class 6', matched: 212, total: 214, status: 'Needs Review', issue: '2 photos unmatched by Admission No → Roll No' },
+    { id: 'B-5508', client: 'C-3312', cls: 'Class 7', matched: 198, total: 198, status: 'Success', issue: 'All matched, DPI 300 verified' },
+    { id: 'B-5513', client: 'C-3318', cls: 'Class 3', matched: 0, total: 96, status: 'Processing', issue: 'Bulk import in progress (62%)' },
+    { id: 'B-5502', client: 'C-3318', cls: 'Class 4', matched: 88, total: 90, status: 'Queued', issue: 'Waiting for photo-match worker' },
+    { id: 'B-5499', client: 'C-3324', cls: 'Class 10', matched: 74, total: 74, status: 'Failed', issue: 'Corrupt archive — re-upload required' }
+  ];
+
+  var SV_quotes = [
+    { id: 'Q-4102', client: 'St. Anne’s High School', items: 1240, amount: 272800, status: 'Accepted', sent: '18 Nov 2026', valid: '—' },
+    { id: 'Q-4106', client: 'Nalanda Vidyalaya', items: 860, amount: 189200, status: 'Viewed', sent: '22 Nov 2026', valid: 'till 06 Dec 2026' },
+    { id: 'Q-4109', client: 'Little Flower Convent', items: 640, amount: 140800, status: 'Draft', sent: '—', valid: '—' },
+    { id: 'Q-4098', client: 'St. Anne’s High School', items: 1240, amount: 260400, status: 'Rejected', sent: '04 Nov 2026', valid: 'expired' }
+  ];
+
+  var SV_orders = [
+    { id: 'PO-2201', client: 'St. Anne’s High School', quote: 'Q-4102', cards: 1240, amount: 272800, payment: 'Advance 50% received', status: 'Released' },
+    { id: 'PO-2205', client: 'Nalanda Vidyalaya', quote: '—', cards: 860, amount: 189200, payment: 'Payment eligibility pending', status: 'Awaiting confirm' }
+  ];
+
+  var SV_rates = [
+    { n: 'Standard ID card reprint', s: 'Per card, single side', d: '₹12' },
+    { n: 'Premium ID card reprint', s: 'Per card, dual side + lamination', d: '₹25' },
+    { n: 'Bulk reprint (≥ 100 cards)', s: 'Per card, volume discount', d: '₹9' },
+    { n: 'Expedited reprint', s: 'Per card, 24-hour turnaround', d: '₹40' }
+  ];
+
+  var SV_ledger = [
+    { id: 'TX-7710', date: '25 Nov 2026', desc: 'Payment received · St. Anne’s High School (PO-2201)', debit: 0, credit: 136400, bal: 210000 },
+    { id: 'TX-7705', date: '22 Nov 2026', desc: 'Card stock purchase · vendor supply', debit: 48200, credit: 0, bal: 73600 },
+    { id: 'TX-7698', date: '18 Nov 2026', desc: 'Credit top-up from parent mID1012', debit: 0, credit: 100000, bal: 121800 },
+    { id: 'TX-7690', date: '12 Nov 2026', desc: 'Refund request R-9012 · pending (not self-approved)', debit: 0, credit: 0, bal: 21800 },
+    { id: 'TX-7682', date: '05 Nov 2026', desc: 'Opening credit', debit: 0, credit: 21800, bal: 21800 }
+  ];
+
+  var SV_refunds = [
+    { id: 'R-9012', client: 'Nalanda Vidyalaya', amount: 6400, reason: 'Duplicate payment on Q-4098', submitted: '12 Nov 2026', status: 'Pending' },
+    { id: 'R-9007', client: 'St. Anne’s High School', amount: 1800, reason: '2 defective cards replaced', submitted: '30 Oct 2026', status: 'Approved by parent' }
+  ];
+
+  var SV_templates = [
+    { n: 'KV Classic Blue', v: 'v3 · immutable', bound: 9 },
+    { n: 'St. Anne’s Crest', v: 'v1 · immutable', bound: 7 },
+    { n: 'Modern Gradient', v: 'v2 · immutable', bound: 11 }
+  ];
+
+  /* ------------------------------ routes ------------------------------ */
+  var SV_routes = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Overview' },
+    { id: 'clients', label: 'My Clients', icon: 'school', group: 'Operations', badge: 1, badgeTone: '' },
+    { id: 'projects', label: 'Projects', icon: 'layers', group: 'Operations' },
+    { id: 'data', label: 'Data & Photos', icon: 'database', group: 'Operations', badge: 2, badgeTone: 'warn' },
+    { id: 'proof', label: 'Design & Proof', icon: 'image', group: 'Operations' },
+    { id: 'quotes', label: 'Quotes', icon: 'receipt', group: 'Commercial', badge: 1, badgeTone: '' },
+    { id: 'orders', label: 'Print Orders', icon: 'printer', group: 'Commercial', badge: 1, badgeTone: 'warn' },
+    { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
+    { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Finance' }
+  ];
+
+  var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0 };
+
+  /* ------------------------------ sidebar ------------------------------ */
+  function SV_renderNav() {
+    var html = '', lastGroup = null;
+    SV_routes.forEach(function (r) {
+      if (r.group !== lastGroup) {
+        if (lastGroup !== null) html += '</div>';
+        html += '<div class="nav-group-title">' + SV_es(r.group) + '</div>';
+        lastGroup = r.group;
+      }
+      var badge = r.badge ? '<span class="nav-badge ' + (r.badgeTone || '') + '">' + r.badge + '</span>' : '';
+      html += '<button class="nav-item' + (SV_state.route === r.id ? ' active' : '') + '" data-nav="' + r.id + '">' +
+        ic(r.icon) + '<span class="nav-label">' + SV_es(r.label) + '</span>' + badge + '</button>';
+    });
+    html += '</div>';
+    document.getElementById('sv-nav').innerHTML = html;
+  }
+
+  /* ------------------------------ screens ------------------------------ */
+  function SV_screenDashboard() {
+    var pendingQ = SV_quotes.filter(function (q) { return q.status === 'Sent' || q.status === 'Viewed'; }).length;
+    var acceptedQ = SV_quotes.filter(function (q) { return q.status === 'Accepted'; }).length;
+    var openO = SV_orders.filter(function (o) { return o.status !== 'Released'; }).length;
+    var kpis =
+      SV_kpi('My clients', 'school', SV_num(SV_clients.length), 'Owned by me only (BR-004)', 0, [2, 2, 3, 3, 3, 3], '') +
+      SV_kpi('Active projects', 'layers', SV_num(SV_projects.length), '1 in proof, 1 data, 1 draft', 1, [1, 1, 2, 2, 3, 3], '') +
+      SV_kpi('Quotes pending', 'clock', SV_num(pendingQ), acceptedQ + ' accepted this month', 1, [1, 2, 1, 2, 1, 1], 'warn') +
+      SV_kpi('Open print orders', 'printer', SV_num(openO), '1 awaiting payment eligibility', 0, [0, 1, 1, 2, 1, 1], 'warn') +
+      SV_kpi('My revenue (Nov)', 'trendingUp', SV_inrShort(272800), 'vs ₹1.9 L last month', 1, [1.2, 1.5, 1.4, 1.8, 2.1, 2.7], '') +
+      SV_kpi('Wallet credit', 'wallet', SV_inrShort(210000), '42% of ₹5 L limit (BR-093)', 0, [0.2, 0.5, 1.2, 1.2, 1.8, 2.1], '');
+    var queue = [
+      { t: '2 photos need review', m: 'B-5511 · St. Anne’s Class 6 · Admission No → Roll No unmatched', tone: 'warn', act: 'data' },
+      { t: 'Proof awaiting Principal response', m: 'P-8801 · sent 22 Nov · follow up if no reply in 3 days', tone: 'info', act: 'proof' },
+      { t: 'Print order PO-2205 not confirmed', m: 'Payment eligibility pending — verify before release', tone: 'warn', act: 'orders' },
+      { t: 'AI batch B-5499 failed', m: 'Little Flower Class 10 · corrupt archive, re-upload', tone: 'danger', act: 'data' },
+      { t: 'Refund R-9012 pending parent approval', m: '₹6,400 · you submit, parent mID1012 approves (C70)', tone: 'info', act: 'wallet' }
+    ].map(function (a) {
+      return '<div class="tl-item"><span class="tl-dot ' + (a.tone === 'danger' ? 'danger' : a.tone === 'warn' ? 'warn' : a.tone === 'success' ? 'success' : '') + '"></span>' +
+        '<div class="tl-title">' + SV_es(a.t) + '</div><div class="tl-meta">' + SV_es(a.m) + '</div>' +
+        '<button class="btn btn-sm btn-text" data-nav="' + a.act + '">Open</button></div>';
+    }).join('');
+    return SV_pageHead('Sub Vendor overview', SV_es(SV_me.name) + ' (' + SV_es(SV_me.id) + ') · own clients and projects only — no parent or sibling data (BR-004)') +
+      SV_singleNote() +
+      '<div class="sv-kpis" style="margin-top:20px">' + kpis + '</div>' +
+      '<div class="grid-12">' +
+      '<div class="card span-8"><div class="card-head"><div class="card-title">Attention queue</div>' +
+      '<span class="card-action chip warn">5 items need you</span></div>' +
+      '<div class="timeline">' + queue + '</div></div>' +
+      '<div class="card span-4"><div class="card-head"><div class="card-title">What I can’t do here</div></div>' +
+      '<div class="sv-stack" style="gap:12px">' +
+      SV_locked('Add staff / team members', 'Single-user account (C54, §14.13) — no staff screen.', 'No staff') +
+      SV_locked('Create a Sub Vendor', 'BR-001 — a Sub Vendor cannot create another Sub Vendor.', 'Blocked') +
+      SV_locked('Edit reprint rates', 'Inherited read-only from parent mID1012 (C57).', 'Read-only') +
+      SV_locked('Approve refunds', 'Submit only — parent approves (C70).', 'Submit only') +
+      '</div></div></div>';
+  }
+
+  function SV_screenClients() {
+    var rows = SV_clients.map(function (c, i) {
+      return '<tr><td><div class="cell-main">' + SV_es(c.name) + '</div><div class="cell-sub">' + SV_es(c.city) + ' · Principal: ' + SV_es(c.principal) + '</div></td>' +
+        '<td class="cell-sub num">' + SV_es(c.id) + '</td>' +
+        '<td class="cell-sub num">' + SV_es(c.gstin) + '</td>' +
+        '<td class="num">' + SV_num(c.students) + '</td>' +
+        '<td>' + SV_chip(c.status, c.status === 'Active' ? 'success' : c.status === 'Onboarding' ? 'info' : 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-tonal" data-nav="projects">Projects</button>' +
+        '<button class="btn btn-sm btn-primary" data-act="add-client">Add</button>' +
+        '<button class="icon-btn" data-act="view-client" data-i="' + i + '" aria-label="View">' + ic('eye') + '</button></div></td></tr>';
+    }).join('');
+    return SV_pageHead('My clients', 'Schools owned by me (workflow 19.3, own scope) · each Principal gets a login with credentials by email + SMS.',
+      '<button class="btn btn-primary" data-act="add-client">' + ic('userPlus') + 'Add client</button>') +
+      SV_singleNote() +
+      '<div class="sv-stack" style="margin-top:20px">' +
+      SV_locked('Manage staff for this account', 'Single-user at launch (C54, §14.13). No staff management screen for Sub Vendor — contrast with Main Vendor.', 'No staff') +
+      '<div class="sv-table-head"><h2>My clients</h2><span class="chip primary">' + SV_clients.length + ' owned by me</span>' +
+      '<span class="spacer"></span><div class="filter-row"><span class="chip clickable">All</span><span class="chip clickable">Active</span><span class="chip clickable">Onboarding</span></div></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['School', 'ID', 'GSTIN', 'Students', 'Status', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      SV_locked('View parent mID1012’s direct clients', 'BR-004 — a Sub Vendor can never read its parent’s own clients or sibling Sub Vendors’ data.', 'Hidden') +
+      '</div>';
+  }
+
+  function SV_screenProjects() {
+    var blocks = SV_projects.map(function (p) {
+      return '<div class="card"><div class="card-head">' +
+        '<div><div class="card-title">' + SV_es(p.clientName) + '</div><div class="card-sub">' + SV_es(p.id) + ' · ' + SV_num(p.students) + ' students · updated ' + SV_es(p.updated) + '</div></div>' +
+        '<span class="card-action chip ' + (p.stage === 6 ? 'success' : p.stage === 3 ? 'info' : '') + '">' + SV_es(p.stages[p.stage]) + '</span></div>' +
+        SV_stepper(p.stages, p.stage) +
+        '<div class="cell-sub" style="margin-top:10px">' + SV_es(p.note) + '</div>' +
+        '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">' +
+        (p.stage === 6 ? '<button class="btn btn-sm btn-primary" data-nav="orders">Create print order</button>'
+          : '<button class="btn btn-sm btn-tonal" data-nav="proof">Continue proof</button>') +
+        '<button class="btn btn-sm btn-outline" data-nav="data">Data & photos</button></div></div>';
+    }).join('');
+    return SV_pageHead('Projects', 'One ID-card project per client · state machine Draft → Data Collection → Design → Proof Sent → Proof Rework → Proof Approved → Ready for Print Order.') +
+      '<div class="sv-stack">' + blocks + '</div>';
+  }
+
+  function SV_screenData() {
+    var tone = { 'Success': 'success', 'Needs Review': 'warn', 'Processing': 'info', 'Queued': '', 'Failed': 'danger' };
+    var rows = SV_aiQueue.map(function (b, i) {
+      var pct = b.total ? Math.round(b.matched / b.total * 100) : 0;
+      return '<tr><td><div class="cell-main">' + SV_es(b.cls) + '</div><div class="cell-sub">' + SV_es(b.client) + ' · batch ' + SV_es(b.id) + '</div></td>' +
+        '<td class="num">' + SV_num(b.matched) + ' / ' + SV_num(b.total) + '</td>' +
+        '<td style="min-width:120px"><div class="progress' + (b.status === 'Failed' ? ' warn' : b.status === 'Success' ? ' success' : '') + '"><span style="width:' + pct + '%"></span></div></td>' +
+        '<td>' + SV_chip(b.status, tone[b.status] || '') + '</td>' +
+        '<td class="cell-sub">' + SV_es(b.issue) + '</td>' +
+        '<td><div class="row-actions">' +
+        (b.status === 'Needs Review' ? '<button class="btn btn-sm btn-primary" data-act="approve-batch" data-i="' + i + '">Approve</button>' +
+          '<button class="btn btn-sm btn-outline" data-act="reject-batch" data-i="' + i + '">Reject</button>' : '') +
+        (b.status === 'Failed' || b.status === 'Needs Review' ? '<button class="btn btn-sm btn-outline" data-act="reprocess-batch" data-i="' + i + '">Reprocess</button>' : '') +
+        '<button class="icon-btn" data-act="view-batch" data-i="' + i + '" aria-label="View">' + ic('eye') + '</button></div></td></tr>';
+    }).join('');
+    return SV_pageHead('Data & photos', 'Bulk import + photo matching (Admission No → Roll No) · AI queue for my projects only.') +
+      '<div class="sv-stack">' +
+      '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Bulk import</div></div>' +
+      '<div class="filter-row">' +
+      '<button class="btn btn-outline" data-act="import-students">' + ic('upload') + 'Import student data (CSV)</button>' +
+      '<button class="btn btn-outline" data-act="import-photos">' + ic('camera') + 'Upload photo archive</button></div>' +
+      '<div class="hint" style="margin-top:10px">Photos are matched to students by Admission No → Roll No. No real student PII is stored in this prototype.</div></div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">AI photo-match queue</div>' +
+      '<span class="card-action chip warn">2 need attention</span></div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Success</span><span class="stat-val num">1 batch</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Needs review</span><span class="stat-val num">1 batch</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Processing / Queued</span><span class="stat-val num">2 batches</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Failed</span><span class="stat-val num">1 batch</span></div>' +
+      '</div></div></div>' +
+      '<div class="sv-table-head"><h2>Batches</h2><span class="spacer"></span><div class="filter-row"><span class="chip clickable">All</span><span class="chip clickable">Needs review</span><span class="chip clickable">Failed</span></div></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Batch', 'Matched', 'Progress', 'AI status', 'Note', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      SV_locked('Import data into a parent or sibling project', 'BR-004 — I only see my own clients’ data. No parent/sibling drill-in.', 'Hidden') +
+      '</div>';
+  }
+
+  function SV_screenProof() {
+    var tRows = SV_templates.map(function (t) {
+      return '<div class="sv-tpl"><div><div class="r-name">' + SV_es(t.n) + '</div><div class="r-sub">' + SV_es(t.v) + ' · ' + SV_num(t.bound) + ' fields bound</div></div>' +
+        '<div class="filter-row"><span class="chip success">Immutable</span>' +
+        '<button class="btn btn-sm btn-tonal" data-act="select-tpl" data-n="' + SV_es(t.n) + '">Select</button>' +
+        '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('lock') + 'Edit version</button></div></div>';
+    }).join('');
+    return SV_pageHead('Design & proof', 'Bind fields to a template, set bleed + DPI, generate a sample proof and send it to the Principal for approval.') +
+      '<div class="sv-stack">' +
+      '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Template & fields</div></div>' +
+      '<div class="field"><label>Template</label><select><option>KV Classic Blue (v3)</option><option>St. Anne’s Crest (v1)</option><option>Modern Gradient (v2)</option></select>' +
+      '<div class="hint">Versions are immutable (BR-073). Editing creates a NEW version — existing proofs keep the version they were made from.</div></div>' +
+      '<div class="field"><label>Bind fields</label><input placeholder="Name, Class, Section, Admission No, Roll No, Photo, QR…"></div>' +
+      '<div class="form-row"><div class="field"><label>Bleed</label><select><option>3 mm</option><option>5 mm</option></select></div>' +
+      '<div class="field"><label>DPI</label><select><option>300 DPI</option><option>600 DPI</option></select></div></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-tonal" data-act="sample-proof">' + ic('image') + 'Generate sample proof</button>' +
+      '<button class="btn btn-primary" data-act="send-proof">' + ic('send') + 'Send to Principal</button></div></div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Proof response · P-8801</div><span class="card-action chip info">Awaiting response</span></div>' +
+      '<div class="timeline">' +
+      '<div class="tl-item"><span class="tl-dot success"></span><div class="tl-title">Sample proof generated</div><div class="tl-meta">KV Classic Blue v3 · 300 DPI · 22 Nov 2026</div></div>' +
+      '<div class="tl-item"><span class="tl-dot"></span><div class="tl-title">Sent to Principal (Sr. Mary Thomas)</div><div class="tl-meta">Email + SMS notification · 22 Nov 2026</div></div>' +
+      '<div class="tl-item"><span class="tl-dot warn"></span><div class="tl-title">Awaiting response</div><div class="tl-meta">Principal may approve or request rework</div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-outline" data-act="record-rework">Record rework request</button>' +
+      '<button class="btn btn-sm btn-outline" data-act="mark-approved">Mark proof approved</button></div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Templates (immutable versions)</div></div>' + tRows + '</div>' +
+      '</div>';
+  }
+
+  function SV_screenQuotes() {
+    var tone = { 'Draft': '', 'Sent': 'info', 'Viewed': 'info', 'Accepted': 'success', 'Rejected': 'danger', 'Expired': 'warn', 'Revised': 'primary', 'Converted': 'success' };
+    var rows = SV_quotes.map(function (q, i) {
+      return '<tr><td><div class="cell-main">' + SV_es(q.client) + '</div><div class="cell-sub num">' + SV_es(q.id) + '</div></td>' +
+        '<td class="num">' + SV_num(q.items) + ' cards</td>' +
+        '<td class="num">' + SV_inr(q.amount) + '</td>' +
+        '<td>' + SV_chip(q.status, tone[q.status] || '') + '</td>' +
+        '<td class="cell-sub">' + SV_es(q.sent) + (q.valid !== '—' ? '<br>valid ' + SV_es(q.valid) : '') + '</td>' +
+        '<td><div class="row-actions">' +
+        (q.status === 'Draft' ? '<button class="btn btn-sm btn-primary" data-act="open-quote" data-i="' + i + '">Build & send</button>' : '') +
+        (q.status === 'Viewed' || q.status === 'Expired' || q.status === 'Rejected' ? '<button class="btn btn-sm btn-tonal" data-act="revise-quote" data-i="' + i + '">Revise</button>' : '') +
+        (q.status === 'Accepted' ? '<button class="btn btn-sm btn-primary" data-act="convert-quote" data-i="' + i + '">Convert</button>' : '') +
+        '<button class="icon-btn" data-act="view-quote" data-i="' + i + '" aria-label="View">' + ic('eye') + '</button></div></td></tr>';
+    }).join('');
+    return SV_pageHead('Quotes', 'Build and send quotes · Draft → Sent → Viewed → Accepted / Rejected / Expired → Revised → Converted.',
+      '<button class="btn btn-primary" data-act="open-quote" data-i="2">' + ic('plus') + 'New quote</button>') +
+      '<div class="sv-stack" style="margin-top:20px">' +
+      '<div class="sv-table-head"><h2>My quotes</h2><span class="chip primary">' + SV_quotes.length + ' total</span>' +
+      '<span class="spacer"></span><div class="filter-row"><span class="chip clickable">All</span><span class="chip clickable">Open</span><span class="chip clickable">Closed</span></div></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Client', 'Cards', 'Amount', 'Status', 'Sent', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">State machine</div></div>' +
+      SV_stepper(['Draft', 'Sent', 'Viewed', 'Accepted', 'Converted'], 4) +
+      '<div class="hint" style="margin-top:10px">A rejected or expired quote is revised (not deleted) so the trail is kept. Conversion creates a print order.</div></div>' +
+      '</div>';
+  }
+
+  function SV_screenOrders() {
+    var tone = { 'Released': 'success', 'Awaiting confirm': 'warn', 'In production': 'info' };
+    var rows = SV_orders.map(function (o, i) {
+      var canConfirm = o.status === 'Awaiting confirm';
+      return '<tr><td><div class="cell-main">' + SV_es(o.client) + '</div><div class="cell-sub num">' + SV_es(o.id) + ' · from ' + SV_es(o.quote) + '</div></td>' +
+        '<td class="num">' + SV_num(o.cards) + '</td>' +
+        '<td class="num">' + SV_inr(o.amount) + '</td>' +
+        '<td class="cell-sub">' + SV_es(o.payment) + '</td>' +
+        '<td>' + SV_chip(o.status, tone[o.status] || '') + '</td>' +
+        '<td><div class="row-actions">' +
+        (canConfirm ? '<button class="btn btn-sm btn-primary" data-act="open-order" data-i="' + i + '">Verify & confirm</button>' : '') +
+        '<button class="btn btn-sm btn-outline" data-act="view-order" data-i="' + i + '">View</button></div></td></tr>';
+    }).join('');
+    return SV_pageHead('Print orders', 'Created from an accepted quote · verify and confirm, check payment eligibility, then release to production. BR-075 — no silent edits after release.') +
+      '<div class="sv-stack">' +
+      '<div class="sv-table-head"><h2>My print orders</h2><span class="chip warn">1 awaiting confirm</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Client', 'Cards', 'Amount', 'Payment', 'Status', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      SV_banner('info', 'BR-075 — no silent edits', 'After a print order is released, changes are recorded as amendments with a reason and timestamp; the order is never silently edited.') +
+      '</div>';
+  }
+
+  function SV_screenRates() {
+    var rows = SV_rates.map(function (r) {
+      return '<div class="sv-rate"><div><div class="r-name">' + SV_es(r.n) + '</div><div class="r-sub">' + SV_es(r.s) + '</div></div>' +
+        '<div class="r-sub">Inherited rate (read-only)<br><strong class="num" style="font-size:15px;color:var(--on-surface)">' + SV_es(r.d) + '</strong></div>' +
+        '<div class="filter-row"><span class="chip primary">' + ic('lock') + ' Locked</span>' +
+        '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('lock') + 'Edit</button></div></div>';
+    }).join('');
+    return SV_pageHead('Reprint rates', 'I quote reprints at my parent Main Vendor’s rates (C57). These are inherited and read-only for a Sub Vendor.') +
+      '<div class="sv-stack">' +
+      SV_banner('info', 'Rates inherited from parent ' + SV_me.parent + ' (' + SV_me.parentName + ')', 'A Sub Vendor cannot set its own reprint rates — it uses its Main Vendor’s rates read-only (C57). The school must be told the charge and reason before a billable reprint is confirmed.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Reprint rates · read-only</div>' +
+      '<span class="card-action chip primary">Inherited · locked</span></div>' + rows +
+      '<div style="margin-top:16px">' + SV_banner('success', 'Cost liability unchanged', 'Verified production defects and operational mistakes are never charged to the school (C57).') + '</div></div>' +
+      '</div>';
+  }
+
+  function SV_screenWallet() {
+    var ledgerRows = SV_ledger.map(function (t) {
+      return '<tr><td class="cell-sub num">' + SV_es(t.id) + '</td><td class="cell-sub">' + SV_es(t.date) + '</td>' +
+        '<td>' + SV_es(t.desc) + '</td>' +
+        '<td class="num">' + (t.debit ? SV_inr(t.debit) : '—') + '</td>' +
+        '<td class="num">' + (t.credit ? SV_inr(t.credit) : '—') + '</td>' +
+        '<td class="num cell-main">' + SV_inr(t.bal) + '</td></tr>';
+    }).join('');
+    var refundRows = SV_refunds.map(function (r, i) {
+      var pending = r.status === 'Pending';
+      return '<tr><td><div class="cell-main">' + SV_es(r.client) + '</div><div class="cell-sub num">' + SV_es(r.id) + '</div></td>' +
+        '<td class="num">' + SV_inr(r.amount) + '</td><td class="cell-sub">' + SV_es(r.reason) + '</td>' +
+        '<td class="cell-sub">' + SV_es(r.submitted) + '</td>' +
+        '<td>' + SV_chip(pending ? 'Pending parent approval' : r.status, pending ? 'warn' : 'success') + '</td>' +
+        '<td><div class="row-actions">' +
+        (pending ? '<button class="btn btn-sm btn-outline" data-act="view-refund" data-i="' + i + '">View</button>' +
+          '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('lock') + 'Approve</button>'
+          : '<button class="btn btn-sm btn-outline" data-act="view-refund" data-i="' + i + '">View</button>') +
+        '</div></td></tr>';
+    }).join('');
+    var pct = 42;
+    return SV_pageHead('Wallet & payments', 'My own ledger and credit limit · I submit refund requests; the parent approves them (C70).',
+      '<button class="btn btn-primary" data-act="open-refund">' + ic('undo') + 'Submit refund request</button>') +
+      '<div class="sv-stack" style="margin-top:20px">' +
+      '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Wallet & credit limit</div></div>' +
+      '<div class="kpi" style="box-shadow:none;border:0;padding:0"><div class="kpi-value num">' + SV_inr(210000) + '</div>' +
+      '<div class="kpi-compare">of ' + SV_inr(500000) + ' credit limit (BR-093)</div></div>' +
+      '<div class="progress success" style="margin:14px 0"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="cell-sub num">' + pct + '% utilised · new orders auto-block at 100% (BR-093)</div>' +
+      '<div class="stat-list" style="margin-top:14px">' +
+      '<div class="stat-row"><span class="stat-label">Credit limit</span><span class="stat-val num">' + SV_inr(500000) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Available credit</span><span class="stat-val num">' + SV_inr(290000) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Held for pending refund</span><span class="stat-val num">' + SV_inr(6400) + '</span></div>' +
+      '</div></div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Period close</div>' +
+      '<span class="card-action chip primary">Enabled by parent</span></div>' +
+      '<dl class="kv"><dt>Current period</dt><dd>November 2026 (open)</dd>' +
+      '<dt>Last closed</dt><dd>October 2026 · read-only</dd>' +
+      '<dt>Closes on</dt><dd>30 Nov 2026</dd></dl>' +
+      '<div style="margin-top:14px">' + SV_banner('warn', 'Parent-controlled', 'Period close (C85) is enabled by my parent Main Vendor. Closed periods become read-only; corrections are adjustment entries, never deletion.') + '</div>' +
+      '<button class="btn btn-outline" style="margin-top:14px" data-act="close-period">Close November 2026</button></div>' +
+      '</div>' +
+      '<div class="sv-table-head"><h2>Refund requests</h2><span class="chip warn">1 pending</span>' +
+      '<span class="spacer"></span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Client', 'Amount', 'Reason', 'Submitted', 'Status', '']) + '<tbody>' + refundRows + '</tbody></table></div>' +
+      SV_locked('Self-approve a refund', 'C70 — a Sub Vendor submits refund requests only; approval sits with the parent Main Vendor.', 'Submit only') +
+      '<div class="sv-table-head"><h2>My ledger</h2><span class="chip primary">' + SV_ledger.length + ' entries</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Txn', 'Date', 'Description', 'Debit', 'Credit', 'Balance']) + '<tbody>' + ledgerRows + '</tbody></table></div>' +
+      '</div>';
+  }
+
+  var SV_screens = {
+    dashboard: SV_screenDashboard,
+    clients: SV_screenClients,
+    projects: SV_screenProjects,
+    data: SV_screenData,
+    proof: SV_screenProof,
+    quotes: SV_screenQuotes,
+    orders: SV_screenOrders,
+    rates: SV_screenRates,
+    wallet: SV_screenWallet
+  };
+
+  /* ------------------------------ render ------------------------------ */
+  function SV_render() {
+    var r = SV_routes.filter(function (x) { return x.id === SV_state.route; })[0] || SV_routes[0];
+    var idx = SV_routes.indexOf(r) + 1;
+    var badge = document.getElementById('sv-badge');
+    var title = document.getElementById('sv-title');
+    if (badge) badge.textContent = 'SV' + idx;
+    if (title) title.textContent = r.label;
+    var view = document.getElementById('view');
+    view.innerHTML = (SV_screens[r.id] || SV_screenDashboard)();
+    window.W_closeNav();
+  }
+
+  /* ------------------------------ modals ------------------------------ */
+  function SV_openAddClient() {
+    document.getElementById('svClientBody').innerHTML =
+      '<div class="sv-stack" style="gap:14px">' +
+      SV_banner('info', 'Self-approved · Principal login created', 'I add my own clients and self-approve them (workflow 19.3). A Principal login is created and credentials go out by email + SMS.') +
+      '<div class="form-row"><div class="field"><label>School name</label><input id="svClName" placeholder="e.g. St. Joseph’s High School"></div>' +
+      '<div class="field"><label>City</label><input id="svClCity" placeholder="e.g. Hyderabad"></div></div>' +
+      '<div class="form-row"><div class="field"><label>GSTIN</label><input id="svClGstin" placeholder="36ABCDE1234F1Z5">' +
+      '<div class="hint">15 characters, validated before save.</div></div>' +
+      '<div class="field"><label>Number of students</label><input id="svClStudents" type="number" placeholder="e.g. 900"></div></div>' +
+      '<div class="form-row"><div class="field"><label>Principal name</label><input id="svClPrincipal" placeholder="e.g. Fr. Joseph"></div>' +
+      '<div class="field"><label>Principal email</label><input id="svClEmail" placeholder="principal@school.in"></div></div>' +
+      '<div class="field"><label>Principal mobile</label><input id="svClMobile" placeholder="+91 98765 43210">' +
+      '<div class="hint">Credentials are sent to this email + mobile.</div></div>' +
+      '</div>';
+    window.W_openModal('svModalClient');
+  }
+
+  function SV_saveClient() {
+    var gstin = (document.getElementById('svClGstin') || {}).value || '';
+    var name = (document.getElementById('svClName') || {}).value || '';
+    if (!name.trim()) { window.W_toast('Enter the school name'); return; }
+    var ok = /^[0-9A-Z]{15}$/.test(gstin.trim().toUpperCase());
+    if (!ok) { window.W_toast('Invalid GSTIN — must be 15 characters (e.g. 36ABCDE1234F1Z5)'); return; }
+    SV_clients.push({
+      id: 'C-33' + (30 + SV_clients.length),
+      name: name.trim(), city: (document.getElementById('svClCity') || {}).value || '—',
+      gstin: gstin.trim().toUpperCase(),
+      students: Number((document.getElementById('svClStudents') || {}).value) || 0,
+      principal: (document.getElementById('svClPrincipal') || {}).value || '—',
+      status: 'Onboarding', since: 'Nov 2026'
+    });
+    window.W_closeModal('svModalClient');
+    window.W_toast('Client added and self-approved · Principal login created, credentials sent by email + SMS');
+    SV_state.route = 'clients';
+    SV_renderNav(); SV_render();
+  }
+
+  function SV_openQuote(i) {
+    var q = SV_quotes[i]; SV_state.qIdx = i;
+    var opts = SV_clients.map(function (c) { return '<option>' + SV_es(c.name) + '</option>'; }).join('');
+    document.getElementById('svQuoteBody').innerHTML =
+      '<div class="sv-stack" style="gap:14px">' +
+      SV_banner('info', 'Build & send', 'Quote flow: Draft → Sent → Viewed → Accepted / Rejected / Expired → Revised → Converted. Reprint lines use my parent’s inherited rates (C57).') +
+      '<div class="field"><label>Client</label><select>' + opts + '</select></div>' +
+      '<div class="form-row"><div class="field"><label>Cards / quantity</label><input id="svQQty" type="number" value="' + (q ? q.items : 500) + '"></div>' +
+      '<div class="field"><label>Unit rate (inherited, read-only)</label><input value="₹12 · Standard reprint" disabled>' +
+      '<div class="hint">Cannot be edited — inherited from parent mID1012 (C57).</div></div></div>' +
+      '<div class="field"><label>Line items</label><textarea placeholder="Standard reprint × qty&#10;Premium dual-side (if any)"></textarea></div>' +
+      '<dl class="kv"><dt>Subtotal</dt><dd class="num">' + SV_inr(q ? q.amount : 0) + '</dd>' +
+      '<dt>GST @ 18%</dt><dd class="num">' + SV_inr(q ? Math.round(q.amount * 0.18) : 0) + '</dd>' +
+      '<dt>Total</dt><dd class="num">' + SV_inr(q ? Math.round(q.amount * 1.18) : 0) + '</dd></dl>' +
+      '</div>';
+    window.W_openModal('svModalQuote');
+  }
+
+  function SV_sendQuote() {
+    window.W_closeModal('svModalQuote');
+    if (SV_quotes[SV_state.qIdx]) SV_quotes[SV_state.qIdx].status = 'Sent';
+    window.W_toast('Quote sent to Principal · status Draft → Sent');
+    SV_state.route = 'quotes';
+    SV_renderNav(); SV_render();
+  }
+
+  function SV_openOrder(i) {
+    var o = SV_orders[i]; SV_state.oIdx = i;
+    document.getElementById('svOrderBody').innerHTML =
+      '<div class="sv-stack" style="gap:14px">' +
+      SV_banner('warn', 'Verify before you confirm', 'Confirming releases the order to production. After release there are no silent edits (BR-075) — changes are audited amendments.') +
+      '<dl class="kv"><dt>Print order</dt><dd class="num">' + SV_es(o.id) + '</dd>' +
+      '<dt>Client</dt><dd>' + SV_es(o.client) + '</dd>' +
+      '<dt>Cards</dt><dd class="num">' + SV_num(o.cards) + '</dd>' +
+      '<dt>Order value</dt><dd class="num">' + SV_inr(o.amount) + '</dd>' +
+      '<dt>Payment eligibility</dt><dd>' + SV_chip('Advance 50% required', 'warn') + '</dd>' +
+      '<dt>Release to</dt><dd>Production queue · my scope only</dd></dl>' +
+      '<div class="field"><label>Type CONFIRM to release</label><input id="svOrdConfirm" placeholder="CONFIRM" autocomplete="off"></div>' +
+      '</div>';
+    window.W_openModal('svModalOrder');
+  }
+
+  function SV_confirmOrder() {
+    var val = (document.getElementById('svOrdConfirm') || {}).value || '';
+    if (val.trim().toUpperCase() !== 'CONFIRM') { window.W_toast('Type CONFIRM exactly to release this order'); return; }
+    SV_orders[SV_state.oIdx].status = 'Released';
+    SV_orders[SV_state.oIdx].payment = 'Advance 50% received';
+    window.W_closeModal('svModalOrder');
+    window.W_toast('Print order confirmed and released to production (BR-075)');
+    SV_state.route = 'orders';
+    SV_renderNav(); SV_render();
+  }
+
+  function SV_openRefund() {
+    var opts = SV_clients.map(function (c) { return '<option>' + SV_es(c.name) + '</option>'; }).join('');
+    document.getElementById('svRefundBody').innerHTML =
+      '<div class="sv-stack" style="gap:14px">' +
+      SV_banner('warn', 'Submit only — not self-approved', 'I submit the refund request; the parent Main Vendor approves or rejects it (C70). It shows as Pending until then.') +
+      '<div class="field"><label>Client</label><select>' + opts + '</select></div>' +
+      '<div class="form-row"><div class="field"><label>Amount (INR)</label><input id="svRfAmt" type="number" placeholder="e.g. 2500"></div>' +
+      '<div class="field"><label>Reason</label><select><option>Duplicate payment</option><option>Defective cards</option><option>Undelivered order</option><option>Overcharge</option></select></div></div>' +
+      '<div class="field"><label>Details</label><textarea placeholder="Visible to the parent approving the refund"></textarea></div>' +
+      '</div>';
+    window.W_openModal('svModalRefund');
+  }
+
+  function SV_submitRefund() {
+    var amt = Number((document.getElementById('svRfAmt') || {}).value) || 0;
+    if (!amt) { window.W_toast('Enter a refund amount'); return; }
+    SV_refunds.unshift({ id: 'R-90' + (20 + SV_refunds.length), client: SV_clients[0].name, amount: amt, reason: 'Submitted by ' + SV_me.id, submitted: '25 Nov 2026', status: 'Pending' });
+    window.W_closeModal('svModalRefund');
+    window.W_toast('Refund request submitted · Pending parent approval (C70)');
+    SV_state.route = 'wallet';
+    SV_renderNav(); SV_render();
+  }
+
+  function SV_renderNotifs() {
+    var items = [
+      { t: 'Proof awaiting Principal response', m: 'P-8801 · sent 22 Nov', tone: 'info' },
+      { t: 'AI batch B-5499 failed', m: 'Little Flower Class 10 · re-upload archive', tone: 'danger' },
+      { t: '2 photos need review', m: 'B-5511 · Admission No → Roll No unmatched', tone: 'warn' },
+      { t: 'Refund R-9012 pending', m: 'Parent mID1012 to approve (C70)', tone: 'info' }
+    ];
+    document.getElementById('svNotifsBody').innerHTML = items.map(function (n) {
+      return '<div class="banner ' + n.tone + '" style="margin-bottom:10px">' + ic(n.tone === 'info' ? 'info' : 'alert') +
+        '<div><strong>' + SV_es(n.t) + '</strong>' + SV_es(n.m) + '</div></div>';
+    }).join('');
+  }
+
+  /* ------------------------------ actions ------------------------------ */
+  function SV_act(action, el) {
+    var id = el.getAttribute('data-id');
+    var i = el.getAttribute('data-i');
+    switch (action) {
+      case 'add-client': SV_openAddClient(); break;
+      case 'save-client': SV_saveClient(); break;
+      case 'close-client': window.W_closeModal('svModalClient'); break;
+      case 'open-quote': SV_openQuote(Number(i)); break;
+      case 'send-quote': SV_sendQuote(); break;
+      case 'close-quote': window.W_closeModal('svModalQuote'); break;
+      case 'open-order': SV_openOrder(Number(i)); break;
+      case 'confirm-order': SV_confirmOrder(); break;
+      case 'close-order': window.W_closeModal('svModalOrder'); break;
+      case 'open-refund': SV_openRefund(); break;
+      case 'submit-refund': SV_submitRefund(); break;
+      case 'close-refund': window.W_closeModal('svModalRefund'); break;
+      case 'open-notifs': SV_renderNotifs(); window.W_openModal('svModalNotifs'); break;
+      case 'close-notifs': window.W_closeModal('svModalNotifs'); break;
+      case 'view-client': window.W_toast('Own client only — no parent or sibling data visible (BR-004)'); break;
+      case 'view-batch': window.W_toast('Batch detail · matched by Admission No → Roll No'); break;
+      case 'view-quote': window.W_toast('Quote detail · ' + (SV_quotes[Number(i)] || {}).id); break;
+      case 'view-order': window.W_toast('Print order detail · ' + (SV_orders[Number(i)] || {}).id); break;
+      case 'view-refund': window.W_toast('Refund request · pending parent approval (C70)'); break;
+      case 'approve-batch':
+        SV_aiQueue[Number(i)].status = 'Success';
+        SV_aiQueue[Number(i)].issue = 'Approved by me · ready for design';
+        window.W_toast('Batch approved · matched photos locked for design'); SV_render(); break;
+      case 'reject-batch':
+        SV_aiQueue[Number(i)].status = 'Failed';
+        SV_aiQueue[Number(i)].issue = 'Rejected by me · re-upload required';
+        window.W_toast('Batch rejected · re-upload the archive'); SV_render(); break;
+      case 'reprocess-batch':
+        SV_aiQueue[Number(i)].status = 'Processing';
+        SV_aiQueue[Number(i)].issue = 'Re-queued for photo matching';
+        window.W_toast('Batch re-queued for photo matching'); SV_render(); break;
+      case 'import-students': window.W_toast('Bulk student data import started (CSV)'); break;
+      case 'import-photos': window.W_toast('Photo archive upload started · matched by Admission No → Roll No'); break;
+      case 'select-tpl': window.W_toast('Template selected · ' + id + ' (version immutable, BR-073)'); break;
+      case 'sample-proof': window.W_toast('Sample proof generated at 300 DPI with bleed'); break;
+      case 'send-proof': window.W_toast('Proof sent to Principal · email + SMS notification'); break;
+      case 'record-rework': window.W_toast('Rework recorded · project P-8801 → Proof Rework'); SV_projects[0].stage = 4; SV_render(); break;
+      case 'mark-approved': window.W_toast('Proof approved · P-8801 → Proof Approved'); SV_projects[0].stage = 5; SV_render(); break;
+      case 'revise-quote': window.W_toast('Quote revised · original kept for the trail'); SV_quotes[Number(i)].status = 'Revised'; SV_render(); break;
+      case 'convert-quote':
+        SV_quotes[Number(i)].status = 'Converted';
+        window.W_toast('Quote converted · print order created from accepted quote'); SV_render(); break;
+      case 'close-period': window.W_toast('Period close requested · enabled by parent (C85), becomes read-only'); break;
+      default: break;
+    }
+  }
+
+  /* ------------------------------ wiring ------------------------------ */
+  function SV_wire() {
+    var menuBtn = document.querySelector('[data-act="toggle-nav"]');
+    if (menuBtn) menuBtn.innerHTML = ic('menu');
+    var themeBtn = document.querySelector('[data-act="toggle-theme"]');
+    if (themeBtn) themeBtn.innerHTML = ic(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon');
+    var bellBtn = document.querySelector('[data-act="open-notifs"]');
+    if (bellBtn) bellBtn.insertAdjacentHTML('afterbegin', ic('bell'));
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var nav = t.closest ? t.closest('[data-nav]') : null;
+      if (nav) {
+        SV_state.route = nav.getAttribute('data-nav');
+        SV_renderNav(); SV_render(); return;
+      }
+      var actEl = t.closest ? t.closest('[data-act]') : null;
+      if (actEl) {
+        var act = actEl.getAttribute('data-act');
+        if (act === 'toggle-theme') { window.W_toggleTheme(); return; }
+        if (act === 'toggle-nav') {
+          if (window.matchMedia('(max-width:820px)').matches) window.W_toggleNav();
+          else window.W_toggleRail();
+          return;
+        }
+        SV_act(act, actEl);
+      }
+    });
+
+    // close-first guard: scrim click + Escape close any open modal
+    Array.prototype.forEach.call(document.querySelectorAll('.modal-scrim'), function (sc) {
+      sc.addEventListener('click', function (e) {
+        if (e.target === sc) sc.classList.remove('open');
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') window.W_closeModal();
+    });
+  }
+
+  SV_wire();
+  SV_renderNav();
+  SV_render();
+})();
+</script>
+</body>
+</html>

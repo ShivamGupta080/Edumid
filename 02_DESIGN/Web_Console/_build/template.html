@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Main Vendor Console</title>
+<style>
+/*__CONSOLE_CSS__*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div class="brand-text">
+        <div class="brand-name">EdumID</div>
+        <div class="brand-sub">Main Vendor Console</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="vn-nav"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar">BP</div>
+      <div class="sidebar-foot-text">
+        <div class="sidebar-foot-name">Balaji Print Solutions</div>
+        <div class="sidebar-foot-role">Main Vendor · mID1008</div>
+      </div>
+    </div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" aria-label="Toggle navigation"></button>
+    <span class="chip primary" id="vn-badge">VN1</span>
+    <span class="page-title" id="vn-title">Dashboard</span>
+    <div class="topbar-search">
+      <input type="search" id="vn-search" placeholder="Search clients, projects, quotes…" aria-label="Search">
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="open-notifs" aria-label="Notifications" style="position:relative">
+        <span class="dot-indicator"></span>
+      </button>
+      <div class="avatar">BP</div>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<!-- ===== Modal: notifications ===== -->
+<div class="modal-scrim" id="vnModalNotifs" role="dialog" aria-modal="true" aria-labelledby="vnNotifsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnNotifsTitle">Notifications</div>
+        <div class="card-sub">Alerts for Main Vendor mID1008 · own data only</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnNotifsBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-notifs">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: add client (workflow 19.3, BR-031) ===== -->
+<div class="modal-scrim" id="vnModalClient" role="dialog" aria-modal="true" aria-labelledby="vnClientTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnClientTitle">Add client</div>
+        <div class="card-sub">Workflow 19.3 · you self-approve; system creates the Principal login</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="vnClientForm" autocomplete="off" onsubmit="return false">
+        <div class="form-row">
+          <div class="field"><label>Client type</label><select><option>School</option><option>Company</option></select></div>
+          <div class="field"><label>School / company name</label><input id="vnClName" placeholder="e.g. Vidya Niketan High School"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Contact person</label><input placeholder="e.g. R. Deshpande"></div>
+          <div class="field"><label>Mobile</label><input placeholder="+91 98xxx xxxxx"></div>
+        </div>
+        <div class="field"><label>Email</label><input type="email" placeholder="principal@school.in"></div>
+        <div class="field"><label>Address</label><textarea placeholder="Street, locality"></textarea></div>
+        <div class="form-row">
+          <div class="field"><label>State</label><select><option>Maharashtra</option><option>Telangana</option><option>Karnataka</option><option>Tamil Nadu</option></select></div>
+          <div class="field"><label>District</label><input placeholder="e.g. Pune"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>City</label><input placeholder="e.g. Pune"></div>
+          <div class="field"><label>PIN code</label><input class="num" placeholder="411001"></div>
+        </div>
+        <div class="form-row">
+          <div class="field" id="vnGstinField"><label>GSTIN <span class="card-sub">(optional)</span></label>
+            <input id="vnClGstin" placeholder="27AABCU9603R1ZM" maxlength="15" style="text-transform:uppercase">
+            <div class="hint">15 characters: 2 state digits + PAN + entity + Z + check digit.</div>
+            <div class="vn-field-err" id="vnGstinErr">Invalid GSTIN format — check the 15 characters.</div>
+          </div>
+          <div class="field"><label>Delivery mode</label><select><option>Deliver to school</option><option>Pickup by vendor</option><option>Courier</option></select></div>
+        </div>
+      </form>
+      <div class="banner success" style="margin-top:4px">__IC_CHECK__
+        <div><strong>Vendor never sees the password (BR-031)</strong>On save, the Principal login is created and credentials are emailed + SMSed directly. No password is shown here.</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-client">Cancel</button>
+      <button class="btn btn-primary" data-act="save-client">__IC_PLUS__Add client &amp; create login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: quote builder (workflow 19.8) ===== -->
+<div class="modal-scrim" id="vnModalQuote" role="dialog" aria-modal="true" aria-labelledby="vnQuoteTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnQuoteTitle">Build &amp; send quote</div>
+        <div class="card-sub">Workflow 19.8 · acceptance locks pricing, does NOT create a Print Order</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnQuoteBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-quote">Cancel</button>
+      <button class="btn btn-primary" data-act="send-quote">__IC_SEND__Send to Principal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: print order confirm + release (BR-075 / BR-093) ===== -->
+<div class="modal-scrim" id="vnModalPO" role="dialog" aria-modal="true" aria-labelledby="vnPoTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnPoTitle">Confirm &amp; release print order</div>
+        <div class="card-sub">Workflow 19.8 · payment eligibility, then irreversible release</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnPoBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-po">Cancel</button>
+      <button class="btn btn-danger" id="vnPoGo" data-act="confirm-po">__IC_PRINTER__Release to production</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Sub Vendor change request (BR-005 / BR-094) ===== -->
+<div class="modal-scrim" id="vnModalSv" role="dialog" aria-modal="true" aria-labelledby="vnSvTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnSvTitle">Request Sub Vendor record change</div>
+        <div class="card-sub">View-only role · Super Admin must approve (BR-005)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnSvBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-sv">Cancel</button>
+      <button class="btn btn-primary" data-act="send-sv">__IC_SEND__Send request</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="vnToast"></div>
+
+<script>
+/*__CONSOLE_JS__*/
+</script>
+<script>
+/*__ROLE_JS__*/
+</script>
+</body>
+</html>

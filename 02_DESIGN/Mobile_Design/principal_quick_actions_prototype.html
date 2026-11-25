@@ -310,6 +310,64 @@ button{font-family:inherit}
 .call-mock .cm-btn.decline{color:#ff8a80}
 .call-mock .cm-btn.accept{color:#7ee2a8}
 .call-mock .cm-btn .icon-btn,.call-mock .cm-btn svg{display:block;margin:0 auto}
+
+/* ===== Form Settings (ported from Principal app PR14 / formset) ===== */
+.fs-wrap{padding:2px}
+.fs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.fs-head h2{margin:0;font-size:15.5px;font-weight:600}
+.fs-sub{font-size:11.5px;color:var(--md-on-surface-variant);margin:0 0 10px;line-height:1.45}
+.fs-tabs{display:flex;background:var(--md-surface-container-high);border-radius:var(--r-xl);padding:3px;margin:0 0 4px}
+.fs-tabs button{flex:1;border:none;background:transparent;color:var(--md-on-surface-variant);
+  font-size:12.5px;font-weight:500;padding:8px 6px;border-radius:calc(var(--r-xl) - 3px);cursor:pointer;font-family:inherit}
+.fs-tabs button.active{background:var(--md-surface);color:var(--md-primary);box-shadow:var(--elev-1)}
+.fs-card{background:var(--md-surface-container-low);border-radius:var(--r-lg);margin-top:10px;overflow:hidden}
+.fs-gtitle{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--md-on-surface-variant);padding:14px 14px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fs-gtitle .cnt{margin-left:auto;font-size:11px;text-transform:none;letter-spacing:0;
+  color:var(--md-primary);background:var(--md-primary-container);color:var(--md-on-primary-container);
+  padding:2px 8px;border-radius:999px;font-weight:600}
+.fs-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--md-outline-variant)}
+.fs-row:first-of-type{border-top:none}
+.fs-li{flex:1;min-width:0}
+.fs-li b{display:block;font-size:13px;font-weight:500}
+.fs-li span{display:block;font-size:11px;color:var(--md-on-surface-variant);margin-top:1px}
+.fs-ctrl{display:flex;align-items:center;flex-shrink:0;gap:8px}
+.fs-ctrl .lbl{font-size:11px;color:var(--md-on-surface-variant)}
+.fs-key{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+  background:var(--md-secondary-container);color:var(--md-on-secondary-container);
+  padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.fs-always{font-size:10.5px;color:var(--md-on-surface-variant);background:var(--md-surface-container-high);
+  padding:4px 8px;border-radius:999px;white-space:nowrap}
+.fs-pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;
+  background:var(--md-surface-container-high);color:var(--md-on-surface-variant)}
+.fs-pill.ok{background:#2e7d321a;color:#2e7d32}
+.fs-pill.warn{background:#b3583a1a;color:#b3583a}
+.fs-addbtn{border:1px solid var(--md-primary);color:var(--md-primary);background:transparent;
+  border-radius:999px;padding:7px 13px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;min-height:34px}
+.fs-addbtn:hover{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.fs-empty{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 16px;font-size:12px;color:var(--md-on-surface-variant)}
+.fs-empty svg{flex-shrink:0;margin-top:1px;color:var(--md-primary)}
+.fs-addrow{display:flex;gap:8px;align-items:center;margin:4px 14px 0}
+.fs-addrow input{flex:1}
+.fs-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 14px 4px}
+.fs-opt{display:inline-flex;align-items:center;gap:6px;background:var(--md-secondary-container);
+  color:var(--md-on-secondary-container);border-radius:999px;padding:4px 6px 4px 12px;font-size:11.5px;font-weight:600}
+.fs-opt button{border:none;background:transparent;color:inherit;width:18px;height:18px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fs-opt button:hover{background:rgba(0,0,0,.08)}
+.fs-hint{font-size:11px;color:var(--md-outline);margin:6px 14px 0}
+.fs-pv{border:1px dashed var(--md-outline-variant);border-radius:12px;padding:10px 12px;margin:10px 14px 4px;background:var(--md-surface)}
+.fs-pv-label{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:6px}
+.fs-typechips{display:flex;flex-wrap:wrap;gap:6px}
+.fs-typechips button{border:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-on-surface-variant);
+  border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:500;cursor:pointer;font-family:inherit}
+.fs-typechips button.selected{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent;font-weight:700}
+.fs-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:12px 14px 4px}
+.fs-swarn{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#b3583a1a;color:#b3583a;display:inline-block}
+.fs-del{width:32px;height:32px;border-radius:50%;border:none;background:transparent;color:var(--md-error);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.fs-del:hover{background:var(--md-error-container)}
 </style>
 </head>
 <body>
@@ -363,7 +421,12 @@ var QA_ICONS={
   phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>',
   sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
   lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>',
-  clock:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>'
+  clock:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>',
+  delete:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+  add:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
+  info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
+  edit:'<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+  task_alt:'<path d="M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z"/>'
 };
 function QA_ic(n){var p=QA_ICONS[n];return p?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="22" height="22"></svg>';}
 function QA_icSz(n,s){var p=QA_ICONS[n];return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'';}
@@ -384,7 +447,95 @@ var QA_state={
     {act:'teacher',title:'Meera Verma',sub:'Mathematics · T-104',time:'Yesterday'}
   ],
   counts:{class:6,teacher:18,student:246,staff:9,notice:4,att:1},
-  fs:{student:true,teacher:true,staff:false,visibleToParent:true},
+  /* Form Settings — same schema as the Principal app (PR14 / formset screen).
+     fs.tab = active role tab; fs.admn = admission-number mode; fs.fields[role] =
+     built-in fields (on = shown, req = required, lock = protected primary key);
+     fs.custom[role] = user-added custom fields. The Add Student / Add Teacher /
+     Add Staff sheets render the fields marked on:true + fs.custom[role]. */
+  fs:{
+    admn:'manual', tab:'student', visibleToParent:true,
+    custom:{student:[],teacher:[],staff:[]},
+    /* Rich grouped field config — single source of truth for BOTH the Form Settings
+       screen and the Add Student / Add Teacher / Add Staff sheets.
+       Each field: k(ey), label, t(ype), o(ptions), g(roup), on(shown), req(quired), lock(ed primary key).
+       Types: Text · Number · Email · Phone · Date · Dropdown · Radio · Checkbox ·
+              Multi-select · Text area · Image */
+    fields:{
+      student:[
+        {k:"admno",label:"Admission Number",t:"Text",g:"Student Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Student Details",on:true,req:true,lock:false},
+        {k:"cls",label:"Class & section",t:"Dropdown",o:["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],g:"Student Details",on:true,req:true,lock:false},
+        {k:"roll",label:"Roll number",t:"Number",g:"Student Details",on:true,req:false,lock:false},
+        {k:"gender",label:"Gender",t:"Radio",o:["Male","Female","Other"],g:"Student Details",on:true,req:false,lock:false},
+        {k:"dob",label:"Date of birth",t:"Date",g:"Student Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Student Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Student Details",on:true,req:false,lock:false},
+        {k:"religion",label:"Religion",t:"Dropdown",o:["Hindu","Muslim","Christian","Sikh","Buddhist","Jain","Other"],g:"Personal Details",on:true,req:false,lock:false},
+        {k:"caste",label:"Caste",t:"Dropdown",o:["General","OBC","SC","ST","EWS"],g:"Personal Details",on:true,req:false,lock:false},
+        {k:"subcaste",label:"Sub-caste",t:"Text",g:"Personal Details",on:true,req:false,lock:false},
+        {k:"mother_tongue",label:"Mother tongue",t:"Text",g:"Personal Details",on:true,req:false,lock:false},
+        {k:"father",label:"Father name",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_phone",label:"Father mobile",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_wa",label:"Father WhatsApp",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_occ",label:"Father occupation",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother",label:"Mother name",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother_mobile",label:"Mother mobile",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother_wa",label:"Mother WhatsApp",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"guardian",label:"Guardian name (if not parent)",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Residential address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"city",label:"City",t:"Text",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"state",label:"State",t:"Text",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"pincode",label:"PIN code",t:"Number",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"aadhaar",label:"Aadhaar number",t:"Number",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"session",label:"Academic session",t:"Dropdown",o:["2026-27","2027-28","2028-29"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"rfid",label:"RFID tag",t:"Text",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"board",label:"Boarding type",t:"Dropdown",o:["Day Scholar","Hostel","Day Boarder"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"transport",label:"Transport mode",t:"Dropdown",o:["School Bus","Van","Private","Walking"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"vehicle",label:"Vehicle number",t:"Text",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"house",label:"School house",t:"Dropdown",o:["Blue","Green","Red","Yellow"],g:"ID & School Details",on:true,req:false,lock:false}
+      ],
+      teacher:[
+        {k:"empid",label:"Employee ID",t:"Text",g:"Teacher Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Teacher Details",on:true,req:true,lock:false},
+        {k:"designation",label:"Designation",t:"Dropdown",o:["TGT","PGT","PRT","Head of Dept","Vice Principal"],g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"classes",label:"Assigned classes",t:"Dropdown",o:["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],g:"Teacher Details",on:true,req:true,lock:false},
+        {k:"subjects",label:"Subjects",t:"Text",g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"classteacher",label:"Class teacher",t:"Checkbox",o:["Yes"],g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"qual",label:"Qualification",t:"Dropdown",o:["B.Ed","M.Ed","PhD","Graduate","Post Graduate"],g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"spec",label:"Specialization",t:"Text",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"exp",label:"Experience (years)",t:"Number",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"doj",label:"Date of joining",t:"Date",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"phone",label:"Mobile number",t:"Phone",g:"Contact Details",on:true,req:true,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_name",label:"Emergency contact name",t:"Text",g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_phone",label:"Emergency contact number",t:"Phone",g:"Additional Details",on:true,req:false,lock:false}
+      ],
+      staff:[
+        {k:"staffid",label:"Staff ID",t:"Text",g:"Staff Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Staff Details",on:true,req:true,lock:false},
+        {k:"role",label:"Role / designation",t:"Dropdown",o:["Librarian","Lab Assistant","Office Clerk","Accountant","Reception","Security","Driver","Peon"],g:"Staff Details",on:true,req:true,lock:false},
+        {k:"dept",label:"Department / duty",t:"Dropdown",o:["Administration","Operations","Design","Finance","Library","Lab","Transport","Security"],g:"Staff Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Staff Details",on:true,req:false,lock:false},
+        {k:"qual",label:"Qualification",t:"Text",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"exp",label:"Experience (years)",t:"Number",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"doj",label:"Date of joining",t:"Date",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"emp_type",label:"Employment type",t:"Dropdown",o:["Full-time","Part-time","Contract","Temporary"],g:"Employment Details",on:true,req:false,lock:false},
+        {k:"work_loc",label:"Work location",t:"Text",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"phone",label:"Mobile number",t:"Phone",g:"Contact Details",on:true,req:true,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"shift",label:"Shift timing",t:"Dropdown",o:["Day","Night","Flexible"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_name",label:"Emergency contact name",t:"Text",g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_phone",label:"Emergency contact number",t:"Phone",g:"Additional Details",on:true,req:false,lock:false}
+      ]
+    }
+  },
+  fsAdd:{type:'Text',req:true,vis:true,opts:[]},   // Add-Field dialog scratch state
   classType:'class',   // 'class' | 'course' for the Add Class sheet
   att:{master:true,on:{Present:false,Absent:true,Late:false,Leave:true},
       callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
@@ -513,6 +664,78 @@ function QA_select(label,val,opts,req){
   return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label><select class="sel">'+
     opts.map(function(o){return '<option'+(o===val?' selected':'')+'>'+QA_esc(o)+'</option>';}).join('')+'</select></div>';
 }
+/* Custom ID-card fields for the Add Student / Add Teacher / Add Staff sheets.
+   Reads the SAME config the Form Settings sheet edits (fs.fields[role] + fs.custom[role]).
+   Built-in fields already shown by the quick form's base inputs are skipped, as is the
+   locked primary key (Admission / Employee / Staff ID). */
+var QA_BUILTIN_OPTS={
+  blood:['A+','A-','B+','B-','O+','O-','AB+','AB-'],
+  transport:['School Bus','Van','Private','Walking'],
+  classes:['Class 6A','Class 7A','Class 8A','Class 9B','Class 10A'],
+  cls:['Class 6A','Class 7A','Class 8A','Class 8B','Class 9B','Class 10A'],
+  gender:['Male','Female','Other'],
+  religion:['Hindu','Muslim','Christian','Sikh','Buddhist','Jain','Other'],
+  caste:['General','OBC','SC','ST','EWS'],
+  session:['2026-27','2027-28','2028-29'],
+  board:['Day Scholar','Hostel','Day Boarder'],
+  house:['Blue','Green','Red','Yellow']
+};
+function QA_cfType(f){ return f.t || f.type || 'Text'; }
+function QA_cfOpts(f){
+  if(f.o && f.o.length) return f.o;
+  if(f.opts && f.opts.length) return f.opts.map(function(o){return (typeof o==='string')?o:o.label;});
+  return QA_BUILTIN_OPTS[f.k]||[];
+}
+/* Grouped order for a role: group names in first-seen order, built-in + custom together. */
+function QA_cfGroups(role){
+  var fs=QA_state.fs;
+  var all=(fs.fields[role]||[]).concat(fs.custom[role]||[]);
+  var groups=[], seen={};
+  all.forEach(function(f){
+    var g=f.g||'Other';
+    if(!seen[g]){ seen[g]=1; groups.push(g); }
+  });
+  return groups;
+}
+/* All fields (built-in + custom) that belong to a group and are currently shown. */
+function QA_cfFields(role,g){
+  var fs=QA_state.fs;
+  var built=(fs.fields[role]||[]).filter(function(f){ return (f.g||'Other')===g && (f.on||f.lock); });
+  var custom=(fs.custom[role]||[]).filter(function(f){ return (f.g||'Other')===g && f.on; });
+  return built.concat(custom);
+}
+function QA_cfInput(role,f){
+  var req=f.req?' <span class="req">*</span>':'';
+  var label=f.label||f.k;
+  var t=QA_cfType(f), opts=QA_cfOpts(f);
+  if(t==='Image')
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><input class="inp" type="file" accept="image/*"></div>';
+  if(t==='Text area')
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><textarea class="ta" rows="2" placeholder="'+QA_esc(label)+'"></textarea></div>';
+  if(t==='Dropdown')
+    return QA_select(label,'',['Select '+label.toLowerCase()].concat(opts),!!f.req);
+  if(t==='Radio'){
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><div class="chips" role="radiogroup">'+
+      opts.map(function(o){ return '<button type="button" class="chip" data-act="pickradio" data-k="'+f.k+'" data-v="'+QA_esc(o)+'" data-mode="single" aria-pressed="false">'+QA_esc(o)+'</button>'; }).join('')+'</div></div>';
+  }
+  if(t==='Checkbox'||t==='Multi-select'){
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><div class="chips" role="group">'+
+      opts.map(function(o){ return '<button type="button" class="chip" data-act="pickradio" data-k="'+f.k+'" data-v="'+QA_esc(o)+'" data-mode="multi" aria-pressed="false">'+QA_esc(o)+'</button>'; }).join('')+'</div></div>';
+  }
+  var it=t==='Email'?'email':t==='Phone'?'tel':t==='Number'?'number':t==='Date'?'date':'text';
+  return QA_field(label,'',!!f.req,label,it);
+}
+function QA_cfBlock(role){
+  var fs=QA_state.fs, groups=QA_cfGroups(role);
+  var html='';
+  groups.forEach(function(g){
+    var fields=QA_cfFields(role,g);
+    if(!fields.length) return;
+    html+='<div class="section-h" style="margin:16px 2px 6px"><h2>'+QA_esc(g)+'</h2><span class="count">'+fields.length+'</span></div>';
+    html+=fields.map(function(f){return QA_cfInput(role,f);}).join('');
+  });
+  return html;
+}
 function QA_classListHtml(){
   var items=QA_state.classes.filter(function(c){return c.type===QA_state.classType;});
   if(!items.length) return '<div class="empty" style="padding:14px">No '+QA_state.classType+' added yet.</div>';
@@ -550,6 +773,147 @@ function QA_saveLabel(id){
   if(id==='assign') return 'Assign';
   return 'Save';
 }
+/* ===== Form Settings sheet — ported from Principal app PR14 (formset screen) =====
+   Same schema + interaction as PR14: role tabs, admission-number card, built-in field
+   rows (Required / Show, with the locked primary key), custom fields (+ Add Field),
+   and the PRS authority note. The Add Student/Teacher/Staff sheets read this config. */
+function QA_fsTab(tab,label){
+  var cur=QA_state.fs.tab;
+  return '<button class="'+(cur===tab?'active':'')+'" data-act="fs-tab" data-tab="'+tab+'">'+label+'</button>';
+}
+function QA_fsSwitch(on,act,attr,disabled){
+  return '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="'+act+'" '+attr+
+    (disabled?' disabled aria-disabled="true"':'')+'></button>';
+}
+function QA_fsRow(f){
+  var keyHtml=f.lock?'<span class="fs-key">key</span>':'';
+  var reqCtl=f.lock
+    ? '<span class="fs-always">Always required</span>'
+    : '<span class="lbl">Req</span>'+QA_fsSwitch(f.req,'fs-req','data-f="'+f.k+'"',!f.on);
+  var showCtl=f.lock
+    ? '<span class="fs-always">Always shown</span>'
+    : '<span class="lbl">Show</span>'+QA_fsSwitch(f.on,'fs-on','data-f="'+f.k+'"');
+  return '<div class="fs-row"><span class="fs-li"><b>'+QA_esc(f.label)+keyHtml+'</b></span>'+
+    '<span class="fs-ctrl">'+reqCtl+showCtl+'</span></div>';
+}
+function QA_fsCfRow(tab,f){
+  var reqCtl='<span class="lbl">Req</span>'+QA_fsSwitch(f.req,'fs-cfreq','data-id="'+f.id+'"',!f.on);
+  var showCtl='<span class="lbl">Show</span>'+QA_fsSwitch(f.on,'fs-cfon','data-id="'+f.id+'"');
+  return '<div class="fs-row"><span class="fs-li"><b>'+QA_esc(f.label)+
+      '<span class="fs-key">'+QA_esc(f.type||'Text')+'</span></b></span>'+
+    '<span class="fs-ctrl">'+reqCtl+showCtl+
+      '<button class="fs-del" data-act="fs-cfdel" data-id="'+f.id+'" aria-label="Delete '+QA_esc(f.label)+'">'+QA_icSz('delete',18)+'</button></span></div>';
+}
+function QA_fsTabLabel(t){return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff');}
+function QA_fsFind(k){
+  var list=QA_state.fs.fields[QA_state.fs.tab]||[];
+  for(var i=0;i<list.length;i++){ if(list[i].k===k) return list[i]; }
+  return null;
+}
+function QA_fsFindCf(id){
+  var list=QA_state.fs.custom[QA_state.fs.tab]||[];
+  for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
+  return null;
+}
+function QA_formBody(){
+  var fs=QA_state.fs, tab=fs.tab, list=fs.fields[tab]||[];
+  var admAuto=fs.admn==='auto';
+  var admCard=
+    '<div class="fs-card"><div class="fs-gtitle">Admission Number <span class="fs-key">primary key</span></div>'+
+      '<div class="fs-row"><span class="fs-li"><b>Auto-generate number</b>'+
+        '<span>'+(admAuto?'System allots the next unique number to every student on manual entry by Teacher or Staff (BR-040).':'School allots its own Admission / SR number. Enter it manually &mdash; it must stay unique within the school (BR-040).')+'</span></span>'+
+        QA_fsSwitch(admAuto,'fs-admn','aria-label="Auto-generate admission number"')+'</div>'+
+      '<div class="fs-row"><span class="fs-li"><b>'+(admAuto?'Next number (preview)':'Entry mode')+'</b>'+
+        '<span>'+(admAuto?'Assigned automatically while a Teacher or Staff adds the student.':'Teacher / Staff type the unique number. Blank or duplicate is rejected.')+'</span></span>'+
+        '<span class="fs-pill '+(admAuto?'ok':'')+'">'+(admAuto?'AUTO · 2127':'MANUAL')+'</span></div>'+
+      '<div class="fs-row"><span class="fs-li"><b>Editable by Teacher?</b>'+
+        '<span>Admission Number is protected from Teacher editing (BR-041 / C24).</span></span>'+
+        '<span class="fs-pill">Locked</span></div>'+
+    '</div>';
+  var enabled=list.filter(function(f){return f.on;}).length;
+  var cf=fs.custom[tab]||[];
+  var tabLabel=QA_fsTabLabel(tab);
+  /* group the fields by their g(group) so the settings list mirrors the form */
+  var gOrder=[], gMap={};
+  list.forEach(function(f){
+    var g=f.g||'Other';
+    if(!gMap[g]){ gMap[g]=[]; gOrder.push(g); }
+    gMap[g].push(f);
+  });
+  var fieldCards=gOrder.map(function(g){
+    var fl=gMap[g];
+    return '<div class="fs-card" style="margin-top:12px"><div class="fs-gtitle">'+QA_esc(g)+
+      '<span class="cnt">'+fl.filter(function(f){return f.on;}).length+'/'+fl.length+' shown</span></div>'+
+      fl.map(QA_fsRow).join('')+'</div>';
+  }).join('');
+  /* Add-Field inline dialog replaces the list when open */
+  if(fs.adding) return QA_fsAddBody();
+  return '<div class="fs-wrap">'+
+    '<div class="fs-head"><h2>Form Settings</h2>'+
+      '<button class="btn primary" style="flex:0 0 auto;padding:9px 16px;font-size:12.5px" data-act="save" data-id="form">'+QA_icSz('task_alt',16)+' Save</button></div>'+
+    '<p class="fs-sub">Choose which ID-card form fields are shown to the user and which are mandatory to fill. Applies to the collection form used by Teachers and Staff (PRS 14.3).</p>'+
+    '<div class="fs-tabs">'+QA_fsTab('student','Students')+QA_fsTab('teacher','Teachers')+QA_fsTab('staff','Staff')+'</div>'+
+    admCard+
+    '<div class="fs-card"><div class="fs-gtitle">'+tabLabel+' fields'+
+      '<span class="cnt">'+enabled+'/'+list.length+' shown</span></div>'+
+      fieldCards+'</div>'+
+    '<div class="fs-card"><div class="fs-gtitle" style="color:var(--md-primary)">Custom fields'+
+      '<button class="fs-addbtn" style="margin-left:auto" data-act="fs-add">'+QA_icSz('add',16)+' Add Field</button></div>'+
+      (cf.length? cf.map(function(f){return QA_fsCfRow(tab,f);}).join('')
+                : '<div class="fs-empty">'+QA_icSz('info',18)+'<span>No custom fields yet. Tap <b>+ Add Field</b> to create one for this tab.</span></div>')+
+    '</div>'+
+    '<div class="fs-card"><div class="fs-gtitle">Authority note</div>'+
+      '<div style="padding:0 14px 14px"><span class="fs-swarn">PRS check</span>'+
+      '<p class="fs-sub" style="margin:8px 0 0">PRS 14.3 assigns Form Settings to the Vendor or School Admin; the Principal row is &ldquo;edit fields until Verify &amp; Lock&rdquo;. Principal / Super Principal configuring this screen is an owner-requested extension to be reconciled with the PRS. Teachers tab is mock data &mdash; the PRS defines no Teacher ID-card form.</p></div></div>'+
+  '</div>';
+}
+/* Inline Add-Field dialog (PR14-style: label, type chips, options, required, preview) */
+var QA_FS_TYPES=['Text','Number','Email','Phone','Date','Dropdown','Checkbox','Radio','Multi-select','Text area','Image'];
+function QA_fsIsChoice(t){return ['Dropdown','Checkbox','Radio','Multi-select'].indexOf(t)>=0;}
+function QA_fsAddBody(){
+  var fs=QA_state.fs, tab=fs.tab, a=QA_state.fsAdd;
+  var t=a.type||'Text', opts=a.opts||[];
+  var typeChips=QA_FS_TYPES.map(function(tp){
+    return '<button class="'+(t===tp?'selected':'')+'" data-act="fs-type" data-t="'+tp+'">'+tp+'</button>';
+  }).join('');
+  var optSection=QA_fsIsChoice(t)
+    ? '<div class="field" style="margin-top:12px"><label>Options</label>'+
+        '<div class="fs-addrow"><input id="QA_fsOpt" placeholder="Type option and press +">'+
+        '<button class="fs-addbtn" data-act="fs-optadd">'+QA_icSz('add',16)+' +</button></div>'+
+        '<div class="fs-opts">'+(opts.map(function(o){
+            return '<span class="fs-opt">'+QA_esc(o.label)+'<button data-act="fs-optdel" data-id="'+o.id+'" aria-label="Remove '+QA_esc(o.label)+'">'+QA_icSz('close',12)+'</button></span>';
+          }).join('')||'')+'</div>'+
+        (opts.length?'':'<div class="fs-hint">Add the choices users will pick from.</div>')+'</div>'
+    : '';
+  var pvIn=
+      t==='Number'    ? '<input class="inp" type="number" placeholder="Enter a number">' :
+      t==='Email'     ? '<input class="inp" type="email" placeholder="name@yourdomain.com">' :
+      t==='Phone'     ? '<input class="inp" type="tel" maxlength="10" placeholder="10-digit number">' :
+      t==='Date'      ? '<input class="inp" type="date">' :
+      t==='Text area' ? '<textarea class="ta" rows="2" placeholder="Multi-line text"></textarea>' :
+      t==='Image'     ? '<input class="inp" type="file" accept="image/*">' :
+      t==='Dropdown'  ? '<select class="sel">'+(opts.length?opts.map(function(o){return '<option>'+QA_esc(o.label)+'</option>';}).join(''):'<option>Option</option>')+'</select>' :
+      t==='Radio'     ? (opts.length?opts.map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0"><input type="radio" name="pvr"> '+QA_esc(o.label)+'</label>';}).join(''):'<input type="radio" disabled>') :
+      (t==='Checkbox'||t==='Multi-select') ? (opts.length?opts.map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0"><input type="checkbox"> '+QA_esc(o.label)+'</label>';}).join(''):'<input type="checkbox" disabled>') :
+                        '<input class="inp" type="text" placeholder="Text">';
+  var pvLabel=QA_esc((a.label&&a.label.trim())||'Field label')+(a.req?' *':'');
+  return '<div class="fs-wrap">'+
+    '<div class="fs-head"><h2>Add custom field</h2>'+
+      '<span class="fs-pill">'+QA_fsTabLabel(tab)+'</span></div>'+
+    '<div class="field"><label>Field label *</label><input class="inp" id="QA_fsLbl" placeholder="e.g. Section, Roll number" value="'+QA_esc(a.label||'')+'"></div>'+
+    '<div class="field"><label>Field type</label><div class="fs-typechips">'+typeChips+'</div></div>'+
+    optSection+
+    '<div class="fs-pv"><div class="fs-pv-label">Field preview</div>'+
+      '<div class="field" style="margin:0"><label>'+pvLabel+'</label>'+pvIn+'</div></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Required field</b><span>User must fill this field</span></span>'+
+      QA_fsSwitch(a.req,'fs-newreq','aria-label="Required field"')+'</div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Visible in form</b><span>Shown to users filling the form</span></span>'+
+      QA_fsSwitch(a.vis,'fs-newvis','aria-label="Visible in form"')+'</div>'+
+    '<div class="fs-actions">'+
+      '<button class="btn text" data-act="fs-addcancel">Cancel</button>'+
+      '<button class="btn primary" data-act="fs-addsave">'+QA_icSz('add',16)+' Add field</button></div>'+
+  '</div>';
+}
 function QA_sheetBody(id){
   switch(id){
     case 'class': return '' +
@@ -569,23 +933,9 @@ function QA_sheetBody(id){
       '<div class="section-h" style="margin:16px 2px 6px"><h2>Already added '+(QA_state.classType==='class'?'classes':'courses')+'</h2>'+
         '<span class="count">'+QA_state.classes.filter(function(c){return c.type===QA_state.classType;}).length+'</span></div>'+
       QA_classListHtml();
-    case 'teacher': return QA_field('Full name','',true,'e.g. Meera Verma')+
-      '<div class="row2">'+QA_field('Phone','',true,'10-digit mobile','tel')+QA_field('Employee ID','','','e.g. T-105')+'</div>'+
-      QA_select('Subject','Select subject',['Select subject','Mathematics','Science','English','Hindi','Social Science'])+
-      QA_select('Qualification','Select',['Select','B.Ed','M.Ed','PhD','Graduate'])+
-      QA_field('Email','','','name@school.edu','email');
-    case 'student': return QA_field('Student name','',true,'e.g. Aarav Sharma')+
-      '<div class="row2">'+QA_select('Class','Select class',['Select class','Class 6A','Class 7A','Class 8A','Class 9B','Class 10A'],true)+
-      QA_field('Roll no.','','','e.g. 12','number')+'</div>'+
-      '<div class="row2">'+QA_field('Date of birth','','','DD-MM-YYYY','date')+
-      QA_select('Gender','Select',['Select','Male','Female','Other'])+'</div>'+
-      QA_field('Parent / guardian name','','','Full name')+
-      QA_field('Parent phone','',true,'10-digit mobile','tel')+
-      '<div class="hint">Blood group &amp; address are captured via Form Settings custom fields.</div>';
-    case 'staff': return QA_field('Full name','',true,'e.g. Ramesh Yadav')+
-      QA_select('Role','Select role',['Select role','Librarian','Lab Assistant','Office Clerk','Peon','Security','Driver'])+
-      '<div class="row2">'+QA_field('Phone','',true,'10-digit mobile','tel')+QA_field('Staff ID','','','e.g. S-021')+'</div>'+
-      QA_field('Joining date','','','DD-MM-YYYY','date');
+    case 'teacher': return QA_cfBlock('teacher');
+    case 'student': return QA_cfBlock('student');
+    case 'staff': return QA_cfBlock('staff');
     case 'notice': return QA_field('Title','',true,'e.g. Parent-Teacher Meet')+
       '<div class="field"><label>Description</label><textarea class="ta" placeholder="Write the notice details…"></textarea></div>'+
       '<div class="field"><label>Send to</label><div class="chips" id="QA_noticeChips">'+
@@ -603,17 +953,7 @@ function QA_sheetBody(id){
         '<span class="tr-t"><b>'+QA_esc(t)+'</b><span>'+(i===0?'Mathematics':i===1?'Science':i===2?'English':'Social Science')+'</span></span>'+
         '<button class="chip" data-act="pickone" aria-pressed="'+(i===2)+'">Select</button></div>';}).join('')+
       '<div class="hint">A class can have one class teacher; reassigning replaces the current map.</div>';
-    case 'form': return '<div class="hint" style="margin:0 0 10px">Choose which custom fields appear on the ID-card data form for each role.</div>'+
-      ['student','teacher','staff'].map(function(tab){
-        return '<div class="section-h" style="margin:8px 2px 4px"><h2 style="text-transform:capitalize">'+tab+' form</h2></div>'+
-        '<div class="toggle-row"><span class="tr-t"><b>Blood group</b><span>Dropdown field</span></span>'+
-          '<button class="switch" role="switch" aria-checked="'+(tab!=='staff')+'" data-act="toggle"></button></div>'+
-        '<div class="toggle-row"><span class="tr-t"><b>Address</b><span>Text area</span></span>'+
-          '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
-        '<div class="toggle-row"><span class="tr-t"><b>Transport route</b><span>Dropdown field</span></span>'+
-          '<button class="switch" role="switch" aria-checked="'+(tab==='student')+'" data-act="toggle"></button></div>';}).join('')+
-      '<div class="toggle-row" style="margin-top:6px"><span class="tr-t"><b>Visible to parents</b><span>Parents can view filled values</span></span>'+
-        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>';
+    case 'form': return QA_formBody();
     case 'share': return '<div class="field"><label>Web app link</label><div class="link-box">'+
         '<span class="lb-url" id="QA_link">https://app.edumid.com/s/sunrise-public</span>'+
         '<button class="btn primary" style="flex:0 0 auto;padding:9px 16px;font-size:12.5px" data-act="copy">Copy</button></div></div>'+
@@ -866,9 +1206,135 @@ document.addEventListener('click',function(e){
     });
     return;
   }
+  if(a==='pickradio'){
+    var mode=t.getAttribute('data-mode')||'single';
+    if(mode==='multi'){
+      t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));
+    } else {
+      var rscope=t.parentNode;
+      Array.prototype.forEach.call(rscope.querySelectorAll('[data-act="pickradio"]'),function(c){
+        c.setAttribute('aria-pressed',String(c===t));
+      });
+    }
+    return;
+  }
   if(a==='toggle'){
     var on=t.getAttribute('aria-checked')==='true';
     t.setAttribute('aria-checked',String(!on));
+    return;
+  }
+  /* ---- Form Settings (PR14 port): tabs, admission mode, built-in + custom fields ---- */
+  if(a==='fs-tab'){
+    QA_state.fs.tab=t.getAttribute('data-tab');
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-admn'){
+    var fsA=QA_state.fs;
+    fsA.admn=(fsA.admn==='auto')?'manual':'auto';
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-req'){
+    var fr=QA_fsFind(t.getAttribute('data-f'));
+    if(fr){ fr.req=!fr.req; t.setAttribute('aria-checked',String(fr.req)); }
+    return;
+  }
+  if(a==='fs-on'){
+    var fo=QA_fsFind(t.getAttribute('data-f'));
+    if(fo){ fo.on=!fo.on; t.setAttribute('aria-checked',String(fo.on)); }
+    /* toggling Show re-enables/disables its Required control */
+    var row=t.closest('.fs-row');
+    if(row){ var rq=row.querySelector('[data-act="fs-req"]'); if(rq&&fo) rq.disabled=!fo.on; }
+    return;
+  }
+  if(a==='fs-add'){
+    QA_state.fs.adding=true;
+    QA_state.fsAdd={type:'Text',req:true,vis:true,opts:[],label:''};
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    var lblEl=QA_el('QA_fsLbl');
+    if(lblEl){
+      lblEl.focus();
+      /* keep the typed label across re-renders triggered by type chips / options */
+      lblEl.addEventListener('input',function(){ QA_state.fsAdd.label=lblEl.value; });
+    }
+    return;
+  }
+  if(a==='fs-addcancel'){
+    QA_state.fs.adding=false;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-type'){
+    QA_state.fsAdd.type=t.getAttribute('data-t');
+    if(!QA_fsIsChoice(QA_state.fsAdd.type)) QA_state.fsAdd.opts=[];
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-newreq'){
+    QA_state.fsAdd.req=!QA_state.fsAdd.req;
+    t.setAttribute('aria-checked',String(QA_state.fsAdd.req));
+    var pl=t.closest('.fs-wrap').querySelector('.fs-pv .field>label');
+    if(pl) pl.textContent=(QA_el('QA_fsLbl').value.trim()||'Field label')+(QA_state.fsAdd.req?' *':'');
+    return;
+  }
+  if(a==='fs-newvis'){
+    QA_state.fsAdd.vis=!QA_state.fsAdd.vis;
+    t.setAttribute('aria-checked',String(QA_state.fsAdd.vis));
+    return;
+  }
+  if(a==='fs-optadd'){
+    var oi=QA_el('QA_fsOpt'); if(!oi) return;
+    var ov=oi.value.trim(); if(!ov){ oi.focus(); return; }
+    QA_state.fsAdd.opts=QA_state.fsAdd.opts||[];
+    QA_state.fsAdd.opts.push({id:'o'+Date.now(),label:ov});
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    var oi2=QA_el('QA_fsOpt'); if(oi2) oi2.focus();
+    return;
+  }
+  if(a==='fs-optdel'){
+    var od=QA_state.fsAdd.opts.filter(function(o){return o.id!==t.getAttribute('data-id');});
+    QA_state.fsAdd.opts=od;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-addsave'){
+    var lb=(QA_el('QA_fsLbl')||{}).value||'';
+    lb=lb.trim();
+    if(!lb){ QA_snack('Enter a field label'); return; }
+    var ty=QA_state.fsAdd.type||'Text';
+    var ch=QA_fsIsChoice(ty);
+    if(ch && !(QA_state.fsAdd.opts&&QA_state.fsAdd.opts.length)){ QA_snack('Add at least one option for '+ty); return; }
+    var entry={id:'c'+Date.now(),label:lb,type:ty,on:!!QA_state.fsAdd.vis,req:!!QA_state.fsAdd.req,g:'Custom Fields'};
+    if(ch) entry.opts=QA_state.fsAdd.opts.map(function(o){return o.label;});
+    var curTab=QA_state.fs.tab;
+    QA_state.fs.custom[curTab]=QA_state.fs.custom[curTab]||[];
+    QA_state.fs.custom[curTab].push(entry);
+    QA_state.fs.adding=false;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    QA_snack(lb+' added to '+QA_fsTabLabel(curTab));
+    return;
+  }
+  if(a==='fs-cfreq'){
+    var cf1=QA_fsFindCf(t.getAttribute('data-id'));
+    if(cf1){ cf1.req=!cf1.req; t.setAttribute('aria-checked',String(cf1.req)); }
+    return;
+  }
+  if(a==='fs-cfon'){
+    var cf2=QA_fsFindCf(t.getAttribute('data-id'));
+    if(cf2){ cf2.on=!cf2.on; t.setAttribute('aria-checked',String(cf2.on)); }
+    return;
+  }
+  if(a==='fs-cfdel'){
+    var dl=QA_state.fs.custom[QA_state.fs.tab]||[];
+    QA_state.fs.custom[QA_state.fs.tab]=dl.filter(function(f){return f.id!==t.getAttribute('data-id');});
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    QA_snack('Custom field deleted');
+    return;
+  }
+  if(a==='fsparent'){
+    QA_state.fs.visibleToParent=!QA_state.fs.visibleToParent;
+    t.setAttribute('aria-checked',String(QA_state.fs.visibleToParent));
     return;
   }
   if(a==='atttoggle'){

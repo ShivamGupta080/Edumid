@@ -2281,6 +2281,7 @@ function T_render(){
 
 /* ---------- Dialogs ---------- */
 function T_openDialog(inner){
+  T_closeDialog();
   const dlg=document.createElement('div'); dlg.className='scrim-layer';
   const d=document.createElement('div'); d.className='dialog'; d.innerHTML=inner;
   document.body.appendChild(dlg); document.body.appendChild(d);
@@ -2291,6 +2292,9 @@ function T_closeDialog(){
   document.querySelectorAll('.scrim-layer').forEach(el=>el.classList.remove('show'));
   document.querySelectorAll('.dialog').forEach(el=>{el.classList.remove('show');setTimeout(()=>{el._s&&el._s.remove();el.remove();},220);});
 }
+/* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
+document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) T_closeDialog(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) T_closeDialog(); });
 /* ---------- Custom-field renderer (collection form) ----------
    Renders the fields configured in Form Settings, by type, with the constraints
    chosen there. Design prototype: reads the in-app config, no backend (AGENTS.md 2). */

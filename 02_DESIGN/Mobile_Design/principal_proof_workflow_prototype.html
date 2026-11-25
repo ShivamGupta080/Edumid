@@ -138,13 +138,20 @@ button{font-family:inherit;}
 .btn:active{transform:scale(.96);border-radius:18px;}
 .btn.primary{background:var(--md-primary);color:var(--md-on-primary);box-shadow:var(--elev-1);}
 .btn.primary:hover{box-shadow:var(--elev-2);}
+/* Empty state — koi design/rule select nahi hua */
+.card.empty-state{text-align:center;padding:34px 22px;}
+.card.empty-state .empty-ic{width:60px;height:60px;border-radius:50%;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.card.empty-state .empty-t{font-size:17px;font-weight:700;margin-bottom:6px;}
+.card.empty-state .empty-s{font-size:13.5px;line-height:1.55;color:var(--md-on-surface-variant);max-width:400px;margin:0 auto 18px;}
+.card.empty-state .btn.primary{display:inline-flex;align-items:center;gap:7px;}
 .btn.tonal{background:var(--md-secondary-container);color:var(--md-on-secondary-container);}
 .btn.outline{background:transparent;color:var(--md-primary);border:1.5px solid var(--md-outline);}
 .btn.success{background:var(--md-success);color:#fff;}
 .btn.block{width:100%;}
 .btn.sm{height:38px;padding:0 16px;font-size:13px;}
 .btn.danger{background:var(--md-error-container);color:var(--md-on-error-container);}
-.btn[disabled]{opacity:.5;pointer-events:none;}
+.btn[disabled]{opacity:1;pointer-events:none;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);border-color:var(--md-outline-variant);box-shadow:none;}
+.btn.success[disabled]{background:var(--md-surface-container-high);color:var(--md-on-surface-variant);}
 .action-bar{display:flex;gap:10px;padding:12px 16px 4px;background:var(--md-surface);border-top:1px solid var(--md-outline-variant);flex:0 0 auto;}
 .action-bar .btn{flex:1;}
 
@@ -166,12 +173,24 @@ button{font-family:inherit;}
 
 /* ---------- Stat cards ---------- */
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+/* Project setup progress + summary — 2-col desktop, stacks on mobile */
+.setup-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:16px;align-items:start;}
+@media(max-width:860px){.setup-grid{grid-template-columns:1fr;}}
 .stat-card{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:var(--radius-xl);padding:14px 16px;box-shadow:var(--elev-1);}
 .stat-card .st-label{font-size:12px;color:var(--md-on-surface-variant);font-weight:600;display:flex;align-items:center;gap:6px;}
 .stat-card .st-val{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.2;margin-top:4px;}
 .stat-card .st-sub{font-size:11px;color:var(--md-on-surface-variant);margin-top:2px;}
 .st-ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .st-ic.blue{background:var(--md-primary-container);color:var(--md-primary);}
+.st-ic.red{background:var(--md-error-container);color:var(--md-error);}
+/* Allocation register table (v10 Stage 4) */
+.alloc-table{width:100%;border-collapse:collapse;font-size:13px;}
+.alloc-table th{text-align:left;padding:11px 12px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;
+  color:var(--md-on-surface-variant);background:var(--md-surface-container);font-weight:700;border-bottom:1px solid var(--md-outline-variant);}
+.alloc-table td{padding:11px 12px;border-bottom:1px solid var(--md-outline-variant);vertical-align:top;}
+.alloc-table tr:last-child td{border-bottom:none;}
+.alloc-table td b{font-weight:600;}
+.lg-dot{width:10px;height:10px;border-radius:50%;display:inline-block;vertical-align:middle;}
 .st-ic.green{background:var(--md-success-container);color:var(--md-success);}
 .st-ic.amber{background:var(--md-warning-container);color:var(--md-warning);}
 .st-ic.purple{background:var(--md-secondary-container);color:var(--md-secondary);}
@@ -206,6 +225,12 @@ button{font-family:inherit;}
 
 /* ---------- Progress / steps ---------- */
 .step-row{display:flex;align-items:center;margin-bottom:18px;}
+/* 7 named steps crush on narrow screens — research: horizontal scroll + snap, min-width per step. */
+@media(max-width:600px){
+  .step-row{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px;margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;}
+  .step-row::-webkit-scrollbar{display:none;}
+  .step{min-width:64px;scroll-snap-align:start;}
+}
 .step{flex:1;text-align:center;position:relative;font-size:10.5px;font-weight:600;color:var(--md-on-surface-variant);}
 .step .s-dot{width:28px;height:28px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;
   background:var(--md-surface-container-high);color:var(--md-on-surface-variant);font-size:12px;font-weight:700;border:2px solid var(--md-outline-variant);}
@@ -215,6 +240,11 @@ button{font-family:inherit;}
 .step.done{color:var(--md-success);}
 .step:not(:last-child)::after{content:'';position:absolute;top:14px;right:-50%;width:100%;height:2px;background:var(--md-outline-variant);z-index:0;}
 .step.done:not(:last-child)::after{background:var(--md-success);}
+/* Completed steps are tappable buttons — reset browser button chrome to match div steps. */
+button.step{border:0;background:transparent;font:inherit;cursor:pointer;padding:0;}
+button.step:hover .s-dot{box-shadow:0 0 0 4px var(--md-primary-container);}
+button.step:focus-visible{outline:2px solid var(--md-primary);outline-offset:2px;border-radius:6px;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 .progress-track{height:8px;border-radius:999px;background:var(--md-surface-container-high);overflow:hidden;margin:6px 0 4px;}
 .progress-fill{height:100%;border-radius:999px;background:var(--md-primary);transition:width .5s var(--expr-ease);}
 
@@ -316,6 +346,16 @@ button{font-family:inherit;}
 .dc-meta{font-size:11px;color:var(--md-on-surface-variant);margin-top:2px;}
 .dc-sel{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--md-primary);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--elev-1);}
 .dc-thumb{position:relative;}
+/* Design selection bar + toggle button (v10-3 select/remove pattern) */
+.sel-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--radius-lg);background:var(--md-secondary-container);margin-bottom:12px;}
+.sel-bar .sb-count{font-size:12.5px;font-weight:700;color:var(--md-on-secondary-container);margin-right:2px;}
+.sel-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 6px 5px 9px;border-radius:999px;background:var(--md-surface);color:var(--md-on-surface);font-size:12px;font-weight:600;box-shadow:var(--elev-1);}
+.sel-chip .sb-x{width:18px;height:18px;border-radius:50%;border:none;background:var(--md-error-container);color:var(--md-error);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.sel-chip .sb-x:hover{background:var(--md-error);color:#fff;}
+.dc-toggle{width:100%;margin-top:8px;padding:7px 6px;border-radius:var(--radius-md);border:1.5px solid var(--md-outline);background:var(--md-surface);color:var(--md-on-surface);font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;}
+.dc-toggle.on{border-color:var(--md-error);color:var(--md-error);background:var(--md-error-container);}
+.filter-chips{display:flex;gap:6px;margin:10px 0 2px;overflow-x:auto;padding-bottom:4px;}
+.filter-chips .chip{white-space:nowrap;}
 
 /* ---------- Dialog / bottom sheet ---------- */
 .scrim{position:absolute;inset:0;background:var(--md-scrim);z-index:50;display:flex;align-items:flex-end;animation:SCF .2s var(--expr-ease) both;}
@@ -398,6 +438,19 @@ button{font-family:inherit;}
 .summary-tile{background:var(--md-surface-container-low);border-radius:var(--radius-lg);padding:14px;text-align:center;border:1px solid var(--md-outline-variant);}
 .summary-tile .sv{font-size:26px;font-weight:700;letter-spacing:-.5px;}
 .summary-tile .sl{font-size:11.5px;color:var(--md-on-surface-variant);font-weight:600;margin-top:2px;}
+/* ---------- Design Assignment 4-step wizard ---------- */
+.wz-step{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.wz-num{width:24px;height:24px;border-radius:50%;background:var(--md-primary);color:var(--md-on-primary);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:0 0 auto;}
+.wz-title{font-size:14.5px;font-weight:700;color:var(--md-on-surface);}
+.mini-design{position:relative;border:1.5px solid var(--md-outline);border-radius:var(--radius-lg);padding:8px;cursor:pointer;
+  background:var(--md-surface);text-align:center;transition:border-color .15s,box-shadow .15s;}
+.mini-design.sel{border-color:var(--md-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--md-primary) 15%,transparent);background:var(--md-primary-container);}
+.md-thumb{height:52px;border-radius:var(--radius-md);margin-bottom:6px;}
+.md-name{font-size:11.5px;font-weight:600;color:var(--md-on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.md-check{position:absolute;top:4px;right:4px;color:var(--md-primary);}
+.re-cond-sentence{padding:12px 14px;border-radius:var(--radius-lg);background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-size:13.5px;line-height:1.5;}
+.re-cond-sentence b{font-weight:800;}
 </style>
 </head>
 <body>
@@ -427,6 +480,8 @@ var ICONS = {
   shield:"M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
   lock:"M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
   warning:"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+  error:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
+  close:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   info:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
   schedule:"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
   history:"M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
@@ -465,7 +520,9 @@ var PRW_ICONS_EXTRA={
   expand_more:"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
   drag_handle:"M20 9H4v2h16V9zM4 15h16v-2H4v2z",
   data_object:"M4 7v10h5v-2H6V9h3V7H4zm16 0h-5v2h3v6h-3v2h5V7z",
-  tune:"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
+  tune:"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  priority_high:"M11 5h2v6h-2zm0 8h2v2h-2zm1 9C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10zm0-18C7.58 4 4 7.58 4 12s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8z",
+  description:"M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"
 };
 Object.assign(ICONS,PRW_ICONS_EXTRA);
 
@@ -483,37 +540,10 @@ var DESIGNS=[
   {id:'d4',name:'Blue Variant',color:'#60a5fa',count:0},
   {id:'d5',name:'Pink Design',color:'#ec4899',count:0}
 ];
-/* Rule-builder field catalogue (Principal can combine any of these) */
-var RB_FIELDS={
-  cls:{label:'Class',op:'in',options:['PG','LKG','UKG','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12']},
-  sec:{label:'Section',op:'in',options:['A','B','C','D','E']},
-  gender:{label:'Gender',op:'in',options:['Male','Female']},
-  transport:{label:'Transport',op:'in',options:['School Bus','School Van','Parent Pickup','Walking']},
-  lanyard:{label:'Lanyard Colour',op:'in',options:['Blue','White','Red','Green']},
-  house:{label:'House',op:'in',options:['Red','Blue','Green','Yellow']},
-  blood:{label:'Blood Group',op:'in',options:['A+','A-','B+','B-','O+','O-','AB+','AB-']},
-  category:{label:'Category',op:'in',options:['General','OBC','SC','ST','EWS']},
-  religion:{label:'Religion',op:'in',options:['Hindu','Muslim','Christian','Sikh','Other']},
-  stafftype:{label:'Staff Type',op:'in',options:['Teaching','Non-Teaching','Contract']}
-};
-var RB_FIELD_LABEL={};Object.keys(RB_FIELDS).forEach(function(k){RB_FIELD_LABEL[k]=RB_FIELDS[k].label;});
-var RULES=[
-  {id:'r1',name:'Pre-primary → Doraemon',conditions:[{f:'cls',op:'in',v:['PG','LKG','UKG']}],design:'d1',enabled:true},
-  {id:'r2',name:'Classes 1–5 → Blue',conditions:[{f:'cls',op:'in',v:['Class 1','Class 2','Class 3','Class 4','Class 5']}],design:'d2',enabled:true},
-  {id:'r3',name:'Classes 6–12 → Green',conditions:[{f:'cls',op:'in',v:['Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12']}],design:'d3',enabled:true},
-  {id:'r4',name:'Girls → Pink',conditions:[{f:'gender',op:'in',v:['Female']}],design:'d5',enabled:true},
-  {id:'r5',name:'School Bus → Blue Variant',conditions:[{f:'transport',op:'in',v:['School Bus']}],design:'d4',enabled:true}
-];
-/* Design → variable fields used on the card mockup (front+back) */
-var DESIGN_VARS={
-  d1:['name','cls','sec','adm','photo','qr'],
-  d2:['name','cls','sec','adm','dob','gender','photo','qr'],
-  d3:['name','cls','sec','adm','dob','gender','photo','qr','blood'],
-  d4:['name','cls','sec','adm','transport','photo','qr'],
-  d5:['name','cls','sec','adm','gender','photo','qr']
-};
-var VAR_LABEL={name:'Name',cls:'Class',sec:'Section',adm:'Admission No.',dob:'Date of Birth',gender:'Gender',photo:'Photo',qr:'QR Code',blood:'Blood Group',transport:'Transport',house:'House'};
-/* Form Settings = variable data the school actually collects (mock of Principal's Form Settings) */
+/* ---------- Form Settings = single source of truth for assignable fields ----------
+   The Design Assignment screen loads fields from here. No hardcoded Class/Gender/House.
+   A field the Principal adds in Form Settings (e.g. Club Name) automatically appears
+   as an assignable field, with its options pulled from configured values / student data. */
 var FORM_SETTINGS={
   fields:[
     {k:'name',label:'Student Name',src:'form',coverage:100},
@@ -523,17 +553,66 @@ var FORM_SETTINGS={
     {k:'dob',label:'Date of Birth',src:'form',coverage:100},
     {k:'gender',label:'Gender',src:'form',coverage:100},
     {k:'photo',label:'Photo',src:'upload',coverage:99},
-    {k:'transport',label:'Transport',src:'form',coverage:96},
+    {k:'transport',label:'Transport Type',src:'form',coverage:96},
+    {k:'house',label:'House',src:'form',coverage:100},
     {k:'blood',label:'Blood Group',src:'form',coverage:0},
+    {k:'club',label:'Club Name',src:'form',coverage:100},
     {k:'qr',label:'QR (auto from Admission No.)',src:'auto',coverage:100}
   ]
 };
-function formField(k){return FORM_SETTINGS.fields.filter(function(f){return f.k===k;})[0];}
+/* Fields eligible for design assignment (multi-select categorical fields). */
+var ASSIGN_OPS=[
+  {id:'in',label:'Is one of',multi:true},
+  {id:'eq',label:'Is equal to',multi:false},
+  {id:'neq',label:'Is not equal to',multi:false},
+  {id:'has',label:'Has any value',multi:false,noval:true},
+  {id:'empty',label:'Is empty',multi:false,noval:true}
+];
+function assignableFields(){
+  return FORM_SETTINGS.fields.filter(function(f){
+    return f.src!=='auto'&&f.k!=='name'&&f.k!=='photo'&&f.k!=='dob'&&f.k!=='adm';
+  }).map(function(f){
+    /* Options = configured values (if any) merged with actual student variable data. */
+    var dataOpts=fieldOptions(f.k);
+    var cfg=f.options||[];
+    var seen={},out=[];
+    cfg.concat(dataOpts).forEach(function(o){if(!seen[o]){seen[o]=1;out.push(o);}});
+    return Object.assign({},f,{options:out});
+  });
+}
+function fieldOptions(fk){
+  var set={},order=[];
+  STUDENTS.forEach(function(s){var v=s[fk];if(v!==undefined&&v!==null&&v!==''){if(!set[v]){set[v]=1;order.push(v);}}});
+  return order;
+}
+function formField(k){
+  if(!k)return null;
+  return FORM_SETTINGS.fields.filter(function(f){return f.k===k;})[0]
+      || FORM_SETTINGS.fields.filter(function(f){return f.k===String(k).toLowerCase();})[0]
+      || null;
+}
+function fieldLabel(k){var f=formField(k);return f?f.label:(String(k||''));}
+function opLabel(op){var o=ASSIGN_OPS.filter(function(x){return x.id===op;})[0];return o?o.label:op;}
+
+/* ---------- Design assignments ----------
+   ONE field + ONE operator + values + ONE target per assignment. No AND/OR. No priority.
+   target.kind 'design' = ID-card design; 'attr' = production attribute (e.g. lanyard colour). */
+/* Rules empty se start hoti hain — Principal khud banata hai (koi pre-existing rule nahi). */
+var RULES=[];
+/* Design → variable fields used on the card mockup (front+back) */
+var DESIGN_VARS={
+  d1:['name','cls','sec','adm','photo','qr'],
+  d2:['name','cls','sec','adm','dob','gender','photo','qr'],
+  d3:['name','cls','sec','adm','dob','gender','photo','qr','blood'],
+  d4:['name','cls','sec','adm','transport','photo','qr'],
+  d5:['name','cls','sec','adm','gender','photo','qr']
+};
+var VAR_LABEL={name:'Name',cls:'Class',sec:'Section',adm:'Admission No.',dob:'Date of Birth',gender:'Gender',photo:'Photo',qr:'QR Code',blood:'Blood Group',transport:'Transport',house:'House'};
 var STUDENTS=[
-  {id:'s1',name:'Aarav Sharma',cls:'Class 1',sec:'A',adm:'STU001',design:'Blue Design',photo:1,dob:'15/07/2016',gender:'Male'},
-  {id:'s2',name:'Ananya Verma',cls:'Class 1',sec:'A',adm:'STU002',design:'Pink Design',photo:1,dob:'22/09/2016',gender:'Female'},
-  {id:'s3',name:'Rehan Khan',cls:'LKG',sec:'B',adm:'STU010',design:'Doraemon Design',photo:0,dob:'04/02/2021',gender:'Male'},
-  {id:'s4',name:'Diya Patel',cls:'Class 7',sec:'C',adm:'STU120',design:'Green Design',photo:1,dob:'11/11/2012',gender:'Female'}
+  {id:'s1',name:'Aarav Sharma',cls:'Class 1',sec:'A',adm:'STU001',design:'Blue Design',photo:1,dob:'15/07/2016',gender:'Male',transport:'School Bus',house:'Blue',club:'Robotics'},
+  {id:'s2',name:'Ananya Verma',cls:'Class 1',sec:'A',adm:'STU002',design:'Pink Design',photo:1,dob:'22/09/2016',gender:'Female',transport:'Parent Pickup',house:'Red',club:'Art'},
+  {id:'s3',name:'Rehan Khan',cls:'LKG',sec:'B',adm:'STU010',design:'Doraemon Design',photo:0,dob:'04/02/2021',gender:'Male',transport:'School Bus',house:'Green',club:'Sports'},
+  {id:'s4',name:'Diya Patel',cls:'Class 7',sec:'C',adm:'STU120',design:'Green Design',photo:1,dob:'11/11/2012',gender:'Female',transport:'School Van',house:'Blue',club:'Debate'}
 ];
 var ROLE_ACC={
   principal:{icon:'school',label:'Principal'},
@@ -543,12 +622,14 @@ var ROLE_ACC={
   parent:{icon:'family',label:'Parent'},
   production:{icon:'print',label:'Prod. Manager'}
 };
-var SCREENS=['dashboard','select-project','assign-designs','rule-assignment','proof-review','live-preview','final-approval','locked-status','request-change','change-tracking','class-overview','shared-proof'];
+var SCREENS=['dashboard','select-project','assign-designs','rule-assignment','allocation-register','data-validation','proof-review','live-preview','final-approval','locked-status','request-change','change-tracking','class-overview','shared-proof'];
 var SCREEN_META={
   'dashboard':      {t:'Principal Dashboard',sub:ME.school,nav:true},
   'select-project': {t:'Select Project',sub:'Step 1 of 4'},
   'assign-designs': {t:'Design Assignment Manager',sub:'Step 2 of 4'},
-  'rule-assignment':{t:'Rule-Based Assignment',sub:'Allocation engine'},
+  'rule-assignment':{t:'Design Assignment',sub:'One field · one target'},
+  'allocation-register':{t:'Allocation Register',sub:'Student → design mapping'},
+  'data-validation':{t:'Data Validation',sub:'Validate before proof approval'},
   'proof-review':   {t:'Project Proof Review',sub:'Step 3 of 4'},
   'live-preview':   {t:'Live Variable-Data Preview',sub:'Actual student data'},
   'final-approval': {t:'Final Approval & Lock',sub:'Step 4 of 4'},
@@ -560,57 +641,120 @@ var SCREEN_META={
 };
 
 var state={screen:'dashboard',theme:'light',selProject:'p1',proofFilter:'all',studentIdx:0,cardSide:'front',snack:null,
-  assignedIds:[],libQuery:'',
-  ruleOpen:false,ruleEditNew:false,ruleEditId:null,ruleDraftConds:[],ruleDraftDesign:'d1',ruleDraftName:'',
-  ruleCatchAll:false,ruleEditDesign:null};
-window.__PRW={state:state,SCREENS:SCREENS,RULES:RULES,DESIGNS:DESIGNS};
-
-/* ---------- Sequential remaining-pool engine ----------
-   Designs are processed in DESIGN_ORDER. Each design's rule is evaluated ONLY against the
-   students still unassigned (the remaining pool) — so a later design can never double-claim
-   a student an earlier one already took. A design with NO rule (conditions=[]) is a catch-all:
-   it takes the entire remaining pool. Conflict is therefore impossible by construction. */
-var DESIGN_ORDER=['d1','d2','d3','d4','d5'];
-function designOrder(){return DESIGN_ORDER.map(function(id){return designById(id);}).filter(Boolean);}
-function ruleForDesign(did){return RULES.filter(function(r){return r.design===did;})[0]||null;}
-function ruleMatches(rule,st){
-  if(!rule||!rule.enabled)return false;
-  if(!rule.conditions||rule.conditions.length===0)return true; /* catch-all */
-  return rule.conditions.every(function(c){
-    var sv=st[c.f];
-    return c.v.indexOf(sv)>=0;
-  });
+  assignedIds:[],libQuery:'',libFilter:'all',
+  selectedDesigns:[],
+  confirm:{source:false,photos:false,layout:false},
+  ruleOpen:false,ruleEditNew:false,ruleEditId:null,ruleDraftField:'cls',ruleDraftOp:'in',ruleDraftValues:[],ruleDraftTarget:{kind:'design',id:'d1'},ruleDraftName:''};
+function isSel(d){return state.selectedDesigns.indexOf(d)>=0;}
+function selCount(){return state.selectedDesigns.length;}
+function toggleDesignSel(id){
+  var i=state.selectedDesigns.indexOf(id);
+  if(i>=0){state.selectedDesigns.splice(i,1);return false;}
+  state.selectedDesigns.push(id);return true;
 }
+function selDesigns(){return DESIGNS.filter(function(d){return isSel(d.id);});}
+/* Read-only mode (?view=1) — Super Principal views the workflow without editing/locking (PRS C22). */
+var READONLY=/[?&]view=1/.test(location.search);
+window.__PRW={state:state,SCREENS:SCREENS,RULES:RULES,DESIGNS:DESIGNS,FORM_SETTINGS:FORM_SETTINGS,READONLY:READONLY};
+
+/* ---------- Conflict-detection assignment engine ----------
+   Every assignment is ONE field + ONE operator + values + ONE target. No AND. No priority.
+   A student may match several assignments. Same target value (e.g. two assignments both →
+   Blue) is fine; DIFFERENT target values for the SAME student = CONFLICT that the Principal
+   must correct — the system never silently picks one. Unmatched students = Unassigned. */
 function designById(id){return DESIGNS.filter(function(d){return d.id===id;})[0];}
 function enabledRules(){return RULES.filter(function(r){return r.enabled;});}
-/* Sequential pool allocation over the sample cohort, scaled to the full school. */
-function allocation(){
-  var res={perDesign:{},blocks:[],unassigned:0,ok:0,total:2450,conflict:0};
-  DESIGN_ORDER.forEach(function(id){res.perDesign[id]=0;});
-  var pool=STUDENTS.slice(); /* remaining = unassigned */
-  designOrder().forEach(function(d){
-    var r=ruleForDesign(d.id);
-    var takers=pool.filter(function(st){return ruleMatches(r,st);});
-    takers.forEach(function(st){var i=pool.indexOf(st);if(i>=0)pool.splice(i,1);});
-    res.perDesign[d.id]=takers.length;
-    res.blocks.push({design:d,rule:r,count:takers.length,remaining:pool.length});
+function assignMatches(a,st){
+  if(!a||!a.enabled)return false;
+  var v=st[a.field];
+  var blank=(v===undefined||v===null||v==='');
+  var s=String(v);
+  if(a.op==='has')return !blank;
+  if(a.op==='empty')return blank;
+  if(blank)return false;
+  if(a.op==='eq')return a.values.indexOf(s)>=0;
+  if(a.op==='neq')return a.values.length===1&&s!==a.values[0];
+  if(a.op==='nin')return a.values.indexOf(s)<0;
+  return a.values.indexOf(s)>=0; /* 'in' */
+}
+function targetLabel(t){
+  if(t.kind==='design'){var d=designById(t.id);return d?d.name:t.id;}
+  return (t.label||'Attribute')+' · '+t.id;
+}
+function targetKey(t){return t.kind+':'+t.id;}
+function isDesignKind(t){return t&&t.kind==='design';}
+/* Resolve a student's design + production attributes; returns matches + conflicts. */
+function resolveStudent(st){
+  var byKey={};var matches=[];
+  enabledRules().forEach(function(a){
+    if(!assignMatches(a,st))return;
+    matches.push(a);
+    var k=targetKey(a.target);
+    if(!byKey[k])byKey[k]={target:a.target,assignments:[]};
+    byKey[k].assignments.push(a);
   });
-  res.unassigned=pool.length;
-  res.ok=STUDENTS.length-pool.length;
-  /* scale sample cohort → full school (2,450) */
-  var coveredFrac=STUDENTS.length?res.ok/STUDENTS.length:0;
-  var okScaled=Math.round(res.total*coveredFrac);
-  var factor=STUDENTS.length?okScaled/res.ok:0;
-  designOrder().forEach(function(d){res.perDesign[d.id]=Math.round(res.perDesign[d.id]*factor);});
-  res.unassigned=res.total-Math.round(res.total*coveredFrac);
+  /* conflict = 2+ DIFFERENT targets of the same kind (design vs design, attr vs attr) */
+  var kinds={design:[],attr:[]};
+  Object.keys(byKey).forEach(function(k){
+    var t=byKey[k].target;kinds[t.kind]=kinds[t.kind]||[];kinds[t.kind].push(byKey[k]);
+  });
+  var conflicts=[];
+  ['design','attr'].forEach(function(kind){
+    if(kinds[kind].length>1)conflicts.push({kind:kind,targets:kinds[kind]});
+  });
+  return {
+    matches:matches,
+    design:(kinds.design[0]?kinds.design[0].target.id:null),
+    attrs:kinds.attr.map(function(g){return {label:g.target.label||'Attribute',value:g.target.id};}),
+    conflicts:conflicts
+  };
+}
+/* Allocation over the sample cohort, scaled to the full school (2,450). */
+function allocation(){
+  var res={perDesign:{},perAttr:{},blocks:[],conflictStudents:[],unassignedStudents:[],conflict:0,unassigned:0,ok:0,total:2450,ready:false};
+  DESIGNS.forEach(function(d){res.perDesign[d.id]=0;});
+  STUDENTS.forEach(function(st){
+    var r=resolveStudent(st);
+    if(r.conflicts.length){res.conflictStudents.push({st:st,r:r});}
+    else if(r.design){res.perDesign[r.design]=(res.perDesign[r.design]||0)+1;}
+    else{res.unassignedStudents.push(st);}
+    r.attrs.forEach(function(at){var k=at.label+':'+at.value;res.perAttr[k]=(res.perAttr[k]||0)+1;});
+  });
+  res.conflict=res.conflictStudents.length;
+  res.unassigned=res.unassignedStudents.length;
+  res.ok=STUDENTS.length-res.conflict-res.unassigned;
+  var frac=STUDENTS.length?(STUDENTS.length-res.conflict-res.unassigned)/STUDENTS.length:0;
+  DESIGNS.forEach(function(d){res.perDesign[d.id]=Math.round(res.perDesign[d.id]*(STUDENTS.length?2450/STUDENTS.length:1));});
+  res.ready=(res.conflict===0&&res.unassigned===0);
   return res;
+}
+function designOrder(){return DESIGNS.slice();}
+function dcToggle(d){
+  var on=isSel(d.id);
+  return '<button class="dc-toggle'+(on?' on':'')+'" data-ns="dc-toggle" data-d="'+d.id+'">'
+    +ic(on?'close':'add','sm')+(on?'Remove':'Select')+'</button>';
+}
+function dcCheck(d){return '<span class="dc-sel" style="display:'+(isSel(d.id)?'flex':'none')+'">'+ic('check','sm')+'</span>';}
+function selBar(){
+  var s=selDesigns();
+  return '<div class="sel-bar" id="sel-bar"><span class="sb-count">Selected ('+s.length+')</span>'
+    +(s.length?s.map(function(d){
+        return '<span class="sel-chip">'+esc(d.name)
+          +'<button class="sb-x" data-ns="dc-remove" data-d="'+d.id+'" aria-label="Remove '+esc(d.name)+'">'+ic('close','sm')+'</button></span>';
+      }).join('')
+      :'<span class="card-sub" style="color:var(--md-on-secondary-container)">Koi design selected nahi — niche se select karein</span>')
+    +'</div>';
+}
+function rulesUsingDesign(did){return RULES.filter(function(r){return r.target.kind==='design'&&r.target.id===did;}).length;}
+function assignmentText(a){
+  return fieldLabel(a.field)+' '+opLabel(a.op).toLowerCase()+' '+a.values.join(', ');
 }
 /* Form-Settings vs Design-Variable reconciliation. Flags any variable a design prints that the
    Form Settings do not provide (or provide with incomplete coverage) — surfaced to the Principal
    BEFORE lock so no design goes to print with a missing record. */
 function reconcile(){
   var issues=[];var designIssues={};
-  designOrder().forEach(function(d){
+  DESIGNS.forEach(function(d){
     var vars=DESIGN_VARS[d.id]||[];var list=[];
     vars.forEach(function(v){
       if(v==='qr')return; /* auto-derived, always available */
@@ -622,12 +766,6 @@ function reconcile(){
     issues=issues.concat(list.map(function(x){return Object.assign({design:d},x);}));
   });
   return {issues:issues,designIssues:designIssues,clean:issues.length===0};
-}
-function rulesUsingDesign(did){return RULES.filter(function(r){return r.design===did;}).length;}
-function condText(c){
-  var fl=RB_FIELD_LABEL[c.f];
-  if(c.op==='in')return fl+' = '+c.v.join(', ');
-  return fl+' = '+c.v.join(', ');
 }
 
 /* ---------- Helpers ---------- */
@@ -668,9 +806,13 @@ function snackbar(){
 function render(){
   var root=document.getElementById('root');
   var fn=SCREEN_FN[state.screen]||SCREEN_FN['dashboard'];
-  root.innerHTML=appbar(state.screen)+'<main class="main">'+fn()+'</main>'+navbar()+snackbar()+(state.ruleOpen?ruleEditor():'');
+  root.innerHTML=appbar(state.screen)+'<main class="main">'+(READONLY?roBanner():'')+fn()+'</main>'+navbar()+snackbar()+(state.ruleOpen?assignmentEditor():'');
   var m=document.querySelector('.main');if(m)m.scrollTop=0;
   renderPicker();
+}
+/* Read-only banner for Super Principal view */
+function roBanner(){
+  return '<div class="banner info">'+ic('visibility')+'<span><b>View-only</b> — Design assignment campus Principal karta hai. Aap dekh sakte hain, edit/lock nahi (PRS C22).</span></div>';
 }
 
 /* ---------- Screen renderers ---------- */
@@ -686,6 +828,55 @@ SCREEN_FN['dashboard']=function(){
   h+=stat('Approved Proofs','1','verified','green','Project proof locked');
   h+=stat('Active Projects','2','assignment','purple','1 awaiting proof');
   h+=stat('Change Requests','1','pending','amber','Pending approval');
+  h+='</div>';
+  /* Project setup progress + summary (live-computed) — stepper pattern ported from reference. */
+  var pr=project();var al0=allocation();var rec0=reconcile();
+  var pm0=STUDENTS.filter(function(s){return !s.photo;}).length;
+  var locked0=(state.screen==='locked-status');
+  var stp=[
+    ['Project selected',pr.name,true],
+    ['Designs selected for assignment',DESIGNS.length+' designs selected',DESIGNS.length>0],
+    ['Design assignment rules configured',RULES.length+' rule'+(RULES.length===1?'':'s'),RULES.length>0],
+    ['Data validation',al0.conflict===0&&al0.unassigned===0&&rec0.clean?'All checks passed':'Review warnings before approval',al0.conflict===0&&al0.unassigned===0&&rec0.clean],
+    ['Photos verified',pm0===0?'All students have photos':pm0+' student(s) missing photo',pm0===0],
+    ['Final approval & lock',locked0?'Proof locked · v1':'Awaiting Principal confirmation',locked0]
+  ];
+  var done=stp.filter(function(s){return s[2];}).length;
+  var pct=Math.round(done/stp.length*100);
+  h+='<div class="setup-grid rise" style="--i:1">';
+  /* Left — stepper */
+  h+='<div class="card" style="margin:0">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">';
+  h+='<div><div class="card-title">Project setup progress</div><div class="card-sub">Har stage complete karein proof lock se pehle.</div></div>';
+  h+='<span class="badge '+(pct===100?'ok':'warn')+'">'+(pct===100?'Ready to lock':'In progress')+'</span></div>';
+  h+='<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-weight:600;font-size:14px">Workflow completion</span><b style="font-size:14px;color:var(--md-primary)">'+pct+'%</b></div>';
+  h+='<div style="height:8px;background:var(--md-surface-container-highest);border-radius:99px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--md-primary);border-radius:99px;transition:width .5s ease"></div></div></div>';
+  h+='<div style="margin-top:14px">';
+  h+=stp.map(function(s,i){
+    var don=s[2];
+    return '<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0'+(i<stp.length-1?';border-bottom:1px solid var(--md-outline-variant)':'')+'">'
+      +'<span style="flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;'
+      +(don?'background:var(--md-success-container);color:var(--md-success)':'background:var(--md-warning-container);color:var(--md-warning)')+'">'
+      +ic(don?'check':'priority_high','sm')+'</span>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:600">'+esc(s[0])+'</div>'
+      +'<div class="card-sub">'+esc(s[1])+'</div></div></div>';
+  }).join('');
+  h+='</div></div>';
+  /* Right — project summary */
+  h+='<div class="card" style="margin:0"><div class="card-title" style="margin-bottom:8px">Project summary</div><div style="margin-top:6px">';
+  var sum=[
+    ['school','School',ME.school+' · '+ME.loc],
+    ['schedule','Academic session',pr.year],
+    ['description','Data source','Principal Form Settings · Student variable data'],
+    ['verified','Approval authority','Principal · Project-wide final approval']
+  ];
+  h+=sum.map(function(s,i){
+    return '<div style="display:flex;gap:12px;align-items:flex-start;padding:13px 0'+(i<sum.length-1?';border-bottom:1px solid var(--md-outline-variant)':'')+'">'
+      +'<span class="li-ic" style="width:36px;height:36px;border-radius:10px">'+ic(s[0],'sm')+'</span>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:600">'+esc(s[1])+'</div>'
+      +'<div class="card-sub">'+esc(s[2])+'</div></div></div>';
+  }).join('');
+  h+='</div></div>';
   h+='</div>';
   h+='<div class="section-label">Quick actions</div>';
   h+='<div class="list rise" style="--i:1">';
@@ -708,12 +899,14 @@ SCREEN_FN['select-project']=function(){
   h+='<div class="card-head" style="margin-top:4px"><span class="card-title">Running projects ('+running.length+')</span><span class="badge ok"><span class="dot"></span>Live</span></div>';
   h+=running.map(function(p,i){
     var on=p.id===state.selProject;
-    return '<div class="card tap rise" style="--i:'+i+';border-color:'+(on?'var(--md-primary)':'var(--md-outline-variant)')+'" role="button" tabindex="0" data-act="pick-project" data-project="'+p.id+'">'
+    return '<div class="card tap rise" style="--i:'+i+';border-color:'+(on?'var(--md-primary)':'var(--md-outline-variant)')+'" role="button" tabindex="0" aria-pressed="'+on+'" data-act="pick-project" data-project="'+p.id+'">'
       +'<div style="display:flex;align-items:center;gap:12px">'
       +'<span class="li-ic" style="background:'+(on?'var(--md-primary)':'var(--md-surface-container-high)')+';color:'+(on?'#fff':'var(--md-on-surface-variant)')+'">'+(on?ic('check'):ic('assignment'))+'</span>'
       +'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">'+esc(p.name)+'</div>'
       +'<div class="card-sub">AY '+esc(p.year)+' · '+p.students.toLocaleString()+' students · '+p.cards.toLocaleString()+' cards</div></div>'
-      +'<span class="badge ok"><span class="dot"></span>'+p.status+'</span></div></div>';
+      +'<span class="badge ok"><span class="dot"></span>'+p.status+'</span></div>'
+      +(on?'<div class="card-sub" style="margin-top:8px;color:var(--md-primary);font-weight:600">✓ Selected — is project ka proof review shuru hoga</div>':'')
+      +'</div>';
   }).join('');
   h+='<div class="banner warn">'+ic('schedule')+'<span><b>Draft projects</b> (jaise Transport ID Cards) proof review me tab aayenge jab wo Active ho jayenge.</span></div>';
   h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none"><button class="btn primary block" data-nav="assign-designs">Next: Assign Designs '+ic('arrow_forward','sm')+'</button></div>';
@@ -722,149 +915,267 @@ SCREEN_FN['select-project']=function(){
 
 SCREEN_FN['assign-designs']=function(){
   var p=project();
-  var q=(state.libQuery||'').toLowerCase();
-  var shown=DESIGNS.filter(function(d){return !q||d.name.toLowerCase().indexOf(q)>=0;});
-  var alloc=allocation();
   var h='<div class="screen">';
   h+=steps(2);
-  h+='<div class="banner info">'+ic('info')+'<span><b>'+esc(p.name)+'</b> — approved design library. Kaunsa design kis class/group ko milega, wo <b>Rule Builder</b> me set hota hai.</span></div>';
-  /* Library search */
-  h+='<div class="section-label">Design library ('+DESIGNS.length+')</div>';
+  h+='<div class="banner info">'+ic('info')+'<span><b>'+esc(p.name)+'</b> — design select karein. Selection sirf project draft me add karti hai; student ko assign karne ke liye <b>Rule Builder</b> me rule banayein.</span></div>';
+  /* Selected designs — remove ke saath */
+  h+='<div class="section-label">Selected designs</div>';
+  h+=selBar();
+  /* Filter chips */
+  h+='<div class="filter-chips">'
+    +[['all','All'],['sel','Selected'],['unsel','Not selected']].map(function(f){
+        return '<button class="chip'+(state.libFilter===f[0]?' active':'')+'" data-ns="lib-filter" data-f="'+f[0]+'">'+f[1]+'</button>';}).join('')
+    +'</div>';
   h+='<div class="search-field">'+ic('search','sm')+'<input placeholder="Design search karein…" aria-label="Search designs" id="lib-search" value="'+esc(state.libQuery||'')+'"></div>';
-  h+='<div class="design-grid">';
-  h+=shown.map(function(d){
-    var used=rulesUsingDesign(d.id);
-    return '<div class="design-card" role="button" tabindex="0" data-act="preview-design" data-d="'+d.id+'">'
-      +'<div class="dc-thumbs">'+thumb(d,false)+thumb(d,true)+'</div>'
-      +'<div class="dc-name">'+esc(d.name)+'</div>'
-      +'<div class="dc-meta">'+(used?used+' rule'+(used>1?'s':'')+' · '+alloc.perDesign[d.id].toLocaleString()+' students':'Not used in any rule')+'</div></div>';
-  }).join('');
-  if(!shown.length)h+='<div class="card-sub" style="grid-column:1/-1;text-align:center;padding:12px">Koi design match nahi hua.</div>';
-  h+='</div>';
-  h+='<div class="banner info" style="margin-top:12px">'+ic('rule')+'<span>Design assign karne ke liye <b>Rule Builder</b> kholein — class, section, gender ya transport ke hisaab se custom rules banayein.</span></div>';
+  h+='<div class="design-grid" id="lib-grid">'+libGrid()+'</div>';
+  h+='<div class="banner info" style="margin-top:12px">'+ic('rule')+'<span>Design assign karne ke liye <b>Rule Builder</b> kholein — sirf <b>selected</b> designs hi rule me choose honge.</span></div>';
   h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none;display:flex;gap:10px">'
     +'<button class="btn filled-tonal" data-nav="rule-assignment" style="flex:2">'+ic('rule','sm')+'Open Rule Builder</button>'
-    +'<button class="btn tonal" data-nav="proof-review">Proof</button></div>';
+    +'<button class="btn tonal" data-nav="data-validation">Validate</button></div>';
   return h+'</div>';
-
-  function thumb(d,back){
-    var c=d.color;
-    return '<div class="dc-thumb'+(back?' back':'')+'" aria-hidden="true"><div class="dc-art">'
-      +'<div class="a-head" style="background:'+c+'"></div>'
-      +(back
-        ?'<div class="a-body" style="flex-direction:column;gap:3px"><div class="a-line" style="width:80%"></div><div class="a-line" style="width:60%"></div><div class="a-line" style="width:70%"></div><div class="a-line" style="width:45%"></div></div>'
-        :'<div class="a-body"><div class="a-photo"></div><div class="a-lines"><div class="a-line" style="width:90%"></div><div class="a-line" style="width:70%"></div><div class="a-line" style="width:80%"></div><div class="a-line" style="width:55%"></div></div></div>')
-      +'</div><span class="dc-side">'+(back?'BACK':'FRONT')+'</span></div>';
-  }
 };
+/* Library grid — filter + search ke hisaab se. Full-screen render nahi, sirf #lib-grid update hota hai. */
+function libGrid(){
+  var q=(state.libQuery||'').toLowerCase(),f=state.libFilter;
+  var shown=DESIGNS.filter(function(d){
+    if(q&&d.name.toLowerCase().indexOf(q)<0)return false;
+    if(f==='sel')return isSel(d.id);
+    if(f==='unsel')return !isSel(d.id);
+    return true;
+  });
+  var alloc=allocation();
+  if(!shown.length)return '<div class="card-sub" style="grid-column:1/-1;text-align:center;padding:12px">Koi design match nahi hua.</div>';
+  return shown.map(function(d){
+    var used=rulesUsingDesign(d.id);
+    return '<div class="design-card'+(isSel(d.id)?' selected':'')+'" data-d="'+d.id+'">'
+      +'<div class="dc-thumbs">'+libThumb(d,false)+libThumb(d,true)+'</div>'
+      +'<div class="dc-name">'+esc(d.name)+'</div>'
+      +'<div class="dc-meta">'+(used?used+' rule'+(used>1?'s':'')+' · '+alloc.perDesign[d.id].toLocaleString()+' students':'Not used in any rule')+'</div>'
+      +dcToggle(d)+'</div>';
+  }).join('');
+}
+function libThumb(d,back){
+  var c=d.color;
+  return '<div class="dc-thumb'+(back?' back':'')+'" aria-hidden="true"><div class="dc-art">'
+    +'<div class="a-head" style="background:'+c+'"></div>'
+    +(back
+      ?'<div class="a-body" style="flex-direction:column;gap:3px"><div class="a-line" style="width:80%"></div><div class="a-line" style="width:60%"></div><div class="a-line" style="width:70%"></div><div class="a-line" style="width:45%"></div></div>'
+      :'<div class="a-body"><div class="a-photo"></div><div class="a-lines"><div class="a-line" style="width:90%"></div><div class="a-line" style="width:70%"></div><div class="a-line" style="width:80%"></div><div class="a-line" style="width:55%"></div></div></div>')
+    +'</div><span class="dc-side">'+(back?'BACK':'FRONT')+'</span>'+(!back?dcCheck(d):'')+'</div>';
+}
+/* Selection toggle/remove/filter — targeted DOM update, poora render() nahi. */
+function libDomRefresh(){
+  var grid=document.getElementById('lib-grid');if(grid)grid.innerHTML=libGrid();
+  var bar=document.getElementById('sel-bar');if(bar)bar.outerHTML=selBar();
+}
+function refreshRulesIfOpen(){ if(state.screen==='rule-assignment')render(); }
 
-/* ---------- Custom design bottom sheet ---------- */
-/* ---------- Rule editor bottom sheet (add / edit a rule) ---------- */
-function ruleEditor(){
-  var did=state.ruleEditDesign||DESIGN_ORDER[0];
-  var d=designById(did);
+/* ---------- Design Assignment editor (4-step wizard bottom sheet) ----------
+   STEP 1 Select design · STEP 2 Select form field · STEP 3 Operator · STEP 4 Value
+   One field · one operator · one target per assignment. No AND/OR. No priority. */
+function opNoVal(op){var o=ASSIGN_OPS.filter(function(x){return x.id===op;})[0];return !!(o&&o.noval);}
+function evalOp(field,op,values,st){
+  var v=st[field];var blank=(v===undefined||v===null||v==='');var s=String(v);
+  if(op==='has')return !blank;
+  if(op==='empty')return blank;
+  if(blank)return false;
+  if(op==='eq')return values.indexOf(s)>=0;
+  if(op==='neq')return values.length===1&&s!==values[0];
+  if(op==='nin')return values.indexOf(s)<0;
+  return values.indexOf(s)>=0; /* in */
+}
+function matchCount(field,op,values){
+  var n=0;STUDENTS.forEach(function(st){if(evalOp(field,op,values,st))n++;});
+  return n;
+}
+function sampleStudents(field,op,values){
+  return STUDENTS.filter(function(st){return evalOp(field,op,values,st);});
+}
+function assignTargetMatches(a,st){return assignMatches(a,st);}
+function assignmentEditor(){
   var rid=state.ruleEditId;
   var rule=rid?RULES.filter(function(r){return r.id===rid;})[0]:null;
-  var conds=state.ruleDraftConds;
+  var target=state.ruleDraftTarget||{kind:'design',id:(DESIGNS[0]?DESIGNS[0].id:'d1')};
+  var field=state.ruleDraftField;
+  var op=state.ruleDraftOp;
+  var values=state.ruleDraftValues||[];
   var name=state.ruleDraftName||'';
-  var catchAll=state.ruleCatchAll;
-  var poolAt=poolBeforeDesign(did);
-  var dvars=DESIGN_VARS[did]||[];
-  var rec=reconcile();
-  var h='<div class="scrim" data-act="close-rule"><div class="sheet" role="dialog" aria-label="Rule editor">'
+  var fields=assignableFields();
+  /* Field record WITH options — lookup from the assignable list (Form Settings + student data). */
+  var ff=fields.filter(function(f){return f.k===field;})[0]||null;
+  var opts=ff?ff.options:[];
+  var n=matchCount(field,op,values);
+  var samples=samplesFor(field,op,values);
+  var conflictPre=previewConflict();
+  var kindDesign=target.kind==='design';
+  var h='<div class="scrim" data-act="close-rule"><div class="sheet" role="dialog" aria-label="Design assignment">'
     +'<div class="grab"></div>'
-    +'<h3>'+(rule?'Edit Rule':'Set Rule')+'</h3>'
-    +'<div class="sh-sub">Ye design <b>remaining</b> students me se apna group lega — pehle aaye designs jo le gaye wo isme count nahi honge.</div>'
-    +'<div class="sheet-body">'
-    /* target design */
-    +'<div class="re-target"><span class="dthumb" style="background:'+d.color+'">'+esc(d.name.split(' ')[0].slice(0,2))+'</span>'
-    +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:700">'+esc(d.name)+'</div>'
-    +'<div class="m3-support">Target design · <b>'+poolAt.toLocaleString()+'</b> students is design tak bachenge</div></div></div>'
-    +'<div class="field"><label>Rule name *</label><input id="re-name" placeholder="e.g. Class 3 Girls → '+esc(d.name.split(' ')[0])+'" value="'+esc(name)+'"></div>'
-    /* catch-all toggle */
-    +'<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-lg);background:var(--md-surface-container-low);margin-bottom:4px">'
-    +'<div style="flex:1"><div style="font-size:14px;font-weight:600">Entire remaining school</div>'
-    +'<div class="m3-support">Koi rule nahi — ye design '+poolAt.toLocaleString()+' bache hue sabko le lega.</div></div>'
-    +'<span class="m3-switch'+(catchAll?' on':'')+'" role="switch" aria-checked="'+catchAll+'" tabindex="0" data-act="re-catchall" aria-label="Apply to entire remaining school"></span></div>';
-  if(!catchAll){
-    h+='<div class="field" style="margin-bottom:4px"><label>Conditions (AND logic)</label></div>';
-    if(conds.length===0){
-      h+='<div class="card-sub" style="margin-bottom:6px">Koi condition nahi — neeche se add karein.</div>';
-    }
-    h+=conds.map(function(c,ci){
-      return (ci>0?'<div class="and-sep">AND</div>':'')
-        +'<div class="cond-row" style="flex-wrap:wrap">'
-        +'<select data-act="re-cond-field" data-ci="'+ci+'">'+Object.keys(RB_FIELDS).map(function(fk){
-            return '<option value="'+fk+'"'+(c.f===fk?' selected':'')+'>'+RB_FIELDS[fk].label+'</option>';}).join('')+'</select>'
-        +'<span class="cond-chips" style="flex-basis:100%">'+c.v.map(function(val){
-            return '<span class="vchip">'+esc(val)+'<button class="vchip-x" aria-label="Remove '+esc(val)+'" data-act="re-del-val" data-ci="'+ci+'" data-v="'+esc(val)+'">'+ic('close','sm')+'</button></span>';}).join('')
-          +'<select class="vadd" data-act="re-add-val" data-ci="'+ci+'" aria-label="Add value"><option value="">+ add</option>'
-          +RB_FIELDS[c.f].options.filter(function(o){return c.v.indexOf(o)<0;}).map(function(o){return '<option value="'+o+'">'+o+'</option>';}).join('')+'</select></span>'
-        +(conds.length>1?'<button class="icon-btn cond-remove" aria-label="Remove condition" data-act="re-del-cond" data-ci="'+ci+'">'+ic('close','sm')+'</button>':'')
-        +'</div>';
-    }).join('');
-    h+='<button class="link-btn add-cond" data-act="re-add-cond">'+ic('add','sm')+'Add condition</button>';
+    +'<h3>'+(rule?'Edit Assignment':'Design Assignment')+'</h3>'
+    +'<div class="sh-sub">One field · one operator · one target. Do assignments ek hi student pe alag-alag design assign karein to <b>conflict</b> hota hai — system khud choose nahi karta.</div>'
+    +'<div class="sheet-body">';
+  /* STEP 1 — target */
+  h+='<div class="wz-step"><span class="wz-num">1</span><div style="flex:1"><div class="wz-title">Select target</div>'
+    +'<div class="m3-support">ID-card design ya production attribute (jaise lanyard colour)</div></div></div>';
+  h+='<div class="seg" style="margin-bottom:10px"><button class="'+(kindDesign?'active':'')+'" data-act="re-target-kind" data-k="design">ID-card design</button>'
+    +'<button class="'+(!kindDesign?'active':'')+'" data-act="re-target-kind" data-k="attr">Production attribute</button></div>';
+  if(kindDesign){
+    var pool=selDesigns();if(!pool.some(function(d){return d.id===target.id;})&&pool.length)target.id=pool[0].id;
+    h+='<div class="design-grid" style="grid-template-columns:repeat(3,1fr);gap:8px">';
+    h+=pool.map(function(d){
+      var sel=target.id===d.id;
+      return '<div class="mini-design'+(sel?' sel':'')+'" role="button" tabindex="0" data-act="re-target" data-id="'+d.id+'">'
+        +'<div class="md-thumb" style="background:'+d.color+'"></div><div class="md-name">'+esc(d.name)+'</div>'
+        +(sel?'<span class="md-check">'+ic('check_circle','sm')+'</span>':'')+'</div>';
+    }).join('')+'</div>';
+  }else{
+    h+='<div class="field"><label>Attribute name</label><select id="re-attr-name">'
+      +['Lanyard','Sticker','Cardholder'].map(function(x){return '<option value="'+x+'"'+(target.label===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select></div>';
+    h+='<div class="field"><label>Attribute value</label><input id="re-attr-value" placeholder="e.g. Blue" value="'+esc(target.id)+'"></div>';
   }
-  /* variable preview: design vars vs form settings */
-  h+='<div class="field" style="margin-top:16px"><label>Design variables vs Form Settings</label></div>';
-  h+='<div style="display:flex;flex-direction:column;gap:6px">';
-  h+=dvars.filter(function(v){return v!=='qr';}).map(function(v){
-    var ff=formField(v);var issue=rec.issues.filter(function(x){return x.design.id===did&&x.v===v;})[0];
-    return '<div style="display:flex;align-items:center;gap:8px">'
-      +ic(issue?(issue.type==='missing-field'?'error':'warning'):'check_circle','sm')
-      +'<span style="flex:1;font-size:13px">'+(VAR_LABEL[v]||v)+'</span>'
-      +'<span class="badge '+(issue?'warn':'neutral')+'">'+(ff?ff.coverage+'%':'—')+'</span></div>';
-  }).join('');
-  h+='</div>';
+  /* STEP 2 — form field (loaded from Form Settings) */
+  h+='<div class="wz-step" style="margin-top:16px"><span class="wz-num">2</span><div style="flex:1"><div class="wz-title">Select form field</div>'
+    +'<div class="m3-support">'+fields.length+' fields loaded from Form Settings — custom fields auto-support</div></div></div>';
+  h+='<div class="field"><select id="re-field">'+fields.map(function(f){
+      return '<option value="'+f.k+'"'+(f.k===field?' selected':'')+'>'+esc(f.label)+'</option>';}).join('')+'</select></div>';
+  /* STEP 3 — operator */
+  h+='<div class="wz-step" style="margin-top:16px"><span class="wz-num">3</span><div style="flex:1"><div class="wz-title">Select operator</div>'
+    +'<div class="m3-support">Field ke type ke compatible operators</div></div></div>';
+  h+='<div class="field"><select id="re-op">'+ASSIGN_OPS.map(function(o){
+      return '<option value="'+o.id+'"'+(o.id===op?' selected':'')+'>'+o.label+'</option>';}).join('')+'</select></div>';
+  /* STEP 4 — value(s) */
+  h+='<div class="wz-step" style="margin-top:16px"><span class="wz-num">4</span><div style="flex:1"><div class="wz-title">Select value'+(opMulti(op)?'s':'')+'</div>'
+    +'<div class="m3-support">Actual values from student variable data</div></div></div>';
+  if(opNoVal(op)){
+    h+='<div class="banner info" style="margin:0">'+ic('info')+'<span>Is operator ke liye koi value nahi chahiye — condition <b>'+(op==='has'?'field bhara hua hai':'field khali hai')+'</b> check karti hai.</span></div>';
+  }else if(op==='eq'||op==='neq'){
+    h+='<div class="field"><select id="re-eqval">'+opts.map(function(o){return '<option value="'+esc(o)+'"'+(values.indexOf(o)>=0?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></div>';
+    h+='<div class="m3-support">Is operator me exactly ek value chuniye.</div>';
+  }else{
+    h+='<div class="cond-chips" style="margin-bottom:8px">'+values.map(function(val){
+        return '<span class="vchip">'+esc(val)+'<button class="vchip-x" aria-label="Remove '+esc(val)+'" data-act="re-del-val" data-v="'+esc(val)+'">'+ic('close','sm')+'</button></span>';}).join('')
+      +'<select class="vadd" data-act="re-add-val" aria-label="Add value"><option value="">+ add</option>'
+      +opts.filter(function(o){return values.indexOf(o)<0;}).map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>';}).join('')+'</select></div>';
+  }
+  /* Assignment condition sentence + live match count + sample preview */
+  h+='<div class="re-cond-sentence" style="margin-top:16px"><b>Assignment condition</b><div style="margin-top:4px">'
+    +'Students whose <b>'+esc(ff?ff.label:field)+'</b> '
+    +(opNoVal(op)
+        ? (op==='has'?'<b>has any value</b>':'<b>is empty</b>')
+        : (opLabel(op).toLowerCase()+' <b>'+esc(values.length?values.join(', '):'—')+'</b>'))
+    +' '
+    +(kindDesign?('receive <b>'+esc(targetLabel(target))+'</b>.'):('get <b>'+esc((target.label||'Attribute')+' · '+target.id)+'</b> (production).'))+'</div></div>';
+  h+='<div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 14px;border-radius:var(--radius-lg);background:var(--md-surface-container-low)">'
+    +ic('groups','sm')+'<div style="flex:1"><div style="font-size:15px;font-weight:700">'+n.toLocaleString()+'</div>'
+    +'<div class="m3-support">matching students (sample cohort '+STUDENTS.length+')</div></div></div>';
+  if(samples.length){
+    h+='<div class="section-label" style="margin-top:12px">Sample students</div>';
+    h+=samples.slice(0,3).map(function(st){
+      return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0"><span class="avatar">'+esc(st.name.split(' ').map(function(w){return w[0];}).slice(0,2).join(''))+'</span>'
+        +'<span style="flex:1;font-size:13px">'+esc(st.name)+'</span><span class="badge neutral">'+esc(String(st[field]))+'</span></div>';
+    }).join('');
+  }
+  if(conflictPre.length){
+    h+='<div class="banner warn" style="margin-top:12px">'+ic('warning')+'<span><b>'+conflictPre.length+' student(s)</b> is target ke saath doosre design pe bhi match hote hain — save karne pe conflict report me dikhenge. System silent priority use nahi karega.</span></div>';
+  }
+  h+='<div class="field" style="margin-top:14px"><label>Assignment name *</label><input id="re-name" placeholder="e.g. Class 1–5 → Blue" value="'+esc(name)+'"></div>';
   h+='</div>'
     +'<div class="sheet-actions"><button class="btn outline" data-act="cancel-rule">Cancel</button>'
-    +'<button class="btn primary" data-act="save-rule">'+ic('check','sm')+(rule?'Save Rule':'Set Rule')+'</button></div>'
+    +'<button class="btn primary" data-act="save-rule">'+ic('check','sm')+(rule?'Save':'Assign')+'</button></div>'
     +'</div></div>';
   return h;
 }
-/* Remaining-pool size just before a design runs (students still unassigned at that point). */
-function poolBeforeDesign(did){
-  var blocks=allocation().blocks;var b=blocks.filter(function(x){return x.design.id===did;})[0];
-  return b?(b.remaining+b.count):2450;
+function opMulti(op){var o=ASSIGN_OPS.filter(function(x){return x.id===op;})[0];return o?o.multi:true;}
+function samplesFor(field,op,values){return sampleStudents(field,op,values);}
+/* Students (other than this draft's own rule) that would get a DIFFERENT design target. */
+function previewConflict(){
+  var target=state.ruleDraftTarget;if(!target||target.kind!=='design')return [];
+  var field=state.ruleDraftField,op=state.ruleDraftOp,values=state.ruleDraftValues||[];
+  return STUDENTS.filter(function(st){
+    if(!evalOp(field,op,values,st))return false;
+    var others=enabledRules().filter(function(a){return a.id!==state.ruleEditId&&a.target.kind==='design'&&a.target.id!==target.id&&assignTargetMatches(a,st);});
+    return others.length>0;
+  });
 }
 
 SCREEN_FN['rule-assignment']=function(){
   var alloc=allocation();var rec=reconcile();
   var h='<div class="screen">';
-  h+=steps(2);
-  h+='<div class="banner info">'+ic('rule')+'<span><b>Sequential Rule Builder</b> — designs upar se neeche lagte hain. Har design apna group <b>remaining</b> students me se leta hai, isliye do rules ka overlap (conflict) ho hi nahi sakta. Bina rule ka design = <b>poore bache hue school</b> pe lagta hai.</span></div>';
-  /* Coverage summary */
-  h+='<div class="stat-grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px">';
+  h+=steps(3);
+  /* SELECTION GATE — rule/conflict/analysis data sirf design-select ke baad meaningful hai.
+     Jab tak koi design select nahi hua, sirf CTA + guidance (no fake 0/0/0 tiles, no premature issues). */
+  if(!selDesigns().length){
+    h+='<div class="banner info">'+ic('rule')+'<span><b>Design assignments yahin banti hain.</b> Pehle Design Assignment Manager me jaakar <b>ek ya zyada designs select</b> karein — tabhi yahan rule banayein aur conflicts dekhein.</span></div>';
+    h+='<div class="card tap" style="border-color:var(--md-primary);border-width:1.5px;box-shadow:var(--elev-1);margin-bottom:16px" role="button" tabindex="0" data-act="open-rule-new">'
+      +'<div style="display:flex;align-items:center;gap:12px">'
+      +'<span class="li-ic" style="background:var(--md-primary);color:#fff">'+ic('add','lg')+'</span>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">Create a design assignment</div>'
+      +'<div class="m3-support">Har selected design ke liye rule banayein — design select karo, phir Form-Setting field + operator + values. Conflicts live dikhenge.</div></div>'
+      +ic('chev','sm')+'</div></div>';
+    h+='<div class="card empty-state"><div class="empty-ic">'+ic('palette','lg')+'</div>'
+      +'<div class="empty-t">Koi design select nahi hua</div>'
+      +'<div class="empty-s">Rule banane se pehle kaun-se designs is project me print honge, wo choose karein. Design select karne ke baad yahan unka rule banayein — tab conflicts aur validation meaningful honge.</div>'
+      +'<button class="btn primary" data-nav="assign-designs">'+ic('palette','sm')+'Design select karein</button></div>';
+    return h+'</div>';
+  }
+  h+='<div class="banner info">'+ic('rule')+'<span><b>Design assignments</b> — pehle har selected design ke liye assignment rule banayein (ek design · ek field · ek operator · values). Ek student pe do design match ho to <b>conflict</b> yahin report hota hai — system priority se khud choose nahi karta.</span></div>';
+  /* PRIMARY — Create a design assignment (rule builder pehle; ye screen ka main kaam hai) */
+  h+='<div class="card tap" style="border-color:var(--md-primary);border-width:1.5px;box-shadow:var(--elev-1)" role="button" tabindex="0" data-act="open-rule-new">';
+  h+='<div style="display:flex;align-items:center;gap:12px">';
+  h+='<span class="li-ic" style="background:var(--md-primary);color:#fff">'+ic('add','lg')+'</span>';
+  h+='<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">Create a design assignment</div>';
+  h+='<div class="m3-support">Har selected design ke liye rule banayein — design select karo, phir Form-Setting field + operator + values. Conflicts live dikhenge.</div></div>';
+  h+=ic('chev','sm')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">';
+  h+=selDesigns().map(function(d){var used=rulesUsingDesign(d.id);return '<span class="badge '+(used?'ok':'neutral')+'">'+esc(d.name)+' · '+(used?used+' rule'+(used>1?'s':''):'no rule')+'</span>';}).join('');
+  h+='</div></div>';
+  /* Summary */
+  h+='<div class="stat-grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px">';
   h+='<div class="summary-tile"><div class="sv" style="color:var(--md-success)">'+alloc.ok.toLocaleString()+'</div><div class="sl">Assigned</div></div>';
-  h+='<div class="summary-tile"><div class="sv" style="color:var(--md-primary)">'+DESIGN_ORDER.length+'</div><div class="sl">Design blocks</div></div>';
-  h+='<div class="summary-tile"><div class="sv" style="color:'+(alloc.unassigned?'var(--md-error)':'var(--md-success)')+'">'+alloc.unassigned.toLocaleString()+'</div><div class="sl">Unassigned</div></div>';
+  h+='<div class="summary-tile"><div class="sv" style="color:'+(alloc.conflict?'var(--md-error)':'var(--md-success)')+'">'+alloc.conflict.toLocaleString()+'</div><div class="sl">Conflicts</div></div>';
+  h+='<div class="summary-tile"><div class="sv" style="color:'+(alloc.unassigned?'var(--md-warning)':'var(--md-success)')+'">'+alloc.unassigned.toLocaleString()+'</div><div class="sl">Unassigned</div></div>';
   h+='</div>';
-  /* Ordered design blocks */
-  h+='<div class="section-label">Assignment order ('+DESIGN_ORDER.length+') · remaining-pool sequence</div>';
-  var remaining=2450;
-  h+=designOrder().map(function(d,i){
-    var r=ruleForDesign(d.id);
-    var b=alloc.blocks[i];
-    var scopeTxt=r?'IF '+r.conditions.map(condText).join(' AND '):'Poore bache hue school (koi rule nahi)';
+  /* Assignments list */
+  h+='<div class="section-label">Assignments ('+RULES.length+') · one field → one target</div>';
+  h+=RULES.map(function(a){
+    var t=a.target;var isD=t.kind==='design';var col=isD?designById(t.id).color:'#8b5cf6';
+    var n=STUDENTS.filter(function(st){return assignTargetMatches(a,st);}).length;
     return '<div class="rule-card">'
-      +'<div class="rule-head"><span class="rule-pri">'+(i+1)+'</span>'
-      +'<span class="dthumb" style="background:'+d.color+'">'+esc(d.name.split(' ')[0].slice(0,2))+'</span>'
-      +'<div style="flex:1;min-width:0"><div class="rule-name">'+esc(d.name)+'</div>'
-      +'<div class="m3-support">'+b.count.toLocaleString()+' students · baaki '+b.remaining.toLocaleString()+'</div></div>'
-      +'<button class="icon-btn" aria-label="Move design up" data-act="move-design" data-d="'+d.id+'" data-dir="up"'+(i===0?' disabled style="opacity:.4"':'')+'>'+ic('expand_less','sm')+'</button></div>'
-      +'<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:var(--radius-md);background:var(--md-surface);border:1px dashed var(--md-outline)">'
-      +'<span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--md-primary);margin-top:2px">IF</span>'
-      +'<span style="flex:1;font-size:13px;line-height:1.45">'+esc(scopeTxt)+'</span>'
-      +'<button class="btn tonal sm" data-act="open-rule-for-design" data-d="'+d.id+'">'+(r?'Edit rule':'Set rule')+'</button></div>'
-      +'</div>';
+      +'<div class="rule-head"><span class="dthumb" style="background:'+col+'">'+(isD?esc(designById(t.id).name.split(' ')[0].slice(0,2)):esc((t.label||'Attr').slice(0,2)))+'</span>'
+      +'<div style="flex:1;min-width:0"><div class="rule-name">'+esc(a.name)+'</div>'
+      +'<div class="m3-support">'+(isD?'ID-card design':'Production attribute')+' · '+n+' match</div></div>'
+      +'<button class="icon-btn" aria-label="Delete assignment" data-act="del-rule" data-r="'+a.id+'">'+ic('delete','sm')+'</button></div>'
+      +'<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--radius-md);background:var(--md-surface);border:1px dashed var(--md-outline)">'
+      +'<span style="flex:1;font-size:13px;line-height:1.45"><b>'+esc(fieldLabel(a.field))+'</b> → '+esc(opLabel(a.op))+' → <b>'+esc(a.values.join(', '))+'</b>'
+      +' <span style="color:var(--md-primary)">→ '+esc(isD?designById(t.id).name:((t.label||'Attribute')+' · '+t.id))+'</span></span>'
+      +'<button class="btn tonal sm" data-act="edit-rule" data-r="'+a.id+'">Edit</button></div></div>';
   }).join('');
+  /* Conflicts — must be corrected by the Principal, never auto-resolved */
+  if(alloc.conflict>0){
+    h+='<div class="banner err">'+ic('error')+'<span><b>'+alloc.conflict+' student(s)</b> ko do alag-alag assignments target kar rahe hain. Print se pehle correct karein — system khud se ek nahi chunta.</span></div>';
+    h+=alloc.conflictStudents.map(function(cs){
+      var st=cs.st,r=cs.r;
+      return '<div class="rule-card"><div class="rule-head"><span class="avatar">'+esc(st.name.split(' ').map(function(w){return w[0];}).slice(0,2).join(''))+'</span>'
+        +'<div style="flex:1;min-width:0"><div class="rule-name">'+esc(st.name)+' · '+esc(st.cls)+'-'+esc(st.sec)+'</div>'
+        +'<div class="m3-support">Multiple design targets</div></div>'
+        +'<button class="btn tonal sm" data-act="fix-conflict" data-s="'+st.id+'">Resolve</button></div>'
+        +r.conflicts.map(function(cf){
+          return '<div style="padding:6px 0">'+cf.targets.map(function(g){
+            var t=g.target;var rn=(g.assignments&&g.assignments[0]&&g.assignments[0].name)?g.assignments[0].name:'';
+            return '<div style="display:flex;align-items:center;gap:6px;font-size:12.5px">'+ic(isDesignKind(t)?'palette':'label','sm')+'<span style="flex:1"><b>'+esc(targetLabel(t))+'</b>'+(rn?' <span class="m3-support">· rule "'+esc(rn)+'"</span>':'')+'</span></div>';}).join('')
+            +'<div class="m3-support" style="margin-left:22px">← system auto-resolve nahi karega — aapka decision final hoga</div></div>';
+        }).join('')+'</div>';
+    }).join('');
+  }else{
+    h+='<div class="banner ok">'+ic('check_circle')+'<span>Koi design conflict nahi. Har matched student ka ek hi design target hai.</span></div>';
+  }
+  if(alloc.unassigned>0)h+='<div class="banner warn">'+ic('info')+'<span><b>'+alloc.unassigned+'</b> students kisi rule se match nahi hue — <b>inka ID-card print nahi hoga</b> (EdumID me koi default design nahi hai). Naya assignment banayein ya inhe manually allocate karein.</span></div>';
   /* Form-settings vs design-variable reconciliation */
   h+='<div class="section-label">Form Settings ↔ Design variables</div>';
   if(rec.clean){
     h+='<div class="banner ok">'+ic('check_circle')+'<span>Har design ka har variable Form Settings me available hai — koi missing record nahi.</span></div>';
   }else{
-    h+='<div class="banner warn">'+ic('warning')+'<span><b>'+rec.issues.length+' issue</b> mile — kuch design aisa variable print karte hain jo Form Settings me poora nahi hai. Neeche dekhein.</span></div>';
-    h+=designOrder().map(function(d){
+    h+='<div class="banner warn">'+ic('warning')+'<span><b>'+rec.issues.length+' issue</b> mile — kuch design aisa variable print karte hain jo Form Settings me poora nahi hai.</span></div>';
+    h+=DESIGNS.map(function(d){
       var list=rec.designIssues[d.id];if(!list)return '';
       return '<div class="rule-card"><div class="rule-head"><span class="dthumb" style="background:'+d.color+'">'+esc(d.name.split(' ')[0].slice(0,2))+'</span>'
         +'<div class="rule-name">'+esc(d.name)+'</div><span class="badge warn">'+list.length+'</span></div>'
@@ -877,17 +1188,18 @@ SCREEN_FN['rule-assignment']=function(){
         }).join('')+'</div>';
     }).join('');
   }
-  if(alloc.unassigned>0)h+='<div class="banner err">'+ic('error')+'<span><b>'+alloc.unassigned.toLocaleString()+' students</b> abhi bina design ke hain. Kisi design ka rule kholein ya ek catch-all design add karein.</span></div>';
-  else h+='<div class="banner ok">'+ic('check_circle')+'<span>Sab students assigned. Do rules ka koi overlap nahi — sequential model conflict-safe hai.</span></div>';
   h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none;display:flex;gap:10px">'
     +'<button class="btn tonal" data-nav="assign-designs">Designs</button>'
-    +'<button class="btn primary" data-nav="proof-review" style="flex:2">Next: Review Proof '+ic('arrow_forward','sm')+'</button></div>';
+    +'<button class="btn primary" data-nav="allocation-register" style="flex:2">Review Allocation '+ic('arrow_forward','sm')+'</button></div>';
+  /* Add-assignment FAB */
+  h+='<button class="fab" data-act="open-rule-new" aria-label="Add assignment">'+ic('add','lg')+'</button>';
   return h+'</div>';
 };
 
+
 SCREEN_FN['proof-review']=function(){
   var h='<div class="screen">';
-  h+=steps(3);
+  h+=steps(6);
   h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge ok"><span class="dot"></span>Complete</span><span class="card-sub" style="flex:1">2,450 students · all classes covered</span></div>';
   var tabs=[['all','All ('+STUDENTS.length+')'],['c1','Class 1'],['lkg','LKG'],['c7','Class 7']];
   h+='<div class="chip-row">'+tabs.map(function(t){return '<button class="chip'+(state.proofFilter===t[0]?' active':'')+'" data-act="proof-filter" data-f="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
@@ -964,24 +1276,66 @@ function idCard(s,side){
 
 SCREEN_FN['final-approval']=function(){
   var h='<div class="screen">';
-  h+=steps(4);
-  h+='<div style="text-align:center;margin:8px 0 14px"><span class="st-ic green" style="width:64px;height:64px;border-radius:50%"><span class="ic xl">'+ic('check')+'</span></span></div>';
-  h+='<div style="text-align:center;font-size:19px;font-weight:700;margin-bottom:4px">Ready to lock project proof</div>';
-  h+='<div class="card-sub" style="text-align:center;margin-bottom:16px">Confirm karein — lock ke baad direct edit band ho jayega.</div>';
-  h+='<div class="card"><div class="card-title" style="margin-bottom:10px">Final summary</div>';
-  h+=chk('Total students covered','2,450',true);
-  h+=chk('Design assignments','5',true);
-  h+=chk('All classes covered','Yes',true);
-  h+=chk('Conflicting assignments','12 to resolve',false);
-  h+=chk('Unassigned students','0',true);
-  h+=chk('Missing photos','1',false);
+  h+=steps(7);
+  var alloc=allocation();var rec=reconcile();
+  var photoMiss=STUDENTS.filter(function(s){return !s.photo;}).length;
+  var prelock=[
+    ['Designs selected',DESIGNS.length>0],
+    ['No conflicts',alloc.conflict===0],
+    ['No unassigned students',alloc.unassigned===0],
+    ['Form↔Design mapping complete',rec.clean],
+    ['All photos verified',photoMiss===0]
+  ];
+  var c=state.confirm;
+  var confirms=[
+    ['source','Main confirm karta hoon ki source student data aur Form Settings sahi hain.'],
+    ['photos','Main confirm karta hoon ki student photos maujood aur ID-card ke liye suitable hain.'],
+    ['layout','Main confirm karta hoon ki front/back design layout, mapped fields aur card content theek hain.']
+  ];
+  var confirmed=confirms.every(function(x){return c[x[0]];});
+  var ready=prelock.every(function(x){return x[1];})&&confirmed;
+  h+='<div style="text-align:center;margin:8px 0 14px"><span class="st-ic '+(ready?'green':'amber')+'" style="width:64px;height:64px;border-radius:50%"><span class="ic xl">'+ic(ready?'check':'lock')+'</span></span></div>';
+  h+='<div style="text-align:center;font-size:19px;font-weight:700;margin-bottom:4px">'+(ready?'Ready to lock project proof':'Lock se pehle issues resolve karein')+'</div>';
+  h+='<div class="card-sub" style="text-align:center;margin-bottom:16px">'+(ready?'Confirm karein — lock ke baad direct edit band ho jayega.':'Pre-lock requirements + Principal confirmations poore hone ke baad hi lock available hoga.')+'</div>';
+  h+='<div class="card"><div class="card-title" style="margin-bottom:10px">Pre-lock requirements</div>';
+  h+=prelock.map(function(p){
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0">'+ic(p[1]?'check_circle':'warning','sm')
+      +'<span style="flex:1;font-size:14px">'+esc(p[0])+'</span>'
+      +'<b style="font-size:13.5px;color:'+(p[1]?'var(--md-success)':'var(--md-warning)')+'">'+(p[1]?'Ready':'Pending')+'</b></div>';
+  }).join('');
   h+='</div>';
+  /* Principal confirmations (v6 pattern) — lock gate ka hissa */
+  h+='<div class="card"><div class="card-title" style="margin-bottom:6px">Principal confirmations</div>';
+  h+='<div class="card-sub" style="margin-bottom:10px">Lock se pehle ye project-level checks confirm karein. Har individual student proof review karna optional hai.</div>';
+  h+=confirms.map(function(x){
+    return '<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--md-outline-variant)">'
+      +'<input type="checkbox" data-act="confirm" data-k="'+x[0]+'"'+(c[x[0]]?' checked':'')
+      +' style="width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--md-primary)">'
+      +'<span style="flex:1;font-size:13.5px;line-height:1.45">'+esc(x[1])+'</span></label>';
+  }).join('');
+  h+='</div>';
+  h+='<div class="banner info">'+ic('visibility')+'<span><b>Proof review optional hai</b> — individual student proof dekhna lock ke liye zaroori nahi. Allocation register + validation se poora project covered hota hai.</span></div>';
   h+='<div class="banner warn">'+ic('lock')+'<span><b>Ek baar lock hone ke baad</b> design ya rules direct change nahi honge. Change ke liye Production Manager ki approved change-request zaroori hogi (printing start hone se pehle).</span></div>';
+  /* Disabled CTA kabhi silent nahi — pehla unmet requirement named helper-text me (research P0). */
+  var reason='';
+  if(!ready){
+    var unmet=[];
+    if(DESIGNS.length===0)unmet.push('koi design selected nahi');
+    else{
+      if(alloc.conflict>0)unmet.push(alloc.conflict+' conflict(s)');
+      if(alloc.unassigned>0)unmet.push(alloc.unassigned+' unassigned student(s)');
+      if(!rec.clean)unmet.push(rec.issues.length+' Form↔Design mapping issue(s)');
+      if(photoMiss>0)unmet.push(photoMiss+' student(s) bina photo');
+    }
+    var c=state.confirm;
+    if(!(c.source&&c.photos&&c.layout))unmet.push('Principal confirmations pending');
+    reason=unmet.length?('Lock disabled — pehle resolve karein: <b>'+esc(unmet.slice(0,2).join(', '))+'</b>'+(unmet.length>2?' +'+(unmet.length-2)+' more':'')):'';
+  }
   h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none;display:flex;gap:10px">'
-    +'<button class="btn outline" data-nav="proof-review">Back</button>'
-    +'<button class="btn success" data-act="lock-proof" style="flex:2">'+ic('lock','sm')+'Lock Project Proof</button></div>';
+    +'<button class="btn outline" data-nav="data-validation">Back</button>'
+    +'<button class="btn success" data-act="lock-proof" id="lock-btn"'+(ready?'':' disabled aria-disabled="true"')+' style="flex:2">'+ic('lock','sm')+'Lock Project Proof</button></div>'
+    +(reason?'<div class="card-sub" style="color:var(--md-error);text-align:center;margin-top:8px">'+ic('error','sm')+reason+'</div>':'');
   return h+'</div>';
-  function chk(l,v,ok){return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0">'+ic(ok?'check_circle':'warning','sm')+'<span style="flex:1;font-size:14px">'+l+'</span><b style="font-size:13.5px;color:'+(ok?'var(--md-success)':'var(--md-warning)')+'">'+v+'</b></div>';}
 };
 
 SCREEN_FN['locked-status']=function(){
@@ -1038,6 +1392,102 @@ SCREEN_FN['change-tracking']=function(){
   return h+'</div>';
 };
 
+/* ---------- Allocation register (v10 Stage 4 · student → design mapping) ---------- */
+SCREEN_FN['allocation-register']=function(){
+  var alloc=allocation();
+  var h='<div class="screen">';
+  h+=steps(4);
+  h+='<div class="section-label">Allocation summary</div>';
+  h+='<div class="stat-grid">';
+  h+='<div class="stat-card"><div class="st-label"><span class="st-ic blue">'+ic('check_circle','sm')+'</span>Allocated</div><div class="st-val">'+alloc.ok+'</div><div class="st-sub">exact-one rule match</div></div>';
+  h+='<div class="stat-card"><div class="st-label"><span class="st-ic amber">'+ic('warning','sm')+'</span>Unassigned</div><div class="st-val">'+alloc.unassigned+'</div><div class="st-sub">no rule matched</div></div>';
+  h+='<div class="stat-card" style="grid-column:1/-1"><div class="st-label"><span class="st-ic red">'+ic('error','sm')+'</span>Conflicts</div><div class="st-val">'+alloc.conflict+'</div><div class="st-sub">must be 0 to lock</div></div>';
+  h+='</div>';
+  /* Register table — real <table> */
+  h+='<div class="section-label">Allocation register (sample cohort)</div>';
+  h+='<div class="card" style="padding:0;overflow:hidden">';
+  h+='<table class="alloc-table"><thead><tr><th>Student</th><th>Class</th><th>Design</th><th>Status</th></tr></thead><tbody>';
+  h+=STUDENTS.map(function(st){
+    var r=resolveStudent(st);
+    var design=r.design?designById(r.design):null;
+    var dname=design?design.name:(r.conflicts.length?'⚠ Conflict':'Unassigned');
+    var status=r.conflicts.length?'<span class="badge err"><span class="dot"></span>Conflict</span>'
+      :(r.design?'<span class="badge ok"><span class="dot"></span>OK</span>':'<span class="badge warn"><span class="dot"></span>Unassigned</span>');
+    return '<tr><td><b>'+esc(st.name)+'</b><div class="card-sub">'+esc(st.adm)+'</div></td>'
+      +'<td>'+esc(st.cls)+'-'+esc(st.sec)+'</td>'
+      +'<td>'+(design?'<span class="lg-dot" style="display:inline-block;background:'+(design.color||'#999')+'"></span> ':'')+esc(dname)+'</td>'
+      +'<td>'+status+'</td></tr>';
+  }).join('');
+  h+='</tbody></table></div>';
+  h+='<div class="card-sub" style="padding:8px 4px">Showing '+STUDENTS.length+' sample records · total cohort 2,450. Live data connect hone par poori list dikhegi.</div>';
+  /* Reconciliation — Form Settings vs design variables */
+  var rec=reconcile();
+  h+='<div class="section-label">Data validation — Form Settings ↔ Design variables</div>';
+  if(rec.clean){
+    h+='<div class="banner ok">'+ic('check_circle')+'<span>Sab design variables Form Settings se mapped hain — koi missing record nahi.</span></div>';
+  } else {
+    h+='<div class="banner warn">'+ic('warning')+'<span><b>'+rec.issues.length+' issue(s)</b> — kuch design variables Form Settings me incomplete/missing hain. Print se pehle check karein:</span></div>';
+    h+='<div class="card">';
+    rec.issues.forEach(function(x){
+      var lbl=x.type==='missing-field'?'Form Settings me field nahi':'Coverage '+x.coverage+'%';
+      h+='<div class="list-item" style="padding:10px 14px"><span class="li-ic" style="background:var(--md-warning-container);color:var(--md-warning)">'+ic('warning','sm')+'</span>'
+        +'<div class="li-text"><div class="li-title">'+esc(fieldLabel(x.v))+' <span style="font-weight:400;color:var(--md-on-surface-variant)">· '+esc(x.design.name)+'</span></div><div class="li-sub">'+lbl+'</div></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none;display:flex;gap:10px">'
+    +'<button class="btn tonal" data-nav="rule-assignment">Rules</button>'
+    +'<button class="btn primary" data-nav="data-validation" style="flex:2">Next: Data Validation '+ic('arrow_forward','sm')+'</button></div>';
+  return h+'</div>';
+};
+
+/* ---------- Data Validation (v10 Stage 5 · checklist + Form↔Design mapping) ---------- */
+SCREEN_FN['data-validation']=function(){
+  var alloc=allocation();var rec=reconcile();
+  var photoMiss=STUDENTS.filter(function(s){return !s.photo;}).length;
+  var items=[
+    ['At least one design selected',DESIGNS.length>0,'Design library se designs select karein.'],
+    ['Every student matches exactly one rule',alloc.conflict===0&&alloc.unassigned===0,'Unassigned students + conflicts zero hone chahiye.'],
+    ['No overlapping design assignments',alloc.conflict===0,alloc.conflict+' student(s) multiple design match.'],
+    ['Form Settings ↔ Design mapping complete',rec.clean,rec.issues.length+' variable issue(s) mile.'],
+    ['Required photos verified',photoMiss===0,photoMiss+' student(s) me photo missing.'],
+    ['QR/barcode values valid',true,'QR Admission No. se auto-bound hai.']
+  ];
+  var allPass=items.every(function(x){return x[1];});
+  var h='<div class="screen">';
+  h+=steps(5);
+  h+='<div class="banner '+(allPass?'ok':'warn')+'">'+ic(allPass?'verified':'warning')+'<span>'+(allPass?'Sab validation checks pass — proof approval ke liye ready.':'Kuch checks pending — lock se pehle resolve karein.')+'</span></div>';
+  h+='<div class="section-label">Validation checklist</div>';
+  h+='<div class="card" style="padding:4px 0">';
+  h+=items.map(function(it){
+    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--md-outline-variant)">'
+      +ic(it[1]?'check_circle':'warning','sm')+'<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">'+esc(it[0])+'</div>'
+      +'<div class="card-sub">'+esc(it[2])+'</div></div>'
+      +'<span class="badge '+(it[1]?'ok':'warn')+'"><span class="dot"></span>'+(it[1]?'Passed':'Review')+'</span></div>';
+  }).join('');
+  h+='</div>';
+  h+='<div class="section-label">Form Settings ↔ Design field mapping</div>';
+  h+='<div class="card" style="padding:0;overflow:hidden">';
+  h+='<table class="alloc-table"><thead><tr><th>Form field</th><th>Design mapping</th><th>Check</th></tr></thead><tbody>';
+  FORM_SETTINGS.fields.forEach(function(f){
+    var mapped=(f.src!=='auto');
+    var status;
+    if(f.src==='auto')status='<span class="badge neutral">Auto</span>';
+    else if(!mapped)status='<span class="badge neutral">Info</span>';
+    else if(f.coverage===100)status='<span class="badge ok"><span class="dot"></span>OK</span>';
+    else if(f.coverage===0)status='<span class="badge warn"><span class="dot"></span>Not in form</span>';
+    else status='<span class="badge warn"><span class="dot"></span>'+f.coverage+'%</span>';
+    var mapTxt=f.src==='auto'?'Auto (Admission No.)':(f.coverage===0?'Not available':(f.coverage===100?'Mapped':'Partial'));
+    h+='<tr><td><b>'+esc(f.label)+'</b></td><td>'+esc(mapTxt)+'</td><td>'+status+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="banner info" style="margin-top:12px">'+ic('info')+'<span>Unused optional fields informational hain. Missing mandatory mapped fields, missing student values ya required photos <b>blocking</b> hain.</span></div>';
+  h+='<div class="action-bar" style="padding:12px 0 0;background:none;border:none;display:flex;gap:10px">'
+    +'<button class="btn tonal" data-nav="allocation-register">Back</button>'
+    +'<button class="btn primary" data-nav="proof-review" style="flex:2">Continue to Proof Review '+ic('arrow_forward','sm')+'</button></div>';
+  return h+'</div>';
+};
+
 SCREEN_FN['class-overview']=function(){
   var data=[{n:'Doraemon Design',v:1200,c:'#3b82f6'},{n:'Blue Design',v:1100,c:'#2563eb'},{n:'Green Design',v:950,c:'#16a34a'},{n:'Pink Design',v:520,c:'#ec4899'}];
   var total=data.reduce(function(a,b){return a+b.v;},0);
@@ -1081,11 +1531,18 @@ SCREEN_FN['shared-proof']=function(){
   function scope(r,s){return '<div style="padding:8px 0;border-bottom:1px solid var(--md-outline-variant)"><div style="font-size:14px;font-weight:600">'+r+'</div><div class="card-sub">'+s+'</div></div>';}
 };
 
+/* Step → screen map: completed stage pe tap karke wahan wapas ja sakte ho (research: jump-to-completed). */
+var STEP_SCREEN=['select-project','assign-designs','rule-assignment','allocation-register','data-validation','proof-review','final-approval'];
 function steps(cur){
-  var labels=['Select','Assign','Review','Lock'];
-  return '<div class="step-row">'+labels.map(function(l,i){
+  /* 7-stage workflow (matches PRS prototype): Project → Designs → Assignments → Allocation → Validate → Proofs → Approve */
+  var labels=['Project','Designs','Assign','Allocate','Validate','Proofs','Approve'];
+  return '<div class="step-row"><span class="sr-only">Step '+cur+' of '+labels.length+'</span>'+labels.map(function(l,i){
     var n=i+1,cls=n<cur?'done':n===cur?'current':'';
-    return '<div class="step '+cls+'"><span class="s-dot">'+(n<cur?'✓':n)+'</span>'+l+'</div>';
+    /* Completed steps are tappable → jump back. Current + future are not. */
+    var inner='<span class="s-dot">'+(n<cur?'✓':n)+'</span>'+l;
+    return (n<cur&&!READONLY)
+      ? '<button class="step '+cls+'" data-nav="'+STEP_SCREEN[i]+'" aria-label="Step '+n+' '+l+' (completed, go back)">'+inner+'</button>'
+      : '<div class="step '+cls+'" aria-current="'+(n===cur?'step':'false')+'">'+inner+'</div>';
   }).join('')+'</div>';
 }
 
@@ -1094,7 +1551,7 @@ function renderPicker(){
   var p=document.getElementById('picker');
   if(!p)return;
   p.innerHTML='<h2>Principal · Proof &amp; Design Assignment</h2>'
-    +'<div class="p-sub">12-screen mobile workflow: Select Project → Assign Designs → Sequential Rule Builder (remaining-pool, conflict-free) → Form Settings reconciliation → Live Proof Review → Lock → Change Request → Shared Proof. Mock data only.</div>'
+    +'<div class="p-sub">12-screen mobile workflow: Select Project → Assign Designs → Design Assignment (one field · one target · conflict detection, no priority) → Form Settings reconciliation → Live Proof Review → Lock → Change Request → Shared Proof. Mock data only.</div>'
     +'<div class="p-list">'+SCREENS.map(function(s,i){
       var on=state.screen===s;
       return '<div class="p-item'+(on?' active':'')+'" data-nav="'+s+'"><span class="p-num">'+(i+1)+'</span><span class="p-name">'+esc(SCREEN_META[s].t)+'</span>'+ic('chev','sm')+'</div>';
@@ -1104,9 +1561,25 @@ function renderPicker(){
 }
 
 /* ---------- Actions ---------- */
-function snack(msg){state.snack=msg;render();setTimeout(function(){if(state.snack===msg){state.snack=null;render();}},2600);}
+/* Snackbar ko targeted DOM update se dikhao — render() call karna full refresh karta hai
+   (root.innerHTML rebuild → scroll/focus reset). Sirf tab render karo jab screen badal rahi ho. */
+function snack(msg){
+  state.snack=msg;
+  var root=document.getElementById('root');
+  if(root&&document.querySelector('.navbar')){
+    var old=document.querySelector('.snackbar');if(old)old.remove();
+    root.insertAdjacentHTML('beforeend',snackbar());
+  }else{render();}
+  setTimeout(function(){if(state.snack===msg){state.snack=null;
+    var s=document.querySelector('.snackbar');if(s)s.remove();}},2600);
+}
 
 function handleAction(a,el){
+  /* Read-only: navigation & theme chalne do, edit/lock/change actions block. */
+  if(READONLY){
+    var safe={back:1,theme:1,'dismiss-snack':1,'proof-filter':1,'open-student':1,side:1,'next-student':1,'prev-student':1,'preview-design':1,'close-rule':1};
+    if(!safe[a]){snack('View-only — ye action Super Principal ke liye disabled hai (PRS C22)');render();return;}
+  }
   if(a==='back'){var i=SCREENS.indexOf(state.screen);state.screen=i>0?SCREENS[i-1]:'dashboard';render();return;}
   if(a==='theme'){state.theme=state.theme==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',state.theme);render();return;}
   if(a==='dismiss-snack'){state.snack=null;render();return;}
@@ -1116,85 +1589,141 @@ function handleAction(a,el){
   if(a==='side'){state.cardSide=el.getAttribute('data-side');render();return;}
   if(a==='next-student'){state.studentIdx=(state.studentIdx+1)%STUDENTS.length;render();return;}
   if(a==='prev-student'){state.studentIdx=(state.studentIdx-1+STUDENTS.length)%STUDENTS.length;render();return;}
-  if(a==='lock-proof'){state.screen='locked-status';snack('Project proof locked · v1');return;}
+  if(a==='lock-proof'){
+    var al=allocation();var rc=reconcile();var pm=STUDENTS.filter(function(s){return !s.photo;}).length;
+    var c=state.confirm;var cOK=c.source&&c.photos&&c.layout;
+    if(al.conflict>0||al.unassigned>0||!rc.clean||pm>0||!cOK){
+      state.screen='data-validation';snack('Lock se pehle validation issues resolve karein');render();return;}
+    state.screen='locked-status';snack('Project proof locked · v1');return;}
   if(a==='submit-cr'){state.screen='change-tracking';snack('Change request submitted · PM approval pending');return;}
   /* Design library */
   if(a==='preview-design'){var d=designById(el.getAttribute('data-d'));var u=rulesUsingDesign(d.id);
     snack(d.name+' · '+(u?u+' rule'+(u>1?'s':'')+' me use ho raha hai':'koi rule me use nahi ho raha'));return;}
-  /* Rule builder */
-  /* Rule builder — design-centric: open/set a rule for a specific design */
-  if(a==='open-rule-for-design'){var dId=el.getAttribute('data-d');var d0=designById(dId);
-    var exist=RULES.filter(function(r){return r.design===dId;})[0];
-    state.ruleOpen=true;state.ruleEditDesign=dId;
-    state.ruleEditId=exist?exist.id:null;
-    state.ruleDraftConds=exist?exist.conditions.map(function(c){return {f:c.f,op:c.op,v:c.v.slice()};}):[];
-    state.ruleCatchAll=exist?exist.conditions.length===0:true;
-    state.ruleDraftName=exist?exist.name:'';
-    render();var rn=document.getElementById('re-name');if(rn)rn.focus();return;}
-  if(a==='open-rule-new'){snack('Kisi design ke block se "Set rule" dabayein');return;}
+  /* Design Assignment (one field · one operator · one target · no priority) */
+  if(a==='open-rule-new'){state.ruleOpen=true;state.ruleEditId=null;
+    state.ruleDraftTarget={kind:'design',id:(DESIGNS[0]?DESIGNS[0].id:'d1')};
+    state.ruleDraftField=(assignableFields()[0]?assignableFields()[0].k:'cls');
+    state.ruleDraftOp='in';state.ruleDraftValues=[];state.ruleDraftName='';render();return;}
   if(a==='edit-rule'){var er=RULES.filter(function(r){return r.id===el.getAttribute('data-r');})[0];if(!er)return;
-    state.ruleOpen=true;state.ruleEditDesign=er.design;state.ruleEditId=er.id;
-    state.ruleDraftConds=er.conditions.map(function(c){return {f:c.f,op:c.op,v:c.v.slice()};});
-    state.ruleCatchAll=er.conditions.length===0;state.ruleDraftName=er.name;render();var en=document.getElementById('re-name');if(en)en.focus();return;}
-  if(a==='close-rule'||a==='cancel-rule'){state.ruleOpen=false;state.ruleDraftConds=[];render();return;}
-  if(a==='re-catchall'){state.ruleCatchAll=!state.ruleCatchAll;render();return;}
-  if(a==='re-add-cond'){var lc=state.ruleDraftConds[state.ruleDraftConds.length-1]||{f:'cls',v:[]};state.ruleDraftConds.push({f:lc.f,op:RB_FIELDS[lc.f].op,v:[]});render();return;}
-  if(a==='re-del-cond'){state.ruleDraftConds.splice(+el.getAttribute('data-ci'),1);render();return;}
+    state.ruleOpen=true;state.ruleEditId=er.id;
+    state.ruleDraftTarget=JSON.parse(JSON.stringify(er.target));
+    state.ruleDraftField=er.field;state.ruleDraftOp=er.op;state.ruleDraftValues=er.values.slice();
+    state.ruleDraftName=er.name;render();return;}
+  if(a==='close-rule'||a==='cancel-rule'){state.ruleOpen=false;render();return;}
+  if(a==='re-target-kind'){var k=el.getAttribute('data-k');
+    state.ruleDraftTarget=(k==='design')?{kind:'design',id:(DESIGNS[0]?DESIGNS[0].id:'d1')}:{kind:'attr',id:'Blue',label:'Lanyard'};
+    render();return;}
+  if(a==='re-target'){state.ruleDraftTarget={kind:'design',id:el.getAttribute('data-id')};render();return;}
+  if(a==='re-del-val'){var dv=el.getAttribute('data-v');state.ruleDraftValues=state.ruleDraftValues.filter(function(x){return x!==dv;});render();return;}
+  if(a==='re-add-val'){var av=el.value;if(!av)return;if(state.ruleDraftValues.indexOf(av)<0)state.ruleDraftValues.push(av);render();return;}
   if(a==='save-rule'){
     var nm=document.getElementById('re-name');var name=(nm&&nm.value.trim())||state.ruleDraftName.trim()||'';
-    if(!name){if(nm)nm.focus();snack('Rule name required');return;}
-    var conds=state.ruleCatchAll?[]:state.ruleDraftConds.map(function(c){return {f:c.f,op:c.op,v:c.v.slice()};});
-    if(!state.ruleCatchAll&&conds.length===0){snack('Condition add karein ya "Entire remaining school" on karein');return;}
-    var did=state.ruleEditDesign||DESIGN_ORDER[0];var dn=designById(did).name;
-    var exist=RULES.filter(function(r){return r.design===did;})[0];
-    if(exist){exist.name=name;exist.conditions=conds;snack('Rule updated · '+dn);}
-    else{RULES.push({id:'r'+Date.now(),name:name,conditions:conds,design:did,enabled:true});snack('Rule set · '+dn);}
-    state.ruleOpen=false;render();return;}
-  if(a==='move-design'){var mId=el.getAttribute('data-d');var mi=DESIGN_ORDER.indexOf(mId);var dir=el.getAttribute('data-dir');
-    var swap=dir==='up'?mi-1:mi+1;if(swap<0||swap>=DESIGN_ORDER.length)return;
-    DESIGN_ORDER.splice(mi,1);DESIGN_ORDER.splice(swap,0,mId);snack('Design order changed · priority update');render();return;}
+    if(!name){if(nm)nm.focus();snack('Assignment name required');return;}
+    var tgt=state.ruleDraftTarget;
+    if(tgt.kind==='attr'){
+      var an=document.getElementById('re-attr-name');var avv=document.getElementById('re-attr-value');
+      if(an)tgt.label=an.value;if(avv&&avv.value.trim())tgt.id=avv.value.trim();
+      if(!tgt.id){snack('Attribute value required');return;}
+    }
+    var op=state.ruleDraftOp;var vals=state.ruleDraftValues.slice();
+    if(op==='eq'||op==='neq'){var ev=document.getElementById('re-eqval');if(ev&&ev.value)vals=[ev.value];}
+    if(!opNoVal(op)&&!vals.length){snack('Kam se kam ek value chunein');return;}
+    if((op==='eq'||op==='neq')&&vals.length!==1){snack('Is operator me exactly ek value chuniye');return;}
+    var newA={id:'a'+Date.now(),name:name,field:state.ruleDraftField,op:state.ruleDraftOp,values:vals,target:tgt,enabled:true};
+    if(state.ruleEditId){var idx=RULES.findIndex(function(r){return r.id===state.ruleEditId;});if(idx>=0){newA.id=RULES[idx].id;RULES[idx]=newA;snack('Assignment updated · '+name);}}
+    else{RULES.push(newA);snack('Assignment added · '+name);}
+    state.ruleOpen=false;
+    var al=allocation();
+    if(al.conflict>0)snack('Assignment saved — '+al.conflict+' conflict(s) resolve karein');
+    render();return;}
+  if(a==='del-rule'){var ri=RULES.findIndex(function(r){return r.id===el.getAttribute('data-r');});if(ri>=0){var dn=RULES[ri].name;RULES.splice(ri,1);snack('Assignment "'+dn+'" deleted');render();}return;}
+  if(a==='fix-conflict'){var sid=el.getAttribute('data-s');var st=STUDENTS.filter(function(s){return s.id===sid;})[0];if(!st)return;
+    var rs=RULES.filter(function(r){return r.target.kind==='design'&&assignTargetMatches(r,st);});
+    if(rs.length){state.ruleOpen=true;state.ruleEditId=rs[0].id;
+      state.ruleDraftTarget=JSON.parse(JSON.stringify(rs[0].target));state.ruleDraftField=rs[0].field;
+      state.ruleDraftOp=rs[0].op;state.ruleDraftValues=rs[0].values.slice();state.ruleDraftName=rs[0].name;
+      snack('Conflict resolve karein — "'+st.name+'" ke do design targets hain');render();}
+    return;}
   if(a==='fix-in-form'){snack('Form Settings se field check karein — prototype demo');return;}
   if(a==='pick-cr-design'){snack('Design prototype — action demo only');return;}
 }
-/* Name input ko live state me rakho (re-render ke baad bhi typed value bachta hai) */
+/* Name + attr-value inputs ko live state me rakho (re-render ke baad bhi typed value bachta hai) */
 document.addEventListener('input',function(e){
-  var t=e.target;if(t&&t.id==='re-name'){state.ruleDraftName=t.value;}
+  var t=e.target;if(!t)return;
+  if(t.id==='re-name'){state.ruleDraftName=t.value;}
+});
+/* Principal confirmations — checkbox change → state update + lock-button live toggle (render() nahi). */
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t||!t.getAttribute||t.getAttribute('data-act')!=='confirm')return;
+  var k=t.getAttribute('data-k');if(!(k in state.confirm))return;
+  state.confirm[k]=t.checked;
+  /* Recompute lock gate without a full re-render. */
+  var al=allocation(),rc=reconcile(),pm=STUDENTS.filter(function(s){return !s.photo;}).length;
+  var baseReady=(al.conflict===0&&al.unassigned===0&&rc.clean&&pm===0&&DESIGNS.length>0);
+  var allConf=['source','photos','layout'].every(function(x){return state.confirm[x];});
+  var btn=document.getElementById('lock-btn');
+  if(btn){btn.disabled=!(baseReady&&allConf);btn.style.opacity=(baseReady&&allConf)?'':'0.5';}
 });
 /* Change events for selects (don't bubble clicks in some engines) */
 document.addEventListener('change',function(e){
-  var t=e.target;if(!t||!t.getAttribute)return;
-  var a=t.getAttribute('data-act');if(!a)return;
-  var el=t;
-  /* Rule editor sheet ke condition selects — state update, NO re-render (draft select values bachi rehti hain) */
-  if(a==='re-cond-field'){var ci=+el.getAttribute('data-ci');var c=state.ruleDraftConds[ci];if(!c)return;
-    c.f=el.value;c.op=RB_FIELDS[el.value].op;c.v=[];
-    var row=el.closest('.cond-row');var va=row&&row.querySelector('[data-act="re-add-val"]');
-    if(va){va.innerHTML='<option value="">+ add</option>'+RB_FIELDS[el.value].options.map(function(o){return '<option value="'+o+'">'+o+'</option>';}).join('');va.value='';}
-    return;}
-  if(a==='re-add-val'){var ci=+el.getAttribute('data-ci');var c=state.ruleDraftConds[ci];var val=el.value;if(!val||!c)return;
-    if(c.v.indexOf(val)<0)c.v.push(val);render();return;}
-  if(a==='re-del-val'){var ci=+el.getAttribute('data-ci');var c=state.ruleDraftConds[ci];var val=el.getAttribute('data-v');
-    if(c)c.v=c.v.filter(function(x){return x!==val;});render();return;}
-  if(a==='rb-edit-field'){var r=RULES.filter(function(x){return x.id===el.getAttribute('data-r');})[0];if(!r)return;var ci=+el.getAttribute('data-ci');
-    r.conditions[ci]={f:el.value,op:RB_FIELDS[el.value].op,v:RB_FIELDS[el.value].op==='eq'?[RB_FIELDS[el.value].options[0]]:RB_FIELDS[el.value].options.slice()};
+  var t=e.target;if(!t)return;
+  var id=t.id;
+  /* Assignment editor — STEP 2/3/4 changes. Re-render so condition-sentence + match-count stay live. */
+  if(id==='re-field'){
+    state.ruleDraftField=t.value;state.ruleDraftValues=[];
     render();return;}
-  if(a==='rb-add-val'){var r=RULES.filter(function(x){return x.id===el.getAttribute('data-r');})[0];if(!r)return;var ci=+el.getAttribute('data-ci');var val=el.value;if(!val)return;
-    var c=r.conditions[ci];if(c.v.indexOf(val)<0)c.v.push(val);render();return;}
-  if(a==='rb-del-val'){var r=RULES.filter(function(x){return x.id===el.getAttribute('data-r');})[0];if(!r)return;var ci=+el.getAttribute('data-ci');var val=el.getAttribute('data-v');
-    var c=r.conditions[ci];c.v=c.v.filter(function(x){return x!==val;});render();return;}
-  if(a==='rb-edit-val'){var r=RULES.filter(function(x){return x.id===el.getAttribute('data-r');})[0];if(!r)return;var ci=+el.getAttribute('data-ci');
-    var sel=[].slice.call(el.options).filter(function(o){return o.selected;}).map(function(o){return o.value;});r.conditions[ci].v=sel.length?sel:[el.value];return;}
-  if(a==='rb-edit-design'){var r=RULES.filter(function(x){return x.id===el.getAttribute('data-r');})[0];if(!r)return;r.design=el.value;
-    var card=el.closest('.rule-card');var th=card&&card.querySelector('.rule-design-map .dthumb');
-    if(th){var dd=designById(el.value);if(dd){th.style.background=dd.color;th.textContent=dd.name.split(' ')[0].slice(0,2);}}return;}
+  if(id==='re-op'){
+    state.ruleDraftOp=t.value;state.ruleDraftValues=[];
+    render();return;}
+  if(id==='re-eqval'){
+    state.ruleDraftValues=t.value?[t.value]:[];
+    render();return;}
+  /* Multi-value "+ add" dropdown — a <select>, fires change (not click). data-act, no id. */
+  if(t.getAttribute&&t.getAttribute('data-act')==='re-add-val'){
+    var av=t.value;if(!av)return;
+    if(state.ruleDraftValues.indexOf(av)<0)state.ruleDraftValues.push(av);
+    render();return;}
 });
 
 document.addEventListener('click',function(e){
   var nav=e.target.closest('[data-nav]');
   if(nav){var id=nav.getAttribute('data-nav');if(SCREENS.indexOf(id)>=0){state.screen=id;render();}return;}
+  /* Library select/remove/filter — targeted DOM update, poora refresh nahi (scroll+focus bachta hai) */
+  var ns=e.target.closest('[data-ns]');
+  if(ns){
+    var n=ns.getAttribute('data-ns');
+    if(n==='dc-toggle'||n==='dc-remove'){
+      if(READONLY){snack('View-only — ye action Super Principal ke liye disabled hai (PRS C22)');render();return;}
+      var did=ns.getAttribute('data-d');
+      var on=toggleDesignSel(did);
+      if(!on){
+        /* Design selection lock se pehle poori tarah editable hai. Rule design-selection ke
+           BAAD ka part hai — design hatane par uske orphan rules auto-cascade delete ho jaate hain,
+           taaki user designs ke beech interchange kar sake bina pehle rules saaf kiye. */
+        var orphan=RULES.filter(function(r){return r.target.kind==='design'&&r.target.id===did;});
+        if(orphan.length){
+          /* In-place splice — RULES reference (window.__PRW.RULES) sync rehta hai. */
+          orphan.forEach(function(r){var i=RULES.indexOf(r);if(i>=0)RULES.splice(i,1);});
+          snack('Design removed · '+designById(did).name+' · '+orphan.length+' linked rule'+(orphan.length>1?'s':'')+' removed');
+        } else {
+          snack('Design removed · '+designById(did).name);
+        }
+      } else {
+        snack('Design selected · '+designById(did).name);
+      }
+      if(state.ruleDraftTarget&&state.ruleDraftTarget.kind==='design'&&state.ruleDraftTarget.id===did){
+        state.ruleDraftTarget={kind:'design',id:(selDesigns()[0]||DESIGNS[0]).id};}
+      if(state.ruleOpen)render(); else libDomRefresh();return;
+    }
+    if(n==='lib-filter'){state.libFilter=ns.getAttribute('data-f');
+      document.querySelectorAll('[data-ns=lib-filter]').forEach(function(c){c.classList.toggle('active',c.getAttribute('data-f')===state.libFilter);});
+      libDomRefresh();return;}
+  }
   /* Most-specific [data-act] wins: element pe khud data-act ho to wahi use karo (nested cards ke edit-rule ko override karta hai) */
   var act=e.target.closest('[data-act]');
   if(act){
+    /* Checkbox/radio apna 'change' event fire karte hain — click handler me handleAction mat chalao. */
+    if(act.tagName==='INPUT')return;
     var a=act.getAttribute('data-act');
     /* Bottom-sheet scrim: only a click on the scrim itself (not inside the sheet) closes it. */
     if(a==='close-rule' && !e.target.classList.contains('scrim')) return;
@@ -1204,8 +1733,9 @@ document.addEventListener('click',function(e){
 document.addEventListener('input',function(e){
   var ls=e.target.closest&&e.target.closest('#lib-search');
   if(ls){
-    state.libQuery=ls.value;render();
-    var f=document.getElementById('lib-search');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length);}
+    state.libQuery=ls.value;
+    /* Targeted grid update — poora render() nahi, warna focus/scroll reset ho jata hai. */
+    var grid=document.getElementById('lib-grid');if(grid)grid.innerHTML=libGrid();
   }
 });
 document.addEventListener('keydown',function(e){

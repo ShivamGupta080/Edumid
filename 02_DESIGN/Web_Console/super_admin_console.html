@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Super Admin Console</title>
+<style>
+/* ============================================================================
+   EdumID Web Console — Shared Design System (Material 3, web-adapted)
+   ----------------------------------------------------------------------------
+   One shared token + component layer inlined into EVERY role web app so all
+   six consoles look and behave like one product. Web form (not the phone frame
+   used by the mobile prototypes): fixed sidebar + top bar + 12-col CSS grid.
+
+   Palette is hand-derived from ONE seed (#4F5BD5 indigo) in the Material 3
+   tonal scheme — same ColorScheme.fromSeed family the mobile apps use via the
+   MCU engine, but written as a fixed token block (no engine, web is a focused
+   multi-role console, so the lightweight no-engine variant is correct here).
+
+   Rules every app inherits (do NOT override per-role):
+   - Light + dark via [data-theme].
+   - Sidebar 256px desktop -> icon rail 76px (<=1180px) -> off-canvas (<=820px).
+   - 12-column content grid, 24px gutters, KPI strip max 6 cards.
+   - Colour is for STATE only (success/warn/danger/info). Never decorative.
+   - Tabular numerals for every metric/table cell.
+   - :focus-visible ring on every interactive element (a11y P1).
+   - Touch/click targets >= 44px on small controls.
+   ========================================================================== */
+
+:root {
+  /* --- M3 tonal tokens (light) --- */
+  --primary: #4F5BD5;
+  --on-primary: #FFFFFF;
+  --primary-container: #E2E7FF;
+  --on-primary-container: #00105C;
+  --secondary: #5B5D72;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0E0F9;
+  --on-secondary-container: #191A2C;
+  --tertiary: #6B52B5;
+  --tertiary-container: #E8DDFF;
+  --on-tertiary-container: #22005D;
+  --surface: #FBF8FF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F5F2FA;
+  --surface-container: #EFEDF5;
+  --surface-container-high: #E9E7F0;
+  --surface-container-highest: #E3E1EA;
+  --on-surface: #1A1B21;
+  --on-surface-variant: #45464F;
+  --outline: #767780;
+  --outline-variant: #C6C6D0;
+  --inverse-surface: #2F3036;
+  --inverse-on-surface: #F1F0F7;
+  --scrim: rgba(0, 0, 0, 0.42);
+
+  /* --- state colours (semantic, reserved) --- */
+  --success: #1E8E5A;
+  --success-container: #CFF2E1;
+  --warn: #9A6400;
+  --warn-container: #FFE9C2;
+  --danger: #B3261E;
+  --danger-container: #FCD9D6;
+  --info: #0B6BCB;
+  --info-container: #D3E4FF;
+
+  /* --- shape + elevation --- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .04);
+  --elev-2: 0 2px 6px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .06);
+  --elev-3: 0 8px 24px rgba(0, 0, 0, .12);
+
+  /* --- layout --- */
+  --sidebar-w: 256px;
+  --rail-w: 76px;
+  --topbar-h: 64px;
+  --gutter: 24px;
+  --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+}
+
+[data-theme="dark"] {
+  --primary: #BAC3FF;
+  --on-primary: #232D6F;
+  --primary-container: #36439C;
+  --on-primary-container: #E2E7FF;
+  --secondary: #C4C5DD;
+  --on-secondary: #2C2D42;
+  --secondary-container: #43465C;
+  --on-secondary-container: #E0E0F9;
+  --tertiary: #D1BCFF;
+  --tertiary-container: #4F2E96;
+  --on-tertiary-container: #E8DDFF;
+  --surface: #121318;
+  --surface-container-lowest: #0C0D11;
+  --surface-container-low: #1A1B21;
+  --surface-container: #1E1F26;
+  --surface-container-high: #292A31;
+  --surface-container-highest: #34353D;
+  --on-surface: #E4E1EA;
+  --on-surface-variant: #C6C6D0;
+  --outline: #90909A;
+  --outline-variant: #45464F;
+  --inverse-surface: #E4E1EA;
+  --inverse-on-surface: #2F3036;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --success: #7FD6A8;
+  --success-container: #0F4D31;
+  --warn: #F0C173;
+  --warn-container: #5C3D00;
+  --danger: #F2B8B5;
+  --danger-container: #5C1A16;
+  --info: #A8C8FF;
+  --info-container: #0B3D7A;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --elev-2: 0 2px 8px rgba(0, 0, 0, .5);
+  --elev-3: 0 8px 28px rgba(0, 0, 0, .6);
+}
+
+/* ============================= RESET / BASE ============================= */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--on-surface);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul, ol { list-style: none; }
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* tabular numerals everywhere numbers matter */
+.num, td.num, .kpi-value, .metric, .amount {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ============================= APP SHELL ============================= */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: var(--surface-container-low);
+  border-right: 1px solid var(--outline-variant);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width .22s cubic-bezier(.4, 0, .2, 1);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  min-height: var(--topbar-h);
+  border-bottom: 1px solid var(--outline-variant);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid; place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex: 0 0 auto;
+  letter-spacing: -.5px;
+}
+.brand-text { min-width: 0; }
+.brand-name { font-weight: 700; font-size: 16px; letter-spacing: -.2px; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+.app.rail .brand-text, .app.rail .nav-label, .app.rail .nav-group-title,
+.app.rail .nav-badge, .app.rail .sidebar-foot-text { display: none; }
+.app.rail .nav-item { justify-content: center; }
+.app.rail .brand { justify-content: center; padding: 18px 0; }
+
+.nav-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 16px;
+  min-height: 0;
+}
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 16px 12px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.nav-item.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-weight: 600;
+}
+.nav-item svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.nav-label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-badge {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: inline-grid;
+  place-items: center;
+}
+.nav-badge.warn { background: var(--warn-container); color: var(--warn); }
+.nav-badge.danger { background: var(--danger-container); color: var(--danger); }
+
+.sidebar-foot {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--outline-variant);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-foot .avatar { width: 34px; height: 34px; }
+.sidebar-foot-text { min-width: 0; }
+.sidebar-foot-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-foot-role { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 1;
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline-variant);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--gutter);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.icon-btn {
+  width: 44px; height: 44px;
+  border-radius: var(--r-md);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  display: grid; place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.icon-btn svg { width: 22px; height: 22px; }
+.page-title { font-size: 18px; font-weight: 650; letter-spacing: -.2px; white-space: nowrap; }
+.topbar-search {
+  flex: 1 1 auto;
+  max-width: 420px;
+  margin-left: 8px;
+  position: relative;
+}
+.topbar-search input {
+  width: 100%;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  padding: 0 16px 0 42px;
+  font-size: 14px;
+}
+.topbar-search input:focus { outline: none; border-color: var(--primary); background: var(--surface-container-lowest); }
+.topbar-search svg { position: absolute; left: 14px; top: 11px; width: 20px; height: 20px; color: var(--on-surface-variant); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.dot-indicator { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+
+/* ---------- Content ---------- */
+.content {
+  grid-column: 2;
+  min-width: 0;
+  grid-row: 2;
+  padding: var(--gutter);
+  overflow-x: hidden;
+}
+.page-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+.page-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -.4px; }
+.page-head p { color: var(--on-surface-variant); font-size: 14px; margin-top: 4px; }
+.page-head .head-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--gutter);
+}
+
+/* ============================= COMPONENTS ============================= */
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--elev-1);
+}
+.card-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 15px; font-weight: 650; letter-spacing: -.1px; }
+.card-sub { font-size: 12px; color: var(--on-surface-variant); }
+.card-head .card-action { margin-left: auto; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+
+/* ---------- KPI / metric card ---------- */
+.kpi {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  box-shadow: var(--elev-1);
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.kpi-top { display: flex; align-items: center; gap: 10px; color: var(--on-surface-variant); font-size: 13px; font-weight: 500; }
+.kpi-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; flex: 0 0 auto;
+  background: var(--primary-container); color: var(--on-primary-container);
+}
+.kpi-icon svg { width: 19px; height: 19px; }
+.kpi-value { font-size: 30px; font-weight: 750; letter-spacing: -.8px; line-height: 1.1; }
+.kpi-compare { font-size: 12.5px; color: var(--on-surface-variant); display: flex; align-items: center; gap: 5px; }
+.kpi-compare .up { color: var(--success); font-weight: 650; }
+.kpi-compare .down { color: var(--danger); font-weight: 650; }
+.kpi-spark { margin-top: 2px; }
+.kpi-spark svg { width: 100%; height: 34px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .06s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { box-shadow: var(--elev-2); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-tonal:hover { background: var(--surface-container-highest); }
+.btn-outline { background: transparent; border-color: var(--outline); color: var(--on-surface); }
+.btn-outline:hover { background: var(--surface-container); }
+.btn-text { background: transparent; color: var(--primary); padding: 0 12px; }
+.btn-text:hover { background: var(--surface-container); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn[disabled], .btn.disabled {
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  box-shadow: none;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ---------- Chips / status ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 600;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  border: 0;
+  cursor: default;
+  white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.clickable { cursor: pointer; }
+.chip.clickable:hover { background: var(--surface-container-highest); }
+.chip.success { background: var(--success-container); color: var(--success); }
+.chip.warn { background: var(--warn-container); color: var(--warn); }
+.chip.danger { background: var(--danger-container); color: var(--danger); }
+.chip.info { background: var(--info-container); color: var(--info); }
+.chip.primary { background: var(--primary-container); color: var(--on-primary-container); }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Table ---------- */
+.table-wrap {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-lg);
+  overflow: auto;
+  background: var(--surface-container-lowest);
+  box-shadow: var(--elev-1);
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 640px;
+}
+table.data th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 12px 16px;
+  background: var(--surface-container);
+  border-bottom: 1px solid var(--outline-variant);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+table.data td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+}
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr:hover { background: var(--surface-container-low); }
+table.data .cell-main { font-weight: 600; color: var(--on-surface); }
+table.data .cell-sub { font-size: 12px; color: var(--on-surface-variant); }
+table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+.empty svg { width: 44px; height: 44px; margin: 0 auto 12px; opacity: .5; }
+.empty-title { font-weight: 650; color: var(--on-surface); margin-bottom: 6px; }
+.empty .btn { margin-top: 14px; }
+
+/* ---------- Avatar ---------- */
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.avatar.lg { width: 52px; height: 52px; font-size: 16px; }
+.avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Progress ---------- */
+.progress { height: 8px; border-radius: 999px; background: var(--surface-container-high); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
+.progress.warn > span { background: var(--warn); }
+.progress.success > span { background: var(--success); }
+
+/* ---------- Timeline ---------- */
+.timeline { position: relative; padding-left: 26px; }
+.timeline::before { content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: var(--outline-variant); }
+.tl-item { position: relative; padding-bottom: 18px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -26px; top: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface-container-lowest);
+  border: 3px solid var(--primary);
+}
+.tl-dot.success { border-color: var(--success); }
+.tl-dot.warn { border-color: var(--warn); }
+.tl-dot.danger { border-color: var(--danger); }
+.tl-title { font-size: 14px; font-weight: 600; }
+.tl-meta { font-size: 12px; color: var(--on-surface-variant); }
+.tl-body { font-size: 13px; color: var(--on-surface-variant); margin-top: 2px; }
+
+/* ---------- Key/value ---------- */
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-items: baseline; }
+.kv dt { font-size: 13px; color: var(--on-surface-variant); }
+.kv dd { font-size: 14px; font-weight: 550; text-align: right; }
+
+/* ---------- Dialog / modal ---------- */
+.modal-scrim {
+  position: fixed; inset: 0;
+  background: var(--scrim);
+  z-index: 100;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-scrim.open { display: flex; }
+.modal {
+  background: var(--surface-container-low);
+  border-radius: var(--r-xl);
+  box-shadow: var(--elev-3);
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  animation: modalIn .18s cubic-bezier(.2, 0, 0, 1);
+}
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.modal-head { padding: 22px 24px 8px; display: flex; align-items: flex-start; gap: 12px; }
+.modal-title { font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+.modal-body { padding: 8px 24px 20px; overflow-y: auto; }
+.modal-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--outline-variant);
+  display: flex; gap: 10px; justify-content: flex-end;
+  background: var(--surface-container-low);
+}
+
+/* ---------- Form controls ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+.field input, .field select, .field textarea {
+  height: 46px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline);
+  background: var(--surface-container-lowest);
+  padding: 0 14px;
+  font-size: 14px;
+  transition: border-color .15s;
+}
+.field textarea { height: auto; min-height: 90px; padding: 12px 14px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-container); }
+.field .hint { font-size: 12px; color: var(--on-surface-variant); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+/* ---------- Toast / snackbar ---------- */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--inverse-surface);
+  color: var(--inverse-on-surface);
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--elev-3);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 48px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+/* ---------- Banner / alert ---------- */
+.banner {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  font-size: 13.5px;
+  border: 1px solid transparent;
+}
+.banner svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; }
+.banner.info { background: var(--info-container); color: var(--info); }
+.banner.warn { background: var(--warn-container); color: var(--warn); }
+.banner.danger { background: var(--danger-container); color: var(--danger); }
+.banner.success { background: var(--success-container); color: var(--success); }
+.banner strong { display: block; margin-bottom: 2px; }
+
+/* ---------- Tabs (in-page) ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--outline-variant); margin-bottom: 20px; overflow-x: auto; }
+.tab {
+  padding: 12px 16px;
+  border: 0; background: transparent;
+  font-size: 14px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--on-surface); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* ---------- Stat list / mini bars ---------- */
+.stat-list { display: flex; flex-direction: column; gap: 14px; }
+.stat-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+.stat-label { font-size: 13.5px; font-weight: 550; }
+.stat-val { font-size: 14px; font-weight: 700; }
+.stat-bar { grid-column: 1 / -1; }
+
+/* ---------- Segmented control ---------- */
+.segmented { display: inline-flex; background: var(--surface-container); border-radius: 999px; padding: 4px; gap: 2px; }
+.segmented button {
+  border: 0; background: transparent;
+  height: 34px; padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px; font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.segmented button.active { background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: var(--elev-1); }
+
+/* ============================= RESPONSIVE ============================= */
+@media (max-width: 1180px) {
+  .app, .app.rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: none; }
+  .app .nav-item { justify-content: center; }
+  .app .brand { justify-content: center; padding: 18px 0; }
+  .span-3 { grid-column: span 6; }
+  .span-4 { grid-column: span 6; }
+}
+@media (max-width: 820px) {
+  .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform .24s cubic-bezier(.4, 0, .2, 1);
+    box-shadow: none;
+  }
+  .app.nav-open .sidebar { transform: translateX(0); box-shadow: var(--elev-3); }
+  .app.nav-open::after {
+    content: ''; position: fixed; inset: 0;
+    background: var(--scrim); z-index: 80;
+  }
+  .app .brand-text, .app .nav-label, .app .nav-group-title,
+  .app .nav-badge, .app .sidebar-foot-text { display: block; }
+  .app .nav-item { justify-content: flex-start; }
+  .app .brand { justify-content: flex-start; padding: 18px 20px; }
+  .topbar { grid-column: 1; }
+  .content { grid-column: 1; padding: 18px; }
+  .page-title { font-size: 16px; }
+  .topbar-search { display: none; }
+  .span-3, .span-4, .span-6, .span-8 { grid-column: span 12; }
+  .form-row { grid-template-columns: 1fr; }
+  .page-head h1 { font-size: 22px; }
+  .grid-12 { gap: 16px; }
+}
+@media (max-width: 480px) {
+  .content { padding: 14px; }
+  .kpi-value { font-size: 26px; }
+  .card { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---- role-app local additions (layout only, no token overrides) ---- */
+.sa-pagehead { margin-bottom: 20px; }
+.sa-stack { display: flex; flex-direction: column; gap: 20px; }
+.sa-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gutter); margin-bottom: 20px; }
+@media (max-width: 1180px) { .sa-kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 820px) { .sa-kpis { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+.sa-kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 820px) { .sa-kpi-row { grid-template-columns: 1fr; } }
+.sa-table-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.sa-table-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.1px; }
+.sa-table-head .spacer { margin-left: auto; }
+.sa-mv { border: 1px solid var(--outline-variant); border-radius: var(--r-lg); background: var(--surface-container-lowest); box-shadow: var(--elev-1); margin-bottom: 16px; overflow: hidden; }
+.sa-mv-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; flex-wrap: wrap; }
+.sa-mv-body { border-top: 1px dashed var(--outline-variant); background: var(--surface-container-low); }
+.sa-confirm { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-container); color: var(--warn); font-size: 13.5px; flex-wrap: wrap; margin-top: 14px; }
+.sa-confirm.danger { background: var(--danger-container); color: var(--danger); }
+.sa-confirm .grow { flex: 1 1 auto; min-width: 200px; }
+.sa-locked { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-md); border: 1px dashed var(--outline); background: var(--surface-container); }
+.sa-locked .sa-locked-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-container-high); color: var(--on-surface-variant); flex: 0 0 auto; }
+.sa-rate { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--outline-variant); }
+.sa-rate:last-child { border-bottom: 0; }
+.sa-rate .r-name { font-weight: 600; font-size: 14px; }
+.sa-rate .r-sub { font-size: 12px; color: var(--on-surface-variant); }
+.sa-rate input { height: 40px; width: 120px; border-radius: var(--r-sm); border: 1px solid var(--outline); background: var(--surface-container-lowest); padding: 0 12px; font-size: 14px; }
+@media (max-width: 820px) { .sa-rate { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div class="brand-text">
+        <div class="brand-name">EdumID</div>
+        <div class="brand-sub">Super Admin Console</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="sa-nav"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar">SK</div>
+      <div class="sidebar-foot-text">
+        <div class="sidebar-foot-name">Sunita Krishnan</div>
+        <div class="sidebar-foot-role">Super Admin · Platform</div>
+      </div>
+    </div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" aria-label="Toggle navigation"></button>
+    <span class="chip primary" id="sa-badge">SA1</span>
+    <span class="page-title" id="sa-title">Dashboard</span>
+    <div class="topbar-search">
+      <input type="search" id="sa-search" placeholder="Search vendors, schools, users…" aria-label="Search">
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="open-notifs" aria-label="Notifications" style="position:relative">
+        <span class="dot-indicator"></span>
+      </button>
+      <div class="avatar">SK</div>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<!-- ===== Modal: notifications ===== -->
+<div class="modal-scrim" id="saModalNotifs" role="dialog" aria-modal="true" aria-labelledby="saNotifsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="saNotifsTitle">Notifications</div>
+        <div class="card-sub">Platform-wide alerts for Super Admin</div>
+      </div>
+    </div>
+    <div class="modal-body" id="saNotifsBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-notifs">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: vendor application review / approve (C2/C41) ===== -->
+<div class="modal-scrim" id="saModalApp" role="dialog" aria-modal="true" aria-labelledby="saAppTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="saAppTitle">Vendor application review</div>
+        <div class="card-sub">Workflow 19.1 · Super Admin can override and assign the final role</div>
+      </div>
+    </div>
+    <div class="modal-body" id="saAppBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-app">Cancel</button>
+      <button class="btn btn-danger" id="saAppReject">Reject</button>
+      <button class="btn btn-primary" id="saAppApprove">Override &amp; approve</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: client ownership transfer (C53) ===== -->
+<div class="modal-scrim" id="saModalTransfer" role="dialog" aria-modal="true" aria-labelledby="saTrTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="saTrTitle">Transfer client ownership</div>
+        <div class="card-sub">C53 · Super Admin only · audited</div>
+      </div>
+    </div>
+    <div class="modal-body" id="saTransferBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-transfer">Cancel</button>
+      <button class="btn btn-primary" id="saTransferGo">Transfer ownership</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="saToast"></div>
+
+<script>
+/* ============================================================================
+   EdumID Web Console — Shared icon library + shell behaviour
+   ----------------------------------------------------------------------------
+   ICONS is a CLOSED map: ic('name') returns the SVG for a key, or a blank
+   <svg> if the key is missing (silent, no error). Before adding ic('x'),
+   confirm x exists below. Every icon is a 24x24 stroke icon (Lucide-style,
+   stroke=currentColor, fill=none, stroke-width=2, round caps/joins).
+
+   SHELL helpers (IIFE-scoped per app — do NOT declare a global named W_ twice;
+   each role app should namespace its own state, e.g. SA_, AD_, VN_, SV_, PM_, ST_).
+   - theme init from localStorage('edumid-theme') else prefers-color-scheme
+   - theme toggle -> sets data-theme on <html> + persists
+   - sidebar collapse (desktop rail) + mobile off-canvas toggle
+   - toast(msg) snackbar
+   - modal open/close by id (openModal/closeModal) with close-first guard
+   ========================================================================== */
+
+const ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  userPlus: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+  userCheck: '<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14h.01"/>',
+  school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 5-3-3-6 6 3 3"/><path d="m8 9 8 8"/><path d="M3 22h18"/><path d="M6 12 4 14v6"/>',
+  factory: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  fileText: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  creditCard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  barChart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  lineChart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  pieChart: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  trendingUp: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  trendingDown: '<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 4.5 1.2 6.6 2.2 7.7"/><path d="M6.2 6.2A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 11s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  xCircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  alertCircle: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  calendar: '<rect x="3" y="4" width="16" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  qrCode: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><path d="M14 14h1v1"/><path d="M17 17h1v1"/>',
+  printer: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  externalLink: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  slash: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<path d="m6 3 14 9-14 9V3z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.69 3L3 13"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  shoppingCart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.414 2.414 0 0 0 3.414 0l6.586-6.586a2.414 2.414 0 0 0 0-3.414Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  percent: '<line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  messageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  graduationCap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  sliders: '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'
+};
+
+/** Render a closed-map icon. Missing key -> blank svg (no error). */
+function ic(name, cls) {
+  const body = Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : '';
+  return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+}
+
+/* ------------------------------ Shell behaviour ------------------------------ */
+(function () {
+  // Theme init: persisted choice wins, else system.
+  var saved = null;
+  try { saved = localStorage.getItem('edumid-theme'); } catch (e) { /* file:// may block */ }
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', saved || (sysDark ? 'dark' : 'light'));
+
+  window.W_toggleTheme = function () {
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', cur);
+    try { localStorage.setItem('edumid-theme', cur); } catch (e) { }
+    var btns = document.querySelectorAll('[data-act="toggle-theme"]');
+    for (var i = 0; i < btns.length; i++) btns[i].innerHTML = ic(cur === 'dark' ? 'sun' : 'moon');
+    window.W_toast(cur === 'dark' ? 'Dark theme on' : 'Light theme on');
+  };
+
+  window.W_toggleRail = function () {
+    document.querySelector('.app').classList.toggle('rail');
+  };
+  window.W_toggleNav = function () {
+    document.querySelector('.app').classList.toggle('nav-open');
+  };
+  window.W_closeNav = function () {
+    document.querySelector('.app').classList.remove('nav-open');
+  };
+
+  var _toastTimer = null;
+  window.W_toast = function (msg) {
+    var t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  };
+
+  // Modals: ALWAYS close-first to avoid stacked overlays.
+  window.W_openModal = function (id) {
+    var all = document.querySelectorAll('.modal-scrim');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('open');
+    var m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  };
+  window.W_closeModal = function (id) {
+    if (id) {
+      var m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    } else {
+      var all = document.querySelectorAll('.modal-scrim.open');
+      for (var j = 0; j < all.length; j++) all[j].classList.remove('open');
+    }
+  };
+})();
+
+</script>
+<script>
+/* ==========================================================================
+   EdumID Web Console — Super Admin role app (namespaced SA_)
+   Web-only · whole platform · MFA mandatory (C73, §9). Mock data only.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------ helpers ------------------------------ */
+  function SA_es(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function SA_inr(n) {
+    n = Number(n) || 0;
+    return '₹' + n.toLocaleString('en-IN');
+  }
+  function SA_inrShort(n) {
+    n = Number(n) || 0;
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(2) + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(2) + ' L';
+    if (n >= 1000) return '₹' + (n / 1000).toFixed(1) + 'K';
+    return SA_inr(n);
+  }
+  function SA_num(n) { return (Number(n) || 0).toLocaleString('en-IN'); }
+  function SA_chip(text, tone) {
+    return '<span class="chip ' + (tone || '') + '"><span class="dot"></span>' + SA_es(text) + '</span>';
+  }
+  function SA_spark(vals, tone) {
+    var w = 120, h = 34, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    var pts = vals.map(function (v, i) {
+      var x = (i / (vals.length - 1)) * w;
+      var y = h - ((v - mn) / ((mx - mn) || 1)) * (h - 6) - 3;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    var col = tone === 'down' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : 'var(--primary)';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function SA_kpi(label, icon, value, compare, upDown, spark, sparkTone) {
+    return '<div class="kpi">' +
+      '<div class="kpi-top"><span class="kpi-icon">' + ic(icon) + '</span>' + SA_es(label) + '</div>' +
+      '<div class="kpi-value num">' + value + '</div>' +
+      '<div class="kpi-compare"><span class="' + (upDown > 0 ? 'up' : upDown < 0 ? 'down' : '') + '">' +
+      (upDown > 0 ? '▲' : upDown < 0 ? '▼' : '•') + '</span>' + SA_es(compare) + '</div>' +
+      '<div class="kpi-spark">' + SA_spark(spark, sparkTone) + '</div>' +
+      '</div>';
+  }
+  function SA_pageHead(title, sub, actions) {
+    return '<div class="page-head sa-pagehead"><div><h1>' + SA_es(title) + '</h1><p>' + SA_es(sub) + '</p></div>' +
+      '<div class="head-actions">' + (actions || '') + '</div></div>';
+  }
+  function SA_empty(icon, title, sub, cta) {
+    return '<div class="empty">' + ic(icon) + '<div class="empty-title">' + SA_es(title) + '</div>' +
+      '<div>' + SA_es(sub) + '</div>' + (cta || '') + '</div>';
+  }
+  function SA_banner(tone, strong, body) {
+    return '<div class="banner ' + tone + '">' + ic(tone === 'danger' ? 'alert' : tone === 'warn' ? 'alertCircle' : 'info') +
+      '<div><strong>' + SA_es(strong) + '</strong>' + SA_es(body) + '</div></div>';
+  }
+
+  /* ------------------------------ mock data ------------------------------ */
+  var SA_mainVendors = [
+    { id: 'mID1008', name: 'Shree Balaji Print Solutions', city: 'Pune, MH', subs: 4, clients: 18, status: 'Active', since: 'Mar 2024' },
+    { id: 'mID1012', name: 'Krishna Digital Xpress', city: 'Hyderabad, TS', subs: 2, clients: 11, status: 'Active', since: 'Jul 2024' },
+    { id: 'mID1019', name: 'Nova ID Systems', city: 'Bengaluru, KA', subs: 3, clients: 14, status: 'Active', since: 'Jan 2025' },
+    { id: 'mID1027', name: 'Sai Enterprises', city: 'Nagpur, MH', subs: 0, clients: 3, status: 'Suspended', since: 'Sep 2024' }
+  ];
+  var SA_subVendors = [
+    { id: 'mID1009', name: 'Balaji Laminators', parent: 'mID1008', city: 'Pune, MH', status: 'Active' },
+    { id: 'mID1010', name: 'Balaji Card Finishing', parent: 'mID1008', city: 'Pimpri, MH', status: 'Active' },
+    { id: 'mID1013', name: 'Krishna Data Services', parent: 'mID1012', city: 'Secunderabad, TS', status: 'Active' },
+    { id: 'mID1014', name: 'Krishna Field Ops', parent: 'mID1012', city: 'Warangal, TS', status: 'Active' },
+    { id: 'mID1020', name: 'Nova Capture Team', parent: 'mID1019', city: 'Mysuru, KA', status: 'Active' },
+    { id: 'mID1021', name: 'Nova Print Hub', parent: 'mID1019', city: 'Hubballi, KA', status: 'Active' }
+  ];
+  var SA_clients = [
+    { id: 'C-2201', name: 'Kendriya Vidyalaya', city: 'Pune', vendor: 'mID1008', students: 1840, status: 'Active' },
+    { id: 'C-2202', name: 'St. Anne’s High School', city: 'Hyderabad', vendor: 'mID1012', students: 1240, status: 'Active' },
+    { id: 'C-2203', name: 'Delhi Public School', city: 'Bengaluru', vendor: 'mID1019', students: 2360, status: 'Active' },
+    { id: 'C-2204', name: 'Ryan International', city: 'Nagpur', vendor: 'mID1027', students: 980, status: 'Suspended' },
+    { id: 'C-2205', name: 'Chinmaya Vidyalaya', city: 'Chennai', vendor: 'mID1008', students: 1120, status: 'Active' },
+    { id: 'C-2206', name: 'Atomic Energy Central School', city: 'Mumbai', vendor: 'mID1019', students: 1520, status: 'Active' },
+    { id: 'C-2207', name: 'Bharatiya Vidya Bhavan', city: 'Kochi', vendor: 'mID1012', students: 870, status: 'Deactivated' }
+  ];
+  var SA_apps = [
+    { id: 'A-1042', name: 'Ganesh Printing Works', email: 'ganesh.prints@gmail.com', mobile: '+91 98765 43210', emailOk: true, mobileOk: true, code: 'mID1008', parent: 'mID1008', city: 'Solapur, MH', submitted: '24 Nov 2026', status: 'Pending' },
+    { id: 'A-1043', name: 'Aligarh Card Mart', email: 'info@aligarhcard.in', mobile: '+91 91234 56780', emailOk: true, mobileOk: false, code: '—', parent: 'mID1008', city: 'Aligarh, UP', submitted: '23 Nov 2026', status: 'Pending' },
+    { id: 'A-1044', name: 'Coimbatore ID Studio', email: 'hello@cobidstudio.in', mobile: '+91 99887 76655', emailOk: true, mobileOk: true, code: 'mID1019', parent: 'mID1019', city: 'Coimbatore, TN', submitted: '22 Nov 2026', status: 'Pending' }
+  ];
+  var SA_staff = [
+    { id: 'U-501', name: 'Rahul Menon', email: 'rahul.m@edumid.in', role: 'Admin', scope: 'Platform', status: 'Active' },
+    { id: 'U-502', name: 'Priya Deshpande', email: 'priya.d@edumid.in', role: 'Admin', scope: 'Vendors & Finance', status: 'Active' },
+    { id: 'U-503', name: 'Arjun Rao', email: 'arjun.r@edumid.in', role: 'Admin', scope: 'Read-only audit', status: 'Active' }
+  ];
+  var SA_pms = [
+    { id: 'PM-31', name: 'Vikas Sharma', vendor: 'mID1008', jobs: 3, since: 'Apr 2025' },
+    { id: 'PM-32', name: 'Farhan Qureshi', vendor: 'mID1019', jobs: 5, since: 'Aug 2025' }
+  ];
+  var SA_refunds = [
+    { id: 'R-778', client: 'St. Anne’s High School', amount: 24500, reason: 'Duplicate payment', requestedBy: 'Main Vendor mID1012', status: 'Pending' },
+    { id: 'R-779', client: 'Delhi Public School', amount: 182000, reason: 'Undelivered order', requestedBy: 'Accountant U-611', status: 'Pending' },
+    { id: 'R-780', client: 'Kendriya Vidyalaya', amount: 4300, reason: 'Defective service', requestedBy: 'Main Vendor mID1008', status: 'Pending' }
+  ];
+  var SA_payouts = [
+    { id: 'P-330', vendor: 'mID1008', name: 'Shree Balaji Print Solutions', eligible: 845000, threshold: 50000, status: 'Eligible' },
+    { id: 'P-331', vendor: 'mID1019', name: 'Nova ID Systems', eligible: 412500, threshold: 50000, status: 'Eligible' },
+    { id: 'P-332', vendor: 'mID1012', name: 'Krishna Digital Xpress', eligible: 38000, threshold: 50000, status: 'Below threshold' }
+  ];
+  var SA_wallets = [
+    { id: 'mID1008', name: 'Shree Balaji Print Solutions', balance: 210000, limit: 500000, pct: 42 },
+    { id: 'mID1012', name: 'Krishna Digital Xpress', balance: 478000, limit: 500000, pct: 96 },
+    { id: 'mID1019', name: 'Nova ID Systems', balance: 155000, limit: 400000, pct: 39 }
+  ];
+  var SA_complaints = [
+    { id: 'CP-901', client: 'Delhi Public School', vendor: 'mID1019', issue: 'Photo quality poor in 2 classes', sla: 'Escalated · breached', days: 9, status: 'Escalated' },
+    { id: 'CP-902', client: 'Kendriya Vidyalaya', vendor: 'mID1008', issue: 'ID cards delayed beyond promise', sla: 'Within SLA', days: 4, status: 'Escalated' },
+    { id: 'CP-887', client: 'Chinmaya Vidyalaya', vendor: 'mID1008', issue: 'Wrong student name on 12 cards', sla: 'Resolved · 3 days ago', days: 3, status: 'Resolved' }
+  ];
+  var SA_audit = [
+    { id: 'AL-9931', actor: 'Sunita Krishnan (Super Admin)', action: 'Suspended vendor', target: 'mID1027 Sai Enterprises', time: '25 Nov 2026 10:12', type: 'Suspension' },
+    { id: 'AL-9930', actor: 'Sunita Krishnan (Super Admin)', action: 'Approved refund', target: 'R-776 · ₹18,200', time: '25 Nov 2026 09:40', type: 'Finance' },
+    { id: 'AL-9929', actor: 'Rahul Menon (Admin)', action: 'Transferred client ownership', target: 'C-2205 → mID1019', time: '24 Nov 2026 18:05', type: 'Transfer' },
+    { id: 'AL-9928', actor: 'Sunita Krishnan (Super Admin)', action: 'Assigned Production Manager', target: 'PM-32 → mID1019', time: '24 Nov 2026 15:22', type: 'Assignment' },
+    { id: 'AL-9927', actor: 'Sunita Krishnan (Super Admin)', action: 'Closed financial period', target: 'Oct 2026', time: '23 Nov 2026 20:01', type: 'Finance' },
+    { id: 'AL-9926', actor: 'System', action: 'Vendor application received', target: 'A-1042 Ganesh Printing Works', time: '23 Nov 2026 11:47', type: 'Approval' }
+  ];
+  var SA_activity = [
+    { t: 'Refund approved', m: '₹18,200 to Kendriya Vidyalaya · 25 Nov, 09:40', state: 'success' },
+    { t: 'Vendor suspended', m: 'mID1027 Sai Enterprises · BR-008, login disabled, data kept · 25 Nov, 10:12', state: 'danger' },
+    { t: '3 vendor applications awaiting review', m: 'Workflow 19.1 · oldest 3 days', state: 'warn' },
+    { t: 'Wallet near credit limit', m: 'mID1012 at 96% of limit — new orders auto-blocked (BR-093)', state: 'warn' },
+    { t: 'Client ownership transferred', m: 'C-2205 → mID1019, audited (C53) · 24 Nov, 18:05', state: '' }
+  ];
+
+  /* ------------------------------ routes ------------------------------ */
+  var SA_routes = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Overview' },
+    { id: 'applications', label: 'Vendor Applications', icon: 'clipboard', group: 'Onboarding', badge: 3, badgeTone: 'warn' },
+    { id: 'vendors', label: 'Vendors & Hierarchy', icon: 'layers', group: 'Onboarding' },
+    { id: 'clients', label: 'Clients (Schools)', icon: 'school', group: 'Platform' },
+    { id: 'users', label: 'Users & Staff', icon: 'users', group: 'Platform' },
+    { id: 'pms', label: 'Production Managers', icon: 'userCheck', group: 'Platform' },
+    { id: 'complaints', label: 'Complaints', icon: 'messageSquare', group: 'Operations', badge: 2, badgeTone: 'danger' },
+    { id: 'finance', label: 'Finance & Payouts', icon: 'wallet', group: 'Finance' },
+    { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
+    { id: 'audit', label: 'Audit Log', icon: 'database', group: 'Governance' },
+    { id: 'settings', label: 'Settings & Security', icon: 'shield', group: 'Governance' }
+  ];
+
+  var SA_state = {
+    route: 'dashboard',
+    pending: { vendors: {}, clients: {} },
+    appIdx: 0,
+    trIdx: 0
+  };
+
+  /* ------------------------------ sidebar ------------------------------ */
+  function SA_renderNav() {
+    var html = '', lastGroup = null;
+    SA_routes.forEach(function (r) {
+      if (r.group !== lastGroup) {
+        if (lastGroup !== null) html += '</div>';
+        html += '<div class="nav-group-title">' + SA_es(r.group) + '</div>';
+        lastGroup = r.group;
+      }
+      var badge = r.badge ? '<span class="nav-badge ' + (r.badgeTone || '') + '">' + r.badge + '</span>' : '';
+      html += '<button class="nav-item' + (SA_state.route === r.id ? ' active' : '') + '" data-nav="' + r.id + '">' +
+        ic(r.icon) + '<span class="nav-label">' + SA_es(r.label) + '</span>' + badge + '</button>';
+    });
+    html += '</div>';
+    document.getElementById('sa-nav').innerHTML = html;
+  }
+
+  /* ------------------------------ screens ------------------------------ */
+  function SA_screenDashboard() {
+    var kpis =
+      SA_kpi('Total vendors', 'layers', SA_num(4), 'Main Vendors on platform', 0, [3, 3, 4, 4, 4, 4], '') +
+      SA_kpi('Sub-vendors', 'factory', SA_num(6), 'Linked to Main Vendors', 1, [2, 3, 4, 5, 6, 6], '') +
+      SA_kpi('Clients (schools)', 'school', SA_num(7), '1 suspended · 1 deactivated', -1, [5, 5, 6, 6, 7, 7], 'warn') +
+      SA_kpi('Active print orders', 'printer', SA_num(26), '+4 this week', 1, [12, 15, 18, 21, 24, 26], '') +
+      SA_kpi('Revenue this month', 'trendingUp', SA_inrShort(3840000), 'vs ₹35.1 L last month', 1, [28, 31, 30, 33, 36, 38], '') +
+      SA_kpi('Pending approvals', 'clock', SA_num(5), '3 vendors · 2 payouts', 0, [2, 4, 3, 5, 4, 5], 'warn');
+    var queue = SA_apps.map(function (a, i) {
+      return '<tr><td><div class="cell-main">' + SA_es(a.name) + '</div><div class="cell-sub">' + SA_es(a.city) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(a.code === '—' ? 'No code · Default Vendor queue' : a.code) + '</td>' +
+        '<td>' + SA_chip(a.emailOk && a.mobileOk ? 'Verified' : 'Partial', a.emailOk && a.mobileOk ? 'success' : 'warn') + '</td>' +
+        '<td class="cell-sub">' + SA_es(a.submitted) + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-tonal" data-act="open-app" data-i="' + i + '">Review</button></div></td></tr>';
+    }).join('');
+    var act = SA_activity.map(function (a) {
+      return '<div class="tl-item"><span class="tl-dot ' + a.state + '"></span>' +
+        '<div class="tl-title">' + SA_es(a.t) + '</div><div class="tl-meta">' + SA_es(a.m) + '</div></div>';
+    }).join('');
+    return SA_pageHead('Platform overview', 'Whole-platform view · Super Admin is web-only with mandatory MFA (C73)') +
+      '<div class="sa-kpis">' + kpis + '</div>' +
+      '<div class="grid-12">' +
+      '<div class="card span-8"><div class="card-head"><div class="card-title">Pending approvals queue</div>' +
+      '<span class="card-action chip warn">' + SA_apps.length + ' vendor · 2 payout</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Applicant</th><th>Vendor code</th><th>Verified</th><th>Submitted</th><th></th></tr></thead>' +
+      '<tbody>' + queue + '</tbody></table></div></div>' +
+      '<div class="card span-4"><div class="card-head"><div class="card-title">Recent platform activity</div></div>' +
+      '<div class="timeline">' + act + '</div></div>' +
+      '</div>';
+  }
+
+  function SA_screenApplications() {
+    var rows = SA_apps.map(function (a, i) {
+      return '<tr><td><div class="cell-main">' + SA_es(a.name) + '</div><div class="cell-sub">' + SA_es(a.city) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(a.email) + '<br>' + SA_es(a.mobile) + '</td>' +
+        '<td>' + SA_chip(a.emailOk ? 'Email ✓' : 'Email ✗', a.emailOk ? 'success' : 'danger') + ' ' +
+        SA_chip(a.mobileOk ? 'Mobile ✓' : 'Mobile ✗', a.mobileOk ? 'success' : 'danger') + '</td>' +
+        '<td class="cell-sub">' + SA_es(a.code) + '</td>' +
+        '<td>' + SA_chip(a.status, 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-tonal" data-act="open-app" data-i="' + i + '">Review</button>' +
+        '<button class="icon-btn" data-act="open-app" data-i="' + i + '" aria-label="More">' + ic('more') + '</button></div></td></tr>';
+    }).join('');
+    var body = rows ? '<div class="table-wrap"><table class="data"><thead><tr>' +
+      '<th>Applicant</th><th>Contact</th><th>Verification</th><th>Linked code</th><th>Status</th><th></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>' : SA_empty('inbox', 'Queue is clear', 'No vendor applications waiting for review.');
+    return SA_pageHead('Vendor applications', 'Pending Sub Vendor Applicants · workflow 19.1. Linked Main Vendor approves first, then Super Admin assigns the final role (C2, C41).') +
+      SA_banner('info', 'Two-stage sign-up', 'OTP + email verification happen at sign-up. Entering a Vendor Code does NOT make the applicant active — role assignment by Super Admin activates the account.') +
+      '<div class="sa-stack" style="margin-top:20px">' +
+      '<div class="sa-table-head"><h2>Pending queue</h2><span class="chip warn">' + SA_apps.length + ' pending</span>' +
+      '<span class="spacer"></span><div class="filter-row"><span class="chip clickable">All</span><span class="chip clickable">Unverified</span><span class="chip clickable">With code</span></div></div>' +
+      body + '</div>';
+  }
+
+  function SA_confirmBar(kind, id) {
+    var pend = kind === 'vendor' ? SA_state.pending.vendors[id] : SA_state.pending.clients[id];
+    if (!pend) return '';
+    var isDanger = pend.act === 'Deactivate' || pend.act === 'Transfer';
+    var txt = pend.act === 'Suspend' ? 'Suspend this vendor? Login is disabled, data and ownership are kept, action is audited (BR-008).'
+      : pend.act === 'Deactivate' ? 'Permanently deactivate this school? Blocks all logins; student records, photos and invoices are preserved. Super Admin only (C63).'
+      : pend.act === 'SuspendC' ? 'Suspend this school? Data is preserved and restorable (C65).'
+      : 'Transfer ownership of this client to another vendor? This is audited and irreversible (C53).';
+    return '<div class="sa-confirm' + (isDanger ? ' danger' : '') + '">' + ic('alert') +
+      '<span class="grow">' + SA_es(txt) + '</span>' +
+      '<button class="btn btn-sm btn-text" data-act="cancel-' + kind + '" data-id="' + id + '"><span></span>Undo</button>' +
+      '<button class="btn btn-sm btn-danger" data-act="do-' + kind + '" data-id="' + id + '">Confirm ' + SA_es(pend.act.replace('C', '')) + '</button></div>';
+  }
+
+  function SA_screenVendors() {
+    var blocks = SA_mainVendors.map(function (v) {
+      var isDef = v.id === 'mID1008';
+      var subs = SA_subVendors.filter(function (s) { return s.parent === v.id; });
+      var subRows = subs.map(function (s) {
+        return '<tr><td><div class="cell-main">' + SA_es(s.name) + '</div><div class="cell-sub">' + SA_es(s.city) + '</div></td>' +
+          '<td class="cell-sub num">' + SA_es(s.id) + '</td><td>' + SA_chip(s.status, s.status === 'Active' ? 'success' : 'danger') + '</td>' +
+          '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="drill" data-id="' + s.id + '">View</button></div></td></tr>';
+      }).join('');
+      var subTable = subRows ? '<div class="table-wrap"><table class="data"><thead><tr><th>Sub Vendor</th><th>Code</th><th>Status</th><th></th></tr></thead><tbody>' + subRows + '</tbody></table></div>'
+        : '<div class="empty" style="padding:28px">' + ic('factory') + '<div class="empty-title">No Sub Vendors</div><div>This Main Vendor operates directly with no Sub Vendors linked.</div></div>';
+      return '<div class="sa-mv">' + SA_confirmBar('vendor', v.id) +
+        '<div class="sa-mv-head"><div class="avatar lg">' + SA_es(v.name.slice(0, 2).toUpperCase()) + '</div>' +
+        '<div><div style="font-weight:650;font-size:15px">' + SA_es(v.name) + '</div>' +
+        '<div class="cell-sub">' + SA_es(v.id) + ' · ' + SA_es(v.city) + ' · since ' + SA_es(v.since) + '</div></div>' +
+        (isDef ? '<span class="chip primary">Default Vendor</span>' : '') +
+        SA_chip(v.status, v.status === 'Active' ? 'success' : 'danger') +
+        '<span class="spacer" style="margin-left:auto"></span>' +
+        (!isDef ? '<button class="btn btn-sm btn-outline" data-act="set-default" data-id="' + v.id + '">Set as Default Vendor</button>' : '') +
+        (v.status === 'Active' ? '<button class="btn btn-sm btn-danger" data-act="suspend-vendor" data-id="' + v.id + '">Suspend</button>'
+          : '<button class="btn btn-sm btn-outline" data-act="restore-vendor" data-id="' + v.id + '">Restore</button>') +
+        '<button class="btn btn-sm btn-tonal" data-act="drill" data-id="' + v.id + '">View</button></div>' +
+        '<div class="sa-mv-body">' + subTable + '</div></div>';
+    }).join('');
+    return SA_pageHead('Vendors & hierarchy', 'Main Vendors and their Sub Vendors · vendor codes start at mID1008 and are never reused (BR-023).') +
+      '<div class="sa-stack">' + blocks + '</div>';
+  }
+
+  function SA_screenClients() {
+    var rows = SA_clients.map(function (c, i) {
+      return '<tr><td><div class="cell-main">' + SA_es(c.name) + '</div><div class="cell-sub">' + SA_es(c.city) + '</div></td>' +
+        '<td class="cell-sub num">' + SA_es(c.id) + '</td>' +
+        '<td class="cell-sub">' + SA_es(c.vendor) + '</td>' +
+        '<td class="num">' + SA_num(c.students) + '</td>' +
+        '<td>' + SA_chip(c.status, c.status === 'Active' ? 'success' : c.status === 'Suspended' ? 'warn' : 'danger') + '</td>' +
+        '<td><div class="row-actions">' +
+        (c.status === 'Active' ? '<button class="btn btn-sm btn-tonal" data-act="open-transfer" data-i="' + i + '">Transfer</button>' +
+          '<button class="btn btn-sm btn-outline" data-act="suspend-client" data-id="' + c.id + '">Suspend</button>' +
+          '<button class="btn btn-sm btn-danger" data-act="deactivate-client" data-id="' + c.id + '">Deactivate</button>' : '') +
+        '<button class="icon-btn" data-act="drill" data-id="' + c.id + '" aria-label="View">' + ic('eye') + '</button></div></td></tr>';
+    }).join('');
+    var confirm = SA_confirmBar('client', 'ALL');
+    return SA_pageHead('Clients (schools)', 'Platform-wide client list · Super Admin only for ownership transfer (C53) and permanent deactivation (C63).') +
+      '<div class="sa-stack">' + confirm +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>School</th><th>ID</th><th>Owning vendor</th><th>Students</th><th>Status</th><th></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Request vs. act</div></div>' +
+      '<div class="grid-12"><div class="span-6">' + SA_banner('info', 'Principal can request deactivation', 'The Principal may submit a deactivation request; only Super Admin performs it (C63).') + '</div>' +
+      '<div class="span-6">' + SA_banner('warn', 'Suspension is temporary', 'Suspension (C65) blocks login but keeps all data and can be lifted without full reactivation.') + '</div></div></div></div>';
+  }
+
+  function SA_screenUsers() {
+    var rows = SA_staff.map(function (u) {
+      return '<tr><td><div class="cell-main">' + SA_es(u.name) + '</div><div class="cell-sub">' + SA_es(u.email) + '</div></td>' +
+        '<td>' + SA_chip(u.role, 'primary') + '</td><td class="cell-sub">' + SA_es(u.scope) + '</td>' +
+        '<td>' + SA_chip(u.status, 'success') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="edit-staff" data-id="' + u.id + '">Edit</button></div></td></tr>';
+    }).join('');
+    return SA_pageHead('Users & staff', 'Super Admin creates internal Admin staff (C54, C14.13) · an Admin cannot grant permissions beyond their own (BR-012).') +
+      '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Create internal Admin</div><span class="card-action"></span></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>Full name</label><input id="saStName" placeholder="e.g. Meera Iyer"></div>' +
+      '<div class="field"><label>Work email</label><input id="saStEmail" placeholder="name@edumid.in"></div>' +
+      '<div class="field"><label>Scope (≤ your own)</label><select id="saStScope"><option>Platform</option><option>Vendors & Finance</option><option>Read-only audit</option></select>' +
+      '<div class="hint">BR-012: the new Admin’s permissions cannot exceed yours.</div></div>' +
+      '<div class="field" style="justify-content:flex-end"><button class="btn btn-primary" data-act="create-staff">' + ic('plus') + 'Create Admin</button></div>' +
+      '</div></div>' +
+      '<div class="sa-locked"><div class="sa-locked-ic">' + ic('lock') + '</div>' +
+      '<div><div style="font-weight:650">Appoint or remove a Super Admin</div>' +
+      '<div class="cell-sub">Not available to Super Admin. Only the Primary Owner appoints or removes Super Admins (C1). Your role cannot transfer ownership alone.</div></div>' +
+      '<span class="spacer" style="margin-left:auto"></span><button class="btn btn-outline disabled" disabled>' + ic('lock') + 'Locked</button></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Staff</th><th>Role</th><th>Scope</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function SA_screenPMs() {
+    var rows = SA_pms.map(function (p, i) {
+      return '<tr><td><div class="cell-main">' + SA_es(p.name) + '</div><div class="cell-sub">' + SA_es(p.id) + ' · since ' + SA_es(p.since) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(p.vendor) + '</td><td class="num">' + SA_num(p.jobs) + ' active job(s)</td>' +
+        '<td>' + SA_chip('Active', 'success') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="transfer-pm" data-i="' + i + '">Transfer jobs</button>' +
+        '<button class="btn btn-sm btn-danger" data-act="remove-pm" data-i="' + i + '">Remove</button></div></td></tr>';
+    }).join('');
+    return SA_pageHead('Production Managers', 'Assignment is at vendor level (C12). Removing revokes access at once and active jobs must transfer (BR-010, C47).') +
+      '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Assign a Production Manager</div></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>Production Manager</label><select><option>Vikas Sharma (PM-31)</option><option>Farhan Qureshi (PM-32)</option><option>New PM…</option></select></div>' +
+      '<div class="field"><label>Vendor</label><select><option>mID1008 Shree Balaji Print Solutions</option><option>mID1012 Krishna Digital Xpress</option><option>mID1019 Nova ID Systems</option></select>' +
+      '<div class="hint">Covers all the vendor’s projects; can be narrowed later.</div></div>' +
+      '<div class="field" style="justify-content:flex-end"><button class="btn btn-primary" data-act="assign-pm">' + ic('plus') + 'Assign</button></div>' +
+      '</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Production Manager</th><th>Vendor</th><th>Active jobs</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function SA_screenComplaints() {
+    var rows = SA_complaints.map(function (c, i) {
+      var canReopen = c.status === 'Resolved' && c.days <= 7;
+      return '<tr><td><div class="cell-main">' + SA_es(c.issue) + '</div><div class="cell-sub">' + SA_es(c.client) + ' · ' + SA_es(c.vendor) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(c.sla) + '</td>' +
+        '<td>' + SA_chip(c.status, c.status === 'Escalated' ? 'danger' : 'success') + '</td>' +
+        '<td><div class="row-actions">' +
+        (c.status === 'Escalated' ? '<button class="btn btn-sm btn-tonal" data-act="close-complaint" data-i="' + i + '">Close</button>' : '') +
+        (canReopen ? '<button class="btn btn-sm btn-outline" data-act="reopen-complaint" data-i="' + i + '">Reopen</button>'
+          : '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('lock') + 'Reopen</button>') +
+        '</div></td></tr>';
+    }).join('');
+    return SA_pageHead('Complaints', 'Super Admin closes escalated platform-wide complaints (C37) · reopen within 7 days of resolution (C56), history and SLA kept.') +
+      '<div class="sa-stack">' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Complaint</th><th>SLA</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Reopen window</div></div>' +
+      SA_banner('warn', '7-day rule (C56)', 'Within 7 days the complainant or school representative can reopen directly; after 7 days Super Admin approval is required. Reopening reason, requester and timestamp are recorded and original history and SLA records stay intact.') +
+      '</div></div>';
+  }
+
+  function SA_screenFinance() {
+    var rRows = SA_refunds.map(function (r, i) {
+      return '<tr><td class="cell-main num">' + SA_es(r.id) + '</td><td>' + SA_es(r.client) + '</td>' +
+        '<td class="num">' + SA_inr(r.amount) + '</td><td class="cell-sub">' + SA_es(r.reason) + '</td>' +
+        '<td class="cell-sub">' + SA_es(r.requestedBy) + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-primary" data-act="approve-refund" data-i="' + i + '">Approve</button>' +
+        '<button class="btn btn-sm btn-outline" data-act="hold-refund" data-i="' + i + '">Hold</button></div></td></tr>';
+    }).join('');
+    var pRows = SA_payouts.map(function (p, i) {
+      var ok = p.status === 'Eligible';
+      return '<tr><td class="cell-sub num">' + SA_es(p.vendor) + '</td><td class="cell-main">' + SA_es(p.name) + '</td>' +
+        '<td class="num">' + SA_inr(p.eligible) + '</td><td class="num">' + SA_inr(p.threshold) + '</td>' +
+        '<td>' + SA_chip(p.status, ok ? 'success' : 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm ' + (ok ? 'btn-primary' : 'btn-outline disabled') + '" data-act="approve-payout" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>Approve payout</button></div></td></tr>';
+    }).join('');
+    var wRows = SA_wallets.map(function (w) {
+      var near = w.pct >= 90;
+      return '<tr><td class="cell-main">' + SA_es(w.name) + '</td><td class="cell-sub num">' + SA_es(w.id) + '</td>' +
+        '<td class="num">' + SA_inr(w.balance) + ' / ' + SA_inr(w.limit) + '</td>' +
+        '<td style="min-width:140px"><div class="progress' + (near ? ' warn' : ' success') + '"><span style="width:' + w.pct + '%"></span></div>' +
+        '<div class="cell-sub num">' + w.pct + '% of credit limit</div></td>' +
+        '<td>' + SA_chip(near ? 'Auto-block risk' : 'Healthy', near ? 'danger' : 'success') + '</td></tr>';
+    }).join('');
+    return SA_pageHead('Finance & payouts', 'Super Admin approves refunds of any amount (C70), platform payouts only from verified eligible funds (C71, C77) and closes platform periods (C85).') +
+      '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Refund approvals (any amount)</div><span class="card-action chip warn">' + SA_refunds.length + ' pending</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Refund</th><th>Client</th><th>Amount</th><th>Reason</th><th>Requested by</th><th></th></tr></thead><tbody>' + rRows + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Platform payout approvals</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Vendor</th><th>Name</th><th>Verified eligible</th><th>Min threshold</th><th>Status</th><th></th></tr></thead><tbody>' + pRows + '</tbody></table></div>' +
+      '<div style="margin-top:12px">' + SA_banner('info', 'Verified eligible funds only', 'Platform fees, commissions, refunds and adjustments are deducted before settlement. mID1012 is below the ₹50,000 minimum threshold.') + '</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Wallet credit-limit monitoring</div><span class="card-action chip danger">1 near limit</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Vendor</th><th>Code</th><th>Balance / limit</th><th>Utilisation</th><th>BR-093</th></tr></thead><tbody>' + wRows + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Close financial period</div></div>' +
+      SA_banner('warn', 'Period closing is a controlled action', 'Closed periods become read-only for ordinary users. Corrections are adjustment entries, never deletion or silent editing (C85).') +
+      '<div class="form-row" style="margin-top:16px;align-items:end">' +
+      '<div class="field"><label>Period</label><select><option>November 2026</option><option>October 2026 (closed)</option></select></div>' +
+      '<div class="field" style="justify-content:flex-end"><button class="btn btn-danger" data-act="close-period">Close period</button></div></div></div>' +
+      '</div>';
+  }
+
+  function SA_screenRates() {
+    var rates = [
+      { n: 'Standard ID card reprint', s: 'Per card, single side', d: '₹12', m: '₹8 – ₹20' },
+      { n: 'Premium ID card reprint', s: 'Per card, dual side + lamination', d: '₹25', m: '₹18 – ₹40' },
+      { n: 'Bulk reprint (≥ 100 cards)', s: 'Per card, volume discount', d: '₹9', m: '₹6 – ₹15' },
+      { n: 'Expedited reprint', s: 'Per card, 24-hour turnaround', d: '₹40', m: '₹30 – ₹60' }
+    ];
+    var body = rates.map(function (r) {
+      return '<div class="sa-rate"><div><div class="r-name">' + SA_es(r.n) + '</div><div class="r-sub">' + SA_es(r.s) + '</div></div>' +
+        '<div class="r-sub">Platform default<br><strong class="num" style="font-size:15px;color:var(--on-surface)">' + r.d + '</strong></div>' +
+        '<div class="r-sub">Allowed range<br><strong class="num" style="font-size:14px;color:var(--on-surface)">' + SA_es(r.m) + '</strong></div>' +
+        '<button class="btn btn-sm btn-outline" data-act="edit-rate">Edit</button></div>';
+    }).join('');
+    return SA_pageHead('Reprint rates', 'Super Admin sets platform default reprint rates and pricing rules (C57). Main Vendors set their own rates within these limits.') +
+      '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Platform default rates</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-primary" data-act="save-rates">Save changes</button></span></div>' + body +
+      '<div style="margin-top:16px">' + SA_banner('info', 'Cost liability', 'Verified production defects and operational mistakes are never charged to the school. The school must be told the charge and reason before a billable reprint is confirmed (C57).') + '</div></div></div>';
+  }
+
+  function SA_screenAudit() {
+    var rows = SA_audit.map(function (a) {
+      var tone = a.type === 'Suspension' ? 'danger' : a.type === 'Finance' ? 'warn' : a.type === 'Transfer' ? 'info' : 'primary';
+      return '<tr><td class="cell-sub num">' + SA_es(a.id) + '</td><td>' + SA_es(a.actor) + '</td>' +
+        '<td class="cell-main">' + SA_es(a.action) + '</td><td class="cell-sub">' + SA_es(a.target) + '</td>' +
+        '<td>' + SA_chip(a.type, tone) + '</td><td class="cell-sub num">' + SA_es(a.time) + '</td></tr>';
+    }).join('');
+    return SA_pageHead('Audit log', 'Immutable activity trail · transfers, suspensions, deletions, approvals — every sensitive action is recorded.') +
+      '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Filters</div></div><div class="filter-row">' +
+      '<div class="field" style="margin:0;min-width:200px"><label>Actor</label><select><option>All actors</option><option>Sunita Krishnan</option><option>Rahul Menon</option><option>System</option></select></div>' +
+      '<div class="field" style="margin:0;min-width:200px"><label>From</label><input type="date" value="2026-11-01"></div>' +
+      '<div class="field" style="margin:0;min-width:200px"><label>To</label><input type="date" value="2026-11-25"></div>' +
+      '<div class="field" style="margin:0;justify-content:flex-end"><button class="btn btn-primary" data-act="apply-audit">Apply</button></div>' +
+      '</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Event</th><th>Actor</th><th>Action</th><th>Target</th><th>Type</th><th>Time</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function SA_screenSettings() {
+    return SA_pageHead('Settings & security', 'MFA and session policy for the Super Admin role · enforcement is audited (C60, C61, BR-027).') +
+      '<div class="grid-12 sa-stack" style="gap:20px">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">MFA enforcement</div><span class="card-action chip success">Enforced</span></div>' +
+      '<dl class="kv"><dt>Requirement</dt><dd>Mandatory (C60)</dd><dt>Methods</dt><dd>Authenticator app · Email OTP</dd>' +
+      '<dt>Recovery</dt><dd>Recovery codes required</dd><dt>Re-enrolment</dt><dd>Audited</dd></dl>' +
+      '<div style="margin-top:16px">' + SA_banner('success', 'Each sign-in verified', 'Super Admin sign-in needs email or OTP verification every time (BR-027).') + '</div></div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Session policy</div></div>' +
+      '<dl class="kv"><dt>Access token</dt><dd>15 minutes (C61)</dd><dt>Refresh</dt><dd>Automatic, rotated, stored securely</dd>' +
+      '<dt>Persistent login</dt><dd>Not for Super Admin (365-day is school-side only)</dd>' +
+      '<dt>Revocation</dt><dd>Password change · suspension · role change · incident · logout</dd></dl>' +
+      '<div style="margin-top:16px"><div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Token lifetime</span><span class="stat-val num">15 min</span></div>' +
+      '<div class="stat-row"><span class="stat-label">MFA coverage</span><span class="stat-val num">100%</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Trusted-device expiry</span><span class="stat-val">Configurable · revocable</span></div>' +
+      '</div></div></div></div>';
+  }
+
+  var SA_screens = {
+    dashboard: SA_screenDashboard,
+    applications: SA_screenApplications,
+    vendors: SA_screenVendors,
+    clients: SA_screenClients,
+    users: SA_screenUsers,
+    pms: SA_screenPMs,
+    complaints: SA_screenComplaints,
+    finance: SA_screenFinance,
+    rates: SA_screenRates,
+    audit: SA_screenAudit,
+    settings: SA_screenSettings
+  };
+
+  /* ------------------------------ render ------------------------------ */
+  function SA_render() {
+    var r = SA_routes.filter(function (x) { return x.id === SA_state.route; })[0] || SA_routes[0];
+    var idx = SA_routes.indexOf(r) + 1;
+    var badge = document.getElementById('sa-badge');
+    var title = document.getElementById('sa-title');
+    if (badge) badge.textContent = 'SA' + idx;
+    if (title) title.textContent = r.label;
+    var view = document.getElementById('view');
+    view.innerHTML = (SA_screens[r.id] || SA_screenDashboard)();
+    window.W_closeNav();
+  }
+
+  /* ------------------------------ modals ------------------------------ */
+  function SA_openApp(i) {
+    var a = SA_apps[i]; if (!a) return;
+    SA_state.appIdx = i;
+    var parentOpts = SA_mainVendors.map(function (m) {
+      return '<option' + (m.id === a.parent ? ' selected' : '') + '>' + SA_es(m.id + ' ' + m.name) + '</option>';
+    }).join('');
+    document.getElementById('saAppBody').innerHTML =
+      '<div class="sa-stack" style="gap:16px">' +
+      SA_banner('info', 'Override authority', 'The linked Main Vendor approves first; Super Admin can override and assigns the final role (C2, C41). The account activates only after approval and role assignment.') +
+      '<div class="grid-12"><div class="span-8"><div style="font-weight:700;font-size:16px">' + SA_es(a.name) + '</div>' +
+      '<div class="cell-sub">' + SA_es(a.city) + ' · applied ' + SA_es(a.submitted) + '</div></div>' +
+      '<div class="span-4" style="text-align:right"><span class="chip warn">' + SA_es(a.status) + '</span></div></div>' +
+      '<dl class="kv"><dt>Application</dt><dd class="num">' + SA_es(a.id) + '</dd>' +
+      '<dt>Email</dt><dd>' + SA_es(a.email) + '</dd><dt>Mobile</dt><dd>' + SA_es(a.mobile) + '</dd>' +
+      '<dt>Email verified</dt><dd>' + SA_chip(a.emailOk ? 'Verified' : 'Not verified', a.emailOk ? 'success' : 'danger') + '</dd>' +
+      '<dt>Mobile verified</dt><dd>' + SA_chip(a.mobileOk ? 'Verified' : 'Not verified', a.mobileOk ? 'success' : 'danger') + '</dd>' +
+      '<dt>Vendor Code entered</dt><dd class="num">' + SA_es(a.code === '—' ? 'None · routes to Default Vendor queue' : a.code) + '</dd>' +
+      '<dt>Linked Main Vendor</dt><dd>' + SA_es(a.parent) + '</dd></dl>' +
+      '<div class="field" style="margin-top:8px"><label>Final role (Super Admin assigns)</label>' +
+      '<select id="saAppRole"><option value="Sub Vendor"' + (a.code !== '—' ? ' selected' : '') + '>Sub Vendor</option>' +
+      '<option value="Main Vendor">Main Vendor (standalone)</option></select>' +
+      '<div class="hint">Only Super Admin assigns the final role; a Main Vendor approval alone does not activate the account.</div></div>' +
+      '<div class="field"><label>Parent Main Vendor</label><select id="saAppParent">' + parentOpts + '</select></div>' +
+      '<div class="field"><label>Reason / remarks (required to reject)</label><textarea id="saAppReason" placeholder="Visible in the audit trail"></textarea></div>' +
+      '</div>';
+    window.W_openModal('saModalApp');
+  }
+
+  function SA_openTransfer(i) {
+    var c = SA_clients[i]; if (!c) return;
+    SA_state.trIdx = i;
+    var opts = SA_mainVendors.filter(function (m) { return m.id !== c.vendor && m.status === 'Active'; }).map(function (m) {
+      return '<option value="' + SA_es(m.id) + '">' + SA_es(m.id + ' ' + m.name) + '</option>';
+    }).join('');
+    document.getElementById('saTransferBody').innerHTML =
+      '<div class="sa-stack" style="gap:16px">' +
+      SA_banner('warn', 'Audited and irreversible', 'Each client has one owning Vendor and a separate servicing Vendor (C53). Existing projects and data do not transfer automatically.') +
+      '<dl class="kv"><dt>Client</dt><dd>' + SA_es(c.name) + '</dd><dt>ID</dt><dd class="num">' + SA_es(c.id) + '</dd>' +
+      '<dt>Current owning vendor</dt><dd>' + SA_es(c.vendor) + '</dd><dt>Servicing vendor</dt><dd>' + SA_es(c.vendor) + '</dd></dl>' +
+      '<div class="field"><label>New owning vendor</label><select id="saTrTarget">' + opts + '</select>' +
+      '<div class="hint">Main Vendor and Sub Vendor visibility limits are unchanged after transfer.</div></div>' +
+      '<div class="field"><label>Type TRANSFER to confirm</label><input id="saTrConfirm" placeholder="TRANSFER" autocomplete="off"></div>' +
+      '</div>';
+    window.W_openModal('saModalTransfer');
+  }
+
+  /* ------------------------------ actions ------------------------------ */
+  function SA_act(action, el) {
+    var id = el.getAttribute('data-id');
+    var i = el.getAttribute('data-i');
+    switch (action) {
+      case 'open-app': SA_openApp(Number(i)); break;
+      case 'close-app': window.W_closeModal('saModalApp'); break;
+      case 'open-transfer': SA_openTransfer(Number(i)); break;
+      case 'close-transfer': window.W_closeModal('saModalTransfer'); break;
+      case 'open-notifs': SA_renderNotifs(); window.W_openModal('saModalNotifs'); break;
+      case 'close-notifs': window.W_closeModal('saModalNotifs'); break;
+      case 'suspend-vendor': SA_state.pending.vendors[id] = { act: 'Suspend' }; SA_render(); break;
+      case 'restore-vendor':
+        SA_mainVendors.forEach(function (v) { if (v.id === id) v.status = 'Active'; });
+        window.W_toast('Vendor restored · login re-enabled');
+        SA_render(); break;
+      case 'set-default': window.W_toast('Default Vendor set to ' + id + ' · affects new registrations only (C52)'); SA_render(); break;
+      case 'cancel-vendor': delete SA_state.pending.vendors[id]; SA_render(); break;
+      case 'do-vendor':
+        SA_mainVendors.forEach(function (v) { if (v.id === id) v.status = 'Suspended'; });
+        delete SA_state.pending.vendors[id];
+        window.W_toast('Vendor suspended · login disabled, data kept (BR-008)');
+        SA_render(); break;
+      case 'suspend-client': SA_state.pending.clients['ALL'] = { act: 'SuspendC', id: id }; SA_render(); break;
+      case 'deactivate-client': SA_state.pending.clients['ALL'] = { act: 'Deactivate', id: id }; SA_render(); break;
+      case 'cancel-client': delete SA_state.pending.clients['ALL']; SA_render(); break;
+      case 'do-client':
+        var p = SA_state.pending.clients['ALL'];
+        SA_clients.forEach(function (c) {
+          if (c.id === p.id) c.status = (p.act === 'Deactivate') ? 'Deactivated' : 'Suspended';
+        });
+        delete SA_state.pending.clients['ALL'];
+        window.W_toast(p.act === 'Deactivate' ? 'School permanently deactivated · data preserved (C63)' : 'School suspended · data preserved (C65)');
+        SA_render(); break;
+      case 'create-staff': window.W_toast('Admin created · scope limited to your own (BR-012)'); break;
+      case 'edit-staff': window.W_toast('Edit Admin · permissions cannot exceed yours (BR-012)'); break;
+      case 'assign-pm': window.W_toast('Production Manager assigned · covers all the vendor’s projects (C12)'); break;
+      case 'remove-pm': window.W_toast('PM removed · access revoked, active jobs must transfer (BR-010, C47)'); break;
+      case 'transfer-pm': window.W_toast('Active jobs transferred to another authorised PM (C47)'); break;
+      case 'close-complaint': window.W_toast('Escalated complaint closed · complainant confirmation recorded (C37)'); SA_complaints[Number(i)].status = 'Resolved'; SA_render(); break;
+      case 'reopen-complaint': window.W_toast('Complaint reopened within 7-day window · history and SLA kept (C56)'); SA_complaints[Number(i)].status = 'Escalated'; SA_render(); break;
+      case 'approve-refund': window.W_toast('Refund approved · Super Admin may approve any amount (C70)'); SA_render(); break;
+      case 'hold-refund': window.W_toast('Refund placed on hold'); break;
+      case 'approve-payout': window.W_toast('Payout approved · verified eligible funds only (C71, C77)'); break;
+      case 'close-period': window.W_toast('Period closed · read-only; corrections via adjustment entries (C85)'); break;
+      case 'save-rates': window.W_toast('Platform default reprint rates saved (C57)'); break;
+      case 'edit-rate': window.W_toast('Edit platform default rate · Main Vendors stay within these limits'); break;
+      case 'drill': window.W_toast('View-only drill-down · ' + id); break;
+      case 'apply-audit': window.W_toast('Audit filter applied · log is immutable'); break;
+      default: break;
+    }
+  }
+
+  function SA_renderNotifs() {
+    var items = [
+      { t: '3 vendor applications pending', m: 'Workflow 19.1 · Super Admin assigns final role', tone: 'warn' },
+      { t: 'Wallet near credit limit', m: 'mID1012 at 96% — new orders auto-blocked (BR-093)', tone: 'danger' },
+      { t: 'Complaint CP-901 SLA breached', m: 'Escalated platform-wide · Super Admin can close (C37)', tone: 'danger' },
+      { t: '2 platform payouts awaiting approval', m: 'Verified eligible funds only (C71, C77)', tone: 'info' }
+    ];
+    document.getElementById('saNotifsBody').innerHTML = items.map(function (n) {
+      return '<div class="banner ' + n.tone + '" style="margin-bottom:10px">' + ic(n.tone === 'info' ? 'info' : 'alert') +
+        '<div><strong>' + SA_es(n.t) + '</strong>' + SA_es(n.m) + '</div></div>';
+    }).join('');
+  }
+
+  /* ------------------------------ wiring ------------------------------ */
+  function SA_wire() {
+    // top bar icons
+    var menuBtn = document.querySelector('[data-act="toggle-nav"]');
+    if (menuBtn) menuBtn.innerHTML = ic('menu');
+    var themeBtn = document.querySelector('[data-act="toggle-theme"]');
+    if (themeBtn) themeBtn.innerHTML = ic(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon');
+    var bellBtn = document.querySelector('[data-act="open-notifs"]');
+    if (bellBtn) bellBtn.insertAdjacentHTML('afterbegin', ic('bell'));
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var nav = t.closest ? t.closest('[data-nav]') : null;
+      if (nav) {
+        SA_state.route = nav.getAttribute('data-nav');
+        SA_renderNav(); SA_render(); return;
+      }
+      var actEl = t.closest ? t.closest('[data-act]') : null;
+      if (actEl) {
+        var act = actEl.getAttribute('data-act');
+        if (act === 'toggle-theme') { window.W_toggleTheme(); return; }
+        if (act === 'toggle-nav') {
+          if (window.matchMedia('(max-width:820px)').matches) window.W_toggleNav();
+          else window.W_toggleRail();
+          return;
+        }
+        SA_act(act, actEl);
+      }
+    });
+
+    // vendor application modal
+    document.getElementById('saAppApprove').addEventListener('click', function () {
+      var role = document.getElementById('saAppRole').value;
+      var parent = document.getElementById('saAppParent').value;
+      SA_apps.splice(SA_state.appIdx, 1);
+      window.W_closeModal('saModalApp');
+      window.W_toast('Approved as ' + role + ' under ' + parent.split(' ')[0] + ' · account activated (C41)');
+      SA_renderNav(); SA_render();
+    });
+    document.getElementById('saAppReject').addEventListener('click', function () {
+      var reason = (document.getElementById('saAppReason') || {}).value || '';
+      SA_apps.splice(SA_state.appIdx, 1);
+      window.W_closeModal('saModalApp');
+      window.W_toast(reason ? 'Application rejected · reason recorded' : 'Application rejected · add a reason for the audit trail');
+      SA_renderNav(); SA_render();
+    });
+
+    // transfer modal
+    document.getElementById('saTransferGo').addEventListener('click', function () {
+      var val = (document.getElementById('saTrConfirm') || {}).value || '';
+      var target = document.getElementById('saTrTarget').value;
+      if (val.trim().toUpperCase() !== 'TRANSFER') {
+        window.W_toast('Type TRANSFER exactly to confirm the ownership change');
+        return;
+      }
+      SA_clients[SA_state.trIdx].vendor = target;
+      window.W_closeModal('saModalTransfer');
+      window.W_toast('Ownership transferred to ' + target + ' · audited (C53)');
+      SA_render();
+    });
+
+    // scrim click + Escape close (close-first guard)
+    Array.prototype.forEach.call(document.querySelectorAll('.modal-scrim'), function (sc) {
+      sc.addEventListener('click', function (e) {
+        if (e.target === sc) sc.classList.remove('open');
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') window.W_closeModal();
+    });
+  }
+
+  SA_wire();
+  SA_renderNav();
+  SA_render();
+})();
+</script>
+</body>
+</html>

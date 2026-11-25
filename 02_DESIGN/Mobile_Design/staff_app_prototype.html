@@ -2446,6 +2446,7 @@ function S_render(){
 
 /* ---------- Dialogs ---------- */
 function S_openDialog(inner){
+  S_closeDialog();
   const dlg=document.createElement('div'); dlg.className='scrim-layer';
   const d=document.createElement('div'); d.className='dialog'; d.innerHTML=inner;
   document.body.appendChild(dlg); document.body.appendChild(d);
@@ -2456,6 +2457,9 @@ function S_closeDialog(){
   document.querySelectorAll('.scrim-layer').forEach(el=>el.classList.remove('show'));
   document.querySelectorAll('.dialog').forEach(el=>{el.classList.remove('show');setTimeout(()=>{el._s&&el._s.remove();el.remove();},220);});
 }
+/* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
+document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) S_closeDialog(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) S_closeDialog(); });
 function S_dlgTask(t){
   S_openDialog('<h2 class="d-title">'+t.title+'</h2>'+
     '<div class="d-body">'+t.desc+'</div>'+

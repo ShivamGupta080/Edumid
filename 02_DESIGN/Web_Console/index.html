@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EdumID Web Console — Role Hub</title>
+<style>
+:root{
+  --primary:#4F5BD5; --on-primary:#fff; --primary-container:#E2E7FF; --on-primary-container:#00105C;
+  --surface:#FBF8FF; --surface-low:#F5F2FA; --surface-card:#fff;
+  --on-surface:#1A1B21; --on-surface-variant:#45464F;
+  --outline:#767780; --outline-variant:#C6C6D0;
+  --success:#1E8E5A; --warn:#9A6400; --danger:#B3261E; --info:#0B6BCB;
+  --elev-1:0 1px 2px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+  --elev-2:0 2px 6px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);
+  --elev-3:0 8px 24px rgba(0,0,0,.12);
+  --r-md:12px; --r-lg:16px; --r-xl:24px;
+  --font:'Inter','Segoe UI',Roboto,system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --primary:#BAC3FF; --on-primary:#232D6F; --primary-container:#36439C; --on-primary-container:#E2E7FF;
+  --surface:#121318; --surface-low:#1A1B21; --surface-card:#1E1F26;
+  --on-surface:#E4E1EA; --on-surface-variant:#C6C6D0;
+  --outline:#90909A; --outline-variant:#45464F;
+  --success:#7FD6A8; --warn:#F0C173; --danger:#F2B8B5; --info:#A8C8FF;
+  --elev-1:0 1px 2px rgba(0,0,0,.4); --elev-2:0 2px 8px rgba(0,0,0,.5); --elev-3:0 8px 28px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+body{font-family:var(--font);background:var(--surface);color:var(--on-surface);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:6px}
+
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--outline-variant)}
+.top-in{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;font-size:16px;letter-spacing:-.5px;flex:0 0 auto}
+.brand-t{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.brand-s{font-size:12px;color:var(--on-surface-variant)}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--outline-variant);background:var(--surface-card);display:grid;place-items:center;color:var(--on-surface-variant);transition:background .15s}
+.tbtn:hover{background:var(--surface-low);color:var(--on-surface)}
+.tbtn svg{width:20px;height:20px}
+.live{font-size:12px;font-weight:600;color:var(--success);display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--success) 12%,transparent)}
+.live .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.hero{max-width:1240px;margin:0 auto;padding:64px 24px 40px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--primary);background:var(--primary-container);color:var(--on-primary-container);padding:7px 14px;border-radius:999px;margin-bottom:20px}
+.hero h1{font-size:clamp(34px,5.4vw,58px);font-weight:800;letter-spacing:-1.4px;line-height:1.06}
+.hero h1 .grad{background:linear-gradient(120deg,var(--primary),#8B5CF6 60%,#06B6D4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:640px;margin:20px auto 0;font-size:17px;color:var(--on-surface-variant)}
+.hero-cta{margin-top:32px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{height:48px;padding:0 26px;border-radius:999px;border:0;font-size:15px;font-weight:650;display:inline-flex;align-items:center;gap:9px;transition:transform .06s,box-shadow .15s}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--primary);color:var(--on-primary);box-shadow:var(--elev-2)}
+.btn-p:hover{box-shadow:var(--elev-3)}
+.btn-o{background:var(--surface-card);border:1px solid var(--outline-variant);color:var(--on-surface)}
+.btn-o:hover{background:var(--surface-low)}
+.btn svg{width:18px;height:18px}
+
+.section{max-width:1240px;margin:0 auto;padding:28px 24px 72px}
+.sec-head{margin-bottom:28px}
+.sec-head h2{font-size:28px;font-weight:750;letter-spacing:-.5px}
+.sec-head p{color:var(--on-surface-variant);margin-top:6px;font-size:15px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+.rcard{position:relative;background:var(--surface-card);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:24px;box-shadow:var(--elev-1);display:flex;flex-direction:column;gap:14px;transition:transform .18s,box-shadow .18s,border-color .18s;overflow:hidden}
+.rcard::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--accent,var(--primary));opacity:.9}
+.rcard:hover{transform:translateY(-4px);box-shadow:var(--elev-2);border-color:var(--outline)}
+.ricon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,var(--primary)) 14%,transparent);color:var(--accent,var(--primary))}
+.ricon svg{width:24px;height:24px}
+.rtop{display:flex;align-items:flex-start;gap:14px}
+.rtitle{font-size:18px;font-weight:700;letter-spacing:-.2px}
+.rplat{font-size:11.5px;font-weight:650;color:var(--on-surface-variant);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--surface-low);color:var(--on-surface-variant);letter-spacing:.02em}
+.tag.web{background:color-mix(in srgb,var(--info) 14%,transparent);color:var(--info)}
+.tag.mob{background:color-mix(in srgb,var(--success) 14%,transparent);color:var(--success)}
+.tag.tablet{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.rdesc{font-size:14px;color:var(--on-surface-variant);flex:1 1 auto}
+.rfeat{display:flex;flex-wrap:wrap;gap:6px}
+.feat{font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface-low);color:var(--on-surface-variant)}
+.rlink{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:650;color:var(--accent,var(--primary));margin-top:2px}
+.rlink svg{width:17px;height:17px;transition:transform .18s}
+.rcard:hover .rlink svg{transform:translateX(3px)}
+.status{position:absolute;top:18px;right:18px;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;letter-spacing:.03em}
+.status.ready{background:color-mix(in srgb,var(--success) 14%,transparent);color:var(--success)}
+.status.building{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.rcard.pending{opacity:.62;pointer-events:none;filter:saturate(.6)}
+
+.feat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:8px}
+.fcard{background:var(--surface-card);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:20px;box-shadow:var(--elev-1)}
+.fcard .fi{width:38px;height:38px;border-radius:10px;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;margin-bottom:12px}
+.fcard .fi svg{width:19px;height:19px}
+.fcard h3{font-size:15px;font-weight:700;margin-bottom:5px}
+.fcard p{font-size:13px;color:var(--on-surface-variant)}
+
+footer{border-top:1px solid var(--outline-variant);padding:32px 24px;text-align:center;color:var(--on-surface-variant);font-size:13.5px}
+footer .sig{margin-top:6px;font-weight:650;color:var(--on-surface)}
+
+@media(max-width:640px){
+  .hero{padding:44px 18px 28px}
+  .section{padding:20px 18px 56px}
+  .grid{grid-template-columns:1fr}
+  .top-in{padding:12px 16px}
+  .live{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="mark">E</div>
+    <div>
+      <div class="brand-t">EdumID Web Console</div>
+      <div class="brand-s">Internal platform · role-based responsive web apps</div>
+    </div>
+    <div class="top-actions">
+      <span class="live"><span class="dot"></span> Design prototype</span>
+      <button class="tbtn" id="themeBtn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <span class="eyebrow">6 role consoles · one design system</span>
+  <h1>The <span class="grad">EdumID</span> platform,<br>for the people who run it.</h1>
+  <p>Super Admin se Production Manager tak — har role ka apna responsive web console. Ek hi Material 3 design system, permission-accurate screens, light &amp; dark, desktop-to-mobile.</p>
+  <div class="hero-cta">
+    <a class="btn btn-p" href="#roles">Explore role apps <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+    <a class="btn btn-o" href="website/index.html">Marketing site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+  </div>
+</section>
+
+<main class="section" id="roles">
+  <div class="sec-head">
+    <h2>Choose a role console</h2>
+    <p>Har console PRS §9 permission matrix ke hisaab se banaya gaya hai — jo action role ko granted nahi hai, wo UI me offer nahi hota.</p>
+  </div>
+  <div class="grid" id="roleGrid"></div>
+</main>
+
+<section class="section">
+  <div class="sec-head">
+    <h2>One product, six views</h2>
+    <p>Shared design system — same tokens, components aur responsive rules har console me.</p>
+  </div>
+  <div class="feat-strip">
+    <div class="fcard"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></div><h3>Responsive shell</h3><p>Sidebar 256px → icon rail → off-canvas. 1440 / 1024 / 390 sab par tuned.</p></div>
+    <div class="fcard"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><h3>Light &amp; dark</h3><p>Material 3 tonal tokens, dono mode derived from one seed. System preference respected.</p></div>
+    <div class="fcard"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Permission-accurate</h3><p>Jo action granted nahi, wo locked ya hidden — reason ke saath. Server-side auth ke saath.</p></div>
+    <div class="fcard"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div><h3>Data-dense, calm</h3><p>KPI strip, sortable tables, state-only colour, tabular numerals, empty states.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div>EdumID · School ID card, student data, photography &amp; production platform</div>
+  <div class="sig">Powered by EdumID</div>
+  <div style="margin-top:8px;font-size:12px;opacity:.8">Design prototype — mock data only. No real student data.</div>
+</footer>
+
+<script>
+const ROLE_ICONS = {
+  shieldCheck:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+};
+function ric(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ROLE_ICONS[n]||'')+'</svg>';}
+
+const ROLES = [
+  { name:'Super Admin', file:'super_admin_console.html', icon:'shieldCheck', accent:'#4F5BD5',
+    plat:['web'], mfa:true,
+    desc:'Whole-platform control: vendor approvals & override, hierarchy, client ownership transfer, refunds & payouts, reprint rates, escalated complaints, immutable audit log.',
+    feats:['Vendor approval','Client transfer','Payouts','Audit log','MFA'],
+    status:'ready' },
+  { name:'Admin', file:'admin_console.html', icon:'shield', accent:'#0B6BCB',
+    plat:['web'], mfa:true,
+    desc:'Scoped-down internal operations: support tickets & SLA, verification follow-ups, data-import & photo-AI job monitors, catalogue, read-only audit. Cannot grant beyond own scope.',
+    feats:['Tickets & SLA','Job monitors','Catalogue','Read audit'],
+    status:'ready' },
+  { name:'Main Vendor', file:'vendor_console.html', icon:'factory', accent:'#1E8E5A',
+    plat:['web','mobile'], mfa:true,
+    desc:'Own business: add clients, run projects (data → design → proof), send quotes, confirm & release print orders, manage own staff, view Sub-Vendor billing & margins.',
+    feats:['Clients','Quotes','Print orders','Sub-vendor margin','Staff'],
+    status:'ready' },
+  { name:'Sub Vendor', file:'sub_vendor_console.html', icon:'layers', accent:'#6B52B5',
+    plat:['web','mobile'], mfa:true,
+    desc:'Single-user at launch: own clients & projects only, quotes and print orders, own ledger. Cannot create Sub Vendors or read parent/sibling data.',
+    feats:['Own clients','Quotes','Print orders','Own ledger'],
+    status:'ready' },
+  { name:'Production Manager', file:'production_manager_console.html', icon:'printer', accent:'#B3261E',
+    plat:['web','tablet'], mfa:false,
+    desc:'Shop floor: verify & queue jobs, start printing (PM only), QC dispositions, lamination→cutting→assembly→packing, mark Ready for Dispatch, record courier & tracking.',
+    feats:['Job queue','Start print','QC','Dispatch','Tablet-first'],
+    status:'ready' },
+  { name:'Staff', file:'staff_console.html', icon:'users', accent:'#9A6400',
+    plat:['web'], mfa:false,
+    desc:'Functional vendor staff consoles: Designer (assigned projects), Accountant (billing & ledgers), Data Clerk (imports & photo matching). Each sees only their role\u2019s screens.',
+    feats:['Designer','Accountant','Data Clerk','Assigned scope'],
+    status:'ready' }
+];
+
+const P = { web:'WEB', mobile:'MOBILE', tablet:'TABLET' };
+document.getElementById('roleGrid').innerHTML = ROLES.map(function(r,i){
+  const ready = r.status==='ready';
+  return '<a class="rcard'+(ready?'':' pending')+'" href="'+r.file+'" style="--accent:'+r.accent+'" aria-label="Open '+r.name+' console">'
+   + '<span class="status '+r.status+'">'+(ready?'LIVE':'BUILDING')+'</span>'
+   + '<div class="rtop"><div class="ricon">'+ric(r.icon)+'</div><div><div class="rtitle">'+r.name+'</div>'
+   + '<div class="rplat">'+r.plat.map(function(p){return '<span class="tag '+p+'">'+P[p]+'</span>';}).join('')+(r.mfa?'<span class="tag">MFA</span>':'')+'</div></div></div>'
+   + '<div class="rdesc">'+r.desc+'</div>'
+   + '<div class="rfeat">'+r.feats.map(function(f){return '<span class="feat">'+f+'</span>';}).join('')+'</div>'
+   + '<span class="rlink">Open console <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>'
+   + '</a>';
+}).join('');
+// fix the external-link icon on each card
+document.querySelectorAll('.rlink svg').forEach(function(s){ s.outerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>'; });
+
+// theme
+(function(){
+  var saved=null; try{saved=localStorage.getItem('edumid-theme');}catch(e){}
+  var dark = saved ? saved==='dark' : (window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+  var btn=document.getElementById('themeBtn');
+  function paint(){ document.documentElement.setAttribute('data-theme', dark?'dark':'light'); btn.innerHTML = dark?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'; }
+  paint();
+  btn.addEventListener('click',function(){ dark=!dark; try{localStorage.setItem('edumid-theme',dark?'dark':'light');}catch(e){} paint(); });
+})();
+</script>
+</body>
+</html>

@@ -1004,6 +1004,25 @@ button { font-family: inherit; }
 /* ---------- Pill error variant (principal statuses) ---------- */
 .pill.err { background:var(--md-error-container); color:var(--md-on-error-container); }
 
+/* ---------- Staff in-app usage analytics (App Activity) ---------- */
+.usage-block { border-radius:16px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); padding:14px 16px; margin-bottom:14px; }
+.usage-block .ub-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.usage-block .ub-head b { font-weight:700; font-size:14px; }
+.usage-block .ub-sub { font-size:11px; color:var(--md-outline); margin-left:auto; }
+.usage-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+.usage-metric { text-align:center; padding:10px 4px; border-radius:12px; background:var(--md-surface-container); }
+.usage-metric .um-n { font-size:16px; font-weight:700; }
+.usage-metric .um-l { font-size:10px; color:var(--md-outline); margin-top:2px; }
+.usage-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--md-outline-variant); }
+.usage-row:first-of-type { border-top:none; }
+.usage-row .ur-av { width:34px; height:34px; border-radius:50%; background:var(--md-primary-container); color:var(--md-on-primary-container); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; }
+.usage-row .ur-name { flex:1; min-width:0; }
+.usage-row .ur-name b { display:block; font-size:13px; font-weight:600; }
+.usage-row .ur-name span { font-size:11px; color:var(--md-outline); }
+.usage-row .ur-time { font-size:13px; font-weight:700; color:var(--md-primary); white-space:nowrap; }
+.usage-row .ur-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.usage-chip { font-size:10px; padding:2px 7px; border-radius:8px; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+
 /* ---------- KPI / action tile in dashboard ---------- */
 .kpi-tile {
   display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:16px; cursor:pointer;
@@ -2468,10 +2487,18 @@ const state = {
   SP_aFilter: 'all',
   SP_oFilter: 'all', SP_rFilter: 'all',
   SP_reqCart: {},          // new-request builder: product id -> qty
+  /* Modern e-commerce checkout flow (browse · cart · address · bill · payment · done) */
+  SP_ecCart: {},           // gallery product id -> qty (shopping cart)
+  SP_ecStep: 'cart',       // cart | address | bill | pay | done
+  SP_ecQty: 1,             // qty on the product detail dialog
+  SP_ecQtyId: null,        // product id the dialog qty applies to
+  SP_ecAddr: { name:'Dr. Rajesh Khanna', line1:'Green Valley Public School', line2:'Block A, Sector 22', city:'Noida', state:'Uttar Pradesh', pin:'201301', phone:'98765 43210' },
+  SP_ecPay: 'upi',         // upi | card | netbank | cod
+  SP_ecPlaced: null,       // placed order { id, total, eta }
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent'];
+const SCREENS = ['principal','campuses','campus','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -2552,6 +2579,17 @@ Object.assign(ICONS, {
   key: "M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
   devices: "M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm20 2h-8c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h8c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-6v-7h6v7z",
   cancel: "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z",
+});
+/* E-commerce checkout icons (browse · cart · address · bill · payment · done) — closed map.
+   Prefixed container so no top-level name collides with the inline MCU engine. */
+Object.assign(ICONS, {
+  shopping_bag: "M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 6c-2.76 0-5-2.24-5-5h2c0 1.65 1.35 3 3 3s3-1.35 3-3h2c0 2.76-2.24 5-5 5z",
+  place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
+  payments: "M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z",
+  account_balance: "M4 10h3v7H4v-7zm6 0h3v7h-3v-7zm-3-6L3 8h17l-4-4H7zm12 6h3v7h-3v-7zM3 19h18v2H3v-2z",
+  credit_card: "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+  local_atm: "M11 8h2v1h4v-2h-3.05c-.05-.46-.25-.89-.62-1.22-.36-.33-.79-.5-1.33-.5h-2c-.59 0-1.07.17-1.45.51-.38.34-.55.77-.55 1.28 0 .5.17.92.53 1.26.35.34.8.51 1.34.51h2c.28 0 .48.06.61.19.13.13.19.29.19.53 0 .22-.07.39-.22.53-.15.14-.31.21-.58.21h-2V9.5H6v2h3.05c.05.5.25.92.61 1.24.36.32.8.48 1.34.48h2c.59 0 1.07-.17 1.45-.51.38-.34.55-.77.55-1.28 0-.5-.17-.92-.53-1.26-.35-.34-.8-.51-1.34-.51h-2c-.28 0-.48-.06-.61-.19a.66.66 0 0 1-.19-.53c0-.22.07-.39.22-.53.15-.14.31-.21.58-.21zM21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z",
+  done_all: "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z",
 });
 
 /* ---------- Mock data (design-only; no real student data, per AGENTS.md §2) ---------- */
@@ -4286,6 +4324,7 @@ function appbarFor(screen) {
     requests:    { title: 'Order Requests',   sub: 'Staff requests awaiting approval · ' + SP_CAMPUSES.length + ' campuses', actions: '' },
     newrequest:  { title: 'New Order Request', sub: 'Raise a request to the Principal', actions: '' },
     newstudent:  { title: 'New Student',      sub: 'School admission form',         back: true, actions: '' },
+    checkout:    { title: 'Checkout',          sub: 'Cart · address · bill · payment', back: true, actions: '' },
   };
 /* review aid: screen number = role prefix + 1-based index in SCREENS */
 function SP_scrBadge(screen){
@@ -4522,6 +4561,7 @@ function SP_sugCard(s){
     (s.read ? '' : '<span class="sug-dot" aria-label="Unread"></span>') + '</div>';
 }
 function SP_galleryCard(p){
+  var inCart = state.SP_ecCart[p.id] || 0;
   return '<div class="prod-card">' +
     '<div class="prod-media" style="' + SP_mediaBg(p) + '">' + SP_coverMedia(p) +
       (p.isNew ? '<span class="newflag">NEW</span>' : '') +
@@ -4530,18 +4570,28 @@ function SP_galleryCard(p){
     '<div class="prod-name">' + p.name + '</div><div class="prod-price">' + p.price + '</div>' +
     '<div class="prod-acts">' +
       '<button class="chip assist" data-act="pa-open" data-id="' + p.id + '">View</button>' +
-      '<button class="chip assist" data-act="pa-order" data-id="' + p.id + '">' + ic('cart','xs') + ' Order</button>' +
+      '<button class="chip assist" data-act="SP-ec-add" data-id="' + p.id + '" aria-label="Add to cart">' + ic('shopping_bag','xs') + ' Add' + (inCart ? ' (' + inCart + ')' : '') + '</button>' +
     '</div>' +
     '<div class="prod-suggest"><button class="chip assist" style="width:100%;justify-content:center" data-act="pa-suggest" data-id="' + p.id + '">' + ic('lightbulb','xs') + ' Suggest to colleague</button></div>' +
   '</div>';
 }
 
+function SP_ecCartCount(){ var n=0; for (var k in state.SP_ecCart){ n += state.SP_ecCart[k]; } return n; }
+function SP_ecUnitPrice(p){ return parseInt((p.price||'').replace(/[^0-9]/g,''),10)||0; }
+function SP_ecCartSubtotal(){
+  var t=0;
+  for (var k in state.SP_ecCart){ var p=SP_prod(+k); if (p){ var unit=SP_ecUnitPrice(p); t += unit * state.SP_ecCart[k]; } }
+  return t;
+}
+function SP_ecCartBadge(){
+  var n = SP_ecCartCount();
+  return '<button class="chip assist" data-nav="checkout" aria-label="Cart, ' + n + ' items">' + ic('shopping_bag','sm') + ' Cart' + (n ? ' <span class="badge" style="background:var(--md-primary)">' + n + '</span>' : '') + '</button>';
+}
 /* 1. PRODUCT GALLERY — browsable 2-column grid of all published products. */
 function SP_screenProducts(){
   return '<section class="screen" data-screen="products"><div class="content">' +
-    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Product Gallery</h2>' +
-      '<button class="chip assist" data-nav="pupdates">' + ic('lightbulb','sm') + ' Suggested to you</button></div>' +
-    '<p class="body-small t-muted" style="margin:6px 0 0">Browse published EdumID products across your campuses · view, order or suggest to a colleague.</p>' +
+    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Product Gallery</h2>' + SP_ecCartBadge() + '</div>' +
+    '<p class="body-small t-muted" style="margin:6px 0 0">Browse published EdumID products across your campuses · add to cart or buy directly.</p>' +
     '<div class="gallery-grid">' + SP_PRODUCTS.map(SP_galleryCard).join('') + '</div>' +
     '<div class="conn-banner">' + ic('info') + '<div>Products are published by the Super Admin (Main Vendor). You can view, order and recommend a product to individual colleagues — a suggestion is an explicit opt-in per person and is never broadcast.</div></div>' +
   '</div></section>';
@@ -4557,12 +4607,9 @@ function SP_screenProduct(){
     '<div class="pa-desc">' + p.desc + '</div>' +
     '<div class="pa-gallery">' + SP_mediaGallery(p) + '</div>' +
     '<div class="pa-chips">' + chips + '</div>' +
-    '<div class="card outlined pa-form"><div class="more-group-title" style="margin:16px 16px 4px">' + ic('cart','sm') + ' Order / Enquiry</div>' +
-      '<div class="field"><label class="f-label">School name</label><div class="f-box">' + ic('school','sm') + '<input id="po-school" placeholder="Green Valley Public School"></div></div>' +
-      '<div class="field"><label class="f-label">Contact person</label><div class="f-box">' + ic('person','sm') + '<input id="po-contact" placeholder="Your name"></div></div>' +
-      '<div class="field"><label class="f-label">Phone</label><div class="f-box">' + ic('phone','sm') + '<input id="po-phone" placeholder="Mobile number"></div></div>' +
-      '<div class="field"><label class="f-label">Quantity</label><div class="f-box">' + ic('cart','sm') + '<input id="po-qty" type="number" min="1" value="100"></div></div>' +
-      '<button class="btn filled block" style="margin:14px 16px 16px;width:calc(100% - 32px)" data-act="pa-order-submit" data-id="' + p.id + '">' + ic('send') + ' Place order enquiry</button>' +
+    '<div class="card outlined pa-form"><div class="more-group-title" style="margin:16px 16px 4px">' + ic('cart','sm') + ' Order this product</div>' +
+      '<div class="body-small t-muted" style="margin:4px 16px 12px">Ordering is done in one place — tap below to add this product to the New Order Request builder, pick the quantity, then submit for approval.</div>' +
+      '<button class="btn filled block" style="margin:0 16px 16px;width:calc(100% - 32px)" data-act="pa-order" data-id="' + p.id + '">' + ic('send') + ' Add to order request</button>' +
     '</div>' +
   '</div></section>';
 }
@@ -4596,6 +4643,8 @@ function SP_screenPupdates(){
    feature chips + full media gallery + Know more / Later + suggest. */
 function SP_dlgProduct(p){
   const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">' + f + '</span>').join('');
+  const unit = SP_ecUnitPrice(p);
+  const q = state.SP_ecQty && state.SP_ecQtyId === p.id ? state.SP_ecQty : 1;
   openDialog('<div class="pa-hero">' + SP_coverMedia(p) +
       (p.isNew ? '<span class="newflag">NEW</span>' : '') +
       (SP_hasVideo(p) ? '<span class="playbadge">' + ic('videocam') + '</span>' : '') +
@@ -4606,9 +4655,18 @@ function SP_dlgProduct(p){
     '<div class="pa-desc">' + p.desc + '</div>' +
     '<div class="pa-gallery">' + SP_mediaGallery(p) + '</div>' +
     '<div class="pa-chips">' + chips + '</div>' +
+    /* Quantity stepper (e-commerce cart) */
+    '<div class="card flat" style="margin:14px 0 4px;display:flex;align-items:center;justify-content:space-between">' +
+      '<span class="title-medium">Quantity</span>' +
+      '<span style="display:flex;align-items:center;gap:14px">' +
+        '<button class="btn sm" data-act="SP-ec-qty-dec" data-id="' + p.id + '" aria-label="Decrease"' + (q <= 1 ? ' disabled' : '') + '>−</button>' +
+        '<b style="min-width:32px;text-align:center;font-size:16px">' + q + '</b>' +
+        '<button class="btn sm tonal" data-act="SP-ec-qty-inc" data-id="' + p.id + '" aria-label="Increase">+</button>' +
+      '</span></div>' +
+    '<div class="body-small t-muted" style="margin-bottom:6px">Line total <b style="color:var(--md-on-surface)">' + SP_AAA_inr(unit * q) + '</b></div>' +
     '<div class="pa-suggest"><button class="btn tonal block" data-act="pa-suggest" data-id="' + p.id + '">' + ic('lightbulb') + ' Suggest to colleague</button></div></div>' +
-    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Later</button>' +
-    '<button class="btn filled" data-act="pa-knowmore" data-id="' + p.id + '">Know more</button></div>');
+    '<div class="dlg-foot"><button class="btn outlined" data-act="SP-ec-add" data-id="' + p.id + '" data-qty="' + q + '">' + ic('shopping_bag','sm') + ' Add to cart</button>' +
+    '<button class="btn filled" data-act="SP-ec-buynow" data-id="' + p.id + '" data-qty="' + q + '">' + ic('payments','sm') + ' Buy now</button></div>');
 }
 /* 5a. Suggest-to-colleague step A: group colleagues by role, nothing pre-selected,
    Next disabled until at least one person is ticked, self (p-spr1) omitted but the
@@ -4949,6 +5007,7 @@ function screenFor(screen) {
     case 'requests':    return SP_screenRequests();
     case 'newrequest':  return SP_screenNewRequest();
     case 'newstudent':  return SP_screenNewStudent();
+    case 'checkout':    return SP_screenCheckout();
     default:            return screenPrincipal();
   }
 }
@@ -5016,6 +5075,7 @@ const MORE_GROUPS = [
   { title:'Access &amp; Orders', items:['access','activity','purchase','requests'] },
 ];
 function openSheet() {
+  closeSheet();
   const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
   const sh = document.createElement('div'); sh.className = 'sheet';
   const badges = { complaints: complaints.filter(c => c.status !== 'Closed').length, proofs: proofs.filter(p => p.status === 'Pending').length, reprints: reprints.filter(r => r.status === 'With Principal').length, reports: 4, products: SP_unreadSugs(), pupdates: SP_unreadSugs() };
@@ -5035,7 +5095,10 @@ function openSheet() {
   requestAnimationFrame(() => { scrim.classList.add('show'); sh.classList.add('show'); });
 }
 function closeSheet() {
-  document.querySelectorAll('.sheet-scrim').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.sheet-scrim').forEach(el => {
+    el.classList.remove('show');
+    setTimeout(() => { el.remove(); }, 240);
+  });
   document.querySelectorAll('.sheet').forEach(el => {
     el.classList.remove('show');
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 240);
@@ -5044,6 +5107,7 @@ function closeSheet() {
 
 /* ---------- Dialogs ---------- */
 function openDialog(inner) {
+  closeDialog();
   const dlg = document.createElement('div'); dlg.className = 'scrim-layer';
   const d = document.createElement('div'); d.className = 'dialog';
   d.innerHTML = inner;
@@ -5060,6 +5124,17 @@ function closeDialog() {
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 220);
   });
 }
+/* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog or sheet. */
+document.addEventListener('click', (e) => {
+  if (!e.target.classList) return;
+  if (e.target.classList.contains('scrim-layer')) { closeDialog(); return; }
+  if (e.target.classList.contains('sheet-scrim')) { closeSheet(); return; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('.dialog')) { closeDialog(); return; }
+  if (document.querySelector('.sheet')) { closeSheet(); }
+});
 function field(label, icon, inner) {
   return '<div class="field"><label class="f-label">' + label + '</label><div class="f-box">' + ic(icon, 'sm') + inner + '</div></div>';
 }
@@ -5536,7 +5611,13 @@ function handleAction(act, el) {
     }
     case 'pa-order': {
       const p = SP_prod(el.dataset.id); if (!p) break;
-      state.SP_selProduct = p.id; state.screen = 'product'; render(); break;
+      /* Unify: "Order" on a gallery card / product dialog pre-fills the New Order
+         Request builder and navigates there (single order path). The detail page
+         is for viewing; ordering is done in the builder. */
+      closeDialog();
+      SP_AAA_prefillFromGallery(p.id);
+      render();
+      break;
     }
     case 'pa-order-submit': {
       const p = SP_prod(el.dataset.id);
@@ -5547,6 +5628,46 @@ function handleAction(act, el) {
     case 'pa-suggest': {
       const p = SP_prod(el.dataset.id); if (!p) break;
       state.SP_paFor = p; state.SP_paSel = []; state.SP_paAll = {}; state.SP_paConfirm = false; SP_dlgPicker(); break;
+    }
+    /* ===== Modern e-commerce checkout (browse · cart · address · bill · pay · done) ===== */
+    case 'SP-ec-qty-inc': { state.SP_ecQty = (state.SP_ecQty || 1) + 1; state.SP_ecQtyId = +el.dataset.id; const pp = SP_prod(state.SP_ecQtyId); if (pp) SP_dlgProduct(pp); break; }
+    case 'SP-ec-qty-dec': { state.SP_ecQty = Math.max(1, (state.SP_ecQty || 1) - 1); state.SP_ecQtyId = +el.dataset.id; const pp = SP_prod(state.SP_ecQtyId); if (pp) SP_dlgProduct(pp); break; }
+    case 'SP-ec-add': {
+      const id = +el.dataset.id; const q = +(el.dataset.qty || 1);
+      state.SP_ecCart[id] = (state.SP_ecCart[id] || 0) + (q || 1);
+      closeDialog(); render();
+      snackbar('Added to cart · ' + SP_ecCartCount() + ' item' + (SP_ecCartCount() === 1 ? '' : 's'), 'View cart', function(){ state.screen = 'checkout'; state.SP_ecStep = 'cart'; render(); });
+      break;
+    }
+    case 'SP-ec-buynow': {
+      const id = +el.dataset.id; const q = +(el.dataset.qty || 1);
+      state.SP_ecCart = {}; state.SP_ecCart[id] = (q || 1);
+      closeDialog(); state.screen = 'checkout'; state.SP_ecStep = 'cart'; render();
+      break;
+    }
+    case 'SP-ec-inc': { const id = +el.dataset.id; state.SP_ecCart[id] = (state.SP_ecCart[id] || 0) + 1; render(); break; }
+    case 'SP-ec-dec': { const id = +el.dataset.id; state.SP_ecCart[id] = Math.max(1, (state.SP_ecCart[id] || 1) - 1); render(); break; }
+    case 'SP-ec-remove': { const id = +el.dataset.id; delete state.SP_ecCart[id]; render(); break; }
+    case 'SP-ec-step': { state.SP_ecStep = el.dataset.v; render(); break; }
+    case 'SP-ec-save-address': {
+      const g = (id) => ((document.getElementById('SP-ec-' + id) || {}).value || '').trim();
+      state.SP_ecAddr = { name:g('name'), line1:g('line1'), line2:g('line2'), city:g('city'), state:g('state'), pin:g('pin'), phone:g('phone') };
+      if (!state.SP_ecAddr.name || !state.SP_ecAddr.pin) { snackbar('Enter a name and PIN code'); break; }
+      state.SP_ecStep = 'bill'; render(); break;
+    }
+    case 'SP-ec-pay': { state.SP_ecPay = el.dataset.v; render(); break; }
+    case 'SP-ec-place': {
+      const t = SP_ecTotals();
+      const nid = 'PO-' + (2043 + SP_AAA_ORDERS.length);
+      const ccode = state.selCampus === 'ALL' ? 'GVPS_1' : state.selCampus;
+      const names = Object.keys(state.SP_ecCart).map(function(k){ var p = SP_prod(+k); return (p ? p.name : 'Item') + ' ×' + state.SP_ecCart[k]; }).join(' · ');
+      SP_AAA_ORDERS.unshift({ id:nid, campus:ccode, items:Object.keys(state.SP_ecCart).map(function(k){ return { p:'p' + ((+k) % 4 + 1), qty:state.SP_ecCart[k] }; }), status:'Requested',
+        placed:'Just now', by:SP_ID.name, eta:'8–10 working days', progress:10, note:'Placed via Product Gallery checkout' });
+      SP_AAA_logEvent('order', 'Placed order ' + nid, names + ' · ' + SP_AAA_inr(t.total), ccode);
+      state.SP_ecPlaced = { id:nid, total:t.total, eta:'8–10 working days' };
+      state.SP_ecCart = {}; state.SP_ecStep = 'done'; render();
+      snackbar(nid + ' placed · ' + SP_AAA_inr(t.total));
+      break;
     }
     case 'pa-sel': {
       const pid = el.dataset.id, i = state.SP_paSel.indexOf(pid);
@@ -5679,8 +5800,8 @@ function handleAction(act, el) {
       SP_AAA_logEvent('approve', 'Rejected Order Request ' + rr.id, 'Reason: ' + reason, rr.campus);
       snackbar(rr.id + ' rejected · reason recorded (C36)');
       break; }
-    case 'cart-inc': state.SP_reqCart[id] = (state.SP_reqCart[id] || 0) + 10; render(); break;
-    case 'cart-dec': if (state.SP_reqCart[id]) { state.SP_reqCart[id] = Math.max(0, state.SP_reqCart[id] - 10); if (!state.SP_reqCart[id]) delete state.SP_reqCart[id]; render(); } break;
+    case 'cart-inc': { const cp = SP_AAA_prodById(id); state.SP_reqCart[id] = (state.SP_reqCart[id] || 0) + (cp ? cp.moq : 10); render(); break; }
+    case 'cart-dec': { if (state.SP_reqCart[id]) { const cd = SP_AAA_prodById(id); const step = cd ? cd.moq : 10; state.SP_reqCart[id] = Math.max(0, state.SP_reqCart[id] - step); if (!state.SP_reqCart[id]) delete state.SP_reqCart[id]; render(); } break; }
     case 'submit-request': {
       const units = SP_AAA_cartUnits(); if (!units) break;
       const nid = 'OR-' + (119 + SP_AAA_REQUESTS.length);
@@ -5708,6 +5829,7 @@ function handleNav(id, el) {
     else if (state.screen === 'campuses') state.screen = 'principal';
     else if (state.screen === 'formset') state.screen = 'settings';
     else if (state.screen === 'newrequest') state.screen = 'requests';
+    else if (state.screen === 'checkout') { if (state.SP_ecStep === 'cart') { state.screen = 'products'; } else { state.SP_ecStep = 'cart'; } }
     else state.screen = 'data';
     render(); return;
   }
@@ -5939,6 +6061,20 @@ const SP_AAA_CATALOGUE = [
   { id:'p4', name:'Card Protector Sleeve',   unit:'per sleeve', price:6,  moq:100 },
 ];
 function SP_AAA_prodById(id) { for (var i = 0; i < SP_AAA_CATALOGUE.length; i++) { if (SP_AAA_CATALOGUE[i].id === id) return SP_AAA_CATALOGUE[i]; } return null; }
+/* Unify PR20 gallery ↔ PR28 builder: map each gallery product id to the ID-card
+   order catalogue id it corresponds to (gallery uses numeric ids, catalogue p1-p4). */
+const SP_AAA_GALLERY_MAP = { 1:'p1', 2:'p3', 3:'p4' };
+function SP_AAA_catFromGallery(pid){ return SP_AAA_GALLERY_MAP[pid] || null; }
+function SP_AAA_prefillFromGallery(pid){
+  const cid = SP_AAA_catFromGallery(pid);
+  if (!cid) { snackbar('This product is not in the ID-card order catalogue'); return false; }
+  const cat = SP_AAA_prodById(cid); if (!cat) return false;
+  state.SP_reqCart = {};
+  state.SP_reqCart[cid] = cat.moq;           /* start at the minimum order qty */
+  state.screen = 'newrequest';
+  snackbar(cat.name + ' added to your order · starts at MOQ ' + cat.moq);
+  return true;
+}
 
 /* ---------- Purchase Orders — school-side orders raised to the EdumID vendor ---------- */
 const SP_AAA_ORDERS = [
@@ -5975,6 +6111,22 @@ const SP_AAA_EVENTS = [
   { t:'Yesterday 11:20', campus:'GVPS_3', who:'Vikram Joshi',   act:'Viewed student roster',             kind:'view',     detail:'Class 9-B · 36 records' },
   { t:'22 Nov 2026', campus:'GVPS_1', who:'Dr. Rajesh Khanna',  act:'Deactivated Geeta Sharma (STF-0206)', kind:'restrict', detail:'Access removed immediately (C62)' },
 ];
+
+/* Staff in-app usage analytics per campus (time-on-app + productivity counts).
+   Mock data only — design prototype, no real telemetry. */
+const SP_AAA_STAFF_USAGE = [
+  { id:'u1', campus:'GVPS_1', name:'Meera Pillai', empID:'TCH-0104', role:'Teacher', mins:410, sessions:3, newRec:22, editedRec:14, forPrint:19, lastSeen:'Today 11:15' },
+  { id:'u2', campus:'GVPS_1', name:'Anita Desai',  empID:'TCH-0091', role:'Teacher', mins:260, sessions:2, newRec:12, editedRec:5,  forPrint:8,  lastSeen:'Today 10:42' },
+  { id:'u3', campus:'GVPS_2', name:'Sunita Rao',   empID:'TCH-0112', role:'Teacher', mins:180, sessions:2, newRec:9,  editedRec:7,  forPrint:6,  lastSeen:'Today 08:12' },
+  { id:'u4', campus:'GVPS_1', name:'Vikram Joshi', empID:'TCH-0078', role:'Teacher', mins:95,  sessions:1, newRec:4,  editedRec:9,  forPrint:3,  lastSeen:'Today 09:58' },
+  { id:'u5', campus:'GVPS_3', name:'Farhan Ali',   empID:'TCH-0066', role:'Teacher', mins:40,  sessions:1, newRec:1,  editedRec:2,  forPrint:0,  lastSeen:'Yesterday 18:30' },
+];
+function SP_AAA_fmtMins(m) { var h = Math.floor(m / 60), r = m % 60; return h > 0 ? (h + 'h ' + (r ? r + 'm' : '').trim()).trim() : (r + 'm'); }
+function SP_AAA_usageTotals() {
+  return SP_AAA_STAFF_USAGE.filter(function (u) { return SP_AAA_inScope(u.campus); }).reduce(function (a, u) {
+    return { mins: a.mins + u.mins, newRec: a.newRec + u.newRec, editedRec: a.editedRec + u.editedRec, forPrint: a.forPrint + u.forPrint, list: a.list.concat(u) };
+  }, { mins: 0, newRec: 0, editedRec: 0, forPrint: 0, list: [] });
+}
 
 /* ---------- Custom bottom sheet (body + optional action footer) ---------- */
 function SP_AAA_openSheet(inner, actionsHtml) {
@@ -6104,6 +6256,33 @@ function SP_AAA_evIcon(k) {
   return k === 'login' ? 'person' : k === 'logout' ? 'logout' : k === 'restrict' ? 'block'
        : k === 'approve' ? 'check_circle' : k === 'order' ? 'receipt_long' : 'visibility';
 }
+function SP_AAA_usageBlock() {
+  var sc = state.selCampus || 'ALL';
+  var t = SP_AAA_usageTotals();
+  var rows = t.list.slice().sort(function (a, b) { return b.mins - a.mins; }).map(function (u) {
+    var cLab = sc === 'ALL' ? ' &middot; ' + SP_AAA_campusShort(u.campus) : '';
+    return '<div class="usage-row">' +
+      '<span class="ur-av">' + SP_AAA_initials(u.name) + '</span>' +
+      '<div class="ur-name"><b>' + SP_AAA_esc(u.name) + '</b><span>' + SP_AAA_esc(u.role) + ' &middot; ' + SP_AAA_esc(u.empID) + cLab + ' &middot; ' + SP_AAA_esc(u.lastSeen) + '</span>' +
+        '<div class="ur-chips">' +
+          '<span class="usage-chip">+' + u.newRec + ' new</span>' +
+          '<span class="usage-chip">' + u.editedRec + ' edited</span>' +
+          '<span class="usage-chip">' + u.forPrint + ' to print</span>' +
+        '</div></div>' +
+      '<span class="ur-time">' + SP_AAA_fmtMins(u.mins) + '</span></div>';
+  }).join('');
+  if (!rows) rows = '<div class="body-small t-muted" style="padding:8px 0">No staff usage recorded for this campus.</div>';
+  return '<div class="usage-block">' +
+    '<div class="ub-head"><b>Staff in-app usage</b><span class="ub-sub">Last 7 days</span></div>' +
+    '<div class="usage-metrics">' +
+      '<div class="usage-metric"><div class="um-n">' + SP_AAA_fmtMins(t.mins) + '</div><div class="um-l">Time on app</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.newRec + '</div><div class="um-l">New records</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.editedRec + '</div><div class="um-l">Edited</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.forPrint + '</div><div class="um-l">Sent to print</div></div>' +
+    '</div>' + rows +
+    '<div class="body-small t-muted" style="margin-top:10px;font-size:10.5px">Time-on-app and record counts per staff member &middot; mock data for the design prototype.</div>' +
+  '</div>';
+}
 function SP_screenActivity() {
   var evs = SP_AAA_eventsInScope().filter(function (e) {
     return state.SP_aFilter === 'all' ? true : (state.SP_aFilter === 'restrict' ? (e.kind === 'restrict') : e.kind === state.SP_aFilter);
@@ -6119,6 +6298,7 @@ function SP_screenActivity() {
       '<div class="kpi-tile"><div class="kn">' + nRes + '</div><div class="kl">Access changes</div></div>' +
     '</div>' +
     SP_AAA_scopeChips() +
+    SP_AAA_usageBlock() +
     '<div class="chips">' + SP_AAA_A_FILTERS.map(function (f) {
         return '<button class="chip' + (state.SP_aFilter === f.id ? ' selected' : '') + '" data-act="afilter" data-v="' + f.id + '">' + f.label + '</button>';
       }).join('') + '</div>' +
@@ -6188,13 +6368,40 @@ function SP_screenPurchase() {
       '</div>';
     }).join('') + '</div>';
   }
-  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="products">' + ic('shopping_bag', 'sm') + ' Raise a new order request</button>' +
     '<div class="conn-banner">' + ic('info') +
       '<div><b>C36 · C26:</b> Orders move Requested → Approved → In Production → QC → Dispatched → Delivered. The Principal is the school-side approver; delivery is closed by a signed receipt. Stage changes carry a timestamp and responsible staff.</div></div>' +
     '</div></section>';
   return h;
 }
 
+/* SP26 detail — production stage funnel (mirrors PR8 Order Progress) */
+function SP_AAA_orderFunnel(o) {
+  var stages = SP_AAA_O_STAGES; var idx = SP_AAA_orderStageIdx(o.status);
+  return '<div class="stage-funnel">' + stages.map(function (s, i) {
+    var cls = o.status === 'Delivered' ? 'done' : (i < idx ? 'done' : (i === idx ? 'cur' : ''));
+    var num = (i < idx || o.status === 'Delivered') ? '✓' : (i + 1);
+    return '<div class="stage ' + cls + '"><span class="st-num">' + num + '</span><span class="st-name">' + s + '</span></div>';
+  }).join('') + '</div>';
+}
+/* SP26 detail — production timeline derived from the order's current stage */
+function SP_AAA_orderTimeline(o) {
+  var idx = SP_AAA_orderStageIdx(o.status);
+  var notes = {
+    'Requested': 'Request raised by ' + o.by,
+    'Approved': 'Approved by school Principal',
+    'In Production': 'Vendor printing in progress',
+    'QC': 'Quality check before dispatch',
+    'Dispatched': 'Dispatched from vendor',
+    'Delivered': 'Delivered — signed receipt'
+  };
+  return '<div class="timeline">' + SP_AAA_O_STAGES.map(function (s, i) {
+    var done = o.status === 'Delivered' ? true : (i <= idx);
+    var time = (i === 0) ? o.placed : (i <= idx ? o.eta : '');
+    return '<div class="tl-item' + (done ? ' done' : '') + '"><div class="tl-title">' + s + '</div>' +
+      '<div class="tl-sub">' + SP_AAA_esc(notes[s]) + '</div>' + (time ? '<div class="tl-time">' + SP_AAA_esc(time) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
 function SP_AAA_openOrderSheet(id) {
   var o = SP_AAA_ORDERS.filter(function (x) { return x.id === id; })[0]; if (!o) return;
   var rows = o.items.map(function (it) { var p = SP_AAA_prodById(it.p);
@@ -6203,6 +6410,7 @@ function SP_AAA_openOrderSheet(id) {
       '<span>' + SP_AAA_inr((p ? p.price : 0) * it.qty) + '</span></div>'; }).join('');
   var body = '<div class="sheet-body" style="padding:0 8px">' +
     '<div class="screen-head" style="margin:0 0 10px"><div class="title-medium">' + o.id + '</div>' + SP_AAA_statusPill(o.status) + '</div>' +
+    '<div class="card flat">' + SP_AAA_orderFunnel(o) + '</div>' +
     '<div class="card flat">' + rows + '<div class="divider" style="margin:8px 0"></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>' + SP_AAA_inr(SP_AAA_orderTotal(o)) + '</span></div></div>' +
     '<div class="card flat" style="margin-top:10px">' +
@@ -6211,6 +6419,8 @@ function SP_AAA_openOrderSheet(id) {
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">By</span><span>' + SP_AAA_esc(o.by) + '</span></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">ETA</span><span>' + SP_AAA_esc(o.eta) + '</span></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Note</span><span>' + SP_AAA_esc(o.note) + '</span></div></div>' +
+    '<div style="margin-top:12px"><div class="title-medium" style="margin:0 0 8px">Production timeline</div>' +
+      '<div class="card flat">' + SP_AAA_orderTimeline(o) + '</div></div>' +
     '</div>';
   var actions = o.status === 'Draft'
     ? '<button class="btn" data-act="close-sheet">Keep draft</button><button class="btn filled" data-act="submit-draft" data-id="' + o.id + '">Submit order</button>'
@@ -6244,7 +6454,7 @@ function SP_screenRequests() {
         '<div class="t-muted" style="margin-bottom:4px">' + ic('clipboard') + '</div>' +
         '<div class="title-medium">No order requests</div>' +
         '<div class="body-small t-muted" style="margin:4px 0 14px">Staff and teacher requests appear here for approval.</div>' +
-        '<button class="btn filled sm" data-nav="newrequest">Raise a request</button></div>';
+        '<button class="btn filled sm" data-nav="checkout">Raise a request</button></div>';
   } else {
     h += '<div class="content" style="gap:8px;padding:0">' + rs.map(function (r) {
       return '<div class="list-item" data-act="open-request" data-id="' + r.id + '" role="button" tabindex="0" aria-label="Request ' + r.id + '">' +
@@ -6254,7 +6464,7 @@ function SP_screenRequests() {
         '<span class="li-trail">' + (r.status === 'Pending' ? '<span class="badge">' + pend + '</span>' : '') + SP_AAA_statusPill(r.status) + ic('chev', 'sm') + '</span></div>';
     }).join('') + '</div>';
   }
-  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="checkout">' + ic('shopping_bag', 'sm') + ' Raise a new order request</button>' +
     '<div class="conn-banner">' + ic('info') +
       '<div><b>C36:</b> Approving a request routes it to Purchase Orders and notifies the requester with the decision and reason. Rejection needs a recorded reason. Every decision is audited.</div></div>' +
     '</div></section>';
@@ -6288,7 +6498,9 @@ function SP_AAA_cartUnits() { var t = 0; for (var k in state.SP_reqCart) { t += 
 function SP_AAA_cartValue() { var t = 0; for (var k in state.SP_reqCart) { var p = SP_AAA_prodById(k); t += (p ? p.price : 0) * state.SP_reqCart[k]; } return t; }
 function SP_screenNewRequest() {
   var h = '<section class="screen" data-screen="newrequest"><div class="content">' +
-    '<div class="screen-head"><h2 class="sh-title">Catalogue</h2><span class="pill">' + SP_AAA_CATALOGUE.length + ' products</span></div>' +
+    '<div class="screen-head"><h2 class="sh-title">Order builder</h2>' +
+      '<button class="chip assist" data-nav="products">' + ic('storefront','sm') + ' Browse gallery</button></div>' +
+    '<p class="body-small t-muted" style="margin:0 0 4px">Pick quantities from the ID-card catalogue. Quantities step in MOQ units; the request is submitted for approval (C36).</p>' +
     '<div class="content" style="gap:8px;padding:0">' + SP_AAA_CATALOGUE.map(function (p) {
     var q = state.SP_reqCart[p.id] || 0;
     return '<div class="list-item">' +
@@ -6310,6 +6522,162 @@ function SP_screenNewRequest() {
     '<div style="margin-top:12px"><button class="btn filled block" data-act="submit-request" ' + (SP_AAA_cartUnits() > 0 ? '' : 'disabled') + '>' + ic('send', 'sm') + ' Submit order request</button></div>' +
     (SP_AAA_cartUnits() > 0 ? '' : '<div class="body-small t-muted" style="text-align:center;margin-top:8px">Add at least one unit to submit.</div>') +
     '</div></section>';
+  return h;
+}
+
+/* ================= Modern e-commerce checkout flow (Super Principal) =================
+   browse → cart → address → bill → payment → order completed (mock flow).
+   Cart maps gallery product id → qty; buy-now pre-fills a single-item cart. */
+const SP_EC_STEPS = [
+  { id:'cart',    label:'Cart' },
+  { id:'address', label:'Address' },
+  { id:'bill',    label:'Bill' },
+  { id:'pay',     label:'Payment' },
+];
+const SP_EC_PAY_METHODS = [
+  { id:'upi',      icon:'payments',        label:'UPI',             sub:'Pay by any UPI app · instant' },
+  { id:'card',     icon:'credit_card',     label:'Card',            sub:'Credit / debit card' },
+  { id:'netbank',  icon:'account_balance', label:'Net banking',     sub:'All major banks' },
+  { id:'cod',      icon:'local_atm',       label:'Pay on delivery', sub:'Cash / cheque on receipt' },
+];
+function SP_ecEsc(s){ return SP_AAA_esc(s); }
+function SP_ecStepper(){
+  var order = SP_EC_STEPS.map(function(s){ return s.id; });
+  var cur = order.indexOf(state.SP_ecStep);
+  return '<div class="step-ind" style="margin:0 0 16px">' + SP_EC_STEPS.map(function(s,i){
+    var st = i < cur ? 'done' : (i === cur ? 'cur' : 'todo');
+    return '<div class="stp ' + st + '"><span class="stp-n">' + (i < cur ? ic('check','sm') : (i+1)) + '</span><span class="stp-l">' + s.label + '</span></div>';
+  }).join('') + '</div>';
+}
+function SP_ecCartRows(editable){
+  return Object.keys(state.SP_ecCart).map(function(k){
+    var p = SP_prod(+k); if (!p) return '';
+    var q = state.SP_ecCart[k];
+    var unit = SP_ecUnitPrice(p);
+    return '<div class="list-item" style="box-shadow:none;background:transparent">' +
+      '<span class="li-lead" style="width:48px;height:48px;overflow:hidden;padding:0">' + SP_coverMedia(p) + '</span>' +
+      '<div class="li-body"><div class="li-title">' + SP_ecEsc(p.name) + '</div>' +
+        '<div class="li-sub">' + SP_AAA_inr(unit) + ' each</div>' +
+        (editable
+          ? '<div style="display:flex;align-items:center;gap:10px;margin-top:6px">' +
+              '<button class="btn sm" data-act="SP-ec-dec" data-id="' + p.id + '" aria-label="Decrease">−</button>' +
+              '<b style="min-width:28px;text-align:center">' + q + '</b>' +
+              '<button class="btn sm tonal" data-act="SP-ec-inc" data-id="' + p.id + '" aria-label="Increase">+</button>' +
+              '<button class="chip assist" style="min-height:32px" data-act="SP-ec-remove" data-id="' + p.id + '">Remove</button></div>'
+          : '<div class="li-sub" style="margin-top:4px">Qty <b>' + q + '</b></div>') +
+      '</div>' +
+      '<span class="li-trail" style="font-weight:700">' + SP_AAA_inr(unit * q) + '</span></div>';
+  }).join('');
+}
+function SP_ecTotals(){
+  var sub = SP_ecCartSubtotal();
+  var ship = sub > 0 && sub < 5000 ? 250 : 0;   /* flat mock shipping, free over ₹5,000 */
+  var gst = Math.round(sub * 0.18);
+  var total = sub + ship + gst;
+  return { sub: sub, ship: ship, gst: gst, total: total };
+}
+function SP_ecTotalsRows(){
+  var t = SP_ecTotals();
+  return '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">Subtotal</span><span>' + SP_AAA_inr(t.sub) + '</span></div>' +
+    '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">Shipping</span><span>' + (t.ship ? SP_AAA_inr(t.ship) : 'Free') + '</span></div>' +
+    '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">GST (18%)</span><span>' + SP_AAA_inr(t.gst) + '</span></div>' +
+    '<div class="divider" style="margin:6px 0"></div>' +
+    '<div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px"><span>Total</span><span style="color:var(--md-primary);font-size:18px">' + SP_AAA_inr(t.total) + '</span></div>';
+}
+
+/* ---- Checkout screen (one screen, five steps) ---- */
+function SP_screenCheckout(){
+  var step = state.SP_ecStep;
+  var h = '<section class="screen" data-screen="checkout"><div class="content">';
+  h += '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">' +
+        (step === 'done' ? 'Order completed' : 'Checkout') + '</h2>' + SP_ecCartBadge() + '</div>';
+
+  if (step === 'done') {
+    var o = state.SP_ecPlaced || { id:'PO-2050', total:0, eta:'—' };
+    h += '<div class="card" style="text-align:center;padding:28px 18px">' +
+        '<div style="width:72px;height:72px;border-radius:50%;background:var(--md-primary-container);color:var(--md-on-primary-container);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">' + ic('done_all','lg') + '</div>' +
+        '<div class="title-large">Order placed</div>' +
+        '<div class="body-medium t-muted" style="margin-top:6px">Order <b style="color:var(--md-on-surface)">' + SP_ecEsc(o.id) + '</b> · ' + SP_AAA_inr(o.total) + '</div>' +
+        '<div class="body-small t-muted" style="margin-top:4px">Estimated delivery ' + SP_ecEsc(o.eta) + '</div>' +
+      '</div>' +
+      '<div class="card flat" style="margin-top:12px">' + SP_ecTotalsRows() + '</div>' +
+      '<div class="conn-banner" style="margin-top:12px">' + ic('local_shipping') + '<div>Payment is mock in this design prototype. In production the order routes to the vendor and moves Requested → Approved → In Production → Dispatched → Delivered (C36 · C26).</div></div>' +
+      '<button class="btn filled block" style="margin-top:14px" data-nav="purchase">' + ic('receipt_long','sm') + ' Track in Purchase Orders</button>' +
+      '<button class="btn tonal block" style="margin-top:8px" data-nav="products">' + ic('storefront','sm') + ' Continue shopping</button>';
+    h += '</div></section>';
+    return h;
+  }
+
+  h += SP_ecStepper();
+
+  if (step === 'cart') {
+    var items = Object.keys(state.SP_ecCart);
+    if (!items.length) {
+      h += '<div class="card flat" style="text-align:center;padding:30px 16px">' +
+          '<div class="t-muted" style="margin-bottom:6px">' + ic('shopping_bag','lg') + '</div>' +
+          '<div class="title-medium">Your cart is empty</div>' +
+          '<div class="body-small t-muted" style="margin:4px 0 14px">Browse the gallery and add products to continue.</div>' +
+          '<button class="btn filled sm" data-nav="products">' + ic('storefront','sm') + ' Browse products</button></div>';
+    } else {
+      h += '<div class="card flat" style="padding:6px 8px">' + SP_ecCartRows(true) + '</div>' +
+        '<div class="card" style="margin-top:12px">' + SP_ecTotalsRows() + '</div>' +
+        '<button class="btn filled block lg" style="margin-top:14px" data-act="SP-ec-step" data-v="address">Continue to address ' + ic('chev','sm') + '</button>';
+    }
+  }
+
+  else if (step === 'address') {
+    var a = state.SP_ecAddr;
+    h += '<div class="card">' +
+        '<div class="more-group-title" style="margin:0 0 10px">' + ic('place','sm') + ' Delivery address</div>' +
+        '<div class="field"><label class="f-label">Full name</label><div class="f-box"><input id="SP-ec-name" value="' + SP_ecEsc(a.name) + '"></div></div>' +
+        '<div class="field"><label class="f-label">School / organisation</label><div class="f-box"><input id="SP-ec-line1" value="' + SP_ecEsc(a.line1) + '"></div></div>' +
+        '<div class="field"><label class="f-label">Street, area</label><div class="f-box"><input id="SP-ec-line2" value="' + SP_ecEsc(a.line2) + '"></div></div>' +
+        '<div style="display:flex;gap:10px"><div class="field"><label class="f-label">City</label><div class="f-box"><input id="SP-ec-city" value="' + SP_ecEsc(a.city) + '"></div></div>' +
+        '<div class="field"><label class="f-label">PIN code</label><div class="f-box"><input id="SP-ec-pin" value="' + SP_ecEsc(a.pin) + '"></div></div></div>' +
+        '<div style="display:flex;gap:10px"><div class="field"><label class="f-label">State</label><div class="f-box"><input id="SP-ec-state" value="' + SP_ecEsc(a.state) + '"></div></div>' +
+        '<div class="field"><label class="f-label">Phone</label><div class="f-box">' + ic('phone','sm') + '<input id="SP-ec-phone" value="' + SP_ecEsc(a.phone) + '"></div></div></div>' +
+      '</div>' +
+      '<div class="conn-banner" style="margin-top:12px">' + ic('info') + '<div>Address is captured for delivery and printed on the dispatch note. Mock data in this prototype.</div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="SP-ec-step" data-v="cart">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="SP-ec-save-address">Save &amp; continue ' + ic('chev','sm') + '</button></div>';
+  }
+
+  else if (step === 'bill') {
+    h += '<div class="card flat" style="padding:6px 8px">' + SP_ecCartRows(false) + '</div>' +
+      '<div class="card" style="margin-top:12px">' +
+        '<div class="more-group-title" style="margin:0 0 6px">' + ic('receipt_long','sm') + ' Bill summary</div>' +
+        SP_ecTotalsRows() + '</div>' +
+      '<div class="card flat" style="margin-top:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+          '<span style="display:flex;align-items:center;gap:8px">' + ic('place','sm') + '<span><div class="title-medium">' + SP_ecEsc(state.SP_ecAddr.name) + '</div>' +
+          '<div class="body-small t-muted">' + SP_ecEsc(state.SP_ecAddr.line1) + ', ' + SP_ecEsc(state.SP_ecAddr.line2) + '</div>' +
+          '<div class="body-small t-muted">' + SP_ecEsc(state.SP_ecAddr.city) + ' ' + SP_ecEsc(state.SP_ecAddr.pin) + ' · ' + SP_ecEsc(state.SP_ecAddr.phone) + '</div></span></span>' +
+          '<button class="chip assist" data-act="SP-ec-step" data-v="address">Edit</button></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="SP-ec-step" data-v="address">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="SP-ec-step" data-v="pay">Continue to payment ' + ic('chev','sm') + '</button></div>';
+  }
+
+  else if (step === 'pay') {
+    var t = SP_ecTotals();
+    h += '<div class="card"><div class="more-group-title" style="margin:0 0 6px">' + ic('payments','sm') + ' Payment method</div>' +
+      SP_EC_PAY_METHODS.map(function(m){
+        var sel = state.SP_ecPay === m.id;
+        return '<button class="list-item" style="box-shadow:none;background:transparent;width:100%;border:none;text-align:left" data-act="SP-ec-pay" data-v="' + m.id + '">' +
+          '<span class="li-lead">' + ic(m.icon,'sm') + '</span>' +
+          '<div class="li-body"><div class="li-title">' + m.label + '</div><div class="li-sub">' + m.sub + '</div></div>' +
+          '<span class="li-trail"><span class="chip' + (sel ? ' selected' : '') + '" style="min-height:28px;min-width:28px;padding:0;border-radius:50%">' + (sel ? ic('check','xs') : '') + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="card" style="margin-top:12px"><div class="more-group-title" style="margin:0 0 6px">Amount payable</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><span class="body-medium t-muted">Total</span><span style="font-size:22px;font-weight:700;color:var(--md-primary)">' + SP_AAA_inr(t.total) + '</span></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="SP-ec-step" data-v="bill">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="SP-ec-place">' + ic('lock','sm') + ' Pay ' + SP_AAA_inr(t.total) + '</button></div>' +
+      '<div class="body-small t-muted t-center" style="margin-top:10px">' + ic('lock','xs') + ' Mock payment — no real charge in this prototype.</div>';
+  }
+
+  h += '</div></section>';
   return h;
 }
 

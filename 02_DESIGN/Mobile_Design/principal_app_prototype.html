@@ -1024,6 +1024,25 @@ button { font-family: inherit; }
 /* ---------- Pill error variant (principal statuses) ---------- */
 .pill.err { background:var(--md-error-container); color:var(--md-on-error-container); }
 
+/* ---------- Staff in-app usage analytics (App Activity) ---------- */
+.usage-block { border-radius:16px; background:var(--md-surface-container-low); border:1px solid var(--md-outline-variant); padding:14px 16px; margin-bottom:14px; }
+.usage-block .ub-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.usage-block .ub-head b { font-weight:700; font-size:14px; }
+.usage-block .ub-sub { font-size:11px; color:var(--md-outline); margin-left:auto; }
+.usage-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+.usage-metric { text-align:center; padding:10px 4px; border-radius:12px; background:var(--md-surface-container); }
+.usage-metric .um-n { font-size:16px; font-weight:700; }
+.usage-metric .um-l { font-size:10px; color:var(--md-outline); margin-top:2px; }
+.usage-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--md-outline-variant); }
+.usage-row:first-of-type { border-top:none; }
+.usage-row .ur-av { width:34px; height:34px; border-radius:50%; background:var(--md-primary-container); color:var(--md-on-primary-container); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; }
+.usage-row .ur-name { flex:1; min-width:0; }
+.usage-row .ur-name b { display:block; font-size:13px; font-weight:600; }
+.usage-row .ur-name span { font-size:11px; color:var(--md-outline); }
+.usage-row .ur-time { font-size:13px; font-weight:700; color:var(--md-primary); white-space:nowrap; }
+.usage-row .ur-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.usage-chip { font-size:10px; padding:2px 7px; border-radius:8px; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+
 /* ---------- KPI / action tile in dashboard ---------- */
 .kpi-tile {
   display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:16px; cursor:pointer;
@@ -2384,10 +2403,18 @@ const state = {
   PR_aaaSelReq: null,      // open Order Request id
   PR_aaaSelUser: null,     // open user id
   PR_aaaCart: {},          // new-request builder: product id -> qty
+  /* Modern e-commerce checkout flow (browse · cart · address · bill · payment · done) */
+  PR_ecCart: {},           // gallery product id -> qty (shopping cart)
+  PR_ecStep: 'cart',       // cart | address | bill | pay | done
+  PR_ecQty: 1,             // qty on the product detail dialog
+  PR_ecQtyId: null,        // product id the dialog qty applies to
+  PR_ecAddr: { name:'Dr. Rajesh Khanna', line1:'Green Valley Public School', line2:'Block A, Sector 22', city:'Noida', state:'Uttar Pradesh', pin:'201301', phone:'98765 43210' },
+  PR_ecPay: 'upi',         // upi | card | netbank | cod
+  PR_ecPlaced: null,       // placed order { id, total, eta }
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent'];
+const SCREENS = ['principal','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'data',        icon: 'groups',      label: 'Data' },
@@ -2461,6 +2488,18 @@ const PR_ICONS_EXTRA = {
   lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
 };
 Object.assign(ICONS, PR_ICONS_EXTRA);
+/* E-commerce checkout icons (browse · cart · address · bill · payment · done) — closed map.
+   Prefixed container so no top-level name collides with the inline MCU engine. */
+const PR_EC_ICONS_EXTRA = {
+  shopping_bag: "M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 6c-2.76 0-5-2.24-5-5h2c0 1.65 1.35 3 3 3s3-1.35 3-3h2c0 2.76-2.24 5-5 5z",
+  place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
+  payments: "M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z",
+  account_balance: "M4 10h3v7H4v-7zm6 0h3v7h-3v-7zm-3-6L3 8h17l-4-4H7zm12 6h3v7h-3v-7zM3 19h18v2H3v-2z",
+  credit_card: "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+  local_atm: "M11 8h2v1h4v-2h-3.05c-.05-.46-.25-.89-.62-1.22-.36-.33-.79-.5-1.33-.5h-2c-.59 0-1.07.17-1.45.51-.38.34-.55.77-.55 1.28 0 .5.17.92.53 1.26.35.34.8.51 1.34.51h2c.28 0 .48.06.61.19.13.13.19.29.19.53 0 .22-.07.39-.22.53-.15.14-.31.21-.58.21h-2V9.5H6v2h3.05c.05.5.25.92.61 1.24.36.32.8.48 1.34.48h2c.59 0 1.07-.17 1.45-.51.38-.34.55-.77.55-1.28 0-.5-.17-.92-.53-1.26-.35-.34-.8-.51-1.34-.51h-2c-.28 0-.48-.06-.61-.19a.66.66 0 0 1-.19-.53c0-.22.07-.39.22-.53.15-.14.31-.21.58-.21zM21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z",
+  done_all: "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z",
+};
+Object.assign(ICONS, PR_EC_ICONS_EXTRA);
 /* Access · Activity · Purchase · Requests — extra Material Symbols paths (closed map).
    Prefixed container so no top-level name collides with the inline MCU engine. */
 const PR_AAA_ICONS_EXTRA = {
@@ -3734,7 +3773,7 @@ function teacherCard(t) {
 }
 function screenTeachers() {
   return '<section class="screen" data-screen="teachers"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Teachers</h2><span class="pill ok"><span class="dot"></span>' + teachers.length + ' teachers</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Teachers</h2><span class="pill ok"><span class="dot"></span>' + teachers.length + ' teachers</span><button class="chip assist" data-act="add-teacher" style="margin-left:auto">' + ic('person_add', 'sm') + ' Add teacher</button></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">GET/POST/DELETE /api/teacher-assignments · assignments follow the approved permission model (subject-wise if enabled).</p>' +
     '<div class="stack gap-12">' + teachers.map(teacherCard).join('') + '</div>' +
   '</div></section>';
@@ -3889,6 +3928,9 @@ function appbarFor(screen) {
     requests:    { title: 'Order Requests',   sub: 'Staff requests awaiting approval', actions: '' },
     newrequest:  { title: 'New Order Request', sub: 'Raise a request to the Principal', actions: '' },
     newstudent:  { title: 'New Student',      sub: 'School admission form',         back: true, actions: '' },
+    newteacher:  { title: 'New Teacher',      sub: 'Faculty onboarding form',       back: true, actions: '' },
+    newstaff:    { title: 'New Staff',        sub: 'Staff onboarding form',         back: true, actions: '' },
+    checkout:    { title: 'Checkout',          sub: 'Cart · address · bill · payment', back: true, actions: '' },
   };
 /* review aid: screen number = role prefix + 1-based index in SCREENS */
 function PR_scrBadge(screen){
@@ -3897,7 +3939,7 @@ function PR_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const back = screen === 'student' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent';
+  const back = screen === 'student' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
   return appbar({ title: m.title || '', sub: m.sub || '', back: back, actions: m.actions || '', scrNum: PR_scrBadge(screen) });
 }
 
@@ -4035,6 +4077,7 @@ function PR_sugCard(s){
     (s.read ? '' : '<span class="sug-dot" aria-label="Unread"></span>') + '</div>';
 }
 function PR_galleryCard(p){
+  var inCart = state.PR_ecCart[p.id] || 0;
   return '<div class="prod-card">' +
     '<div class="prod-media" style="' + PR_mediaBg(p) + '">' + PR_coverMedia(p) +
       (p.isNew ? '<span class="newflag">NEW</span>' : '') +
@@ -4043,19 +4086,28 @@ function PR_galleryCard(p){
     '<div class="prod-name">' + p.name + '</div><div class="prod-price">' + p.price + '</div>' +
     '<div class="prod-acts">' +
       '<button class="chip assist" data-act="pa-open" data-id="' + p.id + '">View</button>' +
-      '<button class="chip assist" data-act="pa-order" data-id="' + p.id + '">' + ic('cart','xs') + ' Order</button>' +
+      '<button class="chip assist" data-act="PR-ec-add" data-id="' + p.id + '" aria-label="Add to cart">' + ic('shopping_bag','xs') + ' Add' + (inCart ? ' (' + inCart + ')' : '') + '</button>' +
     '</div>' +
     '<div class="prod-suggest"><button class="chip assist" style="width:100%;justify-content:center" data-act="pa-suggest" data-id="' + p.id + '">' + ic('lightbulb','xs') + ' Suggest to colleague</button></div>' +
   '</div>';
 }
 
+function PR_ecCartCount(){ var n=0; for (var k in state.PR_ecCart){ n += state.PR_ecCart[k]; } return n; }
+function PR_ecCartSubtotal(){
+  var t=0;
+  for (var k in state.PR_ecCart){ var p=PR_prod(+k); if (p){ var unit=parseInt((p.price||'').replace(/[^0-9]/g,''),10)||0; t += unit * state.PR_ecCart[k]; } }
+  return t;
+}
+function PR_ecUnitPrice(p){ return parseInt((p.price||'').replace(/[^0-9]/g,''),10)||0; }
+function PR_ecCartBadge(){
+  var n = PR_ecCartCount();
+  return '<button class="chip assist" data-nav="checkout" aria-label="Cart, ' + n + ' items">' + ic('shopping_bag','sm') + ' Cart' + (n ? ' <span class="badge" style="background:var(--md-primary)">' + n + '</span>' : '') + '</button>';
+}
 /* 1. PRODUCT GALLERY — browsable 2-column grid of all published products. */
 function PR_screenProducts(){
   return '<section class="screen" data-screen="products"><div class="content">' +
-    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Product Gallery</h2>' +
-      '<button class="chip assist" data-nav="pupdates">' + ic('lightbulb','sm') + ' Suggested to you</button></div>' +
-    '<p class="body-small t-muted" style="margin:6px 0 0">Browse published EdumID products · view, order or suggest to a colleague.</p>' +
-    '<button class="btn tonal block" style="margin-top:12px" data-nav="newrequest">' + ic('send','sm') + ' Raise a new order request</button>' +
+    '<div class="screen-head" style="margin-top:16px"><h2 class="headline-small sh-title" style="margin:0">Product Gallery</h2>' + PR_ecCartBadge() + '</div>' +
+    '<p class="body-small t-muted" style="margin:6px 0 0">Browse published EdumID products · add to cart or buy directly.</p>' +
     '<div class="gallery-grid">' + PR_PRODUCTS.map(PR_galleryCard).join('') + '</div>' +
     '<div class="conn-banner">' + ic('info') + '<div>Products are published by the Super Admin (Main Vendor). You can view, order and recommend a product to individual colleagues — a suggestion is an explicit opt-in per person and is never broadcast.</div></div>' +
   '</div></section>';
@@ -4105,6 +4157,8 @@ function PR_screenPupdates(){
    feature chips + full media gallery + Know more / Later + suggest. */
 function PR_dlgProduct(p){
   const chips = p.features.map(f => '<span class="chip assist" style="min-height:32px;font-size:12.5px">' + f + '</span>').join('');
+  const unit = PR_ecUnitPrice(p);
+  const q = state.PR_ecQty && state.PR_ecQtyId === p.id ? state.PR_ecQty : 1;
   openDialog('<div class="pa-hero">' + PR_coverMedia(p) +
       (p.isNew ? '<span class="newflag">NEW</span>' : '') +
       (PR_hasVideo(p) ? '<span class="playbadge">' + ic('videocam') + '</span>' : '') +
@@ -4115,9 +4169,18 @@ function PR_dlgProduct(p){
     '<div class="pa-desc">' + p.desc + '</div>' +
     '<div class="pa-gallery">' + PR_mediaGallery(p) + '</div>' +
     '<div class="pa-chips">' + chips + '</div>' +
+    /* Quantity stepper (e-commerce cart) */
+    '<div class="card flat" style="margin:14px 0 4px;display:flex;align-items:center;justify-content:space-between">' +
+      '<span class="title-medium">Quantity</span>' +
+      '<span style="display:flex;align-items:center;gap:14px">' +
+        '<button class="btn sm" data-act="PR-ec-qty-dec" data-id="' + p.id + '" aria-label="Decrease"' + (q <= 1 ? ' disabled' : '') + '>−</button>' +
+        '<b style="min-width:32px;text-align:center;font-size:16px">' + q + '</b>' +
+        '<button class="btn sm tonal" data-act="PR-ec-qty-inc" data-id="' + p.id + '" aria-label="Increase">+</button>' +
+      '</span></div>' +
+    '<div class="body-small t-muted" style="margin-bottom:6px">Line total <b style="color:var(--md-on-surface)">' + PR_AAA_inr(unit * q) + '</b></div>' +
     '<div class="pa-suggest"><button class="btn tonal block" data-act="pa-suggest" data-id="' + p.id + '">' + ic('lightbulb') + ' Suggest to colleague</button></div></div>' +
-    '<div class="dlg-foot"><button class="btn text" data-act="close-dialog">Later</button>' +
-    '<button class="btn filled" data-act="pa-knowmore" data-id="' + p.id + '">Know more</button></div>');
+    '<div class="dlg-foot"><button class="btn outlined" data-act="PR-ec-add" data-id="' + p.id + '" data-qty="' + q + '">' + ic('shopping_bag','sm') + ' Add to cart</button>' +
+    '<button class="btn filled" data-act="PR-ec-buynow" data-id="' + p.id + '" data-qty="' + q + '">' + ic('payments','sm') + ' Buy now</button></div>');
 }
 /* 5a. Suggest-to-colleague step A: group colleagues by role, nothing pre-selected,
    Next disabled until at least one person is ticked, self (p-pr1) omitted, per-person
@@ -4536,6 +4599,75 @@ function PR_nsSave(goBack){
   if (goBack) { state.screen = 'data'; render(); }
   snackbar('Student "' + name + '" added (mock)');
 }
+
+/* ---------- Add Teacher / Add Staff forms (Form-Settings driven) ----------
+   Both mirror the New Student form: the fields rendered (and whether they are
+   required) come straight from the Principal's Form Settings Teachers / Staff
+   tab (state.fs.fields[tab] + state.fs.custom[tab]). The Employee / Staff ID is
+   the protected primary key (locked, auto-allotted) — the role analogue of the
+   protected Admission Number (C24). Design prototype only (PRS 14.3 defines no
+   Teacher/Staff ID-card form; Teachers/Staff tabs are mock data). */
+function PR_memberAutoId(kind){
+  if (kind === 'teacher') return 'TCH-0' + (101 + teachers.length);
+  return 'STF-0' + (201 + staff.length);
+}
+/* One Form-Settings field -> input, by key. Returns '' for unknown keys. */
+function PR_memberInput(kind, f){
+  var k = f.k, idp = kind === 'teacher' ? 'nt-' : 'nx-';
+  var reqMark = f.req ? ' *' : '';
+  var box = function(inner){ return '<div class="field"><label class="f-label">' + f.label + reqMark + '</label><div class="f-box">' + inner + '</div></div>'; };
+  var auto = '<input type="text" value="' + PR_memberAutoId(kind) + '" readonly style="opacity:.7">';
+  switch (k) {
+    case 'empid':
+    case 'staffid': return box(auto);                                   /* protected primary key */
+    case 'name':    return box('<input id="' + idp + 'name" type="text" placeholder="' + (kind === 'teacher' ? 'Teacher full name' : 'Staff full name') + '">');
+    case 'classes': return box('<select id="' + idp + 'cls">' + classes.map(function(c){ return '<option>' + c.id + '</option>'; }).join('') + '</select>');
+    case 'subjects':return box('<input id="' + idp + 'subj" type="text" placeholder="e.g. Mathematics, Science">');
+    case 'dept':    return box('<input id="' + idp + 'dept" type="text" placeholder="e.g. Operations, Administration">');
+    case 'phone':   return box('<input id="' + idp + 'phone" type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit number">');
+    case 'email':   return box('<input id="' + idp + 'email" type="email" placeholder="name@yourdomain.com">');
+    case 'photo':   return box('<input type="file" accept="image/*">');
+    default:        return box('<input type="text" placeholder="' + f.label + '">');
+  }
+}
+function PR_screenNewMember(kind){
+  var isT = kind === 'teacher';
+  var fs = state.fs, list = (fs.fields[kind] || []).filter(function(f){ return f.on; });
+  var cfList = (fs.custom[kind] || []).filter(function(f){ return f.on !== false; });
+  var groups = list.map(function(f){ return PR_memberInput(kind, f); }).join('');
+  var blurb = isT
+    ? 'Add a faculty member to the school record. Fields shown here follow the Form Settings (Teachers tab). Employee ID is protected (C24).'
+    : 'Add a non-teaching staff member to the school record. Fields shown here follow the Form Settings (Staff tab). Staff ID is protected (C24).';
+  var foot = '<div class="PR-ns-foot"><button class="btn text" data-act="nm-cancel" data-kind="' + kind + '">Cancel</button>' +
+    '<button class="btn filled" data-act="nm-save" data-kind="' + kind + '">' + ic('task_alt', 'sm') + ' Save ' + (isT ? 'teacher' : 'staff member') + '</button></div>';
+  return '<section class="screen" data-screen="' + (isT ? 'newteacher' : 'newstaff') + '"><div class="content">' +
+    '<p class="body-medium t-muted" style="margin:0 0 10px">' + blurb + '</p>' +
+    PR_nsGroup('Member Details', isT ? 'supervisor_account' : 'work', groups) +
+    (cfList.length ? PR_nsGroup('Additional Details', 'add', cfList.map(function(f){
+        var inp = (f.type === 'Text area') ? '<textarea rows="2" placeholder="' + f.label + '"></textarea>' : '<input type="text" placeholder="' + f.label + '">';
+        return '<div class="field"><label class="f-label">' + f.label + (f.req ? ' *' : '') + '</label><div class="f-box">' + ic('edit', 'sm') + inp + '</div></div>';
+      }).join('')) : '') +
+    foot +
+  '</div></section>';
+}
+function PR_memberSave(kind){
+  var idp = kind === 'teacher' ? 'nt-' : 'nx-';
+  var val = function(sfx){ return (document.getElementById(idp + sfx) || {}).value || ''; };
+  var name = val('name') || 'New ' + (kind === 'teacher' ? 'Teacher' : 'Staff');
+  var autoId = PR_memberAutoId(kind);   /* allot BEFORE push so it matches the readonly field shown */
+  if (kind === 'teacher') {
+    var cls = val('cls') || (classes[0] ? classes[0].id : '');
+    teachers.push({ id: 't' + Date.now(), name: name, empID: autoId, mobile: val('phone') || '—',
+      designation: 'TGT', dept: val('subj') || 'General', classes: cls ? [cls] : [], subjects: val('subj') ? [val('subj')] : [],
+      classTeacher: false, status: 'Active' });
+  } else {
+    staff.push({ id: 's' + Date.now(), name: name, empID: autoId, mobile: val('phone') || '—',
+      designation: val('dept') || 'Staff', dept: val('dept') || 'Administration', role: val('dept') || 'Staff', status: 'Active' });
+  }
+  state.screen = kind === 'teacher' ? 'teachers' : 'staff';
+  render();
+  snackbar((kind === 'teacher' ? 'Teacher "' : 'Staff member "') + name + '" added (mock)');
+}
 function screenFor(screen) {
   switch (screen) {
     case 'principal':   return screenPrincipal();
@@ -4567,6 +4699,9 @@ function screenFor(screen) {
     case 'requests':    return PR_screenRequests();
     case 'newrequest':  return PR_screenNewRequest();
     case 'newstudent':  return PR_screenNewStudent();
+    case 'newteacher':  return PR_screenNewMember('teacher');
+    case 'newstaff':    return PR_screenNewMember('staff');
+    case 'checkout':    return PR_screenCheckout();
     default:            return screenPrincipal();
   }
 }
@@ -4632,6 +4767,7 @@ const MORE_GROUPS = [
   { title:'EdumID Products', items:['products','pupdates'] },
 ];
 function openSheet() {
+  closeSheet();
   const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
   const sh = document.createElement('div'); sh.className = 'sheet';
   const badges = { complaints: complaints.filter(c => c.status !== 'Closed').length, proofs: proofs.filter(p => p.status === 'Pending').length, reprints: reprints.filter(r => r.status === 'With Principal').length, reports: 4, products: PR_unreadSugs(), pupdates: PR_unreadSugs() };
@@ -4651,7 +4787,10 @@ function openSheet() {
   requestAnimationFrame(() => { scrim.classList.add('show'); sh.classList.add('show'); });
 }
 function closeSheet() {
-  document.querySelectorAll('.sheet-scrim').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.sheet-scrim').forEach(el => {
+    el.classList.remove('show');
+    setTimeout(() => { el.remove(); }, 240);
+  });
   document.querySelectorAll('.sheet').forEach(el => {
     el.classList.remove('show');
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 240);
@@ -4660,6 +4799,7 @@ function closeSheet() {
 
 /* ---------- Dialogs ---------- */
 function openDialog(inner) {
+  closeDialog();
   const dlg = document.createElement('div'); dlg.className = 'scrim-layer';
   const d = document.createElement('div'); d.className = 'dialog';
   d.innerHTML = inner;
@@ -4676,6 +4816,17 @@ function closeDialog() {
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 220);
   });
 }
+/* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog or sheet. */
+document.addEventListener('click', (e) => {
+  if (!e.target.classList) return;
+  if (e.target.classList.contains('scrim-layer')) { closeDialog(); return; }
+  if (e.target.classList.contains('sheet-scrim')) { closeSheet(); return; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('.dialog')) { closeDialog(); return; }
+  if (document.querySelector('.sheet')) { closeSheet(); }
+});
 function field(label, icon, inner) {
   return '<div class="field"><label class="f-label">' + label + '</label><div class="f-box">' + ic(icon, 'sm') + inner + '</div></div>';
 }
@@ -5095,7 +5246,11 @@ function handleAction(act, el) {
     case 'edit-staff': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Edit ' + (s ? s.name : '') + ' → PUT /api/principal/members (design stub)'); break; }
     case 'assign-role': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Assign role to ' + (s ? s.name : '') + ' · channel access per C73'); break; }
     case 'configure-perms': { const s = staff.find(x => x.id === el.dataset.staff); snackbar('Configure permissions for ' + (s ? s.name : '') + ' (I)'); break; }
-    case 'add-staff': snackbar('Add staff → POST /api/principal/members (design stub)'); break;
+    case 'add-staff': state.screen = 'newstaff'; render(); break;
+    case 'add-teacher': state.screen = 'newteacher'; render(); break;
+    /* ---- Add Teacher / Add Staff forms (Form-Settings driven) ---- */
+    case 'nm-save': PR_memberSave(el.dataset.kind || 'teacher'); break;
+    case 'nm-cancel': state.screen = (el.dataset.kind === 'staff') ? 'staff' : 'teachers'; render(); break;
     case 'deactivate-staff': { const s = staff.find(x => x.id === el.dataset.staff); if (s) { s.status = s.status === 'Active' ? 'Inactive' : 'Active'; render(); snackbar(s.name + ' ' + (s.status === 'Active' ? 'activated' : 'deactivated') + ' · PUT /api/principal/members'); } break; }
     /* Drivers & transport (J) */
     case 'view-driver': { const d = drivers.find(x => x.id === el.dataset.driver); snackbar('Driver profile: ' + (d ? d.name : '') + ' · license ' + (d ? d.license : '')); break; }
@@ -5128,8 +5283,10 @@ function handleAction(act, el) {
     }
     case 'pa-order': {
       const p = PR_prod(el.dataset.id); if (!p) break;
-      /* Unify: "Order" on a gallery card pre-fills the New Order Request builder
-         and navigates there (single order path). The detail page is for viewing. */
+      /* Unify: "Order" on a gallery card / product dialog pre-fills the New Order
+         Request builder and navigates there (single order path). The dialog is a
+         detail view; ordering is done in the builder. */
+      closeDialog();
       PR_AAA_prefillFromGallery(p.id);
       render();
       break;
@@ -5143,6 +5300,45 @@ function handleAction(act, el) {
     case 'pa-suggest': {
       const p = PR_prod(el.dataset.id); if (!p) break;
       state.paFor = p; state.paSel = []; state.paAll = {}; state.paConfirm = false; PR_dlgPicker(); break;
+    }
+    /* ===== Modern e-commerce checkout (browse · cart · address · bill · pay · done) ===== */
+    case 'PR-ec-qty-inc': { state.PR_ecQty = (state.PR_ecQty || 1) + 1; state.PR_ecQtyId = +el.dataset.id; const pp = PR_prod(state.PR_ecQtyId); if (pp) PR_dlgProduct(pp); break; }
+    case 'PR-ec-qty-dec': { state.PR_ecQty = Math.max(1, (state.PR_ecQty || 1) - 1); state.PR_ecQtyId = +el.dataset.id; const pp = PR_prod(state.PR_ecQtyId); if (pp) PR_dlgProduct(pp); break; }
+    case 'PR-ec-add': {
+      const id = +el.dataset.id; const q = +(el.dataset.qty || 1);
+      state.PR_ecCart[id] = (state.PR_ecCart[id] || 0) + (q || 1);
+      closeDialog(); render();
+      snackbar('Added to cart · ' + PR_ecCartCount() + ' item' + (PR_ecCartCount() === 1 ? '' : 's'), 'View cart', function(){ state.screen = 'checkout'; state.PR_ecStep = 'cart'; render(); });
+      break;
+    }
+    case 'PR-ec-buynow': {
+      const id = +el.dataset.id; const q = +(el.dataset.qty || 1);
+      state.PR_ecCart = {}; state.PR_ecCart[id] = (q || 1);
+      closeDialog(); state.screen = 'checkout'; state.PR_ecStep = 'cart'; render();
+      break;
+    }
+    case 'PR-ec-inc': { const id = +el.dataset.id; state.PR_ecCart[id] = (state.PR_ecCart[id] || 0) + 1; render(); break; }
+    case 'PR-ec-dec': { const id = +el.dataset.id; state.PR_ecCart[id] = Math.max(1, (state.PR_ecCart[id] || 1) - 1); render(); break; }
+    case 'PR-ec-remove': { const id = +el.dataset.id; delete state.PR_ecCart[id]; render(); break; }
+    case 'PR-ec-step': { state.PR_ecStep = el.dataset.v; render(); break; }
+    case 'PR-ec-save-address': {
+      const g = (id) => ((document.getElementById('PR-ec-' + id) || {}).value || '').trim();
+      state.PR_ecAddr = { name:g('name'), line1:g('line1'), line2:g('line2'), city:g('city'), state:g('state'), pin:g('pin'), phone:g('phone') };
+      if (!state.PR_ecAddr.name || !state.PR_ecAddr.pin) { snackbar('Enter a name and PIN code'); break; }
+      state.PR_ecStep = 'bill'; render(); break;
+    }
+    case 'PR-ec-pay': { state.PR_ecPay = el.dataset.v; render(); break; }
+    case 'PR-ec-place': {
+      const t = PR_ecTotals();
+      const nid = 'PO-' + (2043 + PR_AAA_ORDERS.length);
+      const names = Object.keys(state.PR_ecCart).map(function(k){ var p = PR_prod(+k); return (p ? p.name : 'Item') + ' ×' + state.PR_ecCart[k]; }).join(' · ');
+      PR_AAA_ORDERS.unshift({ id:nid, items:Object.keys(state.PR_ecCart).map(function(k){ return { p:'p' + ((+k) % 4 + 1), qty:state.PR_ecCart[k] }; }), status:'Requested',
+        placed:'Just now', by:principal.name, eta:'8–10 working days', progress:10, note:'Placed via Product Gallery checkout' });
+      PR_AAA_logEvent('order', 'Placed order ' + nid, names + ' · ' + PR_AAA_inr(t.total));
+      state.PR_ecPlaced = { id:nid, total:t.total, eta:'8–10 working days' };
+      state.PR_ecCart = {}; state.PR_ecStep = 'done'; render();
+      snackbar(nid + ' placed · ' + PR_AAA_inr(t.total));
+      break;
     }
     case 'pa-sel': {
       const pid = el.dataset.id, i = state.paSel.indexOf(pid);
@@ -5322,6 +5518,9 @@ function handleNav(id, el) {
     else if (state.screen === 'social') { state.screen = 'principal'; }
     else if (state.screen === 'formset') state.screen = 'settings';
     else if (state.screen === 'newrequest') state.screen = 'requests';
+    else if (state.screen === 'newteacher') state.screen = 'teachers';
+    else if (state.screen === 'newstaff') state.screen = 'staff';
+    else if (state.screen === 'checkout') { if (state.PR_ecStep === 'cart') { state.screen = 'products'; } else { state.PR_ecStep = 'cart'; } }
     else { state.screen = 'data'; }
     render(); return;
   }
@@ -5532,6 +5731,22 @@ const PR_AAA_EVENTS = [
   { t:'22 Nov 2026', who:'Dr. Rajesh Khanna',  act:'Deactivated Geeta Sharma (STF-0206)', kind:'restrict', detail:'Access removed immediately (C62)' },
 ];
 
+/* Staff in-app usage analytics (per-role-app time-on-app + productivity counts).
+   Mock data only — design prototype, no real telemetry. */
+const PR_AAA_STAFF_USAGE = [
+  { id:'u1', name:'Meera Pillai', empID:'TCH-0104', role:'Teacher', mins:410, sessions:3, newRec:22, editedRec:14, forPrint:19, lastSeen:'Today 11:15' },
+  { id:'u2', name:'Anita Desai',  empID:'TCH-0091', role:'Teacher', mins:260, sessions:2, newRec:12, editedRec:5,  forPrint:8,  lastSeen:'Today 10:42' },
+  { id:'u3', name:'Sunita Rao',   empID:'TCH-0112', role:'Teacher', mins:180, sessions:2, newRec:9,  editedRec:7,  forPrint:6,  lastSeen:'Today 08:12' },
+  { id:'u4', name:'Vikram Joshi', empID:'TCH-0078', role:'Teacher', mins:95,  sessions:1, newRec:4,  editedRec:9,  forPrint:3,  lastSeen:'Today 09:58' },
+  { id:'u5', name:'Farhan Ali',   empID:'TCH-0066', role:'Teacher', mins:40,  sessions:1, newRec:1,  editedRec:2,  forPrint:0,  lastSeen:'Yesterday 18:30' },
+];
+function PR_AAA_fmtMins(m) { var h = Math.floor(m / 60), r = m % 60; return h > 0 ? (h + 'h ' + (r ? r + 'm' : '').trim()).trim() : (r + 'm'); }
+function PR_AAA_usageTotals() {
+  return PR_AAA_STAFF_USAGE.reduce(function (a, u) {
+    return { mins: a.mins + u.mins, newRec: a.newRec + u.newRec, editedRec: a.editedRec + u.editedRec, forPrint: a.forPrint + u.forPrint };
+  }, { mins: 0, newRec: 0, editedRec: 0, forPrint: 0 });
+}
+
 /* ---------- Small helpers ---------- */
 function PR_AAA_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function PR_AAA_initials(n) { return (n || '?').split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
@@ -5682,6 +5897,30 @@ function PR_AAA_evIcon(k) {
   return k === 'login' ? 'person' : k === 'logout' ? 'logout' : k === 'restrict' ? 'block'
        : k === 'approve' ? 'check_circle' : k === 'order' ? 'receipt_long' : 'visibility';
 }
+function PR_AAA_usageBlock() {
+  var t = PR_AAA_usageTotals();
+  var rows = PR_AAA_STAFF_USAGE.slice().sort(function (a, b) { return b.mins - a.mins; }).map(function (u) {
+    return '<div class="usage-row">' +
+      '<span class="ur-av">' + PR_AAA_initials(u.name) + '</span>' +
+      '<div class="ur-name"><b>' + PR_AAA_esc(u.name) + '</b><span>' + PR_AAA_esc(u.role) + ' &middot; ' + PR_AAA_esc(u.empID) + ' &middot; ' + PR_AAA_esc(u.lastSeen) + '</span>' +
+        '<div class="ur-chips">' +
+          '<span class="usage-chip">+' + u.newRec + ' new</span>' +
+          '<span class="usage-chip">' + u.editedRec + ' edited</span>' +
+          '<span class="usage-chip">' + u.forPrint + ' to print</span>' +
+        '</div></div>' +
+      '<span class="ur-time">' + PR_AAA_fmtMins(u.mins) + '</span></div>';
+  }).join('');
+  return '<div class="usage-block">' +
+    '<div class="ub-head"><b>Staff in-app usage</b><span class="ub-sub">Last 7 days</span></div>' +
+    '<div class="usage-metrics">' +
+      '<div class="usage-metric"><div class="um-n">' + PR_AAA_fmtMins(t.mins) + '</div><div class="um-l">Time on app</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.newRec + '</div><div class="um-l">New records</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.editedRec + '</div><div class="um-l">Edited</div></div>' +
+      '<div class="usage-metric"><div class="um-n">' + t.forPrint + '</div><div class="um-l">Sent to print</div></div>' +
+    '</div>' + rows +
+    '<div class="body-small t-muted" style="margin-top:10px;font-size:10.5px">Time-on-app and record counts per staff member &middot; mock data for the design prototype.</div>' +
+  '</div>';
+}
 function PR_screenActivity() {
   var evs = PR_AAA_EVENTS.filter(function (e) {
     return state.PR_aaaAFilter === 'all' ? true : (state.PR_aaaAFilter === 'restrict' ? (e.kind === 'restrict') : e.kind === state.PR_aaaAFilter);
@@ -5696,6 +5935,7 @@ function PR_screenActivity() {
       '<div class="kpi-tile"><div class="kn">' + nLog + '</div><div class="kl">Sign-ins</div></div>' +
       '<div class="kpi-tile"><div class="kn">' + nRes + '</div><div class="kl">Access changes</div></div>' +
     '</div>' +
+    PR_AAA_usageBlock() +
     '<div class="chips" style="margin-top:14px">' + PR_AAA_A_FILTERS.map(function (f) {
         return '<button class="chip' + (state.PR_aaaAFilter === f.id ? ' selected' : '') + '" data-act="PR-afilter" data-v="' + f.id + '">' + f.label + '</button>';
       }).join('') + '</div>' +
@@ -5765,13 +6005,40 @@ function PR_screenPurchase() {
       '</div>';
     }).join('') + '</div>';
   }
-  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="products">' + ic('shopping_bag', 'sm') + ' Raise a new order request</button>' +
     '<div class="conn-banner">' + ic('info') +
       '<div><b>C36 · C26:</b> Orders move Requested → Approved → In Production → QC → Dispatched → Delivered. The Principal is the school-side approver; delivery is closed by a signed receipt. Stage changes carry a timestamp and responsible staff.</div></div>' +
     '</div></section>';
   return h;
 }
 
+/* PR26 detail — production stage funnel (mirrors PR8 Order Progress) */
+function PR_AAA_orderFunnel(o) {
+  var stages = PR_AAA_O_STAGES; var idx = PR_AAA_orderStageIdx(o.status);
+  return '<div class="stage-funnel">' + stages.map(function (s, i) {
+    var cls = o.status === 'Delivered' ? 'done' : (i < idx ? 'done' : (i === idx ? 'cur' : ''));
+    var num = (i < idx || o.status === 'Delivered') ? '✓' : (i + 1);
+    return '<div class="stage ' + cls + '"><span class="st-num">' + num + '</span><span class="st-name">' + s + '</span></div>';
+  }).join('') + '</div>';
+}
+/* PR26 detail — production timeline derived from the order's current stage */
+function PR_AAA_orderTimeline(o) {
+  var idx = PR_AAA_orderStageIdx(o.status);
+  var notes = {
+    'Requested': 'Request raised by ' + o.by,
+    'Approved': 'Approved by school Principal',
+    'In Production': 'Vendor printing in progress',
+    'QC': 'Quality check before dispatch',
+    'Dispatched': 'Dispatched from vendor',
+    'Delivered': 'Delivered — signed receipt'
+  };
+  return '<div class="timeline">' + PR_AAA_O_STAGES.map(function (s, i) {
+    var done = o.status === 'Delivered' ? true : (i <= idx);
+    var time = (i === 0) ? o.placed : (i <= idx ? o.eta : '');
+    return '<div class="tl-item' + (done ? ' done' : '') + '"><div class="tl-title">' + s + '</div>' +
+      '<div class="tl-sub">' + PR_AAA_esc(notes[s]) + '</div>' + (time ? '<div class="tl-time">' + PR_AAA_esc(time) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
 function PR_AAA_openOrderSheet(id) {
   var o = PR_AAA_ORDERS.filter(function (x) { return x.id === id; })[0]; if (!o) return;
   var rows = o.items.map(function (it) { var p = PR_AAA_prodById(it.p);
@@ -5780,6 +6047,7 @@ function PR_AAA_openOrderSheet(id) {
       '<span>' + PR_AAA_inr((p ? p.price : 0) * it.qty) + '</span></div>'; }).join('');
   var body = '<div class="sheet-body" style="padding:0 8px">' +
     '<div class="screen-head" style="margin:0 0 10px"><div class="title-medium">' + o.id + '</div>' + PR_AAA_statusPill(o.status) + '</div>' +
+    '<div class="card flat">' + PR_AAA_orderFunnel(o) + '</div>' +
     '<div class="card flat">' + rows + '<div class="divider" style="margin:8px 0"></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>' + PR_AAA_inr(PR_AAA_orderTotal(o)) + '</span></div></div>' +
     '<div class="card flat" style="margin-top:10px">' +
@@ -5787,6 +6055,8 @@ function PR_AAA_openOrderSheet(id) {
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">By</span><span>' + PR_AAA_esc(o.by) + '</span></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">ETA</span><span>' + PR_AAA_esc(o.eta) + '</span></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Note</span><span>' + PR_AAA_esc(o.note) + '</span></div></div>' +
+    '<div style="margin-top:12px"><div class="title-medium" style="margin:0 0 8px">Production timeline</div>' +
+      '<div class="card flat">' + PR_AAA_orderTimeline(o) + '</div></div>' +
     '</div>';
   var actions = o.status === 'Draft'
     ? '<button class="btn" data-act="PR-close-sheet">Keep draft</button><button class="btn filled" data-act="PR-submit-draft" data-id="' + o.id + '">Submit order</button>'
@@ -5819,7 +6089,7 @@ function PR_screenRequests() {
         '<div class="t-muted" style="margin-bottom:4px">' + ic('clipboard') + '</div>' +
         '<div class="title-medium">No order requests</div>' +
         '<div class="body-small t-muted" style="margin:4px 0 14px">Staff and teacher requests appear here for approval.</div>' +
-        '<button class="btn filled sm" data-nav="newrequest">Raise a request</button></div>';
+        '<button class="btn filled sm" data-nav="checkout">Raise a request</button></div>';
   } else {
     h += '<div class="content" style="gap:8px;padding:0">' + rs.map(function (r) {
       return '<div class="list-item" data-act="PR-open-request" data-id="' + r.id + '" role="button" tabindex="0" aria-label="Request ' + r.id + '">' +
@@ -5829,7 +6099,7 @@ function PR_screenRequests() {
         '<span class="li-trail">' + (r.status === 'Pending' ? '<span class="badge">' + pend + '</span>' : '') + PR_AAA_statusPill(r.status) + ic('chev', 'sm') + '</span></div>';
     }).join('') + '</div>';
   }
-  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="checkout">' + ic('shopping_bag', 'sm') + ' Raise a new order request</button>' +
     '<div class="conn-banner">' + ic('info') +
       '<div><b>C36:</b> Approving a request routes it to Purchase Orders and notifies the requester with the decision and reason. Rejection needs a recorded reason. Every decision is audited.</div></div>' +
     '</div></section>';
@@ -5894,6 +6164,162 @@ function PR_screenNewRequest() {
     '<div style="margin-top:12px"><button class="btn filled block" data-act="PR-submit-request" ' + (PR_AAA_cartUnits() > 0 ? '' : 'disabled') + '>' + ic('send', 'sm') + ' Submit order request</button></div>' +
     (PR_AAA_cartUnits() > 0 ? '' : '<div class="body-small t-muted" style="text-align:center;margin-top:8px">Add at least one unit to submit.</div>') +
     '</div></section>';
+  return h;
+}
+
+/* ================= Modern e-commerce checkout flow =================
+   browse → cart → address → bill → payment → order completed (mock flow).
+   Cart maps gallery product id → qty; buy-now pre-fills a single-item cart. */
+const PR_EC_STEPS = [
+  { id:'cart',    label:'Cart' },
+  { id:'address', label:'Address' },
+  { id:'bill',    label:'Bill' },
+  { id:'pay',     label:'Payment' },
+];
+const PR_EC_PAY_METHODS = [
+  { id:'upi',      icon:'payments',        label:'UPI',             sub:'Pay by any UPI app · instant' },
+  { id:'card',     icon:'credit_card',     label:'Card',            sub:'Credit / debit card' },
+  { id:'netbank',  icon:'account_balance', label:'Net banking',     sub:'All major banks' },
+  { id:'cod',      icon:'local_atm',       label:'Pay on delivery', sub:'Cash / cheque on receipt' },
+];
+function PR_ecStepper(){
+  var order = PR_EC_STEPS.map(function(s){ return s.id; });
+  var cur = order.indexOf(state.PR_ecStep);
+  return '<div class="step-ind" style="margin:0 0 16px">' + PR_EC_STEPS.map(function(s,i){
+    var st = i < cur ? 'done' : (i === cur ? 'cur' : 'todo');
+    return '<div class="stp ' + st + '"><span class="stp-n">' + (i < cur ? ic('check','sm') : (i+1)) + '</span><span class="stp-l">' + s.label + '</span></div>';
+  }).join('') + '</div>';
+}
+function PR_ecCartRows(editable){
+  return Object.keys(state.PR_ecCart).map(function(k){
+    var p = PR_prod(+k); if (!p) return '';
+    var q = state.PR_ecCart[k];
+    var unit = PR_ecUnitPrice(p);
+    return '<div class="list-item" style="box-shadow:none;background:transparent">' +
+      '<span class="li-lead" style="width:48px;height:48px;overflow:hidden;padding:0">' + PR_coverMedia(p) + '</span>' +
+      '<div class="li-body"><div class="li-title">' + PR_ecEsc(p.name) + '</div>' +
+        '<div class="li-sub">' + PR_AAA_inr(unit) + ' each</div>' +
+        (editable
+          ? '<div style="display:flex;align-items:center;gap:10px;margin-top:6px">' +
+              '<button class="btn sm" data-act="PR-ec-dec" data-id="' + p.id + '" aria-label="Decrease">−</button>' +
+              '<b style="min-width:28px;text-align:center">' + q + '</b>' +
+              '<button class="btn sm tonal" data-act="PR-ec-inc" data-id="' + p.id + '" aria-label="Increase">+</button>' +
+              '<button class="chip assist" style="min-height:32px" data-act="PR-ec-remove" data-id="' + p.id + '">Remove</button></div>'
+          : '<div class="li-sub" style="margin-top:4px">Qty <b>' + q + '</b></div>') +
+      '</div>' +
+      '<span class="li-trail" style="font-weight:700">' + PR_AAA_inr(unit * q) + '</span></div>';
+  }).join('');
+}
+function PR_ecTotals(){
+  var sub = PR_ecCartSubtotal();
+  var ship = sub > 0 && sub < 5000 ? 250 : 0;   /* flat mock shipping, free over ₹5,000 */
+  var gst = Math.round(sub * 0.18);
+  var total = sub + ship + gst;
+  return { sub: sub, ship: ship, gst: gst, total: total };
+}
+function PR_ecTotalsRows(){
+  var t = PR_ecTotals();
+  return '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">Subtotal</span><span>' + PR_AAA_inr(t.sub) + '</span></div>' +
+    '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">Shipping</span><span>' + (t.ship ? PR_AAA_inr(t.ship) : 'Free') + '</span></div>' +
+    '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0"><span class="t-muted">GST (18%)</span><span>' + PR_AAA_inr(t.gst) + '</span></div>' +
+    '<div class="divider" style="margin:6px 0"></div>' +
+    '<div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px"><span>Total</span><span style="color:var(--md-primary);font-size:18px">' + PR_AAA_inr(t.total) + '</span></div>';
+}
+function PR_ecEsc(s){ return PR_AAA_esc(s); }
+
+/* ---- Checkout screen (one screen, five steps) ---- */
+function PR_screenCheckout(){
+  var step = state.PR_ecStep;
+  var h = '<section class="screen" data-screen="checkout"><div class="content">';
+  h += '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">' +
+        (step === 'done' ? 'Order completed' : 'Checkout') + '</h2>' + PR_ecCartBadge() + '</div>';
+
+  if (step === 'done') {
+    var o = state.PR_ecPlaced || { id:'PO-2050', total:0, eta:'—' };
+    h += '<div class="card" style="text-align:center;padding:28px 18px">' +
+        '<div style="width:72px;height:72px;border-radius:50%;background:var(--md-primary-container);color:var(--md-on-primary-container);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">' + ic('done_all','lg') + '</div>' +
+        '<div class="title-large">Order placed</div>' +
+        '<div class="body-medium t-muted" style="margin-top:6px">Order <b style="color:var(--md-on-surface)">' + PR_ecEsc(o.id) + '</b> · ' + PR_AAA_inr(o.total) + '</div>' +
+        '<div class="body-small t-muted" style="margin-top:4px">Estimated delivery ' + PR_ecEsc(o.eta) + '</div>' +
+      '</div>' +
+      '<div class="card flat" style="margin-top:12px">' + PR_ecTotalsRows() + '</div>' +
+      '<div class="conn-banner" style="margin-top:12px">' + ic('local_shipping') + '<div>Payment is mock in this design prototype. In production the order routes to the vendor and moves Requested → Approved → In Production → Dispatched → Delivered (C36 · C26).</div></div>' +
+      '<button class="btn filled block" style="margin-top:14px" data-nav="purchase">' + ic('receipt_long','sm') + ' Track in Purchase Orders</button>' +
+      '<button class="btn tonal block" style="margin-top:8px" data-nav="products">' + ic('storefront','sm') + ' Continue shopping</button>';
+    h += '</div></section>';
+    return h;
+  }
+
+  h += PR_ecStepper();
+
+  if (step === 'cart') {
+    var items = Object.keys(state.PR_ecCart);
+    if (!items.length) {
+      h += '<div class="card flat" style="text-align:center;padding:30px 16px">' +
+          '<div class="t-muted" style="margin-bottom:6px">' + ic('shopping_bag','lg') + '</div>' +
+          '<div class="title-medium">Your cart is empty</div>' +
+          '<div class="body-small t-muted" style="margin:4px 0 14px">Browse the gallery and add products to continue.</div>' +
+          '<button class="btn filled sm" data-nav="products">' + ic('storefront','sm') + ' Browse products</button></div>';
+    } else {
+      h += '<div class="card flat" style="padding:6px 8px">' + PR_ecCartRows(true) + '</div>' +
+        '<div class="card" style="margin-top:12px">' + PR_ecTotalsRows() + '</div>' +
+        '<button class="btn filled block lg" style="margin-top:14px" data-act="PR-ec-step" data-v="address">Continue to address ' + ic('chev','sm') + '</button>';
+    }
+  }
+
+  else if (step === 'address') {
+    var a = state.PR_ecAddr;
+    h += '<div class="card">' +
+        '<div class="more-group-title" style="margin:0 0 10px">' + ic('place','sm') + ' Delivery address</div>' +
+        '<div class="field"><label class="f-label">Full name</label><div class="f-box"><input id="PR-ec-name" value="' + PR_ecEsc(a.name) + '"></div></div>' +
+        '<div class="field"><label class="f-label">School / organisation</label><div class="f-box"><input id="PR-ec-line1" value="' + PR_ecEsc(a.line1) + '"></div></div>' +
+        '<div class="field"><label class="f-label">Street, area</label><div class="f-box"><input id="PR-ec-line2" value="' + PR_ecEsc(a.line2) + '"></div></div>' +
+        '<div style="display:flex;gap:10px"><div class="field"><label class="f-label">City</label><div class="f-box"><input id="PR-ec-city" value="' + PR_ecEsc(a.city) + '"></div></div>' +
+        '<div class="field"><label class="f-label">PIN code</label><div class="f-box"><input id="PR-ec-pin" value="' + PR_ecEsc(a.pin) + '"></div></div></div>' +
+        '<div style="display:flex;gap:10px"><div class="field"><label class="f-label">State</label><div class="f-box"><input id="PR-ec-state" value="' + PR_ecEsc(a.state) + '"></div></div>' +
+        '<div class="field"><label class="f-label">Phone</label><div class="f-box">' + ic('phone','sm') + '<input id="PR-ec-phone" value="' + PR_ecEsc(a.phone) + '"></div></div></div>' +
+      '</div>' +
+      '<div class="conn-banner" style="margin-top:12px">' + ic('info') + '<div>Address is captured for delivery and printed on the dispatch note. Mock data in this prototype.</div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="PR-ec-step" data-v="cart">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="PR-ec-save-address">Save &amp; continue ' + ic('chev','sm') + '</button></div>';
+  }
+
+  else if (step === 'bill') {
+    h += '<div class="card flat" style="padding:6px 8px">' + PR_ecCartRows(false) + '</div>' +
+      '<div class="card" style="margin-top:12px">' +
+        '<div class="more-group-title" style="margin:0 0 6px">' + ic('receipt_long','sm') + ' Bill summary</div>' +
+        PR_ecTotalsRows() + '</div>' +
+      '<div class="card flat" style="margin-top:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+          '<span style="display:flex;align-items:center;gap:8px">' + ic('place','sm') + '<span><div class="title-medium">' + PR_ecEsc(state.PR_ecAddr.name) + '</div>' +
+          '<div class="body-small t-muted">' + PR_ecEsc(state.PR_ecAddr.line1) + ', ' + PR_ecEsc(state.PR_ecAddr.line2) + '</div>' +
+          '<div class="body-small t-muted">' + PR_ecEsc(state.PR_ecAddr.city) + ' ' + PR_ecEsc(state.PR_ecAddr.pin) + ' · ' + PR_ecEsc(state.PR_ecAddr.phone) + '</div></span></span>' +
+          '<button class="chip assist" data-act="PR-ec-step" data-v="address">Edit</button></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="PR-ec-step" data-v="address">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="PR-ec-step" data-v="pay">Continue to payment ' + ic('chev','sm') + '</button></div>';
+  }
+
+  else if (step === 'pay') {
+    var t = PR_ecTotals();
+    h += '<div class="card"><div class="more-group-title" style="margin:0 0 6px">' + ic('payments','sm') + ' Payment method</div>' +
+      PR_EC_PAY_METHODS.map(function(m){
+        var sel = state.PR_ecPay === m.id;
+        return '<button class="list-item" style="box-shadow:none;background:transparent;width:100%;border:none;text-align:left" data-act="PR-ec-pay" data-v="' + m.id + '">' +
+          '<span class="li-lead">' + ic(m.icon,'sm') + '</span>' +
+          '<div class="li-body"><div class="li-title">' + m.label + '</div><div class="li-sub">' + m.sub + '</div></div>' +
+          '<span class="li-trail"><span class="chip' + (sel ? ' selected' : '') + '" style="min-height:28px;min-width:28px;padding:0;border-radius:50%">' + (sel ? ic('check','xs') : '') + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="card" style="margin-top:12px"><div class="more-group-title" style="margin:0 0 6px">Amount payable</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><span class="body-medium t-muted">Total</span><span style="font-size:22px;font-weight:700;color:var(--md-primary)">' + PR_AAA_inr(t.total) + '</span></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+        '<button class="btn tonal" data-act="PR-ec-step" data-v="bill">Back</button>' +
+        '<button class="btn filled" style="flex:1" data-act="PR-ec-place">' + ic('lock','sm') + ' Pay ' + PR_AAA_inr(t.total) + '</button></div>' +
+      '<div class="body-small t-muted t-center" style="margin-top:10px">' + ic('lock','xs') + ' Mock payment — no real charge in this prototype.</div>';
+  }
+
+  h += '</div></section>';
   return h;
 }
 
