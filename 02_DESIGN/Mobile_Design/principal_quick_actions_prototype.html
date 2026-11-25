@@ -284,6 +284,32 @@ button{font-family:inherit}
 .sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}
 .sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
 .sms-var .vchip{font-size:10px;font-weight:600;color:var(--md-primary);background:var(--md-secondary-container);border-radius:6px;padding:3px 7px}
+/* voice clips + call preview */
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--md-outline);background:var(--md-surface);flex:none;position:relative}
+.radio[aria-checked="true"]{border-color:var(--md-primary)}
+.radio[aria-checked="true"]::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--md-primary)}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;border-radius:6px;padding:2px 6px}
+.badge.ok{background:#2e7d321a;color:#2e7d32}
+.badge.none{background:var(--md-surface-container-highest);color:var(--md-on-surface-variant)}
+.status-row .st-l{flex:1;min-width:0}
+.status-row .st-t{flex:1;min-width:0}
+.status-row .st-t span{display:block;white-space:normal}
+.wave{display:flex;align-items:center;gap:2px;height:26px;flex:none}
+.wave i{width:3px;background:var(--md-primary);border-radius:2px;opacity:.8}
+.call-mock{background:linear-gradient(160deg,#0d2b2e,#123c40);border-radius:var(--r-lg);padding:22px 16px;text-align:center;color:#fff}
+.call-mock .cm-status{font-size:10px;opacity:.6;letter-spacing:.4px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:4px}
+.call-mock .cm-label{margin-top:18px;font-size:13px;opacity:.75}
+.call-mock .cm-av{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;margin:14px auto 0;color:#fff}
+.call-mock .cm-name{margin-top:12px;font-size:17px;font-weight:600}
+.call-mock .cm-sub{font-size:12.5px;opacity:.7;margin-top:2px}
+.call-mock .cm-chip{display:inline-block;margin-top:10px;font-size:11px;font-weight:600;border-radius:14px;padding:3px 10px}
+.call-mock .cm-note{font-size:11.5px;opacity:.7;margin-top:10px}
+.call-mock .cm-note b{color:#fff;opacity:1}
+.call-mock .cm-actions{display:flex;justify-content:center;gap:34px;margin-top:20px}
+.call-mock .cm-btn{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;opacity:.9}
+.call-mock .cm-btn.decline{color:#ff8a80}
+.call-mock .cm-btn.accept{color:#7ee2a8}
+.call-mock .cm-btn .icon-btn,.call-mock .cm-btn svg{display:block;margin:0 auto}
 </style>
 </head>
 <body>
@@ -349,6 +375,9 @@ var QA_state={
   query:'',
   sheet:null,          // current open sheet id
   file:null,           // uploaded clip mock
+  voiceSel:'Absent',   // selected status for the call preview
+  clips:{Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},
+         Late:{name:'late-clip.mp3',dur:'0:07'},Leave:{name:'leave-clip.mp3',dur:'0:07'}},
   recent:[
     {act:'student',title:'Aarav Sharma',sub:'Class 7A · Roll 12',time:'2m ago'},
     {act:'notice',title:'Parent-Teacher Meet',sub:'Notice · All classes',time:'1h ago'},
@@ -357,7 +386,7 @@ var QA_state={
   counts:{class:6,teacher:18,student:246,staff:9,notice:4,att:1},
   fs:{student:true,teacher:true,staff:false,visibleToParent:true},
   classType:'class',   // 'class' | 'course' for the Add Class sheet
-  att:{master:true,on:{Present:false,Absent:true,Leave:true},
+  att:{master:true,on:{Present:false,Absent:true,Late:false,Leave:true},
       callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
       sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
       appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public'},
@@ -516,7 +545,7 @@ function QA_sheetOpen(id){
 function QA_saveLabel(id){
   if(id==='share') return 'Copy link';
   if(id==='qr') return 'Download QR';
-  if(id==='voice') return 'Upload clip';
+  if(id==='voice') return 'Save clips';
   if(id==='form') return 'Save settings';
   if(id==='assign') return 'Assign';
   return 'Save';
@@ -610,25 +639,62 @@ function QA_sheetBody(id){
           return '<button class="chip" data-act="brand" data-c="'+c+'" aria-pressed="'+sel+'" title="'+c+'">'+
             '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:6px;vertical-align:-1px"></span>'+
             (sel?'Selected':'Colour')+'</button>';}).join('')+'</div></div>';
-    case 'voice': return (QA_state.file?
-        '<div class="file-pill"><span class="fp-ic">'+QA_icSz('phone',18)+'</span>'+
-          '<span class="fp-t"><b>'+QA_esc(QA_state.file.name)+'</b><span>'+QA_esc(QA_state.file.size)+' · '+QA_esc(QA_state.file.dur)+'</span></span>'+
-          '<button class="fp-x" data-act="rfile" aria-label="Remove">'+QA_icSz('close',18)+'</button></div>'+
-        '<div class="wave">'+Array.from({length:36}).map(function(_,i){
-          var hh=14+((i*37)%30); return '<i style="height:'+hh+'px;animation-delay:'+(i*0.05)+'s"></i>';}).join('')+'</div>'
-        :
-        '<div class="uploader" data-act="pick">'+QA_icSz('upload',26)+
-          '<b>Tap to upload call recording</b><span>MP3, WAV or M4A · up to 30 seconds</span></div>')+
-      '<div class="field" style="margin-top:14px"><label>Notification label</label>'+
-        '<input class="inp" value="Incoming call from School Office" placeholder="Shown on the in-app call alert"></div>'+
-      '<div class="toggle-row"><span class="tr-t"><b>Play clip on call alert</b><span>Clip rings when a call notification arrives</span></span>'+
-        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
-      '<div class="toggle-row"><span class="tr-t"><b>Apply to all roles</b><span>Teacher, Staff &amp; Parent apps</span></span>'+
-        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
-      '<div class="hint">The clip is used only as the in-app call notification tone; it is never shared externally.</div>';
+    case 'voice': return QA_voiceBody();
     case 'att': return QA_attBody();
   }
   return '';
+}
+/* ---------- voice call clips (per attendance status) + incoming-call preview ---------- */
+function QA_voiceBody(){
+  var st=QA_state, clips=st.clips;
+  var done=Object.keys(clips).filter(function(k){return clips[k];}).length;
+  var STAT=['Present','Absent','Late','Leave'];
+  function row(k){
+    var c=clips[k], sel=(st.voiceSel===k);
+    var dot={Present:'#2e7d32',Absent:'#c62828',Late:'#ef6c00',Leave:'#f9a825'}[k];
+    var badge=c?'<span class="badge ok">'+QA_icSz('check',12)+'Uploaded</span>'
+               :'<span class="badge none">No clip yet</span>';
+    var sub=c?QA_esc(c.name)+' · '+QA_esc(c.dur):'Tap upload to add a recording';
+    var wave=c?'<span class="wave">'+Array.from({length:14}).map(function(_,i){
+        return '<i style="height:'+(8+((i*7)%16))+'px"></i>';}).join('')+'</span>':'';
+    return '<div class="status-row"><span class="st-l">'+
+        '<span class="radio" role="radio" aria-checked="'+sel+'" data-act="voicesel" data-v="'+k+'"></span>'+
+        '<span class="st-dot" style="background:'+dot+'"></span>'+
+        '<span class="st-t"><b>'+k+'</b><span>'+badge+' '+sub+'</span></span></span>'+
+        '<span style="flex:none">'+wave+
+        '<button class="btn primary" style="flex:none;padding:8px 13px;font-size:12px;margin-top:6px" data-act="vupload" data-v="'+k+'">'+QA_icSz(c?'mic':'upload',15)+(c?'Re-record':'Upload')+'</button></span>'+
+      '</div>';
+  }
+  return '<div class="att-card" style="padding:12px 14px"><div style="display:flex;align-items:flex-start;gap:10px">'+
+      '<span style="color:var(--md-primary);flex:none">'+QA_icSz('phone',20)+'</span>'+
+      '<span style="font-size:12.5px;color:var(--md-on-surface-variant);line-height:1.45">'+
+      'Upload one recording per attendance status. When a student is marked, the parent app '+
+      'rings like a normal incoming call and plays that status&rsquo;s clip.</span></div></div>'+
+    '<div class="section-h" style="margin:2px 2px 4px"><h2>Clips ready</h2><span class="count">'+done+' of 4</span></div>'+
+    '<div class="att-card">'+STAT.map(row).join('')+'</div>'+
+    '<div class="section-h" style="margin:10px 2px 4px"><h2>Parent app preview</h2><span class="count">tap a status above</span></div>'+
+    QA_callPreview()+
+    '<div class="hint" style="margin-top:10px">Clips are used only as the in-app call notification tone. They are never shared outside the school.</div>';
+}
+function QA_callPreview(){
+  var st=QA_state, k=st.voiceSel, c=st.clips[k];
+  var meta={Present:{c:'#2e7d32',sub:'was marked Present'},
+            Absent:{c:'#c62828',sub:'was marked Absent'},
+            Late:{c:'#ef6c00',sub:'was marked Late'},
+            Leave:{c:'#f9a825',sub:'is On Leave'}}[k];
+  return '<div class="call-mock">'+
+      '<div class="cm-status">'+QA_icSz('lock',12)+' EdumID Parent App</div>'+
+      '<div class="cm-label">Incoming call</div>'+
+      '<div class="cm-av">'+QA_icSz('phone',30)+'</div>'+
+      '<div class="cm-name">Sunrise Public School</div>'+
+      '<div class="cm-sub">Aarav Sharma · Class 7A</div>'+
+      '<div class="cm-chip" style="background:'+meta.c+'1a;color:'+meta.c+'">Attendance: '+k+'</div>'+
+      '<div class="cm-note">'+meta.sub+' · playing <b>'+QA_esc(c?c.name:'no clip')+'</b></div>'+
+      '<div class="cm-actions">'+
+        '<span class="cm-btn decline">'+QA_icSz('close',22)+'Decline</span>'+
+        '<span class="cm-btn accept">'+QA_icSz('phone',22)+'Accept</span></div>'+
+    '</div>'+
+    '<div class="hint" style="margin-top:8px">Full-screen in the Parent app — looks like a normal call, but it is the attendance alert playing the '+k+' clip.</div>';
 }
 /* ---------- attendance notification settings (shared with quick_actions) ---------- */
 function QA_attBody(){
@@ -639,6 +705,7 @@ function QA_attBody(){
       '<span class="st-t"><b>'+s.n+'</b><span>Alert parent'+(s.sub?' · '+s.sub:'')+'</span></span></span>'+tog('status:'+s.k,s.on)+'</div>';}
   var STATUSES=[{k:'Present',n:'Present',c:'#2e7d32',sub:'',on:at.on.Present},
                 {k:'Absent',n:'Absent',c:'#c62828',sub:'urgent',on:at.on.Absent},
+                {k:'Late',n:'Late',c:'#ef6c00',sub:'',on:at.on.Late},
                 {k:'Leave',n:'On Leave',c:'#f9a825',sub:'',on:at.on.Leave}];
   return '<div class="att-card">'+
       '<div class="att-top"><span class="at-ic">'+QA_icSz('sliders',22)+'</span>'+
@@ -718,7 +785,7 @@ function QA_commit(id){
   var map={
     class:'Class saved',teacher:'Teacher saved',student:'Student saved',staff:'Staff saved',
     notice:'Notice published',assign:'Class teacher assigned',form:'Form settings saved',
-    share:'Link copied',qr:'QR downloaded',voice:'Call clip uploaded',
+    share:'Link copied',qr:'QR downloaded',voice:'Call clips saved',
     att:'Attendance alerts saved'
   };
   var sample={
@@ -726,7 +793,7 @@ function QA_commit(id){
     student:['Aarav Sharma','Class 7A · Roll 12'],staff:['Ramesh Yadav','Staff · Office Clerk'],
     notice:['Parent-Teacher Meet','Notice · All classes'],assign:['Class 8A → Sunita Rao','Class teacher map'],
     form:['Form settings updated','3 roles configured'],share:['Web app link copied','sunrise-public'],
-    qr:['QR code downloaded','Branded · PNG'],voice:['Call clip uploaded','School Office alert'],
+    qr:['QR code downloaded','Branded · PNG'],voice:['Call clips saved','Present · Absent · Late · Leave'],
     att:['Attendance alerts configured','Absent · Leave · Daily SMS']
   };
   var s=sample[id]||['Saved','Quick action'];
@@ -818,14 +885,18 @@ document.addEventListener('click',function(e){
   if(a==='copy'){ QA_snack('Link copied to clipboard'); return; }
   if(a==='sharevia'){ QA_snack('Sharing via '+t.getAttribute('data-via')); return; }
   if(a==='qrpng'||a==='qrsvg'){ QA_snack(a==='qrpng'?'QR PNG downloaded':'QR SVG downloaded'); return; }
-  if(a==='pick'){
-    QA_state.file={name:'school-office-ringtone.mp3',size:'148 KB',dur:'0:12'};
+  if(a==='voicesel'){
+    QA_state.voiceSel=t.getAttribute('data-v');
     var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('voice');
     return;
   }
-  if(a==='rfile'){
-    QA_state.file=null;
-    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('voice');
+  if(a==='vupload'){
+    var k=t.getAttribute('data-v');
+    var names={Present:'present-clip.mp3',Absent:'absent-clip.mp3',Late:'late-clip.mp3',Leave:'leave-clip.mp3'};
+    var durs={Present:'0:08',Absent:'0:06',Late:'0:07',Leave:'0:07'};
+    QA_state.clips[k]={name:names[k],dur:durs[k]};
+    var b2=QA_el('QA_sheetBody'); if(b2) b2.innerHTML=QA_sheetBody('voice');
+    QA_snack(k+' clip uploaded');
     return;
   }
 });
