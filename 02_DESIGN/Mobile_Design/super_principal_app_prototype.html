@@ -1556,6 +1556,44 @@ body{ font-family:var(--font); }
 .field{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .chip.active{background:var(--md-primary-container);color:var(--md-on-primary-container)}
 
+/* ---------- Access · Activity · Purchase · Requests (ported screens) ---------- */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.kpi-row .kpi-tile .kn{font-size:24px;font-weight:600;line-height:1.15;color:var(--md-on-surface)}
+.kpi-row .kpi-tile .kl{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.st-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--md-on-surface-variant);margin:2px 0 4px}
+.st-legend span{display:inline-flex;align-items:center;gap:5px}
+.st-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sheet .sheet-body{padding:4px 0 12px;max-height:56vh;overflow-y:auto}
+.sheet .sheet-actions{display:flex;gap:8px;padding:12px 4px 2px;border-top:1px solid var(--md-outline-variant);flex-wrap:wrap}
+.sheet .sheet-actions .btn{flex:1}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:16px}
+.btn[disabled]{background:var(--md-surface-container-highest);color:var(--md-on-surface-variant);box-shadow:none;cursor:not-allowed;opacity:.6}
+
+/* ---------- New Student form screen (single + bulk CSV/XL upload) ---------- */
+.SP-ns-mode{display:flex;gap:8px;margin:0 0 12px}
+.SP-ns-mode .ns-chip{flex:1;padding:11px 12px;border-radius:16px;border:1px solid var(--md-outline-variant);background:var(--md-surface-container-low);color:var(--md-on-surface);font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
+.SP-ns-mode .ns-chip.active{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent}
+.SP-ns-group{margin-top:14px}
+.SP-ns-gtitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--md-primary);margin:0 0 2px}
+.SP-ns-gtitle .ns-gic{width:28px;height:28px;border-radius:10px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:inline-flex;align-items:center;justify-content:center}
+.SP-ns-bulk{background:var(--md-surface-container-low);border:1.5px dashed var(--md-outline-variant);border-radius:20px;padding:18px 16px;text-align:center}
+.SP-ns-fileopts{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.SP-ns-fileopt{flex:1;max-width:152px;border:1px solid var(--md-outline-variant);border-radius:16px;background:var(--md-surface);padding:14px 10px;display:flex;flex-direction:column;gap:6px;align-items:center;cursor:pointer;color:var(--md-on-surface)}
+.SP-ns-fileopt:hover{border-color:var(--md-primary)}
+.SP-ns-fileopt .fo-ic{width:40px;height:40px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:inline-flex;align-items:center;justify-content:center}
+.SP-ns-fileopt .fo-lbl{font-weight:700;font-size:14px}
+.SP-ns-fileopt .fo-sub{font-size:12px;color:var(--md-on-surface-variant)}
+.SP-ns-table-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--md-outline-variant);border-radius:14px}
+.SP-ns-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+.SP-ns-table th{background:var(--md-surface-container-high);text-align:left;padding:8px 10px;font-weight:700}
+.SP-ns-table td{padding:8px 10px;border-top:1px solid var(--md-outline-variant);white-space:nowrap}
+.SP-ns-table tr.err td{background:rgba(179,38,30,.07)}
+.SP-ns-ok{color:#1b7a3e;font-weight:600}
+.SP-ns-bad{color:#b3261e;font-weight:600}
+.SP-ns-foot{display:flex;gap:10px;padding:14px 0 4px}
+.SP-ns-foot .btn{flex:1}
+
 </style>
 </head>
 <body>
@@ -2424,10 +2462,16 @@ const state = {
   /* GAP1 — skeleton / shimmer first-load demo (design demo only, mock) */
   SP_campusesLoading: false,     // true while the Campuses list shows skeleton rows
   SP_campusesSkeletonShown: false, // ensures the ~600ms skeleton only plays on first entry
+  /* --- Access · Activity · Purchase · Requests (ported screens · SP campus scope) --- */
+  selCampus: 'ALL',        // campus scope for the four new screens (ALL | GVPS_1 | GVPS_2 | GVPS_3)
+  SP_uFilter: 'all', SP_uSearch: '',
+  SP_aFilter: 'all',
+  SP_oFilter: 'all', SP_rFilter: 'all',
+  SP_reqCart: {},          // new-request builder: product id -> qty
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social'];
+const SCREENS = ['principal','campuses','campus','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -2494,8 +2538,21 @@ const EXTRA_ICONS = {
   cart: "M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.6-1.4 2.4c-.7 1.3.2 3 1.8 3H19v-2H8.4l1.1-2h7.4c.7 0 1.4-.4 1.7-1l3.6-6.5c.4-.7-.1-1.5-.9-1.5H5.2l-.9-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
   videocam: "M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z",
   lightbulb: "M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
+  upload: "M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z",
+  insert_drive_file: "M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z",
+  grid_view: "M3 3v8h8V3H3zm6 6H5V5h4v4zm-6 4v8h8v-8H3zm6 6H5v-4h4v4zm4-16v8h8V3h-8zm6 6h-4V5h4v4zm-6 4v8h8v-8h-8zm6 6h-4v-4h4v4z",
 };
 Object.assign(ICONS, EXTRA_ICONS);
+/* Icons for the Access · Activity · Purchase · Requests screens (ported from the
+   standalone prototype). Added only after verifying each name is absent from the
+   merged base + EXTRA_ICONS set, so no existing path is overwritten. */
+Object.assign(ICONS, {
+  activity: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C9.02 9.36 9 9.18 9 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z",
+  clipboard: "M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+  key: "M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
+  devices: "M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm20 2h-8c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h8c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-6v-7h6v7z",
+  cancel: "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z",
+});
 
 /* ---------- Mock data (design-only; no real student data, per AGENTS.md §2) ---------- */
 const principal = {
@@ -4222,6 +4279,13 @@ function appbarFor(screen) {
     product:     { title: 'Product',          sub: 'Detail &amp; order enquiry', back: true, actions: '' },
     pupdates:    { title: 'Product Updates',  sub: 'Suggested to you',     actions: '' },
     social:      { title: 'Recognition',      sub: 'Multi-campus achievements · ' + SP_CAMPUSES.length + ' campuses', back: true, actions: '' },
+    /* Access · Activity · Purchase · Requests (ported screens · SP campus scope) */
+    access:      { title: 'User Access',      sub: 'Restrict access &amp; force sign-out · ' + SP_CAMPUSES.length + ' campuses', actions: '' },
+    activity:    { title: 'App Activity',     sub: 'Login &amp; sensitive-action audit (C59) · ' + SP_CAMPUSES.length + ' campuses', actions: '' },
+    purchase:    { title: 'Purchase Orders',  sub: 'School-side product orders · ' + SP_CAMPUSES.length + ' campuses', actions: '' },
+    requests:    { title: 'Order Requests',   sub: 'Staff requests awaiting approval · ' + SP_CAMPUSES.length + ' campuses', actions: '' },
+    newrequest:  { title: 'New Order Request', sub: 'Raise a request to the Principal', actions: '' },
+    newstudent:  { title: 'New Student',      sub: 'School admission form',         back: true, actions: '' },
   };
 /* review aid: screen number = role prefix + 1-based index in SCREENS */
 function SP_scrBadge(screen){
@@ -4230,7 +4294,7 @@ function SP_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social' || screen === 'formset';
+  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent';
   return appbar({ title: m.title || '', sub: m.sub || '', back: hasBack, actions: m.actions || '', scrNum: SP_scrBadge(screen) });
 }
 
@@ -4591,7 +4655,7 @@ function SP_dlgConfirm(){
 }
 
 /* ---------- Screen router ---------- */
-const SP_FS_FIELDS = {student: [{k:"admno",label:"Admission Number",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"cls",label:"Class & section",on:true,req:true,lock:false},{k:"pphone",label:"Parent phone",on:true,req:true,lock:false},{k:"gender",label:"Gender",on:true,req:false,lock:false},{k:"dob",label:"Date of birth",on:true,req:false,lock:false},{k:"blood",label:"Blood group",on:true,req:false,lock:false},{k:"pguard",label:"Parent / guardian details",on:true,req:false,lock:false},{k:"email",label:"Email",on:true,req:false,lock:false},{k:"address",label:"Address",on:true,req:false,lock:false},{k:"photo",label:"Photo",on:true,req:false,lock:false},{k:"session",label:"Academic session",on:false,req:false,lock:false},{k:"board",label:"Boarding type",on:false,req:false,lock:false},{k:"transport",label:"Transport mode",on:false,req:false,lock:false},{k:"house",label:"House",on:false,req:false,lock:false},{k:"vehicle",label:"Vehicle number",on:false,req:false,lock:false},{k:"aadhaar",label:"Aadhaar",on:false,req:false,lock:false},{k:"rfid",label:"RFID",on:false,req:false,lock:false},{k:"religion",label:"Religion / caste",on:false,req:false,lock:false}], teacher: [{k:"empid",label:"Employee ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"classes",label:"Assigned classes",on:true,req:true,lock:false},{k:"subjects",label:"Subjects",on:false,req:false,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"email",label:"Email",on:false,req:false,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}], staff: [{k:"staffid",label:"Staff ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"dept",label:"Department / duty",on:true,req:true,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}]};
+const SP_FS_FIELDS = {student: [{k:"admno",label:"Admission Number",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"cls",label:"Class & section",on:true,req:true,lock:false},{k:"pphone",label:"Parent phone",on:true,req:true,lock:false},{k:"gender",label:"Gender",on:true,req:false,lock:false},{k:"dob",label:"Date of birth",on:true,req:false,lock:false},{k:"blood",label:"Blood group",on:true,req:false,lock:false},{k:"religion",label:"Religion",on:true,req:false,lock:false},{k:"caste",label:"Caste",on:true,req:false,lock:false},{k:"subcaste",label:"Sub-caste",on:true,req:false,lock:false},{k:"father",label:"Father name",on:true,req:false,lock:false},{k:"father_wa",label:"Father WhatsApp",on:true,req:false,lock:false},{k:"mother",label:"Mother name",on:true,req:false,lock:false},{k:"mother_mobile",label:"Mother mobile",on:true,req:false,lock:false},{k:"mother_wa",label:"Mother WhatsApp",on:true,req:false,lock:false},{k:"email",label:"Email",on:true,req:false,lock:false},{k:"address",label:"Address",on:true,req:false,lock:false},{k:"photo",label:"Photo",on:true,req:false,lock:false},{k:"aadhaar",label:"Aadhaar",on:true,req:false,lock:false},{k:"session",label:"Academic session",on:true,req:false,lock:false},{k:"rfid",label:"RFID",on:true,req:false,lock:false},{k:"board",label:"Boarding type",on:true,req:false,lock:false},{k:"transport",label:"Transport mode",on:true,req:false,lock:false},{k:"vehicle",label:"Vehicle number",on:true,req:false,lock:false},{k:"house",label:"House",on:true,req:false,lock:false}], teacher: [{k:"empid",label:"Employee ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"classes",label:"Assigned classes",on:true,req:true,lock:false},{k:"subjects",label:"Subjects",on:false,req:false,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"email",label:"Email",on:false,req:false,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}], staff: [{k:"staffid",label:"Staff ID",on:true,req:true,lock:true},{k:"name",label:"Full name",on:true,req:true,lock:false},{k:"dept",label:"Department / duty",on:true,req:true,lock:false},{k:"phone",label:"Mobile number",on:true,req:true,lock:false},{k:"photo",label:"Photo",on:false,req:false,lock:false}]};
 function SP_fsDefaults(){ return { admn:'manual', tab:'student', custom: {student:[],teacher:[],staff:[]}, fields: JSON.parse(JSON.stringify(SP_FS_FIELDS)) }; }
 if (!state.fs) state.fs = SP_fsDefaults();   // deferred init (SP_FS_FIELDS is declared just above)
 function SP_fsTabLabel(t){ return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff'); }
@@ -4743,6 +4807,115 @@ function SP_screenFormset(){
   '</div></section>';
 }
 
+/* ---------- New Student form (single entry + bulk CSV/XL upload) ---------- */
+function SP_nsGroup(title, icon, inner){
+  return '<div class="card flat SP-ns-group"><div class="SP-ns-gtitle"><span class="ns-gic">'+ic(icon,'sm')+'</span>'+title+'</div><div style="padding:8px 16px 16px">'+inner+'</div></div>';
+}
+function SP_nsDemoRows(){
+  return [
+    {adm:'ADM 2128', name:'Riya Nair',  cls:'6A', father:'Rajan Nair',  mother:'Sunita Nair', phone:'9876543210', err:false},
+    {adm:'ADM 2129', name:'Kabir Khan', cls:'6B', father:'Imran Khan',  mother:'Farah Khan',  phone:'9812345678', err:false},
+    {adm:'',        name:'',           cls:'6A', father:'Arun Rao',    mother:'',           phone:'',           err:true },
+    {adm:'ADM 2130', name:'Meera Iyer', cls:'7A', father:'Suresh Iyer', mother:'Lakshmi Iyer', phone:'9123456780', err:false}
+  ];
+}
+function SP_nsBulkCard(){
+  var rows = state.SP_newRows || [];
+  var cols = [{k:'adm',l:'Admission No.'},{k:'name',l:'Full Name'},{k:'cls',l:'Class / Section'},{k:'father',l:'Father Name'},{k:'mother',l:'Mother Name'},{k:'phone',l:'Parent Phone'}];
+  var errCount = rows.filter(function(r){ return r.err; }).length;
+  var okCount = rows.length - errCount;
+  var body;
+  if (!rows.length){
+    body = '<p class="body-small t-muted" style="margin:10px 0 0">Upload a spreadsheet to add many students at once. Columns match the admission form fields; a template is provided for the correct layout.</p>'+
+      '<div class="SP-ns-fileopts">'+
+        '<button class="SP-ns-fileopt" data-act="SP-ns-file" data-kind="csv" aria-label="Upload CSV"><span class="fo-ic">'+ic('insert_drive_file','sm')+'</span><span class="fo-lbl">CSV</span><span class="fo-sub">.csv file</span></button>'+
+        '<button class="SP-ns-fileopt" data-act="SP-ns-file" data-kind="xl" aria-label="Upload Excel"><span class="fo-ic">'+ic('grid_view','sm')+'</span><span class="fo-lbl">Excel</span><span class="fo-sub">.xls / .xlsx</span></button>'+
+      '</div>'+
+      '<button class="btn tonal sm" style="margin-top:14px" data-act="SP-ns-template">'+ic('download','sm')+' Download template</button>';
+  } else {
+    body = '<div class="SP-ns-table-wrap"><table class="SP-ns-table"><thead><tr>'+
+      cols.map(function(c){ return '<th>'+c.l+'</th>'; }).join('')+'<th></th></tr></thead><tbody>'+
+      rows.map(function(r){
+        return '<tr class="'+(r.err?'err':'')+'">'+
+          cols.map(function(c){ return '<td>'+(r[c.k]||'')+'</td>'; }).join('')+
+          '<td><button class="SP-ns-del" data-act="SP-ns-delrow" data-idx="'+r.idx+'" aria-label="Remove row">'+ic('delete','sm')+'</button></td></tr>';
+      }).join('')+'</tbody></table></div>'+
+      '<div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px;flex-wrap:wrap">'+
+        '<span class="pill ok">'+okCount+' valid</span>'+
+        (errCount? '<span class="pill warn">'+errCount+' need attention</span>':'')+
+        '<span class="pill">'+rows.length+' rows</span></div>'+
+      '<div class="SP-ns-foot"><button class="btn text" data-act="SP-ns-clearfile">Clear</button>'+
+        '<button class="btn filled" data-act="SP-ns-import">'+ic('task_alt','sm')+' Import '+okCount+' student'+(okCount===1?'':'s')+'</button></div>';
+  }
+  return '<div class="SP-ns-bulk">'+
+      '<div style="display:flex;align-items:center;gap:10px;justify-content:center"><span style="width:36px;height:36px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:inline-flex;align-items:center;justify-content:center">'+ic('upload','sm')+'</span>'+
+      '<div style="text-align:left"><div style="font-weight:700">Bulk upload</div><div class="body-small t-muted">Add many students at once</div></div></div>'+
+      body+
+    '</div>';
+}
+function SP_screenNewStudent(){
+  var mode = state.SP_newMode || 'single';
+  var fs = state.fs;
+  var cfList = (fs && fs.custom && fs.custom.student) ? fs.custom.student : [];
+  var clsOpts = classes.map(function(c){ return '<option>'+c.id+'</option>'; }).join('');
+  var modeChip = function(id,label,icon){ return '<button class="ns-chip'+(mode===id?' active':'')+'" data-act="SP-ns-mode" data-mode="'+id+'">'+ic(icon,'sm')+label+'</button>'; };
+  var singleForm =
+    SP_nsGroup('Mandatory Details','badge',
+      field('Admission No. (Auto)','badge','<input type="text" value="ADM '+(2127 + students.length)+'" readonly style="opacity:.7">')+
+      field('Full Name','person','<input id="ns-name" type="text" placeholder="Student full name">')+
+      field('Class / Section','school','<select id="ns-cls">'+clsOpts+'</select>')+
+      field('Parent Phone','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit number">'))+
+    SP_nsGroup('Personal Details','person',
+      '<div class="field"><label class="f-label">Gender</label>'+
+        '<div style="display:flex;gap:16px;padding:6px 0;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Male" checked> Male</label>'+
+        '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Female"> Female</label>'+
+        '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Other"> Other</label></div></div>'+
+      field('Date of Birth','calendar','<input type="date">')+
+      field('Blood Group','blood','<select><option>Select Blood Group</option>'+['O+','O-','A+','A-','B+','B-','AB+','AB-'].map(function(b){return '<option>'+b+'</option>';}).join('')+'</select>')+
+      field('Religion','info','<select><option>Select Religion</option><option>Hindu</option><option>Muslim</option><option>Christian</option><option>Sikh</option><option>Other</option></select>')+
+      field('Caste','info','<select><option>Select Caste</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option></select>')+
+      field('Sub-Caste','info','<input type="text" placeholder="Sub-caste (optional)">'))+
+    SP_nsGroup('Parent Details','person',
+      field('Father Name','person','<input type="text" placeholder="Father full name">')+
+      field('Father WhatsApp','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="WhatsApp number">')+
+      field('Mother Name','person','<input type="text" placeholder="Mother full name">')+
+      field('Mother Mobile','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="Mobile number">')+
+      field('Mother WhatsApp','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="WhatsApp number">'))+
+    SP_nsGroup('Contact & ID','info',
+      field('Email','send','<input type="email" placeholder="name@yourdomain.com">')+
+      field('Address','home','<textarea rows="2" placeholder="Residential address"></textarea>')+
+      field('Aadhaar No.','badge','<input type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar">'))+
+    SP_nsGroup('School Details','school',
+      field('Session','calendar','<select><option>2026-27</option><option>2027-28</option></select>')+
+      field('RFID','devices','<input type="text" placeholder="RFID tag (optional)">')+
+      field('Boarding Type','home','<select><option>Select Boarding Type</option><option>Day Scholar</option><option>Hostel</option></select>')+
+      field('Transport Mode','directions_bus','<select><option>Select Transport Mode</option><option>School Bus</option><option>Van</option><option>Private</option><option>Walking</option></select>')+
+      field('Vehicle Number','route','<input type="text" placeholder="Vehicle no. (optional)">')+
+      field('School House','home','<select><option>Select House</option><option>Blue</option><option>Green</option><option>Red</option><option>Yellow</option></select>'))+
+    (cfList.length ? SP_nsGroup('Additional Details','add', cfList.filter(function(f){return f.on!==false;}).map(function(f){
+        var inp = (f.type==='Text area') ? '<textarea rows="2" placeholder="'+f.label+'"></textarea>' : '<input type="text" placeholder="'+f.label+'">';
+        return '<div class="field"><label class="f-label">'+f.label+(f.req?' *':'')+'</label><div class="f-box">'+ic('edit','sm')+inp+'</div></div>';
+      }).join('')) : '');
+  var bulk = SP_nsBulkCard();
+  var foot = (mode==='single')
+    ? '<div class="SP-ns-foot"><button class="btn text" data-act="ns-cancel">Cancel</button><button class="btn filled" data-act="SP-ns-save">'+ic('task_alt','sm')+' Save student</button></div>'
+    : '<div class="SP-ns-foot"><button class="btn text" data-act="ns-cancel">Cancel</button><button class="btn tonal" data-act="SP-ns-addmore">'+ic('add','sm')+' Add &amp; next</button><button class="btn filled" data-act="SP-ns-save">'+ic('task_alt','sm')+' Done</button></div>';
+  return '<section class="screen" data-screen="newstudent"><div class="content">'+
+    '<p class="body-medium t-muted" style="margin:0 0 10px">Add a student to the school record. Fields shown here follow the Form Settings (Students tab). Admission No. is protected (C24).</p>'+
+    '<div class="SP-ns-mode">'+modeChip('single','Single Student','person')+modeChip('multi','Multiple Entries','group_add')+'</div>'+
+    (mode==='multi' ? bulk : '')+
+    singleForm+
+    foot+
+  '</div></section>';
+}
+function SP_nsSave(goBack){
+  var name = (document.getElementById('ns-name')||{}).value || 'New Student';
+  var cls = (document.getElementById('ns-cls')||{}).value || classes[0].id;
+  var id = 'st' + Date.now();
+  students.push(mkStudent(id, name, cls, cls + '-00', 'ADM ' + (2127 + students.length), '12 Mar 2010', 'O+', 'Guardian', 'Verified'));
+  if (goBack) { state.screen = 'data'; render(); }
+  snackbar('Student "' + name + '" added (mock)');
+}
 function screenFor(screen) {
   switch (screen) {
     case 'principal':   return screenPrincipal();
@@ -4770,6 +4943,12 @@ function screenFor(screen) {
     case 'product':     return SP_screenProduct();
     case 'pupdates':    return SP_screenPupdates();
     case 'social':      return SP_screenSocial();
+    case 'access':      return SP_screenAccess();
+    case 'activity':    return SP_screenActivity();
+    case 'purchase':    return SP_screenPurchase();
+    case 'requests':    return SP_screenRequests();
+    case 'newrequest':  return SP_screenNewRequest();
+    case 'newstudent':  return SP_screenNewStudent();
     default:            return screenPrincipal();
   }
 }
@@ -4822,6 +5001,11 @@ const MORE_ITEMS = [
   { id:'pupdates',   icon:'lightbulb',         label:'Product Updates', sub:'Suggested to you' },
   /* Social / Recognition (multi-campus leadership achievements) */
   { id:'social',     icon:'share',             label:'Recognition',     sub:'Multi-campus achievements &amp; Instagram reach' },
+  /* Access · Activity · Purchase · Requests (ported screens · SP campus scope) */
+  { id:'access',     icon:'shield',            label:'User Access',     sub:'Restrict &amp; force sign-out' },
+  { id:'activity',   icon:'activity',          label:'App Activity',    sub:'Login &amp; action audit (C59)' },
+  { id:'purchase',   icon:'receipt_long',      label:'Purchase Orders', sub:'School-side product orders' },
+  { id:'requests',   icon:'clipboard',         label:'Order Requests',  sub:'Awaiting approval (C36)' },
 ];
 const MORE_GROUPS = [
   { title:'School', items:['profile','teachers','staff','transport','reports'] },
@@ -4829,6 +5013,7 @@ const MORE_GROUPS = [
   { title:'Communication', items:['notices','settings'] },
   { title:'EdumID Products', items:['products','pupdates'] },
   { title:'Recognition', items:['social'] },
+  { title:'Access &amp; Orders', items:['access','activity','purchase','requests'] },
 ];
 function openSheet() {
   const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
@@ -5046,6 +5231,8 @@ function openNewNotice() {
 function handleAction(act, el) {
   if (act && act.indexOf('SP-stu-') === 0) { if (SP_studioAction(act, el)) return; }
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
+  const id = (el && el.dataset && el.dataset.id) || '';
+  const v = (el && el.getAttribute && el.getAttribute('data-v')) || '';
   switch (act) {
     case 'theme': state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyScheme(); render(); break;
     case 'SP-cws-filter': state.cwsFilter = (state.cwsFilter === (el.dataset.f)) ? 'all' : el.dataset.f; render();
@@ -5214,7 +5401,33 @@ function handleAction(act, el) {
     }
     case 'escalate-complaint': snackbar('Escalated to Vendor Manager / Super Admin (C44)'); break;
     case 'add-stage': snackbar('C10: stage events are recorded with timestamps, staff and remarks (design stub)'); break;
-    case 'add-student': openAddStudent(); break;
+    case 'add-student': state.SP_newMode = state.SP_newMode || 'single'; state.screen = 'newstudent'; render(); break;
+    /* ---- New Student form (single entry + bulk CSV/XL upload) ---- */
+    case 'SP-ns-mode': state.SP_newMode = el.dataset.mode || 'single'; render(); break;
+    case 'SP-ns-file': {
+      state.SP_newKind = el.dataset.kind || 'csv';
+      state.SP_newRows = SP_nsDemoRows().map(function(r, i){ r.idx = i; return r; });
+      render();
+      snackbar('Sample ' + state.SP_newKind.toUpperCase() + ' loaded - 4 rows preview (demo)');
+      break; }
+    case 'SP-ns-template': snackbar('Template downloaded - students_import_template.csv (demo)'); break;
+    case 'SP-ns-delrow': {
+      var nr = (state.SP_newRows || []).filter(function(r){ return r.idx !== +el.dataset.idx; });
+      state.SP_newRows = nr.map(function(r, i){ r.idx = i; return r; });
+      render(); break; }
+    case 'SP-ns-clearfile': state.SP_newRows = []; state.SP_newKind = ''; render(); break;
+    case 'SP-ns-import': {
+      var okRows = (state.SP_newRows || []).filter(function(r){ return !r.err; });
+      if (!okRows.length) { snackbar('No valid rows to import'); break; }
+      okRows.forEach(function(r){
+        var rid = 'st' + Date.now() + Math.floor(Math.random() * 1000);
+        students.push(mkStudent(rid, r.name || 'New Student', r.cls || classes[0].id, (r.cls || '') + '-00', r.adm || ('ADM ' + (2127 + students.length)), '12 Mar 2010', 'O+', r.father || 'Guardian', 'Verified'));
+      });
+      state.SP_newRows = []; state.SP_newKind = ''; state.SP_newMode = 'single'; state.screen = 'data';
+      render(); snackbar(okRows.length + ' students imported (mock)'); break; }
+    case 'SP-ns-save': SP_nsSave(true); break;
+    case 'SP-ns-addmore': SP_nsSave(false); break;
+    case 'ns-cancel': state.screen = 'data'; render(); break;
     case 'submit-student': {
       const cls = (document.getElementById('as-cls') || {}).value || classes[0].id;
       const name = (document.getElementById('as-name') || {}).value || 'New Student';
@@ -5377,6 +5590,111 @@ function handleAction(act, el) {
       if (p) SP_dlgProduct(p);
       break;
     }
+    /* ---------- Access · Activity · Purchase · Requests (ported screens · SP campus scope) ---------- */
+    case 'close-sheet': closeSheet(); break;
+    case 'scope': state.selCampus = v; render(); break;
+    case 'ufilter': state.SP_uFilter = v; render(); break;
+    case 'clear-ufilters': state.SP_uFilter = 'all'; state.SP_uSearch = ''; render(); break;
+    case 'open-user': SP_AAA_openUserSheet(el.getAttribute('data-user') || id); break;
+    case 'force-logout': {
+      const u = SP_AAA_userById(id); if (!u) break;
+      u.sessions = 0; u.lastSeen = 'Signed out just now';
+      closeSheet(); render();
+      SP_AAA_logEvent('logout', 'Force signed out ' + u.name + ' (' + u.empID + ')', 'All sessions revoked (C61)', u.campus);
+      snackbar(u.name + ' signed out · refresh token revoked (C61)', 'Undo', function () { u.sessions = 1; u.lastSeen = '2 min ago'; render(); });
+      break; }
+    case 'restrict-user': {
+      const r1 = SP_AAA_userById(id); if (!r1) break;
+      r1.status = 'Restricted'; r1.sessions = 0; r1.lastSeen = 'Restricted just now';
+      closeSheet(); render();
+      SP_AAA_logEvent('restrict', 'Restricted ' + r1.name + ' (' + r1.empID + ')', 'Access removed · session revoked (C62, C61)', r1.campus);
+      snackbar(r1.name + ' restricted · access removed immediately (C62)', 'Undo', function () { r1.status = 'Active'; r1.sessions = 1; r1.lastSeen = 'just now'; render(); });
+      break; }
+    case 'restore-user': {
+      const r2 = SP_AAA_userById(id); if (!r2) break;
+      r2.status = 'Active'; r2.sessions = 0; r2.lastSeen = 'Restored just now';
+      closeSheet(); render();
+      SP_AAA_logEvent('restrict', 'Restored access for ' + r2.name + ' (' + r2.empID + ')', 'Authorised reactivation (C62)', r2.campus);
+      snackbar(r2.name + ' restored · reactivation recorded (C62)');
+      break; }
+    case 'deactivate-user': {
+      const r3 = SP_AAA_userById(id); if (!r3) break;
+      r3.status = 'Deactivated'; r3.sessions = 0; r3.lastSeen = 'Deactivated just now';
+      closeSheet(); render();
+      SP_AAA_logEvent('restrict', 'Deactivated ' + r3.name + ' (' + r3.empID + ')', 'Access removed immediately (C62)', r3.campus);
+      snackbar(r3.name + ' deactivated · reactivation needs approval (C62)');
+      break; }
+    case 'reactivate-user': {
+      const r4 = SP_AAA_userById(id); if (!r4) break;
+      r4.status = 'Active'; r4.sessions = 0; r4.lastSeen = 'Reactivated just now';
+      closeSheet(); render();
+      SP_AAA_logEvent('restrict', 'Reactivated ' + r4.name + ' (' + r4.empID + ')', 'Authorised approval recorded (C62)', r4.campus);
+      snackbar(r4.name + ' reactivated · approval recorded (C62)');
+      break; }
+    case 'afilter': state.SP_aFilter = v; render(); break;
+    case 'ofilter': state.SP_oFilter = v; render(); break;
+    case 'open-order': SP_AAA_openOrderSheet(id); break;
+    case 'submit-draft': {
+      const d = SP_AAA_ORDERS.filter(function (x) { return x.id === id; })[0]; if (!d) break;
+      d.status = 'In Production'; d.placed = 'Just now'; d.eta = '≈ 7 days'; d.progress = 40; d.note = 'Submitted by ' + SP_ID.name;
+      closeSheet(); render();
+      SP_AAA_logEvent('order', 'Submitted Purchase Order ' + d.id, SP_AAA_inr(SP_AAA_orderTotal(d)) + ' routed to production', d.campus);
+      snackbar(d.id + ' submitted · routed to production (C36)');
+      break; }
+    case 'download-po':
+      closeSheet();
+      snackbar('Invoice for ' + id + ' queued · seller of record per C78/C79 (design stub)');
+      break;
+    case 'rfilter': state.SP_rFilter = v; render(); break;
+    case 'open-request': SP_AAA_openRequestSheet(id); break;
+    case 'approve-request': {
+      const ar = SP_AAA_REQUESTS.filter(function (x) { return x.id === id; })[0]; if (!ar) break;
+      ar.status = 'Approved'; ar.approvedBy = SP_ID.name;
+      SP_AAA_ORDERS.unshift({
+        id: 'PO-' + (2043 + SP_AAA_ORDERS.length), campus: ar.campus,
+        items: [{ p: SP_AAA_CATALOGUE[0].id, qty: ar.qty }],
+        status: 'Requested', placed: 'Just now', by: SP_ID.name, eta: '—', progress: 10,
+        note: 'From request ' + ar.id
+      });
+      closeSheet(); render();
+      SP_AAA_logEvent('approve', 'Approved Order Request ' + ar.id, ar.qty + ' units · routed to Purchase Orders (C36)', ar.campus);
+      snackbar(ar.id + ' approved · raised PO', 'View', function () { state.screen = 'purchase'; render(); });
+      break; }
+    case 'reject-request': {
+      closeSheet();
+      openDialog(
+        '<h2 class="d-title">Reject ' + id + '</h2>' +
+        '<div class="d-body">A rejection reason is recorded and shown to the requester (C36).</div>' +
+        '<div class="field"><input id="SP-rej-reason" type="text" placeholder="Reason (required)"></div>' +
+        '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+        '<button class="btn error" data-act="reject-confirm" data-id="' + id + '">Reject request</button></div>');
+      break; }
+    case 'reject-confirm': {
+      const rr = SP_AAA_REQUESTS.filter(function (x) { return x.id === id; })[0]; if (!rr) break;
+      const inp = document.getElementById('SP-rej-reason');
+      const reason = inp ? inp.value.trim() : '';
+      if (!reason) { inp && inp.focus(); snackbar('Enter a rejection reason'); break; }
+      rr.status = 'Rejected'; rr.rejectedBy = SP_ID.name; rr.reason = reason;
+      closeDialog(); render();
+      SP_AAA_logEvent('approve', 'Rejected Order Request ' + rr.id, 'Reason: ' + reason, rr.campus);
+      snackbar(rr.id + ' rejected · reason recorded (C36)');
+      break; }
+    case 'cart-inc': state.SP_reqCart[id] = (state.SP_reqCart[id] || 0) + 10; render(); break;
+    case 'cart-dec': if (state.SP_reqCart[id]) { state.SP_reqCart[id] = Math.max(0, state.SP_reqCart[id] - 10); if (!state.SP_reqCart[id]) delete state.SP_reqCart[id]; render(); } break;
+    case 'submit-request': {
+      const units = SP_AAA_cartUnits(); if (!units) break;
+      const nid = 'OR-' + (119 + SP_AAA_REQUESTS.length);
+      const ccode = state.selCampus === 'ALL' ? 'GVPS_1' : state.selCampus;
+      SP_AAA_REQUESTS.unshift({
+        id: nid, campus: ccode, requester: SP_ID.name, role: SP_ID.role,
+        item: 'Order request · ' + units + ' units', qty: units, status: 'Pending',
+        raised: 'Just now', reason: 'Raised from the order builder'
+      });
+      state.SP_reqCart = {};
+      state.screen = 'requests'; render();
+      SP_AAA_logEvent('order', 'Raised Order Request ' + nid, units + ' units awaiting approval', ccode);
+      snackbar(nid + ' submitted · awaiting approval (C36)');
+      break; }
     default: snackbar('Demo action: ' + act); break;
   }
 }
@@ -5389,6 +5707,7 @@ function handleNav(id, el) {
     else if (state.screen === 'campus') state.screen = 'campuses';
     else if (state.screen === 'campuses') state.screen = 'principal';
     else if (state.screen === 'formset') state.screen = 'settings';
+    else if (state.screen === 'newrequest') state.screen = 'requests';
     else state.screen = 'data';
     render(); return;
   }
@@ -5473,6 +5792,18 @@ document.addEventListener('input', (e) => {
     const nm = document.querySelector('.main');
     if (nm) { const inp = document.querySelector('#sp-campus-search'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   }
+  /* User Access live search — toggles row visibility only, never re-renders
+     the focused input (keeps caret + focus, matching the reference prototype). */
+  const u = e.target.closest && e.target.closest('#SP-aaa-u-search');
+  if (u) {
+    state.SP_uSearch = u.value;
+    const q = state.SP_uSearch.trim().toLowerCase();
+    document.querySelectorAll('[data-sp-user]').forEach(function (row) {
+      const usr = SP_AAA_userById(row.getAttribute('data-sp-user')); if (!usr) return;
+      const match = !q || (usr.name + ' ' + usr.empID + ' ' + usr.role).toLowerCase().indexOf(q) >= 0;
+      row.style.display = match ? '' : 'none';
+    });
+  }
 });
 /* Design & Proof Studio: <select> elements fire 'change', not 'input' */
 document.addEventListener('change', (e) => {
@@ -5518,6 +5849,468 @@ function bulkApprove() {
     render();
     snackbar('Bulk approval undone · prior statuses restored');
   });
+}
+
+/* ==========================================================================
+   Access · Activity · Purchase Orders · Order Requests (design prototype ·
+   mock data only, per AGENTS.md §2). Four screens ported from the standalone
+   access_activity_orders_prototype.html and adapted to the Super Principal app:
+   the Super Principal oversees MULTIPLE campuses (SP_CAMPUSES), so every screen
+   carries a campus scope switcher (All campuses + one chip per campus) and all
+   data is scoped to state.selCampus. Rule text is grounded in the decisions the
+   reference cites: C61 (sessions / refresh-token revocation), C62 (deactivation
+   removes access immediately; reactivation needs authorised approval), C66 (a
+   Principal never restricts another Principal; the Super Principal may act on
+   campus Principals below them but NOT on a fellow group-head Super Principal,
+   marked aPrincipal:true), C36 (Principal is the school-side order/request
+   approver), C59 (sensitive actions are audited), C26 (signed receipt closes
+   delivery), C78/C79 (seller of record, referenced only). All top-level
+   identifiers are SP_AAA_-prefixed so nothing collides with the inlined
+   material-color-utilities engine (which exposes single-letter globals).
+   ========================================================================== */
+/* ---------- Small helpers ---------- */
+function SP_AAA_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function SP_AAA_initials(n) { return (n || '?').split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
+function SP_AAA_inr(n) { return '₹' + n.toLocaleString('en-IN'); }
+function SP_AAA_campusShort(code) {
+  var c = SP_byCode(code);
+  if (c) return (c.name || code).replace(/\s*Campus\s*$/i, '');
+  return code;
+}
+function SP_AAA_statusPill(s) {
+  var cls = s === 'Active' || s === 'Approved' || s === 'Delivered' ? 'ok'
+          : s === 'Restricted' || s === 'Deactivated' || s === 'Rejected' ? 'err'
+          : s === 'Pending' ? 'warn' : '';
+  return '<span class="pill ' + cls + '"><span class="dot"></span>' + SP_AAA_esc(s) + '</span>';
+}
+function SP_AAA_logEvent(kind, act, detail, campus) {
+  SP_AAA_EVENTS.unshift({ t: 'Just now', campus: campus || (state.selCampus === 'ALL' ? 'GVPS_1' : state.selCampus), who: SP_ID.name, act: act, kind: kind, detail: detail });
+}
+
+/* ---------- Campus scope (the Super Principal oversees multiple campuses) ---------- */
+function SP_AAA_inScope(campus) { return state.selCampus === 'ALL' || campus === state.selCampus; }
+function SP_AAA_usersInScope() { return SP_AAA_USERS.filter(function (u) { return SP_AAA_inScope(u.campus); }); }
+function SP_AAA_ordersInScope() { return SP_AAA_ORDERS.filter(function (o) { return SP_AAA_inScope(o.campus); }); }
+function SP_AAA_requestsInScope() { return SP_AAA_REQUESTS.filter(function (r) { return SP_AAA_inScope(r.campus); }); }
+function SP_AAA_eventsInScope() { return SP_AAA_EVENTS.filter(function (e) { return SP_AAA_inScope(e.campus); }); }
+function SP_AAA_scopeChips() {
+  return '<div class="chips" style="margin-top:14px">' +
+    '<button class="chip' + (state.selCampus === 'ALL' ? ' selected' : '') + '" data-act="scope" data-v="ALL">All campuses</button>' +
+    SP_CAMPUSES.map(function (c) {
+      return '<button class="chip' + (state.selCampus === c.code ? ' selected' : '') + '" data-act="scope" data-v="' + c.code + '">' + SP_AAA_esc(SP_AAA_campusShort(c.code)) + '</button>';
+    }).join('') + '</div>';
+}
+
+/* ---------- Users a Super Principal can restrict / force sign-out.
+   role: Teacher | Staff | Driver | Principal. Campus Principals below the
+   Super Principal carry aPrincipal:false (restrictable); fellow group-head
+   Super Principals carry aPrincipal:true (NOT restrictable here — C66). */
+const SP_AAA_USERS = [
+  { id:'u1',  name:'Anita Desai',       role:'Teacher',   empID:'TCH-0101', campus:'GVPS_1', status:'Active',      sessions:2, lastSeen:'2 min ago',  device:'Android 14 · Redmi' },
+  { id:'u2',  name:'Rohit Kulkarni',    role:'Teacher',   empID:'TCH-0102', campus:'GVPS_1', status:'Active',      sessions:1, lastSeen:'18 min ago', device:'Android 13 · Samsung' },
+  { id:'u3',  name:'Meena Joshi',       role:'Teacher',   empID:'TCH-0103', campus:'GVPS_1', status:'Restricted',  sessions:0, lastSeen:'Restricted 09:12', device:'Android 14 · Vivo' },
+  { id:'u4',  name:'Suresh Kumar',      role:'Staff',     empID:'STF-0201', campus:'GVPS_1', status:'Active',      sessions:1, lastSeen:'5 min ago',  device:'Web · Chrome' },
+  { id:'u5',  name:'Neha Agarwal',      role:'Staff',     empID:'STF-0203', campus:'GVPS_1', status:'Active',      sessions:1, lastSeen:'1 hr ago',   device:'Android 12 · Nokia' },
+  { id:'u6',  name:'Geeta Sharma',      role:'Staff',     empID:'STF-0206', campus:'GVPS_1', status:'Deactivated', sessions:0, lastSeen:'Deactivated', device:'—' },
+  { id:'u7',  name:'Brijesh Kumar',     role:'Driver',    empID:'DRV-0301', campus:'GVPS_1', status:'Active',      sessions:1, lastSeen:'On route',   device:'Driver device' },
+  { id:'u8',  name:'Rekha Iyer',        role:'Teacher',   empID:'TCH-0201', campus:'GVPS_2', status:'Active',      sessions:1, lastSeen:'12 min ago', device:'Android 14 · Oppo' },
+  { id:'u9',  name:'Farhan Ali',        role:'Teacher',   empID:'TCH-0204', campus:'GVPS_2', status:'Active',      sessions:2, lastSeen:'3 min ago',  device:'Android 13 · Realme' },
+  { id:'u10', name:'Sandeep Bhat',      role:'Staff',     empID:'STF-0205', campus:'GVPS_2', status:'On Leave',    sessions:0, lastSeen:'6 days ago', device:'Web · Edge' },
+  { id:'u11', name:'Vikram Joshi',      role:'Teacher',   empID:'TCH-0302', campus:'GVPS_3', status:'Active',      sessions:1, lastSeen:'40 min ago', device:'Android 11 · Redmi' },
+  { id:'u12', name:'Arvind Sharma',     role:'Teacher',   empID:'TCH-0308', campus:'GVPS_3', status:'Active',      sessions:1, lastSeen:'22 min ago', device:'Android 14 · Samsung' },
+  { id:'u13', name:'Dr. Rajesh Khanna', role:'Principal', empID:'PR-0001',  campus:'GVPS_1', status:'Active',      sessions:1, lastSeen:'Online now', device:'Web · Chrome', aPrincipal:false },
+  { id:'u14', name:'Ms. Anita Deshmukh',role:'Principal', empID:'PR-0002',  campus:'GVPS_2', status:'Active',      sessions:1, lastSeen:'8 min ago',  device:'Android 14 · iPhone', aPrincipal:true },
+  { id:'u15', name:'Mr. Sunil Kulkarni',role:'Principal', empID:'PR-0003',  campus:'GVPS_3', status:'Active',      sessions:1, lastSeen:'1 hr ago',   device:'Web · Safari', aPrincipal:true },
+];
+function SP_AAA_userById(id) { for (var i = 0; i < SP_AAA_USERS.length; i++) { if (SP_AAA_USERS[i].id === id) return SP_AAA_USERS[i]; } return null; }
+/* C66: the Super Principal may act on campus Principals below them (aPrincipal:false)
+   but NEVER on a fellow group-head Super Principal (aPrincipal:true). Teachers /
+   Staff / Drivers are always restrictable. */
+function SP_AAA_userCanRestrict(u) {
+  if (u.role === 'Principal') return !u.aPrincipal;
+  return u.role === 'Teacher' || u.role === 'Staff' || u.role === 'Driver';
+}
+
+/* ---------- Product catalogue the school orders (school-side product ordering) ---------- */
+const SP_AAA_CATALOGUE = [
+  { id:'p1', name:'PVC Student ID Card',     unit:'per card',   price:45, moq:50 },
+  { id:'p2', name:'Premium Lanyard + Hook',  unit:'per piece',  price:28, moq:50 },
+  { id:'p3', name:'Staff ID Card (RFID)',    unit:'per card',   price:80, moq:10 },
+  { id:'p4', name:'Card Protector Sleeve',   unit:'per sleeve', price:6,  moq:100 },
+];
+function SP_AAA_prodById(id) { for (var i = 0; i < SP_AAA_CATALOGUE.length; i++) { if (SP_AAA_CATALOGUE[i].id === id) return SP_AAA_CATALOGUE[i]; } return null; }
+
+/* ---------- Purchase Orders — school-side orders raised to the EdumID vendor ---------- */
+const SP_AAA_ORDERS = [
+  { id:'PO-2041', campus:'GVPS_1', items:[{p:'p1',qty:250},{p:'p2',qty:250}], status:'In Production',
+    placed:'22 Nov 2026', by:'Dr. Rajesh Khanna', eta:'30 Nov 2026', progress:62, note:'Design proof approved · C36' },
+  { id:'PO-2040', campus:'GVPS_1', items:[{p:'p3',qty:20}], status:'Dispatched',
+    placed:'18 Nov 2026', by:'Dr. Rajesh Khanna', eta:'Delivered 26 Nov', progress:100, note:'AWB DTDC-4471289' },
+  { id:'PO-2039', campus:'GVPS_2', items:[{p:'p1',qty:180},{p:'p4',qty:200}], status:'QC',
+    placed:'20 Nov 2026', by:'Ms. Anita Deshmukh', eta:'28 Nov 2026', progress:80, note:'Awaiting school receipt' },
+  { id:'PO-2038', campus:'GVPS_3', items:[{p:'p1',qty:120}], status:'Delivered',
+    placed:'10 Nov 2026', by:'Mr. Sunil Kulkarni', eta:'Delivered 17 Nov', progress:100, note:'Receipt signed (C26)' },
+  { id:'PO-2042', campus:'GVPS_1', items:[{p:'p2',qty:300}], status:'Draft',
+    placed:'—', by:'Dr. Rajesh Khanna', eta:'—', progress:0, note:'Not submitted' },
+];
+function SP_AAA_orderTotal(o) { var t = 0; for (var i = 0; i < o.items.length; i++) { var pr = SP_AAA_prodById(o.items[i].p); t += (pr ? pr.price : 0) * o.items[i].qty; } return t; }
+function SP_AAA_orderUnits(o) { var t = 0; for (var i = 0; i < o.items.length; i++) { t += o.items[i].qty; } return t; }
+
+/* ---------- Order Requests — raised by staff, need Super-Principal approval (C36) ---------- */
+const SP_AAA_REQUESTS = [
+  { id:'OR-118', campus:'GVPS_1', requester:'Suresh Kumar',  role:'Staff · Production', item:'Class 6-A top-up · 40 PVC cards', qty:40,  status:'Pending',  raised:'24 Nov 2026', reason:'New admissions after proof round' },
+  { id:'OR-117', campus:'GVPS_1', requester:'Neha Agarwal',  role:'Staff · Data',       item:'Replacement lanyards',            qty:60,  status:'Pending',  raised:'24 Nov 2026', reason:'Worn-out lanyards, staff room stock' },
+  { id:'OR-116', campus:'GVPS_2', requester:'Rekha Iyer',    role:'Teacher · Class 6-A',item:'Section photo reprints',          qty:12,  status:'Approved', raised:'22 Nov 2026', reason:'Damaged in transit', approvedBy:'Ms. Anita Deshmukh' },
+  { id:'OR-115', campus:'GVPS_1', requester:'Geeta Sharma',  role:'Staff · Reception',  item:'Visitor badges (non-ID)',         qty:200, status:'Rejected', raised:'19 Nov 2026', reason:'Outside ID-card scope', rejectedBy:'Dr. Rajesh Khanna' },
+];
+
+/* ---------- App-activity audit trail (sensitive operations are auditable · C59) ---------- */
+const SP_AAA_EVENTS = [
+  { t:'Today 09:12', campus:'GVPS_1', who:'Ms. Anita Deshmukh', act:'Restricted Meena Joshi (TCH-0103)', kind:'restrict', detail:'Session revoked · reason: under review' },
+  { t:'Today 08:47', campus:'GVPS_1', who:'Anita Desai',        act:'Signed in',                         kind:'login',    detail:'Android 14 · Redmi · Noida' },
+  { t:'Today 08:30', campus:'GVPS_1', who:'Dr. Rajesh Khanna',  act:'Approved Order Request OR-118',      kind:'approve',  detail:'40 PVC cards · routed to PO' },
+  { t:'Yesterday 17:52', campus:'GVPS_1', who:'Suresh Kumar',   act:'Placed Purchase Order PO-2041',      kind:'order',    detail:'250 cards + 250 lanyards' },
+  { t:'Yesterday 16:10', campus:'GVPS_2', who:'Farhan Ali',     act:'Signed in',                         kind:'login',    detail:'Android 13 · Realme · Noida' },
+  { t:'Yesterday 15:04', campus:'GVPS_1', who:'Dr. Rajesh Khanna', act:'Signed out',                     kind:'logout',   detail:'365-day persistent login revoked (C61)' },
+  { t:'Yesterday 11:20', campus:'GVPS_3', who:'Vikram Joshi',   act:'Viewed student roster',             kind:'view',     detail:'Class 9-B · 36 records' },
+  { t:'22 Nov 2026', campus:'GVPS_1', who:'Dr. Rajesh Khanna',  act:'Deactivated Geeta Sharma (STF-0206)', kind:'restrict', detail:'Access removed immediately (C62)' },
+];
+
+/* ---------- Custom bottom sheet (body + optional action footer) ---------- */
+function SP_AAA_openSheet(inner, actionsHtml) {
+  if (document.querySelector('.sheet')) closeSheet();
+  var scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
+  var sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = '<div class="sheet-handle"></div>' + inner +
+    (actionsHtml ? '<div class="sheet-actions">' + actionsHtml + '</div>' : '');
+  sh._s = scrim; scrim._s = sh;
+  scrim.addEventListener('click', function () { closeSheet(); });
+  document.body.appendChild(scrim); document.body.appendChild(sh);
+  requestAnimationFrame(function () { scrim.classList.add('show'); sh.classList.add('show'); });
+}
+
+/* ---------- SCREEN · User Access (restrict / force sign-out) · C62, C66, C61 ---------- */
+const SP_AAA_U_FILTERS = [
+  { id:'all', label:'All' },
+  { id:'Active', label:'Active' },
+  { id:'Restricted', label:'Restricted' },
+  { id:'Deactivated', label:'Deactivated' },
+];
+function SP_AAA_userFiltered() {
+  var q = (state.SP_uSearch || '').trim().toLowerCase();
+  return SP_AAA_usersInScope().filter(function (u) {
+    if (state.SP_uFilter !== 'all' && u.status !== state.SP_uFilter) return false;
+    if (q && (u.name + ' ' + u.empID + ' ' + u.role).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function SP_screenAccess() {
+  var us = SP_AAA_userFiltered();
+  var scope = SP_AAA_usersInScope();
+  var nAct = scope.filter(function (u) { return u.status === 'Active'; }).length;
+  var nRes = scope.filter(function (u) { return u.status === 'Restricted' || u.status === 'Deactivated'; }).length;
+  var nSess = scope.reduce(function (a, u) { return a + u.sessions; }, 0);
+  var h = '<section class="screen" data-screen="access"><div class="content">' +
+    '<div class="kpi-row">' +
+      '<div class="kpi-tile"><div class="kn">' + nAct + '</div><div class="kl">Active users</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + nRes + '</div><div class="kl">Restricted</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + nSess + '</div><div class="kl">Live sessions</div></div>' +
+    '</div>' +
+    SP_AAA_scopeChips() +
+    '<div class="search-box" style="margin-top:14px"><span>' + ic('search', 'sm') + '</span>' +
+      '<input id="SP-aaa-u-search" type="search" placeholder="Search name, ID or role" value="' + SP_AAA_esc(state.SP_uSearch) + '"></div>' +
+    '<div class="chips">' + SP_AAA_U_FILTERS.map(function (f) {
+        return '<button class="chip' + (state.SP_uFilter === f.id ? ' selected' : '') + '" data-act="ufilter" data-v="' + f.id + '">' + f.label + '</button>';
+      }).join('') + '</div>' +
+    '<div class="st-legend">' +
+      '<span><i style="background:var(--md-primary)"></i>Active</span>' +
+      '<span><i style="background:var(--md-error)"></i>Restricted / Deactivated</span>' +
+      '<span><i style="background:var(--md-outline)"></i>On leave</span>' +
+    '</div>';
+  if (!us.length) {
+    h += '<div class="card flat" style="text-align:center;padding:26px 16px">' +
+        '<div class="t-muted" style="margin-bottom:4px">' + ic('person') + '</div>' +
+        '<div class="title-medium">No users match</div>' +
+        '<div class="body-small t-muted" style="margin:4px 0 14px">Try a different search or status filter.</div>' +
+        '<button class="btn tonal sm" data-act="clear-ufilters">Clear filters</button></div>';
+  } else {
+    h += '<div class="content" style="gap:8px;padding:0">' + us.map(function (u) {
+      var can = SP_AAA_userCanRestrict(u);
+      var trail = '';
+      if (u.status === 'Active' && u.sessions > 0) trail = '<span class="badge" style="background:var(--md-primary)">' + u.sessions + '</span>';
+      return '<div class="list-item" data-sp-user="' + u.id + '" data-act="open-user" data-user="' + u.id + '" role="button" tabindex="0" aria-label="' + SP_AAA_esc(u.name) + '">' +
+        '<span class="li-lead">' + SP_AAA_initials(u.name) + '</span>' +
+        '<div class="li-body"><div class="li-title">' + SP_AAA_esc(u.name) + '</div>' +
+          '<div class="li-sub">' + SP_AAA_esc(u.role) + ' · ' + SP_AAA_esc(u.empID) + ' · ' + SP_AAA_esc(SP_AAA_campusShort(u.campus)) + '</div></div>' +
+        '<span class="li-trail">' + SP_AAA_statusPill(u.status) + trail + ic('chev', 'sm') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="conn-banner">' + ic('info') +
+      '<div><b>C66 · C62:</b> The Super Principal can restrict Teachers, Staff, Drivers and the campus Principals below them, but never a fellow group-head Super Principal. ' +
+      'Restricting or deactivating removes access immediately and revokes the active refresh token (C61). Every action is audited.</div></div>' +
+    '</div></section>';
+  return h;
+}
+
+/* ---- User detail sheet (restrict / force sign-out) ---- */
+function SP_AAA_openUserSheet(uid) {
+  var u = SP_AAA_userById(uid); if (!u) return;
+  var can = SP_AAA_userCanRestrict(u);
+  var body = '<div class="sheet-body">' +
+    '<div class="list-item" style="box-shadow:none;background:transparent;padding:0 8px 10px">' +
+      '<span class="li-lead" style="width:48px;height:48px;font-size:16px">' + SP_AAA_initials(u.name) + '</span>' +
+      '<div class="li-body"><div class="title-medium">' + SP_AAA_esc(u.name) + '</div>' +
+      '<div class="body-small t-muted">' + SP_AAA_esc(u.role) + ' · ' + SP_AAA_esc(u.empID) + '</div></div>' +
+      '<span class="li-trail">' + SP_AAA_statusPill(u.status) + '</span></div>' +
+    '<div class="card flat" style="margin:0 8px 10px">' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Campus</span><span>' + SP_AAA_esc(SP_AAA_campusShort(u.campus)) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Device</span><span>' + SP_AAA_esc(u.device) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Last seen</span><span>' + SP_AAA_esc(u.lastSeen) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Active sessions</span><span>' + u.sessions + '</span></div>' +
+    '</div>' +
+    (can ? '' : '<div class="conn-banner" style="margin:0 8px 10px">' + ic('info') +
+      '<div><b>C66:</b> This campus Principal reports to you, but fellow group-head Super Principals cannot be restricted here.</div></div>');
+  var actions = '';
+  if (can) {
+    if (u.status === 'Active') {
+      actions = '<button class="btn tonal" data-act="force-logout" data-id="' + u.id + '">' + ic('logout', 'sm') + ' Force sign-out</button>' +
+                '<button class="btn error" data-act="restrict-user" data-id="' + u.id + '">' + ic('block', 'sm') + ' Restrict access</button>';
+    } else if (u.status === 'Restricted') {
+      actions = '<button class="btn filled" data-act="restore-user" data-id="' + u.id + '">' + ic('check_circle', 'sm') + ' Restore access</button>' +
+                '<button class="btn error" data-act="deactivate-user" data-id="' + u.id + '">' + ic('block', 'sm') + ' Deactivate</button>';
+    } else if (u.status === 'Deactivated') {
+      actions = '<button class="btn filled" data-act="reactivate-user" data-id="' + u.id + '">' + ic('check_circle', 'sm') + ' Request reactivation</button>';
+    } else { /* On Leave */
+      actions = '<button class="btn tonal" data-act="force-logout" data-id="' + u.id + '">' + ic('logout', 'sm') + ' Force sign-out</button>' +
+                '<button class="btn error" data-act="restrict-user" data-id="' + u.id + '">' + ic('block', 'sm') + ' Restrict access</button>';
+    }
+  } else {
+    actions = '<button class="btn" data-act="close-sheet">Close</button>';
+  }
+  SP_AAA_openSheet(body, actions);
+}
+
+/* ---------- SCREEN · App Activity — login + sensitive-action audit (C59) ---------- */
+const SP_AAA_A_FILTERS = [
+  { id:'all', label:'All' },
+  { id:'login', label:'Sign-in' },
+  { id:'logout', label:'Sign-out' },
+  { id:'restrict', label:'Access changes' },
+  { id:'approve', label:'Approvals' },
+  { id:'order', label:'Orders' },
+  { id:'view', label:'Data views' },
+];
+function SP_AAA_evIcon(k) {
+  return k === 'login' ? 'person' : k === 'logout' ? 'logout' : k === 'restrict' ? 'block'
+       : k === 'approve' ? 'check_circle' : k === 'order' ? 'receipt_long' : 'visibility';
+}
+function SP_screenActivity() {
+  var evs = SP_AAA_eventsInScope().filter(function (e) {
+    return state.SP_aFilter === 'all' ? true : (state.SP_aFilter === 'restrict' ? (e.kind === 'restrict') : e.kind === state.SP_aFilter);
+  });
+  var scope = SP_AAA_eventsInScope();
+  var nLog = scope.filter(function (e) { return e.kind === 'login'; }).length;
+  var nRes = scope.filter(function (e) { return e.kind === 'restrict'; }).length;
+  var nAct = scope.length;
+  var h = '<section class="screen" data-screen="activity"><div class="content">' +
+    '<div class="kpi-row">' +
+      '<div class="kpi-tile"><div class="kn">' + nAct + '</div><div class="kl">Events (7d)</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + nLog + '</div><div class="kl">Sign-ins</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + nRes + '</div><div class="kl">Access changes</div></div>' +
+    '</div>' +
+    SP_AAA_scopeChips() +
+    '<div class="chips">' + SP_AAA_A_FILTERS.map(function (f) {
+        return '<button class="chip' + (state.SP_aFilter === f.id ? ' selected' : '') + '" data-act="afilter" data-v="' + f.id + '">' + f.label + '</button>';
+      }).join('') + '</div>' +
+    '<div class="card flat" style="padding:6px 4px">' +
+    evs.map(function (e) {
+      var tint = e.kind === 'restrict' ? 'var(--md-error-container);color:var(--md-on-error-container)'
+               : e.kind === 'approve' ? 'var(--md-secondary-container);color:var(--md-on-secondary-container)'
+               : 'var(--md-secondary-container);color:var(--md-on-secondary-container)';
+      return '<div class="list-item" style="box-shadow:none;background:transparent">' +
+        '<span class="li-lead" style="background:' + tint + '">' + ic(SP_AAA_evIcon(e.kind), 'sm') + '</span>' +
+        '<div class="li-body"><div class="li-title">' + SP_AAA_esc(e.act) + '</div>' +
+          '<div class="li-sub">' + SP_AAA_esc(e.who) + ' · ' + SP_AAA_esc(e.detail) + '</div></div>' +
+        '<span class="li-trail" style="font-size:11px;text-align:right;flex-direction:column;align-items:flex-end;gap:2px">' +
+          '<span>' + SP_AAA_esc(e.t) + '</span><span class="t-muted">' + SP_AAA_esc(SP_AAA_campusShort(e.campus)) + '</span></span></div>';
+    }).join('') + '</div>' +
+    '<div class="conn-banner">' + ic('info') +
+      '<div><b>C59 · C61:</b> Sign-in, sign-out, access changes, approvals and order actions are audited with actor, role, timestamp and device. Audit records are retained and cannot be edited.</div></div>' +
+    '</div></section>';
+  return h;
+}
+
+/* ---------- SCREEN · Purchase Orders — school-side product orders ---------- */
+const SP_AAA_O_STAGES = ['Requested', 'Approved', 'In Production', 'QC', 'Dispatched', 'Delivered'];
+function SP_AAA_orderStageIdx(s) { return SP_AAA_O_STAGES.indexOf(s) < 0 ? (s === 'Draft' ? 0 : 1) : SP_AAA_O_STAGES.indexOf(s); }
+const SP_AAA_O_FILTERS = [
+  { id:'all', label:'All' },
+  { id:'In Production', label:'In production' },
+  { id:'Dispatched', label:'Dispatched' },
+  { id:'Delivered', label:'Delivered' },
+  { id:'Draft', label:'Draft' },
+];
+function SP_screenPurchase() {
+  var os = SP_AAA_ordersInScope().filter(function (o) { return state.SP_oFilter === 'all' ? true : o.status === state.SP_oFilter; });
+  var scope = SP_AAA_ordersInScope();
+  var active = scope.filter(function (o) { return o.status !== 'Delivered' && o.status !== 'Draft'; }).length;
+  var units = scope.reduce(function (a, o) { return a + SP_AAA_orderUnits(o); }, 0);
+  var value = scope.reduce(function (a, o) { return a + SP_AAA_orderTotal(o); }, 0);
+  var h = '<section class="screen" data-screen="purchase"><div class="content">' +
+    '<div class="kpi-row">' +
+      '<div class="kpi-tile"><div class="kn">' + active + '</div><div class="kl">Active orders</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + units.toLocaleString('en-IN') + '</div><div class="kl">Units</div></div>' +
+      '<div class="kpi-tile"><div class="kn" style="font-size:18px">' + SP_AAA_inr(value) + '</div><div class="kl">Order value</div></div>' +
+    '</div>' +
+    SP_AAA_scopeChips() +
+    '<div class="chips">' + SP_AAA_O_FILTERS.map(function (f) {
+        return '<button class="chip' + (state.SP_oFilter === f.id ? ' selected' : '') + '" data-act="ofilter" data-v="' + f.id + '">' + f.label + '</button>';
+      }).join('') + '</div>';
+  if (!os.length) {
+    h += '<div class="card flat" style="text-align:center;padding:26px 16px">' +
+        '<div class="t-muted" style="margin-bottom:4px">' + ic('receipt_long') + '</div>' +
+        '<div class="title-medium">No purchase orders</div>' +
+        '<div class="body-small t-muted" style="margin:4px 0 14px">Approved order requests become purchase orders here.</div>' +
+        '<button class="btn filled sm" data-nav="requests">View order requests</button></div>';
+  } else {
+    h += '<div class="content" style="gap:10px;padding:0">' + os.map(function (o) {
+      var idx = SP_AAA_orderStageIdx(o.status);
+      var pct = o.status === 'Delivered' ? 100 : Math.round((idx / (SP_AAA_O_STAGES.length - 1)) * 100);
+      return '<div class="card" data-act="open-order" data-id="' + o.id + '" role="button" tabindex="0" aria-label="Order ' + o.id + '">' +
+        '<div class="screen-head" style="margin:0 0 8px">' +
+          '<div><div class="title-medium">' + o.id + '</div>' +
+          '<div class="body-small t-muted">' + SP_AAA_esc(o.items.map(function (it) { var p = SP_AAA_prodById(it.p); return (p ? p.name : it.p) + ' ×' + it.qty; }).join(' · ')) + '</div></div>' +
+          SP_AAA_statusPill(o.status) + '</div>' +
+        '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="body-small t-muted" style="display:flex;justify-content:space-between;margin-top:8px">' +
+          '<span>' + SP_AAA_inr(SP_AAA_orderTotal(o)) + ' · ' + SP_AAA_orderUnits(o) + ' units</span>' +
+          '<span>' + SP_AAA_esc(SP_AAA_campusShort(o.campus)) + ' · ETA ' + SP_AAA_esc(o.eta) + '</span></div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+    '<div class="conn-banner">' + ic('info') +
+      '<div><b>C36 · C26:</b> Orders move Requested → Approved → In Production → QC → Dispatched → Delivered. The Principal is the school-side approver; delivery is closed by a signed receipt. Stage changes carry a timestamp and responsible staff.</div></div>' +
+    '</div></section>';
+  return h;
+}
+
+function SP_AAA_openOrderSheet(id) {
+  var o = SP_AAA_ORDERS.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+  var rows = o.items.map(function (it) { var p = SP_AAA_prodById(it.p);
+    return '<div class="body-small" style="display:flex;justify-content:space-between;padding:4px 0">' +
+      '<span>' + SP_AAA_esc(p ? p.name : it.p) + ' <span class="t-muted">×' + it.qty + '</span></span>' +
+      '<span>' + SP_AAA_inr((p ? p.price : 0) * it.qty) + '</span></div>'; }).join('');
+  var body = '<div class="sheet-body" style="padding:0 8px">' +
+    '<div class="screen-head" style="margin:0 0 10px"><div class="title-medium">' + o.id + '</div>' + SP_AAA_statusPill(o.status) + '</div>' +
+    '<div class="card flat">' + rows + '<div class="divider" style="margin:8px 0"></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>' + SP_AAA_inr(SP_AAA_orderTotal(o)) + '</span></div></div>' +
+    '<div class="card flat" style="margin-top:10px">' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Campus</span><span>' + SP_AAA_esc(SP_AAA_campusShort(o.campus)) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Placed</span><span>' + SP_AAA_esc(o.placed) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">By</span><span>' + SP_AAA_esc(o.by) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">ETA</span><span>' + SP_AAA_esc(o.eta) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Note</span><span>' + SP_AAA_esc(o.note) + '</span></div></div>' +
+    '</div>';
+  var actions = o.status === 'Draft'
+    ? '<button class="btn" data-act="close-sheet">Keep draft</button><button class="btn filled" data-act="submit-draft" data-id="' + o.id + '">Submit order</button>'
+    : '<button class="btn" data-act="close-sheet">Close</button><button class="btn tonal" data-act="download-po" data-id="' + o.id + '">' + ic('download', 'sm') + ' Invoice</button>';
+  SP_AAA_openSheet(body, actions);
+}
+
+/* ---------- SCREEN · Order Requests — staff requests awaiting approval ---------- */
+const SP_AAA_R_FILTERS = [
+  { id:'all', label:'All' },
+  { id:'Pending', label:'Pending' },
+  { id:'Approved', label:'Approved' },
+  { id:'Rejected', label:'Rejected' },
+];
+function SP_screenRequests() {
+  var rs = SP_AAA_requestsInScope().filter(function (r) { return state.SP_rFilter === 'all' ? true : r.status === state.SP_rFilter; });
+  var scope = SP_AAA_requestsInScope();
+  var pend = scope.filter(function (r) { return r.status === 'Pending'; }).length;
+  var h = '<section class="screen" data-screen="requests"><div class="content">' +
+    '<div class="kpi-row">' +
+      '<div class="kpi-tile"><div class="kn">' + pend + '</div><div class="kl">Awaiting you</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + scope.filter(function (r) { return r.status === 'Approved'; }).length + '</div><div class="kl">Approved</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + scope.filter(function (r) { return r.status === 'Rejected'; }).length + '</div><div class="kl">Rejected</div></div>' +
+    '</div>' +
+    SP_AAA_scopeChips() +
+    '<div class="chips">' + SP_AAA_R_FILTERS.map(function (f) {
+        return '<button class="chip' + (state.SP_rFilter === f.id ? ' selected' : '') + '" data-act="rfilter" data-v="' + f.id + '">' + f.label + '</button>';
+      }).join('') + '</div>';
+  if (!rs.length) {
+    h += '<div class="card flat" style="text-align:center;padding:26px 16px">' +
+        '<div class="t-muted" style="margin-bottom:4px">' + ic('clipboard') + '</div>' +
+        '<div class="title-medium">No order requests</div>' +
+        '<div class="body-small t-muted" style="margin:4px 0 14px">Staff and teacher requests appear here for approval.</div>' +
+        '<button class="btn filled sm" data-nav="newrequest">Raise a request</button></div>';
+  } else {
+    h += '<div class="content" style="gap:8px;padding:0">' + rs.map(function (r) {
+      return '<div class="list-item" data-act="open-request" data-id="' + r.id + '" role="button" tabindex="0" aria-label="Request ' + r.id + '">' +
+        '<span class="li-lead">' + ic('clipboard', 'sm') + '</span>' +
+        '<div class="li-body"><div class="li-title">' + SP_AAA_esc(r.item) + '</div>' +
+          '<div class="li-sub">' + SP_AAA_esc(r.requester) + ' · ' + SP_AAA_esc(r.role) + ' · ' + r.qty + ' units · ' + SP_AAA_esc(r.raised) + ' · ' + SP_AAA_esc(SP_AAA_campusShort(r.campus)) + '</div></div>' +
+        '<span class="li-trail">' + (r.status === 'Pending' ? '<span class="badge">' + pend + '</span>' : '') + SP_AAA_statusPill(r.status) + ic('chev', 'sm') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  h += '<button class="btn filled block" style="margin-top:12px" data-nav="newrequest">' + ic('send', 'sm') + ' Raise a new order request</button>' +
+    '<div class="conn-banner">' + ic('info') +
+      '<div><b>C36:</b> Approving a request routes it to Purchase Orders and notifies the requester with the decision and reason. Rejection needs a recorded reason. Every decision is audited.</div></div>' +
+    '</div></section>';
+  return h;
+}
+
+function SP_AAA_openRequestSheet(id) {
+  var r = SP_AAA_REQUESTS.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  var body = '<div class="sheet-body" style="padding:0 8px">' +
+    '<div class="screen-head" style="margin:0 0 10px"><div class="title-medium">' + r.id + '</div>' + SP_AAA_statusPill(r.status) + '</div>' +
+    '<div class="card flat"><div class="title-medium" style="margin-bottom:4px">' + SP_AAA_esc(r.item) + '</div>' +
+      '<div class="body-small t-muted">' + r.qty + ' units</div></div>' +
+    '<div class="card flat" style="margin-top:10px">' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Campus</span><span>' + SP_AAA_esc(SP_AAA_campusShort(r.campus)) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Requester</span><span>' + SP_AAA_esc(r.requester) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Role</span><span>' + SP_AAA_esc(r.role) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Raised</span><span>' + SP_AAA_esc(r.raised) + '</span></div>' +
+      '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Reason</span><span>' + SP_AAA_esc(r.reason) + '</span></div>' +
+      (r.approvedBy ? '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Approved by</span><span>' + SP_AAA_esc(r.approvedBy) + '</span></div>' : '') +
+      (r.rejectedBy ? '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Rejected by</span><span>' + SP_AAA_esc(r.rejectedBy) + '</span></div>' : '') +
+    '</div></div>';
+  var actions = r.status === 'Pending'
+    ? '<button class="btn error" data-act="reject-request" data-id="' + r.id + '">Reject</button>' +
+      '<button class="btn filled" data-act="approve-request" data-id="' + r.id + '">' + ic('check_circle', 'sm') + ' Approve &amp; raise PO</button>'
+    : '<button class="btn" data-act="close-sheet">Close</button>';
+  SP_AAA_openSheet(body, actions);
+}
+
+/* ---------- SCREEN · New Order Request builder ---------- */
+function SP_AAA_cartUnits() { var t = 0; for (var k in state.SP_reqCart) { t += state.SP_reqCart[k]; } return t; }
+function SP_AAA_cartValue() { var t = 0; for (var k in state.SP_reqCart) { var p = SP_AAA_prodById(k); t += (p ? p.price : 0) * state.SP_reqCart[k]; } return t; }
+function SP_screenNewRequest() {
+  var h = '<section class="screen" data-screen="newrequest"><div class="content">' +
+    '<div class="screen-head"><h2 class="sh-title">Catalogue</h2><span class="pill">' + SP_AAA_CATALOGUE.length + ' products</span></div>' +
+    '<div class="content" style="gap:8px;padding:0">' + SP_AAA_CATALOGUE.map(function (p) {
+    var q = state.SP_reqCart[p.id] || 0;
+    return '<div class="list-item">' +
+      '<span class="li-lead">' + ic('inventory', 'sm') + '</span>' +
+      '<div class="li-body"><div class="li-title">' + SP_AAA_esc(p.name) + '</div>' +
+        '<div class="li-sub">' + SP_AAA_inr(p.price) + ' ' + SP_AAA_esc(p.unit) + ' · min ' + p.moq + '</div></div>' +
+      '<span class="li-trail" style="gap:8px">' +
+        '<button class="btn sm" data-act="cart-dec" data-id="' + p.id + '" aria-label="Decrease" ' + (q ? '' : 'disabled') + '>−</button>' +
+        '<span style="min-width:22px;text-align:center;font-weight:700">' + q + '</span>' +
+        '<button class="btn sm tonal" data-act="cart-inc" data-id="' + p.id + '" aria-label="Increase">+</button>' +
+      '</span></div>';
+  }).join('') + '</div>' +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="screen-head" style="margin:0 0 6px"><h2 class="sh-title" style="margin:0">Request summary</h2>' +
+      '<span class="pill">' + SP_AAA_cartUnits() + ' units</span></div>' +
+      '<div class="body-small t-muted" style="display:flex;justify-content:space-between"><span>Estimated value</span><span style="font-weight:700;color:var(--md-on-surface)">' + SP_AAA_inr(SP_AAA_cartValue()) + '</span></div>' +
+      '<div class="body-small t-muted" style="margin-top:6px">Raised as <b>' + SP_AAA_esc(SP_ID.name) + '</b> (' + SP_AAA_esc(SP_ID.role) + ') · routed for approval per C36.</div>' +
+    '</div>' +
+    '<div style="margin-top:12px"><button class="btn filled block" data-act="submit-request" ' + (SP_AAA_cartUnits() > 0 ? '' : 'disabled') + '>' + ic('send', 'sm') + ' Submit order request</button></div>' +
+    (SP_AAA_cartUnits() > 0 ? '' : '<div class="body-small t-muted" style="text-align:center;margin-top:8px">Add at least one unit to submit.</div>') +
+    '</div></section>';
+  return h;
 }
 
 /* ---------- Init ---------- */
