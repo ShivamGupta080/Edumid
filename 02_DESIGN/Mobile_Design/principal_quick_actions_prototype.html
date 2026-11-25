@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdumID · Principal · Quick Actions</title>
+<!--
+  EdumID design prototype — Principal/School Admin "Quick Actions" for manual works.
+  Scope: visual/motion/demo-data ONLY (AGENTS.md §2). Mock data, no backend, no new business rules.
+  Lightweight no-engine M3 variant (fixed seed palette). All app globals prefixed QA_ .
+-->
+<style>
+:root{
+  --md-primary:#00696e;--md-on-primary:#ffffff;
+  --md-primary-container:#9cf1f6;--md-on-primary-container:#002022;
+  --md-secondary-container:#cce8e9;--md-on-secondary-container:#051f20;
+  --md-surface:#f4fbfb;--md-on-surface:#161d1e;
+  --md-surface-container-low:#eef5f5;--md-surface-container:#e8f0f0;
+  --md-surface-container-high:#e2e9e9;--md-surface-container-highest:#dce4e4;
+  --md-on-surface-variant:#3f4949;--md-outline:#6f7979;--md-outline-variant:#bfc8c9;
+  --md-inverse-surface:#2b3233;--md-on-inverse-surface:#eef6f6;
+  --md-error:#ba1a1a;--md-error-container:#ffdad6;--md-on-error-container:#410002;
+  --md-tertiary-container:#ffd8e4;--md-on-tertiary-container:#31111d;
+  --r-md:12px;--r-lg:16px;--r-xl:28px;
+  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+  --elev-3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);
+  --shadow:rgba(0,0,0,.12);
+  --font:Roboto,"Segoe UI",system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --md-primary:#4fdadd;--md-on-primary:#003739;
+  --md-primary-container:#004f52;--md-on-primary-container:#9cf1f6;
+  --md-secondary-container:#334b4c;--md-on-secondary-container:#cce8e9;
+  --md-surface:#0e1515;--md-on-surface:#dce4e4;
+  --md-surface-container-low:#161d1e;--md-surface-container:#1a2222;
+  --md-surface-container-high:#242c2c;--md-surface-container-highest:#2f3737;
+  --md-on-surface-variant:#bfc8c9;--md-outline:#899393;--md-outline-variant:#3f4949;
+  --md-inverse-surface:#dce4e4;--md-on-inverse-surface:#161d1e;
+  --md-error:#ffb4ab;--md-error-container:#93000a;--md-on-error-container:#ffdad6;
+  --md-tertiary-container:#4c2932;--md-on-tertiary-container:#ffd8e4;
+  --elev-1:0 1px 2px rgba(0,0,0,.6);--elev-3:0 4px 8px 3px rgba(0,0,0,.5);
+  --shadow:rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);background:var(--md-surface-container);color:var(--md-on-surface);
+  display:flex;align-items:flex-start;justify-content:center;gap:22px;padding:14px;overflow:hidden}
+button{font-family:inherit}
+
+/* device frame */
+.device-frame{width:412px;height:calc(100vh - 28px);max-height:900px;background:var(--md-surface);
+  border-radius:34px;overflow:hidden;display:flex;flex-direction:column;position:relative;
+  box-shadow:var(--elev-3);border:1px solid var(--md-outline-variant)}
+
+/* app bar */
+.appbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 12px;
+  background:var(--md-surface)}
+.appbar .av{width:38px;height:38px;border-radius:50%;background:var(--md-primary-container);
+  color:var(--md-on-primary-container);display:grid;place-items:center;font-weight:600;font-size:15px;flex:0 0 auto}
+.appbar .t{flex:1;min-width:0}
+.appbar .t h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.1px}
+.appbar .t p{margin:1px 0 0;font-size:12px;color:var(--md-on-surface-variant);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:none;background:transparent;color:var(--md-on-surface-variant);
+  display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.icon-btn:hover{background:var(--md-surface-container-high)}
+.scr-num{font-size:10.5px;font-weight:700;letter-spacing:.5px;color:var(--md-on-primary-container);
+  background:var(--md-primary-container);border-radius:20px;padding:2px 8px;margin-right:8px;vertical-align:middle}
+
+/* scroll body */
+.screen{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px;scroll-behavior:smooth}
+.screen::-webkit-scrollbar{width:0}
+
+.section-h{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 10px}
+.section-h h2{margin:0;font-size:14.5px;font-weight:600;letter-spacing:.1px}
+.section-h .count{font-size:11.5px;color:var(--md-on-surface-variant)}
+
+/* search */
+.search{display:flex;align-items:center;gap:8px;background:var(--md-surface-container-high);
+  border-radius:var(--r-xl);padding:0 14px;height:46px;margin:2px 0 4px}
+.search svg{flex:0 0 auto;color:var(--md-on-surface-variant)}
+.search input{flex:1;border:none;outline:none;background:transparent;font-size:14px;color:var(--md-on-surface);font-family:inherit}
+.search input::placeholder{color:var(--md-on-surface-variant)}
+
+/* segmented filter */
+.segmented{display:inline-flex;background:var(--md-surface-container-high);border-radius:var(--r-xl);padding:3px;margin:10px 0 2px}
+.segmented button{border:none;background:transparent;color:var(--md-on-surface-variant);font-size:12.5px;
+  padding:7px 16px;border-radius:var(--r-xl);cursor:pointer;font-weight:500}
+.segmented button[aria-pressed="true"]{background:var(--md-surface);color:var(--md-primary);box-shadow:var(--elev-1)}
+
+/* quick grid */
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.quick-card{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;
+  background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);
+  border-radius:18px;padding:14px;cursor:pointer;color:var(--md-on-surface);
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),background .16s,box-shadow .16s,border-radius .2s}
+.quick-card:hover{background:var(--md-surface-container-high);transform:translateY(-2px);box-shadow:0 6px 16px var(--shadow)}
+.quick-card:active{transform:scale(.97);border-radius:14px}
+.qc-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:var(--md-primary-container);color:var(--md-on-primary-container);flex:0 0 auto}
+.qc-ic.alt{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.qc-ic.warm{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.qc-title{font-size:14.5px;font-weight:600;letter-spacing:.1px}
+.qc-sub{font-size:11.5px;color:var(--md-on-surface-variant);line-height:1.3}
+.qc-badge{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--md-primary);
+  background:var(--md-surface);border-radius:20px;padding:2px 7px}
+
+/* recent list */
+.recent{display:flex;flex-direction:column;gap:8px}
+.recent-item{display:flex;align-items:center;gap:12px;background:var(--md-surface-container-low);
+  border:1px solid var(--md-outline-variant);border-radius:var(--r-lg);padding:11px 12px;
+  animation:rise .3s cubic-bezier(.34,1.4,.64,1) both}
+.recent-item .ri-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.recent-item .ri-t{flex:1;min-width:0}
+.recent-item .ri-t b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-item .ri-t span{font-size:11.5px;color:var(--md-on-surface-variant)}
+.recent-item .ri-time{font-size:10.5px;color:var(--md-on-surface-variant);flex:0 0 auto}
+.empty{text-align:center;padding:26px 16px;color:var(--md-on-surface-variant);font-size:13px;line-height:1.5}
+.empty .e-ic{width:52px;height:52px;border-radius:18px;background:var(--md-surface-container-high);
+  display:grid;place-items:center;margin:0 auto 10px;color:var(--md-outline)}
+
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* scrim + bottom sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:40;animation:fade .18s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{position:absolute;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:86%;background:var(--md-surface-container-low);
+  border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;
+  animation:slide .28s cubic-bezier(.2,.9,.3,1) both}
+@keyframes slide{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-head{flex:0 0 auto;padding:10px 18px 12px;display:flex;align-items:flex-start;gap:12px}
+.sheet-head .sh-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.sheet-head .sh-t{flex:1;min-width:0}
+.sheet-head .sh-t h3{margin:0;font-size:17px;font-weight:600}
+.sheet-head .sh-t p{margin:2px 0 0;font-size:12px;color:var(--md-on-surface-variant)}
+.grabber{width:32px;height:4px;border-radius:4px;background:var(--md-outline-variant);margin:8px auto 0;flex:0 0 auto}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:2px 18px 6px}
+.sheet-body::-webkit-scrollbar{width:0}
+.sheet-actions{flex:0 0 auto;display:flex;gap:10px;padding:12px 18px 20px;
+  border-top:1px solid var(--md-outline-variant)}
+
+/* form controls */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label{font-size:12px;font-weight:500;color:var(--md-on-surface-variant);letter-spacing:.1px}
+.field .req{color:var(--md-error)}
+.inp,.sel,.ta{width:100%;background:var(--md-surface-container-high);border:1px solid transparent;
+  border-radius:var(--r-md);padding:13px 14px;font-size:14px;color:var(--md-on-surface);font-family:inherit;outline:none;
+  transition:border-color .15s,background .15s}
+.inp:focus,.sel:focus,.ta:focus{border-color:var(--md-primary);background:var(--md-surface)}
+.inp::placeholder,.ta::placeholder{color:var(--md-outline)}
+.inp[readonly]{color:var(--md-on-surface-variant)}
+.ta{resize:vertical;min-height:70px}
+.sel{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='%236f7979'><path d='M7 10l5 5 5-5z'/></svg>");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:38px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:11px;color:var(--md-outline);margin-top:2px}
+
+/* chips / multi-select */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-on-surface-variant);
+  font-size:12.5px;padding:7px 13px;border-radius:20px;cursor:pointer;font-weight:500;
+  transition:background .15s,color .15s,border-color .15s}
+.chip[aria-pressed="true"]{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent}
+
+/* toggle */
+.toggle-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--md-outline-variant)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-row .tr-t{flex:1;min-width:0}
+.toggle-row .tr-t b{display:block;font-size:13.5px;font-weight:500}
+.toggle-row .tr-t span{font-size:11.5px;color:var(--md-on-surface-variant)}
+.switch{width:48px;height:28px;border-radius:20px;border:none;background:var(--md-surface-container-highest);
+  position:relative;cursor:pointer;flex:0 0 auto;transition:background .18s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:var(--md-outline);transition:transform .18s,background .18s}
+.switch[aria-checked="true"]{background:var(--md-primary)}
+.switch[aria-checked="true"]::after{transform:translateX(20px);background:var(--md-on-primary)}
+
+/* buttons */
+.btn{flex:1;border:none;border-radius:var(--r-xl);padding:14px;font-size:14px;font-weight:600;cursor:pointer;
+  transition:transform .14s,box-shadow .14s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--md-primary);color:var(--md-on-primary);box-shadow:var(--elev-1)}
+.btn.primary:hover{box-shadow:var(--elev-3)}
+.btn.text{background:transparent;color:var(--md-primary);flex:0 0 auto;padding:14px 18px}
+.btn.primary[disabled]{background:var(--md-surface-container-high);color:var(--md-on-surface-variant);
+  box-shadow:none;cursor:not-allowed;transform:none}
+.btn.block{width:100%;flex:none}
+
+/* uploader */
+.uploader{border:1.5px dashed var(--md-outline);border-radius:var(--r-lg);padding:22px 16px;text-align:center;
+  cursor:pointer;background:var(--md-surface-container-low);transition:background .15s,border-color .15s}
+.uploader:hover{background:var(--md-surface-container-high);border-color:var(--md-primary)}
+.uploader .u-ic{width:48px;height:48px;border-radius:16px;background:var(--md-primary-container);
+  color:var(--md-on-primary-container);display:grid;place-items:center;margin:0 auto 10px}
+.uploader b{display:block;font-size:14px;font-weight:600}
+.uploader span{font-size:11.5px;color:var(--md-on-surface-variant)}
+.file-pill{display:flex;align-items:center;gap:10px;background:var(--md-surface-container-high);
+  border-radius:var(--r-md);padding:10px 12px;margin-top:10px;animation:rise .25s both}
+.file-pill .fp-ic{width:34px;height:34px;border-radius:10px;background:var(--md-primary-container);
+  color:var(--md-on-primary-container);display:grid;place-items:center;flex:0 0 auto}
+.file-pill .fp-t{flex:1;min-width:0}
+.file-pill .fp-t b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-pill .fp-t span{font-size:11px;color:var(--md-on-surface-variant)}
+.file-pill .fp-x{border:none;background:transparent;color:var(--md-on-surface-variant);cursor:pointer;
+  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+
+/* waveform */
+.wave{display:flex;align-items:center;gap:3px;height:44px;margin:6px 0 2px}
+.wave i{flex:1;background:var(--md-primary);border-radius:3px;opacity:.85;animation:wv 1s ease-in-out infinite}
+@keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+
+/* QR card */
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 4px}
+.qr-card{background:#fff;border-radius:var(--r-lg);padding:16px;box-shadow:var(--elev-1);width:100%;max-width:250px}
+.qr-card svg{width:100%;height:auto;display:block;border-radius:8px}
+.qr-brand{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px}
+.qr-brand .qb-logo{width:26px;height:26px;border-radius:8px;background:var(--md-primary);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:700}
+.qr-brand b{font-size:13px;color:#161d1e}
+.qr-brand span{font-size:10.5px;color:#6f7979;display:block}
+.qr-meta{text-align:center;font-size:12px;color:var(--md-on-surface-variant);line-height:1.5}
+.qr-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+
+/* share link */
+.link-box{display:flex;align-items:center;gap:8px;background:var(--md-surface-container-high);
+  border-radius:var(--r-md);padding:6px 6px 6px 14px}
+.link-box .lb-url{flex:1;min-width:0;font-size:13px;color:var(--md-primary);font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.share-opt{display:flex;flex-direction:column;align-items:center;gap:6px;border:none;background:transparent;
+  color:var(--md-on-surface-variant);font-size:11px;cursor:pointer;padding:6px 0;border-radius:var(--r-md)}
+.share-opt:hover{background:var(--md-surface-container-high)}
+.share-opt .so-ic{width:44px;height:44px;border-radius:14px;background:var(--md-surface-container-high);
+  display:grid;place-items:center;color:var(--md-on-surface-variant)}
+
+/* snackbar */
+.snackbar{position:absolute;left:16px;right:16px;bottom:18px;z-index:60;background:var(--md-inverse-surface);
+  color:var(--md-on-inverse-surface);border-radius:var(--r-md);padding:13px 16px;font-size:13px;
+  box-shadow:var(--elev-3);display:flex;align-items:center;gap:10px;animation:rise .25s both}
+.snackbar .snk-ic{flex:0 0 auto}
+
+/* side review picker */
+.picker{width:250px;background:var(--md-surface);border:1px solid var(--md-outline-variant);border-radius:var(--r-lg);
+  padding:14px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 28px)}
+.picker h4{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--md-on-surface-variant);text-transform:uppercase}
+.picker .p-sub{font-size:11.5px;color:var(--md-outline);margin:-4px 0 4px;line-height:1.4}
+.p-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:calc(100vh - 130px)}
+.p-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:transparent;
+  color:var(--md-on-surface);font-size:12.5px;padding:8px 10px;border-radius:10px;cursor:pointer}
+.p-item:hover{background:var(--md-surface-container-high)}
+.p-item .pn{font-size:10px;font-weight:700;color:var(--md-primary);background:var(--md-primary-container);
+  border-radius:20px;padding:2px 7px;flex:0 0 auto;min-width:26px;text-align:center}
+.p-item .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--md-outline-variant);margin-top:4px}
+.theme-row span{font-size:12px;color:var(--md-on-surface-variant)}
+@media (max-width:760px){.picker{display:none}}
+</style>
+</head>
+<body>
+
+<div class="device-frame" id="QA_frame">
+  <header class="appbar">
+    <div class="av">SPS</div>
+    <div class="t">
+      <h1><span class="scr-num" id="QA_scrBadge">QA1</span>Quick Actions</h1>
+      <p id="QA_school">Sunrise Public School · Principal</p>
+    </div>
+    <button class="icon-btn" id="QA_themeBtn" aria-label="Toggle theme"></button>
+    <button class="icon-btn" id="QA_bell" aria-label="Notifications"></button>
+  </header>
+  <main class="screen" id="QA_screen"></main>
+</div>
+
+<aside class="picker">
+  <h4>Quick action sheets</h4>
+  <div class="p-sub">Review aid — jump to any manual-work flow. Rendered outside the phone frame.</div>
+  <div class="p-list" id="QA_pList"></div>
+  <div class="theme-row"><span>Theme</span><button class="chip" id="QA_themeChip" aria-pressed="false">Dark</button></div>
+</aside>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- icons (closed map) ---------------- */
+var QA_ICONS={
+  back:'<path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>',
+  bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+  search:'<path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"/>',
+  class:'<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/>',
+  teacher:'<path d="M9 11.75c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm6 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-.74 0-1.45-.1-2.13-.27.11-.44.17-.9.17-1.36 0-.84-.19-1.65-.51-2.38.53-.12 1.1-.19 1.71-.19 2.28 0 4.22.83 5.13 1.98C15.07 19.53 13.62 20 12 20zm6.09-3.24c-1.18-1.4-3.42-2.26-5.85-2.26-.63 0-1.24.06-1.82.17-.95-.97-2.28-1.58-3.76-1.58-.44 0-.87.05-1.28.14C4.53 12.13 4 10.95 4 9.66 4 6.53 6.53 4 9.66 4c3.14 0 5.66 2.53 5.66 5.66 0 1.29-.52 2.47-1.37 3.32z"/>',
+  student:'<path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>',
+  staff:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+  notice:'<path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>',
+  assign:'<path d="M14 12c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm-2 6c0-1.1 2.24-2 4-2s4 .9 4 2v1h-8v-1zm-4-6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.84 0-5 .92-5 2.75V19h5v-1c0-.66.22-1.28.61-1.79C7.4 15.6 6.3 15 5.5 15z"/>',
+  form:'<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>',
+  share:'<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>',
+  qr:'<path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm-2 12h8v-8H3v8zm2-6h4v4H5v-4zm8-8v8h8V3h-8zm6 6h-4V5h4v4zm0 2v2h2v-2h-2zm0 4v2h2v-2h-2zm-6 2h2v-2h-2v2zm2 2h2v-2h-2v2zm2-2h2v-2h-2v2zm2 0h2v-2h-2v2zm0 2h2v-2h-2v2z"/>',
+  mic:'<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>',
+  close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
+  check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+  download:'<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>',
+  copy:'<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2z"/>',
+  sun:'<path d="m12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0-5 2.39 2.39L12 6.78 9.61 4.39 12 2zM4.39 6.61 6 5l2.39 2.39L6.78 9 4.39 6.61zM2 12l2.39-2.39L6 12l-1.61 2.39L2 12zm17.61-5.39L18 5l-2.39 2.39L17.22 9l2.39-2.39zM18 12l1.61 2.39L22 12l-2.39-2.39L18 12zM9.61 19.61 12 22l2.39-2.39L12 17.22l-2.39 2.39zM15 12c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3zM6.78 15 4.39 17.39 6 19l2.39-2.39L6.78 15zm10.44 0-1.61 1.61L17.22 19l1.61-1.61L17.22 15z"/>',
+  moon:'<path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
+  upload:'<path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>',
+  phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>'
+};
+function QA_ic(n){var p=QA_ICONS[n];return p?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="22" height="22"></svg>';}
+function QA_icSz(n,s){var p=QA_ICONS[n];return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'';}
+
+/* ---------------- state ---------------- */
+var QA_state={
+  theme:'light',
+  filter:'all',
+  query:'',
+  sheet:null,          // current open sheet id
+  file:null,           // uploaded clip mock
+  recent:[
+    {act:'student',title:'Aarav Sharma',sub:'Class 7A · Roll 12',time:'2m ago'},
+    {act:'notice',title:'Parent-Teacher Meet',sub:'Notice · All classes',time:'1h ago'},
+    {act:'teacher',title:'Meera Verma',sub:'Mathematics · T-104',time:'Yesterday'}
+  ],
+  counts:{class:6,teacher:18,student:246,staff:9,notice:4},
+  fs:{student:true,teacher:true,staff:false,visibleToParent:true}
+};
+
+var QA_ACTIONS=[
+  {id:'class',   t:'Add Class',        s:'New class / section',      ic:'class',   tone:'',       cat:'setup'},
+  {id:'teacher', t:'Add Teacher',      s:'Onboard faculty',          ic:'teacher', tone:'',       cat:'people'},
+  {id:'student', t:'Add Student',      s:'Enrol new admission',      ic:'student', tone:'',       cat:'people'},
+  {id:'staff',   t:'Add Staff',        s:'Non-teaching staff',       ic:'staff',   tone:'alt',    cat:'people'},
+  {id:'notice',  t:'Add Notice',       s:'Post to classes',          ic:'notice',  tone:'warm',   cat:'comms'},
+  {id:'assign',  t:'Assign Class Teacher', s:'Class → teacher map',  ic:'assign',  tone:'alt',    cat:'setup'},
+  {id:'form',    t:'Form Settings',    s:'Custom ID-card fields',    ic:'form',    tone:'',       cat:'setup'},
+  {id:'share',   t:'Share Web App Link', s:'Invite via link',        ic:'share',   tone:'alt',    cat:'comms'},
+  {id:'qr',      t:'Generate QR Code', s:'With school branding',     ic:'qr',      tone:'warm',   cat:'comms'},
+  {id:'voice',   t:'Voice Call Clip Upload', s:'In-app call alert',  ic:'mic',     tone:'warm',   cat:'comms'}
+];
+
+var QA_SHEET_META={
+  class:  {t:'Add Class',          s:'Create a new class or section'},
+  teacher:{t:'Add Teacher',        s:'Onboard a faculty member'},
+  student:{t:'Add Student',        s:'Enrol a new student admission'},
+  staff:  {t:'Add Staff',          s:'Add non-teaching staff'},
+  notice: {t:'Add Notice',         s:'Publish a notice to classes'},
+  assign: {t:'Assign Class Teacher',s:'Map each class to a teacher'},
+  form:   {t:'Form Settings',      s:'Custom fields on the ID-card form'},
+  share:  {t:'Share Web App Link', s:'Invite staff & parents via link'},
+  qr:     {t:'Generate QR Code',   s:'Branded QR with school identity'},
+  voice:  {t:'Voice Call Clip',    s:'Upload clip for in-app call alert'}
+};
+
+/* ---------------- helpers ---------------- */
+function QA_el(id){return document.getElementById(id);}
+function QA_esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function QA_scrBadge(){return 'QA1';}
+function QA_tone(t){return t?(' '+t):'';}
+
+function QA_snack(msg){
+  var old=document.querySelector('.snackbar'); if(old) old.remove();
+  var n=document.createElement('div'); n.className='snackbar';
+  n.innerHTML='<span class="snk-ic">'+QA_icSz('check',18)+'</span><span>'+QA_esc(msg)+'</span>';
+  var host=QA_el('QA_frame');
+  if(getComputedStyle(host).position==='static') host.style.position='relative';
+  host.appendChild(n);
+  setTimeout(function(){ if(n.parentNode) n.remove(); },2600);
+}
+
+function QA_filtered(){
+  var q=QA_state.query.trim().toLowerCase();
+  return QA_ACTIONS.filter(function(a){
+    var okCat = QA_state.filter==='all' || a.cat===QA_state.filter;
+    var okQ = !q || a.t.toLowerCase().indexOf(q)>=0 || a.s.toLowerCase().indexOf(q)>=0;
+    return okCat && okQ;
+  });
+}
+
+/* ---------------- screen ---------------- */
+function QA_screenHtml(){
+  var acts=QA_filtered();
+  var h='<div class="search">'+QA_icSz('search',20)+
+        '<input id="QA_q" type="search" placeholder="Search quick actions…" value="'+QA_esc(QA_state.query)+'" aria-label="Search quick actions"></div>'+
+        '<div class="segmented" role="group" aria-label="Filter actions">'+
+          [['all','All'],['people','People'],['setup','Setup'],['comms','Comms']].map(function(p){
+            return '<button data-act="filter" data-val="'+p[0]+'" aria-pressed="'+(QA_state.filter===p[0])+'">'+p[1]+'</button>';
+          }).join('')+
+        '</div>'+
+        '<div class="section-h"><h2>Manual works</h2><span class="count">'+acts.length+' of '+QA_ACTIONS.length+'</span></div>'+
+        '<div class="quick-grid">'+
+          acts.map(function(a){
+            return '<button class="quick-card" data-act="open" data-id="'+a.id+'">'+
+              '<span class="qc-ic'+QA_tone(a.tone)+'">'+QA_icSz(a.ic,22)+'</span>'+
+              '<span class="qc-title">'+a.t+'</span>'+
+              '<span class="qc-sub">'+a.s+'</span></button>';
+          }).join('')+
+        '</div>';
+  if(!acts.length){
+    h='<div class="empty"><div class="e-ic">'+QA_icSz('search',24)+'</div>No quick action matches &ldquo;'+QA_esc(QA_state.query)+'&rdquo;<br>Try a different keyword.</div>';
+  }
+  h+='<div class="section-h"><h2>Recent activity</h2><span class="count">'+QA_state.recent.length+' recent</span></div>';
+  if(QA_state.recent.length){
+    h+='<div class="recent">'+QA_state.recent.map(function(r){
+      var a=QA_ACTIONS.filter(function(x){return x.id===r.act;})[0]||{ic:'check',tone:''};
+      return '<div class="recent-item"><span class="ri-ic">'+QA_icSz(a.ic,18)+'</span>'+
+        '<span class="ri-t"><b>'+QA_esc(r.title)+'</b><span>'+QA_esc(r.sub)+'</span></span>'+
+        '<span class="ri-time">'+QA_esc(r.time)+'</span></div>';
+    }).join('')+'</div>';
+  }else{
+    h+='<div class="empty"><div class="e-ic">'+QA_icSz('notice',24)+'</div>Nothing yet.<br>Use a quick action above &mdash; saved entries appear here.</div>';
+  }
+  return h;
+}
+
+function QA_renderScreen(){
+  QA_el('QA_screen').innerHTML=QA_screenHtml();
+  var q=QA_el('QA_q');
+  if(q){ q.addEventListener('input',QA_onSearch); }
+}
+function QA_onSearch(){
+  QA_state.query=this.value;
+  var scr=QA_el('QA_screen');
+  scr.innerHTML=QA_screenHtml();
+  var nq=QA_el('QA_q');
+  if(nq){ nq.focus(); nq.value=QA_state.query;
+    try{ nq.setSelectionRange(QA_state.query.length,QA_state.query.length); }catch(e){}
+    nq.addEventListener('input',QA_onSearch); }
+}
+
+/* ---------------- sheets ---------------- */
+function QA_field(label,val,req,ph,type){
+  return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label>'+
+    '<input class="inp" type="'+(type||'text')+'" value="'+QA_esc(val||'')+'" placeholder="'+QA_esc(ph||'')+'"></div>';
+}
+function QA_select(label,val,opts,req){
+  return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label><select class="sel">'+
+    opts.map(function(o){return '<option'+(o===val?' selected':'')+'>'+QA_esc(o)+'</option>';}).join('')+'</select></div>';
+}
+function QA_sheetOpen(id){
+  QA_state.sheet=id; QA_state.file=null;
+  var meta=QA_SHEET_META[id];
+  var body=QA_sheetBody(id);
+  var wrap=document.createElement('div'); wrap.className='scrim'; wrap.setAttribute('data-act','close-custom'); wrap.id='QA_scrim';
+  wrap.innerHTML='<div class="sheet" role="dialog" aria-label="'+QA_esc(meta.t)+'">'+
+    '<div class="grabber"></div>'+
+    '<div class="sheet-head"><span class="sh-ic">'+QA_icSz(id,22)+'</span>'+
+      '<span class="sh-t"><h3>'+QA_esc(meta.t)+'</h3><p>'+QA_esc(meta.s)+'</p></span>'+
+      '<button class="icon-btn" data-act="cancel-custom" aria-label="Close">'+QA_icSz('close',22)+'</button></div>'+
+    '<div class="sheet-body" id="QA_sheetBody">'+body+'</div>'+
+    '<div class="sheet-actions" id="QA_sheetActions">'+
+      '<button class="btn text" data-act="cancel-custom">Cancel</button>'+
+      '<button class="btn primary" data-act="save" data-id="'+id+'">'+QA_saveLabel(id)+'</button></div>'+
+  '</div>';
+  QA_el('QA_frame').appendChild(wrap);
+  QA_afterOpen(id);
+}
+function QA_saveLabel(id){
+  if(id==='share') return 'Copy link';
+  if(id==='qr') return 'Download QR';
+  if(id==='voice') return 'Upload clip';
+  if(id==='form') return 'Save settings';
+  if(id==='assign') return 'Assign';
+  return 'Save';
+}
+function QA_sheetBody(id){
+  switch(id){
+    case 'class': return QA_field('Class name','Class 8',true,'e.g. Class 8')+
+      QA_select('Section','A',['A','B','C','D'])+QA_select('Academic year','2026–27',['2026–27','2027–28'])+
+      QA_select('Class teacher','Assign later',['Assign later','Meera Verma','Rakesh Kumar','Sunita Rao'])+
+      '<div class="hint">A unique class code (e.g. 8A) is generated automatically on save.</div>';
+    case 'teacher': return QA_field('Full name','',true,'e.g. Meera Verma')+
+      '<div class="row2">'+QA_field('Phone','',true,'10-digit mobile','tel')+QA_field('Employee ID','','','e.g. T-105')+'</div>'+
+      QA_select('Subject','Select subject',['Select subject','Mathematics','Science','English','Hindi','Social Science'])+
+      QA_select('Qualification','Select',['Select','B.Ed','M.Ed','PhD','Graduate'])+
+      QA_field('Email','','','name@school.edu','email');
+    case 'student': return QA_field('Student name','',true,'e.g. Aarav Sharma')+
+      '<div class="row2">'+QA_select('Class','Select class',['Select class','Class 6A','Class 7A','Class 8A','Class 9B','Class 10A'],true)+
+      QA_field('Roll no.','','','e.g. 12','number')+'</div>'+
+      '<div class="row2">'+QA_field('Date of birth','','','DD-MM-YYYY','date')+
+      QA_select('Gender','Select',['Select','Male','Female','Other'])+'</div>'+
+      QA_field('Parent / guardian name','','','Full name')+
+      QA_field('Parent phone','',true,'10-digit mobile','tel')+
+      '<div class="hint">Blood group &amp; address are captured via Form Settings custom fields.</div>';
+    case 'staff': return QA_field('Full name','',true,'e.g. Ramesh Yadav')+
+      QA_select('Role','Select role',['Select role','Librarian','Lab Assistant','Office Clerk','Peon','Security','Driver'])+
+      '<div class="row2">'+QA_field('Phone','',true,'10-digit mobile','tel')+QA_field('Staff ID','','','e.g. S-021')+'</div>'+
+      QA_field('Joining date','','','DD-MM-YYYY','date');
+    case 'notice': return QA_field('Title','',true,'e.g. Parent-Teacher Meet')+
+      '<div class="field"><label>Description</label><textarea class="ta" placeholder="Write the notice details…"></textarea></div>'+
+      '<div class="field"><label>Send to</label><div class="chips" id="QA_noticeChips">'+
+        ['All classes','Class 10A','Class 9B','Class 8A','Class 7A'].map(function(c,i){
+          return '<button class="chip" data-act="chip" aria-pressed="'+(i===0)+'">'+c+'</button>';}).join('')+
+      '</div></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Push notification</b><span>Alert parents in the app</span></span>'+
+        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>';
+    case 'assign': return '<div class="field"><label>Class</label><select class="sel">'+
+        ['Class 10A','Class 9B','Class 8A','Class 8B','Class 7A','Class 6A'].map(function(c,i){
+          return '<option'+(i===2?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'+
+      '<div class="section-h" style="margin:4px 2px 8px"><h2>Assign teacher</h2></div>'+
+      ['Meera Verma','Rakesh Kumar','Sunita Rao','Anil Dubey'].map(function(t,i){
+        return '<div class="toggle-row"><span class="ri-ic" style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--md-secondary-container);color:var(--md-on-secondary-container)">'+QA_esc(t.split(' ').map(function(w){return w[0];}).join('').slice(0,2))+'</span>'+
+        '<span class="tr-t"><b>'+QA_esc(t)+'</b><span>'+(i===0?'Mathematics':i===1?'Science':i===2?'English':'Social Science')+'</span></span>'+
+        '<button class="chip" data-act="pickone" aria-pressed="'+(i===2)+'">Select</button></div>';}).join('')+
+      '<div class="hint">A class can have one class teacher; reassigning replaces the current map.</div>';
+    case 'form': return '<div class="hint" style="margin:0 0 10px">Choose which custom fields appear on the ID-card data form for each role.</div>'+
+      ['student','teacher','staff'].map(function(tab){
+        return '<div class="section-h" style="margin:8px 2px 4px"><h2 style="text-transform:capitalize">'+tab+' form</h2></div>'+
+        '<div class="toggle-row"><span class="tr-t"><b>Blood group</b><span>Dropdown field</span></span>'+
+          '<button class="switch" role="switch" aria-checked="'+(tab!=='staff')+'" data-act="toggle"></button></div>'+
+        '<div class="toggle-row"><span class="tr-t"><b>Address</b><span>Text area</span></span>'+
+          '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
+        '<div class="toggle-row"><span class="tr-t"><b>Transport route</b><span>Dropdown field</span></span>'+
+          '<button class="switch" role="switch" aria-checked="'+(tab==='student')+'" data-act="toggle"></button></div>';}).join('')+
+      '<div class="toggle-row" style="margin-top:6px"><span class="tr-t"><b>Visible to parents</b><span>Parents can view filled values</span></span>'+
+        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>';
+    case 'share': return '<div class="field"><label>Web app link</label><div class="link-box">'+
+        '<span class="lb-url" id="QA_link">https://app.edumid.com/s/sunrise-public</span>'+
+        '<button class="btn primary" style="flex:0 0 auto;padding:9px 16px;font-size:12.5px" data-act="copy">Copy</button></div></div>'+
+      '<div class="field"><label>Share via</label><div class="share-grid">'+
+        [['phone','WhatsApp'],['student','SMS'],['share','More'],['qr','QR code']].map(function(s){
+          return '<button class="share-opt" data-act="sharevia" data-via="'+s[1]+'"><span class="so-ic">'+QA_icSz(s[0],22)+'</span>'+s[1]+'</button>';}).join('')+
+      '</div></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Link expiry</b><span>Disable access after 7 days</span></span>'+
+        '<button class="switch" role="switch" aria-checked="false" data-act="toggle"></button></div>'+
+      '<div class="hint">Anyone with this link can open the school&rsquo;s public page; staff sign-in still needs credentials.</div>';
+    case 'qr': return '<div class="qr-wrap">'+
+        '<div class="qr-card">'+QA_qrSvg()+
+          '<div class="qr-brand"><span class="qb-logo">S</span><span><b>Sunrise Public School</b><span>app.edumid.com/s/sunrise-public</span></span></div>'+
+        '</div>'+
+        '<div class="qr-meta">Branded QR opens the school&rsquo;s web app.<br>School logo, name and colours are embedded.</div>'+
+        '<div class="qr-actions">'+
+          '<button class="btn primary" data-act="qrpng" style="flex:1">'+QA_icSz('download',18)+' PNG</button>'+
+          '<button class="btn primary" data-act="qrsvg" style="flex:1">'+QA_icSz('download',18)+' SVG</button></div>'+
+      '</div>'+
+      '<div class="field" style="margin-top:8px"><label>Brand colour</label><div class="chips">'+
+        ['#00696e','#7b5ea7','#b3583a','#2e6b3e'].map(function(c){
+          var sel=(c===QA_state.qrBrand);
+          return '<button class="chip" data-act="brand" data-c="'+c+'" aria-pressed="'+sel+'" title="'+c+'">'+
+            '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:6px;vertical-align:-1px"></span>'+
+            (sel?'Selected':'Colour')+'</button>';}).join('')+'</div></div>';
+    case 'voice': return (QA_state.file?
+        '<div class="file-pill"><span class="fp-ic">'+QA_icSz('phone',18)+'</span>'+
+          '<span class="fp-t"><b>'+QA_esc(QA_state.file.name)+'</b><span>'+QA_esc(QA_state.file.size)+' · '+QA_esc(QA_state.file.dur)+'</span></span>'+
+          '<button class="fp-x" data-act="rfile" aria-label="Remove">'+QA_icSz('close',18)+'</button></div>'+
+        '<div class="wave">'+Array.from({length:36}).map(function(_,i){
+          var hh=14+((i*37)%30); return '<i style="height:'+hh+'px;animation-delay:'+(i*0.05)+'s"></i>';}).join('')+'</div>'
+        :
+        '<div class="uploader" data-act="pick">'+QA_icSz('upload',26)+
+          '<b>Tap to upload call recording</b><span>MP3, WAV or M4A · up to 30 seconds</span></div>')+
+      '<div class="field" style="margin-top:14px"><label>Notification label</label>'+
+        '<input class="inp" value="Incoming call from School Office" placeholder="Shown on the in-app call alert"></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Play clip on call alert</b><span>Clip rings when a call notification arrives</span></span>'+
+        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Apply to all roles</b><span>Teacher, Staff &amp; Parent apps</span></span>'+
+        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
+      '<div class="hint">The clip is used only as the in-app call notification tone; it is never shared externally.</div>';
+  }
+  return '';
+}
+QA_state.qrBrand='#00696e';
+
+/* tiny branded QR mock (deterministic pattern + school colour) */
+function QA_qrSvg(){
+  var n=21,m='',seed=7;
+  function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>16)&1;}
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var finder=(x<7&&y<7)||(x>n-8&&y<7)||(x<7&&y>n-8);
+    var on;
+    if(finder){var lx=x<7?x:x-(n-7), ly=y<7?y:y-(n-7);
+      on=(lx===0||lx===6||ly===0||ly===6||(lx>=2&&lx<=4&&ly>=2&&ly<=4));}
+    else on=rnd()===1;
+    if(on) m+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
+  }
+  var br=QA_state.qrBrand;
+  return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" xmlns="http://www.w3.org/2000/svg" style="background:#fff">'+
+    '<rect x="-1" y="-1" width="'+(n+2)+'" height="'+(n+2)+'" fill="#ffffff"/>'+
+    '<g fill="'+br+'">'+m+'</g>'+
+    '<rect x="8" y="8" width="5" height="5" rx="1" fill="#ffffff"/>'+
+    '<rect x="8.6" y="8.6" width="3.8" height="3.8" rx="0.8" fill="'+br+'"/>'+
+    '<circle cx="10.5" cy="10.5" r="1" fill="#ffffff"/></svg>';
+}
+
+/* after open — wire uploader/brand specifics */
+function QA_afterOpen(id){
+  if(id==='voice'){
+    // nothing extra; delegated handlers cover
+  }
+}
+
+/* ---------------- save handling ---------------- */
+function QA_commit(id){
+  var map={
+    class:'Class saved',teacher:'Teacher saved',student:'Student saved',staff:'Staff saved',
+    notice:'Notice published',assign:'Class teacher assigned',form:'Form settings saved',
+    share:'Link copied',qr:'QR downloaded',voice:'Call clip uploaded'
+  };
+  var sample={
+    class:['Class 8A','New class · 2026–27'],teacher:['Meera Verma','Faculty · Mathematics'],
+    student:['Aarav Sharma','Class 7A · Roll 12'],staff:['Ramesh Yadav','Staff · Office Clerk'],
+    notice:['Parent-Teacher Meet','Notice · All classes'],assign:['Class 8A → Sunita Rao','Class teacher map'],
+    form:['Form settings updated','3 roles configured'],share:['Web app link copied','sunrise-public'],
+    qr:['QR code downloaded','Branded · PNG'],voice:['Call clip uploaded','School Office alert']
+  };
+  var s=sample[id]||['Saved','Quick action'];
+  QA_state.recent.unshift({act:id,title:s[0],sub:s[1],time:'Just now'});
+  if(QA_state.recent.length>6) QA_state.recent.pop();
+  if(id==='form'){ try{localStorage.setItem('edumid.formsettings.v1',JSON.stringify(QA_state.fs));}catch(e){} }
+  QA_sheetClose();
+  QA_renderScreen();
+  QA_snack(map[id]||'Saved');
+}
+
+function QA_sheetClose(){
+  var s=QA_el('QA_scrim'); if(s) s.remove();
+  QA_state.sheet=null;
+}
+
+/* ---------------- delegated events ---------------- */
+QA_el('QA_screen').addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var a=t.getAttribute('data-act');
+  if(a==='open'){ QA_sheetOpen(t.getAttribute('data-id')); }
+  else if(a==='filter'){ QA_state.filter=t.getAttribute('data-val'); QA_renderScreen(); }
+});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var a=t.getAttribute('data-act');
+  if(a==='cancel-custom'){ QA_sheetClose(); return; }
+  if(a==='close-custom'){ if(e.target.classList.contains('scrim')) QA_sheetClose(); return; }
+  if(a==='save'){ QA_commit(t.getAttribute('data-id')); return; }
+  if(a==='chip'){
+    var on=t.getAttribute('aria-pressed')==='true';
+    t.setAttribute('aria-pressed',String(!on));
+    return;
+  }
+  if(a==='brand'){
+    QA_state.qrBrand=t.getAttribute('data-c');
+    Array.prototype.forEach.call(t.parentNode.querySelectorAll('[data-act="brand"]'),function(c){
+      var sel=(c===t); c.setAttribute('aria-pressed',String(sel));
+      c.textContent=''; 
+      var dot=document.createElement('span');
+      dot.style.cssText='display:inline-block;width:12px;height:12px;border-radius:50%;background:'+QA_state.qrBrand+';margin-right:6px;vertical-align:-1px';
+      c.appendChild(dot); c.appendChild(document.createTextNode(sel?'Selected':'Colour'));
+    });
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('qr');
+    return;
+  }
+  if(a==='pickone'){
+    var scope=t.closest('#QA_sheetBody')||document;
+    Array.prototype.forEach.call(scope.querySelectorAll('[data-act="pickone"]'),function(c){
+      c.setAttribute('aria-pressed',String(c===t));
+    });
+    return;
+  }
+  if(a==='toggle'){
+    var on=t.getAttribute('aria-checked')==='true';
+    t.setAttribute('aria-checked',String(!on));
+    return;
+  }
+  if(a==='copy'){ QA_snack('Link copied to clipboard'); return; }
+  if(a==='sharevia'){ QA_snack('Sharing via '+t.getAttribute('data-via')); return; }
+  if(a==='qrpng'||a==='qrsvg'){ QA_snack(a==='qrpng'?'QR PNG downloaded':'QR SVG downloaded'); return; }
+  if(a==='pick'){
+    QA_state.file={name:'school-office-ringtone.mp3',size:'148 KB',dur:'0:12'};
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('voice');
+    return;
+  }
+  if(a==='rfile'){
+    QA_state.file=null;
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('voice');
+    return;
+  }
+});
+
+/* theme */
+function QA_applyTheme(){
+  document.documentElement.setAttribute('data-theme',QA_state.theme);
+  var dark=QA_state.theme==='dark';
+  QA_el('QA_themeBtn').innerHTML=QA_icSz(dark?'sun':'moon',22);
+  var chip=QA_el('QA_themeChip'); chip.textContent=dark?'Light':'Dark';
+  chip.setAttribute('aria-pressed',String(dark));
+}
+function QA_toggleTheme(){ QA_state.theme=QA_state.theme==='dark'?'light':'dark'; QA_applyTheme(); }
+QA_el('QA_themeBtn').addEventListener('click',QA_toggleTheme);
+QA_el('QA_themeChip').addEventListener('click',QA_toggleTheme);
+QA_el('QA_bell').addEventListener('click',function(){ QA_snack('No new notifications'); });
+
+/* picker */
+function QA_renderPicker(){
+  QA_el('QA_pList').innerHTML=QA_ACTIONS.map(function(a,i){
+    return '<button class="p-item" data-act="open" data-id="'+a.id+'"><span class="pn">Q'+(i+1)+'</span><span class="pl">'+a.t+'</span></button>';
+  }).join('');
+}
+QA_el('QA_pList').addEventListener('click',function(e){
+  var t=e.target.closest('.p-item'); if(!t) return;
+  QA_sheetOpen(t.getAttribute('data-id'));
+});
+
+/* init */
+QA_el('QA_scrBadge').textContent=QA_scrBadge();
+QA_applyTheme();
+QA_renderPicker();
+QA_renderScreen();
+
+/* debug handle */
+window.__qa={state:QA_state,open:QA_sheetOpen,close:QA_sheetClose,commit:QA_commit};
+})();
+</script>
+</body>
+</html>
