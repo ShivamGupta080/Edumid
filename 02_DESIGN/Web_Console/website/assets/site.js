@@ -172,9 +172,11 @@
     var shape = $('[data-calc-shape]', form);
     var addons = $all('[data-addon-price]:checked', form);
     var unit = baseUnit(qty);
-    var finEl = Number((finishing ? (finishing.tagName === 'SELECT' ? (finishing.selectedOptions[0] || {}).dataset.pct : (finishing.value ? (finishing.dataset.pct || 0) : 0)) : 0));
+    // finishing %: prefer the checked segmented radio (has data-pct); fall back to the control's own pct
+    var finRadio = $('input[name="fin"]:checked', form);
+    var finPct = Number((finRadio && finRadio.dataset.pct != null) ? finRadio.dataset.pct
+                      : (finishing ? (finishing.tagName === 'SELECT' ? (finishing.selectedOptions[0] || {}).dataset.pct : (finishing.dataset.pct || 0)) : 0));
     var shapeEl = (shape && shape.tagName === 'SELECT') ? (shape.selectedOptions[0] || {}) : {};
-    var finPct = Number(finEl);
     var shapeFee = Number(shapeEl.dataset ? shapeEl.dataset.fee || 0 : 0);
     var finVal = unit * finPct / 100;
     var addonsTotal = addons.reduce(function (sum, a) { return sum + Number(a.dataset.addonPrice || 0) * (a.dataset.addonPer === 'unit' ? qty : 1); }, 0);
