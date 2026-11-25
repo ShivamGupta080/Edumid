@@ -256,6 +256,34 @@ button{font-family:inherit}
 .theme-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--md-outline-variant);margin-top:4px}
 .theme-row span{font-size:12px;color:var(--md-on-surface-variant)}
 @media (max-width:760px){.picker{display:none}}
+
+/* ---------------- attendance settings (att sheet) ---------------- */
+.att-card{background:var(--md-surface-container);border-radius:var(--r-lg);padding:4px 14px;margin-bottom:12px}
+.att-card .toggle-row{padding:12px 0;border-bottom:1px solid var(--md-outline-variant)}
+.att-card .toggle-row:last-child{border-bottom:none}
+.status-label{font-size:11px;font-weight:600;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.4px;margin:2px 0}
+.att-top{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--md-outline-variant)}
+.att-top .at-ic{width:40px;height:40px;border-radius:12px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);display:grid;place-items:center;flex:none}
+.att-top .tr-t{flex:1;min-width:0}
+.att-top .tr-t b{display:block;font-size:14px;font-weight:600}
+.att-top .tr-t span{font-size:11.5px;color:var(--md-on-surface-variant)}
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--md-outline-variant)}
+.status-row:last-child{border-bottom:none}
+.status-row .st-l{display:flex;align-items:center;gap:10px}
+.status-row .st-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.status-row .st-t b{display:block;font-size:13.5px;font-weight:500}
+.status-row .st-t span{font-size:11px;color:var(--md-on-surface-variant)}
+.sms-prev{margin-top:4px;background:var(--md-surface-container);border-radius:var(--r-lg);padding:14px}
+.sms-prev .sp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--md-primary)}
+.sms-prev .sp-h b{font-size:12px;font-weight:700;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.3px}
+.sms-bubble{background:#e8f7ee;border:1px solid #c6e9d4;border-radius:14px 14px 14px 4px;padding:12px 14px}
+.sms-bubble .sm-msg{font-size:13px;line-height:1.55;color:#1b3a28}
+.sms-bubble .sm-field{font-weight:700;color:#12331f}
+.sms-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #c6e9d4}
+.sms-foot .sf-txt{font-size:10.5px;color:#3c6b4f;font-weight:600}
+.sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}
+.sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.sms-var .vchip{font-size:10px;font-weight:600;color:var(--md-primary);background:var(--md-secondary-container);border-radius:6px;padding:3px 7px}
 </style>
 </head>
 <body>
@@ -306,7 +334,10 @@ var QA_ICONS={
   sun:'<path d="m12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0-5 2.39 2.39L12 6.78 9.61 4.39 12 2zM4.39 6.61 6 5l2.39 2.39L6.78 9 4.39 6.61zM2 12l2.39-2.39L6 12l-1.61 2.39L2 12zm17.61-5.39L18 5l-2.39 2.39L17.22 9l2.39-2.39zM18 12l1.61 2.39L22 12l-2.39-2.39L18 12zM9.61 19.61 12 22l2.39-2.39L12 17.22l-2.39 2.39zM15 12c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3zM6.78 15 4.39 17.39 6 19l2.39-2.39L6.78 15zm10.44 0-1.61 1.61L17.22 19l1.61-1.61L17.22 15z"/>',
   moon:'<path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
   upload:'<path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>',
-  phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>'
+  phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>',
+  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
+  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>',
+  clock:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>'
 };
 function QA_ic(n){var p=QA_ICONS[n];return p?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="22" height="22"></svg>';}
 function QA_icSz(n,s){var p=QA_ICONS[n];return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'';}
@@ -323,9 +354,13 @@ var QA_state={
     {act:'notice',title:'Parent-Teacher Meet',sub:'Notice · All classes',time:'1h ago'},
     {act:'teacher',title:'Meera Verma',sub:'Mathematics · T-104',time:'Yesterday'}
   ],
-  counts:{class:6,teacher:18,student:246,staff:9,notice:4},
+  counts:{class:6,teacher:18,student:246,staff:9,notice:4,att:1},
   fs:{student:true,teacher:true,staff:false,visibleToParent:true},
   classType:'class',   // 'class' | 'course' for the Add Class sheet
+  att:{master:true,on:{Present:false,Absent:true,Leave:true},
+      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
+      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
+      appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public'},
   classes:[
     {type:'class', name:'Class 6', group:'A', year:'2026–27', students:38},
     {type:'class', name:'Class 7', group:'B', year:'2026–27', students:41},
@@ -346,7 +381,8 @@ var QA_ACTIONS=[
   {id:'form',    t:'Form Settings',    s:'Custom ID-card fields',    ic:'form',    tone:'',       cat:'setup'},
   {id:'share',   t:'Share Web App Link', s:'Invite via link',        ic:'share',   tone:'alt',    cat:'comms'},
   {id:'qr',      t:'Generate QR Code', s:'With school branding',     ic:'qr',      tone:'warm',   cat:'comms'},
-  {id:'voice',   t:'Voice Call Clip Upload', s:'In-app call alert',  ic:'mic',     tone:'warm',   cat:'comms'}
+  {id:'voice',   t:'Voice Call Clip Upload', s:'In-app call alert',  ic:'mic',     tone:'warm',   cat:'comms'},
+  {id:'att',     t:'Attendance Alerts', s:'SMS · call · summary',   ic:'sliders', tone:'alt',    cat:'comms'}
 ];
 
 var QA_SHEET_META={
@@ -359,7 +395,8 @@ var QA_SHEET_META={
   form:   {t:'Form Settings',      s:'Custom fields on the ID-card form'},
   share:  {t:'Share Web App Link', s:'Invite staff & parents via link'},
   qr:     {t:'Generate QR Code',   s:'Branded QR with school identity'},
-  voice:  {t:'Voice Call Clip',    s:'Upload clip for in-app call alert'}
+  voice:  {t:'Voice Call Clip',    s:'Upload clip for in-app call alert'},
+  att:    {t:'Attendance Alerts',  s:'Attendance notification settings'}
 };
 
 /* ---------------- helpers ---------------- */
@@ -589,8 +626,62 @@ function QA_sheetBody(id){
       '<div class="toggle-row"><span class="tr-t"><b>Apply to all roles</b><span>Teacher, Staff &amp; Parent apps</span></span>'+
         '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>'+
       '<div class="hint">The clip is used only as the in-app call notification tone; it is never shared externally.</div>';
+    case 'att': return QA_attBody();
   }
   return '';
+}
+/* ---------- attendance notification settings (shared with quick_actions) ---------- */
+function QA_attBody(){
+  var at=QA_state.att;
+  function tog(k,on){return '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="atttoggle" data-k="'+k+'"></button>';}
+  function statusRow(s){return '<div class="status-row"><span class="st-l">'+
+      '<span class="st-dot" style="background:'+s.c+'"></span>'+
+      '<span class="st-t"><b>'+s.n+'</b><span>Alert parent'+(s.sub?' · '+s.sub:'')+'</span></span></span>'+tog('status:'+s.k,s.on)+'</div>';}
+  var STATUSES=[{k:'Present',n:'Present',c:'#2e7d32',sub:'',on:at.on.Present},
+                {k:'Absent',n:'Absent',c:'#c62828',sub:'urgent',on:at.on.Absent},
+                {k:'Leave',n:'On Leave',c:'#f9a825',sub:'',on:at.on.Leave}];
+  return '<div class="att-card">'+
+      '<div class="att-top"><span class="at-ic">'+QA_icSz('sliders',22)+'</span>'+
+        '<span class="tr-t"><b>Attendance alerts</b><span>Notify parents when attendance is marked</span></span>'+
+        tog('master',at.master)+'</div>'+
+      (at.master?'<div class="status-label">Alert me for</div>'+STATUSES.map(statusRow).join(''):
+        '<div class="hint" style="padding:12px 0">Attendance alerts are turned off. Parents will not be notified.</div>')+
+    '</div>'+
+    (at.master?
+    '<div class="att-card">'+
+      '<div class="toggle-row"><span class="tr-t"><b>Voice call clip alert</b><span>Call notifications play the uploaded clip</span></span>'+tog('callClip',at.callClip)+'</div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Daily summary</b><span>One roll-up notification in the evening</span></span>'+tog('dailySummary',at.dailySummary)+'</div>'+
+      (at.dailySummary?'<div class="time-pill" style="display:flex;align-items:center;gap:10px;padding:12px 0">'+
+        '<span style="color:var(--md-primary)">'+QA_icSz('clock',20)+'</span>'+
+        '<span style="flex:1;font-size:13px">Summary time</span><b>'+QA_esc(at.summaryTime)+'</b></div>':'')+
+      '<div class="toggle-row"><span class="tr-t"><b>Quiet hours</b><span>Hold non-urgent alerts at night</span></span>'+tog('quiet',at.quiet)+'</div>'+
+    '</div>'+
+    '<div class="att-card">'+
+      '<div class="toggle-row"><span class="tr-t"><b>Daily SMS</b><span>Attendance summary to each parent&apos;s mobile · '+QA_esc(at.smsTime)+'</span></span>'+tog('smsDaily',at.smsDaily)+'</div>'+
+      (at.smsDaily?QA_smsPreview():'<div class="hint" style="padding:10px 0">Daily SMS is off. Parents will not receive the attendance SMS.</div>')+
+    '</div>':'');
+}
+function QA_smsPreview(){
+  var at=QA_state.att;
+  var msg='<span class="sm-field">Sunrise Public School</span>: Dear Parent, '+
+          '<span class="sm-field">Aarav Sharma</span> was marked '+
+          '<span class="sm-field">Absent</span> on '+
+          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>. For quick update use '+
+          '<span class="sm-field">'+QA_esc(at.appName)+'</span> app: '+
+          '<span class="sm-field">'+QA_esc(at.appLink)+'</span>';
+  return '<div class="sms-prev">'+
+    '<div class="sp-h">'+QA_icSz('phone',16)+'<b>SMS format</b></div>'+
+    '<div class="sms-bubble"><div class="sm-msg">'+msg+'</div>'+
+      '<div class="sms-foot" data-act="attbrand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>'+
+        '<span class="lock">'+QA_icSz('lock',12)+'Cannot be changed</span></div></div>'+
+    '<div class="sms-var">'+
+      ['Student name','Status','Time &amp; date','School name','School EdumID app','App link','Powered by EdumID (locked)']
+        .map(function(v){return '<span class="vchip">'+v+'</span>';}).join('')+
+    '</div>'+
+    '<div class="link-box" style="margin-top:10px"><span class="lb-url">'+QA_esc(at.appLink)+'</span>'+
+      '<button class="btn primary" style="flex:none;padding:8px 14px;font-size:12px" data-act="attcopylink">Copy</button></div>'+
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the school&apos;s EdumID app + link for quick updates, then the mandatory EdumID signature. The Powered-by line is fixed branding.</div>'+
+  '</div>';
 }
 QA_state.qrBrand='#00696e';
 
@@ -627,14 +718,16 @@ function QA_commit(id){
   var map={
     class:'Class saved',teacher:'Teacher saved',student:'Student saved',staff:'Staff saved',
     notice:'Notice published',assign:'Class teacher assigned',form:'Form settings saved',
-    share:'Link copied',qr:'QR downloaded',voice:'Call clip uploaded'
+    share:'Link copied',qr:'QR downloaded',voice:'Call clip uploaded',
+    att:'Attendance alerts saved'
   };
   var sample={
     class:['Class 8A','New class · 2026–27'],teacher:['Meera Verma','Faculty · Mathematics'],
     student:['Aarav Sharma','Class 7A · Roll 12'],staff:['Ramesh Yadav','Staff · Office Clerk'],
     notice:['Parent-Teacher Meet','Notice · All classes'],assign:['Class 8A → Sunita Rao','Class teacher map'],
     form:['Form settings updated','3 roles configured'],share:['Web app link copied','sunrise-public'],
-    qr:['QR code downloaded','Branded · PNG'],voice:['Call clip uploaded','School Office alert']
+    qr:['QR code downloaded','Branded · PNG'],voice:['Call clip uploaded','School Office alert'],
+    att:['Attendance alerts configured','Absent · Leave · Daily SMS']
   };
   var s=sample[id]||['Saved','Quick action'];
   if(id==='class'){
@@ -711,6 +804,17 @@ document.addEventListener('click',function(e){
     t.setAttribute('aria-checked',String(!on));
     return;
   }
+  if(a==='atttoggle'){
+    var k=t.getAttribute('data-k'), at=QA_state.att;
+    var on2=t.getAttribute('aria-checked')==='true';
+    if(k==='master'){ at.master=!on2; }
+    else if(k.indexOf('status:')===0){ at.on[k.split(':')[1]]=!on2; }
+    else { at[k]=!on2; }
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('att');
+    return;
+  }
+  if(a==='attbrand'){ QA_snack('Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
+  if(a==='attcopylink'){ QA_snack('App link copied: '+QA_state.att.appLink); return; }
   if(a==='copy'){ QA_snack('Link copied to clipboard'); return; }
   if(a==='sharevia'){ QA_snack('Sharing via '+t.getAttribute('data-via')); return; }
   if(a==='qrpng'||a==='qrsvg'){ QA_snack(a==='qrpng'?'QR PNG downloaded':'QR SVG downloaded'); return; }
