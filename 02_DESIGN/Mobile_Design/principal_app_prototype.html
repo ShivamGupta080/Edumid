@@ -1940,9 +1940,24 @@ function PR_stuScreenHistory(){
 }
 
 /* ---------- action handler (called from the app's handleAction) ---------- */
-function PR_studioAction(act, el){
+function PR_studioAction(act, el) {
   var S=state.PR_studio;
-  function rerender(){ render(); }
+  /* Targeted refresh: repaint ONLY the studio section (no full-app rebuild).
+     Full render() replays .screen's PR_ExprRise spring entrance + resets scroll,
+     which read as a bounce on every sub-step tap. Surgical swap avoids both. */
+  function rerender(){
+    var scr=document.querySelector('[data-screen="studio"]');
+    if(!scr){ render(); return; }
+    var mainEl=document.querySelector('.main');
+    var st=mainEl?mainEl.scrollTop:0;
+    var focusId=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-act');
+    scr.outerHTML=PR_screenStudio();
+    /* the freshly-inserted .screen would replay PR_ExprRise (the bounce) — cancel it */
+    var fresh=document.querySelector('[data-screen="studio"]');
+    if(fresh&&fresh.getAnimations){ fresh.getAnimations().forEach(function(a){ a.cancel(); }); }
+    var nm=document.querySelector('.main'); if(nm) nm.scrollTop=st;
+    if(focusId){ var f=document.querySelector('[data-act="'+focusId+'"]'); if(f&&f.focus) f.focus(); }
+  }
   switch(act){
     case 'PR-stu-step':
       if(S.locked && ['designs','rules'].indexOf(el.dataset.step)>=0){ snackbar('Locked project — submit a change request'); return true; }
@@ -4985,8 +5000,8 @@ function handleNav(id, el) {
   if (id === 'student') { state.screen = 'data'; render(); return; }
   if (id === 'reports' && el && el.dataset.repBack) { state.repGroup = null; state.screen = 'reports'; render(); return; }
   if (id === 'orders') { state.selProject = (el && el.dataset.project) || state.selProject || projects[0].id; }
-  /* Design Selection & Approval workflow — opens the shared 7-stage prototype */
-  if (id === 'design-studio') { window.open('principal_proof_workflow_prototype.html', '_blank'); return; }
+  /* Design Studio — embedded M3 screen (PR3) */
+  if (id === 'design-studio') { closeSheet(); state.screen = 'studio'; render(); return; }
   if (SCREENS.includes(id) && state.loggedIn) { closeSheet(); state.screen = id; render(); }
 }
 
