@@ -3287,11 +3287,10 @@ function screenProjects() {
         '<span class="li-lead" style="background:var(--md-tertiary);color:var(--md-on-tertiary)">' + ic('palette') + '</span>' +
         '<div style="flex:1;min-width:0">' +
           '<div class="title-medium">Design Selection &amp; Approval</div>' +
-          '<div class="body-small t-muted">Campus Principal designs assign karta hai. Aap view-only — koi edit/lock nahi.</div>' +
+          '<div class="body-small t-muted">Campus-scoped design, assign, proof &amp; lock. Open the studio for the selected campus.</div>' +
         '</div>' +
       '</div>' +
-      '<a href="principal_proof_workflow_prototype.html?view=1" style="text-decoration:none;display:block;margin-top:12px">' +
-        '<button class="chip assist" style="width:100%;justify-content:center">' + ic('visibility', 'sm') + ' View Design Studio (read-only)</button></a>' +
+      '<button class="chip assist" style="width:100%;justify-content:center" data-nav="design-studio">' + ic('visibility', 'sm') + ' Open Design Studio</button>' +
     '</div>' +
   '</div></section>';
 }
