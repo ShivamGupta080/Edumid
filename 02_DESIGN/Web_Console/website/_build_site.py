@@ -263,7 +263,7 @@ PRODUCTS_BODY = """
 # ---------------------------------------------------------------- product.html
 ANGLES = ["Front", "Back", "Angle L", "Angle R", "Top", "Corner", "Stack", "In hand", "With lanyard", "Macro print", "360° Video"]
 thumb_html = "".join(
-    f'<button type="button" class="thumb" aria-current="false" aria-label="View {a}"{" data-video" if i == len(ANGLES)-1 else ""}>{a}</button>'
+    f'<button type="button" class="thumb" aria-current="false" aria-label="View {a}"{" data-video=\"360\"" if i == len(ANGLES)-1 else ""}>{a}</button>'
     for i, a in enumerate(ANGLES)
 )
 ADDONS = [
