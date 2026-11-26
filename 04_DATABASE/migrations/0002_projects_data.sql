@@ -77,6 +77,17 @@ CREATE TABLE IF NOT EXISTS form_settings (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_form_settings_client ON form_settings(client_id);
 
+-- Offline sync receipts (M7 mobile, C43/C68) — idempotency + conflict tracking
+CREATE TABLE IF NOT EXISTS sync_receipts (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  client_id       UUID NOT NULL REFERENCES clients(id),
+  server_id       UUID,                        -- resulting students.id (if any)
+  status          TEXT NOT NULL,               -- Synced | Conflict | Failed
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sync_receipts_client ON sync_receipts(client_id);
+
 -- append-only audit hook for sensitive data mutations is handled in app layer (audit trail M1-T07).
 
 COMMIT;
