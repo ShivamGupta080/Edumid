@@ -3,16 +3,17 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 0.3 — Pre-M1 independent review COMPLETE (docs only; Phase 1 still NOT authorized)
-- **Current milestone:** Pre-M1 review deliverables in `Reports/PreM1_Review/` — M1 findings (MR-1…12, C-1…4), D-014 provisional, C59/C58 unverified, prototypes not approved
-- **Last verified Git commit:** see `git log` (Pre-M1 review commit)
-- **Latest testing results:** _none yet — no code exists_
+- **Current phase:** Phase 1 / M1 — **Identity & Tenancy foundation BUILT + TESTED** (owner authorized 27 Nov 2026)
+- **Current milestone:** M1 backend (NestJS) Tasks T01–T10 implemented on branch `feat/m1-foundation`; 39 e2e tests green. Next.js web console scaffolded.
+- **Last verified Git commit:** see `git log` on `feat/m1-foundation` (M1 task commits)
+- **Latest testing results:** **39/39 e2e PASS across 9 suites** (health, signup, verify, session, tenancy, audit, mfa, negative-cross-tenant, acceptance) — run `pnpm test:e2e` in `03_SOURCE_CODE/backend` against a live Postgres.
 
 ## Completed modules
 - Workspace skeleton + master knowledge base
 - Final Developer Handoff PRS ingested (87 decisions, 26 sections)
 - **Phase 0 initialization COMPLETE** — audit, architecture, roadmap, backlog, security, testing, deployment, risk register, agent plan all in `07_AI_AGENTS/Reports/Phase0/`
 - **Phase 0.1 correction COMPLETE** — all 7 placeholder knowledge files populated from PRS; module dependency map corrected (0 cycles, 0 self-deps); mobile boundaries documented; PRS §6 gates split into module-specific gates; foundation increments F1–F7 with security-test rule
+- **M1 Identity & Tenancy foundation COMPLETE (27 Nov 2026)** — NestJS backend in `03_SOURCE_CODE/backend`: sign-up (vendor, pending + restricted token MR-3), OTP + email verification (BR-021/030), login + rotating refresh + logout (C61, config-driven D-014), global guard chain AuthGuard→PermissionsGuard→ScopeGuard, tenant scoping app-layer-primary + RLS second line (C59/C-1), append-only audit trail, TOTP MFA + session revocation (C60), negative cross-tenant + acceptance suites, CI workflow. Pre-M1 findings MR-1…12 + C-1…4 folded into design (`docs/superpowers/specs/2026-11-27-m1-foundation-design.md`). Web = Next.js recorded as new ADR-006.
 
 ## Modules in progress
 - _none_ — all Phase 0/0.1 deliverables produced. Knowledge base fully populated.
