@@ -2,6 +2,7 @@ import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, Unauthori
 import { AuthService } from './auth.service';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
+import { LoginDto, RefreshDto } from './dto/login.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -46,6 +47,33 @@ export class AuthController {
     const userId = this.userIdFromRestricted(req);
     await this.auth.verifyEmail(userId, dto.token);
     return { verified: 'email' };
+  }
+
+  /** Login (PRS §13.5, C61): role resolved server-side; issues rotating pair. */
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  async login(@Req() req: any, @Body() dto: LoginDto) {
+    return this.auth.login(dto, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  /** Refresh: rotates the refresh token (old one revoked). */
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(@Req() req: any, @Body() dto: RefreshDto) {
+    return this.auth.refresh(dto.refreshToken, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  /** Logout: revokes the refresh token immediately (C61). */
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(@Body() dto: RefreshDto) {
+    await this.auth.logout(dto.refreshToken);
   }
 
   /**

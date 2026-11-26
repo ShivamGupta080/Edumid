@@ -1,9 +1,20 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { SessionConfig } from './config/session.config';
+import { SessionConfigModule } from './config/session-config.module';
 import { HealthModule } from './modules/health/health.module';
 import { DbModule } from './modules/db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
+
+// Maps flat env vars into the `session.*` namespace SessionConfig reads.
+// All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
+const sessionConfig = () => ({
+  session: {
+    accessTtlSeconds: Number(process.env.SESSION_ACCESS_TTL_SECONDS ?? 900),
+    refreshTtlSeconds: Number(process.env.SESSION_REFRESH_TTL_SECONDS ?? 1209600),
+    persistentLoginDaysSchool: Number(process.env.SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL ?? 365),
+    idleTimeoutSecondsSchool: Number(process.env.SESSION_IDLE_TIMEOUT_SECONDS_SCHOOL ?? 0),
+  },
+});
 
 @Module({
   imports: [
@@ -11,12 +22,12 @@ import { AuthModule } from './modules/auth/auth.module';
       isGlobal: true,
       // All session/tenant values are configurable (ADR-003/D-014).
       envFilePath: ['.env'],
+      load: [sessionConfig],
     }),
+    SessionConfigModule,
     HealthModule,
     DbModule,
     AuthModule,
   ],
-  providers: [SessionConfig],
-  exports: [SessionConfig],
 })
 export class AppModule {}

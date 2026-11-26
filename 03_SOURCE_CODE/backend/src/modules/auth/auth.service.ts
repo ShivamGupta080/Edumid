@@ -1,10 +1,12 @@
-import { Injectable, ConflictException, Inject, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, Inject, BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Pool } from 'pg';
 import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { DB_POOL } from '../db/db.module';
+import { SessionConfig } from '../../config/session.config';
 import { VendorSignUpDto } from './dto/signup.dto';
+import { LoginDto } from './dto/login.dto';
 
 /** Postgres unique-violation → 409 (email/phone/vendor-code). */
 function isUniqueViolation(err: unknown): boolean {
@@ -25,6 +27,7 @@ export class AuthService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly jwt: JwtService,
+    private readonly sessionConfig: SessionConfig,
   ) {}
 
   /**
@@ -206,5 +209,122 @@ export class AuthService {
     } finally {
       client.release();
     }
+  }
+
+  /** Resolve a user's primary role key server-side (role never trusted from client). */
+  async resolveRoleKey(userId: string): Promise<string> {
+    const res = await this.pool.query(
+      `SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+       WHERE ur.user_id = $1 ORDER BY r.key LIMIT 1`,
+      [userId],
+    );
+    return res.rows[0]?.key ?? 'pending_applicant';
+  }
+
+  /**
+   * Login (PRS §13.5, C61): verify password, require activation, issue
+   * access + rotating refresh. Role + tenant read from server relationships.
+   */
+  async login(dto: LoginDto, meta: { ip?: string; userAgent?: string }) {
+    const res = await this.pool.query(
+      'SELECT id, password_hash, status, email_verified, phone_verified, owner_vendor_id, client_id FROM users WHERE email = $1',
+      [dto.email],
+    );
+    const user = res.rows[0];
+    // Uniform failure (no user enumeration).
+    if (!user || !user.password_hash) {
+      throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' });
+    }
+    const ok = await argon2.verify(user.password_hash, dto.password);
+    if (!ok) {
+      throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' });
+    }
+    if (user.status !== 'active') {
+      throw new UnauthorizedException({ code: 'NOT_ACTIVE', message: 'Account not activated/approved' });
+    }
+    // BR-021: both OTP (phone) + email verification required before activation.
+    if (!user.email_verified || !user.phone_verified) {
+      throw new UnauthorizedException({ code: 'NOT_VERIFIED', message: 'Verify email and phone first' });
+    }
+
+    const roleKey = await this.resolveRoleKey(user.id);
+    const accessTtl = this.sessionConfig.accessTtlSeconds();
+    const accessToken = await this.jwt.signAsync(
+      {
+        sub: user.id,
+        role: roleKey,
+        vendor: user.owner_vendor_id ?? null,
+        client: user.client_id ?? null,
+      },
+      { expiresIn: accessTtl },
+    );
+
+    const refreshToken = await this.createSession(user.id, meta);
+    return { accessToken, refreshToken, role: roleKey, userId: user.id };
+  }
+
+  /** Create a session row with a hashed refresh token; returns plaintext refresh. */
+  private async createSession(
+    userId: string,
+    meta: { ip?: string; userAgent?: string },
+  ): Promise<string> {
+    const refreshToken = crypto.randomBytes(48).toString('hex');
+    const refreshHash = await argon2.hash(refreshToken);
+    const refreshTtl = this.sessionConfig.refreshTtlSeconds();
+    await this.pool.query(
+      `INSERT INTO sessions (user_id, refresh_token_hash, expires_at, ip, user_agent)
+       VALUES ($1,$2, now() + ($3 || ' seconds')::interval, $4, $5)`,
+      [userId, refreshHash, String(refreshTtl), meta.ip ?? null, meta.userAgent ?? null],
+    );
+    return refreshToken;
+  }
+
+  /**
+   * Rotate the refresh token (PRS §13.5): the presented token is revoked and a
+   * new pair issued. Reuse of a rotated (revoked) token is rejected.
+   */
+  async refresh(presentedToken: string, meta: { ip?: string; userAgent?: string }) {
+    const res = await this.pool.query(
+      `SELECT s.id, s.user_id, s.refresh_token_hash, s.revoked_at, s.expires_at,
+              u.status, u.owner_vendor_id, u.client_id
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.revoked_at IS NULL AND s.expires_at > now()`,
+    );
+    // Find the matching session by verifying the hash (tokens are hashed at rest).
+    let match: any = null;
+    for (const row of res.rows) {
+      if (await argon2.verify(row.refresh_token_hash, presentedToken)) { match = row; break; }
+    }
+    if (!match) {
+      throw new UnauthorizedException({ code: 'BAD_REFRESH', message: 'Invalid or expired refresh token' });
+    }
+    if (match.status !== 'active') {
+      throw new UnauthorizedException({ code: 'NOT_ACTIVE', message: 'Account not active' });
+    }
+
+    // Rotate: revoke old, issue new.
+    await this.pool.query('UPDATE sessions SET revoked_at = now() WHERE id = $1', [match.id]);
+    const roleKey = await this.resolveRoleKey(match.user_id);
+    const accessTtl = this.sessionConfig.accessTtlSeconds();
+    const accessToken = await this.jwt.signAsync(
+      { sub: match.user_id, role: roleKey, vendor: match.owner_vendor_id ?? null, client: match.client_id ?? null },
+      { expiresIn: accessTtl },
+    );
+    const refreshToken = await this.createSession(match.user_id, meta);
+    return { accessToken, refreshToken, role: roleKey };
+  }
+
+  /** Logout: revoke the refresh token immediately (C61). */
+  async logout(presentedToken: string): Promise<void> {
+    const res = await this.pool.query(
+      'SELECT id, refresh_token_hash FROM sessions WHERE revoked_at IS NULL',
+    );
+    for (const row of res.rows) {
+      if (await argon2.verify(row.refresh_token_hash, presentedToken)) {
+        await this.pool.query('UPDATE sessions SET revoked_at = now() WHERE id = $1', [row.id]);
+        return;
+      }
+    }
+    // Idempotent: unknown/expired token is a silent no-op on logout.
   }
 }
