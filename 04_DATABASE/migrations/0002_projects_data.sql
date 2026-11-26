@@ -88,6 +88,23 @@ CREATE TABLE IF NOT EXISTS sync_receipts (
 );
 CREATE INDEX IF NOT EXISTS idx_sync_receipts_client ON sync_receipts(client_id);
 
+-- Import batches (M3 §17) — bulk student import with mapping + validation
+CREATE TABLE IF NOT EXISTS import_batches (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id       UUID NOT NULL REFERENCES clients(id),
+  file_hash       TEXT,                        -- sha256 of source file (dedupe)
+  mapping_profile JSONB NOT NULL DEFAULT '{}', -- column → field mapping
+  total_rows      INTEGER NOT NULL DEFAULT 0,
+  valid_rows      INTEGER NOT NULL DEFAULT 0,
+  error_rows      INTEGER NOT NULL DEFAULT 0,
+  error_file      JSONB,                       -- per-row errors
+  idempotency_key TEXT UNIQUE,                 -- resumable/safe retry
+  status          TEXT NOT NULL DEFAULT 'pending', -- pending|completed|failed
+  created_by      UUID REFERENCES users(id),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_import_batches_client ON import_batches(client_id);
+
 -- append-only audit hook for sensitive data mutations is handled in app layer (audit trail M1-T07).
 
 COMMIT;
