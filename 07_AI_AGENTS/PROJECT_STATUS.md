@@ -26,6 +26,7 @@
 - **PostgreSQL (ADR-001) and Flutter (ADR-002) — OWNER-APPROVED (21 Nov 2026).** Recorded in `00_MASTER_KNOWLEDGE/07_TECHNICAL_DECISIONS.md` with decision history preserved.
 - **Session policy (ADR-003/D-014) — UNDER REVIEW, NOT APPROVED.** Decision paper prepared; session values stay configurable and provisional until owner approval.
 - **Bus tracking + live GPS (D-018) — OWNER-APPROVED (22 Nov 2026): moved from Phase 2 to Phase 1** (amends C75 release scope). Parent-facing Live Bus Tracking + Bus Notifications are now Phase 1 in-scope (`01_PRODUCT/Parent_Section_Requirements.md` §8). Formal Master PRS C75 update pending PRS §26 change control; SOW amendment (C74) flagged as a contract step.
+- **Vice Principal + School Coordinator school-side roles (D-020/ADR-005) — OWNER-APPROVED (26 Nov 2026).** Amends C23 (role list) + C28 (visibility); adds C88 (Vice Principal — campus-scoped Principal deputy) and C89 (School Coordinator — operational coordination, edit-scope only). Both Principal-subordinate, audited, campus-scoped (not cross-campus, unlike the Super Principal / ADR-004). Role UIs added to the Super Principal campus model. Master PRS C23/C28/C88/C89 update logged via PRS §26 change control (change log v0.5).
 - **Phase 1 is NOT authorized** — technology approval is not Phase 1 authorization.
 
 ## Open decisions

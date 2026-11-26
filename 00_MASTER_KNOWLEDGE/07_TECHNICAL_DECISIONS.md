@@ -86,6 +86,24 @@ approval decision so history is not lost.
 
 ---
 
+## ADR-005 — Vice Principal + School Coordinator school-side roles (D-020) — **APPROVED**
+
+| Field | Value |
+| --- | --- |
+| ADR ID | ADR-005 |
+| Title | Add **Vice Principal** (C88) and **School Coordinator** (C89) as campus-scoped school-side roles |
+| Status | **APPROVED (owner, 26 Nov 2026)** |
+| PRS ref | C23 (amended), new C88, new C89, C28 (visibility extended), C6/C16/C26/C36/C37/C53/C63/C66 (permission boundaries), D-020 |
+| Decision | Amend the school-side role list (C23) to add two roles **below** the campus Principal: **Vice Principal** — a campus-scoped deputy who may be delegated proof approval (C36), attendance oversight/override (C16, audited), complaint triage (C37/C44) and delivery-receipt coordination (C26), but may not permanently delete students (C6), transfer vendor ownership (C53), deactivate the school (C63), suspend the Principal/Super Admin (C66), or exceed reprint limits the Principal sets. **School Coordinator** — a campus-scoped operational-coordination role (classes/sections, vendors, activity logs), edit-scope only, no final proof sign-off, no permanent delete, no Principal authority. Both are Principal-subordinate, audited, and cannot exceed Principal/vendor/platform permissions (C23). C28 student-data visibility is extended to cover both. |
+| Consequences | (1) **Master PRS C23/C88/C89/C28 text update is logged via PRS §26 change control** (change log v0.5) — do not treat the role list as silently rewritten. (2) The auth token must carry the role **and campus scope** for both roles; neither is cross-campus (unlike the Super Principal, ADR-004). (3) Both roles need role UIs in the Super Principal campus model and a scoped permission set enforced server-side. (4) Appointment/change follows an audited handover (§19.2). (5) This does **not** authorize Phase 1 implementation. |
+
+### ADR-005 approval record (decision history)
+| Date | Status | Who | Note |
+| --- | --- | --- | --- |
+| 26 Nov 2026 | **APPROVED** | **Owner** | Owner decision D-020: "add vice principal role and school coordinator role as well, make UI of both, update PRS" |
+
+---
+
 ## Open technical items (NOT decisions — must not be treated as approved)
 
 | Item | PRS ref | Owner |
@@ -104,6 +122,9 @@ ADR-001 (PostgreSQL) and ADR-002 (Flutter) are **owner-approved**. ADR-003 (sess
 **under review, not approved**. **ADR-004 (Super Principal multi-campus role, D-019) is owner-approved
 (Option A, 23 Nov 2026)** but its **Master PRS C22/C23/§15 text update is still pending PRS §26 change
 control** and a **cross-campus student-data privacy review (C28)** is required before production build;
-its design prototype is design-phase only and is **not** Phase 1 implementation. Every other technical
-item above remains open and must not be treated as approved. Technology approval (C4, C5) is **not**
-Phase 1 authorization. This register is updated only through PRS change control (§26).
+its design prototype is design-phase only and is **not** Phase 1 implementation. **ADR-005 (Vice
+Principal + School Coordinator school-side roles, D-020) is owner-approved (26 Nov 2026)** and its
+**Master PRS C23/C88/C89/C28 text update is logged via PRS §26 change control (change log v0.5)**;
+both roles are campus-scoped and Principal-subordinate and are **not** Phase 1 implementation. Every
+other technical item above remains open and must not be treated as approved. Technology approval
+(C4, C5) is **not** Phase 1 authorization. This register is updated only through PRS change control (§26).

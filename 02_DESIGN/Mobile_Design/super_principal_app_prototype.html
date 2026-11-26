@@ -1190,6 +1190,19 @@ button { font-family: inherit; }
   background:var(--md-primary-container); color:var(--md-on-primary-container); }
 .sp-detail-hero .sdh-ic { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center;
   background:var(--md-surface); color:var(--md-primary); flex:0 0 auto; }
+/* D-020 campus leadership chain (Principal → Vice Principal → School Coordinator) */
+.sp-lead-chain { display:flex; flex-direction:column; gap:8px; }
+.sp-lead-card { border:1px solid var(--md-outline-variant); border-radius:16px; background:var(--md-surface-container-low); padding:12px 14px; }
+.sp-lead-card .slc-top { display:flex; gap:10px; align-items:center; }
+.sp-lead-card .slc-ic { width:36px; height:36px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.sp-lead-card .slc-name { display:flex; flex-direction:column; min-width:0; }
+.sp-lead-card .slc-role { margin-top:8px; }
+.sp-lead-card .slc-role .sp-code { display:inline-block; }
+.sp-lead-card .slc-perms { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:4px 14px; }
+.sp-lead-card .slc-perms li { display:flex; align-items:center; gap:5px; font-size:12.5px; color:var(--md-on-surface); opacity:.85; }
+.sp-lead-card .slc-perms li .ic { color:var(--md-primary); }
+.sp-lead-link { display:flex; align-items:center; gap:6px; font-size:11.5px; letter-spacing:.4px; text-transform:uppercase;
+  color:var(--md-on-surface-variant); opacity:.8; padding-left:6px; }
 @media (min-width:840px) { .sp-campus-grid { grid-template-columns:repeat(3, 1fr); } }
 
 /* ==========================================================================
@@ -1624,6 +1637,31 @@ body{ font-family:var(--font); }
 .qa-sub{font-size:12.5px;color:var(--md-on-surface-variant);margin:0 4px 12px}
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .qa-grid .quick-card{align-items:flex-start;text-align:left}
+/* Startup campus selector — pick once at entry, whole app runs inside that campus */
+.sp-campus-sel { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--md-surface); z-index:5; overflow:hidden; }
+.sp-campus-sel .cshero { padding:64px 22px 20px; background:linear-gradient(140deg, var(--sp-navy,#1B2A4A), #2C3E66); color:#fff; }
+.sp-campus-sel .cshero .overline { font-size:11px; letter-spacing:.14em; text-transform:uppercase; opacity:.72; margin-bottom:8px; }
+.sp-campus-sel .cshero h1 { font-size:27px; line-height:34px; margin:0 0 8px; font-weight:600; }
+.sp-campus-sel .cshero p { font-size:13.5px; line-height:20px; opacity:.82; margin:0; }
+.sp-campus-sel .cslist { flex:1; overflow-y:auto; padding:18px 16px 24px; display:flex; flex-direction:column; gap:12px; }
+.sp-campus-sel .cslabel { font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--md-on-surface-variant); margin:2px 4px 0; }
+.sp-csel-card { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:var(--md-surface-container-low); border:1.5px solid transparent; border-radius:18px; padding:15px 16px; cursor:pointer; transition:border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
+.sp-csel-card:hover { transform:translateY(-1px); box-shadow:0 4px 14px rgba(0,0,0,.1); }
+.sp-csel-card.sel { border-color:var(--sp-navy,#1B2A4A); background:var(--md-surface-container); box-shadow:0 2px 10px rgba(27,42,74,.14); }
+.sp-csel-card .csi { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none; background:rgba(27,42,74,.09); color:var(--sp-navy,#1B2A4A); }
+.sp-csel-card .csi svg { width:24px; height:24px; }
+.sp-csel-card .csmain { flex:1; min-width:0; }
+.sp-csel-card .csmain .csn { font-size:16px; font-weight:600; line-height:22px; }
+.sp-csel-card .csmain .csl { font-size:12.5px; color:var(--md-on-surface-variant); margin-top:2px; }
+.sp-csel-card .csmain .csm { font-size:11.5px; color:var(--md-on-surface-variant); margin-top:6px; display:flex; gap:10px; flex-wrap:wrap; }
+.sp-csel-card .csmain .csm b { font-weight:600; color:var(--md-on-surface); }
+.sp-csel-card .csck { width:26px; height:26px; border-radius:50%; border:2px solid var(--md-outline-variant,#C4C6CF); display:grid; place-items:center; flex:none; color:transparent; }
+.sp-csel-card.sel .csck { background:var(--sp-navy,#1B2A4A); border-color:var(--sp-navy,#1B2A4A); color:#fff; }
+.sp-csel-card .csck svg { width:16px; height:16px; }
+.sp-csel-card.all .csi { background:rgba(27,42,74,.14); }
+.sp-campus-foot { padding:14px 16px 22px; border-top:1px solid var(--md-outline-variant,#E3E3E9); background:var(--md-surface); }
+.sp-campus-foot .btn { width:100%; }
+
 </style>
 </head>
 <body>
@@ -2483,7 +2521,8 @@ const state = {
   SP_paAll: {},        // per-role "select all" toggle map
   SP_paConfirm: false, // picker step B (confirm) flag
   /* --- Super Principal multi-campus state (D-019 / ADR-004) — SP_ namespaced --- */
-  SP_campus: 'ALL',   // ALL | GVPS_1 | GVPS_2 | GVPS_3 — consolidated vs single-campus scope
+  SP_campus: null,   // null = not chosen yet (startup campus selector); then 'ALL' | GVPS_1 | GVPS_2 | GVPS_3
+  SP_campusChosen: false,   // false = show the one-time campus selector at entry
   SP_sel: null,       // campus code drilled into on the Campus detail screen
   /* Social / Recognition (mock counters + C28 share consent) */
   SP_socShares: 0,
@@ -2568,6 +2607,8 @@ const EXTRA_ICONS = {
   near_me: "M21 3 3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z",
   timeline: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C8.02 9.36 8 9.18 8 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z",
   apartment: "M17 11V3H7v8H3v10h8v-6h2v6h8V11h-4zM9 5h2v2H9V5zm0 4h2v2H9V9zm-4 8H3v-2h2v2zm0-4H3v-2h2v2zm14 4h-2v-2h2v2zm0-4h-2v-2h2v2z",
+  hub: "M12 2a3 3 0 0 0-3 3c0 .9.4 1.7 1 2.3V9H7a3 3 0 0 0-3 3v1.7c-.6.6-1 1.4-1 2.3a3 3 0 1 0 6 0c0-.9-.4-1.7-1-2.3V12h8v1.7c-.6.6-1 1.4-1 2.3a3 3 0 1 0 6 0c0-.9-.4-1.7-1-2.3V12a3 3 0 0 0-3-3h-3V7.3c.6-.6 1-1.4 1-2.3a3 3 0 0 0-3-3zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM5 15a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm14 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z",
+  swap_horiz: "M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z",
   domain: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z",
   /* Product suggestion + display */
   phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",
@@ -2665,7 +2706,7 @@ const clsByName = (n) => classes.find(c => c.id === n);
 
 /* Projects with production stage counts. Stage counts sum to qty (PRS §15.3 /:id/production-summary). */
 const projects = [
-  { id:'p1', name:'Annual ID Cards 2026-27', grade:'All classes · 10 groups', qty:431, template:'Navy Crest · Front/Back', vendor:'Sunrise Print Co.', status:'In Production', due:'05 Dec 2026',
+  { campus:'GVPS_2', id:'p1', name:'Annual ID Cards 2026-27', grade:'All classes · 10 groups', qty:431, template:'Navy Crest · Front/Back', vendor:'Sunrise Print Co.', status:'In Production', due:'05 Dec 2026',
     stages:{ Queued:42, Printing:96, Finishing:180, QC:113, Dispatched:0, Delivered:0 },
     events:[
       { t:'Batch released to production', s:'Verified files · 431 cards · Sunrise Print Co.', time:'18 Nov · 10:12', done:true },
@@ -2673,7 +2714,7 @@ const projects = [
       { t:'Finishing in progress', s:'180 cards laminated · 113 in QC', time:'21 Nov · 16:05', done:true },
       { t:'Awaiting QC sign-off', s:'QC Inspector: R. D’Souza', time:'22 Nov · 09:00', done:false },
     ] },
-  { id:'p2', name:'ID Cards — Class 10', grade:'10A + 10B', qty:90, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'Dispatched', due:'27 Nov 2026',
+  { campus:'GVPS_1', id:'p2', name:'ID Cards — Class 10', grade:'10A + 10B', qty:90, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'Dispatched', due:'27 Nov 2026',
     stages:{ Queued:0, Printing:0, Finishing:0, QC:0, Dispatched:90, Delivered:0 },
     events:[
       { t:'Printing completed', s:'90 cards printed', time:'16 Nov · 18:30', done:true },
@@ -2681,14 +2722,14 @@ const projects = [
       { t:'Dispatched to school', s:'Courier: Delhivery · AWB DLH-882310', time:'20 Nov · 15:45', done:true },
       { t:'Awaiting delivery confirmation', s:'Principal must acknowledge receipt (C26)', time:'—', done:false },
     ] },
-  { id:'p3', name:'ID Cards — Class 9', grade:'9A + 9B', qty:91, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'Delivered', due:'20 Nov 2026',
+  { campus:'GVPS_2', id:'p3', name:'ID Cards — Class 9', grade:'9A + 9B', qty:91, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'Delivered', due:'20 Nov 2026',
     stages:{ Queued:0, Printing:0, Finishing:0, QC:0, Dispatched:0, Delivered:91 },
     events:[
       { t:'Dispatched', s:'Courier: BlueDart · AWB BD-55019', time:'15 Nov · 14:10', done:true },
       { t:'Received at school', s:'Confirmed by Principal · 91/91', time:'18 Nov · 10:05', done:true },
       { t:'Distribution to classes', s:'Teachers confirmed student-wise (C26)', time:'19 Nov · 12:40', done:true },
     ] },
-  { id:'p4', name:'ID Cards — Classes 6-8', grade:'6A-8B · 6 groups', qty:250, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'In Production', due:'10 Dec 2026',
+  { campus:'GVPS_3', id:'p4', name:'ID Cards — Classes 6-8', grade:'6A-8B · 6 groups', qty:250, template:'Navy Crest', vendor:'Sunrise Print Co.', status:'In Production', due:'10 Dec 2026',
     stages:{ Queued:60, Printing:120, Finishing:70, QC:0, Dispatched:0, Delivered:0 },
     events:[
       { t:'Queued for print', s:'60 cards in queue', time:'20 Nov · 09:30', done:true },
@@ -2705,45 +2746,50 @@ const byProject = (id) => projects.find(p => p.id === id);
 
 /* Proof review queue (C36): Principal default final approver. */
 const proofs = [
-  { id:'PF-3301', projectId:'p1', studentId:'st6', version:'v2', status:'Pending', remarks:'Photo retake applied', tags:[{t:'photo-ok',k:'ok'},{t:'data-ok',k:'ok'}] },
-  { id:'PF-3300', projectId:'p1', studentId:'st12', version:'v2', status:'Pending', remarks:'Roll no. corrected', tags:[{t:'data-ok',k:'ok'},{t:'minor-fix',k:'warn'}] },
-  { id:'PF-3299', projectId:'p1', studentId:'st14', version:'v1', status:'Pending', remarks:'Admission no. mismatch — needs data correction', tags:[{t:'data-issue',k:'warn'}] },
-  { id:'PF-3298', projectId:'p1', studentId:'st3', version:'v2', status:'Pending', remarks:'', tags:[{t:'photo-ok',k:'ok'}] },
-  { id:'PF-3297', projectId:'p1', studentId:'st10', version:'v1', status:'Pending', remarks:'New batch', tags:[] },
-  { id:'PF-3296', projectId:'p2', studentId:'st1', version:'v1', status:'Approved', remarks:'Approved · v1', tags:[{t:'approved',k:'ok'}] },
-  { id:'PF-3295', projectId:'p2', studentId:'st2', version:'v1', status:'Approved', remarks:'Approved · v1', tags:[{t:'approved',k:'ok'}] },
+  { campus:'GVPS_2', id:'PF-3301', projectId:'p1', studentId:'st6', version:'v2', status:'Pending', remarks:'Photo retake applied', tags:[{t:'photo-ok',k:'ok'},{t:'data-ok',k:'ok'}] },
+  { campus:'GVPS_1', id:'PF-3300', projectId:'p1', studentId:'st12', version:'v2', status:'Pending', remarks:'Roll no. corrected', tags:[{t:'data-ok',k:'ok'},{t:'minor-fix',k:'warn'}] },
+  { campus:'GVPS_2', id:'PF-3299', projectId:'p1', studentId:'st14', version:'v1', status:'Pending', remarks:'Admission no. mismatch — needs data correction', tags:[{t:'data-issue',k:'warn'}] },
+  { campus:'GVPS_2', id:'PF-3298', projectId:'p1', studentId:'st3', version:'v2', status:'Pending', remarks:'', tags:[{t:'photo-ok',k:'ok'}] },
+  { campus:'GVPS_1', id:'PF-3297', projectId:'p1', studentId:'st10', version:'v1', status:'Pending', remarks:'New batch', tags:[] },
+  { campus:'GVPS_2', id:'PF-3296', projectId:'p2', studentId:'st1', version:'v1', status:'Approved', remarks:'Approved · v1', tags:[{t:'approved',k:'ok'}] },
+  { campus:'GVPS_2', id:'PF-3295', projectId:'p2', studentId:'st2', version:'v1', status:'Approved', remarks:'Approved · v1', tags:[{t:'approved',k:'ok'}] },
+  /* GVPS_3 — Village Road Campus pending proofs (align with campus master proofsPending) */
+  { campus:'GVPS_3', id:'PF-3294', projectId:'p1', studentId:'st3', version:'v1', status:'Pending', remarks:'Photo retake needed', tags:[{t:'photo-issue',k:'warn'}] },
+  { campus:'GVPS_3', id:'PF-3293', projectId:'p1', studentId:'st6', version:'v1', status:'Pending', remarks:'Admission no. mismatch', tags:[{t:'data-issue',k:'warn'}] },
+  { campus:'GVPS_3', id:'PF-3292', projectId:'p1', studentId:'st9', version:'v2', status:'Pending', remarks:'Roll no. corrected', tags:[{t:'data-ok',k:'ok'},{t:'minor-fix',k:'warn'}] },
+  { campus:'GVPS_3', id:'PF-3291', projectId:'p1', studentId:'st12', version:'v1', status:'Pending', remarks:'New batch', tags:[] },
 ];
 
 /* Reprint requests (C25): student -> teacher -> Principal final approval. */
 const reprints = [
-  { id:'RR-11024', studentId:'st3',  reason:'Damaged card',  date:'20 Nov 2026', status:'With Principal', qty:1, by:'Teacher · Priya Verma', note:'Card creased during distribution. Original card returned.' },
-  { id:'RR-11019', studentId:'st6',  reason:'Photo change',  date:'19 Nov 2026', status:'With Principal', qty:1, by:'Student · Ishita Rao', note:'Photo retake approved by Teacher.' },
-  { id:'RR-11011', studentId:'st12', reason:'Lost card',     date:'16 Nov 2026', status:'Approved', qty:1, by:'Teacher · Kavita Menon', note:'Approved by Principal · charged to student' },
-  { id:'RR-10987', studentId:'st8',  reason:'Name correction', date:'12 Nov 2026', status:'Rejected', qty:1, by:'Parent · Joseph Fernandes', note:'Rejected — proof already printed; raise a correction first.' },
-  { id:'RR-10951', studentId:'st9',  reason:'Photo change',  date:'09 Nov 2026', status:'Pending Teacher', qty:1, by:'Student · Rohan Gupta', note:'Awaiting Teacher review (two-tier, C25).' },
+  { campus:'GVPS_2', id:'RR-11024', studentId:'st3',  reason:'Damaged card',  date:'20 Nov 2026', status:'With Principal', qty:1, by:'Teacher · Priya Verma', note:'Card creased during distribution. Original card returned.' },
+  { campus:'GVPS_2', id:'RR-11019', studentId:'st6',  reason:'Photo change',  date:'19 Nov 2026', status:'With Principal', qty:1, by:'Student · Ishita Rao', note:'Photo retake approved by Teacher.' },
+  { campus:'GVPS_1', id:'RR-11011', studentId:'st12', reason:'Lost card',     date:'16 Nov 2026', status:'Approved', qty:1, by:'Teacher · Kavita Menon', note:'Approved by Principal · charged to student' },
+  { campus:'GVPS_1', id:'RR-10987', studentId:'st8',  reason:'Name correction', date:'12 Nov 2026', status:'Rejected', qty:1, by:'Parent · Joseph Fernandes', note:'Rejected — proof already printed; raise a correction first.' },
+  { campus:'GVPS_1', id:'RR-10951', studentId:'st9',  reason:'Photo change',  date:'09 Nov 2026', status:'Pending Teacher', qty:1, by:'Student · Rohan Gupta', note:'Awaiting Teacher review (two-tier, C25).' },
 ];
 
 /* Complaints (C37 · C44 · C56): school-level, SLA-aware. */
 const complaints = [
-  { id:'CMP-8823', category:'Print quality', subject:'Misprinted card — Class 10A batch', priority:'High', status:'In Progress', assignee:'Sunrise Print Co.', opened:'20 Nov 2026', slaPct:60, slaDue:'26 Nov 2026', progress:'Vendor confirmed defect; replacement in production.' },
-  { id:'CMP-8821', category:'Delivery', subject:'Short delivery — Class 9 batch (2 cards)', priority:'Critical', status:'Open', assignee:'Sunrise Print Co.', opened:'22 Nov 2026', slaPct:15, slaDue:'23 Nov 2026', progress:'Awaiting vendor response.' },
-  { id:'CMP-8817', category:'Photo', subject:'Photo mismatch on 3 students (9B)', priority:'Medium', status:'Open', assignee:'Designer · Pre-Press', opened:'21 Nov 2026', slaPct:35, slaDue:'27 Nov 2026', progress:'Retakes scheduled.' },
-  { id:'CMP-8810', category:'Data', subject:'Admission no. not updated on card (7B)', priority:'Low', status:'Resolved', assignee:'Data Clerk', opened:'15 Nov 2026', slaPct:100, slaDue:'21 Nov 2026', progress:'Corrected and reprinted; awaiting Principal to close.' },
-  { id:'CMP-8806', category:'Delivery', subject:'Lamination peel — Class 8B (1 card)', priority:'Medium', status:'Closed', assignee:'Sunrise Print Co.', opened:'10 Nov 2026', slaPct:100, slaDue:'16 Nov 2026', progress:'Replaced free of charge (production defect).' },
+  { campus:'GVPS_2', id:'CMP-8823', category:'Print quality', subject:'Misprinted card — Class 10A batch', priority:'High', status:'In Progress', assignee:'Sunrise Print Co.', opened:'20 Nov 2026', slaPct:60, slaDue:'26 Nov 2026', progress:'Vendor confirmed defect; replacement in production.' },
+  { campus:'GVPS_1', id:'CMP-8821', category:'Delivery', subject:'Short delivery — Class 9 batch (2 cards)', priority:'Critical', status:'Open', assignee:'Sunrise Print Co.', opened:'22 Nov 2026', slaPct:15, slaDue:'23 Nov 2026', progress:'Awaiting vendor response.' },
+  { campus:'GVPS_3', id:'CMP-8817', category:'Photo', subject:'Photo mismatch on 3 students (9B)', priority:'Medium', status:'Open', assignee:'Designer · Pre-Press', opened:'21 Nov 2026', slaPct:35, slaDue:'27 Nov 2026', progress:'Retakes scheduled.' },
+  { campus:'GVPS_2', id:'CMP-8810', category:'Data', subject:'Admission no. not updated on card (7B)', priority:'Low', status:'Resolved', assignee:'Data Clerk', opened:'15 Nov 2026', slaPct:100, slaDue:'21 Nov 2026', progress:'Corrected and reprinted; awaiting Principal to close.' },
+  { campus:'GVPS_1', id:'CMP-8806', category:'Delivery', subject:'Lamination peel — Class 8B (1 card)', priority:'Medium', status:'Closed', assignee:'Sunrise Print Co.', opened:'10 Nov 2026', slaPct:100, slaDue:'16 Nov 2026', progress:'Replaced free of charge (production defect).' },
 ];
 
 /* Deliveries awaiting / done (C26). */
 const deliveries = [
-  { id:'DLV-5521', orderNo:'PO-3301', project:'ID Cards — Class 9', courier:'BlueDart', awb:'BD-55019', qtySent:91, qtyDelivered:91, status:'Delivered', date:'18 Nov 2026', by:'Confirmed by Principal' },
-  { id:'DLV-5522', orderNo:'PO-3302', project:'ID Cards — Class 10', courier:'Delhivery', awb:'DLH-882310', qtySent:90, qtyDelivered:88, status:'Partial', date:'20 Nov 2026', by:'2 cards short — discrepancy noted' },
-  { id:'DLV-5523', orderNo:'PO-3303', project:'Annual ID Cards 2026-27', courier:'Pending', awb:'—', qtySent:0, qtyDelivered:0, status:'In Production', date:'—', by:'Awaiting QC + dispatch' },
+  { campus:'GVPS_1', id:'DLV-5521', orderNo:'PO-3301', project:'ID Cards — Class 9', courier:'BlueDart', awb:'BD-55019', qtySent:91, qtyDelivered:91, status:'Delivered', date:'18 Nov 2026', by:'Confirmed by Principal' },
+  { campus:'GVPS_2', id:'DLV-5522', orderNo:'PO-3302', project:'ID Cards — Class 10', courier:'Delhivery', awb:'DLH-882310', qtySent:90, qtyDelivered:88, status:'Partial', date:'20 Nov 2026', by:'2 cards short — discrepancy noted' },
+  { campus:'GVPS_2', id:'DLV-5523', orderNo:'PO-3303', project:'Annual ID Cards 2026-27', courier:'Pending', awb:'—', qtySent:0, qtyDelivered:0, status:'In Production', date:'—', by:'Awaiting QC + dispatch' },
 ];
 
 const notices = [
-  { tag:'proof', title:'Proof review window open — Annual ID Cards', body:'v2 proofs for Class 10 & 9 pending your approval. Deadline Friday.', time:'Today · 09:40' },
-  { tag:'delivery', title:'Delivery confirmation pending — Class 10 batch', body:'Delhivery AWB DLH-882310 arrived; 88/90 accounted. Confirm receipt.', time:'Today · 08:15' },
-  { tag:'event', title:'Annual Sports Day — schedule released', body:'Events run 20 Dec. Class-wise practice starts Monday.', time:'Yesterday · 15:12' },
-  { tag:'complaint', title:'Critical complaint: short delivery (CMP-8821)', body:'SLA due 23 Nov. Escalation to Super Admin after deadline.', time:'Yesterday · 11:05' },
+  { campus:'GVPS_2', tag:'proof', title:'Proof review window open — Annual ID Cards', body:'v2 proofs for Class 10 & 9 pending your approval. Deadline Friday.', time:'Today · 09:40' },
+  { campus:'GVPS_2', tag:'delivery', title:'Delivery confirmation pending — Class 10 batch', body:'Delhivery AWB DLH-882310 arrived; 88/90 accounted. Confirm receipt.', time:'Today · 08:15' },
+  { campus:'GVPS_1', tag:'event', title:'Annual Sports Day — schedule released', body:'Events run 20 Dec. Class-wise practice starts Monday.', time:'Yesterday · 15:12' },
+  { campus:'GVPS_1', tag:'complaint', title:'Critical complaint: short delivery (CMP-8821)', body:'SLA due 23 Nov. Escalation to Super Admin after deadline.', time:'Yesterday · 11:05' },
 ];
 const notifCount = 4;
 const noticeTags = { proof:'Proof', delivery:'Delivery', event:'Event', complaint:'Complaint' };
@@ -2786,9 +2832,9 @@ const SP_ID = {
 /* The campuses the Super Principal oversees. Students/present/proofs/complaints
    drive the consolidated KPIs; attendance is per class (present <= total). */
 const SP_CAMPUSES = [
-  { code:'GVPS_1', name:'Main Campus',           locality:'Sector 15 · Noida',   principal:'Dr. Rajesh Khanna', vicePrincipal:'Ms. S. Iyer',      students:431, present:398, classes:10, teachers:12, staff:6,  proofsPending:5, complaintsOpen:3, deliveriesPending:1, status:'Active' },
-  { code:'GVPS_2', name:'Sector 22 Campus',      locality:'Sector 22 · Noida',   principal:'Ms. Anita Deshmukh',vicePrincipal:'Mr. R. Bhatt',     students:312, present:287, classes:8,  teachers:9,  staff:5,  proofsPending:3, complaintsOpen:1, deliveriesPending:0, status:'Active' },
-  { code:'GVPS_3', name:'Village Road Campus',   locality:'Village Road · Noida',principal:'Mr. Sunil Kulkarni',vicePrincipal:'Ms. P. Nair',      students:198, present:171, classes:6,  teachers:7,  staff:4,  proofsPending:4, complaintsOpen:2, deliveriesPending:1, status:'Active' },
+  { code:'GVPS_1', name:'Main Campus',           locality:'Sector 15 · Noida',   principal:'Dr. Rajesh Khanna', vicePrincipal:'Ms. S. Iyer',      coordinator:'Mr. A. Verma',     students:431, present:398, classes:10, teachers:12, staff:6,  proofsPending:5, complaintsOpen:3, deliveriesPending:1, status:'Active' },
+  { code:'GVPS_2', name:'Sector 22 Campus',      locality:'Sector 22 · Noida',   principal:'Ms. Anita Deshmukh',vicePrincipal:'Mr. R. Bhatt',     coordinator:'Ms. K. Desai',     students:312, present:287, classes:8,  teachers:9,  staff:5,  proofsPending:3, complaintsOpen:1, deliveriesPending:0, status:'Active' },
+  { code:'GVPS_3', name:'Village Road Campus',   locality:'Village Road · Noida',principal:'Mr. Sunil Kulkarni',vicePrincipal:'Ms. P. Nair',      coordinator:'Mrs. R. Pillai',   students:198, present:171, classes:6,  teachers:7,  staff:4,  proofsPending:4, complaintsOpen:2, deliveriesPending:1, status:'Active' },
 ];
 
 /* Cross-campus student roster (C28 — restricted fields). Each record carries the
@@ -2855,6 +2901,36 @@ function SP_scopeName() {
   const c = SP_byCode(state.SP_campus);
   return c ? (c.code + ' · ' + c.name) : 'All campuses';
 }
+/* Campus scope filter: 'ALL' keeps every row; a single campus keeps only its rows.
+   Rows without a campus tag are global/consolidated — shown in 'ALL' only
+   (once a single campus is chosen, the whole app works inside that campus). */
+function SP_sc(arr) {
+  const sc = state.SP_campus || 'ALL';
+  if (sc === 'ALL') return arr;
+  return arr.filter(function (r) { return r.campus === sc; });
+}
+/* Convenience scoped getters for the operational data sets. */
+function SP_projectsSc()   { return SP_sc(projects); }
+function SP_proofsSc()     { return SP_sc(proofs); }
+function SP_reprintsSc()   { return SP_sc(reprints); }
+function SP_complaintsSc() { return SP_sc(complaints); }
+function SP_deliveriesSc() { return SP_sc(deliveries); }
+function SP_noticesSc()    { return SP_sc(notices); }
+function SP_teachersSc()   { return SP_sc(teachers); }
+function SP_staffSc()      { return SP_sc(staff); }
+function SP_driversSc()    { return SP_sc(drivers); }
+function SP_routesSc()     { return SP_sc(routes); }
+/* Shared empty state for scoped lists — shown when the active campus has no rows. */
+function SP_empty(icon, title, sub) {
+  return '<div class="empty-state"><div class="es-ic">' + ic(icon) + '</div>'
+    + '<h3>' + title + '</h3><p>' + sub + '</p></div>';
+}
+/* Pending-proof count for a campus (or all campuses) — derived from the real
+   proof records so campus cards / detail / dashboard always agree. */
+function SP_pendingFor(code) {
+  var arr = code && code !== 'ALL' ? proofs.filter(function (pr) { return pr.campus === code; }) : proofs;
+  return arr.filter(function (pr) { return pr.status === 'Pending'; }).length;
+}
 /* Aggregated figures for the current campus scope (ALL = summed across campuses). */
 function SP_stats() {
   const cs = state.SP_campus === 'ALL' ? SP_CAMPUSES : SP_CAMPUSES.filter(function (c) { return c.code === state.SP_campus; });
@@ -2870,14 +2946,17 @@ function SP_stats() {
     classes: sum(function (c) { return c.classes; }),
     teachers: sum(function (c) { return c.teachers; }),
     staff: sum(function (c) { return c.staff; }),
-    proofsPending: sum(function (c) { return c.proofsPending; }),
-    complaintsOpen: sum(function (c) { return c.complaintsOpen; }),
-    deliveriesPending: sum(function (c) { return c.deliveriesPending; }),
+    /* Derive from the actual records (not the campus master) so the dashboard,
+       campus detail and Proofs screen can never disagree. */
+    proofsPending: SP_proofsSc().filter(function (pr) { return pr.status === 'Pending'; }).length,
+    complaintsOpen: SP_complaintsSc().filter(function (c) { return c.status !== 'Closed'; }).length,
+    deliveriesPending: SP_deliveriesSc().filter(function (d) { return d.status === 'Partial'; }).length,
   };
 }
 /* Campus health label for the status pill. */
 function SP_health(c) {
-  const pct = Math.round(c.present / c.students * 100);
+  const pct = c.students ? Math.round(c.present / c.students * 100) : 0;
+  if (c.students === 0) return 'New';
   if (pct >= 93 && c.complaintsOpen <= 1) return 'On track';
   if (pct >= 88) return 'Watch';
   return 'Needs attention';
@@ -2885,42 +2964,42 @@ function SP_health(c) {
 
 /* ---------- Teachers (H) — aligned with the classes roster ---------- */
 const teachers = [
-  { id:'t1', name:'Anita Desai',   empID:'TCH-0101', mobile:'+91 98200 10001', designation:'TGT', dept:'Mathematics', classes:['6A'], subjects:['Mathematics'], classTeacher:true, status:'Active' },
-  { id:'t2', name:'Rohit Kulkarni',empID:'TCH-0102', mobile:'+91 98200 10002', designation:'TGT', dept:'Science',     classes:['6B'], subjects:['Science'],    classTeacher:true, status:'Active' },
-  { id:'t3', name:'Meena Joshi',   empID:'TCH-0103', mobile:'+91 98200 10003', designation:'PGT', dept:'English',     classes:['7A','8B'], subjects:['English','Social Science'], classTeacher:true, status:'Active' },
-  { id:'t4', name:'Farhan Ali',    empID:'TCH-0104', mobile:'+91 98200 10004', designation:'PGT', dept:'Social Science',classes:['7B'], subjects:['Social Science'], classTeacher:true, status:'Active' },
-  { id:'t5', name:'Sunita Rao',    empID:'TCH-0105', mobile:'+91 98200 10005', designation:'TGT', dept:'Science',     classes:['8A','9A'], subjects:['Science','Physics'], classTeacher:true, status:'Active' },
-  { id:'t6', name:'Deepak Nair',   empID:'TCH-0106', mobile:'+91 98200 10006', designation:'PGT', dept:'Physics',     classes:['8B'], subjects:['Physics'],    classTeacher:true, status:'Active' },
-  { id:'t7', name:'Kavita Menon',  empID:'TCH-0107', mobile:'+91 98200 10007', designation:'PGT', dept:'Hindi',       classes:['9A','10B'], subjects:['Hindi'], classTeacher:true, status:'Active' },
-  { id:'t8', name:'Arvind Sharma', empID:'TCH-0108', mobile:'+91 98200 10008', designation:'PGT', dept:'Chemistry',   classes:['9B'], subjects:['Chemistry'],  classTeacher:true, status:'Active' },
-  { id:'t9', name:'Priya Verma',   empID:'TCH-0109', mobile:'+91 98200 10009', designation:'PGT', dept:'Biology',     classes:['10A'], subjects:['Biology'],  classTeacher:true, status:'Active' },
-  { id:'t10',name:'Sandeep Bhat',  empID:'TCH-0110', mobile:'+91 98200 10010', designation:'TGT', dept:'Computer Science', classes:['10B','6A'], subjects:['CS'], classTeacher:true, status:'On Leave' },
-  { id:'t11',name:'Rekha D’Souza', empID:'TCH-0111', mobile:'+91 98200 10011', designation:'TGT', dept:'Arts',        classes:[], subjects:['Fine Arts','Music'], classTeacher:false, status:'Active' },
-  { id:'t12',name:'Vikram Joshi',  empID:'TCH-0112', mobile:'+91 98200 10012', designation:'PGT', dept:'Physical Education', classes:[], subjects:['PE'], classTeacher:false, status:'Active' },
+  { campus:'GVPS_3', id:'t1', name:'Anita Desai',   empID:'TCH-0101', mobile:'+91 98200 10001', designation:'TGT', dept:'Mathematics', classes:['6A'], subjects:['Mathematics'], classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t2', name:'Rohit Kulkarni',empID:'TCH-0102', mobile:'+91 98200 10002', designation:'TGT', dept:'Science',     classes:['6B'], subjects:['Science'],    classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t3', name:'Meena Joshi',   empID:'TCH-0103', mobile:'+91 98200 10003', designation:'PGT', dept:'English',     classes:['7A','8B'], subjects:['English','Social Science'], classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t4', name:'Farhan Ali',    empID:'TCH-0104', mobile:'+91 98200 10004', designation:'PGT', dept:'Social Science',classes:['7B'], subjects:['Social Science'], classTeacher:true, status:'Active' },
+  { campus:'GVPS_1', id:'t5', name:'Sunita Rao',    empID:'TCH-0105', mobile:'+91 98200 10005', designation:'TGT', dept:'Science',     classes:['8A','9A'], subjects:['Science','Physics'], classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t6', name:'Deepak Nair',   empID:'TCH-0106', mobile:'+91 98200 10006', designation:'PGT', dept:'Physics',     classes:['8B'], subjects:['Physics'],    classTeacher:true, status:'Active' },
+  { campus:'GVPS_1', id:'t7', name:'Kavita Menon',  empID:'TCH-0107', mobile:'+91 98200 10007', designation:'PGT', dept:'Hindi',       classes:['9A','10B'], subjects:['Hindi'], classTeacher:true, status:'Active' },
+  { campus:'GVPS_3', id:'t8', name:'Arvind Sharma', empID:'TCH-0108', mobile:'+91 98200 10008', designation:'PGT', dept:'Chemistry',   classes:['9B'], subjects:['Chemistry'],  classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t9', name:'Priya Verma',   empID:'TCH-0109', mobile:'+91 98200 10009', designation:'PGT', dept:'Biology',     classes:['10A'], subjects:['Biology'],  classTeacher:true, status:'Active' },
+  { campus:'GVPS_2', id:'t10',name:'Sandeep Bhat',  empID:'TCH-0110', mobile:'+91 98200 10010', designation:'TGT', dept:'Computer Science', classes:['10B','6A'], subjects:['CS'], classTeacher:true, status:'On Leave' },
+  { campus:'GVPS_1', id:'t11',name:'Rekha D’Souza', empID:'TCH-0111', mobile:'+91 98200 10011', designation:'TGT', dept:'Arts',        classes:[], subjects:['Fine Arts','Music'], classTeacher:false, status:'Active' },
+  { campus:'GVPS_3', id:'t12',name:'Vikram Joshi',  empID:'TCH-0112', mobile:'+91 98200 10012', designation:'PGT', dept:'Physical Education', classes:[], subjects:['PE'], classTeacher:false, status:'Active' },
 ];
 const byTeacher = (id) => teachers.find(t => t.id === id);
 
 /* ---------- School staff (I) ---------- */
 const staff = [
-  { id:'s1', name:'Suresh Kumar',  empID:'STF-0201', mobile:'+91 98300 20001', designation:'Production Manager', dept:'Operations', role:'Production Manager', status:'Active' },
-  { id:'s2', name:'Rajesh D’Souza',empID:'STF-0202', mobile:'+91 98300 20002', designation:'QC Inspector',       dept:'Operations', role:'QC Inspector',     status:'Active' },
-  { id:'s3', name:'Neha Agarwal',  empID:'STF-0203', mobile:'+91 98300 20003', designation:'Data Clerk',         dept:'Administration', role:'Data Clerk', status:'Active' },
-  { id:'s4', name:'Pooja Nair',    empID:'STF-0204', mobile:'+91 98300 20004', designation:'Designer · Pre-Press', dept:'Design', role:'Designer', status:'Active' },
-  { id:'s5', name:'Manoj Yadav',   empID:'STF-0205', mobile:'+91 98300 20005', designation:'Accountant',         dept:'Finance', role:'Accountant', status:'Active' },
-  { id:'s6', name:'Geeta Sharma',  empID:'STF-0206', mobile:'+91 98300 20006', designation:'Office Assistant',   dept:'Administration', role:'Reception', status:'Inactive' },
+  { campus:'GVPS_1', id:'s1', name:'Suresh Kumar',  empID:'STF-0201', mobile:'+91 98300 20001', designation:'Production Manager', dept:'Operations', role:'Production Manager', status:'Active' },
+  { campus:'GVPS_1', id:'s2', name:'Rajesh D’Souza',empID:'STF-0202', mobile:'+91 98300 20002', designation:'QC Inspector',       dept:'Operations', role:'QC Inspector',     status:'Active' },
+  { campus:'GVPS_1', id:'s3', name:'Neha Agarwal',  empID:'STF-0203', mobile:'+91 98300 20003', designation:'Data Clerk',         dept:'Administration', role:'Data Clerk', status:'Active' },
+  { campus:'GVPS_2', id:'s4', name:'Pooja Nair',    empID:'STF-0204', mobile:'+91 98300 20004', designation:'Designer · Pre-Press', dept:'Design', role:'Designer', status:'Active' },
+  { campus:'GVPS_2', id:'s5', name:'Manoj Yadav',   empID:'STF-0205', mobile:'+91 98300 20005', designation:'Accountant',         dept:'Finance', role:'Accountant', status:'Active' },
+  { campus:'GVPS_3', id:'s6', name:'Geeta Sharma',  empID:'STF-0206', mobile:'+91 98300 20006', designation:'Office Assistant',   dept:'Administration', role:'Reception', status:'Inactive' },
 ];
 
 /* ---------- Drivers & transport (J) ---------- */
 const routes = [
-  { id:'r1', name:'Route 1 · Sector 12-18', bus:'UP-16-B-4211', stop:'Green Valley Gate 2' },
-  { id:'r2', name:'Route 2 · Sector 22-27', bus:'UP-16-B-4473', stop:'Community Centre' },
-  { id:'r3', name:'Route 3 · Village Road', bus:'UP-16-B-4528', stop:'Main Market' },
+  { campus:'GVPS_1', id:'r1', name:'Route 1 · Sector 12-18', bus:'UP-16-B-4211', stop:'Green Valley Gate 2' },
+  { campus:'GVPS_2', id:'r2', name:'Route 2 · Sector 22-27', bus:'UP-16-B-4473', stop:'Community Centre' },
+  { campus:'GVPS_3', id:'r3', name:'Route 3 · Village Road', bus:'UP-16-B-4528', stop:'Main Market' },
 ];
 const drivers = [
-  { id:'d1', name:'Brijesh Kumar', driverID:'DRV-0301', mobile:'+91 98400 30001', vehicle:'UP-16-B-4211', route:'r1', license:'Verified', status:'Active', trips:4, gps:true },
-  { id:'d2', name:'Ramesh Pal',    driverID:'DRV-0302', mobile:'+91 98400 30002', vehicle:'UP-16-B-4473', route:'r2', license:'Verified', status:'Active', trips:3, gps:true },
-  { id:'d3', name:'Sunil Yadav',   driverID:'DRV-0303', mobile:'+91 98400 30003', vehicle:'UP-16-B-4528', route:'r3', license:'Pending',  status:'Active', trips:2, gps:false },
-  { id:'d4', name:'Dinesh Rawat',  driverID:'DRV-0304', mobile:'+91 98400 30004', vehicle:'—',           route:null,  license:'—',      status:'On Leave', trips:0, gps:false },
+  { campus:'GVPS_1', id:'d1', name:'Brijesh Kumar', driverID:'DRV-0301', mobile:'+91 98400 30001', vehicle:'UP-16-B-4211', route:'r1', license:'Verified', status:'Active', trips:4, gps:true },
+  { campus:'GVPS_2', id:'d2', name:'Ramesh Pal',    driverID:'DRV-0302', mobile:'+91 98400 30002', vehicle:'UP-16-B-4473', route:'r2', license:'Verified', status:'Active', trips:3, gps:true },
+  { campus:'GVPS_3', id:'d3', name:'Sunil Yadav',   driverID:'DRV-0303', mobile:'+91 98400 30003', vehicle:'UP-16-B-4528', route:'r3', license:'Pending',  status:'Active', trips:2, gps:false },
+  { campus:'GVPS_1', id:'d4', name:'Dinesh Rawat',  driverID:'DRV-0304', mobile:'+91 98400 30004', vehicle:'—',           route:null,  license:'—',      status:'On Leave', trips:0, gps:false },
 ];
 const byRoute = (id) => routes.find(r => r.id === id);
 
@@ -3137,7 +3216,7 @@ function screenPrincipal() {
 
   /* Per-campus snapshot cards */
   const campusCards = SP_CAMPUSES.map(function (c) {
-    const pct = Math.round(c.present / c.students * 100);
+    const pct = c.students ? Math.round(c.present / c.students * 100) : 0;
     return '<div class="sp-campus-card" role="button" tabindex="0" data-sp-campus="' + c.code + '" aria-label="Open ' + c.code + ' ' + c.name + '">' +
       '<span class="sp-code">' + c.code + '</span>' +
       '<div class="scc-body">' +
@@ -3274,10 +3353,10 @@ function screenCampuses() {
   });
   const totStudents = SP_CAMPUSES.reduce(function (a, c) { return a + c.students; }, 0);
   const totPresent = SP_CAMPUSES.reduce(function (a, c) { return a + c.present; }, 0);
-  const totPct = Math.round(totPresent / totStudents * 100);
+  const totPct = totStudents ? Math.round(totPresent / totStudents * 100) : 0;
   const card = function (c) {
-    const pct = Math.round(c.present / c.students * 100);
-    const barCls = pct >= 93 ? '' : pct >= 88 ? 'mid' : 'low';
+    const pct = c.students ? Math.round(c.present / c.students * 100) : 0;
+    const barCls = c.students === 0 ? 'low' : pct >= 93 ? '' : pct >= 88 ? 'mid' : 'low';
     return '<div class="sp-campus-card" role="button" tabindex="0" data-sp-campus="' + c.code + '" aria-label="Open campus ' + c.code + ' ' + c.name + '">' +
       '<span class="sp-code">' + c.code + '</span>' +
       '<div class="scc-body">' +
@@ -3288,7 +3367,7 @@ function screenCampuses() {
           '<div class="scc-m"><b>' + c.students + '</b><span>Students</span></div>' +
           '<div class="scc-m"><b>' + c.classes + '</b><span>Classes</span></div>' +
           '<div class="scc-m"><b>' + c.teachers + '</b><span>Teachers</span></div>' +
-          '<div class="scc-m"><b>' + c.proofsPending + '</b><span>Correction request pending</span></div>' +
+          '<div class="scc-m"><b>' + SP_pendingFor(c.code) + '</b><span>Correction request pending</span></div>' +
           '<div class="scc-m"><b>' + c.complaintsOpen + '</b><span>Complaints open</span></div>' +
         '</div>' +
         '<div class="scc-sub" style="margin-top:8px;display:flex;align-items:center;gap:8px">' +
@@ -3310,6 +3389,7 @@ function screenCampuses() {
       '<div class="att-meta-tile"><div class="am-val">' + SP_CAMPUSES.reduce(function (a, c) { return a + c.classes; }, 0) + '</div><div class="am-lab">Classes</div></div>' +
     '</div></div>' +
     '<div class="search-box">' + ic('search') + '<input id="sp-campus-search" type="search" placeholder="Search by code, name or Principal" value="' + (state.SP_search || '') + '" aria-label="Search campuses"></div>' +
+    '<div class="d-actions" style="margin:0 0 14px;justify-content:flex-start"><button class="btn tonal" data-act="open-add-campus">' + ic('add', 'sm') + ' Add new campus</button></div>' +
     (state.SP_campusesLoading
       ? SP_skeletonRows()
       : list.length
@@ -3324,7 +3404,7 @@ function screenCampuses() {
 /* ---------- Screen: single campus drill-down (B) ---------- */
 function screenCampus() {
   const c = SP_byCode(state.SP_sel) || SP_CAMPUSES[0];
-  const pct = Math.round(c.present / c.students * 100);
+  const pct = c.students ? Math.round(c.present / c.students * 100) : 0;
   const cls = SP_classesFor(c.code);
   const roster = SP_roster.filter(function (s) { return s.campus === c.code; });
   const classRows = cls.map(function (k) {
@@ -3361,6 +3441,22 @@ function screenCampus() {
       kv('Deliveries to confirm', c.deliveriesPending) +
       kv('Sign-in scope', 'Campus Principal only (' + c.code + ')') +
     '</table></div>' +
+    /* D-020: campus leadership chain — Principal → Vice Principal → School Coordinator.
+       VP is a Principal deputy (delegated proof approval / attendance oversight / complaint
+       triage). Coordinator is operational, edit-scope only. Both campus-scoped + audited (ADR-005). */
+    '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Campus leadership</h2>' +
+      '<span class="chip assist" style="pointer-events:none">' + ic('shield', 'sm') + ' Audited</span></div>' +
+    '<div class="sp-lead-chain">' +
+      SP_leadCard('principal', c.principal, 'Full campus authority', ['Proof approval', 'Attendance override', 'Complaint escalation', 'Delegated roles'], '#1b7a3e') +
+      '<div class="sp-lead-link">' + ic('keyboard_arrow_down', 'sm') + ' delegates</div>' +
+      SP_leadCard('viceprincipal', c.vicePrincipal, 'Principal deputy · campus-scoped', ['Proof approval (on behalf)', 'Attendance oversight', 'Complaint triage', 'Delivery receipt'], '#6a4fb3') +
+      '<div class="sp-lead-link">' + ic('keyboard_arrow_down', 'sm') + ' coordinates</div>' +
+      SP_leadCard('coordinator', c.coordinator, 'Operational coordination · edit-scope', ['Classes & sections', 'Vendor coordination', 'Activity logs', 'No final sign-off'], '#0f7b8a') +
+    '</div>' +
+    '<div class="card flat" style="margin-top:10px;display:flex;gap:8px;align-items:flex-start">' +
+      ic('info', 'sm') +
+      '<span class="body-small" style="opacity:.85">Vice Principal and School Coordinator cannot exceed Principal, vendor or platform permissions. Neither can delete students permanently, transfer vendor ownership, deactivate the school, or suspend the Principal. Every delegated action is audited and attributable (ADR-005 / C88–C89).</span>' +
+    '</div>' +
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Attendance by class</h2>' +
       '<button class="chip assist" data-nav="attendance">' + ic('calendar', 'sm') + ' Monitor</button></div>' +
     '<div class="card flat">' + classRows + '</div>' +
@@ -3432,9 +3528,9 @@ function projectCard(p) {
   '</div>';
 }
 function screenProjects() {
-  const active = projects.filter(p => p.status !== 'Delivered').length;
-  const delivered = projects.filter(p => p.status === 'Delivered').length;
-  const totalCards = projects.reduce((a,p) => a + p.qty, 0);
+  const active = SP_projectsSc().filter(p => p.status !== 'Delivered').length;
+  const delivered = SP_projectsSc().filter(p => p.status === 'Delivered').length;
+  const totalCards = SP_projectsSc().reduce((a,p) => a + p.qty, 0);
   const stat = (icon, val, label) => '<div class="stat-card"><div class="st-ic">' + ic(icon) + '</div><div class="st-val">' + val + '</div><div class="st-label">' + label + '</div></div>';
   return '<section class="screen" data-screen="projects"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Projects</h2><span class="pill ok"><span class="dot"></span>' + projects.length + ' total</span></div>' +
@@ -3443,7 +3539,7 @@ function screenProjects() {
       stat('assignment', active, 'Active projects') + stat('check_circle', delivered, 'Delivered') +
       stat('badge', totalCards, 'Cards in scope') + stat('print', projects.filter(p => p.status === 'In Production').length, 'In production') +
     '</div>' +
-    '<div class="stack gap-12" style="margin-top:16px">' + projects.map(projectCard).join('') + '</div>' +
+    '<div class="stack gap-12" style="margin-top:16px">' + (SP_projectsSc().length ? SP_projectsSc().map(projectCard).join('') : SP_empty('assignment','No projects for this campus','Client projects will appear here once assigned to ' + SP_scopeName() + '.')) + '</div>' +
     /* Design Selection & Approval workflow entry — Super Principal READ-ONLY (PRS C22) */
     '<div class="card flat" style="margin-top:16px;border:1.5px dashed var(--md-tertiary);background:var(--md-tertiary-container)">' +
       '<div class="row" style="gap:12px;align-items:flex-start">' +
@@ -3752,8 +3848,8 @@ function screenAttendance() {
 
   /* Per-campus attendance comparison (consolidated view). */
   const campusCompare = SP_CAMPUSES.map(function (c) {
-    const pct = Math.round(c.present / c.students * 100);
-    const barCls = pct >= 93 ? '' : pct >= 88 ? 'mid' : 'low';
+    const pct = c.students ? Math.round(c.present / c.students * 100) : 0;
+    const barCls = c.students === 0 ? 'low' : pct >= 93 ? '' : pct >= 88 ? 'mid' : 'low';
     return '<div class="att-class-row" role="button" tabindex="0" data-sp-campus="' + c.code + '" aria-label="Open ' + c.code + ' attendance">' +
       '<span class="sp-code" style="width:64px;text-align:center">' + c.code + '</span>' +
       '<div style="flex:1;min-width:0"><div class="acr-sub" style="margin:0 0 4px">' + c.name + ' · ' + c.principal + '</div><div class="acr-bar ' + barCls + '"><i style="width:' + pct + '%"></i></div></div>' +
@@ -3920,8 +4016,8 @@ function proofCard(pr) {
   '</div>';
 }
 function screenProofs() {
-  const list = proofs.filter(pr => state.proofFilter === 'pending' ? pr.status === 'Pending' : true);
-  const pending = proofs.filter(pr => pr.status === 'Pending').length;
+  const list = SP_proofsSc().filter(pr => state.proofFilter === 'pending' ? pr.status === 'Pending' : true);
+  const pending = SP_proofsSc().filter(pr => pr.status === 'Pending').length;
   const chips = '<button class="chip filter' + (state.proofFilter === 'pending' ? ' selected' : '') + '" data-proof-filter="pending">Pending (' + pending + ')</button>' +
     '<button class="chip filter' + (state.proofFilter === 'all' ? ' selected' : '') + '" data-proof-filter="all">All</button>';
   /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected. */
@@ -3939,7 +4035,7 @@ function screenProofs() {
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">You are the default final approver (C36). Delegation active: ' + principal.delegation + '.</p>' +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
-    '<div class="stack gap-12">' + list.map(proofCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (list.length ? list.map(proofCard).join('') : SP_empty('verified_user', state.proofFilter === 'pending' ? 'No proofs awaiting approval' : 'No proof history', 'Design proof approvals for ' + SP_scopeName() + ' will appear here.')) + '</div>' +
     (pending > 0 ? bulkBar : '<div class="empty-state"><div class="es-ic">' + ic('verified_user') + '</div><h3>Queue clear</h3><p>No proofs are waiting on your approval.</p><button class="btn filled" style="margin-top:14px" data-proof-filter="all">View approved proofs</button></div>') +
   '</div></section>';
 }
@@ -3969,11 +4065,11 @@ function deliveryCard(d) {
   '</div>';
 }
 function screenDelivery() {
-  const pending = deliveries.filter(d => d.status === 'Partial').length;
+  const pending = SP_deliveriesSc().filter(d => d.status === 'Partial').length;
   return '<section class="screen" data-screen="delivery"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Delivery</h2><span class="pill ' + (pending ? 'warn' : 'ok') + '"><span class="dot"></span>' + pending + ' discrepancies</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">POST /api/client/delivery/acknowledge · multi-level acknowledgement (C26): Production Manager dispatch → Vendor status → <b>Principal receipt</b> → Teacher distribution.</p>' +
-    '<div class="stack gap-12">' + deliveries.map(deliveryCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (SP_deliveriesSc().length ? SP_deliveriesSc().map(deliveryCard).join('') : SP_empty('local_shipping','No deliveries to confirm','There are no deliveries awaiting sign-off at ' + SP_scopeName() + '.')) + '</div>' +
   '</div></section>';
 }
 
@@ -4010,7 +4106,7 @@ function approveAllReprints() {
   });
 }
 function screenReprints() {
-  const withP = reprints.filter(r => r.status === 'With Principal').length;
+  const withP = SP_reprintsSc().filter(r => r.status === 'With Principal').length;
   const bar = withP > 0
     ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
         '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
@@ -4019,7 +4115,7 @@ function screenReprints() {
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">C25: Student → Teacher → <b>Principal final approval</b>. Printing starts only after approval and production release.</p>' +
-    '<div class="stack gap-12">' + reprints.map(reprintCard).join('') + '</div>' + bar +
+    '<div class="stack gap-12">' + (SP_reprintsSc().length ? SP_reprintsSc().map(reprintCard).join('') : SP_empty('refresh','No reprints awaiting approval','Final-approval reprint requests for ' + SP_scopeName() + ' will show here.')) + '</div>' + bar +
   '</div></section>';
 }
 
@@ -4047,24 +4143,25 @@ function complaintCard(c) {
   '</div>';
 }
 function screenComplaints() {
-  const list = complaints.filter(c => state.complaintsFilter === 'open' ? c.status !== 'Closed' : true);
-  const open = complaints.filter(c => c.status !== 'Closed').length;
+  const list = SP_complaintsSc().filter(c => state.complaintsFilter === 'open' ? c.status !== 'Closed' : true);
+  const open = SP_complaintsSc().filter(c => c.status !== 'Closed').length;
   const chips = '<button class="chip filter' + (state.complaintsFilter === 'open' ? ' selected' : '') + '" data-complaints-filter="open">Open (' + open + ')</button>' +
     '<button class="chip filter' + (state.complaintsFilter === 'all' ? ' selected' : '') + '" data-complaints-filter="all">All</button>';
   return '<section class="screen" data-screen="complaints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Complaints</h2><button class="chip assist" data-act="new-complaint">' + ic('add', 'sm') + ' New</button></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School-level (C37 · C44) · SLA-aware, priority-tagged; overdue escalates to Vendor Manager / Super Admin.</p>' +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
-    '<div class="stack gap-12">' + list.map(complaintCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (list.length ? list.map(complaintCard).join('') : SP_empty('report', state.complaintsFilter === 'open' ? 'No open complaints' : 'No complaints', 'Complaints for ' + SP_scopeName() + ' will appear here.')) + '</div>' +
   '</div></section>';
 }
 
 /* ---------- Screen: Notices (/notices) ---------- */
 function screenNotices() {
-  const unread = state.noticesRead ? 0 : notices.filter(n => !n.read).length;
+  const unread = state.noticesRead ? 0 : SP_noticesSc().filter(n => !n.read).length;
   const done = unread === 0;
   const groups = [];
-  notices.forEach(n => {
+  const scNotices = SP_noticesSc();
+  scNotices.forEach(n => {
     const d = noticeDay(n.time);
     let g = groups.find(x => x.day === d);
     if (!g) { g = { day: d, items: [] }; groups.push(g); }
@@ -4083,6 +4180,7 @@ function screenNotices() {
       '<div class="filters-label" style="margin:14px 0 6px">' + g.day + '</div>' +
       '<div class="card flat">' + g.items.map(noticeItem).join('') + '</div>'
     ).join('') +
+    (groups.length ? '' : SP_empty('notifications', 'No notices', 'Announcements for ' + SP_scopeName() + ' will appear here.')) +
   '</div></section>';
 }
 
@@ -4135,6 +4233,9 @@ function screenProfile() {
       '. Campus Principals sign in with their suffixed code and see only their own campus.</div></div>' +
     '<div class="d-actions" style="margin-top:14px"><button class="btn tonal" data-act="edit-profile">' + ic('edit') + ' Edit personal details</button>' +
       '<button class="btn outlined" data-nav="campuses">' + ic('apartment', 'sm') + ' View campuses</button></div>' +
+    '<div class="conn-banner" style="margin-top:14px">' + ic('swap_horiz') +
+      '<div><b>Current campus:</b> ' + SP_scopeName() + '. The whole app is scoped to this campus. ' +
+      '<button class="btn tonal" data-act="switch-campus" style="margin-top:10px">' + ic('swap_horiz', 'sm') + ' Switch campus</button></div></div>' +
     '<div class="sec-head"><span class="sh-ic">' + ic('assignment_ind') + '</span><h3>Personal details</h3></div>' +
     '<div class="card outlined"><table class="kv-table">' + rows(p.personal) + '</table></div>' +
     '<div class="sec-head"><span class="sh-ic">' + ic('work') + '</span><h3>Employment details</h3></div>' +
@@ -4172,7 +4273,7 @@ function screenTeachers() {
   return '<section class="screen" data-screen="teachers"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Teachers</h2><span class="pill ok"><span class="dot"></span>' + teachers.length + ' teachers</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">GET/POST/DELETE /api/teacher-assignments · assignments follow the approved permission model (subject-wise if enabled).</p>' +
-    '<div class="stack gap-12">' + teachers.map(teacherCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (SP_teachersSc().length ? SP_teachersSc().map(teacherCard).join('') : SP_empty('supervisor_account','No teachers recorded','Teacher assignments for ' + SP_scopeName() + ' will appear here.')) + '</div>' +
   '</div></section>';
 }
 
@@ -4199,7 +4300,7 @@ function screenStaff() {
   return '<section class="screen" data-screen="staff"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">School staff</h2><button class="chip assist" data-act="add-staff">' + ic('add', 'sm') + ' Add staff</button></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School staff roles and channel access (C73): photographers/data collectors are mobile-only; designers/pre-press/accountants web-only.</p>' +
-    '<div class="stack gap-12">' + staff.map(staffCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (SP_staffSc().length ? SP_staffSc().map(staffCard).join('') : SP_empty('work','No school staff','Staff roles and permissions for ' + SP_scopeName() + ' will appear here.')) + '</div>' +
   '</div></section>';
 }
 
@@ -4236,13 +4337,13 @@ function screenTransport() {
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Drivers &amp; transport</h2><span class="pill ok"><span class="dot"></span>' + drivers.length + ' drivers</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Driver, vehicle, route assignment; live GPS and trip history when enabled. Transport alerts surface in notifications (L).</p>' +
     '<div class="screen-head" style="margin-top:0"><h2 class="headline-small sh-title" style="margin:0">Routes</h2></div>' +
-    '<div class="card flat">' + routes.map(r =>
+    '<div class="card flat">' + SP_routesSc().map(r =>
       '<div class="list-item" style="cursor:default"><span class="li-lead" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('route') + '</span>' +
       '<span class="li-body"><span class="li-title">' + r.name + '</span><span class="li-sub">' + r.bus + ' · stop: ' + r.stop + '</span></span>' +
-      '<span class="route-badge">' + drivers.filter(d => d.route === r.id).length + ' driver</span></div>'
+      '<span class="route-badge">' + SP_driversSc().filter(d => d.route === r.id).length + ' driver</span></div>'
     ).join('') + '</div>' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Drivers</h2></div>' +
-    '<div class="stack gap-12">' + drivers.map(driverCard).join('') + '</div>' +
+    '<div class="stack gap-12">' + (SP_driversSc().length ? SP_driversSc().map(driverCard).join('') : SP_empty('directions_bus','No drivers or routes','Transport staff and routes for ' + SP_scopeName() + ' will appear here.')) + '</div>' +
   '</div></section>';
 }
 
@@ -4449,9 +4550,9 @@ function SP_dlgShare(idx){
    is parsed into a video object BEFORE building videos[] (SP_videoObj), and
    the renderer branches on the STORED kind.
    ========================================================================== */
-const SP_ROLEL = { teacher:'Teacher', staff:'Staff', principal:'Principal', superprincipal:'Super Principal' };
-const SP_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', principal:'#1b7a3e', superprincipal:'#b35300' };
-const SP_ROLE_ORDER = ['teacher','staff','principal','superprincipal'];
+const SP_ROLEL = { teacher:'Teacher', staff:'Staff', principal:'Principal', viceprincipal:'Vice Principal', coordinator:'School Coordinator', superprincipal:'Super Principal' };
+const SP_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', principal:'#1b7a3e', viceprincipal:'#6a4fb3', coordinator:'#0f7b8a', superprincipal:'#b35300' };
+const SP_ROLE_ORDER = ['teacher','staff','coordinator','viceprincipal','principal','superprincipal'];
 /* Signed-in demo person for this app (shared spec) — omitted from its own picker. */
 const SP_ME = 'p-spr1';
 /* Suggest-to roster: individuals, not whole roles. Explicit opt-in per person. */
@@ -5042,6 +5143,15 @@ function render() {
   const navHtml = state.loggedIn ? navbar() : '';
   const railHtml = state.loggedIn ? rail() : '';
   const qaFabHtml = state.loggedIn ? '<button class="qa-fab" data-act="open-quick" aria-label="Quick actions">' + ic('add') + '</button>' : '';
+  /* Startup gate: until a campus is chosen, the whole app is replaced by the
+     campus selector. After entry, every screen is scoped to that campus. */
+  if (state.loggedIn && !state.SP_campusChosen) {
+    root.innerHTML =
+      '<div id="stage"><div class="device-frame' + frameCls + '"><div id="app">' +
+        '<div class="app-column">' + SP_campusSelector() + '</div>' +
+      '</div></div></div>' + controls();
+    return;
+  }
   root.innerHTML =
     '<div id="stage"><div class="device-frame' + frameCls + '">' +
       '<div id="app">' + railHtml +
@@ -5052,6 +5162,71 @@ function render() {
     '</div></div>' + controls();
   const nm = document.querySelector('.main');
   if (nm) nm.scrollTop = prevScroll;
+}
+
+/* Startup campus selector — pick once at entry, whole app runs inside that campus */
+/* D-020: one campus-leadership role card (Principal / Vice Principal / School Coordinator). */
+function SP_leadCard(roleKey, name, scopeLine, perms, colour) {
+  const label = SP_ROLEL[roleKey] || roleKey;
+  var dots = '';
+  perms.forEach(function (pm) {
+    dots += '<li>' + ic('check', 'xs') + ' ' + pm + '</li>';
+  });
+  return '<div class="sp-lead-card">' +
+    '<div class="slc-top">' +
+      '<span class="slc-ic" style="background:' + colour + '1a;color:' + colour + '">' + ic(roleKey === 'principal' ? 'shield' : roleKey === 'viceprincipal' ? 'supervisor_account' : 'groups', 'sm') + '</span>' +
+      '<div class="slc-name"><span class="title-medium">' + name + '</span>' +
+        '<span class="body-small" style="opacity:.8">' + scopeLine + '</span></div>' +
+    '</div>' +
+    '<div class="slc-role"><span class="sp-code" style="background:' + colour + '1f;color:' + colour + '">' + label + '</span></div>' +
+    '<ul class="slc-perms">' + dots + '</ul>' +
+  '</div>';
+}
+
+function SP_campusSelector() {
+  const cur = state.SP_campus;
+  const card = function (c) {
+    const sel = cur === c.code;
+    return '<button class="sp-csel-card' + (sel ? ' sel' : '') + '" data-sp-pick="' + c.code + '">'
+      + '<span class="csi">' + ic('apartment') + '</span>'
+      + '<span class="csmain">'
+        + '<div class="csn">' + c.name + '</div>'
+        + '<div class="csl">' + c.locality + ' · ' + c.code + '</div>'
+        + '<div class="csm"><span><b>' + c.students + '</b> students</span>'
+          + '<span><b>' + c.teachers + '</b> teachers</span>'
+          + '<span><b>' + c.staff + '</b> staff</span></div>'
+      + '</span>'
+      + '<span class="csck">' + ic('check') + '</span>'
+    + '</button>';
+  };
+  const allSel = cur === 'ALL';
+  return '<div class="sp-campus-sel">'
+    + '<div class="cshero">'
+      + '<div class="overline">' + SP_ID.school + '</div>'
+      + '<h1>Choose a campus</h1>'
+      + '<p>Select the campus you want to work in. The whole Super Principal app will run inside it — you can switch anytime from your profile.</p>'
+    + '</div>'
+    + '<div class="cslist">'
+      + '<div class="cslabel">Campuses</div>'
+      + SP_CAMPUSES.map(card).join('')
+      + '<div class="cslabel" style="margin-top:8px">Or oversee all</div>'
+      + '<button class="sp-csel-card all' + (allSel ? ' sel' : '') + '" data-sp-pick="ALL">'
+        + '<span class="csi">' + ic('hub') + '</span>'
+        + '<span class="csmain">'
+          + '<div class="csn">All campuses</div>'
+          + '<div class="csl">Consolidated view across every campus</div>'
+          + '<div class="csm"><span><b>' + SP_CAMPUSES.length + '</b> campuses</span>'
+            + '<span><b>' + SP_CAMPUSES.reduce((a,c)=>a+c.students,0) + '</b> students</span></div>'
+        + '</span>'
+        + '<span class="csck">' + ic('check') + '</span>'
+      + '</button>'
+    + '</div>'
+    + '<div class="sp-campus-foot">'
+      + '<button class="btn filled" data-act="campus-confirm"' + (cur ? '' : ' disabled') + '>'
+        + (cur === 'ALL' ? 'Enter · All campuses' : cur ? 'Enter · ' + SP_byCode(cur).name : 'Select a campus')
+      + '</button>'
+    + '</div>'
+  + '</div>';
 }
 
 /* ---------- More sheet (grouped) ---------- */
@@ -5328,6 +5503,29 @@ function openPhotoUpload(id) {
     '<div class="d-body">Cropped 1:1 upload → POST /api/students/upload-profile-photo (PRS §15.3).</div>' +
     '<div class="row" style="justify-content:center;margin:8px 0 20px"><div class="profile-photo" style="width:120px;height:120px;border-radius:24px">' + photoSvg() + '</div></div>' +
     '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="do-upload" data-id="' + id + '">' + ic('camera') + ' Choose & crop 1:1</button></div>'
+  );
+}
+/* Add New Campus — Super Principal self-serve (provisions a new School Code + campus).
+   New campus starts empty (0 students/classes/teachers); its Proofs / Reprints /
+   Complaints / Delivery screens show empty states until data is added. */
+function openAddCampus() {
+  var nextNum = 1;
+  SP_CAMPUSES.forEach(function (c) {
+    var m = /^GVPS_(\d+)$/.exec(c.code);
+    if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
+  });
+  var suggested = 'GVPS_' + nextNum;
+  openDialog(
+    '<h2 class="d-title">Add new campus</h2>' +
+    '<div class="d-body">Provisions a new independent campus with its own School Code (C22). It starts empty — add students, classes and staff afterwards.</div>' +
+    field('Campus name', 'apartment', '<input id="nac-name" type="text" placeholder="e.g. Sector 40 Campus">') +
+    field('School code', 'badge', '<input id="nac-code" type="text" value="' + suggested + '" placeholder="e.g. ' + suggested + '">') +
+    field('Locality', 'place', '<input id="nac-locality" type="text" placeholder="e.g. Sector 40 · Noida">') +
+    field('Principal name', 'person', '<input id="nac-principal" type="text" placeholder="Principal name">') +
+    field('Principal email', 'send', '<input id="nac-pemail" type="email" placeholder="principal@school.com">') +
+    field('Principal mobile', 'phone', '<input id="nac-pmobile" type="tel" placeholder="+91 · for OTP + invite">') +
+    '<div class="d-body" style="margin:4px 0 0">' + ic('info', 'sm') + ' The Principal gets a login invite by email + SMS (§19.3) and signs in against this campus\'s School Code. They set their own password — you never see it. Other school roles (Teacher, Staff, custom roles) are added by the Principal after sign-in (C23).</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-campus">Add campus & send invite</button></div>'
   );
 }
 function openNewComplaint() {
@@ -5607,6 +5805,30 @@ function handleAction(act, el) {
       closeDialog(); state.complaintsFilter = 'open'; state.screen = 'complaints'; render(); snackbar('Complaint raised · ' + complaints[0].id); break;
     }
     case 'new-notice': openNewNotice(); break;
+    /* Add New Campus (Super Principal self-serve, C22) */
+    case 'open-add-campus': openAddCampus(); break;
+    case 'submit-campus': {
+      const name = ((document.getElementById('nac-name') || {}).value || '').trim();
+      const code = ((document.getElementById('nac-code') || {}).value || '').trim().toUpperCase();
+      const locality = ((document.getElementById('nac-locality') || {}).value || '').trim() || '—';
+      const principal = ((document.getElementById('nac-principal') || {}).value || '').trim() || 'TBA';
+      const pemail = ((document.getElementById('nac-pemail') || {}).value || '').trim();
+      const pmobile = ((document.getElementById('nac-pmobile') || {}).value || '').trim();
+      if (!name || !code) { snackbar('Campus name and School code are required'); break; }
+      if (!pemail || !pmobile) { snackbar('Principal email and mobile are required to send the login invite'); break; }
+      if (SP_CAMPUSES.some(function (c) { return c.code === code; })) { snackbar('School code ' + code + ' already exists'); break; }
+      SP_CAMPUSES.push({
+        code: code, name: name, locality: locality, principal: principal, vicePrincipal: '—',
+        /* Login invite contact (B — provision + invite, §19.3). Credentials are
+           emailed/SMS'd to the Principal; the Super Principal never sees the password.
+           Teacher/Staff/custom-role accounts are added by the Principal post sign-in (C23). */
+        principalLogin: { email: pemail, mobile: pmobile, status: 'Invited' },
+        students: 0, present: 0, classes: 0, teachers: 0, staff: 0,
+        proofsPending: 0, complaintsOpen: 0, deliveriesPending: 0, status: 'Active'
+      });
+      closeDialog(); state.SP_search = ''; state.SP_sel = code; state.SP_campus = code; state.screen = 'campus'; render();
+      snackbar('Campus added · ' + code + ' · login invite sent to ' + principal); break;
+    }
     case 'submit-notice': {
       const t = (document.getElementById('nn-title') || {}).value || 'New announcement';
       const b = (document.getElementById('nn-body') || {}).value || '';
@@ -5913,6 +6135,30 @@ document.addEventListener('click', (e) => {
   if (rsort) { state.rosterSort = rsort.dataset.rosterSort; render(); return; }
   const repgrp = e.target.closest('[data-rep-group]');
   if (repgrp) { state.repGroup = repgrp.dataset.repGroup; state.screen = 'reports'; render(); return; }
+  /* Startup campus selector: pick a campus, then confirm to enter. */
+  if (e.target.closest('[data-act="switch-campus"]')) {
+    state.SP_campusChosen = false; render(); return;
+  }
+  const spPick = e.target.closest('[data-sp-pick]');
+  if (spPick) { state.SP_campus = spPick.dataset.spPick; render(); return; }
+  if (e.target.closest('[data-act="campus-confirm"]')) {
+    if (!state.SP_campus) return;
+    state.SP_campusChosen = true;
+    /* Cleaner landing: a single campus opens its Campus detail screen;
+       "All campuses" opens the consolidated campus list. */
+    if (state.SP_campus === 'ALL') {
+      state.SP_sel = null;
+      state.screen = 'campuses';
+    } else {
+      state.SP_sel = state.SP_campus;
+      state.screen = 'campus';
+    }
+    render();
+    snackbar(state.SP_campus === 'ALL'
+      ? 'Working across all ' + SP_CAMPUSES.length + ' campuses'
+      : 'Working in ' + SP_scopeName());
+    return;
+  }
   /* Super Principal multi-campus (D-019): campus scope switch + drill-down. */
   const spScope = e.target.closest('[data-sp-scope]');
   if (spScope) {

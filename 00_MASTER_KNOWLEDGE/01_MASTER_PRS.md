@@ -53,7 +53,7 @@ Part C (sections 13–25) carries the full module-level specification from the d
 
 ## 1. Purpose, precedence and how to read this document
 
-This document is the single authoritative reference for developers, QA and project managers building EdumID. It merges the baseline requirements of the PRS v1.0 draft with the 87 decisions the owner approved while resolving conflicts in that draft.
+This document is the single authoritative reference for developers, QA and project managers building EdumID. It merges the baseline requirements of the PRS v1.0 draft with the 89 decisions the owner approved while resolving conflicts in that draft.
 
 Precedence rule. When two statements disagree, apply them in this order:
 - An approved decision in Part 3 of this document.
@@ -126,7 +126,7 @@ A Main Vendor can view but not change its Sub Vendors' records. Super Admin assi
 | Messaging | WhatsApp Business API, SMTP or SendGrid or SES, Twilio or MSG91, FCM | Credentials from client |
 | Hosting | Hostinger KVM2 VPS, Cloudflare | Confirmed |
 
-## 3. Approved decision register (87 decisions)
+## 3. Approved decision register (89 decisions)
 
 Each row gives the decision number, the topic that was in conflict, and the final rule. Where a later decision replaced an earlier one, the replaced decision is named.
 
@@ -151,8 +151,10 @@ Developers must:
 | C15 | Staff roles and platform access | Field Photographer / Data Collector: mobile only. Designer / Pre-Press: web only. Production Manager / Machine Operator: web or tablet. Accountant / Billing Clerk: web only. Full matrix in C73. |
 | C16 | Attendance | Class Teacher marks daily attendance for assigned classes. Subject Teacher marks only assigned subject periods when period-wise attendance is enabled. Principal views school-wide attendance and performs audited overrides. Unassigned Teachers have no roster or attendance access. Override records timestamp, previous value, new value and reason. Restated as C34. |
 | C22 | School branches | Every campus is an independent school with its own School Code, separate students, teachers, attendance, projects and administration. No parent organisation, no shared student database, no automatic cross-campus access, no consolidated billing by default. |
-| C23 | School-side roles | Only Principal, Teacher and Staff. All other functions (accounts, office, transport, security) are configured under Staff. Principal can create custom Staff roles and assign modules and permissions. Custom roles cannot gain Principal authority or bypass platform or vendor permissions. |
-| C28 | Student-data visibility | Principal: all school students. Teacher: assigned classes only. Accountant: minimum identifiers for billing only. Office Staff: only when the Principal grants it. Transport Staff: transport-related fields only. Other Staff: none by default. Vendor and Sub Vendor ownership boundaries stay. Server-side enforcement is mandatory; exports and bulk downloads need explicit permission and audit. |
+| C23 | School-side roles | Principal, Vice Principal (C88), School Coordinator (C89), Teacher and Staff. All other functions (accounts, office, transport, security) are configured under Staff. Principal can create custom Staff roles and assign modules and permissions. Custom roles cannot gain Principal authority or bypass platform or vendor permissions. Vice Principal and School Coordinator are campus-scoped and subordinate to the Principal; neither exceeds Principal, vendor or platform permissions. **Amended by D-020 (owner, 26 Nov 2026)** — previously "Only Principal, Teacher and Staff"; Vice Principal + School Coordinator added (recorded as ADR-005). **Formal §26 change-control update logged in §11 change log.** |
+| C28 | Student-data visibility | Principal: all school students. Vice Principal (C88): all students of their campus, for delegated duties, no bulk export without Principal/audit. School Coordinator (C89): coordination-scope identifiers only (class/section, vendor, order, log references), no sensitive fields by default. Teacher: assigned classes only. Accountant: minimum identifiers for billing only. Office Staff: only when the Principal grants it. Transport Staff: transport-related fields only. Other Staff: none by default. Vendor and Sub Vendor ownership boundaries stay. Server-side enforcement is mandatory; exports and bulk downloads need explicit permission and audit. |
+| C88 | Vice Principal role (D-020) | A campus-scoped **deputy to the Principal**. May be delegated by the Principal to: approve/reject design proofs (C36) on the Principal's behalf, oversee and override attendance (C16, audited), triage and progress school-level complaints (C37/C44), and coordinate delivery receipt (C26). May **not**: permanently delete students (C6), transfer vendor ownership (C53), deactivate the school (C63), suspend the Principal or a Super Admin (C66), or approve reprints beyond limits the Principal sets. Every delegated action is audited and attributable to the Vice Principal. Cannot exceed Principal, vendor or platform permissions. Appointment/change follows an audited handover (§19.2). |
+| C89 | School Coordinator role (D-020) | A campus-scoped **operational coordination** role. Coordinates across classes/sections, vendors and activity logs; edit-scope only within what the Principal grants. May **not**: approve proofs as final sign-off, permanently delete records, override attendance beyond correction requests, or exercise any Principal authority. Cannot exceed Principal, vendor or platform permissions; all actions audited. Configured and assigned by the Principal (C23). |
 
 ### 3.2 Student data, deletion and photos (C3, C6–C7, C20, C24, C29)
 
@@ -1053,7 +1055,7 @@ Additions the approved decisions require (the draft dictionary does not yet have
 
 ## 18. Business rules catalogue
 
-Each rule has a stable ID so tickets and test cases can refer to it. The last column shows the rule's final standing after the 87 decisions: Active means it stands as written in the draft; Changed or Replaced names the decision that altered it, and the rule is stated in its final form.
+Each rule has a stable ID so tickets and test cases can refer to it. The last column shows the rule's final standing after the 89 decisions: Active means it stands as written in the draft; Changed or Replaced names the decision that altered it, and the rule is stated in its final form.
 
 ### 18.1 Tenancy and access
 
