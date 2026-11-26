@@ -1,0 +1,140 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * M3 (Project & Data) — student roster. Tenant isolation is PRIMARY in the app
+ * layer: every query joins clients.owner_vendor_id (or servicing) to the
+ * caller's vendor, so a vendor can never read/write another tenant's students
+ * even if it guesses IDs. RLS is the second line (ScopeGuard GUCs).
+ */
+@Injectable()
+export class StudentsService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  private scopedClientFilter(user: AuthedUser): { sql: string; values: unknown[] } {
+    // A vendor sees clients it owns OR services (C53 visibility, not ownership).
+    return {
+      sql: `client_id IN (SELECT id FROM clients WHERE owner_vendor_id = $1 OR servicing_vendor_id = $1)`,
+      values: [user.vendor ?? '00000000-0000-0000-0000-000000000000'],
+    };
+  }
+
+  async list(user: AuthedUser, clientId: string, classId?: string) {
+    if (!user?.vendor) return { data: [] }; // no vendor scope → empty, never a leak
+    const scope = this.scopedClientFilter(user);
+    const values: unknown[] = [scope.values[0], clientId];
+    let sql = `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.class_id, s.status,
+                      s.profile, s.custom_fields
+               FROM students s
+               WHERE s.deleted_at IS NULL AND ${scope.sql.replace('client_id', 's.client_id')}
+                 AND s.client_id = $2`;
+    if (classId) {
+      values.push(classId);
+      sql += ` AND s.class_id = $${values.length}`;
+    }
+    sql += ' ORDER BY s.class_id NULLS LAST, s.roll_no NULLS LAST, s.admission_no';
+    const res = await this.pool.query(sql, values);
+    return { data: res.rows };
+  }
+
+  async create(user: AuthedUser, clientId: string, dto: CreateStudentDto) {
+    if (!user?.vendor) throw new ForbiddenException();
+    // Enforce the client belongs to the caller's vendor before insert (server-side tenancy).
+    const owned = await this.assertClientAccess(user, clientId);
+    if (!owned) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    if (!dto.admission_no || !dto.full_name) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'admission_no and full_name are required' });
+    }
+    const sql = `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, profile, custom_fields)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7)
+                 RETURNING id, admission_no, full_name, class_id, status`;
+    const res = await this.pool.query(sql, [
+      clientId,
+      dto.class_id ?? null,
+      dto.admission_no,
+      dto.roll_no ?? null,
+      dto.full_name,
+      JSON.stringify(dto.profile ?? {}),
+      JSON.stringify(dto.custom_fields ?? {}),
+    ]);
+    return { data: res.rows[0] };
+  }
+
+  async update(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const row = await this.getScoped(user, studentId);
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    for (const [k, v] of Object.entries(dto)) {
+      if (v === undefined) continue;
+      sets.push(`${k} = $${values.length + 1}`);
+      values.push(typeof v === 'object' && v !== null ? JSON.stringify(v) : v);
+    }
+    if (!sets.length) return { data: row };
+    values.push(studentId);
+    const sql = `UPDATE students SET ${sets.join(', ')}, updated_at = now()
+                 WHERE id = $${values.length} AND deleted_at IS NULL
+                 RETURNING id, admission_no, full_name, class_id, status`;
+    const res = await this.pool.query(sql, values);
+    return { data: res.rows[0] };
+  }
+
+  /** Soft delete (C6) — never hard DELETE. */
+  async softDelete(user: AuthedUser, studentId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const row = await this.getScoped(user, studentId);
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await this.pool.query(`UPDATE students SET deleted_at = now(), updated_at = now() WHERE id = $1`, [studentId]);
+    return { deleted: true };
+  }
+
+  /** Roster count per class for a client (import/validation views). */
+  async rosterCounts(user: AuthedUser, clientId: string) {
+    if (!user?.vendor) return { data: [] };
+    const scope = this.scopedClientFilter(user);
+    const sql = `SELECT c.id AS class_id, c.name AS class_name, COUNT(s.id) AS student_count
+                 FROM classes c
+                 JOIN projects p ON p.id = c.project_id
+                 LEFT JOIN students s ON s.class_id = c.id AND s.deleted_at IS NULL
+                 WHERE c.deleted_at IS NULL AND p.client_id = $2 AND p.deleted_at IS NULL
+                   AND ${scope.sql.replace('client_id', 'p.client_id')}
+                 GROUP BY c.id, c.name ORDER BY c.name`;
+    const res = await this.pool.query(sql, [scope.values[0], clientId]);
+    return { data: res.rows };
+  }
+
+  /** Returns the student row only if it belongs to a client the caller can access. */
+  private async getScoped(user: AuthedUser, studentId: string) {
+    const scope = this.scopedClientFilter(user);
+    const sql = `SELECT s.* FROM students s
+                 WHERE s.id = $2 AND s.deleted_at IS NULL AND ${scope.sql.replace('client_id', 's.client_id')}`;
+    const res = await this.pool.query(sql, [scope.values[0], studentId]);
+    return res.rows[0] ?? null;
+  }
+
+  private async assertClientAccess(user: AuthedUser, clientId: string) {
+    const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;
+    const res = await this.pool.query(sql, [clientId, user.vendor]);
+    return res.rowCount === 1;
+  }
+}
+
+export interface CreateStudentDto {
+  admission_no?: string;
+  roll_no?: number;
+  full_name?: string;
+  class_id?: string;
+  profile?: Record<string, unknown>;
+  custom_fields?: Record<string, unknown>;
+}
+export interface UpdateStudentDto {
+  roll_no?: number;
+  full_name?: string;
+  class_id?: string;
+  status?: string;
+  profile?: Record<string, unknown>;
+  custom_fields?: Record<string, unknown>;
+}

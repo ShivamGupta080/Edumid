@@ -59,6 +59,7 @@ jobs:
         run: |
           PGPASSWORD=edumid psql -h localhost -p 5432 -U edumid -d edumid \
             -f ../../04_DATABASE/migrations/0001_identity_tenancy.sql
+            -f ../../04_DATABASE/migrations/0002_projects_data.sql
 
       - name: Seed default vendor
         run: |

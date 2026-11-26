@@ -178,3 +178,16 @@ CREATE POLICY users_vendor_scope ON users
 
 -- Append-only guard for audit_events
 REVOKE UPDATE, DELETE ON audit_events FROM PUBLIC;
+
+-- ─── Role seed (idempotent) — roles referenced by RBAC + tests (M1-T05/M3) ──
+-- Permission bundles (C73); role keys are stable identifiers used app-wide.
+INSERT INTO roles (key, name, is_system) VALUES
+  ('super_admin',       'Super Admin',       TRUE),
+  ('main_vendor',       'Main Vendor',       TRUE),
+  ('vendor_admin',      'Vendor Admin',      TRUE),
+  ('school_admin',      'School Admin',      TRUE),
+  ('teacher',           'Teacher',           TRUE),
+  ('student',           'Student',           TRUE),
+  ('production_manager','Production Manager',TRUE),
+  ('staff',             'Staff',             TRUE)
+ON CONFLICT (key) DO NOTHING;
