@@ -1,0 +1,17 @@
+# Next.js
+.next/
+out/
+node_modules/
+
+# NestJS
+dist/
+coverage/
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
