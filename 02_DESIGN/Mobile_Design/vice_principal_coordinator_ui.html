@@ -156,6 +156,92 @@ h1{font-size:25px;line-height:32px;font-weight:600;letter-spacing:-.1px;margin:0
       </div>
     </div>
 
+    <!-- ===== VP · COMPLAINT TRIAGE DETAIL ===== -->
+    <div class="phone">
+      <div class="pbar" style="background:var(--vp)">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        Complaints · Main Campus
+      </div>
+      <div class="screen">
+        <div class="sec-h" style="margin-top:0">Open complaints</div>
+        <div class="qa">
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp);margin-top:2px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">Duplicate card ID — student not on roll</div><div class="qs">CMP-118 · Class 8-B · raised 09:40</div></div>
+            <span class="qbadge" style="background:#b3261e1f;color:#b3261e">Open</span>
+          </div>
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp);margin-top:2px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">Proof mismatch — photo not of the student</div><div class="qs">CMP-117 · Class 6-A · raised 08:55</div></div>
+            <span class="qbadge" style="background:#b3261e1f;color:#b3261e">Open</span>
+          </div>
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp);margin-top:2px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">Late delivery — 12 cards overdue</div><div class="qs">CMP-116 · Vendor VN-04 · raised 07:20</div></div>
+            <span class="qbadge" style="background:#b3261e1f;color:#b3261e">Open</span>
+          </div>
+        </div>
+
+        <div class="sec-h">Selected · CMP-118</div>
+        <div class="list">
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div><div class="lt">Raised by</div><div class="lm">Office Staff · Office, Main Campus</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg><div><div class="lt">Related to</div><div class="lm">Order OR-118 · 40 PVC cards</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg><div><div class="lt">Raised</div><div class="lm">Today 09:40 · priority: high</div></div></div>
+        </div>
+
+        <div class="sec-h">Triage actions</div>
+        <div class="qa">
+          <div class="qa-row" style="background:var(--vp);border-color:var(--vp)"><div class="qt" style="color:#fff">Assign to Data Clerk</div><div class="qs" style="color:rgba(255,255,255,.85)">Verify against roll &amp; correct</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:#fff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></div>
+          <div class="qa-row"><div class="qt">Escalate to Principal</div><div class="qs">Needs reprint approval</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:var(--vp)"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></div>
+          <div class="qa-row" style="opacity:.7"><div class="qt">Resolve as duplicate</div><div class="qs">Requires Principal sign-off</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:var(--vp)"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></div>
+        </div>
+        <div class="note" style="margin-top:12px"><b>Attributable to you.</b> Each triage action is logged against your ID and the complaint reference (CMP-118). Escalations stay in the Principal's queue.</div>
+      </div>
+    </div>
+
+    <!-- ===== COORDINATOR · VENDOR COORDINATION DETAIL ===== -->
+    <div class="phone">
+      <div class="pbar" style="background:var(--coord)">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+        Vendor coordination
+      </div>
+      <div class="screen">
+        <div class="sec-h" style="margin-top:0">Active jobs · Main Campus</div>
+        <div class="qa">
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord);margin-top:2px"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">OR-118 · 40 PVC cards + lanyards</div><div class="qs">VN-04 Sunrise Prints · in production</div></div>
+            <span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">In production</span>
+          </div>
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord);margin-top:2px"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">OR-121 · 12 ID cards (reprint)</div><div class="qs">VN-02 CardWorks · proof pending</div></div>
+            <span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">Proof pending</span>
+          </div>
+          <div class="qa-row" style="align-items:flex-start">
+            <svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord);margin-top:2px"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+            <div style="flex:1;min-width:0"><div class="qt">OR-120 · 250 lanyards (reorder)</div><div class="qs">VN-04 Sunrise Prints · scheduled</div></div>
+            <span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">Scheduled</span>
+          </div>
+        </div>
+
+        <div class="sec-h">OR-118 · progress</div>
+        <div class="list">
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm9 8h-7v-2h7v2zm0-4h-7v-2h7v2zm0-4h-7V7h7v2z"/></svg><div><div class="lt">Proof reviewed</div><div class="lm">By VP on behalf of Principal · 10:22</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><div><div class="lt">Production started</div><div class="lm">VN-04 · today 11:05</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg><div><div class="lt">Est. delivery</div><div class="lm">Tomorrow 16:00 · Campus store</div></div></div>
+        </div>
+
+        <div class="sec-h">Coordination actions</div>
+        <div class="qa">
+          <div class="qa-row" style="background:var(--coord);border-color:var(--coord)"><div class="qt" style="color:#fff">Request status update</div><div class="qs" style="color:rgba(255,255,255,.85)">Message VN-04 · logged</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:#fff"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></div>
+          <div class="qa-row"><div class="qt">Log a coordination note</div><div class="qs">Edit-scope only · audited</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:var(--coord)"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+          <div class="qa-row" style="opacity:.65"><div class="qt">Approve final proof / sign-off</div><div class="qs">Principal or VP only</div><svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;fill:var(--coord)"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></div>
+        </div>
+        <div class="note" style="margin-top:12px">Final sign-off stays with the Principal / Vice Principal — you coordinate and track, you don't approve.</div>
+      </div>
+    </div>
+
     <!-- ===== PERMISSION BOUNDARY PANEL ===== -->
     <div class="panel">
       <h2>Permission boundaries</h2>
