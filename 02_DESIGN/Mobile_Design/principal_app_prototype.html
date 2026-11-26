@@ -93,7 +93,7 @@ button { font-family: inherit; }
 .appbar .bar-sub  { display:block; font-size:12px; color: var(--md-on-surface-variant); font-weight:400; letter-spacing:0.2px; }
 .appbar.centered { justify-content:center; }
 .appbar .bar-actions { display:flex; align-items:center; gap:2px; }
-.app-column { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+.app-column { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; position:relative; }
 
 .main {
   flex:1; min-height:0; position:relative;
@@ -1586,6 +1586,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .PR-ns-foot{display:flex;gap:10px;padding:14px 0 4px}
 .PR-ns-foot .btn{flex:1}
 
+
+/* ---------- Quick Actions sheet (+ FAB) ---------- */
+.qa-fab{position:absolute;right:16px;bottom:96px;width:56px;height:56px;border-radius:18px;border:none;
+  background:var(--md-primary);color:var(--md-on-primary);box-shadow:var(--md-shadow,0 4px 12px rgba(0,0,0,.25));
+  display:grid;place-items:center;cursor:pointer;z-index:40;transition:transform .16s cubic-bezier(.34,1.4,.64,1),box-shadow .16s,border-radius .2s}
+.qa-fab:hover{box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.qa-fab:active{transform:scale(.94);border-radius:16px}
+.qa-fab .ic{width:26px;height:26px}
+.qa-sub{font-size:12.5px;color:var(--md-on-surface-variant);margin:0 4px 12px}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa-grid .quick-card{align-items:flex-start;text-align:left}
 </style>
 </head>
 <body>
@@ -4724,10 +4735,12 @@ function render() {
   const mainHtml = '<main class="main">' + screenFor(state.screen) + '</main>';
   const navHtml = state.loggedIn ? navbar() : '';
   const railHtml = state.loggedIn ? rail() : '';
+  const qaFabHtml = state.loggedIn ? '<button class="qa-fab" data-act="open-quick" aria-label="Quick actions">' + ic('add') + '</button>' : '';
   root.innerHTML =
     '<div id="stage"><div class="device-frame' + frameCls + '">' +
       '<div id="app">' + railHtml +
         '<div class="app-column">' + appbarHtml + mainHtml + navHtml + '</div>' +
+        qaFabHtml +
         '<div class="snackbar"><span class="snk-msg"></span><span class="snk-action"></span></div>' +
       '</div>' +
     '</div></div>' + controls();
@@ -4797,6 +4810,41 @@ function closeSheet() {
   });
 }
 
+/* ---------- Quick Actions sheet (+ FAB) ---------- */
+const PR_QA_ACTIONS = [
+  { id:'class',   t:'Add Class',          s:'New class / section',      ic:'group_add',  route:'' },
+  { id:'teacher', t:'Add Teacher',        s:'Onboard faculty',          ic:'person_add', route:'newteacher' },
+  { id:'student', t:'Add Student',        s:'Enrol new admission',      ic:'person_add', route:'newstudent' },
+  { id:'staff',   t:'Add Staff',          s:'Non-teaching staff',       ic:'person_add', route:'newstaff' },
+  { id:'notice',  t:'Add Notice',         s:'Post to classes',          ic:'notif',      route:'notices' },
+  { id:'assign',  t:'Assign Class Teacher', s:'Class to teacher map',   ic:'assignment', route:'' },
+  { id:'form',    t:'Form Settings',      s:'Custom ID-card fields',    ic:'settings',   route:'formset' },
+  { id:'share',   t:'Share Web App Link', s:'Invite via link',          ic:'share',      route:'' },
+  { id:'qr',      t:'Generate QR Code',   s:'With school branding',     ic:'qr',         route:'' },
+  { id:'att',     t:'Attendance Alerts',  s:'SMS, call, summary',       ic:'notif',      route:'attendance' }
+];
+function PR_openQuickSheet() {
+  closeSheet();
+  const scrim = document.createElement('div'); scrim.className = 'sheet-scrim';
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = '<div class="sheet-handle"></div><div class="sheet-title">Quick actions</div>' +
+    '<p class="qa-sub">Manual works — pick an action</p>' +
+    '<div class="qa-grid">' + PR_QA_ACTIONS.map(a =>
+      '<button class="quick-card" data-act="qa" data-qa="' + a.id + '" data-route="' + a.route + '">' +
+        '<span class="qc-ic">' + ic(a.ic) + '</span>' +
+        '<span class="qc-title">' + a.t + '</span>' +
+        '<span class="qc-sub">' + a.s + '</span></button>').join('') +
+    '</div>';
+  scrim._s = sh; sh._s = scrim;
+  document.body.appendChild(scrim); document.body.appendChild(sh);
+  requestAnimationFrame(() => { scrim.classList.add('show'); sh.classList.add('show'); });
+}
+function PR_quickAction(id, el) {
+  const a = PR_QA_ACTIONS.find(x => x.id === id) || {};
+  closeSheet();
+  if (a.route && SCREENS.includes(a.route)) { state.screen = a.route; render(); return; }
+  snackbar((a.t || 'Action') + ' — quick workflow coming soon');
+}
 /* ---------- Dialogs ---------- */
 function openDialog(inner) {
   closeDialog();
@@ -4995,6 +5043,8 @@ function openNewNotice() {
 
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
+  if (act === 'open-quick') { PR_openQuickSheet(); return; }
+  if (act === 'qa') { PR_quickAction(el.dataset.qa, el); return; }
   if (act && act.indexOf('PR-stu-') === 0) { if (PR_studioAction(act, el)) return; }
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
   const id = (el && el.dataset && el.dataset.id) || '';
