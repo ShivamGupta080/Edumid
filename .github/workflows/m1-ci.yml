@@ -1,0 +1,70 @@
+name: m1-ci
+
+on:
+  push:
+    paths: ['03_SOURCE_CODE/backend/**', '04_DATABASE/**', '.github/workflows/m1-ci.yml']
+  pull_request:
+    paths: ['03_SOURCE_CODE/backend/**', '04_DATABASE/**', '.github/workflows/m1-ci.yml']
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03_SOURCE_CODE/backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: edumid
+          POSTGRES_PASSWORD: edumid
+          POSTGRES_DB: edumid
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://edumid:edumid@localhost:5432/edumid
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      SESSION_ACCESS_TTL_SECONDS: '900'
+      SESSION_REFRESH_TTL_SECONDS: '1209600'
+      SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL: '365'
+      SESSION_IDLE_TIMEOUT_SECONDS_SCHOOL: '0'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: 03_SOURCE_CODE/backend/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm lint
+
+      - name: Apply migrations
+        run: |
+          PGPASSWORD=edumid psql -h localhost -p 5432 -U edumid -d edumid \
+            -f ../../04_DATABASE/migrations/0001_identity_tenancy.sql
+
+      - name: Seed default vendor
+        run: |
+          PGPASSWORD=edumid psql -h localhost -p 5432 -U edumid -d edumid \
+            -c "INSERT INTO vendors (vendor_code, name, kind, is_default, status) VALUES ('mID1008','EdumID Main Vendor','main_vendor',TRUE,'active') ON CONFLICT DO NOTHING;"
+
+      # M1 gate (F6/F7): no foundational endpoint without its security tests.
+      - name: E2E tests (tenancy / session / MFA / audit / negative)
+        run: pnpm test:e2e
