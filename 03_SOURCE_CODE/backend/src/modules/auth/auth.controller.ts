@@ -3,8 +3,10 @@ import { AuthService } from './auth.service';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
+import { Public } from '../../common/guards/permissions.decorator';
 
 @Controller('auth')
+@Public()
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

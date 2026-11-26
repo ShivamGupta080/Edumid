@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createApp } from '../src/main';
+import { uniqueEmail, uniquePhone } from './helpers/unique';
 
 describe('Auth sign-up (e2e)', () => {
   let app: INestApplication;
@@ -13,9 +14,6 @@ describe('Auth sign-up (e2e)', () => {
   afterAll(async () => {
     await app.close();
   });
-
-  const uniqueEmail = () => `vendor-${Date.now()}-${Math.floor(Math.random() * 1e6)}@test.com`;
-  const uniquePhone = () => `+91${Date.now().toString().slice(-10)}`;
 
   it('POST /auth/signup/vendor -> 201, status pending, restricted token issued', async () => {
     const res = await request(app.getHttpServer())

@@ -117,7 +117,8 @@ CREATE TABLE vendor_applications (
 CREATE TABLE sessions (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id            UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  refresh_token_hash TEXT NOT NULL UNIQUE,           -- rotate + hash at rest
+  refresh_token_hash TEXT NOT NULL,                  -- full token hashed (argon2)
+  token_prefix       VARCHAR(32) NOT NULL,           -- O(1) lookup index (first 32 hex chars)
   revoked_at         TIMESTAMPTZ,
   expires_at         TIMESTAMPTZ NOT NULL,
   user_agent         TEXT,
@@ -125,6 +126,7 @@ CREATE TABLE sessions (
   created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_sessions_user ON sessions(user_id);
+CREATE INDEX idx_sessions_prefix ON sessions(token_prefix);
 
 -- ─── MFA (C60) + trusted devices ────────────────────────────────────────────
 CREATE TABLE mfa_enrollments (

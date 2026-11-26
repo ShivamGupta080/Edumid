@@ -1,0 +1,30 @@
+import { Module, Global } from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { AuthGuard } from './auth.guard';
+import { PermissionsGuard } from './permissions.guard';
+import { ScopeGuard } from './scope.guard';
+import { DbClientReleaseInterceptor } from '../interceptors/db-client-release.interceptor';
+
+/**
+ * Composes the security guard chain on EVERY route (defense in depth):
+ *   AuthGuard (authenticate) → PermissionsGuard (permission key) → ScopeGuard (tenant).
+ * DbClientReleaseInterceptor frees the scoped RLS client after each request.
+ */
+@Global()
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: process.env.JWT_ACCESS_SECRET || 'dev-only-access-secret-change-me',
+      }),
+    }),
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: ScopeGuard },
+    { provide: APP_INTERCEPTOR, useClass: DbClientReleaseInterceptor },
+  ],
+})
+export class GuardsModule {}

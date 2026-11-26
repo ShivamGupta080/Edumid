@@ -3,6 +3,7 @@ import request from 'supertest';
 import * as argon2 from 'argon2';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
+import { uniquePhone } from './helpers/unique';
 
 describe('Login + rotating refresh (e2e)', () => {
   let app: INestApplication;
@@ -24,7 +25,7 @@ describe('Login + rotating refresh (e2e)', () => {
        VALUES ($1,$2,$3,'Active Vendor','active',TRUE,TRUE,
                (SELECT id FROM vendors WHERE is_default = TRUE LIMIT 1))
        RETURNING id`,
-      [email, `+91${Date.now().toString().slice(-10)}`, hash],
+      [email, uniquePhone(), hash],
     );
     const userId = u.rows[0].id;
     // Assign vendor_admin role.
@@ -70,7 +71,7 @@ describe('Login + rotating refresh (e2e)', () => {
     // Sign-up leaves account pending.
     await request(app.getHttpServer())
       .post('/api/v1/auth/signup/vendor')
-      .send({ name: 'Pending', email, phone: `+91${Date.now().toString().slice(-10)}`, password });
+      .send({ name: 'Pending', email, phone: uniquePhone(), password });
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login').send({ email, password });
     expect(res.status).toBe(401);

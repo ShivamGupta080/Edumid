@@ -269,12 +269,13 @@ export class AuthService {
     meta: { ip?: string; userAgent?: string },
   ): Promise<string> {
     const refreshToken = crypto.randomBytes(48).toString('hex');
+    const tokenPrefix = refreshToken.slice(0, 32); // O(1) lookup index
     const refreshHash = await argon2.hash(refreshToken);
     const refreshTtl = this.sessionConfig.refreshTtlSeconds();
     await this.pool.query(
-      `INSERT INTO sessions (user_id, refresh_token_hash, expires_at, ip, user_agent)
-       VALUES ($1,$2, now() + ($3 || ' seconds')::interval, $4, $5)`,
-      [userId, refreshHash, String(refreshTtl), meta.ip ?? null, meta.userAgent ?? null],
+      `INSERT INTO sessions (user_id, refresh_token_hash, token_prefix, expires_at, ip, user_agent)
+       VALUES ($1,$2,$3, now() + ($4 || ' seconds')::interval, $5, $6)`,
+      [userId, refreshHash, tokenPrefix, String(refreshTtl), meta.ip ?? null, meta.userAgent ?? null],
     );
     return refreshToken;
   }
@@ -282,20 +283,19 @@ export class AuthService {
   /**
    * Rotate the refresh token (PRS §13.5): the presented token is revoked and a
    * new pair issued. Reuse of a rotated (revoked) token is rejected.
+   * Lookup is O(1) via token_prefix, then full argon2 verify (hash at rest).
    */
   async refresh(presentedToken: string, meta: { ip?: string; userAgent?: string }) {
+    const tokenPrefix = presentedToken.slice(0, 32);
     const res = await this.pool.query(
       `SELECT s.id, s.user_id, s.refresh_token_hash, s.revoked_at, s.expires_at,
               u.status, u.owner_vendor_id, u.client_id
        FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.revoked_at IS NULL AND s.expires_at > now()`,
+       WHERE s.token_prefix = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
+      [tokenPrefix],
     );
-    // Find the matching session by verifying the hash (tokens are hashed at rest).
-    let match: any = null;
-    for (const row of res.rows) {
-      if (await argon2.verify(row.refresh_token_hash, presentedToken)) { match = row; break; }
-    }
-    if (!match) {
+    const match = res.rows[0];
+    if (!match || !(await argon2.verify(match.refresh_token_hash, presentedToken))) {
       throw new UnauthorizedException({ code: 'BAD_REFRESH', message: 'Invalid or expired refresh token' });
     }
     if (match.status !== 'active') {
@@ -314,16 +314,16 @@ export class AuthService {
     return { accessToken, refreshToken, role: roleKey };
   }
 
-  /** Logout: revoke the refresh token immediately (C61). */
+  /** Logout: revoke the refresh token immediately (C61). O(1) prefix lookup. */
   async logout(presentedToken: string): Promise<void> {
+    const tokenPrefix = presentedToken.slice(0, 32);
     const res = await this.pool.query(
-      'SELECT id, refresh_token_hash FROM sessions WHERE revoked_at IS NULL',
+      'SELECT id, refresh_token_hash FROM sessions WHERE token_prefix = $1 AND revoked_at IS NULL',
+      [tokenPrefix],
     );
-    for (const row of res.rows) {
-      if (await argon2.verify(row.refresh_token_hash, presentedToken)) {
-        await this.pool.query('UPDATE sessions SET revoked_at = now() WHERE id = $1', [row.id]);
-        return;
-      }
+    const row = res.rows[0];
+    if (row && (await argon2.verify(row.refresh_token_hash, presentedToken))) {
+      await this.pool.query('UPDATE sessions SET revoked_at = now() WHERE id = $1', [row.id]);
     }
     // Idempotent: unknown/expired token is a silent no-op on logout.
   }

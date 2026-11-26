@@ -1,14 +1,12 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createApp } from '../src/main';
+import { uniqueEmail, uniquePhone } from './helpers/unique';
 
 describe('OTP + email verification (e2e)', () => {
   let app: INestApplication;
   beforeAll(async () => { app = await createApp(); await app.init(); });
   afterAll(async () => { await app.close(); });
-
-  const uniqueEmail = () => `verify-${Date.now()}-${Math.floor(Math.random() * 1e6)}@test.com`;
-  const uniquePhone = () => `+91${Date.now().toString().slice(-10)}`;
 
   async function signUp() {
     const res = await request(app.getHttpServer())
