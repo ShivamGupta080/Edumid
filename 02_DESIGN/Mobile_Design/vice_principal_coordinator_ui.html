@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Vice Principal &amp; School Coordinator — Role UI (D-020)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap" rel="stylesheet">
+<style>
+:root{
+  --md-primary:#4d44e3; --md-on-primary:#fff; --md-primary-container:#e2dfff; --md-on-primary-container:#0f0069;
+  --md-surface:#fffbff; --md-surface-container-low:#f6f2f7; --md-surface-container:#f0edf1; --md-surface-container-high:#ebe7ec;
+  --md-on-surface:#1c1b1f; --md-on-surface-variant:#47464f; --md-outline:#787680; --md-outline-variant:#c8c5d0;
+  --md-secondary-container:#e3e0f9; --md-tertiary-container:#ffd8ea;
+  --vp:#6a4fb3; --coord:#0f7b8a; --principal:#1b7a3e;
+  --font:"Roboto Flex","Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--md-surface-container);color:var(--md-on-surface);font-family:var(--font);padding:28px 22px 60px}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font-size:25px;line-height:32px;font-weight:600;letter-spacing:-.1px;margin:0}
+.sub{color:var(--md-on-surface-variant);font-size:14px;margin:6px 0 0;line-height:20px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;padding:3px 9px;border-radius:999px;background:var(--md-primary-container);color:var(--md-on-primary-container);margin-top:10px}
+.stage{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px;align-items:flex-start}
+.phone{width:340px;flex:0 0 auto;background:var(--md-surface);border:1px solid var(--md-outline-variant);border-radius:30px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.08)}
+.pbar{display:flex;align-items:center;gap:10px;padding:16px 18px 14px;color:var(--md-on-primary);font-weight:600;font-size:16px}
+.pbar .ic{width:20px;height:20px;fill:currentColor}
+.screen{padding:16px 14px 22px;min-height:560px}
+.hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;margin-bottom:14px}
+.hero .av{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#fff;font-weight:700;font-size:15px}
+.hero .nm{font-size:17px;font-weight:600;line-height:22px}
+.hero .rl{font-size:12.5px;opacity:.85}
+.hero .cp{font-size:11.5px;opacity:.75;margin-top:2px}
+.sec-h{font-size:13px;font-weight:600;color:var(--md-on-surface-variant);letter-spacing:.3px;margin:16px 2px 8px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid var(--md-outline-variant);border-radius:16px;padding:12px;background:var(--md-surface-container-low)}
+.tile .ti{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.tile .ti .ic{width:19px;height:19px}
+.tile .tv{font-size:22px;font-weight:700;letter-spacing:-.4px;line-height:26px}
+.tile .tk{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
+.qa{display:flex;flex-direction:column;gap:8px}
+.qa-row{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--md-outline-variant);border-radius:14px;background:var(--md-surface-container-low)}
+.qa-row .ic{width:20px;height:20px;flex:0 0 auto}
+.qa-row .qt{font-size:13.5px;font-weight:500;line-height:18px}
+.qa-row .qs{font-size:11.5px;color:var(--md-on-surface-variant)}
+.qa-row .qbadge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.ic{width:20px;height:20px;fill:currentColor}
+.list{border:1px solid var(--md-outline-variant);border-radius:16px;overflow:hidden;background:var(--md-surface-container-low)}
+.lrow{display:flex;gap:10px;padding:11px 13px;border-top:1px solid var(--md-outline-variant);align-items:flex-start}
+.lrow:first-child{border-top:0}
+.lrow .ic{width:18px;height:18px;margin-top:1px;flex:0 0 auto}
+.lrow .lt{font-size:13px;line-height:18px}
+.lrow .lm{font-size:11.5px;color:var(--md-on-surface-variant);margin-top:1px}
+.can li,.cannot li{display:flex;gap:8px;font-size:13.5px;line-height:19px;margin:0 0 8px}
+.can,.cannot{list-style:none;padding:0;margin:0}
+.can .ic,.cannot .ic{width:17px;height:17px;flex:0 0 auto;margin-top:1px}
+.can .ic{fill:var(--principal)} .cannot .ic{fill:#b3261e}
+.panel{flex:1;min-width:320px;background:var(--md-surface);border:1px solid var(--md-outline-variant);border-radius:22px;padding:18px}
+.panel h2{font-size:19px;font-weight:600;margin:0 0 4px}
+.panel .ph{font-size:13px;color:var(--md-on-surface-variant);margin:0 0 14px;line-height:18px}
+.pb-card{border:1px solid var(--md-outline-variant);border-radius:16px;padding:13px;margin-bottom:12px}
+.pb-card h3{font-size:14px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.pb-card h3 .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.note{font-size:12.5px;color:var(--md-on-surface-variant);line-height:18px;margin-top:12px;padding:11px 13px;border-radius:12px;background:var(--md-surface-container-low)}
+.foot{margin-top:26px;font-size:12px;color:var(--md-on-surface-variant);text-align:center}
+@media(max-width:760px){.stage{flex-direction:column}.phone{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Vice Principal &amp; School Coordinator — Role UI</h1>
+  <p class="sub">Campus-scoped school-side roles added below the Principal. Vice Principal is a Principal <b>deputy</b> (delegated authority). School Coordinator is <b>operational</b> (edit-scope only). Both audited, neither exceeds Principal / vendor / platform permissions.</p>
+  <span class="tag">D-020 · ADR-005 · C88–C89 · DESIGN PHASE ONLY</span>
+
+  <div class="stage">
+
+    <!-- ===== VICE PRINCIPAL PHONE ===== -->
+    <div class="phone">
+      <div class="pbar" style="background:var(--vp)">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Vice Principal
+      </div>
+      <div class="screen">
+        <div class="hero" style="background:var(--md-secondary-container)">
+          <div class="av" style="background:var(--vp)">SI</div>
+          <div>
+            <div class="nm">Ms. S. Iyer</div>
+            <div class="rl">Vice Principal · Deputy to Principal</div>
+            <div class="cp">Main Campus · GVPS_1</div>
+          </div>
+        </div>
+
+        <div class="sec-h">Today</div>
+        <div class="grid">
+          <div class="tile"><div class="ti" style="background:#6a4fb31f;color:var(--vp)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm9 8h-7v-2h7v2zm0-4h-7v-2h7v2zm0-4h-7V7h7v2z"/></svg></div><div class="tv">5</div><div class="tk">Proofs to approve</div></div>
+          <div class="tile"><div class="ti" style="background:#6a4fb31f;color:var(--vp)"><svg class="ic" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg></div><div class="tv">398/431</div><div class="tk">Attendance</div></div>
+          <div class="tile"><div class="ti" style="background:#6a4fb31f;color:var(--vp)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg></div><div class="tv">3</div><div class="tk">Complaints open</div></div>
+          <div class="tile"><div class="ti" style="background:#6a4fb31f;color:var(--vp)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg></div><div class="tv">1</div><div class="tk">Delivery to confirm</div></div>
+        </div>
+
+        <div class="sec-h">Delegated actions</div>
+        <div class="qa">
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm9 8h-7v-2h7v2zm0-4h-7v-2h7v2zm0-4h-7V7h7v2z"/></svg><div><div class="qt">Review design proofs</div><div class="qs">On behalf of the Principal</div></div><span class="qbadge" style="background:#6a4fb31f;color:var(--vp)">C36</span></div>
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg><div><div class="qt">Override attendance</div><div class="qs">Audited correction</div></div><span class="qbadge" style="background:#6a4fb31f;color:var(--vp)">C16</span></div>
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg><div><div class="qt">Triage complaints</div><div class="qs">Progress &amp; assign</div></div><span class="qbadge" style="background:#6a4fb31f;color:var(--vp)">C37</span></div>
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg><div><div class="qt">Confirm delivery receipt</div><div class="qs">Campus deliveries</div></div><span class="qbadge" style="background:#6a4fb31f;color:var(--vp)">C26</span></div>
+        </div>
+
+        <div class="sec-h">Activity log</div>
+        <div class="list">
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg><div><div class="lt">Approved proof PR-2214</div><div class="lm">Today 10:22 · on behalf of Dr. R. Khanna</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--vp)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg><div><div class="lt">Attendance override — Class 8-B</div><div class="lm">Today 09:05 · reason recorded</div></div></div>
+        </div>
+        <div class="note" style="margin-top:12px"><b>Every action is audited</b> and attributable to you — not the Principal. Reprint approval is capped at the limit the Principal sets.</div>
+      </div>
+    </div>
+
+    <!-- ===== SCHOOL COORDINATOR PHONE ===== -->
+    <div class="phone">
+      <div class="pbar" style="background:var(--coord)">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        School Coordinator
+      </div>
+      <div class="screen">
+        <div class="hero" style="background:#0f7b8a1f">
+          <div class="av" style="background:var(--coord)">AV</div>
+          <div>
+            <div class="nm">Mr. A. Verma</div>
+            <div class="rl">School Coordinator · Operational</div>
+            <div class="cp">Main Campus · GVPS_1</div>
+          </div>
+        </div>
+
+        <div class="sec-h">Overview</div>
+        <div class="grid">
+          <div class="tile"><div class="ti" style="background:#0f7b8a1f;color:var(--coord)"><svg class="ic" viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg></div><div class="tv">10</div><div class="tk">Classes / sections</div></div>
+          <div class="tile"><div class="ti" style="background:#0f7b8a1f;color:var(--coord)"><svg class="ic" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div class="tv">12</div><div class="tk">Teachers</div></div>
+          <div class="tile"><div class="ti" style="background:#0f7b8a1f;color:var(--coord)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg></div><div class="tv">4</div><div class="tk">Vendor jobs active</div></div>
+          <div class="tile"><div class="ti" style="background:#0f7b8a1f;color:var(--coord)"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg></div><div class="tv">18</div><div class="tk">Log entries today</div></div>
+        </div>
+
+        <div class="sec-h">Coordination</div>
+        <div class="qa">
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg><div><div class="qt">Classes &amp; sections</div><div class="qs">View &amp; edit within grant</div></div><span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">Edit</span></div>
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg><div><div class="qt">Vendor coordination</div><div class="qs">Track jobs, no sign-off</div></div><span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">Edit</span></div>
+          <div class="qa-row"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><div><div class="qt">Activity logs</div><div class="qs">Campus-scoped references</div></div><span class="qbadge" style="background:#0f7b8a1f;color:var(--coord)">View</span></div>
+          <div class="qa-row" style="opacity:.6"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM12 17c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg><div><div class="qt">Approve proofs as final</div><div class="qs">Requires Principal / VP</div></div><span class="qbadge" style="background:#b3261e1f;color:#b3261e">Locked</span></div>
+        </div>
+
+        <div class="sec-h">Recent logs</div>
+        <div class="list">
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><div><div class="lt">Linked 40 cards to Class 7-A</div><div class="lm">Today 11:40 · reference OR-118</div></div></div>
+          <div class="lrow"><svg class="ic" viewBox="0 0 24 24" style="fill:var(--coord)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><div><div class="lt">Updated section list — Class 6</div><div class="lm">Today 10:15 · edit logged</div></div></div>
+        </div>
+        <div class="note" style="margin-top:12px">Coordination-scope identifiers only. No final proof sign-off, no permanent delete, no attendance override — those stay with the Principal / Vice Principal.</div>
+      </div>
+    </div>
+
+    <!-- ===== PERMISSION BOUNDARY PANEL ===== -->
+    <div class="panel">
+      <h2>Permission boundaries</h2>
+      <p class="ph">What each role can and cannot do. Server-side enforced; all actions audited and attributable (ADR-005 / C88–C89).</p>
+
+      <div class="pb-card">
+        <h3><span class="dot" style="background:var(--vp)"></span>Vice Principal <span style="font-weight:400;color:var(--md-on-surface-variant);font-size:12px">· C88</span></h3>
+        <ul class="can">
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Approve / reject design proofs on the Principal's behalf (C36)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Oversee &amp; override attendance — audited (C16)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Triage &amp; progress school-level complaints (C37 / C44)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Coordinate delivery receipt (C26)</li>
+        </ul>
+        <ul class="cannot">
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Permanently delete students (C6)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Transfer vendor ownership (C53)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Deactivate the school (C63) · suspend Principal / Super Admin (C66)</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Approve reprints beyond the Principal's limit</li>
+        </ul>
+      </div>
+
+      <div class="pb-card">
+        <h3><span class="dot" style="background:var(--coord)"></span>School Coordinator <span style="font-weight:400;color:var(--md-on-surface-variant);font-size:12px">· C89</span></h3>
+        <ul class="can">
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Coordinate classes / sections, vendors and activity logs — edit within grant</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Use coordination-scope identifiers (class, vendor, order, log refs)</li>
+        </ul>
+        <ul class="cannot">
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Approve proofs as final sign-off</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Permanently delete records · override attendance</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Exercise any Principal authority</li>
+        </ul>
+      </div>
+
+      <div class="note"><b>Campus-scoped.</b> Unlike the Super Principal (ADR-004), neither role has cross-campus access. Appointment / change follows an audited handover (§19.2). This is a design prototype — Phase 1 is not authorized.</div>
+    </div>
+
+  </div>
+  <div class="foot">EdumID · D-020 role UI · grounded in Master PRS C88–C89, ADR-005</div>
+</div>
+</body>
+</html>
