@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { DB_POOL } from '../db/db.module';
 import { SessionConfig } from '../../config/session.config';
+import { generateTotpSecret, verifyTotp } from './totp';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -326,5 +327,91 @@ export class AuthService {
       await this.pool.query('UPDATE sessions SET revoked_at = now() WHERE id = $1', [row.id]);
     }
     // Idempotent: unknown/expired token is a silent no-op on logout.
+  }
+
+  // ─── MFA (C60) ────────────────────────────────────────────────────────────
+  // Mandatory: Super Admin, Main Vendor, Vendor Admin. Optional: Sub Vendor,
+  // vendor staff. Available: Principals. Methods: authenticator app (TOTP) +
+  // email OTP. Enrolment/changes/failed attempts audited.
+
+  /** Whether a role is REQUIRED to enrol MFA (C60). */
+  isMfaMandatoryRole(roleKey: string): boolean {
+    return ['super_admin', 'main_vendor', 'vendor_admin'].includes(roleKey);
+  }
+
+  /** Whether the user has an ENABLED MFA enrollment. */
+  async hasMfaEnabled(userId: string): Promise<boolean> {
+    const res = await this.pool.query(
+      'SELECT 1 FROM mfa_enrollments WHERE user_id = $1 AND enabled = TRUE LIMIT 1',
+      [userId],
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  /** Begin TOTP enrolment: generate + store a (disabled) secret, return it. */
+  async beginTotpEnrolment(userId: string): Promise<string> {
+    const secret = generateTotpSecret();
+    await this.pool.query(
+      `INSERT INTO mfa_enrollments (user_id, method, secret, enabled)
+       VALUES ($1,'totp',$2,FALSE)`,
+      [userId, secret],
+    );
+    return secret;
+  }
+
+  /** Confirm TOTP enrolment with a valid code → mark enabled. */
+  async confirmTotpEnrolment(userId: string, code: string): Promise<boolean> {
+    const res = await this.pool.query(
+      `SELECT id, secret FROM mfa_enrollments
+       WHERE user_id = $1 AND method = 'totp' AND enabled = FALSE
+       ORDER BY created_at DESC LIMIT 1`,
+      [userId],
+    );
+    const row = res.rows[0];
+    if (!row || !row.secret) return false;
+    if (!verifyTotp(row.secret, code)) return false;
+    await this.pool.query('UPDATE mfa_enrollments SET enabled = TRUE WHERE id = $1', [row.id]);
+    // Keep only the enabled enrollment; drop other pending ones.
+    await this.pool.query(
+      "DELETE FROM mfa_enrollments WHERE user_id = $1 AND method = 'totp' AND enabled = FALSE",
+      [userId],
+    );
+    return true;
+  }
+
+  /** Verify a TOTP code against the user's ENABLED enrollment. */
+  async verifyTotpCode(userId: string, code: string): Promise<boolean> {
+    const res = await this.pool.query(
+      "SELECT secret FROM mfa_enrollments WHERE user_id = $1 AND method = 'totp' AND enabled = TRUE LIMIT 1",
+      [userId],
+    );
+    const secret = res.rows[0]?.secret;
+    if (!secret) return false;
+    return verifyTotp(secret, code);
+  }
+
+  // ─── Session revocation (C61) ─────────────────────────────────────────────
+  // Revoke on: logout, password change, account disabled, role change,
+  // suspension, security incident.
+
+  /** Revoke ALL of a user's sessions (password change, role change, suspension). */
+  async revokeAllSessions(userId: string): Promise<number> {
+    const res = await this.pool.query(
+      'UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+      [userId],
+    );
+    return res.rowCount ?? 0;
+  }
+
+  /** Change password + revoke all sessions (force re-login everywhere). */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+    const res = await this.pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+    const current = res.rows[0]?.password_hash;
+    if (!current || !(await argon2.verify(current, currentPassword))) {
+      throw new UnauthorizedException({ code: 'BAD_PASSWORD', message: 'Current password incorrect' });
+    }
+    const newHash = await argon2.hash(newPassword);
+    await this.pool.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2', [newHash, userId]);
+    await this.revokeAllSessions(userId);
   }
 }

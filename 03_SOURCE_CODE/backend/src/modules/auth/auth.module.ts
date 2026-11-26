@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
+import { AuthMfaController } from './auth-mfa.controller';
 import { AuthService } from './auth.service';
 
 @Module({
@@ -13,7 +14,7 @@ import { AuthService } from './auth.service';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AuthMfaController],
   providers: [AuthService],
   exports: [AuthService],
 })
