@@ -1,0 +1,34 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { PhotosService, RegisterPhotoDto } from './photos.service';
+import { RequireScope } from '../../common/guards/permissions.decorator';
+
+/** M4 — photo assets + AI queue + review. Tenant-scoped server-side. */
+@Controller('clients/:clientId/photos')
+export class PhotosController {
+  constructor(private readonly photos: PhotosService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('vendor')
+  async register(@Req() req: any, @Param('clientId') clientId: string, @Body() dto: RegisterPhotoDto) {
+    return this.photos.register(req.user, clientId, dto);
+  }
+
+  @Get()
+  @RequireScope('vendor')
+  async list(@Req() req: any, @Param('clientId') clientId: string, @Query('ai_status') aiStatus?: string) {
+    return this.photos.list(req.user, clientId, aiStatus);
+  }
+
+  @Patch(':photoId/ai-status')
+  @RequireScope('vendor')
+  async setAi(@Req() req: any, @Param('photoId') photoId: string, @Body() body: { status: string; processed_url?: string; ai_error?: string }) {
+    return this.photos.setAiStatus(req.user, photoId, body.status, body.processed_url, body.ai_error);
+  }
+
+  @Patch(':photoId/review')
+  @RequireScope('vendor')
+  async review(@Req() req: any, @Param('photoId') photoId: string, @Body() body: { decision: string }) {
+    return this.photos.setReview(req.user, photoId, body.decision);
+  }
+}

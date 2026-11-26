@@ -1,0 +1,99 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import * as argon2 from 'argon2';
+import { Pool } from 'pg';
+import { createApp } from '../src/main';
+import { uniquePhone } from './helpers/unique';
+
+/** M4 — photo assets + AI queue + review (C20/C29/C3) e2e. */
+describe('M4 photos (e2e)', () => {
+  let app: INestApplication;
+  let pool: Pool;
+  const password = 'Str0ngPass!23';
+
+  beforeAll(async () => {
+    app = await createApp(); await app.init();
+    pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://edumid:***@localhost:5432/edumid' });
+  });
+  afterAll(async () => { await app.close(); await pool.end(); });
+
+  async function seedVendor(vendorCode: string, schoolCode: string) {
+    const v = await pool.query(
+      `INSERT INTO vendors (vendor_code, name, kind, status) VALUES ($1,$2,'sub_vendor','active')
+       ON CONFLICT (vendor_code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [vendorCode, `V ${vendorCode}`],
+    );
+    const vendorId = v.rows[0].id;
+    const suffix = Date.now();
+    const c = await pool.query(
+      `INSERT INTO clients (school_code, name, owner_vendor_id, status) VALUES ($1,$2,$3,'active') RETURNING id`,
+      [`${schoolCode}-${suffix}`, `School`, vendorId],
+    );
+    const email = `ph-${vendorCode.toLowerCase()}-${suffix}@test.com`;
+    const hash = await argon2.hash(password);
+    const u = await pool.query(
+      `INSERT INTO users (email, phone, password_hash, full_name, status, email_verified, phone_verified, owner_vendor_id)
+       VALUES ($1,$2,$3,'Admin','active',TRUE,TRUE,$4) RETURNING id`,
+      [email, uniquePhone(), hash, vendorId],
+    );
+    const role = await pool.query("SELECT id FROM roles WHERE key='vendor_admin'");
+    await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    return { token: login.body.accessToken as string, clientId: c.rows[0].id as string };
+  }
+
+  it('register → queued → success (processed 1:1) → approved', async () => {
+    const { token, clientId } = await seedVendor('mID5001', 'sc5001');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://bucket/img1.jpg', source: 'upload', match_key: 'ADM-1' });
+    expect(reg.status).toBe(201);
+    expect(reg.body.data.ai_status).toBe('queued');
+    const pid = reg.body.data.id;
+
+    const ai = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'success', processed_url: 's3://bucket/img1_sq.jpg' });
+    expect(ai.body.data.ai_status).toBe('success');
+    expect(ai.body.data.processed_url).toBe('s3://bucket/img1_sq.jpg');
+
+    const rev = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/review`).set('Authorization', `Bearer ${token}`)
+      .send({ decision: 'approved' });
+    expect(rev.body.data.review_status).toBe('approved');
+  });
+
+  it('needs_review path + original never altered (C33/C29)', async () => {
+    const { token, clientId } = await seedVendor('mID5002', 'sc5002');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://bucket/img2.jpg' });
+    const pid = reg.body.data.id;
+    const originalUrl = 's3://bucket/img2.jpg';
+
+    // uncertain AI → needs_review, no processed_url applied unapproved
+    const ai = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'needs_review', ai_error: 'multiple faces' });
+    expect(ai.body.data.ai_status).toBe('needs_review');
+    expect(ai.body.data.processed_url).toBeNull(); // never auto-applied
+
+    // original_url unchanged
+    const row = await pool.query('SELECT original_url FROM photo_assets WHERE id = $1', [pid]);
+    expect(row.rows[0].original_url).toBe(originalUrl);
+
+    // bad status rejected
+    const bad = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'bogus' });
+    expect(bad.status).toBe(400);
+  });
+
+  it('unauthenticated → 401', async () => {
+    const { clientId } = await seedVendor('mID5003', 'sc5003');
+    const res = await request(app.getHttpServer()).get(`/api/v1/clients/${clientId}/photos`);
+    expect(res.status).toBe(401);
+  });
+});
