@@ -1,6 +1,7 @@
-import { Body, Controller, Post, HttpCode, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { VendorSignUpDto } from './dto/signup.dto';
+import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -15,12 +16,52 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async signUpVendor(@Body() dto: VendorSignUpDto) {
     const result = await this.auth.signUpVendor(dto);
+    // BR-021: issue OTP (sms) + email verification, both required before activation.
+    const otpCode = await this.auth.issuePhoneOtp(result.userId);
+    const emailToken = await this.auth.issueEmailVerification(result.userId);
     const accessToken = await this.auth.issueRestrictedToken(result.userId);
     return {
       userId: result.userId,
       status: result.status,
       accessToken, // restricted: no data access until approved (MR-3)
       nextStep: 'verify_otp_and_email',
+      // Dev-only: deliver via Sms/Mailer in production. Never expose in prod responses.
+      _dev: { otpCode, emailToken },
     };
+  }
+
+  /** Verify mobile OTP (BR-021/030). Authenticated via the restricted token. */
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  async verifyOtp(@Req() req: any, @Body() dto: VerifyOtpDto) {
+    const userId = this.userIdFromRestricted(req);
+    await this.auth.verifyPhoneOtp(userId, dto.code);
+    return { verified: 'phone' };
+  }
+
+  /** Verify email (BR-021). Authenticated via the restricted token. */
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@Req() req: any, @Body() dto: VerifyEmailDto) {
+    const userId = this.userIdFromRestricted(req);
+    await this.auth.verifyEmail(userId, dto.token);
+    return { verified: 'email' };
+  }
+
+  /**
+   * Extract the subject from a restricted (pending) token. MR-3: a pending
+   * account can reach ONLY these verification routes — no data access.
+   */
+  private userIdFromRestricted(req: any): string {
+    const header = req.headers['authorization'] as string | undefined;
+    if (!header?.startsWith('Bearer ')) {
+      throw new UnauthorizedException({ code: 'NO_TOKEN', message: 'Missing bearer token' });
+    }
+    // Verification routes trust the restricted token's subject only.
+    const decoded = this.auth.decodeRestricted(header.slice('Bearer '.length));
+    if (!decoded?.sub || decoded.scope !== 'restricted') {
+      throw new UnauthorizedException({ code: 'BAD_TOKEN', message: 'Invalid token for verification' });
+    }
+    return decoded.sub as string;
   }
 }
