@@ -3,10 +3,10 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 1 — **M1 (Identity & Tenancy) COMPLETE + M3 (Project & Data) START + M7 mobile sync API contract** (owner authorized 27 Nov 2026, overnight build)
-- **Current milestone:** `master` — M1 backend (T01–T10) + Next.js web console + M3 data foundation (clients/projects/classes/students) + M7 offline-sync endpoint. 45 e2e tests green.
-- **Last verified Git commit:** `8cc8249` (m7 mobile offline-sync) on `master`
-- **Latest testing results:** **45/45 e2e PASS across 11 suites** — run `pnpm test:e2e` in `03_SOURCE_CODE/backend` against a live Postgres.
+- **Current phase:** Phase 1 — **M1 (Identity & Tenancy) COMPLETE + M3 (Project & Data) COMPLETE + M7 mobile sync API contract** (owner authorized 27 Nov 2026, overnight build)
+- **Current milestone:** `master` — M1 backend (T01–T10) + Next.js web console + M3 data layer (clients/projects/classes/students CRUD, soft-delete C6, bulk import/mapping/validation/dedup, import history, form_settings, §25 admission-number scoping) + M7 offline-sync endpoint. 48 e2e tests green.
+- **Last verified Git commit:** see `git log` on `master` (M3 import commit)
+- **Latest testing results:** **48/48 e2e PASS across 12 suites** — run `pnpm test:e2e` in `03_SOURCE_CODE/backend` against a live Postgres.
 
 ## Completed modules
 - Workspace skeleton + master knowledge base
