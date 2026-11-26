@@ -3,10 +3,10 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 1 — **M1 (Identity & Tenancy) COMPLETE + M3 (Project & Data) COMPLETE + M7 mobile sync API contract** (owner authorized 27 Nov 2026, overnight build)
-- **Current milestone:** `master` — M1 backend (T01–T10) + Next.js web console + M3 data layer (clients/projects/classes/students CRUD, soft-delete C6, bulk import/mapping/validation/dedup, import history, form_settings, §25 admission-number scoping) + M7 offline-sync endpoint. 48 e2e tests green.
-- **Last verified Git commit:** see `git log` on `master` (M3 import commit)
-- **Latest testing results:** **48/48 e2e PASS across 12 suites** — run `pnpm test:e2e` in `03_SOURCE_CODE/backend` against a live Postgres.
+- **Current phase:** Phase 1 — **M1 COMPLETE + M3 COMPLETE + M7 mobile (Flutter Android app + sync API)** (owner authorized 27 Nov 2026, overnight build)
+- **Current milestone:** `master` — M1 backend (T01–T10) + Next.js web console + M3 data layer (CRUD, soft-delete, bulk import/mapping/validation/dedup, history) + M7 offline-sync endpoint + **Flutter Android app scaffold** (login + student roster, `flutter analyze` clean). 48 backend e2e tests green.
+- **Latest testing results:** **48/48 backend e2e PASS (12 suites)**; Flutter `analyze` No issues. Debug APK build in progress (first Gradle/SDK setup).
+- **Last verified Git commit:** see `git log` on `master` (M7 Flutter scaffold commit)
 
 ## Completed modules
 - Workspace skeleton + master knowledge base
