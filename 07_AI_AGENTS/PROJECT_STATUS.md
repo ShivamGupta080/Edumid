@@ -3,9 +3,9 @@
 > Single source of truth for current development state. Update at every milestone.
 > Owned by EDUMID-ORCHESTRATOR.
 
-- **Current phase:** Phase 1 — **M1 COMPLETE + M3 COMPLETE + M7 mobile (Flutter Android app + sync API)** (owner authorized 27 Nov 2026, overnight build)
-- **Current milestone:** `master` — M1 backend (T01–T10) + Next.js web console + M3 data layer (CRUD, soft-delete, bulk import/mapping/validation/dedup, history) + M7 offline-sync endpoint + **Flutter Android app scaffold** (login + student roster, `flutter analyze` clean). 48 backend e2e tests green.
-- **Latest testing results:** **48/48 backend e2e PASS (12 suites)**; Flutter `analyze` No issues. Debug APK build in progress (first Gradle/SDK setup).
+- **Current phase:** Phase 1 — **M1 + M3 COMPLETE, M4 (Photos/Design/Proofs) core DONE, M7 mobile app** (owner authorized 27 Nov 2026, overnight build)
+- **Current milestone:** `master` — M1 (identity/tenancy) + Next.js web + M3 (data layer: CRUD, soft-delete, bulk import/mapping/validation/dedup, history) + **M4 (photo_assets + AI queue state machine, templates + immutable versions, proofs + reviews)** + M7 (offline-sync endpoint + Flutter Android app scaffold, analyze-clean). 54 backend e2e tests green.
+- **Latest testing results:** **54/54 backend e2e PASS (14 suites)**; Flutter `analyze` No issues. Android APK build pending Android SDK components (installing).
 - **Last verified Git commit:** see `git log` on `master` (M7 Flutter scaffold commit)
 
 ## Completed modules
