@@ -1196,6 +1196,68 @@ body {
 .empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--md-on-surface); }
 .empty-state p { margin:6px 0 0; font-size:12.5px; color:var(--md-on-surface-variant); }
 .empty-state .es-btn { margin-top:18px; }
+
+/* ==========================================================================
+   Per-student ID-card journey (STU_C_ · 8-stage model) — STUDENT view-only.
+   Ported from the Staff S_C_ module (canonical 8-stage Readdy reference) to the
+   Student STU_C_ anchor. CSS namespaced STU_C- so nothing here restyles the
+   existing ID-card display (.idcard*) or the social/recognition (.soc*) blocks.
+   ========================================================================== */
+.STU_C-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;background:var(--rd-bg);color:var(--rd-fg);flex-shrink:0}
+.STU_C-chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.STU_C-chip.green{--rd-bg:#DCF2DE;--rd-fg:#1B5E20}
+.STU_C-chip.orange{--rd-bg:#FFE8CC;--rd-fg:#8A4B00}
+.STU_C-chip.red{--rd-bg:#FBDDDB;--rd-fg:#B3261E}
+.STU_C-chip.blue{--rd-bg:#D9E8FB;--rd-fg:#0B57D0}
+.STU_C-chip.purple{--rd-bg:#EADCF6;--rd-fg:#6A1B9A}
+.STU_C-chip.teal{--rd-bg:#CFF0EC;--rd-fg:#00695C}
+[data-theme="dark"] .STU_C-chip.green{--rd-bg:#1E3B22;--rd-fg:#9CD6A2}
+[data-theme="dark"] .STU_C-chip.orange{--rd-bg:#3D2A12;--rd-fg:#FFC97A}
+[data-theme="dark"] .STU_C-chip.red{--rd-bg:#43201D;--rd-fg:#FFB4AB}
+[data-theme="dark"] .STU_C-chip.blue{--rd-bg:#1B2E4A;--rd-fg:#AECBFA}
+[data-theme="dark"] .STU_C-chip.purple{--rd-bg:#33213F;--rd-fg:#D0A7EA}
+[data-theme="dark"] .STU_C-chip.teal{--rd-bg:#12322F;--rd-fg:#8FD9D2}
+.STU_C-step{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:4px 0 8px}
+.STU_C-stp{display:flex;flex-direction:column;align-items:center;flex:1;min-width:66px;text-align:center}
+.STU_C-stp-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--md-outline-variant);background:var(--md-surface-container-low);color:var(--md-on-surface-variant);display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.STU_C-stp.done .STU_C-stp-dot{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.STU_C-stp.cur .STU_C-stp-dot{border-color:var(--md-primary);color:var(--md-primary);background:var(--md-surface-container-low);box-shadow:0 0 0 4px color-mix(in srgb, var(--md-primary) 22%, transparent)}
+.STU_C-stp-lbl{font-size:10.5px;line-height:13px;margin-top:6px;color:var(--md-on-surface-variant);max-width:88px}
+.STU_C-stp.cur .STU_C-stp-lbl{color:var(--md-primary);font-weight:700}
+.STU_C-stp-line{flex:1;height:2px;background:var(--md-outline-variant);margin-top:12px;min-width:10px}
+.STU_C-stp-line.done{background:var(--md-primary)}
+.STU_C-meta{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.STU_C-meta-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--md-on-surface-variant);min-width:0}
+.STU_C-meta-row b{color:var(--md-on-surface);font-weight:600;text-align:right}
+.STU_C-note{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--md-surface-container-high);font-size:12.5px;color:var(--md-on-surface-variant)}
+.STU_C-acts{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.STU_C-readonly{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--md-primary)}
+.STU_C-timeline{position:relative;margin:6px 0 0 4px;padding-left:22px}
+.STU_C-timeline::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;background:var(--md-outline-variant)}
+.STU_C-tl-item{position:relative;padding:0 0 16px}
+.STU_C-tl-item:last-child{padding-bottom:0}
+.STU_C-tl-item::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--md-outline-variant)}
+.STU_C-tl-item.done::before{background:var(--md-primary);box-shadow:0 0 0 3px var(--md-surface-container-highest)}
+.STU_C-tl-title{font-size:14px;font-weight:600}
+.STU_C-tl-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px;line-height:1.5}
+.STU_C-tl-time{font-size:11px;color:var(--md-on-surface-variant);margin-top:1px}
+.STU_C-hint{font-size:11.5px;color:var(--md-on-surface-variant);margin:8px 2px 0}
+.STU_C-block{margin-top:16px;padding:14px 16px;border-radius:20px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.STU_C-block-t{font-size:13px;font-weight:700;color:var(--md-on-surface);margin-bottom:10px}
+.STU_C-lg-kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--md-outline-variant);font-size:12.5px}
+.STU_C-lg-kv:last-child{border-bottom:none}
+.STU_C-lg-kv span{color:var(--md-on-surface-variant);flex-shrink:0}
+.STU_C-lg-kv b{color:var(--md-on-surface);font-weight:600;text-align:right;min-width:0}
+.STU_C-vsec{display:flex;align-items:center;gap:10px;margin-top:22px}
+.STU_C-vsec h3{margin:0;font-size:16px;font-weight:600}
+.STU_C-sh-ic{width:34px;height:34px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;flex-shrink:0}
+.STU_C-sh-ic .ic{width:20px;height:20px}
+.STU_C-lead{width:40px;height:40px;border-radius:14px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;flex-shrink:0}
+.STU_C-block-head{display:flex;align-items:flex-start;gap:12px}
+.STU_C-comp{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--md-on-surface-variant);min-width:0}
+.STU_C-comp .bar{width:64px;height:5px;border-radius:3px;background:var(--md-surface-container-highest);overflow:hidden;flex-shrink:0}
+.STU_C-comp .bar i{display:block;height:100%;border-radius:3px}
+.STU_C-comp .pc{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -1297,8 +1359,13 @@ const EXTRA_ICONS = {
   alert: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
   edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
   star: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
-  groups: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  groups: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z',
   file: 'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z',
+  /* Icons used by the ID-card journey (STU_C_) — merged so ic(name) never renders a blank path. */
+  local_shipping: 'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+  history: 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  fact_check: 'M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14-5-5 1.41-1.41L10 13.17l6.59-6.59L18 8l-7 7z',
+  camera: 'M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
 };
 Object.assign(ICONS, EXTRA_ICONS);
 function ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
@@ -1895,6 +1962,12 @@ function screenIdcard() {
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Digital ID Card</h2></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Front and back of your identity card. The PDF is watermarked for verification; the QR is a signed, time-limited token.</p>' +
     idCardBlock() +
+    /* Per-student ID-card journey (STU_C_ · 8-stage model) — own card, view-only (C28). */
+    STU_C_journeyBlock() +
+    STU_C_logistics(STU_C_cardOf()) +
+    '<div class="STU_C-vsec"><span class="STU_C-sh-ic">' + ic('history') + '</span><h3>Status history</h3></div>' +
+    '<div class="card flat"><div class="STU_C-timeline">' + STU_C_eventTimeline(STU_C_cardOf()) + '</div></div>' +
+    '<p class="STU_C-hint">Append-only event history · newest first · profile edits and photo changes are events, not stages.</p>' +
     '<div class="card outlined" style="margin-top:16px">' +
       '<div class="row"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('shield') + '</span>' +
       '<div style="flex:1"><div class="title-small">Signed verification link</div><div class="body-small t-muted">Valid until ' + student.validTill + ' · expires after viewing</div></div>' +
@@ -2375,6 +2448,217 @@ function STU_dlgShare(idx){
   dlg._d = d; d._s = dlg;
 }
 
+/* ================================================================
+   Per-student ID-card production journey — 8-stage model (Student port).
+   Adapted from the Staff S_C_ module (canonical 8-stage Readdy reference) to the
+   Student STU_C_ anchor. 8 physical card stages:
+     1 Data Received · 2 Profile Edited · 3 Photo Added · 4 Sent for Print
+     5 Printing Started · 6 Dispatched by Vendor · 7 Delivered by Vendor
+     8 Received at School
+   Progress reads "X/8 · NN%". Each status-history row carries the stage
+   description + date + by-role. Append-only event history, newest first.
+   STUDENT SCOPE (PRS C28 — binding): the student views ONLY their own card
+   (journey + logistics + status timeline). NO school-side actionable buttons:
+   no Edit Profile (C24), no Send Print, no Mark Received (C26), no proof /
+   reprint approval (C25), no permanent delete (C6) — none are granted, none are
+   rendered. The only self-service offered is a correction REQUEST routed to the
+   school (mirrors the existing attendance-correction flow); it never mutates the
+   card or advances a stage. Other students' records and vendor operations data
+   beyond this one card are never shown. All content is MOCK demo data. Additive only.
+   ================================================================ */
+var STU_C_STAGES = [
+  { id:'received',   label:'Data Received',         desc:'Student data arrived in the system from admission records.', by:'School' },
+  { id:'edited',     label:'Profile Edited',        desc:'Student details were reviewed and updated.',                 by:'School' },
+  { id:'photo',      label:'Photo Added',           desc:'Student photograph uploaded to the profile.',                by:'School' },
+  { id:'sent',       label:'Sent for Print',        desc:'Print request was sent to the card printing vendor.',        by:'School' },
+  { id:'printing',   label:'Printing Started',      desc:'Assigned vendor started printing the ID card.',              by:'Vendor' },
+  { id:'dispatched', label:'Dispatched by Vendor',  desc:'Cards were packed and handed over for delivery to the school.', by:'Vendor' },
+  { id:'delivered',  label:'Delivered by Vendor',   desc:'Vendor marked the card as delivered at the school.',         by:'Vendor' },
+  { id:'school',     label:'Received at School',    desc:'Verified and marked received by authorised teacher or school staff.', by:'Staff' }
+];
+var STU_C_AT = ['receivedAt','editedAt','photoAt','sentAt','printingAt','dispatchedAt','deliveredAt','schoolAt'];
+/* Own card only (C28). A single memoised record — there is no roster here. */
+var STU_C_OWN = null;
+function STU_C_now(){
+  var d = new Date();
+  var mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return p(d.getDate()) + '-' + mons[d.getMonth()] + '-' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function STU_C_mkCard(o){
+  o = o || {};
+  return { stage: o.stage || 1, complete: o.complete == null ? 100 : o.complete, missing: o.missing || [],
+    receivedAt: o.receivedAt || null, editedAt: o.editedAt || null, photoAt: o.photoAt || null, sentAt: o.sentAt || null,
+    printingAt: o.printingAt || null, dispatchedAt: o.dispatchedAt || null, deliveredAt: o.deliveredAt || null, schoolAt: o.schoolAt || null,
+    printVendor: o.printVendor || null, courier: o.courier || null, tracking: o.tracking || null,
+    dispatchedBy: o.dispatchedBy || null, deliveredBy: o.deliveredBy || null,
+    receivedBy: o.receivedBy || null, verifiedBy: o.verifiedBy || null, verifiedRef: o.verifiedRef || null,
+    msg: o.msg || '', events: o.events || [] };
+}
+function STU_C_cardOf(){
+  if (!STU_C_OWN) STU_C_OWN = STU_C_defaultCard();
+  return STU_C_OWN;
+}
+/* Default state for the signed-in student's own card — one representative mid-
+   journey example (delivered by the vendor, awaiting school receipt). Demo only. */
+function STU_C_defaultCard(){
+  return STU_C_mkCard({
+    stage: 7, complete: 100, missing: [],
+    receivedAt: '12-AUG-2025 09:00', receivedBy: 'Admissions office',
+    editedAt: '18-AUG-2025 14:20', photoAt: '20-AUG-2025 10:05', sentAt: '01-SEP-2025 09:05',
+    printingAt: '02-SEP-2025 08:08', dispatchedAt: '15-SEP-2025 14:10', deliveredAt: '18-SEP-2025 11:25',
+    printVendor: 'Shree Print Logistics', courier: 'Blue Dart', tracking: 'BD-77120945',
+    dispatchedBy: 'Shree Print Logistics · Jaipur hub', deliveredBy: 'Blue Dart · signed at school gate',
+    msg: 'Delivered by the vendor — awaiting receipt confirmation at school. Delivered &ne; complete: the journey completes only at Received at School.',
+    events: [
+      { label: 'Data Received', when: '12-AUG-2025 09:00', by: 'School', note: 'From admission records' },
+      { label: 'Profile Edited', when: '18-AUG-2025 14:20', by: 'School', note: 'Details reviewed and updated' },
+      { label: 'Photo Added', when: '20-AUG-2025 10:05', by: 'School', note: 'Photograph uploaded to the profile' },
+      { label: 'Sent for Print', when: '01-SEP-2025 09:05', by: 'School', note: 'Vendor · Shree Print Logistics' },
+      { label: 'Printing Started', when: '02-SEP-2025 08:08', by: 'Vendor', note: 'Assigned vendor started printing' },
+      { label: 'Dispatched by Vendor', when: '15-SEP-2025 14:10', by: 'Vendor', note: 'Courier Blue Dart · BD-77120945' },
+      { label: 'Delivered by Vendor', when: '18-SEP-2025 11:25', by: 'Vendor', note: 'Blue Dart BD-77120945 · signed at school gate' }
+    ]
+  });
+}
+function STU_C_progress(c){ return (c.stage / (STU_C_STAGES.length)); }
+/* Readdy status chip — tone per the shared seed spec. */
+function STU_C_chip(c){
+  var label = 'Complete', tone = 'green';
+  if (c.stage === 1) {
+    if ((c.missing || []).indexOf('Photo') > -1) { label = 'WITHOUT PHOTO'; tone = 'red'; }
+    else if (c.complete < 100) { label = 'PROFILE INCOMPLETE'; tone = 'orange'; }
+    else { label = 'Profile Complete'; tone = 'green'; }
+  }
+  else if (c.stage === 2) { label = 'EDIT SENT'; tone = 'blue'; }
+  else if (c.stage === 3) { label = 'Profile Complete'; tone = 'green'; }
+  else if (c.stage === 4) { label = 'Sent for Print'; tone = 'blue'; }
+  else if (c.stage === 5) { label = 'In Printing'; tone = 'blue'; }
+  else if (c.stage === 6) { label = 'Printing Done'; tone = 'blue'; }
+  else if (c.stage === 7) { label = c.deliveredAt ? 'Delivered' : 'In Transit'; tone = 'purple'; }
+  else { label = c.schoolAt ? 'Received' : (c.deliveredAt ? 'Delivered' : 'In Transit'); tone = c.schoolAt ? 'teal' : 'purple'; }
+  return '<span class="STU_C-chip ' + tone + '"><span class="dot"></span>' + label + '</span>';
+}
+/* Profile-completeness indicator (data fields) — separate from print-readiness. */
+function STU_C_compBar(c){
+  var v = Math.max(0, Math.min(100, c.complete));
+  var col = v >= 100 ? '#2E7D32' : v >= 70 ? '#EF6C00' : '#C62828';
+  return '<span class="STU_C-comp" title="Profile completeness ' + v + '%"><span class="bar"><i style="width:' + v + '%;background:' + col + '"></i></span><span class="pc">' + v + '%</span></span>';
+}
+/* "X/8 · NN%" progress readout. */
+function STU_C_progLabel(c){ return '(' + c.stage + '/' + STU_C_STAGES.length + ' · ' + Math.round(STU_C_progress(c) * 100) + '%)'; }
+/* Journey timestamps (append-only, read from the card). */
+function STU_C_meta(c){
+  var rows = '';
+  var add = function (k, v) { if (v) rows += '<div class="STU_C-meta-row"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  add('Data received', c.receivedAt);
+  add('Profile edited', c.editedAt);
+  add('Photo added', c.photoAt);
+  add('Sent for print', c.sentAt);
+  add('Printing started', c.printingAt);
+  add('Dispatched by vendor', c.dispatchedAt);
+  add('Delivered by vendor', c.deliveredAt);
+  if (c.schoolAt) add('Received at school', c.schoolAt + (c.verifiedBy ? ' · verified by ' + c.verifiedBy : ''));
+  return rows ? '<div class="STU_C-meta">' + rows + '</div>' : '';
+}
+/* 8-stage horizontal stepper. done = timestamp present; cur = current; todo = pending. */
+function STU_C_stepper(c){
+  return '<div class="STU_C-step" role="list" aria-label="ID-card production stages">'
+    + STU_C_STAGES.map(function (st, i) {
+        var idx = i + 1, at = c[STU_C_AT[i]], st8;
+        if (at) st8 = 'done'; else if (idx < c.stage) st8 = 'done'; else if (idx === c.stage) st8 = 'cur'; else st8 = 'todo';
+        var mark = st8 === 'done' ? '&#10003;' : idx;
+        return '<div class="STU_C-stp ' + st8 + '" role="listitem" aria-current="' + (st8 === 'cur' ? 'step' : 'false') + '" '
+          + 'title="' + st.label + ' · ' + st.desc.replace(/"/g, '&quot;') + '">'
+          + '<span class="STU_C-stp-dot">' + mark + '</span>'
+          + '<span class="STU_C-stp-lbl">' + st.label + '</span>'
+          + '<span class="STU_C-stp-line' + (st8 === 'done' ? ' done' : '') + '"></span></div>';
+      }).join('')
+    + '</div>';
+}
+/* Append-only event history, newest-first. Never overwritten. */
+function STU_C_eventTimeline(c){
+  var evs = (c.events || []).slice().reverse();
+  if (!evs.length) return '<div class="body-small t-muted">No activity yet.</div>';
+  return evs.map(function (ev) {
+    return '<div class="STU_C-tl-item done"><div class="STU_C-tl-title">' + (ev.label || '') + '</div>'
+      + (ev.note ? '<div class="STU_C-tl-sub">' + ev.note + '</div>' : '')
+      + '<div class="STU_C-tl-time">' + (ev.when || '') + ' · ' + (ev.by || 'School') + '</div></div>';
+  }).join('');
+}
+/* Logistics &amp; handover block (dispatch / courier / delivery / school receipt).
+   Read-only for the student — these are the vendor &amp; school operations fields
+   for THEIR card only (C28). */
+function STU_C_logistics(c){
+  var kv = function (k, v) { return '<div class="STU_C-lg-kv"><span>' + k + '</span><b>' + (v || '—') + '</b></div>'; };
+  return '<div class="STU_C-block"><div class="STU_C-block-t">Logistics &amp; handover</div>'
+    + kv('Dispatched By', c.dispatchedBy)
+    + kv('Courier &amp; Tracking', c.courier ? (c.courier + ' · ' + c.tracking) : 'Courier name and tracking ID are captured when cards are sent in transit')
+    + kv('Delivered By', c.deliveredBy)
+    + kv('Received At School', c.schoolAt ? (c.schoolAt + ' · verified by ' + (c.verifiedBy || 'school staff')) : (c.deliveredAt ? 'Awaiting receipt confirmation at school' : '—'))
+    + '</div>';
+}
+/* View-only scope note + the two self-service REQUEST routes (school-side actions
+   are NOT granted to a student, so none are rendered as buttons). */
+function STU_C_cardActions(c){
+  return '<div class="STU_C-acts">'
+    + '<span class="STU_C-readonly">' + ic('lock', 'sm') + ' View-only — your card is managed by the school</span>'
+    + '<button class="btn tonal" data-act="stu-idc-correction" title="Ask the school office to correct a detail on your card (C24 stays with the school)">' + ic('edit', 'sm') + ' Request correction</button>'
+    + '<button class="btn tonal" data-act="stu-idc-photo" title="Ask the school office for a photo retake on your card">' + ic('camera', 'sm') + ' Photo retake</button>'
+    + '</div>'
+    + '<p class="STU_C-hint">Your card is managed by the school: profile edits, print requests, receipt confirmation and reprint approval are all handled on the school side — none are offered here.</p>';
+}
+/* Per-student journey: 8-stage stepper + current stage + meta + per-card message. */
+function STU_C_journeyBlock(){
+  var c = STU_C_cardOf();
+  return '<div class="STU_C-vsec"><span class="STU_C-sh-ic">' + ic('idcard') + '</span><h3>ID-card journey</h3>'
+      + '<span style="margin-left:auto">' + STU_C_chip(c) + '</span></div>'
+    + '<div class="card outlined">'
+      + '<div class="STU_C-block-head"><span class="STU_C-lead">' + ic('local_shipping') + '</span>'
+      + '<div style="flex:1;min-width:0"><div class="title-small">' + (c.schoolAt ? 'Journey complete — received at school' : 'Card journey') + '</div>'
+      + '<div class="body-small t-muted">Current stage · ' + STU_C_STAGES[c.stage - 1].label + ' · ' + STU_C_progLabel(c) + ' · Delivered &ne; complete — completes only at Received at School.</div></div></div>'
+      + '<div style="margin-top:14px">' + STU_C_stepper(c) + '</div>'
+      + STU_C_meta(c)
+      + (c.msg ? '<div class="STU_C-note">' + c.msg + '</div>' : '')
+      + STU_C_cardActions(c)
+    + '</div>';
+}
+/* Self-service correction REQUEST (demo) — routed to the school, never mutates the card. */
+function STU_C_openCorrection(){
+  closeDialog();
+  var dlg = document.createElement('div');
+  dlg.className = 'scrim-layer';
+  var d = document.createElement('div');
+  d.className = 'dialog';
+  d.innerHTML =
+    '<h2 class="d-title">Request a correction</h2>' +
+    '<div class="body-medium t-muted" style="margin:-8px 0 16px">Sent to the school office to review. A correction does not change your card until the school approves and applies it.</div>' +
+    '<div class="field"><label class="f-label">Detail to correct</label><div class="f-box">' + ic('person', 'sm') + '<select id="stu-idc-corr-field"><option>Name</option><option>Date of birth</option><option>Class / section</option><option>Blood group</option><option>Guardian name</option></select></div></div>' +
+    '<div class="field"><label class="f-label">Correct value</label><div class="f-box">' + ic('edit', 'sm') + '<input id="stu-idc-corr-value" placeholder="What it should read"></div></div>' +
+    '<div class="field"><label class="f-label">Note (optional)</label><div class="f-box">' + ic('info', 'sm') + '<textarea id="stu-idc-corr-note" placeholder="Anything the school office should know"></textarea></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="stu-idc-correction-send">' + ic('check', 'sm') + ' Send request</button></div>';
+  document.body.appendChild(dlg);
+  document.body.appendChild(d);
+  requestAnimationFrame(() => { dlg.classList.add('show'); d.classList.add('show'); });
+  dlg._d = d; d._s = dlg;
+}
+function STU_C_openPhoto(){
+  closeDialog();
+  var dlg = document.createElement('div');
+  dlg.className = 'scrim-layer';
+  var d = document.createElement('div');
+  d.className = 'dialog';
+  d.innerHTML =
+    '<h2 class="d-title">Request a photo retake</h2>' +
+    '<div class="body-medium t-muted" style="margin:-8px 0 16px">Ask the school office to retake your card photograph. The photo on the card is changed only by the school.</div>' +
+    '<div class="row" style="justify-content:center;margin:4px 0 12px"><div class="profile-photo" style="width:92px;height:92px;border-radius:22px">' + photoSvg() + '</div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="stu-idc-photo-send">' + ic('camera', 'sm') + ' Send request</button></div>';
+  document.body.appendChild(dlg);
+  document.body.appendChild(d);
+  requestAnimationFrame(() => { dlg.classList.add('show'); d.classList.add('show'); });
+  dlg._d = d; d._s = dlg;
+}
+
 /* ---------- Screen router ---------- */
 function screenFor(screen) {
   switch (screen) {
@@ -2766,6 +3050,15 @@ function handleAction(act, el) {
       const where = act === 'soc-story' ? 'Instagram Story' : act === 'soc-feed' ? 'Instagram Feed' : 'an Instagram Reel';
       snackbar('Shared to ' + where + ' · reach logged', 'View', function () { state.screen = 'social'; render(); });
       break; }
+    /* ---------- ID-card journey (STU_C_ · view-only self-service requests) ---------- */
+    case 'stu-idc-correction': STU_C_openCorrection(); break;
+    case 'stu-idc-photo': STU_C_openPhoto(); break;
+    case 'stu-idc-correction-send': {
+      const fld = (document.getElementById('stu-idc-corr-field') || {}).value || 'detail';
+      closeDialog();
+      snackbar('Correction request for ' + fld + ' sent to the school office', 'OK');
+      break; }
+    case 'stu-idc-photo-send': closeDialog(); snackbar('Photo retake request sent to the school office', 'OK'); break;
     case 'transport-detail': snackbar('Transport · ' + student.bus.route + ' · ' + student.bus.no + ' · ' + student.bus.stop + ' · pickup ' + student.bus.time); break;
     case 'notices': case 'attendance': case 'profile': case 'privacy': snackbar('Demo action — wired to ' + act + ' endpoint in the app'); break;
     default: snackbar('Demo action: ' + act); break;
