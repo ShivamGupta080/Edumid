@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// client-supplied role. The access token is held in memory; refresh token is
 /// kept in secure storage in production.
 class Api {
-  Api({this.baseUrl = 'http://10.0.2.2:3000/api/v1'});
+  Api({this.baseUrl = 'http://192.168.29.233:3000/api/v1'});
   final String baseUrl;
   String? _accessToken;
 
