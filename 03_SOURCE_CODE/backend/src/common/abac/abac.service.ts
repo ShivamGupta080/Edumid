@@ -1,0 +1,97 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../../modules/db/db.module';
+import { AuthedUser } from '../guards/auth.guard';
+
+/**
+ * ABAC (attribute-based access control) resolution.
+ *
+ * The role answers "what kind of user is this?" (RBAC, PermissionsGuard).
+ * ABAC answers "what is THIS user allowed to act on, given their attributes?":
+ *   - campus set  → which school/campus tenants the user may touch (ADR-004:
+ *     Super Principal spans many campuses; VP/Coordinator/Principal are
+ *     campus-scoped to their own).
+ *   - class set   → which classes a Teacher/Coordinator may act on (C28).
+ *   - delegation  → which Principal authorities have been delegated to a VP /
+ *     Coordinator (C36/C88), scoped to a campus and revocable.
+ *
+ * Everything is resolved from SERVER relationships (never client body/headers)
+ * at request time, so a stale token can never carry more access than the DB
+ * currently grants. Revoking a delegation or reassigning a campus takes effect
+ * on the very next request.
+ */
+@Injectable()
+export class AbacService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** Campuses (client ids) the user may act on. super_principal = all its campuses. */
+  async campusesFor(user: AuthedUser): Promise<string[]> {
+    if (user.client) return [user.client];
+    if (user.role === 'super_principal' || user.role === 'admin' || user.role === 'super_admin') {
+      // Platform/parent oversight: campus set from assignment table (admin/super principal).
+      const res = await this.pool.query(
+        `SELECT client_id FROM user_campuses WHERE user_id = $1`,
+        [user.sub],
+      );
+      if (res.rows.length > 0) return res.rows.map((r) => r.client_id as string);
+      // Super Principal/admin with no explicit campus rows → cross-campus oversight
+      // is granted via platform scope, not an empty campus set.
+      return [];
+    }
+    const res = await this.pool.query(
+      `SELECT client_id FROM user_campuses WHERE user_id = $1`,
+      [user.sub],
+    );
+    return res.rows.map((r) => r.client_id as string);
+  }
+
+  /** Classes the user may act on. Empty for roles not class-scoped. */
+  async classesFor(user: AuthedUser): Promise<string[]> {
+    const res = await this.pool.query(
+      `SELECT class_id FROM user_classes WHERE user_id = $1`,
+      [user.sub],
+    );
+    return res.rows.map((r) => r.class_id as string);
+  }
+
+  /**
+   * Whether a delegation grants `authority` to the delegate on a campus.
+   * A VP/Coordinator only exercises a delegated authority when an ACTIVE,
+   * campus-matching delegation row exists (C88/C89: delegated, audited).
+   */
+  async hasDelegation(
+    delegateId: string,
+    authority: string,
+    clientId?: string | null,
+  ): Promise<boolean> {
+    const res = await this.pool.query(
+      `SELECT 1 FROM delegations
+        WHERE delegate_id = $1 AND authority = $2 AND is_active = TRUE AND revoked_at IS NULL
+          AND ($3::uuid IS NULL OR client_id = $3::uuid OR client_id IS NULL)
+        LIMIT 1`,
+      [delegateId, authority, clientId ?? null],
+    );
+    return res.rowCount !== 0;
+  }
+
+  /** Whether `actorId` may see the target campus at all (cross-tenant deny). */
+  async canAccessCampus(user: AuthedUser, clientId: string): Promise<boolean> {
+    if (user.role === 'super_admin') return true;
+    // Vendor-side roles have no campus (client) tenant — their client access is
+    // governed by the vendor→client ownership relationship (assertClient +
+    // ScopeGuard vendor scope), NOT by campus assignment. Campus ABAC only gates
+    // school-side roles that carry a campus tenant.
+    const CAMPUS_GATED = new Set([
+      'super_principal', 'vice_principal', 'school_coordinator', 'school_admin', 'admin',
+    ]);
+    if (!CAMPUS_GATED.has(user.role)) return true;
+
+    const campuses = await this.campusesFor(user);
+    if (user.role === 'super_principal' || user.role === 'admin') {
+      // If explicit campuses are assigned, restrict to them; else platform oversight.
+      if (campuses.length === 0) return true;
+      return campuses.includes(clientId);
+    }
+    return campuses.includes(clientId);
+  }
+}

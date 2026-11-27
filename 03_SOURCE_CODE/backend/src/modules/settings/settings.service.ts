@@ -1,0 +1,66 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+
+export type SettingsScope = 'platform' | 'vendor' | 'client' | 'role';
+
+/**
+ * Custom settings store (C23 / per-tenant config). A setting is a key-value pair
+ * namespaced by scope:
+ *   platform → global (scope_id NULL)            — Super Admin / Admin only
+ *   vendor   → one vendor (scope_id = vendor_id) — that vendor's admins
+ *   client   → one campus (scope_id = client_id) — that campus's admins
+ *   role     → a role override (role_key set)    — admins of the owning scope
+ *
+ * A role-scoped platform setting is `scope='platform', role_key='vice_principal'`
+ * e.g. default campus theme. A role-scoped client setting is
+ * `scope='client', scope_id=<campus>, role_key='school_coordinator'`.
+ * Upsert on (scope, scope_id, role_key, key); last-writer-wins per key.
+ */
+@Injectable()
+export class SettingsService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** Read settings for a scope, optionally filtered by role. */
+  async list(
+    scope: SettingsScope,
+    scopeId: string | null,
+    roleKey?: string | null,
+  ): Promise<{ key: string; value: unknown; role_key: string | null; scope: string }[]> {
+    const res = await this.pool.query(
+      `SELECT key, value, role_key, scope FROM settings
+        WHERE scope = $1
+          AND scope_id IS NOT DISTINCT FROM $2::uuid
+          AND ($3::text IS NULL OR role_key = $3::text)
+        ORDER BY key`,
+      [scope, scopeId, roleKey ?? null],
+    );
+    return res.rows;
+  }
+
+  /**
+   * Upsert one setting. `scopeId` is null for platform scope. Empty-not-leak:
+   * reading another tenant's settings is prevented by scope_id + RLS.
+   */
+  async put(params: {
+    scope: SettingsScope;
+    scopeId: string | null;
+    roleKey: string | null;
+    key: string;
+    value: unknown;
+    updatedBy: string;
+  }): Promise<{ key: string; value: unknown }> {
+    const { scope, scopeId, roleKey, key, value, updatedBy } = params;
+    const res = await this.pool.query(
+      `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+       VALUES ($1, $2::uuid, $3, $4, $5::jsonb, $6)
+       ON CONFLICT (scope, COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid),
+                    COALESCE(role_key,''), key)
+       DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by,
+                     updated_at = now()
+       RETURNING key, value`,
+      [scope, scopeId, roleKey, key, JSON.stringify(value), updatedBy],
+    );
+    return { key: res.rows[0].key, value: res.rows[0].value };
+  }
+}

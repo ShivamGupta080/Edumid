@@ -19,11 +19,15 @@ logs/
 *.log
 temp/
 .cache/
+_probe.txt
+.m2-ops-report.json
 
 # Private data — never commit real student/parent/financial data
 uploads/private/
 storage/private/
 backups/
+03_SOURCE_CODE/backend/uploads/
+*.probe.txt
 
 # OS / editor noise
 .DS_Store

@@ -1,4 +1,14 @@
 /* ---- Main Vendor role-app local additions (layout only, no token overrides) ---- */
+/* Grid/flex children default to min-width:auto, so a 640px table.data would blow out
+   the layout on a 390px phone. Same class of bug as the fixed app-grid: force
+   children to shrink, letting .table-wrap's overflow:auto do the internal scrolling. */
+.vn-stack > * { min-width: 0; }
+.grid-12 > * { min-width: 0; }
+.vn-map > *, .vn-rate > * { min-width: 0; }
+/* Topbar: search is hidden <=820px, so fixed-width items (hamburger + chip + actions)
+   can exceed a 390px viewport. Let the long page title truncate instead of overflowing. */
+.topbar .page-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { flex-shrink: 0; }
 .vn-stack { display: flex; flex-direction: column; gap: 20px; }
 .vn-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gutter); margin-bottom: 20px; }
 @media (max-width: 1180px) { .vn-kpis { grid-template-columns: repeat(3, 1fr); } }
