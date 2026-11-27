@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdumID · ID-Card Correction Prototype (8-Stage)</title>
+<style>
+:root{
+  --bg:#f4f2fb; --surface:#ffffff; --surface-2:#f7f6fd; --border:#e7e2f5;
+  --ink:#1c1a2e; --ink-2:#56527a; --ink-3:#8a86a8;
+  --purple:#6c4fd6; --purple-soft:#efeafd; --purple-ink:#4b31a8;
+  --green:#1f9d6b; --green-soft:#e3f6ee;
+  --blue:#2f7fd1; --blue-soft:#e5f0fb;
+  --orange:#e08a1e; --orange-soft:#fdf1df;
+  --red:#d9473f; --red-soft:#fce7e6;
+  --teal:#0f9b8e; --teal-soft:#d9f2ef;
+  --radius:14px; --radius-sm:10px; --shadow:0 1px 3px rgba(28,26,46,.07),0 4px 14px rgba(28,26,46,.05);
+  --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+.phone{max-width:390px;margin:0 auto;background:var(--bg);min-height:100vh;
+  border-left:1px solid var(--border);border-right:1px solid var(--border);position:relative}
+.scr{display:none;padding-bottom:28px;overflow-x:hidden}
+.scr.on{display:block}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 16px;display:flex;align-items:center;gap:12px}
+.bar h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px;flex:1}
+.bar .acts{display:flex;gap:6px}
+.icobtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);
+  display:grid;place-items:center;cursor:pointer;color:var(--ink-2);font-size:15px}
+.icobtn:hover{background:var(--purple-soft);color:var(--purple-ink);border-color:#d9cef7}
+
+/* chips / badges */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+  padding:3px 9px;border-radius:999px;letter-spacing:.2px;white-space:nowrap}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.orange{background:var(--orange-soft);color:var(--orange)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.chip.purple{background:var(--purple-soft);color:var(--purple-ink)}
+.chip.teal{background:var(--teal-soft);color:var(--teal)}
+.chip.grey{background:#eeecf5;color:var(--ink-2)}
+
+/* roster controls */
+.controls{padding:12px 16px 6px}
+.sortnote{font-size:12px;color:var(--ink-3);margin-bottom:8px}
+.needrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.needbadge{background:var(--orange-soft);color:var(--orange);border:1px solid #f6e2bd;
+  font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px}
+.jump{margin-left:auto;font-size:12.5px;color:var(--purple-ink);background:var(--purple-soft);
+  border:1px solid #e0d6f8;border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--purple);border-color:var(--purple);color:#fff}
+
+/* cards */
+.list{padding:4px 16px 0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:14px;cursor:pointer}
+.card:active{border-color:#d3c7f4}
+.chead{display:flex;gap:11px}
+.photo{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#e8e4f3}
+.ph-empty{width:46px;height:46px;border-radius:50%;flex:0 0 auto;background:#ecebf2;
+  display:grid;place-items:center;color:var(--ink-3);font-size:11px;font-weight:600}
+.dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;margin-top:5px}
+.cmeta{flex:1;min-width:0}
+.cname{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.csub{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.crow{font-size:12px;color:var(--ink-3);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.crow b{color:var(--ink-2);font-weight:600}
+.progress{margin-top:11px}
+.ptop{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:5px}
+.ptop .frac{font-weight:700;color:var(--ink)}
+.pbar{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden}
+.pfill{height:100%;border-radius:999px;background:var(--purple)}
+.sbox{margin-top:11px;border-radius:var(--radius-sm);padding:9px 11px;font-size:12.5px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sbox.green{background:var(--green-soft);color:var(--green)}
+.sbox.blue{background:var(--blue-soft);color:var(--blue)}
+.sbox.orange{background:var(--orange-soft);color:var(--orange)}
+.sbox.red{background:var(--red-soft);color:var(--red)}
+.sbox.purple{background:var(--purple-soft);color:var(--purple-ink)}
+.sbox .lbl{font-weight:700;letter-spacing:.3px}
+.sbox .when{font-size:11px;opacity:.85}
+.abtn{margin-top:11px;width:100%;border:none;border-radius:9px;padding:10px;font-size:13px;font-weight:700;
+  background:var(--purple);color:#fff;cursor:pointer;letter-spacing:.3px}
+.abtn.ghost{background:var(--surface-2);color:var(--purple-ink);border:1px solid #ddd2f6}
+.abtn:hover{filter:brightness(1.04)}
+
+/* detail */
+.dhead{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 16px}
+.dtop{display:flex;gap:13px;align-items:flex-start}
+.dphoto{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#e8e4f3}
+.dphoto-empty{width:62px;height:62px;border-radius:50%;background:#ecebf2;display:grid;place-items:center;color:var(--ink-3);font-size:12px;font-weight:600}
+.dname{font-size:19px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin:0}
+.dsub{font-size:13px;color:var(--ink-2);margin-top:3px}
+.dadmline{font-size:12px;color:var(--ink-3);margin-top:2px}
+.dwarn{margin-top:8px}
+.sect{padding:16px}
+.sect-t{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2);margin:0 0 12px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px}
+
+/* stepper */
+.frac-big{display:flex;align-items:baseline;gap:7px;margin-bottom:10px}
+.frac-big .n{font-size:26px;font-weight:800;color:var(--purple-ink)}
+.frac-big .d{font-size:13px;color:var(--ink-3);font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}
+.step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;font-size:10.5px;color:var(--ink-3);font-weight:600}
+.step .node{width:24px;height:24px;border-radius:50%;border:2px solid #ded8f0;display:grid;place-items:center;
+  background:var(--surface);font-size:11px;color:var(--ink-3)}
+.step.done .node{background:var(--purple);border-color:var(--purple);color:#fff}
+.step.done{color:var(--ink-2)}
+.step.cur .node{border-color:var(--purple);color:var(--purple-ink);box-shadow:0 0 0 4px var(--purple-soft)}
+.step.cur{color:var(--purple-ink);font-weight:700}
+.ptrack{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden;margin-top:14px}
+.pfill-b{height:100%;background:var(--purple)}
+
+/* current stage + logistics */
+.kv{display:flex;flex-direction:column;gap:9px}
+.kv .row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.kv .row .k{color:var(--ink-3)}
+.kv .row .v{font-weight:600;text-align:right;color:var(--ink)}
+.kv .row .v.dim{color:var(--ink-3);font-weight:500}
+.curstage{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+.curstage .lab{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-3)}
+.curstage .val{font-size:16px;font-weight:800;color:var(--ink);margin-top:3px}
+
+/* profile kv */
+.profkv{display:flex;flex-direction:column;gap:11px}
+.profkv .row{display:flex;justify-content:space-between;gap:14px;font-size:13.5px}
+.profkv .k{color:var(--ink-3)}
+.profkv .v{font-weight:600;text-align:right}
+.warn{color:var(--orange);font-weight:700}
+
+/* timeline */
+.timeline{display:flex;flex-direction:column}
+.tl-item{display:flex;gap:12px;position:relative;padding-bottom:18px}
+.tl-item:last-child{padding-bottom:2px}
+.tl-item::before{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:#e6e0f5}
+.tl-item:last-child::before{display:none}
+.tl-node{width:24px;height:24px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:12px;z-index:1}
+.tl-node.done{background:var(--purple);color:#fff}
+.tl-node.pending{background:var(--surface-2);border:2px solid #ded8f0;color:var(--ink-3)}
+.tl-body{flex:1;min-width:0}
+.tl-title{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-date{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.tl-desc{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+
+/* actions */
+.actions{display:flex;flex-wrap:wrap;gap:9px;padding:4px 16px 0}
+.actions .abtn{margin-top:0;flex:1 1 0;min-width:0}
+.actions .close{flex:0 0 auto;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border)}
+
+.toolbar-note{font-size:11.5px;color:var(--ink-3);text-align:center;padding:14px 16px 4px}
+@media(max-width:390px){ .phone{border-left:none;border-right:none} }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ============ ROSTER ============ -->
+  <section class="scr on" id="scr-roster">
+    <div class="bar">
+      <div class="icobtn" title="Menu">≡</div>
+      <h1>Students</h1>
+      <div class="acts"><div class="icobtn" title="Search">⌕</div><div class="icobtn" title="Filter">⚲</div></div>
+    </div>
+
+    <div class="controls">
+      <div class="sortnote">2 incomplete cards on top · fewest missing fields first, then A–Z</div>
+      <div class="needrow">
+        <span class="needbadge">1 need action</span>
+        <button class="jump" onclick="jumpStage()">Jump to stage ▾</button>
+      </div>
+      <div class="tabs" id="tabs">
+        <div class="tab on" data-tab="all">All (8)</div>
+        <div class="tab" data-tab="notprinted">Not Printed (2)</div>
+        <div class="tab" data-tab="printing">Printing (4)</div>
+        <div class="tab" data-tab="transit">In Transit (1)</div>
+        <div class="tab" data-tab="done">Complete (1)</div>
+      </div>
+    </div>
+
+    <div class="list" id="roster"></div>
+    <div class="toolbar-note">Tap a card to open its 8-stage journey</div>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section class="scr" id="scr-detail">
+    <div class="bar">
+      <div class="icobtn" onclick="show('roster')" title="Back">←</div>
+      <h1>Student</h1>
+      <div class="acts"><div class="icobtn" title="Share">↗</div></div>
+    </div>
+
+    <div class="dhead" id="dhead"></div>
+    <div class="sect">
+      <div class="panel">
+        <p class="sect-t">Stage progress</p>
+        <div id="dprogress"></div>
+      </div>
+    </div>
+    <div class="sect" style="padding-top:0">
+      <div class="panel">
+        <p class="sect-t">Current stage &amp; handover</p>
+        <div id="dcurstage"></div>
+      </div>
+    </div>
+    <div class="sect" style="padding-top:0">
+      <div class="panel">
+        <p class="sect-t">Logistics &amp; handover</p>
+        <div class="kv" id="dlogistics"></div>
+      </div>
+    </div>
+    <div class="sect" style="padding-top:0">
+      <div class="panel">
+        <p class="sect-t">Profile details</p>
+        <div class="profkv" id="dprofile"></div>
+      </div>
+    </div>
+    <div class="sect" style="padding-top:0">
+      <div class="panel">
+        <p class="sect-t">Status history</p>
+        <div class="timeline" id="dtimeline"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="abtn ghost" id="btn-edit" onclick="doEdit()">✎ Edit profile</button>
+      <button class="abtn" id="btn-print" onclick="doSend()">Send print</button>
+      <button class="abtn close" onclick="show('roster')">✕</button>
+    </div>
+    <div class="toolbar-note">Readdy-corrected 8-stage model · prototype</div>
+  </section>
+
+</div>
+
+<script>
+/* ---------- 8-stage model (Readdy-corrected) ---------- */
+const STAGES = [
+  {name:'Data Received',       desc:'Student data arrived in the system from admission records.', by:'System'},
+  {name:'Profile Edited',      desc:'Student details were reviewed and updated.',                 by:'School'},
+  {name:'Photo Added',         desc:'Student photograph uploaded to the profile.',                by:'School'},
+  {name:'Sent for Print',      desc:'Print request was sent to the card printing vendor.',        by:'School'},
+  {name:'Printing Started',    desc:'Assigned vendor started printing the ID card.',              by:'Vendor'},
+  {name:'Dispatched by Vendor',desc:'Cards were packed and handed over for delivery to the school.',by:'Vendor'},
+  {name:'Delivered by Vendor', desc:'Vendor marked the card as delivered at the school.',         by:'Vendor'},
+  {name:'Received at School',  desc:'Verified and marked received by authorised teacher or school staff.',by:'School'}
+];
+const PCT = i => Math.round((i / 8) * 100);
+
+/* ---------- demo roster (matches reference) ---------- */
+const STU = [
+  {id:'ADM10126',name:'ANANYA SHARMA',cls:'3-B',dob:null,missing:1,father:'Nilesh Sharma',mother:'Kavita Sharma',
+   phone:'87654 32109',addr:'45, Shanti Nagar, Airport Road, Jaipur - 302018',stage:3,
+   tone:'orange',label:'IN PRINTING',action:'MARK DONE',
+   photo:'👩',logistics:null,
+   times:['02-JUN-2025 10:30 AM','03-JUN-2025 11:15 AM','02-JUN-2025 10:34 AM']},
+  {id:'ADM10127',name:'YASH SHARMA',cls:'1-C',dob:null,missing:2,father:'Suresh Sharma',mother:'Neha Sharma',
+   phone:'76543 21098',addr:'78, New Colony, Mansarovar, Jaipur - 302020',stage:1,
+   tone:'red',label:'WITHOUT PHOTO',action:null,photo:null,logistics:null,times:['01-JUN-2025 09:00 AM']},
+  {id:'ADM10129',name:'ARJUN MEHTA',cls:'6-B',dob:'10-11-2013',missing:0,father:'Rohit Mehta',mother:'Anita Mehta',
+   phone:'91234 56789',addr:'88, Lake View, Malviya Nagar, Jaipur - 302017',stage:6,
+   tone:'orange',label:'PACKED AND IN TRANSIT',action:'MARK DELIVERED',photo:'🧑',
+   logistics:{tracking:'SPL-2025-08841 · Shree Print Logistics',note:'In transit — Jaipur hub',dispBy:'Suresh Kumar (Delivery person)',delBy:null},
+   times:['05-AUG-2025 09:10 AM','05-AUG-2025 10:00 AM','06-AUG-2025 11:20 AM','08-AUG-2025 09:30 AM','29-AUG-2025 10:15 AM','30-AUG-2025 11:00 AM']},
+  {id:'ADM10132',name:'KARAN SINGH',cls:'8-A',dob:'09-05-2011',missing:0,father:'Balbir Singh',mother:'Simran Kaur',
+   phone:'98123 45670',addr:'21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039',stage:7,
+   tone:'green',label:'DELIVERED',action:'MARK RECEIVED',photo:'🧒',
+   logistics:{tracking:'BD-77120945 · Blue Dart Express',note:'Delivered — signed at school gate',dispBy:'Ramesh Yadav (Vendor staff)',delBy:'Mohan Lal (Delivery person)'},
+   times:['10-AUG-2025 08:40 AM','11-AUG-2025 09:00 AM','12-AUG-2025 10:10 AM','14-AUG-2025 09:20 AM','18-SEP-2025 10:00 AM','19-SEP-2025 11:30 AM','22-SEP-2025 11:45 AM']},
+  {id:'ADM10133',name:'MEERA NAIR',cls:'5-B',dob:'27-02-2015',missing:0,father:'Suresh Nair',mother:'Latha Nair',
+   phone:'97011 22334',addr:'7, Palm Grove, Vaishali Nagar, Jaipur - 302021',stage:8,
+   tone:'purple',label:'RECEIVED',action:null,photo:'👧',
+   logistics:{tracking:'BD-88231007 · Blue Dart Express',note:'Delivered — signed at school gate',dispBy:'Blue Dart Express (Courier company)',delBy:'Ravi Shankar (Delivery person)',recvBy:'Mrs. Anita Verma (Class Teacher)'},
+   times:['01-AUG-2025 08:15 AM','02-AUG-2025 09:00 AM','03-AUG-2025 10:05 AM','05-AUG-2025 09:40 AM','10-SEP-2025 09:00 AM','15-SEP-2025 10:30 AM','16-SEP-2025 11:10 AM','17-SEP-2025 09:20 AM']},
+  {id:'ADM10130',name:'PRIYA GUPTA',cls:'2-A',dob:'05-01-2017',missing:0,father:'Amit Gupta',mother:'Priya Gupta',
+   phone:'93456 78901',addr:'55, Silver Street, Jhotwara, Jaipur - 302012',stage:5,
+   tone:'blue',label:'PRINTING DONE',action:'SEND TRANSIT',photo:'👶',
+   logistics:null,
+   times:['04-AUG-2025 08:00 AM','04-AUG-2025 09:15 AM','05-AUG-2025 10:00 AM','25-AUG-2025 09:30 AM','29-AUG-2025 10:15 AM']},
+  {id:'ADM10125',name:'SHIVAM SHARMA',cls:'5-A',dob:'15-03-2015',missing:0,father:'Rajesh Sharma',mother:'Pooja Sharma',
+   phone:'98765 43210',addr:'123, Green Park, Sunrise Road, Jaipur - 302001',stage:5,
+   tone:'green',label:'IN PRINTING',action:'MARK DONE',photo:'👦',
+   logistics:null,
+   times:['01-JUN-2025 07:50 AM','01-JUN-2025 08:00 AM','01-JUN-2025 08:08 AM','01-JUN-2025 08:08 AM']},
+  {id:'ADM10131',name:'VIKRANT CHAUHAN',cls:'7-C',dob:'18-09-2012',missing:0,father:'Dinesh Chauhan',mother:'Meera Chauhan',
+   phone:'95678 90123',addr:'9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021',stage:5,
+   tone:'green',label:'IN PRINTING',action:'MARK DONE',photo:'🧑',
+   logistics:null,
+   times:['28-AUG-2025 08:30 AM','29-AUG-2025 09:00 AM','30-AUG-2025 09:30 AM','31-AUG-2025 09:45 AM']}
+];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const dotColor = t => t==='green'?'var(--green)':t==='orange'?'var(--orange)':t==='red'?'var(--red)':t==='purple'?'var(--purple)':'var(--blue)';
+
+function show(which){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  $('scr-'+which).classList.add('on');
+  window.scrollTo({top:0,behavior:'instant'});
+}
+
+/* ---------- roster ---------- */
+function renderRoster(){
+  const missingFirst = [...STU].sort((a,b)=>b.missing-a.missing || (a.name>b.name?1:-1));
+  $('roster').innerHTML = missingFirst.map((s,i)=>{
+    const pct = PCT(s.stage);
+    const nextName = s.stage<8 ? STAGES[s.stage].name : 'Journey complete';
+    const logi = s.logistics;
+    return `
+    <div class="card" onclick="openDetail('${s.id}')">
+      <div class="chead">
+        ${s.photo?`<div class="photo" style="display:grid;place-items:center;font-size:22px">${s.photo}</div>`
+                 :`<div class="ph-empty">No<br>photo</div>`}
+        <span class="dot" style="background:${dotColor(s.tone)}"></span>
+        <div class="cmeta">
+          <div class="cname">${esc(s.name)} ${s.missing?`<span class="chip orange">${s.missing} missing field${s.missing>1?'s':''}</span>`:''}</div>
+          <div class="csub">${esc(s.cls)} · ADM ${esc(s.id)}</div>
+          <div class="crow">
+            <span><b>Father</b> ${esc(s.father)}</span><span><b>Mother</b> ${esc(s.mother)}</span>
+          </div>
+          <div class="crow"><span><b>Ph</b> ${esc(s.phone)}</span></div>
+          <div class="crow"><span>${esc(s.addr)}</span></div>
+        </div>
+      </div>
+
+      ${logi?`<div class="crow" style="margin-top:10px"><span>🚚 <b>${esc(logi.tracking)}</b> · ${esc(logi.note)}</span></div>`:''}
+      ${logi&&logi.dispBy?`<div class="crow"><span>Dispatched by ${esc(logi.dispBy)}</span>${logi.delBy?`<span>Delivered by ${esc(logi.delBy)}</span>`:''}</div>`:''}
+
+      <div class="progress">
+        <div class="ptop"><span>${s.stage} of 8 stages · Next: ${esc(nextName)}</span><span class="frac">${pct}%</span></div>
+        <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+      </div>
+
+      <div class="sbox ${s.tone}">
+        <span class="lbl">${esc(s.label)}</span>
+        <span class="when">${esc(s.times[s.times.length-1]||'')}</span>
+      </div>
+
+      ${s.action?`<button class="abtn" onclick="event.stopPropagation();cardAction('${s.id}','${s.action}')">${esc(s.action)}</button>`
+                :`<button class="abtn ghost" disabled style="opacity:.7">Journey complete</button>`}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- detail ---------- */
+function openDetail(id){
+  const s = STU.find(x=>x.id===id);
+  renderDetail(s);
+  show('detail');
+}
+
+function renderDetail(s){
+  const pct = PCT(s.stage);
+  /* header */
+  $('dhead').innerHTML = `
+    <div class="dtop">
+      ${s.photo?`<div class="dphoto" style="display:grid;place-items:center;font-size:28px">${s.photo}</div>`
+               :`<div class="dphoto-empty">No<br>photo</div>`}
+      <div style="flex:1;min-width:0">
+        <p class="dname">${esc(s.name)}</p>
+        <div class="dsub">${esc(s.cls)}</div>
+        <div class="dadmline">ADM ${esc(s.id)}</div>
+        <div class="dwarn">${s.missing?`<span class="chip orange">⚠ PROFILE INCOMPLETE</span>`:`<span class="chip green">PROFILE COMPLETE</span>`}</div>
+      </div>
+    </div>`;
+
+  /* progress */
+  const nodes = STAGES.map((st,i)=>{
+    const cls = i<s.stage?'done':(i===s.stage?'cur':'');
+    const mark = i<s.stage?'✓':(i+1);
+    return `<div class="step ${cls}"><span class="node">${mark}</span><span>${esc(st.name)}</span></div>`;
+  }).join('');
+  $('dprogress').innerHTML = `
+    <div class="frac-big"><span class="n">${s.stage}/8</span><span class="d">· ${pct}% complete</span></div>
+    <div class="steps">${nodes}</div>
+    <div class="ptrack"><div class="pfill-b" style="width:${pct}%"></div></div>`;
+
+  /* current stage + handover */
+  const curName = s.stage<8?STAGES[s.stage].name:'Received at School';
+  const logi = s.logistics;
+  $('dcurstage').innerHTML = `
+    <div class="kv">
+      <div class="row"><span class="k">Print vendor</span><span class="v ${logi?'':'dim'}">${esc(logi? (logi.tracking.split('·')[0].trim()) :'Not assigned')}</span></div>
+      <div class="row"><span class="k">Received by</span><span class="v ${s.stage===8?'':'dim'}">${esc(s.stage===8?(logi&&logi.recvBy?logi.recvBy:'School staff'):'Awaiting')}</span></div>
+    </div>
+    <div class="curstage"><div class="lab">Current stage</div><div class="val">${esc(curName)}</div></div>`;
+
+  /* logistics */
+  const lg = [
+    ['Dispatched by', logi&&logi.dispBy?logi.dispBy:'Not dispatched yet', !!(logi&&logi.dispBy)],
+    ['Courier & tracking', logi?esc(logi.tracking)+' · '+esc(logi.note):'Tracking not added — captured when cards sent in transit', !!logi],
+    ['Delivered by', logi&&logi.delBy?logi.delBy:'Not delivered yet', !!(logi&&logi.delBy)],
+    ['Received at school', s.stage===8?(logi&&logi.recvBy?logi.recvBy:'School staff'):'Awaiting school verification', s.stage===8]
+  ];
+  $('dlogistics').innerHTML = lg.map(([k,v,strong])=>
+    `<div class="row"><span class="k">${esc(k)}</span><span class="v ${strong?'':'dim'}">${esc(v)}</span></div>`).join('');
+
+  /* profile */
+  $('dprofile').innerHTML = [
+    ['Date of birth', s.dob?esc(s.dob):'<span class="warn">Not set ⚠</span>'],
+    ['Class / section', esc(s.cls)],
+    ["Father's name", esc(s.father)],
+    ["Mother's name", esc(s.mother)],
+    ['Contact number', esc(s.phone)],
+    ['Admission ID', esc(s.id)],
+    ['Address', esc(s.addr)]
+  ].map(([k,v])=>`<div class="row"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`).join('');
+
+  /* timeline newest-first */
+  const tl = STAGES.map((st,i)=>{
+    const done = i<s.stage;
+    const date = done ? (s.times[i]||'') : 'Pending';
+    return {done, st, date};
+  }).reverse();
+  $('dtimeline').innerHTML = tl.map(({done,st,date})=>`
+    <div class="tl-item">
+      <div class="tl-node ${done?'done':'pending'}">${done?'✓':'·'}</div>
+      <div class="tl-body">
+        <div class="tl-title">${esc(st.name)}</div>
+        <div class="tl-date">${esc(date)}</div>
+        <div class="tl-desc">${esc(st.desc)}${done?` <span class="chip grey">by ${esc(st.by)}</span>`:''}</div>
+      </div>
+    </div>`).join('');
+
+  /* action gating */
+  const be=$('btn-edit'), bp=$('btn-print');
+  be.style.display = s.stage<4 ? '' : 'none';
+  bp.style.display = (s.stage===3) ? '' : 'none';
+}
+
+/* ---------- interactions (prototype) ---------- */
+function cardAction(id,act){
+  const s = STU.find(x=>x.id===id);
+  if(act==='MARK RECEIVED'){ s.stage=8; s.tone='purple'; s.label='RECEIVED'; s.action=null;
+    s.logistics=Object.assign(s.logistics||{},{recvBy:'Mrs. Anita Verma (Class Teacher)'});
+    s.times.push('Just now'); }
+  else if(act==='MARK DELIVERED'){ s.stage=7; s.tone='green'; s.label='DELIVERED'; s.action='MARK RECEIVED';
+    s.logistics=Object.assign(s.logistics||{},{delBy:'Mohan Lal (Delivery person)'}); s.times.push('Just now'); }
+  else if(act==='MARK DONE'){ s.stage=Math.min(8,s.stage+1); s.times.push('Just now'); }
+  else if(act==='SEND TRANSIT'){ s.stage=6; s.tone='orange'; s.label='PACKED AND IN TRANSIT'; s.action='MARK DELIVERED';
+    s.logistics={tracking:'BD-'+(77000000+s.id.replace(/\D/g,''))+' · Blue Dart Express',note:'In transit — Jaipur hub',dispBy:'Ramesh Yadav (Vendor staff)',delBy:null}; s.times.push('Just now'); }
+  renderRoster();
+}
+function doEdit(){
+  const s = STU.find(x=>x.id===selId()); s.stage=Math.max(s.stage,2);
+  if(!s.times[1]) s.times[1]='Just now';
+  renderDetail(s); flash('Edit sent — profile marked edited');
+}
+function doSend(){
+  const s = STU.find(x=>x.id===selId()); s.stage=5; s.tone='green'; s.label='IN PRINTING'; s.action='MARK DONE';
+  renderDetail(s); renderRoster(); flash('Print request sent — printing started');
+}
+function selId(){ return document.querySelector('#dhead .dname').dataset.id; }
+function flash(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1a2e;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+  document.body.appendChild(t); setTimeout(()=>t.remove(),1600);
+}
+function jumpStage(){ flash('Jump to stage — prototype'); }
+
+/* patch selId to carry the id cleanly */
+const _openDetail = openDetail;
+openDetail = function(id){ document.querySelector('#dhead').dataset.id=id; _openDetail(id); };
+
+/* tabs */
+$('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t) return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); flash(t.textContent.trim()+' — prototype filter');
+});
+
+renderRoster();
+</script>
+</body>
+</html>
