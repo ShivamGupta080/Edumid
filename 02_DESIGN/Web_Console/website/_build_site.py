@@ -484,7 +484,7 @@ CHECKOUT_BODY = """
         <div class="input" data-required><label for="ln">Last name</label><input id="ln" autocomplete="family-name"><span class="err">Required</span></div>
         <div class="input" data-required><label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@school.edu"><span class="err">Enter a valid email</span></div>
         <div class="input" data-required><label for="ph">Phone</label><input id="ph" data-phone type="tel" autocomplete="tel" placeholder="+91 98765 43210"><span class="err">Enter a valid phone</span></div>
-        <div class="input full" data-required><label for="org">School / organisation (optional)</label><input id="org" autocomplete="organization"></div>
+        <div class="input full"><label for="org">School / organisation (optional)</label><input id="org" autocomplete="organization"></div>
       </div>
     </div>
 

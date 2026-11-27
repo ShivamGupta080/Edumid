@@ -22,7 +22,7 @@
   // deterministic pseudo-random from a string (stable gradients, no Math.random flicker)
   function hash(str) {
     var h = 2166136261, i;
-    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
   }
   function gradFor(str) {
@@ -280,8 +280,9 @@
   function initCatalogue() {
     var grid = $('[data-product-grid]');
     if (!grid) return;
-    var state = { q: 50, cats: [], materials: [], finishes: [], shapes: [], addons: [], sort: 'popular', view: 'grid', shown: 6 };
     var search = $('[data-filter-search]'), qtyRange = $('[data-filter-qty]'), qtyOut = $('[data-filter-qty-out]');
+    var initialQ = Number(qtyRange ? qtyRange.value : 650) || 650;
+    var state = { q: initialQ, cats: [], materials: [], finishes: [], shapes: [], addons: [], sort: 'popular', view: 'grid', shown: 6 };
     var sortSel = $('[data-sort]'), countEl = $('[data-count]'), emptyEl = $('[data-empty]');
     var moreBtn = $('[data-load-more]');
 
@@ -535,7 +536,13 @@
     function token() {
       var s = 'EDM-';
       var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      for (var i = 0; i < 10; i++) s += chars[Math.floor((hash(form.dataset.tokenSeed + i + Date.now()) >> (i * 2)) % chars.length)];
+      // seed a small deterministic PRNG from the form's token seed + time
+      var seed = (form.dataset.tokenSeed || 'edumid') + ':' + Date.now();
+      var h = hash(seed);
+      for (var i = 0; i < 10; i++) {
+        h = (Math.imul(h, 1103515245) + 12345) >>> 0;   // 32-bit LCG
+        s += chars[(h >>> 4) % chars.length];
+      }
       return s;
     }
     if (payBtn) payBtn.addEventListener('click', function () {
