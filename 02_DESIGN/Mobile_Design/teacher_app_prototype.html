@@ -691,8 +691,10 @@ button { font-family: inherit; }
 /* FAB (M3) */
 .app-column { position:relative; }
 .fab { position:absolute; right:16px; bottom:24px; z-index:30; width:56px; height:56px; border-radius:18px; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; background:var(--md-primary-container); color:var(--md-on-primary-container); box-shadow:0 6px 16px var(--md-shadow); transition:transform .18s ease, box-shadow .2s ease; }
+/* Global quick-action FAB — floats above the bottom navbar (80px) on every screen & breakpoint. */
+.t-quickfab { bottom:96px; }
 /* FAB sits above the bottom navigation bar wherever the navbar is shown (mirrors the base container breakpoint) */
-@container (max-width:599px) { .fab { bottom:104px; } }
+@container (max-width:599px) { .fab { bottom:104px; } .t-quickfab { bottom:96px; } }
 .fab:hover { box-shadow:0 10px 24px var(--md-shadow); }
 .fab:active { transform:scale(.94); }
 .fab .ic { width:24px; height:24px; }
@@ -1366,6 +1368,7 @@ const T_ICONS = {
   search:"M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
   delete:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
   camera:"M12 15.2c1.77 0 3.2-1.43 3.2-3.2s-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2 1.43 3.2 3.2 3.2zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z",
+  image:"M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
   eye_off:"M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z",
   history:"M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   fact_check:"M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm9 8h-7v-2h7v2zm0-4h-7v-2h7v2zm0-4h-7V7h7v2z",
@@ -1743,9 +1746,7 @@ function T_screenHome(){
         '<div class="card flat">'+tt.map(r=>'<div class="tt-row"><div class="tt-time">'+r[0]+'<br>'+r[1]+'</div><div><div class="tt-sub">'+(r[2]==='—'?'Free':r[4])+'</div><div class="tt-meta">'+(r[2]==='—'?'':r[2]+' '+r[3])+'</div></div><div class="tt-room">'+r[5]+'</div></div>').join('')+'</div></div>'+
       '<div class="stack gap-12"><div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><button class="chip assist" data-act="goto" data-screen="notifications">See all</button></div>'+
         '<div class="card flat">'+T_notifs.slice(0,3).map(n=>'<div class="notif-item'+(n.unread?' unread':'')+'"><span class="n-ic">'+T_ic(n.type)+'</span><div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div></div>').join('')+'</div></div>'+
-    '</div></div>'+
-    '<button class="fab icon-only" data-act="quick-actions" aria-label="Quick actions" style="position:absolute;right:16px;bottom:24px">'+T_ic('add')+'</button>'+
-    '</section>';
+    '</div></div></section>';
 }
 
 /* ---------- B. Profile ---------- */
@@ -2306,9 +2307,29 @@ function T_screenMore(){
 function T_field(label, icon, input, req){
   return '<div class="field"><label class="f-label">'+label+(req?' *':'')+'</label><div class="f-box">'+T_ic(icon,'sm')+input+'</div></div>';
 }
+/* Selected student photo (data URL) for the Add-student form. Persisted across re-renders. */
+T_state.nsPhoto = T_state.nsPhoto || null;
 function T_screenAddStudent(){
   const clsOpts=T_teacher.classes.map(c=>'<option>'+c+'</option>').join('');
   const admNo='ADM '+(9000+T_students.length);
+  const photo=T_state.nsPhoto
+    ? '<img src="'+T_state.nsPhoto+'" alt="Student photo" style="width:100%;height:100%;object-fit:cover">'
+    : T_photoSvg();
+  const photoBlock=
+    '<div class="card flat" style="margin-bottom:14px;text-align:center">'+
+      '<div class="screen-head" style="margin:0 0 12px"><h3 class="title-medium" style="margin:0;display:flex;align-items:center;gap:8px">'+T_ic('camera','sm')+'Student photograph</h3></div>'+
+      '<div style="display:flex;justify-content:center;margin-bottom:14px">'+
+        '<div id="ns-photo" style="width:132px;height:132px;border-radius:50%;overflow:hidden;background:var(--md-surface-container-high);border:3px solid var(--md-outline-variant);display:flex;align-items:center;justify-content:center">'+photo+'</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
+        '<button class="btn tonal" data-act="ns-photo-camera">'+T_ic('camera','sm')+' Camera</button>'+
+        '<button class="btn outlined" data-act="ns-photo-gallery">'+T_ic('image','sm')+' Gallery</button>'+
+        (T_state.nsPhoto?'<button class="btn text" data-act="ns-photo-clear">Remove</button>':'')+
+      '</div>'+
+      '<input type="file" id="ns-file-camera" accept="image/*" capture="user" hidden>'+
+      '<input type="file" id="ns-file-gallery" accept="image/*" hidden>'+
+      '<p class="body-small t-muted" style="margin:10px 0 0">Square photo, cropped 1:1 for the ID card. Photos stay editable until Verify &amp; Lock (BR-045).</p>'+
+    '</div>';
   const grp=(title,icon,body)=>'<div class="card flat" style="margin-bottom:14px"><div class="screen-head" style="margin:0 0 10px"><h3 class="title-medium" style="margin:0;display:flex;align-items:center;gap:8px">'+T_ic(icon,'sm')+title+'</h3></div>'+body+'</div>';
   const mandatory=
     T_field('Admission No. (set by School Admin)','badge','<input type="text" value="'+admNo+'" readonly style="opacity:.7">',true)+
@@ -2345,6 +2366,7 @@ function T_screenAddStudent(){
     T_field('School house','school','<select><option>Select House</option><option>Blue</option><option>Green</option><option>Red</option><option>Yellow</option></select>');
   return '<section class="screen" data-screen="addstudent"><div class="content">'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Add a student to one of your assigned classes only (BR-047 · C24). Fields shown follow the Form Settings (Students tab) published by the school. Admission No. is protected and set by the School Admin.</p>'+
+    photoBlock+
     grp('Mandatory details','badge',mandatory)+
     grp('Personal details','person',personal)+
     grp('Parent details','person',parent)+
@@ -2357,6 +2379,29 @@ function T_screenAddStudent(){
   '</div></section>';
 }
 /* ---------- Quick action sheets ---------- */
+/* Open a hidden file input; on pick, read as data-URL and show in the circular preview. */
+function T_nsPickPhoto(inputId){
+  const inp=document.getElementById(inputId); if(!inp) return;
+  inp.value='';
+  inp.onchange=function(){
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    if(!/^image\//.test(f.type)){ T_snackbar('Please choose an image file'); return; }
+    const rd=new FileReader();
+    rd.onload=function(){
+      T_state.nsPhoto=rd.result;
+      const box=document.getElementById('ns-photo');
+      if(box){ box.innerHTML='<img src="'+rd.result+'" alt="Student photo" style="width:100%;height:100%;object-fit:cover">'; }
+      const grp=box&&box.closest('.card.flat');
+      if(grp&&!grp.querySelector('[data-act=ns-photo-clear]')){
+        const row=grp.querySelector('div[style*="justify-content:center;flex-wrap"]');
+        if(row){ const b=document.createElement('button'); b.className='btn text'; b.setAttribute('data-act','ns-photo-clear'); b.textContent='Remove'; row.appendChild(b); }
+      }
+      T_snackbar('Photo ready · cropped 1:1 for the ID card');
+    };
+    rd.readAsDataURL(f);
+  };
+  inp.click();
+}
 function T_sheetQuickActions(){
   const item=(act,icon,title,sub)=>'<button class="sheet-item" data-act="'+act+'"><span class="ic">'+T_ic(icon)+'</span><span style="flex:1"><span style="display:block">'+title+'</span><span class="sheet-sub" style="display:block;margin:2px 0 0">'+sub+'</span></span><span class="ic">'+T_ic('chev')+'</span></button>';
   T_openSheet('<div class="sheet-title">Quick actions</div><div class="sheet-sub">Frequent tasks for your assigned classes</div>'+
@@ -2450,7 +2495,8 @@ function T_render(){
   const mainEl=document.querySelector('.main'); const prev=mainEl?mainEl.scrollTop:0;
   const fc=T_state.device==='phone'?' is-phone':T_state.device==='tablet'?' is-tablet':'';
   root.innerHTML='<div id="stage"><div class="device-frame'+fc+'"><div id="app">'+T_rail()+
-    '<div class="app-column">'+T_metaFor(T_state.screen)+'<main class="main">'+T_screenFor(T_state.screen)+'</main>'+T_navbar()+'</div>'+
+    '<div class="app-column">'+T_metaFor(T_state.screen)+'<main class="main">'+T_screenFor(T_state.screen)+'</main>'+T_navbar()+
+    '<button class="fab icon-only t-quickfab" data-act="quick-actions" aria-label="Quick actions">'+T_ic('add')+'</button></div>'+
     '<div class="snackbar"><span class="snk-msg"></span><span class="snk-action"></span></div></div></div></div>'+T_controls();
   const nm=document.querySelector('.main'); if(nm)nm.scrollTop=prev;
 }
@@ -2718,6 +2764,10 @@ function T_handleAction(act,el){
     case 'close-dialog': T_closeDialog(); break;
     /* ---------- Quick actions (FAB) ---------- */
     case 'quick-actions': T_sheetQuickActions(); break;
+    /* ---------- Add-student photo capture (camera / gallery) ---------- */
+    case 'ns-photo-camera': T_nsPickPhoto('ns-file-camera'); break;
+    case 'ns-photo-gallery': T_nsPickPhoto('ns-file-gallery'); break;
+    case 'ns-photo-clear': T_state.nsPhoto=null; T_render(); T_snackbar('Photo removed'); break;
     case 'qa-add-student': T_closeSheet(); T_state.screen='addstudent'; T_render(); break;
     case 'qa-add-notice': T_closeSheet(); T_dlgAddNotice(); break;
     case 'qa-view-notice': T_closeSheet(); T_dlgViewNotices(); break;
