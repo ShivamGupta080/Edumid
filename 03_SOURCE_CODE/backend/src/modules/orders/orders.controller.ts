@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
-import { OrdersService, CreateQuoteDto } from './orders.service';
+import { OrdersService, CreateQuoteDto, QcDto } from './orders.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 
 /** M5 — quote-accept → print-order-confirm → production-release → print-start (§3.7). */
@@ -36,5 +36,11 @@ export class OrdersController {
   @RequireScope('vendor')
   async startPrinting(@Req() req: any, @Param('jobId') jobId: string) {
     return this.orders.startPrinting(req.user, jobId, req);
+  }
+
+  @Post('production-jobs/:jobId/qc')
+  @RequireScope('vendor')
+  async recordQc(@Req() req: any, @Param('jobId') jobId: string, @Body() dto: QcDto) {
+    return this.orders.recordQc(req.user, jobId, dto);
   }
 }

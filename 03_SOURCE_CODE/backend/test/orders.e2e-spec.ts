@@ -91,6 +91,30 @@ describe('M5 orders & production (e2e)', () => {
     expect(actions).toContain('production.print_started');
   });
 
+  it('QC record with valid/invalid disposition (C31)', async () => {
+    const { token, projectId } = await seedVendor('mID8004', 'sc8004');
+    const quote = await request(app.getHttpServer())
+      .post(`/api/v1/projects/${projectId}/quotes`).set('Authorization', `Bearer ${token}`).send({});
+    const accepted = await request(app.getHttpServer())
+      .post(`/api/v1/quotes/${quote.body.data.quote_id}/accept`).set('Authorization', `Bearer ${token}`);
+    const order = await request(app.getHttpServer())
+      .post(`/api/v1/projects/${projectId}/print-orders`).set('Authorization', `Bearer ${token}`)
+      .send({ quote_id: quote.body.data.quote_id });
+    const released = await request(app.getHttpServer())
+      .post(`/api/v1/print-orders/${order.body.data.id}/release`).set('Authorization', `Bearer ${token}`);
+    const jobId = released.body.data.job_id;
+
+    const qc = await request(app.getHttpServer())
+      .post(`/api/v1/production-jobs/${jobId}/qc`).set('Authorization', `Bearer ${token}`)
+      .send({ failure_code: 'COLOR_MISMATCH', failed_qty: 5, disposition: 'reprint' });
+    expect(qc.body.data.disposition).toBe('reprint');
+
+    const bad = await request(app.getHttpServer())
+      .post(`/api/v1/production-jobs/${jobId}/qc`).set('Authorization', `Bearer ${token}`)
+      .send({ disposition: 'whatever' });
+    expect(bad.status).toBe(400);
+  });
+
   it('print-order requires an ACCEPTED quote (bad state blocked)', async () => {
     const { token, projectId } = await seedVendor('mID8002', 'sc8002');
     const quote = await request(app.getHttpServer())

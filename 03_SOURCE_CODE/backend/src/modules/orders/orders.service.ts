@@ -97,6 +97,23 @@ export class OrdersService {
     return { data: { job_id: jobId, status: 'in_progress' } };
   }
 
+  /** Record a QC result for a job (C31). disposition: reprint|accept|scrap. */
+  async recordQc(user: AuthedUser, jobId: string, dto: QcDto) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const job = await this.getScopedJob(user, jobId);
+    if (!job) throw new NotFoundException({ code: 'JOB_NOT_FOUND' });
+    if (!['reprint', 'accept', 'scrap'].includes(dto.disposition ?? '')) {
+      throw new BadRequestException({ code: 'BAD_DISPOSITION' });
+    }
+    const res = await this.pool.query(
+      `INSERT INTO qc_records (job_id, failure_code, failed_qty, evidence, disposition)
+       VALUES ($1,$2,$3,$4,$5) RETURNING id, disposition`,
+      [jobId, dto.failure_code ?? null, dto.failed_qty ?? null,
+       JSON.stringify(dto.evidence ?? {}), dto.disposition],
+    );
+    return { data: res.rows[0] };
+  }
+
   private async nextOrderNo(): Promise<string> {
     // system-generated, increasing, never reused (like vendor_code, §2.2)
     const res = await this.pool.query(`SELECT count(*)::int AS n FROM print_orders`);
@@ -151,4 +168,10 @@ export class OrdersService {
 export interface CreateQuoteDto {
   total_amount?: number;
   items?: { description: string; qty: number; unit_price: number }[];
+}
+export interface QcDto {
+  failure_code?: string;
+  failed_qty?: number;
+  evidence?: Record<string, unknown>;
+  disposition?: string;
 }
