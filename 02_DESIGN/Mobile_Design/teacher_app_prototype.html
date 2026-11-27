@@ -841,6 +841,8 @@ button { font-family: inherit; }
   -webkit-tap-highlight-color:transparent; transition:background .15s ease; border-radius:12px; }
 .roster-item:hover { background:var(--md-surface-container-low); }
 .roster-item:last-child { border-bottom:none; }
+.bulk-cb { display:flex; align-items:center; }
+.bulk-cb input { width:18px; height:18px; accent-color:var(--md-primary); cursor:pointer; }
 .roster-item .avatar { width:44px; height:44px; border-radius:50%; flex-shrink:0;
   background:var(--md-secondary-container); color:var(--md-on-secondary-container);
   display:flex; align-items:center; justify-content:center; font-weight:600; font-size:15px; }
@@ -1330,10 +1332,12 @@ const T_MORE = [
   { id: 'verify',   icon: 'fact_check', label: 'Verify Students', sub: 'Student data verification queue' },
   { id: 'proof',    icon: 'badge',      label: 'Proof Review',    sub: 'Assigned-class proof review' },
   { id: 'timetable',icon: 'schedule',   label: 'Timetable',       sub: 'Today & week' },
+  { id: 'reports',  icon: 'fact_check', label: 'Reports',         sub: 'Class reports & export' },
+  { id: 'support',  icon: 'mail',       label: 'Support',         sub: 'Raise & track tickets' },
   { id: 'notifications', icon: 'notif', label: 'Notifications',   sub: 'Alerts & reminders' },
   { id: 'profile',  icon: 'person',     label: 'Profile',         sub: 'Personal & employment details' },
 ];
-const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','notifications','profile','more','products','product','social'];
+const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','reports','support','notifications','profile','more','products','product','social','addstudent'];
 const T_SEEDS = ['#4F46E5','#1D4ED8','#0D9488','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1460,6 +1464,18 @@ const T_notifs = [
   { type:'assignment', title:'Class assignment change', body:'You are now Class Teacher for 10A (effective today).', time:'20 Nov · 09:00', unread:false },
 ];
 const T_unread = () => T_notifs.filter(n => n.unread).length;
+
+/* Project deadlines (v2.1 fn 49) */
+const T_deadlines = [
+  { project:'Class 10 ID renewal', due:'2027-01-15', days:49, progress:62 },
+  { project:'Class 9 new intake', due:'2027-02-05', days:70, progress:35 },
+];
+
+/* Support tickets (v2.1 fn 41) */
+const T_tickets = [
+  { id:'TKT-8821', topic:'Data correction', body:'Photo for Diya Patel (10A) needs recapture.', status:'Open', time:'Today · 09:14' },
+  { id:'TKT-8796', topic:'Attendance', body:'Class 10A roll mark error on 18 Nov.', status:'Resolved', time:'19 Nov · 11:02' },
+];
 
 /* ==========================================================================
    SOCIAL / RECOGNITION (design prototype · mock data only, AGENTS.md §2)
@@ -1684,6 +1700,8 @@ function T_screenHome(){
   const attPending=T_classes.filter(c=>c.attendance==='Pending').length;
   const verPending=T_verifyQueue.length;
   const proofPending=T_proofQueue.length;
+  const missPhoto=T_students.filter(s=>T_teacher.classes.includes(s.cls)&&(s.photoStatus||'').toLowerCase().includes('pending')).length;
+  const projDeadline=(typeof T_deadlines!=='undefined'&&T_deadlines.length)?T_deadlines[0]:null;
   const stat=(icon,val,label,act)=>act
     ? '<div class="stat-card tap" role="button" tabindex="0" data-act="'+act+'" aria-label="'+label+': '+val+'. Open"><div class="st-top"><div class="st-ic">'+T_ic(icon)+'</div>'+T_ic('chev','st-chev')+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>'
     : '<div class="stat-card"><div class="st-ic">'+T_ic(icon)+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>';
@@ -1708,6 +1726,8 @@ function T_screenHome(){
       stat('groups',inScope.length,'Assigned students','goto-students')+
       stat('fact_check',attPending,'Attendance pending','goto-attendance')+
       stat('badge',proofPending,'Correction requests','goto-proof')+
+      stat('camera',missPhoto,'Missing photos','goto-reports')+
+      (projDeadline?stat('schedule',projDeadline.days+'d','Project deadline','goto-reports'):'')+
     '</div>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>'+
     '<div class="quick-row">'+
@@ -1723,7 +1743,9 @@ function T_screenHome(){
         '<div class="card flat">'+tt.map(r=>'<div class="tt-row"><div class="tt-time">'+r[0]+'<br>'+r[1]+'</div><div><div class="tt-sub">'+(r[2]==='—'?'Free':r[4])+'</div><div class="tt-meta">'+(r[2]==='—'?'':r[2]+' '+r[3])+'</div></div><div class="tt-room">'+r[5]+'</div></div>').join('')+'</div></div>'+
       '<div class="stack gap-12"><div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><button class="chip assist" data-act="goto" data-screen="notifications">See all</button></div>'+
         '<div class="card flat">'+T_notifs.slice(0,3).map(n=>'<div class="notif-item'+(n.unread?' unread':'')+'"><span class="n-ic">'+T_ic(n.type)+'</span><div style="flex:1;min-width:0"><div class="n-title">'+n.title+'</div><div class="n-body">'+n.body+'</div><div class="n-time">'+n.time+'</div></div></div>').join('')+'</div></div>'+
-    '</div></div></section>';
+    '</div></div>'+
+    '<button class="fab icon-only" data-act="quick-actions" aria-label="Quick actions" style="position:absolute;right:16px;bottom:24px">'+T_ic('add')+'</button>'+
+    '</section>';
 }
 
 /* ---------- B. Profile ---------- */
@@ -1780,7 +1802,8 @@ function T_screenStudents(){
   const chips='<button class="chip filter'+(T_state.selClass==='all'?' selected':'')+'" data-class="all">All</button>'+
     T_teacher.classes.map(c=>'<button class="chip filter'+(T_state.selClass===c?' selected':'')+'" data-class="'+c+'">'+c+'</button>').join('');
   const dot=(st)=>{const v=(st||'').toLowerCase(); const c=(v.includes('verified')||v.includes('available')||v.includes('complete'))?'ok':(v.includes('pending')||v.includes('incomplete'))?'warn':(v.includes('reject'))?'bad':'neutral'; return '<span class="dot3 '+c+'" title="'+st+'" aria-label="'+st+'"></span>';};
-  const item=(s)=>'<div class="roster-item" data-student="'+s.id+'" role="button" tabindex="0" aria-label="'+s.name+', '+s.cls+'-'+s.sec+'">'+T_avatar(s.name)+
+  const item=(s)=>'<div class="roster-item" data-student="'+s.id+'" role="button" tabindex="0" aria-label="'+s.name+', '+s.cls+'-'+s.sec+'">'+
+    '<label class="bulk-cb" onclick="event.stopPropagation()"><input type="checkbox" class="t-bulk" data-bulk-id="'+s.id+'" aria-label="Select '+s.name+'"></label>'+T_avatar(s.name)+
     '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">Adm '+s.adm+' · '+s.cls+'-'+s.sec+' · Roll '+s.roll+'</div>'+
     '<div class="r-dots" aria-hidden="true">'+dot(s.dataStatus)+dot(s.photoStatus)+dot(s.proofStatus)+'<span class="dl">Data · Photo · Proof</span></div></div>'+
     T_ic('chev')+'</div>';
@@ -1791,6 +1814,12 @@ function T_screenStudents(){
     searchBox+
     '<div class="class-chips" style="margin-top:12px">'+chips+'</div>'+
     (assigned?('<div class="card flat" style="margin-top:12px"><div class="roster-two-col">'+list.map(item).join('')+'</div></div>'+
+      '<div class="card flat" style="margin-top:10px"><div class="row" style="gap:8px;flex-wrap:wrap">'+
+      '<span class="body-small t-muted" style="flex:1">Bulk actions (selected students)</span>'+
+      '<button class="chip assist" data-act="bulk-verify">'+T_ic('check','sm')+' Verify</button>'+
+      '<button class="chip assist" data-act="bulk-submit">'+T_ic('send','sm')+' Submit</button>'+
+      '<button class="chip assist" data-act="bulk-return">'+T_ic('refresh','sm')+' Return for correction</button>'+
+      '<button class="chip assist" data-act="bulk-clear">Clear</button></div></div>'+
       (list.length===0?'<div class="empty-state"><div class="es-ic">'+T_ic('search')+'</div><h3>No students found</h3><p>Try a different name, admission number or roll.</p><button class="btn outlined es-btn" data-act="clear-search">'+T_ic('refresh','sm')+' Clear search</button></div>':'')+
       '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">'+T_ic('add')+'</button>')
      :'<div class="empty-state"><div class="es-ic">'+T_ic('groups')+'</div><h3>No classes assigned</h3><p>Contact the School Administrator to be assigned a class before you can manage students.</p><button class="btn outlined es-btn" data-act="goto" data-screen="profile">'+T_ic('person','sm')+' View my assignments</button></div>')+
@@ -1931,6 +1960,56 @@ function T_screenProof(){
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Proof Review</h2><span class="pill warn"><span class="dot"></span>'+q.length+' pending</span></div>'+
     '<p class="body-medium t-muted" style="margin:0 0 14px">Limited to assigned classes. Final approval remains with the Principal or a delegated approver (C36).</p>'+
     (q.length?list:'<div class="empty-state"><div class="es-ic">'+T_ic('check_circle')+'</div><h3>No proofs pending</h3><p>All assigned proofs are reviewed.</p><button class="btn outlined es-btn" data-act="goto-verify">'+T_ic('fact_check','sm')+' Go to data verification</button></div>')+
+  '</div></section>';
+}
+
+/* ---------- Reports (v2.1 fns 33-37) ---------- */
+function T_screenReports(){
+  const inScope=T_students.filter(s=>T_teacher.classes.includes(s.cls));
+  const comp=(c)=>{const sc=inScope.filter(s=>s.cls===c);const done=sc.filter(s=>(s.dataStatus||'').toLowerCase().includes('verified')).length;return sc.length?Math.round(done/sc.length*100):0;};
+  const missPhoto=inScope.filter(s=>(s.photoStatus||'').toLowerCase().includes('pending')).length;
+  const verPending=T_verifyQueue.length;
+  const corrPending=inScope.filter(s=>(s.proofStatus||'').toLowerCase().includes('pending')).length;
+  const repRow=(c)=>'<div class="roster-item" style="cursor:default"><span class="body-medium" style="flex:1">Class '+c+'</span>'+
+    '<div class="progress" style="flex:1;max-width:120px"><div style="width:'+comp(c)+'%"></div></div>'+
+    '<span class="body-small t-muted" style="width:44px;text-align:right">'+comp(c)+'%</span></div>';
+  const report=(icon,label,val,sub)=>'<div class="card flat" style="padding:14px"><div class="row" style="gap:12px"><span class="li-lead">'+T_ic(icon)+'</span>'+
+    '<div style="flex:1;min-width:0"><div class="title-medium" style="margin:0">'+label+'</div><div class="body-small t-muted">'+sub+'</div></div>'+
+    '<b class="title-medium">'+val+'</b></div></div>';
+  return '<section class="screen" data-screen="reports"><div class="content">'+
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reports</h2>'+
+    '<button class="chip assist" data-act="report-export">'+T_ic('download')+' Export</button></div>'+
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Class-level reports for your assigned classes only.</p>'+
+    report('groups',T_teacher.classes.join(' · '),inScope.length,'Students in scope')+
+    report('camera','Missing photos',missPhoto,'Need recapture / upload')+
+    report('fact_check','Verification pending',verPending,'Awaiting teacher review')+
+    report('badge','Correction requests',corrPending,'Proof/data corrections open')+
+    '<div class="card outlined" style="margin-top:14px"><div class="vsec-title" style="margin-top:0">Class completeness</div>'+
+    T_teacher.classes.map(repRow).join('')+'</div>'+
+    '<div class="card outlined" style="margin-top:12px"><div class="vsec-title" style="margin-top:0">Project deadlines</div>'+
+    T_deadlines.map(d=>'<div class="roster-item" style="cursor:default"><div style="flex:1;min-width:0"><div class="body-medium">'+d.project+'</div><div class="body-small t-muted">Due '+d.due+' · '+d.days+'d left</div></div>'+
+      '<div class="progress" style="width:90px"><div style="width:'+d.progress+'%"></div></div><span class="body-small t-muted">'+d.progress+'%</span></div>').join('')+'</div>'+
+    '<p class="body-small t-muted" style="margin-top:14px">Reports are read-only; corrections are handled from Students or Verify.</p>'+
+  '</div></section>';
+}
+
+/* ---------- Support ticket (v2.1 fn 41) ---------- */
+function T_screenSupport(){
+  const list=T_tickets||[
+    { id:'TKT-8821', topic:'Data correction', body:'Photo for Diya Patel (10A) needs recapture.', status:'Open', time:'Today · 09:14' },
+    { id:'TKT-8796', topic:'Attendance', body:'Class 10A roll mark error on 18 Nov.', status:'Resolved', time:'19 Nov · 11:02' },
+  ];
+  const row=(t)=>'<div class="roster-item" style="cursor:default"><span class="li-lead" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">'+T_ic('mail')+'</span>'+
+    '<div style="flex:1;min-width:0"><div class="body-medium">'+t.topic+'</div><div class="body-small t-muted">'+t.id+' · '+t.time+'</div></div>'+T_pill(t.status)+'</div>';
+  return '<section class="screen" data-screen="support"><div class="content">'+
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Support</h2><span class="pill ok"><span class="dot"></span>'+list.length+' ticket(s)</span></div>'+
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Raise a ticket against a class, student or system issue. You see your own tickets (C73).</p>'+
+    '<div class="card flat"><div class="field" style="margin-bottom:10px"><label class="f-label">Topic</label><div class="f-box">'+T_ic('mail','sm')+
+    '<select id="t-topic" class="plain"><option>Data correction</option><option>Attendance</option><option>Photo / capture</option><option>App / system issue</option></select></div></div>'+
+    '<div class="field" style="margin-bottom:10px"><label class="f-label">Details</label><div class="f-box">'+T_ic('edit','sm')+'<textarea id="t-ticket-body" placeholder="Describe the issue"></textarea></div></div>'+
+    '<button class="btn filled" data-act="ticket-raise">'+T_ic('send')+' Raise ticket</button></div>'+
+    '<div class="card outlined" style="margin-top:14px"><div class="vsec-title" style="margin-top:0">My tickets</div>'+list.map(row).join('')+'</div>'+
+    '<p class="body-small t-muted" style="margin-top:12px">Tickets route to the school support desk; escalation follows SLA rules.</p>'+
   '</div></section>';
 }
 
@@ -2223,6 +2302,97 @@ function T_screenMore(){
       '<span class="li-body"><span class="li-title">Sign out</span></span></div></div></div></section>';
 }
 
+/* ---------- Quick actions: full add-student form (form-settings driven, mirrors Principal) ---------- */
+function T_field(label, icon, input, req){
+  return '<div class="field"><label class="f-label">'+label+(req?' *':'')+'</label><div class="f-box">'+T_ic(icon,'sm')+input+'</div></div>';
+}
+function T_screenAddStudent(){
+  const clsOpts=T_teacher.classes.map(c=>'<option>'+c+'</option>').join('');
+  const admNo='ADM '+(9000+T_students.length);
+  const grp=(title,icon,body)=>'<div class="card flat" style="margin-bottom:14px"><div class="screen-head" style="margin:0 0 10px"><h3 class="title-medium" style="margin:0;display:flex;align-items:center;gap:8px">'+T_ic(icon,'sm')+title+'</h3></div>'+body+'</div>';
+  const mandatory=
+    T_field('Admission No. (set by School Admin)','badge','<input type="text" value="'+admNo+'" readonly style="opacity:.7">',true)+
+    T_field('Full name','person','<input id="ns-name" type="text" placeholder="Student full name">',true)+
+    T_field('Class / Section','school','<select id="ns-cls">'+clsOpts+'</select>',true)+
+    T_field('Roll number','assignment','<input id="ns-roll" type="text" placeholder="e.g. 10A-24">',true)+
+    T_field('Parent phone','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit number">',true);
+  const personal=
+    '<div class="field"><label class="f-label">Gender</label>'+
+      '<div style="display:flex;gap:16px;padding:6px 0;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Male" checked> Male</label>'+
+      '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Female"> Female</label>'+
+      '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ns-gender" value="Other"> Other</label></div></div>'+
+    T_field('Date of birth','calendar','<input type="date">')+
+    T_field('Blood group','blood','<select>'+['Select Blood Group','O+','O-','A+','A-','B+','B-','AB+','AB-'].map(b=>'<option>'+b+'</option>').join('')+'</select>')+
+    T_field('Religion','info','<select><option>Select Religion</option><option>Hindu</option><option>Muslim</option><option>Christian</option><option>Sikh</option><option>Other</option></select>')+
+    T_field('Caste','info','<select><option>Select Caste</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option></select>')+
+    T_field('Sub-caste','info','<input type="text" placeholder="Sub-caste (optional)">');
+  const parent=
+    T_field('Father name','person','<input type="text" placeholder="Father full name">')+
+    T_field('Father WhatsApp','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="WhatsApp number">')+
+    T_field('Mother name','person','<input type="text" placeholder="Mother full name">')+
+    T_field('Mother mobile','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="Mobile number">')+
+    T_field('Mother WhatsApp','phone','<input type="tel" maxlength="10" inputmode="numeric" placeholder="WhatsApp number">');
+  const contact=
+    T_field('Email','mail','<input type="email" placeholder="name@yourdomain.com">')+
+    T_field('Address','place','<textarea rows="2" placeholder="Residential address"></textarea>')+
+    T_field('Aadhaar no.','badge','<input type="text" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhaar">');
+  const school=
+    T_field('Academic session','calendar','<select><option>2026-27</option><option>2027-28</option></select>')+
+    T_field('RFID tag','badge','<input type="text" placeholder="RFID tag (optional)">')+
+    T_field('Boarding type','place','<select><option>Select Boarding Type</option><option>Day Scholar</option><option>Hostel</option></select>')+
+    T_field('Transport mode','work','<select><option>Select Transport Mode</option><option>School Bus</option><option>Van</option><option>Private</option><option>Walking</option></select>')+
+    T_field('Vehicle number','work','<input type="text" placeholder="Vehicle no. (optional)">')+
+    T_field('School house','school','<select><option>Select House</option><option>Blue</option><option>Green</option><option>Red</option><option>Yellow</option></select>');
+  return '<section class="screen" data-screen="addstudent"><div class="content">'+
+    '<p class="body-medium t-muted" style="margin:0 0 14px">Add a student to one of your assigned classes only (BR-047 · C24). Fields shown follow the Form Settings (Students tab) published by the school. Admission No. is protected and set by the School Admin.</p>'+
+    grp('Mandatory details','badge',mandatory)+
+    grp('Personal details','person',personal)+
+    grp('Parent details','person',parent)+
+    grp('Contact &amp; ID','mail',contact)+
+    grp('School details','school',school)+
+    T_cfFieldsHtml()+
+    '<div class="card flat" style="margin:16px 0"><div class="conn-banner" style="margin:0">'+T_ic('lock')+'<div>Only assigned classes are listed. A teacher cannot add into an unassigned class or override a protected field. The entry is submitted to the school verification queue.</div></div></div>'+
+    '<div style="display:flex;gap:10px;margin:16px 0 8px"><button class="btn text" style="flex:1" data-act="goto" data-screen="students">Cancel</button>'+
+    '<button class="btn filled" style="flex:2" data-act="submit-student-full">'+T_ic('task_alt','sm')+' Save student</button></div>'+
+  '</div></section>';
+}
+/* ---------- Quick action sheets ---------- */
+function T_sheetQuickActions(){
+  const item=(act,icon,title,sub)=>'<button class="sheet-item" data-act="'+act+'"><span class="ic">'+T_ic(icon)+'</span><span style="flex:1"><span style="display:block">'+title+'</span><span class="sheet-sub" style="display:block;margin:2px 0 0">'+sub+'</span></span><span class="ic">'+T_ic('chev')+'</span></button>';
+  T_openSheet('<div class="sheet-title">Quick actions</div><div class="sheet-sub">Frequent tasks for your assigned classes</div>'+
+    item('qa-add-student','person','Add student','Full admission form · form-settings driven')+
+    item('qa-add-notice','draft','Add notice','Post a notice to your classes')+
+    item('qa-view-notice','notif','View notices','School &amp; class notice board')+
+    item('qa-gen-link','share','Generate direct link','Shareable student ID / verification link'));
+}
+function T_dlgAddNotice(){
+  const clsOpts=T_teacher.classes.map(c=>'<option>'+c+'</option>').join('');
+  T_openDialog('<h2 class="d-title">Add notice</h2><div class="d-body">Post a notice to your assigned classes. It appears on the class notice board and in student / parent notifications.</div>'+
+    '<div class="field"><label class="f-label">Title *</label><div class="f-box">'+T_ic('draft','sm')+'<input id="nt-title" placeholder="Notice title"></div></div>'+
+    '<div class="field"><label class="f-label">Audience</label><div class="f-box">'+T_ic('school','sm')+'<select id="nt-cls"><option>All my classes</option>'+clsOpts+'</select></div></div>'+
+    '<div class="field"><label class="f-label">Message *</label><div class="f-box" style="align-items:flex-start">'+T_ic('edit','sm')+'<textarea id="nt-body" rows="4" placeholder="Write the notice message"></textarea></div></div>'+
+    '<div class="field"><label class="f-label">Pin to top</label><div style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" id="nt-pin"> <span class="body-medium">Show at the top of the notice board</span></div></div>'+
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="submit-notice">'+T_ic('send','sm')+' Post notice</button></div>');
+}
+function T_dlgViewNotices(){
+  const card=(n)=>'<div class="notice-item"><span class="n-dot"></span><div style="flex:1"><div class="n-title">'+(n.pinned?'<span class="pill ok" style="margin-right:6px">Pinned</span>':'')+n.title+'</div>'+
+    '<div class="n-body">'+n.body+'</div>'+
+    '<div class="n-time">'+T_ic('school','xs')+' '+n.cls+' · '+n.by+' · '+n.date+'</div></div></div>';
+  T_openDialog('<h2 class="d-title">Notices</h2><div class="d-body">School &amp; class notices for your assigned classes. Newer notices appear first; pinned notices stay on top.</div>'+
+    '<div class="card flat" style="margin:0 0 4px">'+T_notices.map(card).join('')+'</div>'+
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button><button class="btn tonal" data-act="qa-add-notice">'+T_ic('add','sm')+' Add notice</button></div>');
+}
+function T_dlgGenLink(){
+  const inCls=T_students.filter(s=>T_teacher.classes.includes(s.cls));
+  const st=inCls[0]||T_students[0];
+  const link='https://id.edumid.app/v/'+(st?st.id:'demo')+'?src=teacher';
+  T_openDialog('<h2 class="d-title">Generate direct link</h2><div class="d-body">Create a shareable, verified link for a student\'s ID / data. The link is scoped to this student and expires with the academic session.</div>'+
+    '<div class="field"><label class="f-label">Student</label><div class="f-box">'+T_ic('person','sm')+'<select id="dl-stu">'+inCls.map(s=>'<option value="'+s.id+'">'+s.name+' · '+s.adm+'</option>').join('')+'</select></div></div>'+
+    '<div class="card flat" style="margin:14px 0"><div class="conn-banner" style="margin:0">'+T_ic('lock')+'<div>Only students in your assigned classes can be linked. The link reveals only the fields the school has marked public — never protected data.</div></div></div>'+
+    '<div class="field"><label class="f-label">Generated link</label><div class="f-box">'+T_ic('share','sm')+'<input id="dl-link" value="'+link+'" readonly style="font-size:13px"></div></div>'+
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button><button class="btn tonal" data-act="dl-copy">'+T_ic('assignment','sm')+' Copy link</button><button class="btn filled" data-act="dl-share">'+T_ic('send','sm')+' Share</button></div>');
+}
+
 /* ---------- Router ---------- */
 function T_screenFor(s){
   switch(s){
@@ -2235,11 +2405,14 @@ function T_screenFor(s){
     case 'verify': return T_screenVerify();
     case 'proof': return T_screenProof();
     case 'timetable': return T_screenTimetable();
+    case 'reports': return T_screenReports();
+    case 'support': return T_screenSupport();
     case 'notifications': return T_screenNotifications();
     case 'products': return T_screenProducts();
     case 'product': return T_screenProduct();
     case 'social': return T_screenSocial();
     case 'more': return T_screenMore();
+    case 'addstudent': return T_screenAddStudent();
     default: return T_screenHome();
   }
 }
@@ -2253,10 +2426,13 @@ function T_metaFor(s){
     verify:{t:'Verify Students',s:'Data verification',a:''},
     proof:{t:'Proof Review',s:'Assigned classes',a:''},
     timetable:{t:'Timetable',s:T_state.ttDay+' · week',a:''},
+    reports:{t:'Reports',s:'Class reports',a:''},
+    support:{t:'Support',s:'Raise & track tickets',a:''},
     notifications:{t:'Notifications',s:T_unread()+' unread',a:''},
     products:{t:'Product Gallery',s:T_PRODUCTS.length+' published products',a:''},
     product:{t:'Product',s:'Detail &amp; order',a:''},
     social:{t:'Social &amp; Recognition',s:T_state.socShares+' shares · '+T_state.socReach.toLocaleString('en-IN')+' reach',a:''},
+    addstudent:{t:'Add Student',s:'Form-settings driven · assigned classes',a:''},
     profile:{t:'Profile',s:'Personal &amp; employment',a:''},
     more:{t:'More',s:T_teacher.name,a:''},
   };
@@ -2267,7 +2443,7 @@ function T_scrBadge(screen){
 }
 
   const x=m[s]||m.home;
-  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'||s==='social'),actions:x.a,scrNum:T_scrBadge(s)});
+  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='product'||s==='social'||s==='addstudent'),actions:x.a,scrNum:T_scrBadge(s)});
 }
 function T_render(){
   const root=document.getElementById('root');
@@ -2295,6 +2471,27 @@ function T_closeDialog(){
 /* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
 document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) T_closeDialog(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) T_closeDialog(); });
+/* ---------- Bottom sheet (quick actions) ---------- */
+function T_openSheet(inner){
+  T_closeSheet();
+  const scr=document.createElement('div'); scr.className='sheet-scrim';
+  const sh=document.createElement('div'); sh.className='sheet'; sh.innerHTML='<div class="sheet-grip"></div>'+inner;
+  document.body.appendChild(scr); document.body.appendChild(sh);
+  requestAnimationFrame(()=>{ scr.classList.add('show'); sh.classList.add('show'); });
+  scr._sh=sh; sh._s=scr;
+}
+function T_closeSheet(){
+  document.querySelectorAll('.sheet-scrim').forEach(el=>el.classList.remove('show'));
+  document.querySelectorAll('.sheet').forEach(el=>{ el.classList.remove('show'); setTimeout(()=>{ el._s&&el._s.remove(); el.remove(); },240); });
+}
+document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('sheet-scrim')) T_closeSheet(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.sheet')) T_closeSheet(); });
+/* ---------- Notices (school / class notices the teacher can view & post) ---------- */
+const T_notices = [
+  { id:'nt1', title:'Parent-Teacher Meeting', body:'PTM for classes 10A & 10B on Saturday, 29 Nov, 10:00–13:00 in the main hall. Attendance of at least one guardian is mandatory.', cls:'10A, 10B', by:'Principal', date:'24 Nov 2026', pinned:true },
+  { id:'nt2', title:'Annual ID-card photo drive', body:'Remaining student photos for 10A will be captured on 28 Nov during the 2nd period. Ensure uniforms and consent forms are ready.', cls:'10A', by:'School Admin', date:'23 Nov 2026', pinned:false },
+  { id:'nt3', title:'Half-yearly exam schedule', body:'Half-yearly exams begin 08 Dec. Timetable and syllabus have been shared on the class board and the student app.', cls:'All classes', by:'Examination Cell', date:'20 Nov 2026', pinned:false }
+];
 /* ---------- Custom-field renderer (collection form) ----------
    Renders the fields configured in Form Settings, by type, with the constraints
    chosen there. Design prototype: reads the in-app config, no backend (AGENTS.md 2). */
@@ -2418,6 +2615,30 @@ function T_handleAction(act,el){
     case 'goto-verify': T_state.screen='verify'; T_render(); break;
     case 'goto-proof': T_state.screen='proof'; T_render(); break;
     case 'goto-students': T_state.screen='students'; T_render(); break;
+    case 'goto-reports': T_state.screen='reports'; T_render(); break;
+    case 'report-export': T_snackbar('Class report exported (CSV)'); break;
+    case 'ticket-raise': T_closeDialog(); T_snackbar('Ticket raised · routed to the school support desk'); break;
+    case 'bulk-verify': {
+      const ids=[...document.querySelectorAll('.t-bulk:checked')].map(c=>c.getAttribute('data-bulk-id'));
+      if(!ids.length){T_snackbar('Select students first');break;}
+      ids.forEach(id=>{const st=T_byId(id); if(st) st.dataStatus='Verified';});
+      T_render(); T_snackbar(ids.length+' student(s) marked Verified · audit written'); break;
+    }
+    case 'bulk-submit': {
+      const ids=[...document.querySelectorAll('.t-bulk:checked')].map(c=>c.getAttribute('data-bulk-id'));
+      if(!ids.length){T_snackbar('Select students first');break;}
+      T_render(); T_snackbar(ids.length+' record(s) submitted to verification queue'); break;
+    }
+    case 'bulk-return': {
+      const ids=[...document.querySelectorAll('.t-bulk:checked')].map(c=>c.getAttribute('data-bulk-id'));
+      if(!ids.length){T_snackbar('Select students first');break;}
+      ids.forEach(id=>{const st=T_byId(id); if(st) st.dataStatus='Incomplete';});
+      T_render(); T_snackbar(ids.length+' record(s) returned for correction · reason recorded'); break;
+    }
+    case 'bulk-clear': {
+      document.querySelectorAll('.t-bulk:checked').forEach(c=>c.checked=false);
+      T_snackbar('Selection cleared'); break;
+    }
     case 'goto-products': T_state.screen='products'; T_render(); break;
     case 'open-class': T_state.screen='students'; T_state.selClass=d.cls; T_render(); break;
     case 'logout': T_snackbar('Signed out (demo)'); break;
@@ -2432,6 +2653,22 @@ function T_handleAction(act,el){
       var cfv = T_cfCollect();
       var cfFilled = Object.keys(cfv).filter(function(k){ return cfv[k]; }).length;
       T_closeDialog(); T_state.screen='students'; T_render(); T_snackbar('Added '+name+' to '+cls+(cfFilled?' · '+cfFilled+' custom field'+(cfFilled>1?'s':''):'')); break;
+    }
+    case 'submit-student-full': {
+      const cls=(document.getElementById('ns-cls')||{}).value||T_teacher.classes[0];
+      const name=(document.getElementById('ns-name')||{}).value||'';
+      const roll=(document.getElementById('ns-roll')||{}).value||cls+'-00';
+      if(!name.trim()){ T_snackbar('Enter the student\'s full name'); break; }
+      if(!T_teacher.classes.includes(cls)){ T_snackbar('You can add students only into an assigned class (BR-047)'); break; }
+      const gEl=document.querySelector('input[name="ns-gender"]:checked');
+      const gender=gEl?gEl.value:'—';
+      const pphone=(document.querySelector('#addstudent input[type=tel]')||{}).value||'—';
+      const cfvFull=T_cfCollect();
+      const cfN=Object.keys(cfvFull).filter(function(k){ return cfvFull[k]; }).length;
+      T_students.push(T_mk('st'+Date.now(),name,cls,cls.slice(-1),roll,'ADM '+(9000+T_students.length),'—',gender,'O+','—','—','—','—','—','—','—','—','—','—','Incomplete','Pending','Pending',''));
+      T_state.screen='students'; T_render();
+      T_snackbar('Added '+name+' to '+cls+' · full form'+(cfN?' · '+cfN+' custom field'+(cfN>1?'s':''):'')+' · sent to verification','View',function(){ T_state.screen='students'; T_render(); });
+      break;
     }
     case 'edit-student': T_dlgEditStudent(sid); break;
     case 'save-student': {
@@ -2479,6 +2716,37 @@ function T_handleAction(act,el){
     case 'notif-read': { const n=T_notifs[+d.idx]; if(n)n.unread=false; T_render(); break; }
     case 'mark-all-read': T_notifs.forEach(n=>{n.unread=false;}); T_render(); T_snackbar('All notifications marked read'); break;
     case 'close-dialog': T_closeDialog(); break;
+    /* ---------- Quick actions (FAB) ---------- */
+    case 'quick-actions': T_sheetQuickActions(); break;
+    case 'qa-add-student': T_closeSheet(); T_state.screen='addstudent'; T_render(); break;
+    case 'qa-add-notice': T_closeSheet(); T_dlgAddNotice(); break;
+    case 'qa-view-notice': T_closeSheet(); T_dlgViewNotices(); break;
+    case 'qa-gen-link': T_closeSheet(); T_dlgGenLink(); break;
+    case 'submit-notice': {
+      const ttl=(document.getElementById('nt-title')||{}).value||'';
+      const body=(document.getElementById('nt-body')||{}).value||'';
+      const aud=(document.getElementById('nt-cls')||{}).value||'All my classes';
+      const pin=!!(document.getElementById('nt-pin')||{}).checked;
+      if(!ttl.trim()||!body.trim()){ T_snackbar('Add a title and a message first'); break; }
+      T_notices.unshift({ id:'nt'+Date.now(), title:ttl, body:body, cls:aud, by:T_teacher.name, date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}), pinned:pin });
+      T_closeDialog(); T_render();
+      T_snackbar('Notice posted to '+aud+' · visible on the class notice board'); break;
+    }
+    case 'dl-copy': {
+      const lk=(document.getElementById('dl-link')||{}).value||'';
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(lk).catch(function(){});
+      T_snackbar('Link copied · share only with the verified guardian'); break;
+    }
+    case 'dl-share': {
+      const lk2=(document.getElementById('dl-link')||{}).value||'';
+      const st2=T_byId((document.getElementById('dl-stu')||{}).value);
+      T_closeDialog();
+      T_snackbar('Direct link for '+(st2?st2.name:'student')+' ready to share','Copy',function(){
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(lk2).catch(function(){});
+        T_snackbar('Link copied');
+      });
+      break;
+    }
     /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
     case 'goto-social': T_state.screen='social'; T_render(); break;
     case 'soc-consent': T_state.socConsent=!T_state.socConsent; T_render();
