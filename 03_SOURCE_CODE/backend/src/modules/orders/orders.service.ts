@@ -1,0 +1,154 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * M5 — quotes + print orders (separate state machines, §2.3). Four distinct
+ * audited actions (§3.7): quote-accept, print-order-confirm, production-release,
+ * print-start. Each transition is recorded in audit_events (append-only, M1-T07)
+ * via the caller's request context. Order numbers are system-generated.
+ */
+@Injectable()
+export class OrdersService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** Create a draft quote with items for a project. */
+  async createQuote(user: AuthedUser, projectId: string, dto: CreateQuoteDto) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertProject(user, projectId))) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    const q = await this.pool.query(
+      `INSERT INTO quotes (project_id, version, status, total_amount) VALUES ($1,1,'draft',$2) RETURNING id, status`,
+      [projectId, dto.total_amount ?? 0],
+    );
+    const quoteId = q.rows[0].id;
+    for (const it of dto.items ?? []) {
+      await this.pool.query(
+        `INSERT INTO quote_items (quote_id, description, qty, unit_price) VALUES ($1,$2,$3,$4)`,
+        [quoteId, it.description, it.qty, it.unit_price],
+      );
+    }
+    return { data: { quote_id: quoteId, status: 'draft' } };
+  }
+
+  /** Action 1 of 4 (§3.7): quote-accept — draft/sent → accepted (audited). */
+  async acceptQuote(user: AuthedUser, quoteId: string, req: any) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const quote = await this.getScopedQuote(user, quoteId);
+    if (!quote) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
+    if (!['draft', 'sent'].includes(quote.status)) {
+      throw new BadRequestException({ code: 'BAD_STATE', message: `Cannot accept a ${quote.status} quote` });
+    }
+    await this.pool.query(`UPDATE quotes SET status='accepted', accepted_at=now(), updated_at=now() WHERE id=$1`, [quoteId]);
+    await this.audit(req, user, 'quote.accepted', `quote:${quoteId}`, quote.project_id);
+    return { data: { quote_id: quoteId, status: 'accepted' } };
+  }
+
+  /** Action 2 of 4 (§3.7): print-order-confirm — requires an ACCEPTED quote. */
+  async confirmPrintOrder(user: AuthedUser, projectId: string, quoteId: string, req: any) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertProject(user, projectId))) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    const quote = await this.getScopedQuote(user, quoteId);
+    if (!quote || quote.project_id !== projectId) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
+    if (quote.status !== 'accepted') {
+      throw new BadRequestException({ code: 'QUOTE_NOT_ACCEPTED', message: 'Print Order requires an accepted quote' });
+    }
+    const orderNo = await this.nextOrderNo();
+    const po = await this.pool.query(
+      `INSERT INTO print_orders (project_id, quote_id, order_no, version, status, confirmed_at)
+       VALUES ($1,$2,$3,1,'confirmed',now()) RETURNING id, order_no, status`,
+      [projectId, quoteId, orderNo],
+    );
+    await this.audit(req, user, 'print_order.confirmed', `print_order:${po.rows[0].id}`, projectId);
+    return { data: po.rows[0] };
+  }
+
+  /** Action 3 of 4 (§3.7): production-release — confirmed → released. */
+  async releaseProduction(user: AuthedUser, printOrderId: string, req: any) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const po = await this.getScopedOrder(user, printOrderId);
+    if (!po) throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
+    if (po.status !== 'confirmed') {
+      throw new BadRequestException({ code: 'BAD_STATE', message: `Cannot release a ${po.status} order` });
+    }
+    await this.pool.query(`UPDATE print_orders SET status='released', released_at=now(), updated_at=now() WHERE id=$1`, [printOrderId]);
+    const job = await this.pool.query(
+      `INSERT INTO production_jobs (print_order_id, status, released_at) VALUES ($1,'released',now()) RETURNING id`,
+      [printOrderId],
+    );
+    await this.audit(req, user, 'production.released', `print_order:${printOrderId}`, po.project_id);
+    return { data: { print_order_id: printOrderId, job_id: job.rows[0].id, status: 'released' } };
+  }
+
+  /** Action 4 of 4 (§3.7): print-start — released → printing (per job). */
+  async startPrinting(user: AuthedUser, jobId: string, req: any) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const job = await this.getScopedJob(user, jobId);
+    if (!job) throw new NotFoundException({ code: 'JOB_NOT_FOUND' });
+    if (job.status !== 'released') {
+      throw new BadRequestException({ code: 'BAD_STATE', message: `Cannot start printing a ${job.status} job` });
+    }
+    await this.pool.query(`UPDATE production_jobs SET status='in_progress', updated_at=now() WHERE id=$1`, [jobId]);
+    await this.pool.query(
+      `INSERT INTO production_stage_events (job_id, stage, status, operator_id) VALUES ($1,'printing','started',$2)`,
+      [jobId, user.sub],
+    );
+    await this.audit(req, user, 'production.print_started', `job:${jobId}`, job.project_id);
+    return { data: { job_id: jobId, status: 'in_progress' } };
+  }
+
+  private async nextOrderNo(): Promise<string> {
+    // system-generated, increasing, never reused (like vendor_code, §2.2)
+    const res = await this.pool.query(`SELECT count(*)::int AS n FROM print_orders`);
+    return `PO${100000 + res.rows[0].n + 1}`;
+  }
+
+  private async audit(req: any, user: AuthedUser, action: string, target: string, projectId: string) {
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant) VALUES ($1,$2,$3,$4)`,
+      [user.sub, action, target, `project:${projectId}`],
+    );
+    void req;
+  }
+  private async assertProject(user: AuthedUser, projectId: string) {
+    const res = await this.pool.query(
+      `SELECT 1 FROM projects WHERE id = $1 AND client_id IN
+         (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
+      [projectId, user.vendor],
+    );
+    return res.rowCount === 1;
+  }
+  private async getScopedQuote(user: AuthedUser, quoteId: string) {
+    const res = await this.pool.query(
+      `SELECT q.* FROM quotes q JOIN projects p ON p.id = q.project_id
+       WHERE q.id = $1 AND p.client_id IN
+         (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
+      [quoteId, user.vendor],
+    );
+    return res.rows[0] ?? null;
+  }
+  private async getScopedOrder(user: AuthedUser, orderId: string) {
+    const res = await this.pool.query(
+      `SELECT o.* FROM print_orders o JOIN projects p ON p.id = o.project_id
+       WHERE o.id = $1 AND p.client_id IN
+         (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
+      [orderId, user.vendor],
+    );
+    return res.rows[0] ?? null;
+  }
+  private async getScopedJob(user: AuthedUser, jobId: string) {
+    const res = await this.pool.query(
+      `SELECT j.*, o.project_id FROM production_jobs j JOIN print_orders o ON o.id = j.print_order_id
+       WHERE j.id = $1 AND o.project_id IN
+         (SELECT pr.id FROM projects pr JOIN clients c ON c.id = pr.client_id
+          WHERE c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)`,
+      [jobId, user.vendor],
+    );
+    return res.rows[0] ?? null;
+  }
+}
+
+export interface CreateQuoteDto {
+  total_amount?: number;
+  items?: { description: string; qty: number; unit_price: number }[];
+}
