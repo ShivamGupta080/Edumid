@@ -100,7 +100,10 @@
     $('[data-co-total]').textContent = money(sub + ship + tax);
     // shipping -> payment gate
     var payBtn = $('[data-to-pay]');
-    function check() { return $$('input[required]', $('[data-addr]')).every(function (i) { return i.value.trim(); }); }
+    function check() { return $$('[data-addr] [required]').every(function (i) { return i.value.trim(); }); }
+    // customer type (PF-5) + billing-differs toggle
+    var bs = document.getElementById('co-billsame'), bw = document.getElementById('co-billing');
+    if (bs && bw) bs.addEventListener('change', function () { bw.hidden = bs.checked; });
     if (payBtn) payBtn.onclick = function (e) {
       e.preventDefault();
       if (!check()) { toast('Please complete delivery details'); $('[data-addr]').scrollIntoView({ behavior: 'smooth' }); return; }

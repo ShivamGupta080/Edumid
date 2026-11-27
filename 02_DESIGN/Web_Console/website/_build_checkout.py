@@ -22,16 +22,22 @@ body = f"""
           <div data-addr>
             <h2>Delivery details</h2><p class="sub">Where should we deliver your order? Fields marked <span class="req">*</span> are required.</p>
             <div class="form-grid">
+              <div class="field full"><label for="co-ctype">Customer type <span class="req">*</span></label><select id="co-ctype" required><option value="">Select</option><option>Individual</option><option>School</option><option>Organisation</option></select><span class="err-msg">Select a customer type</span></div>
               <div class="field"><label for="co-name">Full name <span class="req">*</span></label><input id="co-name" required autocomplete="name" placeholder="Full name"><span class="err-msg">Enter your name</span></div>
               <div class="field"><label for="co-phone">Phone <span class="req">*</span></label><input id="co-phone" required type="tel" autocomplete="tel" placeholder="+91 …"><span class="err-msg">Enter a phone number</span></div>
-              <div class="field full"><label for="co-email">Email <span class="req">*</span></label><input id="co-email" required type="email" autocomplete="email" placeholder="you@example.com"><span class="err-msg">Enter a valid email</span></div>
+              <div class="field full"><label for="co-email">Email <span class="req">*</span></label><input id="co-email" required type="email" autocomplete="email" placeholder="you@example.com"><span class="hint">Used for confirmation and invoice.</span><span class="err-msg">Enter a valid email</span></div>
               <div class="field full"><label for="co-addr">Address line <span class="req">*</span></label><input id="co-addr" required autocomplete="street-address" placeholder="House / street / area"><span class="err-msg">Enter the address</span></div>
               <div class="field"><label for="co-city">City <span class="req">*</span></label><input id="co-city" required placeholder="e.g. Bengaluru"><span class="err-msg">Enter the city</span></div>
               <div class="field"><label for="co-state">State <span class="req">*</span></label><input id="co-state" required placeholder="e.g. Karnataka"><span class="err-msg">Enter the state</span></div>
               <div class="field"><label for="co-pin">PIN code <span class="req">*</span></label><input id="co-pin" required inputmode="numeric" placeholder="6 digits"><span class="err-msg">Enter the PIN</span></div>
               <div class="field"><label for="co-land">Landmark</label><input id="co-land" placeholder="Optional"></div>
             </div>
-            <div class="consent" style="margin-top:16px"><input type="checkbox" id="co-alt"><label for="co-alt" style="font-weight:400">Deliver to a different address</label></div>
+            <div class="consent" style="margin-top:16px"><input type="checkbox" id="co-billsame" checked><label for="co-billsame" style="font-weight:400">Billing address is the same as delivery</label></div>
+            <div id="co-billing" class="form-grid" hidden style="margin-top:14px">
+              <div class="field full"><label for="co-bname">Billing name / company <span class="req">*</span></label><input id="co-bname" placeholder="Name or company"><span class="err-msg">Enter the billing name</span></div>
+              <div class="field full"><label for="co-baddr">Billing address <span class="req">*</span></label><input id="co-baddr" placeholder="Billing address"><span class="err-msg">Enter the billing address</span></div>
+              <div class="field"><label for="co-bgstin">GSTIN</label><input id="co-bgstin" placeholder="Optional, for GST invoice"></div>
+            </div>
           </div>
           <div class="form-actions" style="margin-top:22px">
             <button class="btn btn-p" type="button" data-to-pay>Continue to payment</button>

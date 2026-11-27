@@ -272,8 +272,14 @@ body = """
             <input id="biz-name" placeholder="Registered trading name">
             <span class="err-msg">Enter your business name</span>
           </div>
+          <div class="field full" style="margin-bottom:4px"><span style="font-weight:600;font-size:.92rem">Vendor type <span class="req">*</span></span>
+            <div class="radio-cards" style="margin-top:8px">
+              <label class="radio-card"><input type="radio" name="vendortype" value="main" checked><span><h4>Main Vendor</h4><p>Primary supplier fulfilling orders directly.</p></span></label>
+              <label class="radio-card"><input type="radio" name="vendortype" value="sub"><span><h4>Sub Vendor</h4><p>Works under a main vendor / referral code.</p></span></label>
+            </div>
+          </div>
           <div class="field">
-            <label for="biz-type">Type <span class="req">*</span></label>
+            <label for="biz-type">Category <span class="req">*</span></label>
             <select id="biz-type">
               <option value="">Select type</option>
               <option>Print partner</option>

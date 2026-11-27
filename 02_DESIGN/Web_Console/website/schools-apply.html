@@ -98,7 +98,7 @@
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="schools.html">For schools</a> › Apply</nav>
     <h1 style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">School application</h1>
     <p class="muted" style="max-width:640px;margin-top:10px;font-size:16.5px">Tell us about your school and what you need. Takes about 10 minutes — you can check your status any time afterwards.</p>
-    <ol class="stepper" aria-label="Application steps"><li class="cur"><b>1</b> School</li><li><b>2</b> Contact</li><li><b>3</b> Requirements</li><li><b>4</b> Review</li></ol>
+    <ol class="stepper" aria-label="Application steps"><li class="cur"><b>1</b> School</li><li><b>2</b> Contact</li><li><b>3</b> Verify</li><li><b>4</b> Requirements</li><li><b>5</b> Review</li></ol>
     <div class="banner warn" style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">!</span><div><h4>Prototype form</h4><p>Nothing is submitted — on submit you'll get a mock application reference.</p></div></div>
     <form data-wizard novalidate>
       <div class="panel" data-step>
@@ -106,7 +106,8 @@
         <div class="form-grid">
           <div class="field full"><label for="sc-name">School / organization name <span class="req">*</span></label><input id="sc-name" placeholder="e.g. Sunrise Public School"><span class="err-msg">Enter the school name</span></div>
           <div class="field"><label for="sc-type">Type <span class="req">*</span></label><select id="sc-type"><option value="">Select type</option><option>School</option><option>Trust</option><option>Coaching centre</option><option>Other</option></select><span class="err-msg">Select a type</span></div>
-          <div class="field"><label for="sc-board">Board</label><select id="sc-board"><option value="">Select board</option><option>CBSE</option><option>ICSE</option><option>State board</option><option>IB / IGCSE</option><option>Other</option></select></div>
+          <div class="field"><label for="sc-board">Board</label><select id="sc-board"><option value="">Select board</option><option>CBSE</option><option>ICSE / CISCE</option><option>State board</option><option>Other</option></select></div>
+          <div class="field"><label for="sc-udise">UDISE+ code</label><input id="sc-udise" inputmode="numeric" placeholder="11 digits (optional)"><span class="hint">Optional — 11 digits when provided.</span></div>
           <div class="field full"><label for="sc-addr">Address <span class="req">*</span></label><input id="sc-addr" placeholder="Street, area"><span class="err-msg">Enter the address</span></div>
           <div class="field"><label for="sc-city">City <span class="req">*</span></label><input id="sc-city" placeholder="e.g. Pune"><span class="err-msg">Enter the city</span></div>
           <div class="field"><label for="sc-state">State <span class="req">*</span></label><input id="sc-state" placeholder="e.g. Maharashtra"><span class="err-msg">Enter the state</span></div>
@@ -123,23 +124,35 @@
         </div>
       </div>
       <div class="panel" data-step hidden>
+        <h2>Verify your mobile</h2><p class="sub">We verify the contact number with a one-time code before continuing.</p>
+        <div class="form-grid">
+          <div class="field full"><label for="sc-otp-phone">Mobile <span class="req">*</span></label><input id="sc-otp-phone" type="tel" value="" placeholder="+91 …"><span class="hint">10 digits starting 6–9. Demo OTP: <b>123456</b></span><span class="err-msg">Enter a valid mobile</span></div>
+        </div>
+        <div data-otp-wrap hidden style="margin-top:16px">
+          <div class="otp-row" data-otp role="group" aria-label="One-time verification code"><input inputmode="numeric" aria-label="Digit 1"><input inputmode="numeric" aria-label="Digit 2"><input inputmode="numeric" aria-label="Digit 3"><input inputmode="numeric" aria-label="Digit 4"><input inputmode="numeric" aria-label="Digit 5"><input inputmode="numeric" aria-label="Digit 6"></div>
+          <div class="otp-meta"><button type="button" class="link" data-resend>Resend code</button><span class="otp-timer" data-timer>Resend in 30s</span></div>
+        </div>
+        <div class="form-actions" style="margin-top:14px"><button type="button" class="btn btn-o" id="sc-send-otp">Send code</button></div>
+      </div>
+      <div class="panel" data-step hidden>
         <h2>Requirements</h2><p class="sub">What you'd like to order and roughly how many.</p>
-        <div class="field full" style="margin-bottom:16px"><span style="font-weight:600;font-size:.92rem">Products needed</span>
-          <div class="consent"><input type="checkbox" id="r-id"><label for="r-id" style="font-weight:400">ID cards</label></div>
-          <div class="consent"><input type="checkbox" id="r-cert"><label for="r-cert" style="font-weight:400">Certificates</label></div>
-          <div class="consent"><input type="checkbox" id="r-mark"><label for="r-mark" style="font-weight:400">Marksheets</label></div>
-          <div class="consent"><input type="checkbox" id="r-dairy"><label for="r-dairy" style="font-weight:400">Diaries &amp; planners</label></div>
-          <div class="consent"><input type="checkbox" id="r-lany"><label for="r-lany" style="font-weight:400">Lanyards</label></div>
-          <div class="consent"><input type="checkbox" id="r-year"><label for="r-year" style="font-weight:400">Yearbooks</label></div>
+        <div class="field full" style="margin-bottom:16px"><span style="font-weight:600;font-size:.92rem">Cards needed for <span class="req">*</span></span>
+          <div class="consent"><input type="checkbox" id="cf-stu" checked><label for="cf-stu" style="font-weight:400">Students</label></div>
+          <div class="consent"><input type="checkbox" id="cf-tea"><label for="cf-tea" style="font-weight:400">Teachers</label></div>
+          <div class="consent"><input type="checkbox" id="cf-sta"><label for="cf-sta" style="font-weight:400">Staff</label></div>
+          <div class="consent"><input type="checkbox" id="cf-dri"><label for="cf-dri" style="font-weight:400">Drivers</label></div>
+          <div class="consent"><input type="checkbox" id="cf-oth"><label for="cf-oth" style="font-weight:400">Other</label></div>
         </div>
         <div class="form-grid">
-          <div class="field"><label for="sc-students">Approx. students</label><input id="sc-students" type="number" min="0" placeholder="e.g. 1200"></div>
+          <div class="field"><label for="sc-vcode">Vendor code</label><input id="sc-vcode" placeholder="If you have a partner code"><span class="hint">Optional — invalid codes don't block submission.</span></div>
+          <div class="field"><label for="sc-heard">How did you hear about us</label><select id="sc-heard"><option value="">Select</option><option>Referral</option><option>Search</option><option>Social</option><option>Event</option><option>Other</option></select></div>
+          <div class="field"><label for="sc-students">Approx. students</label><input id="sc-students" type="number" min="1" max="20000" placeholder="e.g. 1200"></div>
           <div class="field"><label for="sc-need">Needed by</label><input id="sc-need" type="date"></div>
         </div>
         <div class="field full" style="margin-top:8px"><span class="hint" style="font-weight:600">Upload logo / data template</span>
           <div class="file-up" tabindex="0" role="button" aria-label="Upload logo or data template"><strong>Click to choose files</strong><span>Logo (PNG/SVG) or student data template (XLSX/CSV) · up to 10 MB</span></div>
           <input type="file" class="sr-only" aria-label="Upload logo or data template"></div>
-        <div class="field full" style="margin-top:12px"><label for="sc-notes">Notes</label><textarea id="sc-notes" placeholder="Anything else we should know?"></textarea></div>
+        <div class="field full" style="margin-top:12px"><label for="sc-notes">Notes</label><textarea id="sc-notes" maxlength="500" placeholder="Anything else we should know? (max 500 characters)"></textarea></div>
       </div>
       <div class="panel" data-step hidden>
         <h2>Review &amp; submit</h2><p class="sub">Check your details and accept the terms.</p>
@@ -155,6 +168,7 @@
     <p class="hint" style="margin-top:14px">Already applied? <a href="schools-status.html" style="color:var(--primary)">Check application status</a>.</p>
   </div>
 </section>
+<script>document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('sc-send-otp'),w=document.querySelector('[data-otp-wrap]');if(s&&w)s.addEventListener('click',function(){var p=document.getElementById('sc-otp-phone');if(!p.value.trim()){p.closest('.field').classList.add('invalid');return;}p.closest('.field').classList.remove('invalid');w.hidden=false;w.scrollIntoView({behavior:'smooth',block:'center'});});});</script>
 
 </main>
 
