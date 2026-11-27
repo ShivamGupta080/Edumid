@@ -5,7 +5,7 @@
 
 - **Current phase:** Phase 1 — **M1+M3 COMPLETE, M4 core DONE, M5 (Orders & Production) core DONE, M7 mobile app** (owner authorized 27 Nov 2026, overnight build)
 - **Current milestone:** `master` — M1 (identity/tenancy) + Next.js web + M3 (data layer) + M4 (photos/AI-queue/templates/proofs/bulk-match) + **M5 (quotes→print-orders→production, 4 audited actions, separate state machines)** + M7 (offline-sync + Flutter Android app). 58 backend e2e tests green.
-- **Latest testing results:** **58/58 backend e2e PASS (15 suites)**; Flutter `analyze` No issues. Android APK build running (SDK now installed).
+- **Latest testing results:** **59/59 backend e2e PASS (15 suites)**; Flutter `analyze` No issues; **debug APK built** (`app-debug.apk`, ~82 MB) — M7 Android app is real and installable.
 - **Last verified Git commit:** see `git log` on `master` (M7 Flutter scaffold commit)
 
 ## Completed modules
