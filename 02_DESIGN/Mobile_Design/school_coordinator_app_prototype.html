@@ -2560,6 +2560,41 @@ const principal = {
   delegation: 'Final proof sign-off stays with the Principal / Vice Principal',
 };
 
+/* =====================================================================
+   RBAC / ABAC capability layer — canonical NestJS permission keys.
+   Coordinator: operational coordination, edit-scope only (C89). NO
+   proof.approve, NO attendance.override, NO student.soft_delete, NO
+   final sign-off. Campus-scoped to a SINGLE campus (ABAC rule 1).
+   ===================================================================== */
+var SCR_RBAC = {
+  role: 'school_coordinator',
+  campus: 'GVPS_1',
+  campuses: ['GVPS_1'],
+  permissions: ['coordination.view', 'student.view', 'student.edit', 'settings.view'],
+  delegations: {}
+};
+function SCR_can(key) { return SCR_RBAC.permissions.indexOf(key) > -1; }
+/* ABAC: an action is allowed only within the caller's own campus. */
+function SCR_canOnCampus(campus) { return SCR_RBAC.campuses.indexOf(campus || SCR_RBAC.campus) > -1; }
+/* Render helper: when `allowed` is false, render the control disabled/locked with a visible reason. */
+function SCR_gateBtn(html, allowed, reason) {
+  if (allowed) return html;
+  return html.replace(/>/, ' disabled aria-disabled="true" title="' + reason + '">') +
+    '<div class="cap-lock" style="display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--md-error);font-size:12px;font-weight:500;flex-basis:100%">' +
+    ic('lock', 'xs') + '<span>' + reason + '</span></div>';
+}
+/* Dispatch guard (defense in depth): returns a denial reason if `act` is withheld, else null. */
+function SCR_actionDenied(act, el) {
+  var tgt = (el && el.dataset && el.dataset.campus) || SCR_RBAC.campus;
+  if (!SCR_canOnCampus(tgt)) return 'Outside your campus';
+  if (act === 'approve-proof' || act === 'bulk-approve') return SCR_can('proof.approve') ? null : 'Final sign-off is Principal/VP only (C89)';
+  if (act === 'assign-approver') return SCR_can('proof.delegate') ? null : 'Delegation is Principal/VP only (C89)';
+  if (act === 'override-att' || act === 'save-override') return SCR_can('attendance.override') ? null : 'Attendance override is Principal/VP only (C16)';
+  if (act === 'delete-student' || act === 'confirm-delete') return SCR_can('student.soft_delete') ? null : 'Soft-delete is Principal only (C6)';
+  if (act === 'approve-reprint' || act === 'approve-all-reprints') return SCR_can('reprint.approve') ? null : 'Reprint approval is Principal only (C25)';
+  return null;
+}
+
 /* School-wide classes with today's attendance (C16 · C34). present <= total always. */
 const classes = [
   { id:'6A',  name:'6A',  teacher:'Anita Desai',   total:42, present:40 },
@@ -3424,7 +3459,7 @@ function screenStudent() {
       '<button class="quick-card" data-act="view-id" data-student="' + st.id + '"><span class="qc-ic">' + ic('badge') + '</span><span class="qc-title">Digital ID</span><span class="qc-sub">Preview card</span></button>' +
       '<button class="quick-card" data-act="correct-for" data-student="' + st.id + '"><span class="qc-ic">' + ic('fact_check') + '</span><span class="qc-title">Correction</span><span class="qc-sub">Two-tier flow</span></button>' +
       '<button class="quick-card" data-act="edit-student" data-student="' + st.id + '"><span class="qc-ic">' + ic('edit') + '</span><span class="qc-title">Edit fields</span><span class="qc-sub">Authorized only</span></button>' +
-      '<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>' +
+      SCR_gateBtn('<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('student.soft_delete'), 'Soft-delete is Principal only (C6)') +
     '</div>' +
 
     '<div class="card outlined" style="margin-top:16px"><div class="row">' +
@@ -3436,7 +3471,7 @@ function screenStudent() {
     '<div class="sticky-bar" role="group" aria-label="Student actions">' +
       '<span class="sb-note">' + ic('info', 'xs') + ' ' + st.name + ' · ' + st.status + '</span>' +
       '<button class="btn outlined" data-act="view-id" data-student="' + st.id + '" title="Preview the digital ID card">' + ic('badge') + ' ID</button>' +
-      '<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>' +
+      SCR_gateBtn('<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('student.soft_delete'), 'Soft-delete is Principal only (C6)') +
     '</div>' +
   '</div></section>';
 }
@@ -3546,7 +3581,7 @@ function screenAttendance() {
             return '<div class="roster-item" style="cursor:default">' + avatarSvg(s.name) +
               '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div><div class="r-meta">Roll ' + s.roll + (v ? ' · Marked ' + (v === 'P' ? 'present' : 'absent') : ' · not marked') + '</div></div>' +
               (v ? '<span class="pill ' + (v === 'P' ? 'ok' : 'warn') + '">' + (v === 'P' ? 'Present' : 'Absent') + '</span>' : '<span class="pill">—</span>') +
-              '<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>' +
+              SCR_gateBtn('<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('attendance.override'), 'Attendance override is Principal/VP only (C16)') +
             '</div>';
           }).join('') + '</div>'
         : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>Sample roster not loaded</h3><p>This class has no student records in the design sample. Class summary above is school-wide.</p><button class="btn filled" style="margin-top:16px" data-act="add-student">' + ic('person_add', 'sm') + ' Add a student (C28)</button></div>') +
@@ -3587,12 +3622,12 @@ function proofCard(pr) {
       '<button class="chip assist" data-act="zoom-proof" data-id="' + pr.id + '">' + ic('zoom_in', 'sm') + ' Zoom</button>' +
       '<button class="chip assist" data-act="prev-proof" data-id="' + pr.id + '">' + ic('history', 'sm') + ' Previous version</button>' +
       '<button class="chip assist" data-act="proof-history" data-id="' + pr.id + '">' + ic('task', 'sm') + ' Approval history</button>' +
-      '<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>' +
+      SCR_gateBtn('<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('proof.delegate'), 'Delegation is Principal/VP only (C89)') +
     '</div>' +
     (pr.status === 'Pending'
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="proof-changes" data-id="' + pr.id + '">Request changes</button>' +
-          '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>' +
+          SCR_gateBtn('<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('proof.approve'), 'Final sign-off is Principal/VP only (C89)') +
         '</div>'
       : '<div class="history-note" style="margin-top:12px">' + ic('verified_user') + '<div><b>Approved by Principal</b> · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div></div>') +
   '</div>';
@@ -3607,11 +3642,15 @@ function screenProofs() {
   const nSel = sel.length;
   const disabled = nSel === 0;
   const allOn = pending > 0 && nSel === pending;
+  const canApprove = SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('proof.approve');
+  const approveBtn = canApprove
+    ? '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>'
+    : SCR_gateBtn('<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true"' : '') + '>' + ic('thumb_up') + ' Approve selected</button>', false, 'Final sign-off is Principal/VP only (C89)');
   const bulkBar =
     '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (disabled ? ' aria-disabled="true"' : '') + '>' +
       '<button class="bulk-check" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" data-act="bulk-all" aria-label="Select all pending proofs">' + (allOn ? ic('check', 'sm') : '') + '</button>' +
       '<span class="sb-note">Approving <b>' + nSel + ' of ' + pending + '</b> pending proof' + (pending === 1 ? '' : 's') + '</span>' +
-      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+      approveBtn +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +

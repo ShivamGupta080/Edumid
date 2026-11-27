@@ -1692,6 +1692,15 @@ body{ font-family:var(--font); }
 .dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
 .dh-card-chev{color:var(--md-primary);width:22px;height:22px}
 
+/* RBAC / ABAC capability layer — lock note shown when a control is gated. */
+.rbac-note{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 12px;border-radius:10px;background:var(--md-error-container);color:var(--md-on-error-container);font-size:12px;font-weight:500;line-height:1.35}
+.rbac-note svg{width:14px;height:14px;flex:none}
+.rbac-demo{margin:0 0 14px;padding:10px 14px;border:1px dashed var(--md-outline-variant);border-radius:12px;background:var(--md-surface-container-low)}
+.rbac-demo .rd-row{display:flex;align-items:center;gap:10px}
+.rbac-demo .rd-lbl{flex:1;font-size:13px;font-weight:500}
+.rbac-demo .rd-sub{font-size:11px;color:var(--md-on-surface-variant);margin-top:4px}
+.rbac-demo .switch{margin-left:auto}
+
 </style>
 </head>
 <body>
@@ -2867,6 +2876,57 @@ const SP_CAMPUSES = [
   { code:'GVPS_3', name:'Village Road Campus',   locality:'Village Road · Noida',principal:'Mr. Sunil Kulkarni',vicePrincipal:'Ms. P. Nair',      coordinator:'Mrs. R. Pillai',   students:198, present:171, classes:6,  teachers:7,  staff:4,  proofsPending:4, complaintsOpen:2, deliveriesPending:1, status:'Active' },
 ];
 
+/* ==============================================================================
+   RBAC / ABAC capability layer — client-side mirror of the backend NestJS seed.
+   SP = Super Principal: MULTI-campus (D-019 / ADR-004 · Option A). Holds
+   proof.approve NATIVELY (like school_admin), so no delegation is required for
+   its own final proof sign-off. Permission keys mirror the seed exactly.
+   ============================================================================== */
+var SP_RBAC = {
+  role: 'super_principal',
+  campus: 'GVPS_1',                          /* base campus (base code GVPS) */
+  campuses: ['GVPS_1', 'GVPS_2', 'GVPS_3'],  /* every campus this role oversees */
+  permissions: [
+    'student.edit', 'proof.approve', 'proof.review', 'receipt.confirm',
+    'distribution.confirm', 'reprint.approve', 'complaint.close',
+    'complaint.reopen', 'school_user.suspend', 'campus.report.view',
+    'student.view', 'settings.view', 'settings.manage'
+  ],
+  /* Delegation is not required for the Super Principal's own sign-off — the
+     role holds proof.approve natively (the flag is kept for completeness). */
+  delegations: { 'proof.approve': true }
+};
+/* RBAC: true iff the role holds the key. */
+function SP_can(key) { return SP_RBAC.permissions.indexOf(key) !== -1; }
+/* ABAC campus scope: the Super Principal spans MULTIPLE campuses. 'ALL' (the
+   consolidated multi-campus view) is always in scope; a single campus is in
+   scope iff it is one the role oversees. A VP-style action targeting a campus
+   outside this set is denied. */
+function SP_canOnCampus(campus) {
+  if (!campus || campus === 'ALL') return true;
+  return SP_RBAC.campuses.indexOf(campus) !== -1;
+}
+/* ABAC final proof sign-off (C36): needs proof.approve AND (native role OR an
+   ACTIVE delegation) AND campus scope. The Super Principal is a native
+   approver, so sign-off is always allowed within its campuses. */
+function SP_canSignOff(campus) {
+  return SP_can('proof.approve') &&
+         (SP_RBAC.role === 'school_admin' || SP_RBAC.role === 'super_principal' || SP_RBAC.delegations['proof.approve']) &&
+         SP_canOnCampus(campus);
+}
+/* Gate attribute helper for <button>s: returns '' when the capability is held,
+   otherwise the disabled/title attributes that lock the control in place. */
+function SP_gateAttrs(key, campus, reason) {
+  const c = campus || state.SP_campus || 'ALL';
+  if (SP_can(key) && SP_canOnCampus(c)) return '';
+  const why = reason || (SP_can(key) ? 'Outside your campus' : 'Not permitted');
+  return ' disabled aria-disabled="true" title="' + why + '" data-rbac="' + why + '"';
+}
+/* Visible lock note rendered when a capability is withheld (boundary stays visible). */
+function SP_lockNote(reason) {
+  return reason ? '<div class="rbac-note" role="status">' + ic('lock', 'xs') + ' ' + reason + '</div>' : '';
+}
+
 /* Cross-campus student roster (C28 — restricted fields). Each record carries the
    campus code it belongs to. No national ID / income / fee / vendor-margin fields. */
 const SP_roster = [
@@ -3776,6 +3836,13 @@ function rosterItem(s) {
 function screenStudent() {
   const st = byId(state.selStudent);
   if (!st) return screenData();
+  /* ABAC gates on the student action cards: soft delete (C6) and edit are
+     single-campus-only destructive/override ops — gated by campus scope. */
+  const stCampus = state.SP_campus || 'ALL';
+  const stEditOk = SP_can('student.edit') && SP_canOnCampus(stCampus);
+  const stDelOk = SP_can('student.soft_delete') && SP_canOnCampus(stCampus);
+  const stEditReason = stEditOk ? '' : (SP_can('student.edit') ? 'Outside your campus' : 'Not permitted');
+  const stDelReason = stDelOk ? '' : (SP_can('student.soft_delete') ? 'Outside your campus' : 'Not permitted');
   return '<section class="screen" data-screen="student"><div class="content">' +
     '<div class="row" style="align-items:flex-start;gap:16px">' +
       '<div class="profile-photo">' + photoSvg() + '</div>' +
@@ -4054,6 +4121,11 @@ function proofCard(pr) {
   const p = byProject(pr.projectId);
   const pending = pr.status === 'Pending';
   const sel = !!state.proofSel[pr.id];
+  /* ABAC sign-off gate (C36): the Super Principal holds proof.approve natively,
+     so this only trips if the proof's campus is outside this role's scope. */
+  const soCampus = state.SP_campus || 'ALL';
+  const soOk = SP_canSignOff(soCampus);
+  const soReason = soOk ? '' : 'Outside your campus';
   return '<div class="card proof-card' + (sel ? ' selected' : '') + '">' +
     '<div class="pc-top">' +
       (pending ? bulkCheck(pr.id, sel) : '') +
@@ -4076,7 +4148,8 @@ function proofCard(pr) {
     (pr.status === 'Pending'
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="proof-changes" data-id="' + pr.id + '">Request changes</button>' +
-          '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>' +
+          '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '"' + (soOk ? '' : SP_gateAttrs('proof.approve', soCampus, soReason)) + '>' + ic('thumb_up') + ' Approve</button>' +
+          SP_lockNote(soReason) +
         '</div>'
       : '<div class="history-note" style="margin-top:12px">' + ic('verified_user') + '<div><b>Approved by Principal</b> · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div></div>') +
   '</div>';
@@ -4086,16 +4159,21 @@ function screenProofs() {
   const pending = SP_proofsSc().filter(pr => pr.status === 'Pending').length;
   const chips = '<button class="chip filter' + (state.proofFilter === 'pending' ? ' selected' : '') + '" data-proof-filter="pending">Pending (' + pending + ')</button>' +
     '<button class="chip filter' + (state.proofFilter === 'all' ? ' selected' : '') + '" data-proof-filter="all">All</button>';
-  /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected. */
+  /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected.
+     The ABAC sign-off gate (C36) also locks the whole bar when out of scope. */
   const sel = bulkSelected();
   const nSel = sel.length;
-  const disabled = nSel === 0;
+  const soCampus = state.SP_campus || 'ALL';
+  const soOk = SP_canSignOff(soCampus);
+  const soReason = soOk ? '' : 'Outside your campus';
+  const disabled = nSel === 0 || !soOk;
   const allOn = pending > 0 && nSel === pending;
   const bulkBar =
     '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (disabled ? ' aria-disabled="true"' : '') + '>' +
       '<button class="bulk-check" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" data-act="bulk-all" aria-label="Select all pending proofs">' + (allOn ? ic('check', 'sm') : '') + '</button>' +
       '<span class="sb-note">Approving <b>' + nSel + ' of ' + pending + '</b> pending proof' + (pending === 1 ? '' : 's') + '</span>' +
-      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? (nSel === 0 ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : SP_gateAttrs('proof.approve', soCampus, soReason)) : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+      (soOk ? '' : SP_lockNote(soReason)) +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
@@ -4143,6 +4221,10 @@ function screenDelivery() {
 function reprintCard(r) {
   const st = byId(r.studentId);
   const withP = r.status === 'With Principal';
+  /* ABAC gate (C25): reprint final approval requires reprint.approve + scope. */
+  const rpCampus = state.SP_campus || 'ALL';
+  const rpOk = SP_can('reprint.approve') && SP_canOnCampus(rpCampus);
+  const rpReason = rpOk ? '' : (SP_can('reprint.approve') ? 'Outside your campus' : 'Not permitted');
   return '<div class="card req-card">' +
     '<div class="req-top">' +
       '<span class="li-lead" style="background:' + (r.status === 'Approved' ? 'var(--md-secondary-container)' : withP ? 'var(--md-primary-container)' : 'var(--md-error-container)') + ';color:' + (r.status === 'Approved' ? 'var(--md-on-secondary-container)' : withP ? 'var(--md-on-primary-container)' : 'var(--md-on-error-container)') + '">' + ic(r.status === 'Approved' ? 'check' : withP ? 'pending' : 'schedule') + '</span>' +
@@ -4153,7 +4235,8 @@ function reprintCard(r) {
     (withP
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="reject-reprint" data-id="' + r.id + '">Reject</button>' +
-          '<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>' +
+          '<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '"' + (rpOk ? '' : SP_gateAttrs('reprint.approve', rpCampus, rpReason)) + '>' + ic('check') + ' Approve</button>' +
+          SP_lockNote(rpReason) +
         '</div>'
       : (r.status === 'Pending Teacher' ? '<div class="req-note" style="margin-top:12px">Awaiting Teacher review (two-tier · C25)</div>' : '')) +
   '</div>';
@@ -4173,10 +4256,15 @@ function approveAllReprints() {
 }
 function screenReprints() {
   const withP = SP_reprintsSc().filter(r => r.status === 'With Principal').length;
+  /* ABAC gate (C25): bulk reprint sign-off requires reprint.approve + scope. */
+  const rpCampus = state.SP_campus || 'ALL';
+  const rpOk = SP_can('reprint.approve') && SP_canOnCampus(rpCampus);
+  const rpReason = rpOk ? '' : (SP_can('reprint.approve') ? 'Outside your campus' : 'Not permitted');
   const bar = withP > 0
     ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
         '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
-        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button></div>'
+        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you"' + (rpOk ? '' : SP_gateAttrs('reprint.approve', rpCampus, rpReason)) + '>' + ic('check') + ' Approve all</button>' +
+        (rpOk ? '' : SP_lockNote(rpReason)) + '</div>'
     : '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + ic('check_circle', 'sm') + ' No reprints awaiting your approval</span></div>';
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
@@ -4189,6 +4277,12 @@ function screenReprints() {
 function complaintCard(c) {
   const open = c.status === 'Open' || c.status === 'In Progress' || c.status === 'Resolved';
   const slaErr = c.slaPct >= 85;
+  /* ABAC gates (C37/C44): close needs complaint.close, reopen needs complaint.reopen. */
+  const cpCampus = state.SP_campus || 'ALL';
+  const cpCloseOk = SP_can('complaint.close') && SP_canOnCampus(cpCampus);
+  const cpReopenOk = SP_can('complaint.reopen') && SP_canOnCampus(cpCampus);
+  const cpCloseReason = cpCloseOk ? '' : (SP_can('complaint.close') ? 'Outside your campus' : 'Not permitted');
+  const cpReopenReason = cpReopenOk ? '' : (SP_can('complaint.reopen') ? 'Outside your campus' : 'Not permitted');
   return '<div class="card complaint-card p-' + c.priority.toLowerCase() + '">' +
     '<div class="req-top">' +
       '<span class="li-lead" style="background:' + (c.status === 'Closed' ? 'var(--md-secondary-container)' : 'var(--md-error-container)') + ';color:' + (c.status === 'Closed' ? 'var(--md-on-secondary-container)' : 'var(--md-on-error-container)') + '">' + ic('report') + '</span>' +
@@ -4202,9 +4296,9 @@ function complaintCard(c) {
       '<div class="sla-label">SLA response window · due ' + c.slaDue + ' · ' + c.slaPct + '% elapsed</div>' +
     '</div>' +
     (c.status === 'Resolved'
-      ? '<div class="d-actions" style="margin-top:12px"><button class="btn outlined" data-act="reopen-complaint" data-id="' + c.id + '">' + ic('history') + ' Reopen (7-day)</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close (C37)</button></div>'
+      ? '<div class="d-actions" style="margin-top:12px"><button class="btn outlined" data-act="reopen-complaint" data-id="' + c.id + '"' + (cpReopenOk ? '' : SP_gateAttrs('complaint.reopen', cpCampus, cpReopenReason)) + '>' + ic('history') + ' Reopen (7-day)</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '"' + (cpCloseOk ? '' : SP_gateAttrs('complaint.close', cpCampus, cpCloseReason)) + '>' + ic('check') + ' Close (C37)</button>' + SP_lockNote(cpReopenReason || cpCloseReason) + '</div>'
       : (open
-        ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="escalate-complaint" data-id="' + c.id + '">Escalate</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close</button></div>'
+        ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="escalate-complaint" data-id="' + c.id + '">Escalate</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '"' + (cpCloseOk ? '' : SP_gateAttrs('complaint.close', cpCampus, cpCloseReason)) + '>' + ic('check') + ' Close</button>' + SP_lockNote(cpCloseReason) + '</div>'
         : '')) +
   '</div>';
 }

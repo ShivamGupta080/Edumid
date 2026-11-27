@@ -27,6 +27,7 @@ uploads/private/
 storage/private/
 backups/
 03_SOURCE_CODE/backend/uploads/
+uploads/kyc/
 *.probe.txt
 
 # OS / editor noise

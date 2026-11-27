@@ -1375,6 +1375,90 @@ button { font-family: inherit; }
 .dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
 .dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
 .dh-card-chev{color:var(--md-primary);width:22px;height:22px}
+/* ---------- Per-student ID-card workflow (S_C_ · 8-stage model) ---------- */
+.S_C-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;background:var(--rd-bg);color:var(--rd-fg);flex-shrink:0}
+.S_C-chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.S_C-chip.green{--rd-bg:#DCF2DE;--rd-fg:#1B5E20}
+.S_C-chip.orange{--rd-bg:#FFE8CC;--rd-fg:#8A4B00}
+.S_C-chip.red{--rd-bg:#FBDDDB;--rd-fg:#B3261E}
+.S_C-chip.blue{--rd-bg:#D9E8FB;--rd-fg:#0B57D0}
+.S_C-chip.purple{--rd-bg:#EADCF6;--rd-fg:#6A1B9A}
+.S_C-chip.teal{--rd-bg:#CFF0EC;--rd-fg:#00695C}
+[data-theme="dark"] .S_C-chip.green{--rd-bg:#1E3B22;--rd-fg:#9CD6A2}
+[data-theme="dark"] .S_C-chip.orange{--rd-bg:#3D2A12;--rd-fg:#FFC97A}
+[data-theme="dark"] .S_C-chip.red{--rd-bg:#43201D;--rd-fg:#FFB4AB}
+[data-theme="dark"] .S_C-chip.blue{--rd-bg:#1B2E4A;--rd-fg:#AECBFA}
+[data-theme="dark"] .S_C-chip.purple{--rd-bg:#33213F;--rd-fg:#D0A7EA}
+[data-theme="dark"] .S_C-chip.teal{--rd-bg:#12322F;--rd-fg:#8FD9D2}
+.S_C-comp{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--md-on-surface-variant);min-width:0}
+.S_C-comp .bar{width:64px;height:5px;border-radius:3px;background:var(--md-surface-container-highest);overflow:hidden;flex-shrink:0}
+.S_C-comp .bar i{display:block;height:100%;border-radius:3px}
+.S_C-comp .pc{flex-shrink:0}
+.S_C-prog{font-size:11px;font-weight:700;color:var(--md-on-surface-variant);white-space:nowrap;flex-shrink:0}
+.S_C-need{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#FFF3C4;color:#7A5A00;white-space:nowrap;flex-shrink:0;letter-spacing:.2px}
+[data-theme="dark"] .S_C-need{background:#3D3110;color:#FFD666}
+.S_C-rowchips{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;min-width:0}
+.S_C-manifest{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+.S_C-manifest-prog{font-size:11px;font-weight:700;color:var(--md-on-surface-variant);white-space:nowrap}
+/* roster toolbar: stage tabs · need-action · jump-to-stage */
+.S_C-toolbar{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.S_C-tab{border:1px solid var(--md-outline-variant);background:var(--md-surface-container-low);color:var(--md-on-surface-variant);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.S_C-tab.cur{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent}
+.S_C-tab .cnt{font-size:11px;font-weight:800;background:var(--md-surface-container-high);border-radius:999px;padding:1px 7px}
+.S_C-tab.cur .cnt{background:var(--md-primary);color:var(--md-on-primary)}
+.S_C-jump{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--md-on-surface-variant)}
+.S_C-jump select{border:1px solid var(--md-outline-variant);background:var(--md-surface-container-low);color:var(--md-on-surface);border-radius:12px;padding:7px 8px;font-size:12.5px;max-width:190px}
+/* 8-stage stepper */
+.S_C-step{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:4px 0 8px}
+.S_C-stp{display:flex;flex-direction:column;align-items:center;flex:1;min-width:66px;text-align:center}
+.S_C-stp-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--md-outline-variant);background:var(--md-surface-container-low);color:var(--md-on-surface-variant);display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.S_C-stp.done .S_C-stp-dot{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.S_C-stp.cur .S_C-stp-dot{border-color:var(--md-primary);color:var(--md-primary);background:var(--md-surface-container-low);box-shadow:0 0 0 4px color-mix(in srgb, var(--md-primary) 22%, transparent)}
+.S_C-stp.skip .S_C-stp-dot{border-style:dashed;color:var(--md-outline)}
+.S_C-stp-lbl{font-size:10.5px;line-height:13px;margin-top:6px;color:var(--md-on-surface-variant);max-width:88px}
+.S_C-stp.cur .S_C-stp-lbl{color:var(--md-primary);font-weight:700}
+.S_C-stp.skip .S_C-stp-lbl{color:var(--md-outline);text-decoration:line-through}
+.S_C-stp-line{flex:1;height:2px;background:var(--md-outline-variant);margin-top:12px;min-width:10px}
+.S_C-stp-line.done{background:var(--md-primary)}
+/* journey meta + note + actions */
+.S_C-meta{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.S_C-meta-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--md-on-surface-variant);min-width:0}
+.S_C-meta-row b{color:var(--md-on-surface);font-weight:600;text-align:right}
+.S_C-note{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--md-surface-container-high);font-size:12.5px;color:var(--md-on-surface-variant)}
+.S_C-acts{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.S_C-verified{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--md-primary)}
+/* Status-history timeline (append-only, newest first) */
+.S_C-timeline{position:relative;margin:6px 0 0 4px;padding-left:22px}
+.S_C-timeline::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;background:var(--md-outline-variant)}
+.S_C-tl-item{position:relative;padding:0 0 16px}
+.S_C-tl-item:last-child{padding-bottom:0}
+.S_C-tl-item::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--md-outline-variant)}
+.S_C-tl-item.done::before{background:var(--md-primary);box-shadow:0 0 0 3px var(--md-surface-container-highest)}
+.S_C-tl-title{font-size:14px;font-weight:600}
+.S_C-tl-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px;line-height:1.5}
+.S_C-tl-time{font-size:11px;color:var(--md-on-surface-variant);margin-top:1px}
+.S_C-hint{font-size:11.5px;color:var(--md-on-surface-variant);margin:8px 2px 0}
+/* Logistics / profile blocks */
+.S_C-block{margin-top:16px;padding:14px 16px;border-radius:20px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.S_C-block-t{font-size:13px;font-weight:700;color:var(--md-on-surface);margin-bottom:10px}
+.S_C-lg-kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--md-outline-variant);font-size:12.5px}
+.S_C-lg-kv:last-child{border-bottom:none}
+.S_C-lg-kv span{color:var(--md-on-surface-variant);flex-shrink:0}
+.S_C-lg-kv b{color:var(--md-on-surface);font-weight:600;text-align:right;min-width:0}
+.S_C-pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.S_C-pf{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--md-on-surface-variant);min-width:0}
+.S_C-pf b{color:var(--md-on-surface);font-weight:600;font-size:13px}
+.S_C-miss{color:#EF6C00;font-weight:700}
+/* detail-screen section head (reuses .sec-head look) */
+.S_C-vsec{display:flex;align-items:center;gap:10px;margin-top:22px}
+.S_C-vsec h3{margin:0;font-size:16px;font-weight:600}
+.S_C-sh-ic{width:34px;height:34px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;flex-shrink:0}
+.S_C-sh-ic .ic{width:20px;height:20px}
+.S_C-lead{width:40px;height:40px;border-radius:14px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;flex-shrink:0}
+.S_C-block-head{display:flex;align-items:flex-start;gap:12px}
+/* edit-profile / receipt-verify dialog fields */
+.S_C-ep-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.S_C-ep-grid .field{min-width:0}
 </style>
 </head>
 <body>
@@ -1575,16 +1659,21 @@ const S_manifest = S_routes[0].stops.map((s,si)=>[s, si===0?['Aarav Sharma','ADM
 
 /* Students (D · Office Staff — C28: identification + emergency only) */
 const S_students = [
-  { id:'st1', name:'Aarav Sharma', cls:'10A', sec:'A', roll:'10A-23', adm:'ADM-2024-0871', dob:'14 Aug 2009', gender:'Male', blood:'B+', guardian:'Rakesh Sharma', guardianMobile:'+91 90001 11112', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st2', name:'Diya Patel', cls:'10A', sec:'A', roll:'10A-04', adm:'ADM-2024-0512', dob:'02 Mar 2009', gender:'Female', blood:'O+', guardian:'Sanjay Patel', guardianMobile:'+91 90002 22223', status:'Active', dataStatus:'Incomplete', photoStatus:'Pending' },
-  { id:'st3', name:'Vivaan Mehta', cls:'10A', sec:'A', roll:'10A-17', adm:'ADM-2024-0793', dob:'27 Nov 2009', gender:'Male', blood:'A+', guardian:'Alok Mehta', guardianMobile:'+91 90003 33334', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st4', name:'Ananya Singh', cls:'10A', sec:'A', roll:'10A-09', adm:'ADM-2024-0628', dob:'19 Jun 2009', gender:'Female', blood:'B-', guardian:'Vikram Singh', guardianMobile:'+91 90004 44445', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st5', name:'Kabir Khan', cls:'10A', sec:'A', roll:'10A-31', adm:'ADM-2024-0915', dob:'05 Jan 2009', gender:'Male', blood:'AB+', guardian:'Imran Khan', guardianMobile:'+91 90005 55556', status:'On Hold', dataStatus:'Incomplete', photoStatus:'Pending' },
-  { id:'st6', name:'Ishita Rao', cls:'10A', sec:'A', roll:'10A-12', adm:'ADM-2024-0661', dob:'23 Sep 2009', gender:'Female', blood:'O-', guardian:'Mohan Rao', guardianMobile:'+91 90006 66667', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st7', name:'Arjun Nair', cls:'10A', sec:'A', roll:'10A-02', adm:'ADM-2024-0477', dob:'08 Apr 2009', gender:'Male', blood:'A-', guardian:'Suresh Nair', guardianMobile:'+91 90007 77778', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st8', name:'Sara Fernandes', cls:'10B', sec:'B', roll:'10B-15', adm:'ADM-2024-0840', dob:'16 Feb 2009', gender:'Female', blood:'B+', guardian:'Joseph Fernandes', guardianMobile:'+91 90008 88889', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
-  { id:'st9', name:'Rohan Gupta', cls:'10B', sec:'B', roll:'10B-21', adm:'ADM-2024-0889', dob:'30 Jul 2009', gender:'Male', blood:'O+', guardian:'Manoj Gupta', guardianMobile:'+91 90009 99990', status:'Active', dataStatus:'Incomplete', photoStatus:'Pending' },
-  { id:'st10', name:'Meera Iyer', cls:'10B', sec:'B', roll:'10B-08', adm:'ADM-2024-0573', dob:'11 Dec 2009', gender:'Female', blood:'AB-', guardian:'Krishna Iyer', guardianMobile:'+91 90010 10102', status:'Active', dataStatus:'Verified', photoStatus:'Available' },
+  { id:'st1', name:'Aarav Sharma', cls:'10A', sec:'A', roll:'10A-23', adm:'ADM-2024-0871', dob:'14 Aug 2009', gender:'Male', blood:'B+', guardian:'Rakesh Sharma', guardianMobile:'+91 90001 11112', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Sharma', address:'12 Rose Villa, Whitefield, Bengaluru 560066' , stage:5 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st2', name:'Diya Patel', cls:'10A', sec:'A', roll:'10A-04', adm:'ADM-2024-0512', dob:'02 Mar 2009', gender:'Female', blood:'O+', guardian:'Sanjay Patel', guardianMobile:'+91 90002 22223', status:'Active', dataStatus:'Incomplete', photoStatus:'Pending' , mother:'Mrs. Patel', address:'8 Palm Grove, Whitefield, Bengaluru 560066' , stage:1 },
+  { id:'st3', name:'Vivaan Mehta', cls:'10A', sec:'A', roll:'10A-17', adm:'ADM-2024-0793', dob:'27 Nov 2009', gender:'Male', blood:'A+', guardian:'Alok Mehta', guardianMobile:'+91 90003 33334', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Mehta', address:'45 Lakeview Road, Whitefield, Bengaluru 560066' , stage:5 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st4', name:'Ananya Singh', cls:'10A', sec:'A', roll:'10A-09', adm:'ADM-2024-0628', dob:'19 Jun 2009', gender:'Female', blood:'B-', guardian:'Vikram Singh', guardianMobile:'+91 90004 44445', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Singh', address:'3 Garden Lane, Whitefield, Bengaluru 560066' , stage:4 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st5', name:'Kabir Khan', cls:'10A', sec:'A', roll:'10A-31', adm:'ADM-2024-0915', dob:'05 Jan 2009', gender:'Male', blood:'AB+', guardian:'Imran Khan', guardianMobile:'+91 90005 55556', status:'On Hold', dataStatus:'Incomplete', photoStatus:'Pending' , mother:'Mrs. Khan', address:'19 Orchard Street, Whitefield, Bengaluru 560066' , stage:1 },
+  { id:'st6', name:'Ishita Rao', cls:'10A', sec:'A', roll:'10A-12', adm:'ADM-2024-0661', dob:'23 Sep 2009', gender:'Female', blood:'O-', guardian:'Mohan Rao', guardianMobile:'+91 90006 66667', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Rao', address:'22 Hillview, Whitefield, Bengaluru 560066' , stage:3 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st7', name:'Arjun Nair', cls:'10A', sec:'A', roll:'10A-02', adm:'ADM-2024-0477', dob:'08 Apr 2009', gender:'Male', blood:'A-', guardian:'Suresh Nair', guardianMobile:'+91 90007 77778', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Nair', address:'7 Riverside, Whitefield, Bengaluru 560066' , stage:2 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st8', name:'Sara Fernandes', cls:'10B', sec:'B', roll:'10B-15', adm:'ADM-2024-0840', dob:'16 Feb 2009', gender:'Female', blood:'B+', guardian:'Joseph Fernandes', guardianMobile:'+91 90008 88889', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Fernandes', address:'31 Bay Court, Whitefield, Bengaluru 560066' , stage:4 , photoAt:'16-AUG-2025 10:20' },
+  { id:'st9', name:'Rohan Gupta', cls:'10B', sec:'B', roll:'10B-21', adm:'ADM-2024-0889', dob:'30 Jul 2009', gender:'Male', blood:'O+', guardian:'Manoj Gupta', guardianMobile:'+91 90009 99990', status:'Active', dataStatus:'Incomplete', photoStatus:'Pending' , mother:'Mrs. Gupta', address:'14 Park Avenue, Whitefield, Bengaluru 560066' , stage:1 },
+  { id:'st10', name:'Meera Iyer', cls:'10B', sec:'B', roll:'10B-08', adm:'ADM-2024-0573', dob:'11 Dec 2009', gender:'Female', blood:'AB-', guardian:'Krishna Iyer', guardianMobile:'+91 90010 10102', status:'Active', dataStatus:'Verified', photoStatus:'Available' , mother:'Mrs. Iyer', address:'26 Temple Road, Whitefield, Bengaluru 560066' , stage:5 , photoAt:'16-AUG-2025 10:20' },
+  /* Readdy demo students (8-stage ID-card workflow) — one representative per
+     remaining journey stage. MOCK data only; Jaipur school location. */
+  { id:'st11', name:'Arjun Mehta', cls:'6', sec:'B', roll:'6B-14', adm:'ADM10129', dob:'18 Jul 2010', gender:'Male', blood:'B+', guardian:'Pankaj Mehta', guardianMobile:'+91 90011 12121', status:'Active', dataStatus:'Verified', photoStatus:'Available', mother:'Mrs. Mehta', address:'42 Courier Lane, Jaipur 302001', printVendor:'Shree Print Logistics', courier:'Shree Print Logistics', tracking:'SPL-2025-08841', dispatchedAt:'15-SEP-2025 14:10', dispatchedBy:'Shree Print Logistics · Jaipur hub', deliveredBy:null, stage:6, msg:'Packed &amp; in transit · courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub' },
+  { id:'st12', name:'Karan Singh', cls:'8', sec:'A', roll:'8A-19', adm:'ADM10132', dob:'25 May 2009', gender:'Male', blood:'O+', guardian:'Harpreet Singh', guardianMobile:'+91 90012 13131', status:'Active', dataStatus:'Verified', photoStatus:'Available', mother:'Mrs. Singh', address:'9 Gate Road, Jaipur 302001', printVendor:'Blue Dart', courier:'Blue Dart', tracking:'BD-77120945', dispatchedAt:'15-SEP-2025 14:10', dispatchedBy:'Blue Dart', deliveredAt:'18-SEP-2025 11:25', deliveredBy:'Blue Dart · signed at school gate', stage:7, msg:'Delivered · Blue Dart BD-77120945 · signed at school gate · receipt verification pending' },
+  { id:'st13', name:'Meera Nair', cls:'5', sec:'B', roll:'5B-11', adm:'ADM10133', dob:'21 Feb 2011', gender:'Female', blood:'AB-', guardian:'Rajeev Nair', guardianMobile:'+91 90013 14141', status:'Active', dataStatus:'Verified', photoStatus:'Available', mother:'Mrs. Nair', address:'5 School Street, Jaipur 302001', printVendor:'Shree Print Logistics', courier:'Shree Print Logistics', tracking:'SPL-2025-08790', dispatchedAt:'15-SEP-2025 14:10', dispatchedBy:'Shree Print Logistics · Jaipur hub', deliveredAt:'17-SEP-2025 09:10', deliveredBy:'Shree Print Logistics', stage:8, schoolAt:'17-SEP-2025 09:20', verifiedBy:'Anjali Deshmukh · office staff', verifiedRef:'GATE-R1 · 17 Sep', msg:'Received at school · 8/8 · journey complete · verified by office staff' },
 ];
 const S_byId = (id) => S_students.find(s => s.id === id);
 
@@ -2113,15 +2202,27 @@ function S_screenDataHome(){
 /* ---------- D. Office Staff — student search ---------- */
 function S_screenStudents(){
   const q=S_state.search.trim().toLowerCase();
-  const list=S_students.filter(s=>!q||s.name.toLowerCase().includes(q)||s.adm.toLowerCase().includes(q)||s.roll.toLowerCase().includes(q));
+  const list=S_students.filter(s=>!q||s.name.toLowerCase().includes(q)||s.adm.toLowerCase().includes(q)||s.roll.toLowerCase().includes(q)).slice().sort(S_C_rosterSort);
+  const tab=S_state.scTab||'all';
+  const tlist=tab==='print'?list.filter(s=>S_C_cardOf(s).stage===5):tab==='not'?list.filter(s=>S_C_cardOf(s).stage<=4):list;
+  const needCount=S_students.filter(S_C_needAction).length;
+  const tabs=[['all','All cards',S_C_tabCount('all')],['not','Not Printed',S_C_tabCount('not')],['print','Printing',S_C_tabCount('print')]]
+    .map(function(t){ return '<button class="S_C-tab'+(tab===t[0]?' cur':'')+'" data-act="sc-tab" data-tab="'+t[0]+'">'+t[1]+'<span class="cnt">'+t[2]+'</span></button>'; }).join('');
+  const jumpOpts=S_C_STAGES.map(function(st,i){ return '<option value="'+(i+1)+'">'+(i+1)+' · '+st.label+'</option>'; }).join('');
+  const toolbar='<div class="S_C-toolbar">'+tabs
+    +'<button class="S_C-tab'+(S_state.scNeed?' cur':'')+'" data-act="sc-need" title="Cards flagged for action">'+S_ic('warning','sm')+' Need action<span class="cnt">'+needCount+'</span></button>'
+    +'<label class="S_C-jump">Jump to stage<select data-act="sc-jump" data-student="jump"><option value="">Jump to stage…</option>'+jumpOpts+'</select></label></div>';
+  const shown=S_state.scNeed?tlist.filter(S_C_needAction):tlist;
   return '<section class="screen" data-screen="students"><div class="content">'+
     S_gate('students')+
     '<div class="search-box" style="margin-top:16px">'+S_ic('search')+'<input id="s-search" placeholder="Search by name, admission no., roll no." value="'+S_state.search.replace(/"/g,'&quot;')+'"></div>'+
-    '<div class="card flat" style="margin-top:12px">'+list.map((s,i)=>'<div class="roster-item" role="button" tabindex="0" aria-label="Open '+s.name+', '+s.cls+' '+s.sec+', roll '+s.roll+'" data-student="'+s.id+'">'+
+    toolbar+
+    '<div class="card flat" style="margin-top:12px">'+shown.map((s,i)=>'<div class="roster-item" role="button" tabindex="0" aria-label="Open '+s.name+', '+s.cls+' '+s.sec+', roll '+s.roll+'" data-student="'+s.id+'">'+
       '<div class="avatar">'+s.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</div>'+
-      '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">'+s.cls+' '+s.sec+' · '+s.roll+' · '+s.adm+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">'+s.cls+' '+s.sec+' · '+s.roll+' · '+s.adm+'</div>'+
+        '<div class="S_C-rowchips">'+S_C_chip(S_C_cardOf(s))+S_C_compBar(S_C_cardOf(s))+'<span class="S_C-prog">'+S_C_progLabel(S_C_cardOf(s))+'</span>'+(S_C_needAction(s)?'<span class="S_C-need">NEED ACTION</span>':'')+'</div></div>'+
       S_sdot(S_sdotFor(s.status),s.status)+S_pill(s.status)+'<span class="li-trail">'+S_ic('chev')+'</span></div>').join('')+
-      (list.length===0?'<div class="empty-state"><div class="es-ic">'+S_ic('search')+'</div><h3>No students found</h3><p>Try a name, admission number or roll number.</p><button class="btn filled" style="margin-top:16px" data-act="clear-student-search">'+S_ic('refresh','sm')+' Clear search</button></div>':'')+
+      (shown.length===0?'<div class="empty-state"><div class="es-ic">'+S_ic('search')+'</div><h3>No students found</h3><p>Try a name, admission number or roll number.</p><button class="btn filled" style="margin-top:16px" data-act="clear-student-search">'+S_ic('refresh','sm')+' Clear search</button></div>':'')+
     '</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>C28: this view is limited to identification and emergency fields. National ID, income and fee balances are removed server-side. Parent contact is visible only when the Principal grants it.</div></div>'+
   '</div></section>';
@@ -2137,11 +2238,12 @@ function S_screenStudent(){
       '<div class="hero-name">'+s.name+'</div><div class="hero-sub">'+s.cls+' '+s.sec+' · '+s.roll+'</div>'+
       '<span class="hero-tag">'+S_ic('verified','xs')+' '+s.adm+'</span></div></div>'+
     S_section('Academic record',id)+S_section('Parent / guardian',parent)+S_section('Documents & status',doc)+
+    S_C_journeyBlock(s)+S_C_logistics(s,S_C_cardOf(s))+S_C_profileDetails(s)+
     '<div class="row" style="margin-top:16px;gap:10px">'+
       '<button class="btn filled" style="flex:1" data-act="call" data-phone="'+s.guardianMobile+'">'+S_ic('phone')+' Contact parent</button>'+
       '<button class="btn tonal" style="flex:1" data-act="correction-req" data-student="'+s.id+'">'+S_ic('edit')+' Correction</button>'+
     '</div>'+
-    '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>Admission record and parent contact require Principal-granted permission (C28). Correction requests go through the two-tier workflow (PRS §15.3).</div></div>'+
+    '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>Admission record and parent contact require Principal-granted permission (C28). Correction requests go through the two-tier workflow (PRS §15.3). Staff verifies receipt of the physical card for the records it handles; proof/reprint approval (C36) and permanent delete (C6) are not granted to Staff.</div></div>'+
   '</div></section>';
 }
 
@@ -2166,7 +2268,7 @@ function S_screenManifest(){
   const stops=r.stops.map((s,si)=>{
     const rec=S_manifest[si]||[];
     const kids=Array.isArray(rec[1])?rec[1]:rec;
-    const row=kids.length?'<div class="manifest-item"><div class="m-avatar">'+kids[0].split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="m-name">'+kids[0]+'</div><div class="m-sub">'+kids[1]+' · Stop '+s.name+'</div></div><div class="m-actions"><button class="m-act call" data-act="call" data-phone="+91 90001 11112" aria-label="Call guardian">'+S_ic('phone')+'</button><button class="m-act board'+(kids[2]?' on':'')+'" data-act="board" data-stop="'+si+'" aria-label="Toggle board">'+S_ic(kids[2]?'check':'bus')+'</button></div></div>':'';
+    const row=kids.length?'<div class="manifest-item"><div class="m-avatar">'+kids[0].split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="m-name">'+kids[0]+'</div><div class="m-sub">'+kids[1]+' · Stop '+s.name+'</div>'+S_C_rowChip(kids[1])+'</div><div class="m-actions"><button class="m-act call" data-act="call" data-phone="+91 90001 11112" aria-label="Call guardian">'+S_ic('phone')+'</button><button class="m-act board'+(kids[2]?' on':'')+'" data-act="board" data-stop="'+si+'" aria-label="Toggle board">'+S_ic(kids[2]?'check':'bus')+'</button></div></div>':'';
     return '<div class="stop-row"><span class="s-dot"></span><div style="flex:1;min-width:0"><div class="s-name">'+s.name+'</div><div class="s-times">Pickup '+s.pickup+' · Drop '+s.drop+'</div></div><span class="s-count">'+s.count+' students</span></div>'+(row?'<div class="card flat" style="margin:0 0 8px 26px;padding:4px 12px">'+row+'</div>':'');
   }).join('');
   return '<section class="screen" data-screen="manifest"><div class="content">'+
@@ -2622,6 +2724,57 @@ function S_handleAction(act,el){
     case 'corr-send': S_closeDialog(); S_render(); S_snackbar('Correction request submitted · routed to office'); break;
     case 'notif-read': { const n=S_notifs[+d.idx]; if(n)n.unread=false; S_render(); break; }
     case 'mark-all-read': S_markAllRead(); break;
+    /* ---- per-student ID-card workflow (S_C_, 8-stage model · Staff scope) ---- */
+    case 'sc-tab': S_state.scTab=d.tab; S_state.scNeed=false; S_render(); break;
+    case 'sc-need': S_state.scNeed=!S_state.scNeed; S_render(); break;
+    case 'sc-jump': { const st=S_byId(d.student); if(st){ S_state.selStudent=st.id; S_state.screen='student'; S_render(); } break; }
+    case 'sc-close': S_closeDialog(); break;
+    case 'sc-edit-profile': { const s=S_byId(d.student); if(s) S_C_openEditProfile(s); break; }
+    case 'sc-ep-save': {
+      const s=S_byId(d.student); if(!s){ S_closeDialog(); break; }
+      const nm=(document.getElementById('S_C-ep-name')||{}).value, cls=(document.getElementById('S_C-ep-cls')||{}).value, sec=(document.getElementById('S_C-ep-sec')||{}).value;
+      const dob=(document.getElementById('S_C-ep-dob')||{}).value, gd=(document.getElementById('S_C-ep-guardian')||{}).value, mo=(document.getElementById('S_C-ep-mother')||{}).value;
+      if(nm) s.name=nm; if(cls&&sec) s.cls=cls, s.sec=sec;
+      if(dob){ s.dob=dob; if(s.card) s.card.missing=(s.card.missing||[]).filter(m=>m!=='Date of birth'); }
+      if(gd) s.guardian=gd; if(mo) s.mother=mo;
+      const c=S_C_recomp(s);
+      c.editedAt=S_C_now();
+      if(c.stage<4) c.stage=Math.max(2,Math.min(3,c.stage));
+      S_C_addEvent(s,'Profile Edited','Staff','Edit sent for verification');
+      S_closeDialog(); S_render(); S_snackbar('Edit sent for verification · '+s.name.split(' ')[0]);
+      break;
+    }
+    case 'sc-photo': { const s=S_byId(d.student); if(s) S_C_openPhoto(s); break; }
+    case 'sc-photo-save': {
+      const s=S_byId(d.student); if(!s){ S_closeDialog(); break; }
+      const newly=s.photoStatus!=='Available';
+      s.photoStatus='Available';
+      const c=S_C_recomp(s);
+      if(c.stage<4) c.stage=4;
+      if(newly) S_C_addEvent(s,'Photo Added','Staff','Photograph uploaded to the profile');
+      S_closeDialog(); S_render(); S_snackbar('Photo added · '+s.name.split(' ')[0]);
+      break;
+    }
+    case 'sc-send-print': {
+      const s=S_byId(d.student); const c=s?S_C_cardOf(s):null;
+      if(c && c.stage===4 && c.complete>=100){
+        c.stage=5; c.printingAt=S_C_now(); if(!c.printVendor) c.printVendor='Shree Print Logistics';
+        S_C_addEvent(s,'Printing Started','Vendor','Assigned vendor started printing the ID card');
+        S_render(); S_snackbar('Sent for print · printing started · '+s.name.split(' ')[0]);
+      } else { S_snackbar('Profile incomplete — complete all data fields before sending for print'); }
+      break;
+    }
+    case 'sc-receipt-verify': { const s=S_byId(d.student); if(s) S_C_openReceiptVerify(s); break; }
+    case 'sc-rc-confirm': {
+      const s=S_byId(d.student); if(!s){ S_closeDialog(); break; }
+      const by=(document.getElementById('S_C-rc-by')||{}).value||S_staff.name, ref=(document.getElementById('S_C-rc-ref')||{}).value||'GATE';
+      const c=S_C_cardOf(s);
+      if(!c.deliveredAt) c.deliveredAt=c.deliveredAt||S_C_now();
+      c.stage=8; c.schoolAt=S_C_now(); c.verifiedBy=by; c.verifiedRef=ref;
+      S_C_addEvent(s,'Received at School','Staff','Verified against gate / manifest · '+ref);
+      S_closeDialog(); S_render(); S_snackbar('Receipt verified · stage 8 complete · '+s.name.split(' ')[0]);
+      break;
+    }
     case 'clear-student-search': S_state.search=''; S_render(); S_snackbar('Search cleared'); break;
     /* Bulk operation: mark every open task completed, undoable (live progress shown in the bar). */
     case 'task-bulk-done': {
@@ -2707,6 +2860,315 @@ function S_handleAction(act,el){
   }
 }
 
+/* ================================================================
+   Per-student ID-card production workflow — 8-stage model (Staff port).
+   Adapted from the Principal module (canonical reference) to the Staff S_C_ anchor.
+   8 physical card stages (Readdy reference):
+     1 Data Received · 2 Profile Edited · 3 Photo Added · 4 Sent for Print
+     5 Printing Started · 6 Dispatched by Vendor · 7 Delivered by Vendor
+     8 Received at School
+   Progress reads "X/8 · NN%". Each status-history row carries the stage
+   description + date + by-role. Append-only event history, newest first.
+   STAFF SCOPE (PRS): receipt VERIFICATION for the gate/manifest records Staff
+   handles is granted and ADVANCES stage 8 (authorised school staff). Proof /
+   reprint approval (C36) and permanent delete (C6) are NOT granted — never offered.
+   All content is MOCK demo data (no real PII). Additive only.
+   ================================================================ */
+var S_C_STAGES = [
+  { id:'received',   label:'Data Received',         desc:'Student data arrived in the system from admission records.', by:'School' },
+  { id:'edited',     label:'Profile Edited',        desc:'Student details were reviewed and updated.',                  by:'School' },
+  { id:'photo',      label:'Photo Added',           desc:'Student photograph uploaded to the profile.',                 by:'School' },
+  { id:'sent',       label:'Sent for Print',        desc:'Print request was sent to the card printing vendor.',         by:'School' },
+  { id:'printing',   label:'Printing Started',      desc:'Assigned vendor started printing the ID card.',               by:'Vendor' },
+  { id:'dispatched', label:'Dispatched by Vendor',  desc:'Cards were packed and handed over for delivery to the school.', by:'Vendor' },
+  { id:'delivered',  label:'Delivered by Vendor',   desc:'Vendor marked the card as delivered at the school.',          by:'Vendor' },
+  { id:'school',     label:'Received at School',    desc:'Verified and marked received by authorised teacher or school staff.', by:'Staff' }
+];
+var S_C_AT = ['receivedAt','editedAt','photoAt','sentAt','printingAt','dispatchedAt','deliveredAt','schoolAt'];
+function S_C_now(){
+  var d=new Date();
+  var mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var p=function(n){ return (n<10?'0':'')+n; };
+  return p(d.getDate())+'-'+mons[d.getMonth()]+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function S_C_mkCard(o){
+  o=o||{};
+  return { stage:o.stage||1, complete:o.complete==null?100:o.complete, missing:o.missing||[],
+    receivedAt:o.receivedAt||null, editedAt:o.editedAt||null, photoAt:o.photoAt||null, sentAt:o.sentAt||null,
+    printingAt:o.printingAt||null, dispatchedAt:o.dispatchedAt||null, deliveredAt:o.deliveredAt||null, schoolAt:o.schoolAt||null,
+    printVendor:o.printVendor||null, courier:o.courier||null, tracking:o.tracking||null,
+    dispatchedBy:o.dispatchedBy||null, deliveredBy:o.deliveredBy||null,
+    receivedBy:o.receivedBy||null, verifiedBy:o.verifiedBy||null, verifiedRef:o.verifiedRef||null,
+    msg:o.msg||'', events:o.events||[] };
+}
+/* Stable per-student card: memoised so journey mutations (edit / print / verify) persist. */
+function S_C_cardOf(s){
+  if(!s.card) s.card=S_C_defaultCard(s);
+  return s.card;
+}
+/* Default card state derived from the roster fields (no explicit card seed). */
+function S_C_defaultCard(s){
+  var dobMissing=!s.dob, photoMissing=(s.photoStatus==='Pending');
+  var missing=[];
+  if(dobMissing) missing.push('Date of birth');
+  if(photoMissing) missing.push('Photo');
+  var n=(S_C_STAGES.length)-missing.length;
+  var c=S_C_mkCard({ stage:s.stage||1, complete:Math.round((n/(S_C_STAGES.length))*100), missing:missing,
+    printVendor:s.printVendor||null, courier:s.courier||null, tracking:s.tracking||null,
+    dispatchedBy:s.dispatchedBy||null, deliveredBy:s.deliveredBy||null,
+    dispatchedAt:s.dispatchedAt||null, deliveredAt:s.deliveredAt||null,
+    photoAt:s.photoAt||null, schoolAt:s.schoolAt||null, verifiedBy:s.verifiedBy||null, verifiedRef:s.verifiedRef||null,
+    receivedAt:'15-AUG-2025 09:00', receivedBy:'Admissions office',
+    msg:s.msg||'' });
+  /* Every stage at or before the card's current stage appears in the history, so the
+     timeline reads as a complete append-only record. A stage with no explicit timestamp
+     inherits a derived one (its own date, or the card's base date). */
+  var base=c.receivedAt||'15-AUG-2025 09:00';
+  var pick=function(at,fallback){ return at||fallback; };
+  var rows=[
+    [c.receivedAt,'Data Received','School','From admission records'],
+    [c.editedAt,'Profile Edited','School',''],
+    [c.photoAt,'Photo Added','School',''],
+    [c.sentAt,'Sent for Print','School',c.printVendor?('Vendor · '+c.printVendor):''],
+    [c.printingAt,'Printing Started','Vendor',''],
+    [c.dispatchedAt,'Dispatched by Vendor','Vendor',c.tracking?('Courier '+c.courier+' · '+c.tracking):''],
+    [c.deliveredAt,'Delivered by Vendor','Vendor',''],
+    [c.schoolAt,'Received at School','Staff',c.verifiedBy?('Verified by '+c.verifiedBy):'']
+  ];
+  rows.forEach(function(r,i){
+    if(i+1>c.stage) return;
+    c.events.push({ label:r[1], when:pick(r[0],base), by:r[2], note:r[3]||'' });
+  });
+  return c;
+}
+function S_C_recomp(s){
+  var c=S_C_cardOf(s);
+  c.missing=[];
+  if(!s.dob) c.missing.push('Date of birth');
+  if(s.photoStatus==='Pending') c.missing.push('Photo');
+  c.complete=Math.round(((S_C_STAGES.length-(c.missing.length))/(S_C_STAGES.length))*100);
+  if(c.stage===3 && s.photoStatus!=='Pending' && !c.photoAt){ c.photoAt=s.photoAt||s.receivedAt||'15-AUG-2025 09:00'; }
+  return c;
+}
+function S_C_addEvent(s,label,by,note){
+  var c=S_C_cardOf(s);
+  c.events.push({ label:label, when:S_C_now(), by:by, note:note||'' });
+}
+function S_C_progress(c){ return (c.stage/(S_C_STAGES.length)); }
+/* Readdy status chip — tone per shared seed spec. */
+function S_C_chip(c){
+  var label='Complete', tone='green';
+  if(c.editedAt && !c.schoolAt && c.stage<4){ label='EDIT SENT'; tone='blue'; }
+  else if(c.stage===1){
+    if((c.missing||[]).indexOf('Photo')>-1){ label='WITHOUT PHOTO'; tone='red'; }
+    else if(c.complete<100){ label='PROFILE INCOMPLETE'; tone='orange'; }
+    else { label='Profile Complete'; tone='green'; }
+  }
+  else if(c.stage===2){ label='EDIT SENT'; tone='blue'; }
+  else if(c.stage===3){ label='Profile Complete'; tone='green'; }
+  else if(c.stage===4){ label='Sent for Print'; tone='blue'; }
+  else if(c.stage===5){ label='In Printing'; tone='blue'; }
+  else if(c.stage===6){ label='Printing Done'; tone='blue'; }
+  else if(c.stage===7){ label=c.deliveredAt?'Delivered':'In Transit'; tone='purple'; }
+  else { label=c.schoolAt?'Received':(c.deliveredAt?'Delivered':'In Transit'); tone=c.schoolAt?'teal':'purple'; }
+  return '<span class="S_C-chip '+tone+'"><span class="dot"></span>'+label+'</span>';
+}
+/* Profile-completeness indicator (data fields) — separate from print-readiness. */
+function S_C_compBar(c){
+  var v=Math.max(0,Math.min(100,c.complete));
+  var col=v>=100?'#2E7D32':v>=70?'#EF6C00':'#C62828';
+  return '<span class="S_C-comp" title="Profile completeness '+v+'%"><span class="bar"><i style="width:'+v+'%;background:'+col+'"></i></span><span class="pc">'+v+'%</span></span>';
+}
+/* "X/8 · NN%" progress readout. */
+function S_C_progLabel(c){ return '('+c.stage+'/'+S_C_STAGES.length+' · '+Math.round(S_C_progress(c)*100)+'%)'; }
+/* Journey timestamps (append-only, read from the card). */
+function S_C_meta(c){
+  var rows='';
+  var add=function(k,v){ if(v) rows+='<div class="S_C-meta-row"><span>'+k+'</span><b>'+v+'</b></div>'; };
+  add('Data received',c.receivedAt);
+  add('Profile edited',c.editedAt);
+  add('Photo added',c.photoAt);
+  add('Sent for print',c.sentAt);
+  add('Printing started',c.printingAt);
+  add('Dispatched by vendor',c.dispatchedAt);
+  add('Delivered by vendor',c.deliveredAt);
+  if(c.schoolAt) add('Received at school',c.schoolAt+(c.verifiedBy?' · verified by '+c.verifiedBy:''));
+  return rows?'<div class="S_C-meta">'+rows+'</div>':'';
+}
+/* 8-stage horizontal stepper. done = timestamp present; skipped = a stage the
+   card never recorded (a missing stage is correct, not a bug); cur = current. */
+function S_C_stepper(c){
+  return '<div class="S_C-step" role="list" aria-label="ID-card production stages">'
+    + S_C_STAGES.map(function(st,i){
+        var idx=i+1, at=c[S_C_AT[i]], st8;
+        /* a stage before the current one is complete (recorded, or passed to reach here);
+           a stage after it is still pending. A recorded timestamp marks done explicitly. */
+        if(at) st8='done'; else if(idx<c.stage) st8='done'; else if(idx===c.stage) st8='cur'; else st8='todo';
+        var mark=st8==='done'?'&#10003;':(st8==='skip'?'–':idx);
+        return '<div class="S_C-stp '+st8+'" role="listitem" aria-current="'+(st8==='cur'?'step':'false')+'" '
+          +'title="'+st.label+' · '+st.desc.replace(/"/g,'&quot;')+'">'
+          +'<span class="S_C-stp-dot">'+mark+'</span>'
+          +'<span class="S_C-stp-lbl">'+st.label+'</span>'
+          +'<span class="S_C-stp-line'+(st8==='done'?' done':'')+'"></span></div>';
+      }).join('')
+    + '</div>';
+}
+/* Append-only event history, newest-first. Never overwritten. */
+function S_C_eventTimeline(c){
+  var evs=(c.events||[]).slice().reverse();
+  if(!evs.length) return '<div class="body-small t-muted">No activity yet.</div>';
+  return evs.map(function(ev){
+    return '<div class="S_C-tl-item done"><div class="S_C-tl-title">'+(ev.label||'')+'</div>'
+      +(ev.note?'<div class="S_C-tl-sub">'+ev.note+'</div>':'')
+      +'<div class="S_C-tl-time">'+(ev.when||'')+' · '+(ev.by||'School')+'</div></div>';
+  }).join('');
+}
+/* Logistics &amp; handover block (dispatch / courier / delivery / school receipt). */
+function S_C_logistics(s,c){
+  var kv=function(k,v){ return '<div class="S_C-lg-kv"><span>'+k+'</span><b>'+(v||'—')+'</b></div>'; };
+  return '<div class="S_C-block"><div class="S_C-block-t">'+'Logistics &amp; handover'+'</div>'
+    + kv('Dispatched By',c.dispatchedBy)
+    + kv('Courier &amp; Tracking',c.courier?(c.courier+' · '+c.tracking):'Courier name and tracking ID are captured when cards are sent in transit')
+    + kv('Delivered By',c.deliveredBy)
+    + kv('Received At School',c.schoolAt?(c.schoolAt+' · verified by '+(c.verifiedBy||'school staff')):(c.deliveredAt?'Awaiting receipt verification':'—'))
+    + '</div>';
+}
+/* Profile Details block (C28: identification + emergency fields only). */
+function S_C_profileDetails(s){
+  var f=function(k,v){
+    var body=v||'<span class="S_C-miss">&#9888; not set</span>';
+    return '<div class="S_C-pf"><span>'+k+'</span><b>'+body+'</b></div>';
+  };
+  return '<div class="S_C-block"><div class="S_C-block-t">Profile Details</div><div class="S_C-pf-grid">'
+    + f('DOB',s.dob) + f('Class/Section',s.cls+' '+s.sec)
+    + f("Father&apos;s Name",s.guardian) + f("Mother&apos;s Name",s.mother)
+    + f('Contact Number',s.guardianMobile) + f('Admission ID',s.adm)
+    + f('Address',s.address)
+    + '</div></div>';
+}
+/* Action buttons scoped to Staff. Granted: edit profile, send print, receipt
+   verification (advances stage 8). NOT granted: proof/reprint approval (C36),
+   permanent delete (C6) — never rendered here. */
+function S_C_cardActions(s){
+  var c=S_C_cardOf(s), a='';
+  if(c.stage<8){
+    a+='<button class="btn outlined" data-act="sc-edit-profile" data-student="'+s.id+'" title="Edit student data (C24 scope: assigned students)">'+S_ic('edit')+' Edit Profile</button>';
+  }
+  if(c.stage===4){
+    if(c.complete>=100){
+      a+='<button class="btn filled" data-act="sc-send-print" data-student="'+s.id+'" title="Send to print — Sent for Print is a separate event from Printing Started">'+S_ic('send')+' SEND PRINT</button>';
+    } else {
+      a+='<button class="btn filled" disabled aria-disabled="true" title="Profile incomplete — complete all data fields before sending for print">'+S_ic('send')+' SEND PRINT</button>';
+    }
+  }
+  if(c.stage>=7 && !c.schoolAt){
+    a+='<button class="btn tonal" data-act="sc-receipt-verify" data-student="'+s.id+'" title="Receipt verification — physical gate / manifest receipt by authorised school staff; advances Received at School (stage 8)">'+S_ic('fact_check')+' Verify Receipt</button>';
+  }
+  if(c.schoolAt){
+    a+='<span class="S_C-verified">'+S_ic('verified','sm')+' Received at school · verified by '+(c.verifiedBy||'school staff')+(c.verifiedRef?' · '+c.verifiedRef:'')+'</span>';
+  }
+  return a?'<div class="S_C-acts">'+a+'</div>':'';
+}
+/* Per-student journey: 8-stage stepper + meta + per-card message + actions. */
+function S_C_journeyBlock(s){
+  var c=S_C_cardOf(s);
+  return '<div class="S_C-vsec"><span class="S_C-sh-ic">'+S_ic('idcard')+'</span><h3>ID-card production</h3>'
+      +'<span style="margin-left:auto">'+S_C_chip(c)+'</span></div>'
+    +'<div class="card outlined">'
+      +'<div class="S_C-block-head"><span class="S_C-lead">'+S_ic('local_shipping')+'</span>'
+      +'<div style="flex:1;min-width:0"><div class="title-small">'+(c.schoolAt?'Journey complete — received at school':'Card journey')+'</div>'
+      +'<div class="body-small t-muted">'+S_C_STAGES[c.stage-1].label+' · '+S_C_progLabel(c)+' · Delivered &ne; complete — completes only at Received at School.</div></div></div>'
+      +'<div style="margin-top:14px">'+S_C_stepper(c)+'</div>'
+      + S_C_meta(c)
+      +(c.msg?'<div class="S_C-note">'+c.msg+'</div>':'')
+      + S_C_cardActions(s)
+    +'</div>'
+    +'<div class="S_C-vsec" style="margin-top:18px"><span class="S_C-sh-ic">'+S_ic('history')+'</span><h3>Status History</h3></div>'
+    +'<div class="card flat"><div class="S_C-timeline">'+S_C_eventTimeline(c)+'</div></div>'
+    +'<p class="S_C-hint">Append-only event history · newest first · profile edits and photo changes are events, not stages.</p>';
+}
+/* Edit profile dialog (Staff scope: assigned students). On save the card flips to
+   EDIT SENT (stage &lt; 3) and the change is logged as an event. */
+function S_C_openEditProfile(s){
+  S_closeDialog();
+  var num=(s.cls||'5A').replace(/[^0-9]/g,'')||'5';
+  var sec=(s.cls||'5A').replace(/[^A-Z]/g,'')||'A';
+  var fld=function(label,icon,input){
+    return '<div class="field"><label class="f-label">'+label+'</label><div class="f-box">'+S_ic(icon,'sm')+input+'</div></div>';
+  };
+  S_openDialog(
+    '<h2 class="d-title">Edit profile — '+s.name.split(' ')[0]+'</h2>'
+    +'<div class="d-body">Edit student data (assigned students). On save the card flips to EDIT SENT and the change is sent for verification. Delivered / received cards are locked.</div>'
+    +'<div class="S_C-ep-grid">'
+    + fld('Student name','person','<input id="S_C-ep-name" value="'+s.name+'">')
+    + fld('Class','school','<select id="S_C-ep-cls">'+['1','2','3','4','5','6','7','8','9','10','11','12'].map(function(n){ return '<option'+(n===num?' selected':'')+'>'+n+'</option>'; }).join('')+'</select>')
+    + fld('Section','groups','<select id="S_C-ep-sec">'+['A','B','C','D'].map(function(n){ return '<option'+(n===sec?' selected':'')+'>'+n+'</option>'; }).join('')+'</select>')
+    + fld('Date of birth','calendar','<input id="S_C-ep-dob" value="'+(s.dob||'')+'" placeholder="DD-MMM-YYYY">')
+    + fld("Father&apos;s name",'person','<input id="S_C-ep-guardian" value="'+(s.guardian||'')+'">')
+    + fld("Mother&apos;s name",'person','<input id="S_C-ep-mother" value="'+(s.mother||'')+'">')
+    + '</div>'
+    +'<div class="d-actions"><button class="btn text" data-act="sc-close">Cancel</button>'
+    +'<button class="btn filled" data-act="sc-ep-save" data-student="'+s.id+'">'+S_ic('check','sm')+' Save &amp;amp; send for verification</button></div>'
+  );
+}
+function S_C_openPhoto(s){
+  S_closeDialog();
+  S_openDialog(
+    '<h2 class="d-title">Update photo — '+s.name.split(' ')[0]+'</h2>'
+    +'<div class="d-body">Capture or upload the student photograph. The card needs a photo before it can be sent for print.</div>'
+    +'<div class="row" style="justify-content:center;margin:4px 0 12px"><div class="profile-photo" style="width:92px;height:92px;border-radius:22px">'+S_photoSvg()+'</div></div>'
+    +'<div class="d-actions"><button class="btn text" data-act="sc-close">Cancel</button>'
+    +'<button class="btn filled" data-act="sc-photo-save" data-student="'+s.id+'">'+S_ic('camera','sm')+' Mark photo added</button></div>'
+  );
+}
+/* Receipt VERIFICATION (Staff) — physical gate / manifest receipt. Advances stage 8.
+   Staff is the "authorised school staff" in the stage-8 description. NOT the
+   Principal&apos;s C26 full/partial school-receipt decision, and not proof/reprint
+   approval (C36) or permanent delete (C6) — none of those are granted to Staff. */
+function S_C_openReceiptVerify(s){
+  S_closeDialog();
+  S_openDialog(
+    '<h2 class="d-title">Verify receipt — '+s.name.split(' ')[0]+'</h2>'
+    +'<div class="d-body">Receipt verification for the gate / manifest records Staff handles. Confirm the physical card against the delivery manifest. This advances <b>Received at School</b> to complete — the final stage.</div>'
+    +'<div class="S_C-ep-grid">'
+    +'<div class="field"><label class="f-label">Verified by</label><div class="f-box">'+S_ic('person','sm')+'<input id="S_C-rc-by" value="'+S_staff.name+'"></div></div>'
+    +'<div class="field"><label class="f-label">Gate / manifest reference</label><div class="f-box">'+S_ic('badge','sm')+'<input id="S_C-rc-ref" value="GATE-R1 · 22 Nov"></div></div>'
+    +'</div>'
+    +'<div class="d-actions"><button class="btn text" data-act="sc-close">Cancel</button>'
+    +'<button class="btn filled" data-act="sc-rc-confirm" data-student="'+s.id+'">'+S_ic('fact_check','sm')+' Confirm receipt</button></div>'
+  );
+}
+/* ---------- Roster helpers (sort · tabs · need-action · progress) ---------- */
+function S_C_needAction(s){
+  var c=S_C_cardOf(s);
+  return (c.missing||[]).length>0 || (c.stage===8 && !c.schoolAt);
+}
+/* incomplete cards on top · fewest missing fields first, then A–Z */
+function S_C_rosterSort(a,b){
+  var ca=S_C_cardOf(a), cb=S_C_cardOf(b);
+  var ma=(ca.missing||[]).length, mb=(cb.missing||[]).length;
+  var ga=ma>0?0:1, gb=mb>0?0:1;
+  if(ga!==gb) return ga-gb;
+  if(ma!==mb) return ma-mb;
+  return a.name<b.name?-1:a.name>b.name?1:0;
+}
+function S_C_tabCount(tab){
+  return S_students.filter(function(s){
+    var c=S_C_cardOf(s);
+    if(tab==='print') return c.stage===5;
+    if(tab==='not') return c.stage<=4;
+    return true;
+  }).length;
+}
+/* Per-student card stage chip for gate / manifest rows (lookup by admission no.). */
+function S_C_byAdm(adm){ return S_students.filter(function(s){ return s.adm===adm; })[0] || null; }
+function S_C_rowChip(adm){
+  var s=S_C_byAdm(adm);
+  if(!s) return '';
+  var c=S_C_cardOf(s);
+  return '<span class="S_C-manifest">'+S_C_chip(c)+'<span class="S_C-manifest-prog">'+c.stage+'/'+S_C_STAGES.length+'</span></span>';
+}
+
 /* ---------- Event delegation ---------- */
 document.addEventListener('click',(e)=>{
   const nav=e.target.closest('[data-nav]');
@@ -2717,6 +3179,11 @@ document.addEventListener('click',(e)=>{
   if(seed){ S_state.seed=seed.dataset.seed; S_applyScheme(); S_render(); return; }
   const act=e.target.closest('[data-act]');
   if(act){ S_handleAction(act.dataset.act,act); return; }
+});
+document.addEventListener('change',(e)=>{
+  const t=e.target;
+  if(t && t.dataset && t.dataset.act==='sc-jump'){ const sid=t.value; if(sid){ S_state.selStudent=sid; S_state.screen='student'; S_render(); } return; }
+  if(t && t.tagName==='SELECT' && !t.dataset.act) return;
 });
 document.addEventListener('input',(e)=>{
   if(e.target.id==='s-search'){ S_state.search=e.target.value; S_render();
