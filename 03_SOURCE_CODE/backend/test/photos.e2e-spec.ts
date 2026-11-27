@@ -91,6 +91,28 @@ describe('M4 photos (e2e)', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('bulk-match assigns approved photos by admission_no', async () => {
+    const { token, clientId } = await seedVendor('mID5004', 'sc5004');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    // a student + an approved photo with matching match_key
+    const stu = await pool.query(
+      `INSERT INTO students (client_id, admission_no, full_name) VALUES ($1,'ADM-BM','BM Student') RETURNING id`,
+      [clientId],
+    );
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://bm.jpg', match_key: 'ADM-BM' });
+    const pid = reg.body.data.id;
+    await request(app.getHttpServer())
+      .patch(`${base}/${pid}/review`).set('Authorization', `Bearer ${token}`).send({ decision: 'approved' });
+
+    const bm = await request(app.getHttpServer())
+      .post(`${base}/bulk-match`).set('Authorization', `Bearer ${token}`);
+    expect(bm.body.data.matched).toBe(1);
+    const row = await pool.query('SELECT photo_asset_id FROM students WHERE id = $1', [stu.rows[0].id]);
+    expect(row.rows[0].photo_asset_id).toBe(pid);
+  });
+
   it('unauthenticated → 401', async () => {
     const { clientId } = await seedVendor('mID5003', 'sc5003');
     const res = await request(app.getHttpServer()).get(`/api/v1/clients/${clientId}/photos`);

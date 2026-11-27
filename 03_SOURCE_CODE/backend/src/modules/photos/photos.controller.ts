@@ -31,4 +31,16 @@ export class PhotosController {
   async review(@Req() req: any, @Param('photoId') photoId: string, @Body() body: { decision: string }) {
     return this.photos.setReview(req.user, photoId, body.decision);
   }
+
+  @Post(':photoId/assign/:studentId')
+  @RequireScope('vendor')
+  async assign(@Req() req: any, @Param('clientId') clientId: string, @Param('photoId') photoId: string, @Param('studentId') studentId: string) {
+    return this.photos.assignToStudent(req.user, clientId, photoId, studentId);
+  }
+
+  @Post('bulk-match')
+  @RequireScope('vendor')
+  async bulkMatch(@Req() req: any, @Param('clientId') clientId: string) {
+    return this.photos.bulkMatch(req.user, clientId);
+  }
 }

@@ -72,6 +72,39 @@ export class PhotosService {
     return { data: res.rows[0] };
   }
 
+  /** Assign an approved photo to a student (bulk-match by match_key/admission). */
+  async assignToStudent(user: AuthedUser, clientId: string, photoId: string, studentId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    // photo must belong to this client
+    const photo = await this.getScoped(user, photoId);
+    if (!photo) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
+    // student must belong to this client
+    const st = await this.pool.query(
+      `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    if (!st.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await this.pool.query(`UPDATE students SET photo_asset_id = $2, updated_at = now() WHERE id = $1`, [studentId, photoId]);
+    return { data: { student_id: studentId, photo_asset_id: photoId } };
+  }
+
+  /** Bulk-match photos to students by match_key == admission_no (M4 bulk matching). */
+  async bulkMatch(user: AuthedUser, clientId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    // match photos (approved) to students on match_key = admission_no
+    const res = await this.pool.query(
+      `UPDATE students s SET photo_asset_id = pa.id, updated_at = now()
+       FROM photo_assets pa
+       WHERE pa.client_id = $1 AND pa.match_key = s.admission_no
+         AND pa.review_status = 'approved' AND s.deleted_at IS NULL AND s.photo_asset_id IS NULL
+       RETURNING s.id`,
+      [clientId],
+    );
+    return { data: { matched: res.rowCount } };
+  }
+
   private async getScoped(user: AuthedUser, photoId: string) {
     const res = await this.pool.query(
       `SELECT pa.id FROM photo_assets pa
