@@ -16,6 +16,7 @@ import { PhotosModule } from './modules/photos/photos.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { CardsModule } from './modules/cards/cards.module';
+import { DeliveryModule } from './modules/delivery/delivery.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -74,6 +75,7 @@ const sessionConfig = () => ({
         OrdersModule,
         FinanceModule,
         CardsModule,
+        DeliveryModule,
       ],
 })
 export class AppModule {}

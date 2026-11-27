@@ -34,14 +34,18 @@ export class PhotosService {
       }
       const relPath = this.saveUpload(buffer, extForMime(dto.mime));
       const matchKey = dto.student_id ?? dto.match_key ?? null;
+      // C20/C29 gate: a processed photo still needs human review before it is
+      // applied to a student record. Register it PENDING (never auto-approved);
+      // setReview(approved) is the only way it becomes matchable.
       const res = await this.pool.query(
         `INSERT INTO photo_assets (client_id, source, original_url, processed_url, match_key, version, ai_status, review_status)
-         VALUES ($1,'upload',$2,$2,$3,1,'processed','approved')
+         VALUES ($1,'upload',$2,$2,$3,1,'processed','pending')
          RETURNING id, original_url, match_key`,
         [clientId, relPath, matchKey],
       );
       const row = res.rows[0];
-      return { data: { id: row.id, url: row.original_url, student_id: row.match_key } };
+      await this.logReviewEvent(row.id, user, 'attempt', 'pending', { via: 'base64_upload', file: dto.filename });
+      return { data: { id: row.id, url: row.original_url, student_id: row.match_key, review_status: 'pending' } };
     }
 
     if (!dto.original_url) throw new BadRequestException({ code: 'VALIDATION', message: 'original_url required' });
@@ -80,6 +84,8 @@ export class PhotosService {
        RETURNING id, ai_status, processed_url`,
       [photoId, status, processedUrl ?? null, aiError ?? null],
     );
+    // C29: every processing attempt is recorded.
+    await this.logReviewEvent(photoId, user, 'attempt', null, { ai_status: status, ai_error: aiError ?? null });
     return { data: res.rows[0] };
   }
 
@@ -95,6 +101,33 @@ export class PhotosService {
        RETURNING id, review_status`,
       [photoId, decision],
     );
+    // C29: approval / rejection is recorded (audit trail).
+    await this.logReviewEvent(photoId, user, decision === 'approved' ? 'approve' : 'reject', decision, {});
+    return { data: res.rows[0] };
+  }
+
+  /**
+   * C29: an authorised user manually corrects / crops / replaces a photo.
+   * Bumps the version, keeps the original untouched (C33) and forces the result
+   * back through review (pending) — a corrected photo is never auto-applied.
+   */
+  async correct(user: AuthedUser, photoId: string, dto: CorrectPhotoDto) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const row = await this.getScoped(user, photoId);
+    if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
+    if (!dto.data_base64) throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 required for correction' });
+    const buffer = Buffer.from(dto.data_base64, 'base64');
+    if (!buffer.length) throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 empty or not valid base64' });
+    const relPath = this.saveUpload(buffer, extForMime(dto.mime ?? 'image/jpeg'));
+    const res = await this.pool.query(
+      `UPDATE photo_assets
+       SET processed_url = $2, version = version + 1, review_status = 'pending',
+           ai_status = 'processed', ai_error = NULL, updated_at = now()
+       WHERE id = $1 RETURNING id, version, processed_url, review_status`,
+      [photoId, relPath],
+    );
+    // C29: correction recorded.
+    await this.logReviewEvent(photoId, user, 'correction', 'pending', { kind: dto.kind ?? 'replace', version: res.rows[0].version });
     return { data: res.rows[0] };
   }
 
@@ -149,6 +182,15 @@ export class PhotosService {
     return res.rowCount === 1;
   }
 
+  /** C29: append a review/correction/attempt record (audit trail). */
+  private async logReviewEvent(photoId: string, user: AuthedUser, event: string, decision: string | null, meta: Record<string, unknown>) {
+    await this.pool.query(
+      `INSERT INTO photo_review_events (photo_id, event, actor_id, decision, meta)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [photoId, event, user.sub, decision, JSON.stringify(meta ?? {})],
+    );
+  }
+
   /** Write a decoded base64 upload under uploads/ and return its relative path. */
   private saveUpload(buffer: Buffer, ext: string): string {
     const dir = path.resolve(process.cwd(), 'uploads');
@@ -180,4 +222,10 @@ export interface RegisterPhotoDto {
   mime?: string;
   filename?: string;
   student_id?: string;
+}
+
+export interface CorrectPhotoDto {
+  data_base64?: string;
+  mime?: string;
+  kind?: string; // replace | crop | manual
 }

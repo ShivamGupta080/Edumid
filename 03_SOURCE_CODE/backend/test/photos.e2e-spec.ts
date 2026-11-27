@@ -1,9 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import * as argon2 from 'argon2';
+import * as fs from 'fs';
+import * as path from 'path';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+
+// 1x1 transparent PNG — deterministic base64 photo payload.
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 
 /** M4 — photo assets + AI queue + review (C20/C29/C3) e2e. */
 describe('M4 photos (e2e)', () => {
@@ -117,5 +122,76 @@ describe('M4 photos (e2e)', () => {
     const { clientId } = await seedVendor('mID5003', 'sc5003');
     const res = await request(app.getHttpServer()).get(`/api/v1/clients/${clientId}/photos`);
     expect(res.status).toBe(401);
+  });
+
+  it('correct() resets review to pending, bumps version, records event (C29)', async () => {
+    const { token, clientId } = await seedVendor('mID5005', 'sc5005');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://img_correct.jpg', match_key: 'ADM-C' });
+    const pid = reg.body.data.id;
+    await request(app.getHttpServer())
+      .patch(`${base}/${pid}/review`).set('Authorization', `Bearer ${token}`).send({ decision: 'approved' });
+
+    // an authorised user replaces the processed result → must go back to review
+    const corr = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/correct`).set('Authorization', `Bearer ${token}`)
+      .send({ data_base64: PNG, mime: 'image/png', kind: 'replace' });
+    expect(corr.status).toBe(200);
+    expect(corr.body.data.review_status).toBe('pending');
+    expect(corr.body.data.version).toBe(2);
+
+    // correction + prior approve + attempt are all recorded (C29 audit trail)
+    const ev = await pool.query(
+      `SELECT event, decision FROM photo_review_events WHERE photo_id = $1 ORDER BY id`,
+      [pid],
+    );
+    const events = ev.rows.map((r) => r.event);
+    expect(events).toContain('approve');
+    expect(events).toContain('correction');
+  });
+
+  it('soft-delete permanently erases photo + file + audit (C6/C33/C40)', async () => {
+    const { token, clientId } = await seedVendor('mID5006', 'sc5006');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    // student + a base64 photo, approved and assigned
+    const stu = await pool.query(
+      `INSERT INTO students (client_id, admission_no, full_name) VALUES ($1,'ADM-ER','Erasable') RETURNING id`,
+      [clientId],
+    );
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ student_id: stu.rows[0].id, filename: 'face.png', mime: 'image/png', data_base64: PNG });
+    const pid = reg.body.data.id;
+    const filePath = reg.body.data.url; // uploads/<uuid>.png
+    await request(app.getHttpServer())
+      .patch(`${base}/${pid}/review`).set('Authorization', `Bearer ${token}`).send({ decision: 'approved' });
+    await request(app.getHttpServer())
+      .post(`${base}/${pid}/assign/${stu.rows[0].id}`).set('Authorization', `Bearer ${token}`);
+    const abs = path.resolve(process.cwd(), filePath);
+    expect(fs.existsSync(abs)).toBe(true);
+
+    // soft-delete the student (C6) → photo + derivatives permanently erased (C40)
+    const del = await request(app.getHttpServer())
+      .delete(`/api/v1/clients/${clientId}/students/${stu.rows[0].id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(del.status).toBe(200);
+    expect(del.body.photos_erased).toBe(1);
+
+    // storage-index row gone, file unlinked, reference cleared
+    const row = await pool.query(`SELECT 1 FROM photo_assets WHERE id = $1`, [pid]);
+    expect(row.rowCount).toBe(0);
+    expect(fs.existsSync(abs)).toBe(false);
+    const st = await pool.query(`SELECT deleted_at, photo_asset_id FROM students WHERE id = $1`, [stu.rows[0].id]);
+    expect(st.rows[0].deleted_at).toBeTruthy();
+    expect(st.rows[0].photo_asset_id).toBeNull();
+
+    // C6: deletion audited with the erasure count
+    const audit = await pool.query(
+      `SELECT meta FROM audit_events WHERE action = 'student.soft_deleted' AND target = 'student:${stu.rows[0].id}'`,
+    );
+    expect(audit.rows.length).toBe(1);
+    expect(audit.rows[0].meta.photos_erased).toBe(1);
   });
 });

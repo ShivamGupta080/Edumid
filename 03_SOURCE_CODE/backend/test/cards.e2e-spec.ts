@@ -73,13 +73,13 @@ describe('M2/M4 cards (e2e)', () => {
     const abs = path.resolve(process.cwd(), res.body.data.url);
     expect(fs.existsSync(abs)).toBe(true);
 
-    // row stored processed + approved (no real AI)
+    // row stored processed but PENDING review (C20/C29 gate — never auto-approved)
     const row = await pool.query(
       `SELECT ai_status, review_status, match_key FROM photo_assets WHERE id = $1`,
       [res.body.data.id],
     );
     expect(row.rows[0].ai_status).toBe('processed');
-    expect(row.rows[0].review_status).toBe('approved');
+    expect(row.rows[0].review_status).toBe('pending');
     expect(row.rows[0].match_key).toBe(studentId);
   });
 
@@ -118,9 +118,14 @@ describe('M2/M4 cards (e2e)', () => {
   it('builds one render-ready card from student data + photo', async () => {
     const { token, clientId } = await seedVendor('mID9004', 'sc9004');
     const studentId = await seedStudent(clientId, 'ADM-9004');
-    await request(app.getHttpServer())
+    const reg = await request(app.getHttpServer())
       .post(`/api/v1/clients/${clientId}/photos`).set('Authorization', `Bearer ${token}`)
       .send({ student_id: studentId, filename: 'face.png', mime: 'image/png', data_base64: pngBase64 });
+    // C20/C29 gate: the photo must be reviewed (approved) before it is applied.
+    await request(app.getHttpServer())
+      .patch(`/api/v1/clients/${clientId}/photos/${reg.body.data.id}/review`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ decision: 'approved' });
 
     const res = await request(app.getHttpServer())
       .post(`/api/v1/clients/${clientId}/students/${studentId}/card`)

@@ -1,4 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -82,13 +84,71 @@ export class StudentsService {
     return { data: res.rows[0] };
   }
 
-  /** Soft delete (C6) — never hard DELETE. */
-  async softDelete(user: AuthedUser, studentId: string) {
+  /**
+   * Soft delete (C6) — never hard DELETE the student row; student data,
+   * attendance and order history are kept. But per C6/C33/C40 the student's
+   * profile photo and ALL its derivatives (processed, thumbnails, AI outputs,
+   * temp/cached copies) are PERMANENTLY erased — files + storage index rows —
+   * so a deleted photo can never return through restore or sync.
+   */
+  async softDelete(user: AuthedUser, studentId: string, req?: any) {
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, studentId);
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    // C6/C40: erase the photo + all derivatives BEFORE clearing the reference.
+    const erased = await this.eraseStudentPhotos(studentId, row.admission_no);
+
     await this.pool.query(`UPDATE students SET deleted_at = now(), updated_at = now() WHERE id = $1`, [studentId]);
-    return { deleted: true };
+
+    // C6: all deletions audited.
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1,'student.soft_deleted',$2,$3,$4)`,
+      [user.sub, `student:${studentId}`, `client:${row.client_id}`,
+       JSON.stringify({ photos_erased: erased, admission_no: row.admission_no })],
+    );
+    void req;
+    return { deleted: true, photos_erased: erased };
+  }
+
+  /**
+   * C40: permanently delete every photo asset for a student — the active
+   * profile photo plus all processed derivatives, AI outputs, temp files and
+   * thumbnails — and remove their storage-index rows. Physical files under
+   * uploads/ are unlinked; remote/object-store keys are only de-indexed here
+   * (object lifecycle deletion is the storage layer's job). Returns the count.
+   */
+  private async eraseStudentPhotos(studentId: string, admissionNo: string | null): Promise<number> {
+    const assets = await this.pool.query(
+      `SELECT id, original_url, processed_url, thumbnail_url, temp_paths
+       FROM photo_assets
+       WHERE match_key = $1 OR id IN (SELECT photo_asset_id FROM students WHERE id = $2 AND photo_asset_id IS NOT NULL)`,
+      [admissionNo ?? studentId, studentId],
+    );
+    if (!assets.rows.length) return 0;
+
+    for (const a of assets.rows) {
+      // Unlink any local uploads/ file (never a path traversal — resolve under cwd).
+      const pathsToDelete = [
+        a.original_url,
+        a.processed_url,
+        a.thumbnail_url,
+        ...(Array.isArray(a.temp_paths) ? a.temp_paths : []),
+      ];
+      for (const p of pathsToDelete) {
+        if (typeof p !== 'string' || !p.startsWith('uploads/')) continue; // object-store key → storage layer
+        try {
+          const abs = path.resolve(process.cwd(), p);
+          if (fs.existsSync(abs)) fs.unlinkSync(abs);
+        } catch { /* best-effort; DB row removal is authoritative (C40) */ }
+      }
+      // Remove the storage-index row — a deleted photo must never resurface.
+      await this.pool.query('DELETE FROM photo_assets WHERE id = $1', [a.id]);
+    }
+    // Drop the reference on the student (row is being soft-deleted anyway).
+    await this.pool.query('UPDATE students SET photo_asset_id = NULL WHERE id = $1', [studentId]);
+    return assets.rows.length;
   }
 
   /** Roster count per class for a client (import/validation views). */

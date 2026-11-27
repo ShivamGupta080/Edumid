@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
-import { PhotosService, RegisterPhotoDto } from './photos.service';
+import { CorrectPhotoDto, PhotosService, RegisterPhotoDto } from './photos.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 
 /** M4 — photo assets + AI queue + review. Tenant-scoped server-side. */
@@ -30,6 +30,12 @@ export class PhotosController {
   @RequireScope('vendor')
   async review(@Req() req: any, @Param('photoId') photoId: string, @Body() body: { decision: string }) {
     return this.photos.setReview(req.user, photoId, body.decision);
+  }
+
+  @Patch(':photoId/correct')
+  @RequireScope('vendor')
+  async correct(@Req() req: any, @Param('photoId') photoId: string, @Body() dto: CorrectPhotoDto) {
+    return this.photos.correct(req.user, photoId, dto);
   }
 
   @Post(':photoId/assign/:studentId')
