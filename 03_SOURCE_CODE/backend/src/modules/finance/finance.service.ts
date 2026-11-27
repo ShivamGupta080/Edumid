@@ -72,8 +72,9 @@ export class FinanceService {
   }
 
   private async nextInvoiceNo(): Promise<string> {
-    const res = await this.pool.query(`SELECT count(*)::int AS n FROM invoices`);
-    return `INV${100000 + res.rows[0].n + 1}`;
+    // Atomic sequence — avoids the count(*)+1 duplicate race under concurrency.
+    const res = await this.pool.query(`SELECT nextval('invoice_no_seq') AS n`);
+    return `INV${res.rows[0].n}`;
   }
   private async getScopedInvoice(user: AuthedUser, invoiceId: string) {
     const res = await this.pool.query(

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SessionConfigModule } from './config/session-config.module';
+import { MfaConfigModule } from './config/mfa-config.module';
 import { HealthModule } from './modules/health/health.module';
 import { DbModule } from './modules/db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -22,6 +23,10 @@ const sessionConfig = () => ({
     persistentLoginDaysSchool: Number(process.env.SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL ?? 365),
     idleTimeoutSecondsSchool: Number(process.env.SESSION_IDLE_TIMEOUT_SECONDS_SCHOOL ?? 0),
   },
+  // MFA-mandatory roles (C60) — env-driven, PRS defaults applied in MfaConfig.
+  mfa: {
+    mandatoryRoles: process.env.MFA_MANDATORY_ROLES ?? 'super_admin,main_vendor,vendor_admin',
+  },
 });
 
 @Module({
@@ -33,17 +38,18 @@ const sessionConfig = () => ({
       load: [sessionConfig],
     }),
     SessionConfigModule,
-    HealthModule,
-    DbModule,
-    AuthModule,
-    ClientsModule,
+        MfaConfigModule,
+        HealthModule,
+        DbModule,
+        AuthModule,
+        ClientsModule,
         AuditModule,
         GuardsModule,
         DataModule,
-            SyncModule,
-                PhotosModule,
-                    OrdersModule,
-                    FinanceModule,
-                  ],
+        SyncModule,
+        PhotosModule,
+        OrdersModule,
+        FinanceModule,
+      ],
 })
 export class AppModule {}

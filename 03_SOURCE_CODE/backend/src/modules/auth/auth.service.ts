@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { DB_POOL } from '../db/db.module';
 import { SessionConfig } from '../../config/session.config';
+import { MfaConfig } from '../../config/mfa.config';
 import { generateTotpSecret, verifyTotp } from './totp';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
@@ -28,8 +29,9 @@ export class AuthService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly jwt: JwtService,
-    private readonly sessionConfig: SessionConfig,
-  ) {}
+        private readonly sessionConfig: SessionConfig,
+        private readonly mfaConfig: MfaConfig,
+      ) {}
 
   /**
    * Vendor applicant sign-up (PRS §13.1–13.2, C2/C41).
@@ -334,10 +336,10 @@ export class AuthService {
   // vendor staff. Available: Principals. Methods: authenticator app (TOTP) +
   // email OTP. Enrolment/changes/failed attempts audited.
 
-  /** Whether a role is REQUIRED to enrol MFA (C60). */
-  isMfaMandatoryRole(roleKey: string): boolean {
-    return ['super_admin', 'main_vendor', 'vendor_admin'].includes(roleKey);
-  }
+  /** Whether a role is REQUIRED to enrol MFA (C60) — env-driven via MfaConfig. */
+    isMfaMandatoryRole(roleKey: string): boolean {
+      return this.mfaConfig.isMandatoryRole(roleKey);
+    }
 
   /** Whether the user has an ENABLED MFA enrollment. */
   async hasMfaEnabled(userId: string): Promise<boolean> {
