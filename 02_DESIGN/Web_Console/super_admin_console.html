@@ -1797,6 +1797,55 @@ function ic(name, cls) {
     { id: 'SA-03', name: 'Farhan Qureshi', email: 'farhan@edumid.in', mobile: '96•••••771', status: 'Invited', tpl: 'Standard Super Admin', last: '—', appointed: '20 Nov 2026', by: 'Sunita Krishnan', open: 0 },
     { id: 'SA-04', name: 'Meera Pillai', email: 'meera@edumid.in', mobile: '95•••••338', status: 'Inactive', tpl: 'Audit-only Super Admin', last: '12 Sep 2026', appointed: '18 Jun 2024', by: 'Primary Owner', open: 0 }
   ];
+  /* ABAC attribute conditions per Super Admin (platform-wide scope, ADR-004).
+     Every condition NARROWS the RBAC grant — a role permission applies only where
+     all active conditions are satisfied at request time. Server-side
+     authorization (AbacService) is authoritative; this UI is a design prototype.
+     The audit condition is mandatory and cannot be switched off. */
+  var SA_abac = {
+    'SA-01': { campus: true, role: false, device: true, time: false, session: false, stepup: true, audit: true },
+    'SA-02': { campus: false, role: true, device: true, time: true, session: true, stepup: true, audit: true },
+    'SA-03': { campus: true, role: false, device: true, time: false, session: false, stepup: true, audit: true },
+    'SA-04': { campus: false, role: false, device: false, time: false, session: false, stepup: false, audit: true }
+  };
+  /* Permission ceiling per Super Admin (BR-012): a custom role a Super Admin
+     creates can never grant a permission that Super Admin does not hold, and can
+     never carry ownership / client-transfer rights (C1: no Super Admin can
+     transfer ownership alone). Keys are the canonical backend permission keys. */
+  var SA_saCeiling = {
+    'SA-01': ['platform.manage', 'billing.view', 'role.grant', 'settings.view', 'settings.manage', 'campus.report.view', 'student.view', 'student.edit', 'vendor_staff.create', 'order.confirm', 'order.release', 'quote.send', 'refund.submit', 'student.soft_delete'],
+    'SA-02': ['platform.manage', 'billing.view', 'settings.view', 'student.view', 'student.edit', 'order.confirm', 'order.release', 'quote.send', 'refund.submit', 'student.soft_delete'],
+    'SA-03': ['platform.manage', 'billing.view', 'settings.view', 'student.view'],
+    'SA-04': ['billing.view', 'student.view']
+  };
+  /* Custom roles per Super Admin (platform staff tiers). Never exceed the ceiling. */
+  var SA_customRoles = {
+    'SA-01': [
+      { id: 'SCR-01', name: 'Platform Ops Staff', desc: 'Operations, vendor & billing support', perms: { platform_manage: true, billing_view: true, student_edit: true } },
+      { id: 'SCR-02', name: 'Read-only Reviewer', desc: 'View-only platform oversight', perms: { billing_view: true, student_view: true, campus_report: true } }
+    ],
+    'SA-02': [],
+    'SA-03': [],
+    'SA-04': []
+  };
+  /* Canonical permission keys the Super Admin role builder may grant (PRS §9 /
+     migrations 0010-0012). Ownership / transfer keys are intentionally absent. */
+  var SA_RB_MODULES = [
+    { id: 'platform_manage', label: 'Platform manage', key: 'platform.manage' },
+    { id: 'billing_view', label: 'Billing view', key: 'billing.view' },
+    { id: 'role_grant', label: 'Grant roles', key: 'role.grant' },
+    { id: 'settings_view', label: 'Settings view', key: 'settings.view' },
+    { id: 'settings_manage', label: 'Settings manage', key: 'settings.manage' },
+    { id: 'campus_report', label: 'Campus reports', key: 'campus.report.view' },
+    { id: 'student_view', label: 'Student view', key: 'student.view' },
+    { id: 'student_edit', label: 'Student edit', key: 'student.edit' },
+    { id: 'vendor_staff', label: 'Vendor staff', key: 'vendor_staff.create' },
+    { id: 'order_confirm', label: 'Order confirm', key: 'order.confirm' },
+    { id: 'order_release', label: 'Order release', key: 'order.release' },
+    { id: 'quote_send', label: 'Send quote', key: 'quote.send' },
+    { id: 'refund_submit', label: 'Refund submit', key: 'refund.submit' },
+    { id: 'student_soft_delete', label: 'Student soft-delete', key: 'student.soft_delete' }
+  ];
   var SA_appointHist = [
     { t: 'Appointed', m: 'Farhan Qureshi · Standard Super Admin · by Sunita Krishnan · 20 Nov 2026', state: 'success' },
     { t: 'Permissions changed', m: 'Rahul Menon · +Approve reprints · by Sunita Krishnan · 08 Nov 2026', state: '' },
@@ -2362,7 +2411,8 @@ function ic(name, cls) {
     vendorView: 'hier',
     delIdx: null,
     delKind: 'queue',
-    delStudentId: null
+    delStudentId: null,
+    rb: null
   };
 
   /* ------------------------------ sidebar ------------------------------ */
@@ -3823,7 +3873,7 @@ function ic(name, cls) {
     } else if (type === 'report') {
       T = [['overview', 'Overview'], ['filters', 'Filters'], ['preview', 'Preview'], ['schedule', 'Schedule']];
     } else if (type === 'saadmin') {
-      T = [['overview', 'Overview'], ['permissions', 'Permissions'], ['activity', 'Activity'], ['appointments', 'Appointment history']];
+      T = [['overview', 'Overview'], ['permissions', 'Permissions'], ['abac', 'ABAC'], ['customroles', 'Custom roles'], ['activity', 'Activity'], ['appointments', 'Appointment history']];
     } else if (type === 'correction') {
       T = [['overview', 'Overview'], ['changes', 'Requested change'], ['linked', 'Linked records']];
     } else if (type === 'photo') {
@@ -3834,6 +3884,96 @@ function ic(name, cls) {
       T = [['overview', 'Overview'], ['journey', 'Card journey'], ['events', 'Event history']];
     }
     return T.map(function (t) { return [t[0], t[1], SA_drillTabBody(type, id, t[0])]; });
+  }
+
+  /* ---------- ABAC tab body (Super Admin, platform-wide scope) ---------- */
+  function SA_abacTabBody(adminId) {
+    var c = SA_abac[adminId] || { campus: false, role: false, device: false, time: false, session: false, stepup: false, audit: true };
+    var conds = [
+      { id: 'campus', label: 'Campus / school scope', desc: 'Restrict to assigned campuses (ADR-004); platform-wide Super Admin defaults to all campuses.' },
+      { id: 'role', label: 'Role scope', desc: 'Restrict the grant to a specific staff tier / role (C23).' },
+      { id: 'device', label: 'Device / network trust', desc: 'Require a trusted device or managed network (C73).' },
+      { id: 'time', label: 'Time window', desc: 'Allow access only inside a configured operating window.' },
+      { id: 'session', label: 'Session cap', desc: 'Cap the number of concurrent sessions.' },
+      { id: 'stepup', label: 'Step-up re-auth', desc: 'Re-authenticate before sensitive actions (C61).' },
+      { id: 'audit', label: 'Audit', desc: 'Every grant / ABAC change is written to the immutable audit log (mandatory).', locked: true }
+    ];
+    var rows = conds.map(function (x) {
+      var on = !!c[x.id];
+      return '<tr><td class="cell-main">' + SA_es(x.label) + (x.locked ? ' <span class="chip warn"><span class="dot"></span>Mandatory</span>' : '') + '</td>' +
+        '<td class="cell-sub">' + SA_es(x.desc) + '</td>' +
+        '<td style="width:80px"><button class="sa-toggle' + (on ? ' on' : '') + '" data-act="saadmin-toggle-abac" data-id="' + SA_es(adminId) + '" data-c="' + x.id + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + SA_es(x.label) + '"' + (x.locked ? ' disabled aria-disabled="true" title="Audit is mandatory and cannot be switched off"' : '') + '></button></td></tr>';
+    }).join('');
+    var active = conds.filter(function (x) { return !x.locked && c[x.id]; }).length;
+    /* Effective access = RBAC AND ABAC: a module action is effective only where its
+       RBAC grant is on AND every active narrowing condition is satisfied. */
+    var mods = ['Vendors', 'Schools', 'Projects', 'Orders', 'Finance', 'Students', 'Audit'];
+    var pacts = ['View', 'Create', 'Edit', 'Approve', 'Soft-delete', 'Export'];
+    var effRows = mods.map(function (m) {
+      return '<tr><td class="cell-main">' + SA_es(m) + '</td>' + pacts.map(function (a) {
+        var rbac = (m === 'Finance' && a !== 'View') ? false : true;
+        var eff = rbac ? (active > 0 ? 'RBAC∧ABAC' : 'RBAC') : '—';
+        var tone = rbac ? (active > 0 ? 'info' : 'success') : '';
+        return '<td><span class="chip ' + tone + '"><span class="dot"></span>' + eff + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="sa-stack">' +
+      SA_banner('info', 'Attribute-based access control (ABAC)', 'Conditions NARROW the RBAC grant — a role permission applies only where every active condition is satisfied at request time. Server-side authorization (AbacService) is authoritative; this UI is a design prototype.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Attribute conditions · ' + SA_es(adminId) + '</div>' +
+      '<span class="card-action chip info">' + SA_num(active) + ' of ' + SA_num(conds.length - 1) + ' narrowing</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Attribute condition</th><th>Effect</th><th style="width:80px">Active</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm btn-primary" data-act="saadmin-save-abac" data-id="' + SA_es(adminId) + '">' + ic('check') + 'Save ABAC policy</button>' +
+      '<button class="btn btn-sm btn-outline" data-act="saadmin-abac-diff" data-id="' + SA_es(adminId) + '">' + ic('eye') + 'Review effective matrix</button></div>' +
+      '<div class="hint" style="margin-top:10px">Effective = RBAC AND ABAC. Turning a condition ON can only remove access, never add it.</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Effective access = RBAC AND ABAC</div>' +
+      '<span class="card-action chip ' + (active > 0 ? 'info' : 'success') + '">' + (active > 0 ? SA_num(active) + ' narrowing condition(s) active' : 'RBAC only — no ABAC narrowing') + '</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Module</th>' + pacts.map(function (a) { return '<th>' + SA_es(a) + '</th>'; }).join('') + '</tr></thead><tbody>' + effRows + '</tbody></table></div></div>' +
+      '</div>';
+  }
+
+  /* ---------- Custom role builder tab body (Super Admin, platform staff tiers) ---------- */
+  function SA_customRolesTabBody(adminId) {
+    var b = SA_state.rb;
+    var list = SA_customRoles[adminId] || (SA_customRoles[adminId] = []);
+    var ceil = SA_saCeiling[adminId] || SA_saCeiling['SA-01'];
+    var nSel = b ? SA_RB_MODULES.filter(function (m) { return b.perms[m.id]; }).length : 0;
+    var h = '<div class="sa-stack">' +
+      SA_banner('info', 'Custom role builder (platform staff tiers)', 'Custom roles NEVER exceed the granting Super Admin\u2019s own permissions (BR-012/C23) and NEVER carry ownership or client-transfer rights (C1: no Super Admin can transfer ownership alone). Each permission maps to its canonical backend key.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Custom roles · ' + SA_es((SA_find('saadmin', adminId) || {}).name || adminId) + '</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-primary" data-act="sa-rb-new" data-id="' + SA_es(adminId) + '">' + ic('plus') + 'New custom role</button></span></div>';
+    if (b) {
+      h += '<div class="card-sub" style="font-weight:650;margin-bottom:10px">' + (b.id ? 'Edit custom role' : 'New custom role') + '</div>' +
+        '<div class="grid-12">' +
+        '<div class="span-6"><div class="field"><label>Role name</label><input id="SA-rb-name" class="sa-px" style="width:100%" type="text" placeholder="e.g. Platform Ops Staff" value="' + SA_es(b.name) + '"></div></div>' +
+        '<div class="span-6"><div class="field"><label>Purpose (optional)</label><input id="SA-rb-desc" class="sa-px" style="width:100%" type="text" placeholder="What this role is for" value="' + SA_es(b.desc) + '"></div></div>' +
+        '</div>' +
+        '<div class="card-sub" style="font-weight:650;margin:16px 0 8px">Canonical permissions <span class="cell-sub">· ' + SA_num(nSel) + ' of ' + SA_num(SA_RB_MODULES.length) + '</span></div>' +
+        '<div class="grid-12">' + SA_RB_MODULES.map(function (m) {
+          var held = ceil.indexOf(m.key) >= 0;
+          var on = !!b.perms[m.id];
+          return '<div class="span-3" style="border:1px solid var(--outline-variant);border-radius:10px;padding:10px;background:var(--surface)">' +
+            '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+            '<input type="checkbox" data-act="sa-rb-perm" data-perm="' + m.id + '"' + (on ? ' checked' : '') + (held ? '' : ' disabled title="Your ceiling does not include this key — cannot grant it (BR-012)"') + '>' +
+            '<span><strong>' + SA_es(m.label) + '</strong><br><span class="cell-sub">' + SA_es(m.key) + (held ? '' : ' · above your ceiling') + '</span></span></label></div>';
+        }).join('') + '</div>' +
+        '<div class="banner warn" style="margin-top:16px">' + ic('lock') + '<div><strong>Ownership &amp; transfer are never grantable.</strong> No custom role can hold client-ownership or transfer rights — C1 keeps that with the Primary Owner and requires Super Admin approval.</div></div>' +
+        '<div style="display:flex;gap:10px;margin-top:16px">' +
+        '<button class="btn btn-sm btn-outline" data-act="sa-rb-cancel">Cancel</button>' +
+        '<button class="btn btn-sm btn-primary" data-act="sa-rb-save" data-id="' + SA_es(adminId) + '">' + ic('check') + (b.id ? 'Save changes' : 'Create role') + '</button></div>';
+    } else {
+      h += '<div class="table-wrap"><table class="data"><thead><tr><th>Role</th><th>Permissions</th><th>Type</th><th></th></tr></thead><tbody>' +
+        list.map(function (r) {
+          var n = SA_RB_MODULES.filter(function (m) { return r.perms[m.id]; }).length;
+          return '<tr><td><div class="cell-main">' + SA_es(r.name) + '</div><div class="cell-sub">' + SA_es(r.desc || '') + '</div></td>' +
+            '<td class="cell-sub">' + SA_num(n) + ' permission' + (n === 1 ? '' : 's') + '</td>' +
+            '<td><span class="chip warn"><span class="dot"></span>Custom</span></td>' +
+            '<td><button class="btn btn-sm btn-outline" data-act="sa-rb-open" data-id="' + SA_es(adminId) + '" data-rid="' + SA_es(r.id) + '">' + ic('edit') + 'Edit</button></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="banner info" style="margin-top:14px">' + ic('info') + '<div><strong>Ceiling enforced.</strong> The permission ceiling is this Super Admin\u2019s own permission set (BR-012). Ownership and client-transfer rights are never grantable here (C1).</div></div>';
+    }
+    h += '</div></div>';
+    return h;
   }
 
   /* ---------- master catalog / template tab bodies ---------- */
@@ -4051,6 +4191,8 @@ function ic(name, cls) {
           '<button class="btn btn-sm btn-outline" data-act="saadmin-perm-diff" data-id="' + SA_es(o.id) + '">' + ic('eye') + 'Review rights diff</button></div>' +
           '<div class="hint" style="margin-top:10px">Permanent student deletion is a flagged sensitive right and asks for an extra confirmation.</div></div></div>';
       }
+      if (tab === 'abac') return SA_abacTabBody(o.id);
+      if (tab === 'customroles') return SA_customRolesTabBody(o.id);
       if (tab === 'activity') {
         var acts2 = (SA_userAudit[o.id] || []).length ? SA_userAudit[o.id] : [
           { t: 'Signed in', m: o.last + ' · MFA satisfied', state: 'success' },
@@ -5291,6 +5433,56 @@ function ic(name, cls) {
       case 'saadmin-save-perms': window.W_toast('Permissions saved · reason + re-authentication recorded, sessions asked to refresh'); break;
       case 'saadmin-reset-editor': window.W_toast('Editor reset · unsaved permission adjustments discarded'); break;
       case 'saadmin-perm-diff': window.W_toast('Rights diff · added and removed rights shown before save'); break;
+      case 'saadmin-toggle-abac': {
+        var aId = el.getAttribute('data-id');
+        var aC = el.getAttribute('data-c');
+        if (aC === 'audit') { window.W_toast('Audit is mandatory and cannot be switched off', 'warn'); break; }
+        if (SA_abac[aId] && SA_abac[aId][aC] !== undefined) { SA_abac[aId][aC] = !SA_abac[aId][aC]; SA_render(); }
+        window.W_toast('ABAC condition toggled · save to write the audited policy change'); break;
+      }
+      case 'saadmin-save-abac': window.W_toast('ABAC policy saved · reason + re-authentication recorded, active sessions asked to refresh'); break;
+      case 'saadmin-abac-diff': window.W_toast('Effective matrix · RBAC AND ABAC shown; narrowing conditions can only remove access'); break;
+      case 'sa-rb-new': SA_state.rb = { id: null, name: '', desc: '', perms: {} }; SA_render(); break;
+      case 'sa-rb-cancel': SA_state.rb = null; SA_render(); break;
+      case 'sa-rb-perm': {
+        var rp = el.getAttribute('data-perm');
+        if (!SA_state.rb || !rp) break;
+        SA_state.rb.perms[rp] = !SA_state.rb.perms[rp];
+        SA_render(); break;
+      }
+      case 'sa-rb-open': {
+        var rAid = el.getAttribute('data-id');
+        var rId = el.getAttribute('data-rid');
+        var rr = (SA_customRoles[rAid] || []).filter(function (x) { return x.id === rId; })[0];
+        if (!rr) break;
+        SA_state.rb = { id: rr.id, name: rr.name, desc: rr.desc || '', perms: Object.assign({}, rr.perms) };
+        SA_render(); break;
+      }
+      case 'sa-rb-save': {
+        var sAid = el.getAttribute('data-id');
+        var b = SA_state.rb;
+        if (!b) break;
+        var nmEl = document.getElementById('SA-rb-name');
+        var dsEl = document.getElementById('SA-rb-desc');
+        var nm = (nmEl && nmEl.value.trim()) || '';
+        var ds = (dsEl && dsEl.value.trim()) || '';
+        if (!nm) { window.W_toast('Give the role a name.', 'warn'); if (nmEl) nmEl.focus(); break; }
+        var ceil = SA_saCeiling[sAid] || SA_saCeiling['SA-01'];
+        SA_RB_MODULES.forEach(function (m) {
+          if (b.perms[m.id] && ceil.indexOf(m.key) < 0) { delete b.perms[m.id]; window.W_toast('Dropped ' + m.key + ' — above your ceiling (BR-012)', 'warn'); }
+        });
+        var slist = SA_customRoles[sAid] || (SA_customRoles[sAid] = []);
+        if (b.id) {
+          var ex = slist.filter(function (x) { return x.id === b.id; })[0];
+          if (ex) { ex.name = nm; ex.desc = ds; ex.perms = Object.assign({}, b.perms); }
+          window.W_toast('Custom role "' + nm + '" updated.');
+        } else {
+          slist.push({ id: 'SCR-' + (slist.length + 1).toString().padStart(2, '0'), name: nm, desc: ds, perms: Object.assign({}, b.perms) });
+          window.W_toast('Custom role "' + nm + '" created — never exceeds your permissions (BR-012/C1).');
+        }
+        SA_state.rb = null;
+        SA_render(); break;
+      }
       case 'saadmin-activity-filter': window.W_toast('Activity filtered by action type'); break;
       case 'saadmin-deactivate': window.W_toast('Deactivate needs a reason and open-task reassignment · blocked for the last admin'); break;
       case 'correction-approve': {

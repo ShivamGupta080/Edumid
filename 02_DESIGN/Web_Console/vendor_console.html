@@ -1955,6 +1955,32 @@ function ic(name, cls) {
   };
   var VN_ROLES = ['Designer', 'Data Clerk', 'Field Operator', 'Accountant'];
 
+  /* Custom roles for vendor staff, scoped to the vendor's own hierarchy (C39/C83:
+     staff never see another vendor's data). BR-012: a custom role can never grant
+     more than the vendor holds. Keys are canonical backend permission keys. */
+  var VN_customRoles = [
+    { id: 'VCR-01', name: 'Production Scheduler', desc: 'Orders & dispatch coordination', core: false,
+      perms: { orders: true, dispatch: true } },
+    { id: 'VCR-02', name: 'Billing Clerk', desc: 'Own-scope finance & refund requests', core: false,
+      perms: { wallet: true, clients: true } }
+  ];
+  var VN_RB_MODULES = [
+    { id: 'design', label: 'Design & Proof', sub: 'Create proofs, prepare design', key: null },
+    { id: 'data', label: 'Data & Photos', sub: 'Run collection, resolve data', key: 'student.edit' },
+    { id: 'quotes', label: 'Quotes', sub: 'Send & manage quotes', key: 'quote.send' },
+    { id: 'orders', label: 'Print Orders', sub: 'Confirm & release orders', key: 'order.confirm' },
+    { id: 'dispatch', label: 'Dispatch', sub: 'Mark ready & dispatch', key: null },
+    { id: 'wallet', label: 'Wallet & Finance', sub: 'View own-scope finance', key: 'billing.view' },
+    { id: 'clients', label: 'Clients', sub: 'View own clients', key: 'student.view' },
+    { id: 'staff', label: 'Staff', sub: 'View own staff', key: 'vendor_staff.create' }
+  ];
+  /* The vendor's own ceiling — a custom role can never exceed it (BR-012). */
+  var VN_RB_VENDOR_CEILING = { design: true, data: true, quotes: true, orders: true, dispatch: true, wallet: true, clients: true, staff: true };
+  /* ABAC attribute conditions scoped to the vendor's own clients/projects (C39/C83).
+     Every condition NARROWS the RBAC grant — effective = RBAC AND ABAC. Audit is
+     mandatory/locked. Server-side authorization (AbacService) is authoritative. */
+  var VN_abac = { client: true, role: false, device: true, time: false, session: false, stepup: true, audit: true };
+
   /* Reprint rates derived from canonical catalog P-1009 (vendor channel ₹330/10 = ₹33/card). */
   var VN_rates = [
     { n: 'Standard ID card reprint', s: 'Per card, single side', def: '₹33', range: '₹25 – ₹40', mine: 33 },
@@ -2016,7 +2042,7 @@ function ic(name, cls) {
     { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Team & Settings' }
   ];
 
-  var VN_state = { route: 'dashboard', projId: 'P-5002', tmplId: 'T-11', quoteRows: [0, 2], quoteClient: 'C-2201', poId: 'PO-3311', scope: null, listFilter: null, taskTab: 'mine', onlineTab: 'Retail', onlineFilters: { pay: '', fulfil: '', q: '' }, todayFilter: 'all', proofGrant: false, profReqHistory: [] };
+  var VN_state = { route: 'dashboard', projId: 'P-5002', tmplId: 'T-11', quoteRows: [0, 2], quoteClient: 'C-2201', poId: 'PO-3311', scope: null, listFilter: null, taskTab: 'mine', onlineTab: 'Retail', onlineFilters: { pay: '', fulfil: '', q: '' }, todayFilter: 'all', proofGrant: false, profReqHistory: [], rb: null };
 
   /* ------------------------------ sidebar ------------------------------ */
   function VN_renderNav() {
@@ -3901,6 +3927,88 @@ function ic(name, cls) {
       '<div style="margin-top:14px">' + VN_banner('info', 'Scope-isolated', 'Every report is computed only over your own schools, Sub Vendors, orders and staff — never platform-wide.') + '</div>' +
       VN_lockedBtn('Export any report (permission-controlled)', 'Report export requires explicit permission') + '</div>';
   }
+
+  /* ---------- Custom role builder (vendor staff, own hierarchy — PRS §14.15 · BR-012) ---------- */
+  function VN_rbSection() {
+    var b = VN_state.rb;
+    var h = '<div class="card"><div class="card-head"><div class="card-title">Custom roles for vendor staff</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-primary" data-act="vn-rb-new">' + ic('plus') + 'New role</button></span></div>' +
+      '<div class="cell-sub" style="margin-bottom:12px">Create scoped roles for your own staff and assign module permissions (PRS §14.15). Staff never see another vendor\u2019s data (C39/C83).</div>';
+    if (b) {
+      var nSel = VN_RB_MODULES.filter(function (m) { return b.perms[m.id]; }).length;
+      h += '<div class="card-sub" style="font-weight:650;margin-bottom:10px">' + (b.id ? 'Edit custom role' : 'New custom role') + '</div>' +
+        '<div class="form-row">' +
+        '<div class="field"><label>Role name</label><input id="VN-rb-name" type="text" placeholder="e.g. Production Scheduler" value="' + VN_es(b.name) + '"></div>' +
+        '<div class="field"><label>Purpose (optional)</label><input id="VN-rb-desc" type="text" placeholder="What this role is for" value="' + VN_es(b.desc) + '"></div>' +
+        '</div>' +
+        '<div class="card-sub" style="font-weight:650;margin:6px 0 8px">Module permissions <span class="cell-sub">· ' + VN_num(nSel) + ' of ' + VN_num(VN_RB_MODULES.length) + '</span> <span class="cell-sub" style="margin-left:8px">each module maps to its canonical backend permission key</span></div>' +
+        '<div class="grid-12">' + VN_RB_MODULES.map(function (m) {
+          var on = !!b.perms[m.id];
+          return '<div class="span-3" style="border:1px solid var(--outline-variant);border-radius:10px;padding:10px;background:var(--surface)">' +
+            '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+            '<input type="checkbox" data-act="vn-rb-perm" data-perm="' + m.id + '"' + (on ? ' checked' : '') + '>' +
+            '<span><strong>' + VN_es(m.label) + '</strong><br><span class="cell-sub">' + VN_es(m.sub) + '</span><br><span class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (m.key ? VN_es(m.key) : '— no canonical key') + '</span></span></label></div>';
+        }).join('') + '</div>' +
+        '<div class="banner info" style="margin-top:16px">' + ic('shield') + '<div><strong>BR-012</strong> You cannot grant a permission you do not hold yourself. Vendor staff custom roles sit below your own ceiling and never cross your hierarchy (C39/C83).</div></div>' +
+        '<div style="display:flex;gap:10px;margin-top:16px">' +
+        '<button class="btn btn-outline" data-act="vn-rb-cancel">Cancel</button>' +
+        '<button class="btn btn-primary" data-act="vn-rb-save">' + ic('check') + (b.id ? 'Save changes' : 'Create role') + '</button></div>';
+    } else {
+      h += '<div class="table-wrap"><table class="data">' + VN_th('Role', 'Modules', 'Key mapping', 'Type', '') + '<tbody>' +
+        VN_customRoles.map(function (r) {
+          var n = VN_RB_MODULES.filter(function (m) { return r.perms[m.id]; }).length;
+          var keys = VN_RB_MODULES.filter(function (m) { return r.perms[m.id]; }).map(function (m) { return m.key; }).filter(function (k) { return k; });
+          return '<tr><td><div class="cell-main">' + VN_es(r.name) + '</div><div class="cell-sub">' + VN_es(r.desc || '') + '</div></td>' +
+            '<td class="cell-sub">' + VN_num(n) + ' module' + (n === 1 ? '' : 's') + '</td>' +
+            '<td class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (keys.length ? VN_es(keys.join(', ')) : '—') + '</td>' +
+            '<td><span class="chip warn"><span class="dot"></span>Custom</span></td>' +
+            '<td><button class="btn btn-sm btn-outline" data-act="vn-rb-open" data-id="' + r.id + '">' + ic('edit') + 'Edit</button></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="banner info" style="margin-top:14px">' + ic('info') + '<div><strong>Own hierarchy only.</strong> Sub Vendor is single-user at launch (C54) — vendor staff roles apply to your own staff and never expose another vendor\u2019s data (C39/C83).</div></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- ABAC section (vendor own clients/projects — effective = RBAC AND ABAC) ---------- */
+  function VN_abacSection() {
+    var c = VN_abac;
+    var conds = [
+      { id: 'client', label: 'Client / project scope', desc: 'Restrict to your own clients & projects (C39/C83) — never another vendor\u2019s data.' },
+      { id: 'role', label: 'Role scope', desc: 'Restrict the grant to a specific functional role (C23).' },
+      { id: 'device', label: 'Device / network trust', desc: 'Require a trusted device or managed network (C73).' },
+      { id: 'time', label: 'Time window', desc: 'Allow access only inside a configured operating window.' },
+      { id: 'session', label: 'Session cap', desc: 'Cap the number of concurrent sessions.' },
+      { id: 'stepup', label: 'Step-up re-auth', desc: 'Re-authenticate before sensitive actions (C61).' },
+      { id: 'audit', label: 'Audit', desc: 'Every grant / ABAC change is written to the immutable audit log (mandatory).', locked: true }
+    ];
+    var rows = conds.map(function (x) {
+      var on = !!c[x.id];
+      return '<tr><td><div class="cell-main">' + VN_es(x.label) + (x.locked ? ' <span class="chip warn"><span class="dot"></span>Mandatory</span>' : '') + '</div><div class="cell-sub">' + VN_es(x.desc) + '</div></td>' +
+        '<td style="width:90px;text-align:center"><input type="checkbox" data-act="vn-abac-toggle" data-c="' + x.id + '"' + (on ? ' checked' : '') + (x.locked ? ' disabled title="Audit is mandatory and cannot be switched off"' : '') + ' aria-label="' + VN_es(x.label) + '"></td></tr>';
+    }).join('');
+    var active = conds.filter(function (x) { return !x.locked && c[x.id]; }).length;
+    var eff = [
+      ['Design & Proof', null], ['Data & Photos', 'student.edit'], ['Quotes', 'quote.send'],
+      ['Print Orders', 'order.confirm'], ['Dispatch', null], ['Wallet & Finance', 'billing.view'],
+      ['Clients', 'student.view'], ['Staff', 'vendor_staff.create']
+    ].map(function (r) {
+      var eff2 = (active > 0 ? 'RBAC∧ABAC' : 'RBAC');
+      return '<tr><td><div class="cell-main">' + VN_es(r[0]) + '</div><div class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (r[1] ? VN_es(r[1]) : '— no canonical key') + '</div></td>' +
+        '<td><span class="chip ' + (active > 0 ? 'info' : 'success') + '"><span class="dot"></span>' + eff2 + '</span></td></tr>';
+    }).join('');
+    return '<div class="card"><div class="card-head"><div class="card-title">Attribute-based access control (ABAC)</div>' +
+      '<span class="card-action chip info">' + VN_num(active) + ' of ' + VN_num(conds.length - 1) + ' narrowing</span></div>' +
+      '<div class="banner info" style="margin-bottom:16px">' + ic('info') + '<div><strong>Effective = RBAC AND ABAC</strong> Conditions NARROW the RBAC grant within your own clients/projects. Turning a condition ON can only remove access, never add it. Server-side authorization is authoritative; this UI is a design prototype.</div></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Attribute condition', 'Active') + '<tbody>' + rows + '</tbody></table></div>' +
+      '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn btn-primary" data-act="vn-abac-save">' + ic('check') + 'Save ABAC policy</button>' +
+      '<button class="btn btn-outline" data-act="vn-abac-diff">' + ic('eye') + 'Review effective matrix</button></div>' +
+      '<div class="card-sub" style="font-weight:650;margin:20px 0 8px">Effective access (RBAC AND ABAC)</div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Module', 'Canonical key', 'Effective') + '<tbody>' + eff + '</tbody></table></div>' +
+      '<div class="banner warn" style="margin-top:16px">' + ic('lock') + '<div><strong>Own data only.</strong> Vendor staff ABAC never crosses your hierarchy — a Sub Vendor is single-user at launch (C54), and no vendor sees another vendor\u2019s data (C39/C83).</div></div>' +
+      '</div>';
+  }
+
   function VN_screenSettings() {
     var uRows = VN_SETTINGS_USERS.map(function (u) {
       return '<tr data-drill="staff:' + VN_es(u.id) + '" tabindex="0"><td><div class="cell-main">' + VN_es(u.name) + '</div><div class="cell-sub">' + VN_es(u.email) + '</div></td>' +
@@ -3937,7 +4045,8 @@ function ic(name, cls) {
       '<div class="card"><div class="card-head"><div class="card-title">Vendor audit logs</div>' +
       '<span class="card-action"><button class="btn btn-sm btn-outline" data-act="audit-view">' + ic('history') + 'Open full audit</button></span></div>' +
       '<div class="cell-sub">Logins, permission changes, status transitions, approvals, exports, soft-delete / restore and assignment changes are always audited. Entries are immutable.</div>' +
-      VN_lockedBtn('Delete an audit entry', 'Audit entries are immutable and cannot be deleted from the UI') + '</div></div>';
+      VN_lockedBtn('Delete an audit entry', 'Audit entries are immutable and cannot be deleted from the UI') + '</div>' +
+      VN_rbSection() + VN_abacSection() + '</div>';
   }
   function VN_screenAudit() {
     var rows = VN_AUDIT_LOG.map(function (a) {
@@ -5048,6 +5157,49 @@ function ic(name, cls) {
       case 'sv-scope-remove': VN_dlgScopeRemove(id); break;
       case 'sv-audit': window.W_toast('Sub Vendor audit trail · scoped, view-only'); break;
       case 'sv-perms': window.W_toast('Set per-school Sub Vendor permissions · collect / view proof / view orders / view finance'); break;
+      /* ---- Custom role builder (vendor staff, own hierarchy) ---- */
+      case 'vn-rb-new': VN_state.rb = { id: null, name: '', desc: '', perms: {} }; VN_render(); break;
+      case 'vn-rb-cancel': VN_state.rb = null; VN_render(); break;
+      case 'vn-rb-perm': {
+        var vp = el.getAttribute('data-perm');
+        if (!VN_state.rb || !vp) break;
+        VN_state.rb.perms[vp] = !VN_state.rb.perms[vp];
+        VN_render(); break;
+      }
+      case 'vn-rb-open': {
+        var vr = VN_customRoles.filter(function (x) { return x.id === id; })[0];
+        if (!vr) break;
+        VN_state.rb = { id: vr.id, name: vr.name, desc: vr.desc || '', perms: Object.assign({}, vr.perms) };
+        VN_render(); break;
+      }
+      case 'vn-rb-save': {
+        var vb = VN_state.rb;
+        if (!vb) break;
+        var vnEl = document.getElementById('VN-rb-name');
+        var vdEl = document.getElementById('VN-rb-desc');
+        var vn = (vnEl && vnEl.value.trim()) || '';
+        var vd = (vdEl && vdEl.value.trim()) || '';
+        if (!vn) { window.W_toast('Give the role a name.', 'warn'); if (vnEl) vnEl.focus(); break; }
+        if (vb.id) {
+          var vex = VN_customRoles.filter(function (x) { return x.id === vb.id; })[0];
+          if (vex) { vex.name = vn; vex.desc = vd; vex.perms = Object.assign({}, vb.perms); }
+          window.W_toast('Custom role "' + vn + '" updated.');
+        } else {
+          VN_customRoles.push({ id: 'VCR-' + (VN_customRoles.length + 1).toString().padStart(2, '0'), name: vn, desc: vd, perms: Object.assign({}, vb.perms), core: false });
+          window.W_toast('Custom role "' + vn + '" created — never exceeds your own permissions (BR-012).');
+        }
+        VN_state.rb = null;
+        VN_render(); break;
+      }
+      /* ---- ABAC (vendor own clients/projects, effective = RBAC AND ABAC) ---- */
+      case 'vn-abac-toggle': {
+        var vc = el.getAttribute('data-c');
+        if (vc === 'audit') { window.W_toast('Audit is mandatory and cannot be switched off', 'warn'); break; }
+        if (VN_abac[vc] !== undefined) { VN_abac[vc] = !VN_abac[vc]; VN_render(); }
+        window.W_toast('ABAC condition toggled · save to write the audited policy change'); break;
+      }
+      case 'vn-abac-save': window.W_toast('ABAC policy saved · reason + re-authentication recorded, sessions asked to refresh'); break;
+      case 'vn-abac-diff': window.W_toast('Effective matrix · RBAC AND ABAC shown; narrowing conditions can only remove access'); break;
       case 'sv-deactivate': window.W_toast('Deactivate Sub Vendor assignment · lifecycle action · audited'); break;
       case 'sv-export': window.W_toast('Sub Vendor data export is permission-controlled'); break;
       case 'school-onboard': window.W_toast('Onboarding checklist · contacts, principal invite, classes, project'); break;

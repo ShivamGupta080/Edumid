@@ -1473,17 +1473,22 @@ function ic(name, cls) {
       perms: { 'tickets': true, 'vendors': true } }
   ];
   var AD_RB_MODULES = [
-    { id: 'catalogue', label: 'Catalogue', sub: 'View products & pricing' },
-    { id: 'import', label: 'Imports', sub: 'Run & resolve data imports' },
-    { id: 'tickets', label: 'Tickets', sub: 'Work assigned support tickets' },
-    { id: 'vendors', label: 'Vendors', sub: 'View & verify vendor records' },
-    { id: 'orders', label: 'Orders', sub: 'View & progress orders' },
-    { id: 'finance', label: 'Finance', sub: 'View own-scope finance summaries' },
-    { id: 'staff', label: 'Staff', sub: 'View own-scope staff' },
-    { id: 'audit', label: 'Audit', sub: 'Read the audit trail' }
+    { id: 'catalogue', label: 'Catalogue', sub: 'View products & pricing', key: 'platform.manage' },
+    { id: 'import', label: 'Imports', sub: 'Run & resolve data imports', key: 'student.edit' },
+    { id: 'tickets', label: 'Tickets', sub: 'Work assigned support tickets', key: null },
+    { id: 'vendors', label: 'Vendors', sub: 'View & verify vendor records', key: null },
+    { id: 'orders', label: 'Orders', sub: 'View & progress orders', key: 'order.confirm' },
+    { id: 'finance', label: 'Finance', sub: 'View own-scope finance summaries', key: 'billing.view' },
+    { id: 'staff', label: 'Staff', sub: 'View own-scope staff', key: 'vendor_staff.create' },
+    { id: 'audit', label: 'Audit', sub: 'Read the audit trail', key: null }
   ];
   /* The Admin's own permission ceiling — a custom role can never exceed these (BR-012). */
   var AD_RB_ADMIN_CEILING = { catalogue: true, import: true, tickets: true, vendors: true, orders: true, finance: true, staff: true, audit: true };
+  /* ABAC attribute conditions for the Admin's granted scope (ADR-004). Every
+     condition NARROWS the RBAC grant — a role permission applies only where all
+     active conditions are satisfied. Server-side authorization (AbacService) is
+     authoritative; this UI is a design prototype. Audit is mandatory/locked. */
+  var AD_abac = { campus: true, role: false, device: true, time: false, session: false, stepup: true, audit: true };
 
   /* ------------------------------- Routes ------------------------------- */
   var AD_routes = [
@@ -2061,12 +2066,12 @@ function ic(name, cls) {
           '<div class="span-6"><label class="field-label">Role name</label><input id="AD-rb-name" class="input" type="text" placeholder="e.g. Fee &amp; Import Clerk" value="' + AD_esc(b.name) + '"></div>' +
           '<div class="span-6"><label class="field-label">Purpose (optional)</label><input id="AD-rb-desc" class="input" type="text" placeholder="What this role is for" value="' + AD_esc(b.desc) + '"></div>' +
         '</div>' +
-        '<div class="card-sub" style="font-weight:650;margin:16px 0 8px">Module permissions <span class="cell-sub">· ' + nSel + ' of ' + AD_RB_MODULES.length + '</span></div>' +
+        '<div class="card-sub" style="font-weight:650;margin:16px 0 8px">Module permissions <span class="cell-sub">· ' + nSel + ' of ' + AD_RB_MODULES.length + '</span> <span class="cell-sub" style="margin-left:8px">each module maps to its canonical backend permission key</span></div>' +
         '<div class="grid-12">' + AD_RB_MODULES.map(function (m) {
           var on = !!b.perms[m.id];
           return '<div class="span-3 ad-rb-mod' + (on ? ' on' : '') + '">' +
             '<label class="ad-rb-mod-label"><input type="checkbox" data-act="rb-perm" data-perm="' + m.id + '"' + (on ? ' checked' : '') + '> ' +
-            '<span><strong>' + AD_esc(m.label) + '</strong><br><span class="cell-sub">' + AD_esc(m.sub) + '</span></span></label></div>';
+            '<span><strong>' + AD_esc(m.label) + '</strong><br><span class="cell-sub">' + AD_esc(m.sub) + '</span><br><span class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (m.key ? AD_esc(m.key) : '— no canonical key') + '</span></span></label></div>';
         }).join('') + '</div>' +
         '<div class="banner info" style="margin-top:16px">' + ic('shield') + '<div><strong>BR-012</strong> You cannot grant a permission you do not hold yourself. The four core roles are fixed and cannot be edited; custom roles sit below your own ceiling.</div></div>' +
         '<div style="display:flex;gap:10px;margin-top:16px">' +
@@ -2074,16 +2079,19 @@ function ic(name, cls) {
           '<button class="btn btn-primary" data-act="rb-save">' + ic('check') + (b.id ? 'Save changes' : 'Create role') + '</button>' +
         '</div></div>';
     } else {
-      h += '<div class="table-wrap"><table class="data"><thead><tr><th>Role</th><th>Modules</th><th>Type</th><th></th></tr></thead><tbody>';
+      h += '<div class="table-wrap"><table class="data"><thead><tr><th>Role</th><th>Modules</th><th>Key mapping</th><th>Type</th><th></th></tr></thead><tbody>';
       h += [['Super Admin', 'All modules'], ['Admin', 'Own-scope all'], ['Vendor', 'Catalogue, Orders, Dispatch'], ['Sub Vendor', 'Own catalogue, Own orders']]
         .map(function (r) {
           return '<tr><td><div class="cell-main">' + AD_esc(r[0]) + '</div></td><td class="cell-sub">' + AD_esc(r[1]) + '</td>' +
+            '<td class="cell-sub">—</td>' +
             '<td><span class="chip info"><span class="dot"></span>Core (fixed)</span></td><td><span class="cell-sub">—</span></td></tr>';
         }).join('');
       h += AD_customRoles.map(function (r) {
         var n = AD_RB_MODULES.filter(function (m) { return r.perms[m.id]; }).length;
+        var keys = AD_RB_MODULES.filter(function (m) { return r.perms[m.id]; }).map(function (m) { return m.key; }).filter(function (k) { return k; });
         return '<tr><td><div class="cell-main">' + AD_esc(r.name) + '</div><div class="cell-sub">' + AD_esc(r.desc || '') + '</div></td>' +
           '<td class="cell-sub">' + n + ' module' + (n === 1 ? '' : 's') + '</td>' +
+          '<td class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (keys.length ? AD_esc(keys.join(', ')) : '—') + '</td>' +
           '<td><span class="chip warn"><span class="dot"></span>Custom</span></td>' +
           '<td><button class="btn btn-sm btn-outline" data-act="rb-open" data-id="' + r.id + '">' + ic('edit') + 'Edit</button></td></tr>';
       }).join('');
@@ -2092,6 +2100,45 @@ function ic(name, cls) {
     }
     h += '</div>';
     return h;
+  }
+
+  /* ---------- ABAC section (Admin granted scope — effective = RBAC AND ABAC) ---------- */
+  function AD_abacSection() {
+    var c = AD_abac;
+    var conds = [
+      { id: 'campus', label: 'Campus / school scope', desc: 'Restrict to assigned campuses (ADR-004) — never beyond your granted scope.' },
+      { id: 'role', label: 'Role scope', desc: 'Restrict the grant to a specific staff tier / role (C23).' },
+      { id: 'device', label: 'Device / network trust', desc: 'Require a trusted device or managed network (C73).' },
+      { id: 'time', label: 'Time window', desc: 'Allow access only inside a configured operating window.' },
+      { id: 'session', label: 'Session cap', desc: 'Cap the number of concurrent sessions.' },
+      { id: 'stepup', label: 'Step-up re-auth', desc: 'Re-authenticate before sensitive actions (C61).' },
+      { id: 'audit', label: 'Audit', desc: 'Every grant / ABAC change is written to the immutable audit log (mandatory).', locked: true }
+    ];
+    var rows = conds.map(function (x) {
+      var on = !!c[x.id];
+      return '<tr><td><div class="cell-main">' + AD_esc(x.label) + (x.locked ? ' <span class="chip warn"><span class="dot"></span>Mandatory</span>' : '') + '</div><div class="cell-sub">' + AD_esc(x.desc) + '</div></td>' +
+        '<td style="width:90px;text-align:center"><input type="checkbox" data-act="abac-toggle" data-c="' + x.id + '"' + (on ? ' checked' : '') + (x.locked ? ' disabled title="Audit is mandatory and cannot be switched off"' : '') + ' aria-label="' + AD_esc(x.label) + '"></td></tr>';
+    }).join('');
+    var active = conds.filter(function (x) { return !x.locked && c[x.id]; }).length;
+    var eff = [
+      ['Catalogue', 'platform.manage'], ['Data Imports', 'student.edit'], ['Tickets', null],
+      ['Vendors', null], ['Orders', 'order.confirm'], ['Finance', 'billing.view'],
+      ['Staff', 'vendor_staff.create'], ['Audit', null]
+    ].map(function (r) {
+      var eff2 = (active > 0 ? 'RBAC∧ABAC' : 'RBAC');
+      return '<tr><td><div class="cell-main">' + AD_esc(r[0]) + '</div><div class="cell-sub" style="font-family:monospace;font-size:11px;word-break:break-all">' + (r[1] ? AD_esc(r[1]) : '— no canonical key') + '</div></td>' +
+        '<td><span class="chip ' + (active > 0 ? 'info' : 'success') + '"><span class="dot"></span>' + eff2 + '</span></td></tr>';
+    }).join('');
+    return '<div class="card span-12"><div class="card-head"><div><div class="card-title">Attribute-based access control (ABAC)</div>' +
+      '<div class="card-sub">Conditions NARROW the RBAC grant within your granted scope — effective = RBAC AND ABAC. Server-side authorization (AbacService) is authoritative; this UI is a design prototype.</div></div></div>' +
+      '<div class="banner info" style="margin-bottom:16px">' + ic('info') + '<div><strong>Effective = RBAC AND ABAC</strong> Turning a condition ON can only remove access, never add it. Every change is written to the immutable audit log.</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Attribute condition</th><th style="width:90px;text-align:center">Active</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn btn-primary" data-act="abac-save">' + ic('check') + 'Save ABAC policy</button>' +
+      '<button class="btn btn-outline" data-act="abac-diff">' + ic('eye') + 'Review effective matrix</button></div>' +
+      '<div class="card-sub" style="font-weight:650;margin:20px 0 8px">Effective access (RBAC AND ABAC)</div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Module</th><th>Canonical key</th><th>Effective</th></tr></thead><tbody>' + eff + '</tbody></table></div>' +
+      '<div class="banner warn" style="margin-top:16px">' + ic('lock') + '<div><strong>Scope is the ceiling.</strong> An Admin can never exceed the granting user\u2019s permissions — ABAC here narrows your own granted scope only.</div></div>' +
+      '</div>';
   }
 
   function AD_screenSettings() {
@@ -2118,6 +2165,7 @@ function ic(name, cls) {
       '<div class="ad-sa-note">' + ic('info') + '<div>Platform-level (Super Admin) data is not visible in this console. Platform config, appointing/removing a Super Admin, and platform-wide settings &amp; logs stay in the Super Admin console.</div></div>' +
       '</div>' +
       AD_rbSection() +
+      AD_abacSection() +
       '</div>';
   }
 
@@ -4363,7 +4411,16 @@ function ic(name, cls) {
       }
       AD_state.rbBuilder = null;
       AD_render();
-    }
+    },
+    /* ---- ABAC (Admin granted scope, effective = RBAC AND ABAC) ---- */
+    'abac-toggle': function (el) {
+      var cId = el.getAttribute('data-c');
+      if (cId === 'audit') { W_toast('Audit is mandatory and cannot be switched off', 'warn'); return; }
+      if (AD_abac[cId] !== undefined) { AD_abac[cId] = !AD_abac[cId]; AD_render(); }
+      W_toast('ABAC condition toggled · save to write the audited policy change');
+    },
+    'abac-save': function () { W_toast('ABAC policy saved · reason + re-authentication recorded, sessions asked to refresh'); },
+    'abac-diff': function () { W_toast('Effective matrix · RBAC AND ABAC shown; narrowing conditions can only remove access'); }
   };
   /* gap-fill actions (Projects / Students / Delivery / Finance / tickets / notif prefs) */
   Object.keys(AD_gapActions).forEach(function (k) { if (!AD_actions[k]) AD_actions[k] = AD_gapActions[k]; });
