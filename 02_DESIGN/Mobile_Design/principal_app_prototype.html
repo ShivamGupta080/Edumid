@@ -1737,6 +1737,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .PR_rc-opt small{display:block;font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
 .PR_rc-opt:has(input:checked){border-color:var(--md-primary);background:var(--md-primary-container)}
 .PR_rc-opt:has(input:checked) span{color:var(--md-on-primary-container)}
+.PR_rd-block{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.PR_rd-block-t{font-size:12px;font-weight:600;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.PR_rd-lg-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;padding:3px 0;color:var(--md-on-surface-variant);min-width:0}
+.PR_rd-lg-kv b{font-weight:600;color:var(--md-on-surface);white-space:normal;text-align:right}
+.PR_dob-warn{color:var(--md-error);font-weight:600}
 </style>
 </head>
 <body>
@@ -3682,7 +3687,7 @@ function rosterItem(s) {
     avatarSvg(s.name) +
     '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div>' +
     '<div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + (c ? ' · ' + c.teacher : '') + '</div>' +
-    '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">' + PR_rdChip(card) + PR_compBar(card) + '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">' + PR_rdChip(card) + PR_compBar(card) + '<span class="mini-chip"><span class="dot"></span>' + PR_progLabel(card) + '</span></div>' +
     '<div class="status-strip">' +
       chip('ok', fl.enrollment) + chip(fl.photo === 'Photo pending' ? 'warn' : 'ok', fl.photo) +
       chip(fl.data === 'Data incomplete' ? 'err' : 'ok', fl.data) +
@@ -3703,6 +3708,7 @@ function screenStudent() {
         '<div class="title-large" style="margin:0">' + st.name + '</div>' +
         '<div class="body-medium t-muted" style="margin-top:2px">' + st.cls + ' · Roll ' + st.roll + ' · ' + (clsByName(st.cls) || {}).teacher + '</div>' +
         '<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + PR_rdChip(card) + PR_compBar(card) + '</div>' +
+        '<div class="body-small t-muted" style="margin-top:6px">Stage progress · <b>' + PR_progLabel(card) + '</b> of the 8-stage journey' + (st.dob ? '' : ' · <span class="PR_dob-warn">DOB not set &mdash; profile incomplete</span>') + '</div>' +
         '<div style="margin-top:8px">' + pill(st.status) + '</div>' +
         '<button class="chip assist" style="margin-top:10px" data-act="upload-photo" data-student="' + st.id + '">' + ic('camera', 'sm') + ' Update photo</button>' +
       '</div>' +
@@ -3840,16 +3846,18 @@ function PR_compBar(card) {
   const col = c >= 100 ? '#2E7D32' : c >= 70 ? '#EF6C00' : '#C62828';
   return '<span class="PR_rd-comp" title="Profile completeness ' + c + '%"><span class="bar"><i style="width:' + c + '%;background:' + col + '"></i></span><span class="pc">' + c + '%</span></span>';
 }
-/* Journey timestamps + edit-sent note (append-only, read from the card). */
+/* Journey timestamps (append-only, read from the card). */
 function PR_cardMeta(card) {
   let rows = '';
   const add = (k, v) => { if (v) rows += '<div class="PR_rd-meta-row"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  add('Data received', card.receivedAt);
+  add('Profile edited', card.editedAt);
+  add('Photo added', card.photoAt);
   add('Sent for print', card.sentAt);
   add('Printing started', card.printingAt);
-  add('Printing done', card.doneAt);
-  add('Packed &amp; in transit', card.transitAt);
-  add('Delivered', card.deliveredAt);
-  if (card.receivedAt) add('Received', card.receivedAt + (card.receivedBy ? ' · ' + card.receivedBy : '') + (card.receivedMode ? ' · ' + card.receivedMode + ' receipt' : ''));
+  add('Dispatched by vendor', card.dispatchedAt);
+  add('Delivered by vendor', card.deliveredAt);
+  if (card.schoolAt) add('Received at school', card.schoolAt + (card.verifiedBy ? ' · verified by ' + card.verifiedBy : ''));
   if (card.editSentAt) add('Edit sent on', card.editSentAt);
   return rows ? '<div class="PR_rd-meta">' + rows + '</div>' : '';
 }
@@ -3863,44 +3871,62 @@ function PR_eventTimeline(card) {
     '<div class="tl-time">' + (ev.when || '') + ' · ' + (ev.by || 'School') + '</div></div>'
   ).join('');
 }
-/* Action buttons for the card journey — Principal is the ONLY mobile role that
-   may Mark Received (C26) and approve a reprint (C25); both granted here. */
+/* Logistics &amp; handover block (Dispatched By / Courier &amp; Tracking / Delivered By / Received At School). */
+function PR_logistics(card) {
+  const kv = (k, v) => '<div class="PR_rd-lg-kv"><span>' + k + '</span><b>' + (v || '&mdash;') + '</b></div>';
+  const courier = card.courier ? (card.courier + (card.tracking ? ' · ' + card.tracking : '')) : 'Captured when cards are sent in transit';
+  const recv = card.schoolAt
+    ? (card.schoolAt + (card.verifiedBy ? ' · verified by ' + card.verifiedBy : ''))
+    : (card.deliveredAt ? 'Awaiting receipt confirmation at school' : '&mdash;');
+  return '<div class="PR_rd-block"><div class="PR_rd-block-t">Logistics &amp; handover</div>' +
+    kv('Dispatched By', card.dispatchedBy) +
+    kv('Courier &amp; Tracking', courier) +
+    kv('Delivered By', card.deliveredBy) +
+    kv('Received At School', recv) +
+    '</div>';
+}
+/* Action buttons for the card journey — Principal is the ONLY current mobile role that
+   may Mark Received (C26) and approve a reprint (C25); both granted here.
+   Stage 8 (Received at School) is RBAC-assignable, so Mark Received is actionable here. */
 function PR_cardActions(st) {
   const card = PR_cardOf(st);
   let a = '';
-  if (card.stage < 7) {
+  if (card.stage < 4) {
     a += '<button class="btn outlined" data-act="PR-edit-profile" data-student="' + st.id + '" title="Edit before Verify &amp; Lock (C24)">' + ic('edit') + ' Edit Profile</button>';
   }
-  if (card.stage === 1) {
+  if (card.stage === 3) {
     a += '<button class="btn filled" data-act="PR-send-print" data-student="' + st.id + '" title="Send to print — two separate events (Sent for Print · Printing Started)">' + ic('print') + ' Send Print</button>';
   }
-  if (card.stage === 6) {
+  if (card.stage === 7) {
     a += '<button class="btn tonal" data-act="PR-mark-received" data-student="' + st.id + '" title="C26 · receipt confirmation — full / partial">' + ic('verified_user') + ' Mark Received</button>';
   }
-  if (card.stage === 7) {
-    a += '<span class="PR_rd-chip teal"><span class="dot"></span>Received ' + (card.receivedAt || '') + '</span>';
+  if (card.stage === 8) {
+    a += '<span class="PR_rd-chip teal"><span class="dot"></span>Received ' + (card.schoolAt || '') + '</span>';
   }
   return a ? '<div class="PR_rd-acts">' + a + '</div>' : '';
 }
-/* Per-student journey: 7-stage stepper + meta + per-card message + actions. */
+/* Per-student journey: 8-stage stepper + current stage + progress + logistics + actions. */
 function PR_journeyBlock(st) {
   const card = PR_cardOf(st);
   const steps = PR_STAGES.map((s, i) => {
     const idx = i + 1;
-    let state = 'todo';
-    if (card.stage > idx) state = 'done';
-    else if (card.stage === idx) state = 'cur';
-    return { label: s.short, state };
+    const at = card[PR_AT[i]];
+    let st8;
+    if (at || idx < card.stage) st8 = 'done';
+    else if (idx === card.stage) st8 = 'cur';
+    else st8 = 'todo';
+    return { label: s.short, state: st8, full: s.label, desc: s.desc };
   });
   return '<div class="sec-head"><span class="sh-ic">' + ic('badge') + '</span><h3>ID-card production</h3>' +
       '<span style="margin-left:auto">' + PR_rdChip(card) + '</span></div>' +
     '<div class="card outlined">' +
       '<div class="row" style="align-items:flex-start;gap:10px"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('local_shipping') + '</span>' +
-      '<div style="flex:1;min-width:0"><div class="title-small">' + (card.stage === 7 ? 'Journey complete — received at school' : 'Card journey') + '</div>' +
-      '<div class="body-small t-muted">' + PR_STAGES[card.stage - 1].label + ' · Delivered &ne; complete — completes only at Received at School (C26).</div></div></div>' +
+      '<div style="flex:1;min-width:0"><div class="title-small">' + (card.stage === 8 ? 'Journey complete — received at school' : 'Card journey') + '</div>' +
+      '<div class="body-small t-muted">Current stage · ' + PR_STAGES[card.stage - 1].label + ' · <b>' + PR_progLabel(card) + '</b> · Delivered &ne; complete — completes only at Received at School (C26).</div></div></div>' +
       '<div style="margin-top:14px">' + stepIndicator(steps) + '</div>' +
       PR_cardMeta(card) +
       (card.msg ? '<div class="PR_rd-note">' + card.msg + '</div>' : '') +
+      PR_logistics(card) +
       PR_cardActions(st) +
     '</div>' +
     '<div class="sec-head" style="margin-top:18px"><span class="sh-ic">' + ic('timeline') + '</span><h3>Activity</h3></div>' +
@@ -5892,9 +5918,10 @@ function handleAction(act, el) {
         const father = (document.getElementById('PR-ep-father') || {}).value || s.father;
         s.name = name; s.cls = clsN + sec; s.dob = dob; s.father = father;
         const card = PR_cardOf(s);
-        card.editSentAt = PR_now();
+        const ts = PR_now();
+        card.stage = 2; card.editedAt = ts; card.editSentAt = ts;
         card.msg = 'Edit sent to School Admin — awaiting verification (C24)';
-        card.events.push({ label: 'Profile Edited', when: card.editSentAt, by: 'Principal', note: name + ' · ' + (clsN + sec) + ' · sent for verification (C24)' });
+        card.events.push({ label: 'Profile Edited', when: ts, by: 'Principal', note: name + ' · ' + (clsN + sec) + ' · sent for verification (C24)' });
       }
       closeSheet(); render(); snackbar('Edit sent · ' + ((byId(stid) || {}).name || '') + ' · awaiting verification (C24)'); break;
     }
@@ -5903,8 +5930,8 @@ function handleAction(act, el) {
       if (s) {
         const card = PR_cardOf(s);
         const ts = PR_now();
-        card.stage = 3; card.printingAt = ts;
-        card.msg = 'In Printing · printing started ' + ts;
+        card.stage = 5; card.sentAt = ts; card.printingAt = ts;
+        card.msg = 'Sent for print · printing started ' + ts;
         card.events.push({ label: 'Sent for Print', when: ts, by: 'School', note: 'Batch released to production' });
         card.events.push({ label: 'Printing Started', when: ts, by: 'Production Manager' });
       }
@@ -5917,8 +5944,8 @@ function handleAction(act, el) {
         const mode = (document.querySelector('input[name="PR-rc-mode"]:checked') || {}).value || 'full';
         const card = PR_cardOf(s);
         const ts = PR_now();
-        card.stage = 7; card.receivedAt = ts; card.receivedMode = mode; card.receivedBy = 'Principal';
-        card.msg = 'Received at school · ' + (mode === 'full' ? 'full receipt' : 'partial receipt') + ' · ' + ts;
+        card.stage = 8; card.schoolAt = ts; card.receivedAt = ts; card.receivedMode = mode; card.receivedBy = 'Principal'; card.verifiedBy = 'Principal';
+        card.msg = 'Received at school · 8/8 · ' + (mode === 'full' ? 'full receipt' : 'partial receipt') + ' · ' + ts;
         card.events.push({ label: 'Received at School', when: ts, by: 'Principal', note: (mode === 'full' ? 'Full receipt (C26)' : 'Partial receipt — shortfall noted (C26)') });
       }
       closeDialog(); render(); snackbar('Marked received · ' + ((byId(stid) || {}).name || '') + ' · C26'); break;
