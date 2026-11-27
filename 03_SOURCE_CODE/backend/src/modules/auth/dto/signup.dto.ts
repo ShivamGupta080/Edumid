@@ -18,6 +18,12 @@ export class VendorSignUpDto {
 
   @IsString() @MinLength(10) @MaxLength(128)
   password!: string;
+
+  /** §5.4: optional Vendor Code. When present and active, links the applicant
+   *  to that Main Vendor (sub_vendor code resolves to its Active parent, C2).
+   *  Absent → the Default Vendor queue (C52). */
+  @IsOptional() @IsString() @MaxLength(24)
+  vendor_code?: string;
 }
 
 /**

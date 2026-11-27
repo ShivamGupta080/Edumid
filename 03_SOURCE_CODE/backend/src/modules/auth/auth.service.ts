@@ -1,5 +1,5 @@
 import { Injectable, ConflictException, Inject, BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, PoolClient } from 'pg';
 import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
@@ -47,11 +47,11 @@ export class AuthService {
       }
 
       const passwordHash = await argon2.hash(dto.password);
-      // New vendor applicants attach to the Default Vendor (is_default) as sub_vendor applicant.
-      const defaultVendor = await client.query(
-        'SELECT id FROM vendors WHERE is_default = TRUE AND deleted_at IS NULL LIMIT 1',
-      );
-      const ownerVendorId = defaultVendor.rows[0]?.id ?? null;
+      // §5.4/C2: resolve the linked Main Vendor. A valid, active Vendor Code links
+      // the applicant to that Main Vendor (sub_vendor code → its Active parent);
+      // no code → the Default Vendor queue (C52). Never a client-supplied vendor id.
+      const linked = await this.resolveLinkedVendor(client, dto.vendor_code);
+      const ownerVendorId = linked.vendorId;
 
       let inserted;
       try {
@@ -71,17 +71,54 @@ export class AuthService {
       }
       const user = inserted.rows[0];
 
-      // MR-3: record a pending vendor application (restricted until approved).
+      // MR-3: record a pending vendor application (restricted until approved),
+      // linked to the Main Vendor that will review it (C2/C41 two-stage).
       await client.query(
-        `INSERT INTO vendor_applications (applicant_user_id, requested_role, status)
-         VALUES ($1,'vendor_admin','pending')`,
-        [user.id],
+        `INSERT INTO vendor_applications
+           (applicant_user_id, requested_role, status, linked_main_vendor_id, vendor_code_entered, route_type)
+         VALUES ($1,'vendor_admin','pending',$2,$3,$4)`,
+        [user.id, linked.vendorId, dto.vendor_code ?? null, linked.routeType],
       );
 
       return { userId: user.id, status: user.status };
     } finally {
       client.release();
     }
+  }
+
+  /** §5.4/C2: resolve the linked Main Vendor for an applicant.
+   *  - Valid + active code → that vendor (sub_vendor code → its Active parent).
+   *  - No/unknown/unusable code → the Default Vendor queue (C52).
+   *  Never links to a suspended/inactive vendor; never trusts a client id. */
+  private async resolveLinkedVendor(
+    client: PoolClient,
+    rawCode?: string,
+  ): Promise<{ vendorId: string | null; routeType: string }> {
+    const defaultVendor = async () => {
+      const def = await client.query(
+        'SELECT id FROM vendors WHERE is_default = TRUE AND deleted_at IS NULL LIMIT 1',
+      );
+      return { vendorId: (def.rows[0]?.id as string | undefined) ?? null, routeType: 'default' };
+    };
+    const code = (rawCode ?? '').trim().toUpperCase();
+    if (!code) return defaultVendor();
+    const res = await client.query(
+      `SELECT id, kind, status, parent_vendor_id FROM vendors
+       WHERE UPPER(vendor_code) = $1 AND deleted_at IS NULL LIMIT 1`,
+      [code],
+    );
+    const v = res.rows[0];
+    if (!v || v.status !== 'active') return defaultVendor();
+    if (v.kind === 'sub_vendor') {
+      if (!v.parent_vendor_id) return defaultVendor();
+      const parent = await client.query(
+        'SELECT id, status FROM vendors WHERE id = $1 AND deleted_at IS NULL',
+        [v.parent_vendor_id],
+      );
+      if (!parent.rows[0] || parent.rows[0].status !== 'active') return defaultVendor();
+      return { vendorId: parent.rows[0].id as string, routeType: 'code' };
+    }
+    return { vendorId: v.id as string, routeType: 'code' };
   }
 
   /** Issue a restricted token for a pending account (MR-3). No data-scoped claims. */
