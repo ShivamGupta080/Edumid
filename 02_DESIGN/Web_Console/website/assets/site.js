@@ -244,32 +244,34 @@
   }
 
   /* ---------- 7. Catalogue: filters, sort, view toggle, lazy load ---------- */
-  var PRODUCTS = [
-    { id: 'id-pvc', name: 'School ID Card — PVC', cat: 'id-cards', base: 18, material: 'PVC', finish: 'Gloss', shape: 'Standard', popular: 96, sold: 4200, newest: 8, tags: ['qr', 'photo'], desc: 'Crisp 0.76mm PVC card with optional QR attendance.' },
-    { id: 'id-premium', name: 'Premium ID Card — Matte', cat: 'id-cards', base: 26, material: 'PVC', finish: 'Matte', shape: 'Rounded', popular: 88, sold: 2100, newest: 9, tags: ['magstrip'], desc: 'Soft-touch matte finish with rounded corners.' },
-    { id: 'id-eco', name: 'Eco ID Card — Recycled', cat: 'id-cards', base: 14, material: 'Recycled', finish: 'Matte', shape: 'Standard', popular: 74, sold: 1600, newest: 6, tags: ['eco'], desc: 'Recycled material, lower cost, planet friendly.' },
-    { id: 'id-staff', name: 'Staff ID + Lanyard Combo', cat: 'id-cards', base: 59, material: 'PVC', finish: 'Gloss', shape: 'Standard', popular: 81, sold: 980, newest: 7, tags: ['lanyard', 'photo'], desc: 'Staff badge bundled with a woven lanyard.' },
-    { id: 'cert-a4', name: 'Certificate — A4 Premium', cat: 'certificates', base: 42, material: 'Card stock', finish: 'Matte', shape: 'Standard', popular: 92, sold: 5300, newest: 9, tags: ['foil', 'signature'], desc: 'Thick 300gsm stock with foil seal option.' },
-    { id: 'cert-mini', name: 'Mini Certificate — A5', cat: 'certificates', base: 24, material: 'Card stock', finish: 'Gloss', shape: 'Standard', popular: 70, sold: 1400, newest: 5, tags: ['signature'], desc: 'Compact A5 certificates for events.' },
-    { id: 'cert-die', name: 'Die-cut Award Certificate', cat: 'certificates', base: 58, material: 'Card stock', finish: 'Premium foil', shape: 'Die-cut', popular: 66, sold: 640, newest: 8, tags: ['foil'], desc: 'Custom die-cut shape with premium foil.' },
-    { id: 'mark-tab', name: 'Marksheet — Tabbed', cat: 'marksheets', base: 34, material: 'Card stock', finish: 'Matte', shape: 'Standard', popular: 78, sold: 1900, newest: 6, tags: ['signature'], desc: 'Secure tabbed marksheet with seal.' },
-    { id: 'mark-plain', name: 'Marksheet — Standard', cat: 'marksheets', base: 22, material: 'Card stock', finish: 'Gloss', shape: 'Standard', popular: 64, sold: 1100, newest: 4, tags: [], desc: 'Straightforward marksheet printing.' },
-    { id: 'diary-hard', name: 'School Diary — Hard Bound', cat: 'diaries', base: 168, material: 'Paper', finish: 'Matte', shape: 'Standard', popular: 86, sold: 2600, newest: 9, tags: ['custom'], desc: 'Customised hard-bound student planner.' },
-    { id: 'diary-soft', name: 'Student Planner — Soft', cat: 'diaries', base: 96, material: 'Paper', finish: 'Gloss', shape: 'Standard', popular: 71, sold: 1300, newest: 5, tags: ['custom'], desc: 'Lightweight soft-cover academic planner.' },
-    { id: 'lan-woven', name: 'Woven Lanyard — 20mm', cat: 'lanyards', base: 32, material: 'Polyester', finish: 'Matte', shape: 'Standard', popular: 83, sold: 8800, newest: 7, tags: ['lanyard'], desc: 'Full-colour woven lanyard with hook.' },
-    { id: 'lan-print', name: 'Printed Lanyard — 15mm', cat: 'lanyards', base: 21, material: 'Polyester', finish: 'Gloss', shape: 'Standard', popular: 68, sold: 2400, newest: 4, tags: ['lanyard'], desc: 'Single-side printed lanyard.' },
-    { id: 'year-hc', name: 'Yearbook — Hard Cover', cat: 'yearbooks', base: 640, material: 'Paper', finish: 'Premium foil', shape: 'Standard', popular: 90, sold: 720, newest: 10, tags: ['custom'], desc: 'Premium stitched yearbook with foil title.' },
-    { id: 'year-sc', name: 'Yearbook — Soft Cover', cat: 'yearbooks', base: 320, material: 'Paper', finish: 'Matte', shape: 'Standard', popular: 76, sold: 480, newest: 7, tags: ['custom'], desc: 'Affordable soft-cover memory book.' }
-  ];
+  /* Single source of truth: EDUM_CATALOG (Web_Console/_shared/catalog.js).
+     PRODUCTS below is DERIVED from the canonical catalog — names, prices and
+     visuals are not hardcoded here any more. cat = portal slug, base = portal rate. */
+  var PRODUCTS = (window.EDUM_CATALOG ? EDUM_CATALOG.PRINT : [])
+    .filter(function (p) { return p.status === 'Active' && p.slug; })
+    .map(function (p) {
+      var v = EDUM_CATALOG.visual(p.category);
+      return {
+        id: p.id, name: p.name, cat: p.slug, base: EDUM_CATALOG.rateFor(p, 'portal'),
+        material: (p.variants[0] ? p.variants[0].opts[0] : 'Standard'),
+        finish: (p.variants[1] ? p.variants[1].opts[0] : 'Standard'),
+        shape: 'Standard', popular: 80, sold: 1000, newest: 8, tags: [],
+        desc: p.desc, emoji: v.emoji, tint: v.tint, visual: v.style, sku: p.sku
+      };
+    });
+  function visualSVG(style, emoji, tint) {
+    // category-aware mockup: emoji on category tint (one visual system, per category)
+    var icon = emoji || '🪪';
+    return '<div class="pcard-art" style="background:linear-gradient(135deg,' + (tint || '#3b82f6') + ',color-mix(in srgb,' + (tint || '#3b82f6') + ' 55%,#0f172a))">' +
+      '<span style="font-size:44px;line-height:1" aria-hidden="true">' + icon + '</span></div>';
+  }
   function pcardHTML(p) {
     return '' +
       '<a class="pcard" href="product.html" data-id="' + p.id + '" aria-label="' + p.name + '">' +
-        '<div class="pcard-art" style="background:' + gradFor(p.id) + '">' +
-          '<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.4" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M13 9h5M13 12h5M5.5 16c.6-1.6 5-1.6 6 0"/></svg>' +
-        '</div>' +
+        visualSVG(p.visual, p.emoji, p.tint) +
         '<div class="pcard-body">' +
           '<h3>' + p.name + '</h3>' +
-          '<span class="meta">' + p.material + ' · ' + p.finish + ' · ' + p.shape + '</span>' +
+          '<span class="meta">' + p.material + ' · ' + p.finish + '</span>' +
           '<span class="meta">' + p.desc + '</span>' +
           '<div class="price-row"><span class="price-now">From ' + money(p.base) + '</span>' +
           '<span class="muted" style="font-size:12.5px">per pc · MOQ 50</span></div>' +

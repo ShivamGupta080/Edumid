@@ -165,6 +165,7 @@ footer a{display:block;margin:5px 0}
   .grid{grid-template-columns:repeat(2,1fr);gap:12px}
 }
 </style>
+<script src="_shared/catalog.js"></script>
 </head>
 <body>
 
@@ -194,7 +195,10 @@ footer a{display:block;margin:5px 0}
 
 <script>
 /* ================= EdumID Storefront — v2.1 §22 (44 functions) ================= */
-/* State: session-based cart for guests, signed-in mock customer for orders. */
+/* Single source of truth: EDUM_CATALOG (Web_Console/_shared/catalog.js) loaded first.
+   PRODUCTS below is DERIVED from the canonical catalog (b2c channel rate). */
+if (!window.EDUM_CATALOG) { document.write('<scr'+'ipt src="_shared/catalog.js"></scr'+'ipt>'); }
+var C = window.EDUM_CATALOG || { PRINT: [], visual: function(){return {emoji:'🪪',tint:'#3b82f6'};}, rateFor: function(){return 0;} };
 var EC = {
   view:'home', cat:'All', priceFilter:'all', sort:'featured', q:'',
   product:null, cart:[], order:null, customer:null, ecStep:'cart',
@@ -205,18 +209,16 @@ var CATEGORIES = [
   {id:'ID Cards',icon:'🪪'},
   {id:'Badges',icon:'📛'},
   {id:'Lanyards',icon:'🎗'},
+  {id:'Certificates',icon:'📜'},
+  {id:'Diaries',icon:'📓'},
+  {id:'Photobooks',icon:'📖'},
   {id:'Accessories',icon:'🎒'}
 ];
-var PRODUCTS = [
-  {id:'P-101',cat:'ID Cards',name:'Student ID Card — CR80 PVC',desc:'Double-sided PVC ID card, 54×86 mm, with QR & barcode. School branding.',price:35,unit:'per card',emoji:'🪪',featured:true,opts:{Size:['CR80','CR79','Vertical'],Material:['PVC','PVC + Hologram'],Qty:['50','100','500']}},
-  {id:'P-102',cat:'ID Cards',name:'ID Card + Lanyard Combo',desc:'ID card with matching lanyard and clear sleeve.',price:55,unit:'per set',emoji:'🪪',featured:true,opts:{Size:['CR80','Vertical'],Lanyard:['Standard','Breakaway']}},
-  {id:'P-103',cat:'Badges',name:'Staff Badge — Acrylic',desc:'Premium acrylic badge with metal clip, engraved or printed.',price:120,unit:'per badge',emoji:'📛',featured:true,opts:{Finish:['Print','Engrave'],Size:['75×25','90×54']}},
-  {id:'P-104',cat:'Badges',name:'Visitor / Guest Pass',desc:'Lanyard visitor pass with expiry slot.',price:18,unit:'per pass',emoji:'📛',opts:{Qty:['50','100','250']}},
-  {id:'P-105',cat:'Lanyards',name:'Lanyard — School Colour',desc:'Printed lanyard with school name, 20 mm ribbon.',price:28,unit:'per lanyard',emoji:'🎗',featured:true,opts:{Width:['15 mm','20 mm','25 mm'],Clip:['J-hook','Buckle']}},
-  {id:'P-106',cat:'Accessories',name:'Badge Reel',desc:'Retractable badge reel, 60 cm cord.',price:15,unit:'per reel',emoji:'🎒',opts:{Colour:['Black','Clear','White']}},
-  {id:'P-107',cat:'ID Cards',name:'School Staff ID — Premium',desc:'Laminated staff ID with photo and department.',price:75,unit:'per card',emoji:'🪪',opts:{Finish:['Matte','Glossy'],Holo:['None','Hologram']}},
-  {id:'P-108',cat:'Badges',name:'ID Card Holder — Metal',desc:'Metal clip holder, 3-year warranty.',price:95,unit:'per holder',emoji:'📛'}
-];
+var PRODUCTS = C.PRINT.filter(function(p){return p.status==='Active';}).map(function(p, i){
+  var v = C.visual(p.category);
+  return { id:p.id, cat:p.category, name:p.name, desc:p.desc, price:C.rateFor(p,'b2c'), unit:p.unit,
+    emoji:v.emoji, featured:(i<3), opts:{ Qty:[String(p.moq),String(p.moq*5),String(p.moq*25)] } };
+});
 /* Milestone chain — customer-visible only (no internal tasks / staff remarks / vendor price). */
 var MILESTONES = [
   {key:'received', label:'Order received', by:'System', desc:'Order placed and confirmed.'},

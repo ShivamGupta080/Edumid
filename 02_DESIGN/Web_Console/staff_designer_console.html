@@ -1447,17 +1447,17 @@ function ic(name, cls) {
 
   /* Accountant / Billing Clerk --------------------------------------------- */
   var STF_invoices = [
-    { id: 'INV-2026-0184', client: 'Sunrise Public School, Jaipur', amt: 118000, paid: 59000, status: 'partial', date: '2026-11-18', terms: '50/50 (C82)', job: 'JOB-26118' },
+    { id: 'INV-2026-0184', client: 'Sunrise Public School, Jaipur', amt: 136600, paid: 59000, status: 'partial', date: '2026-11-18', terms: '50/50 (C82)', job: 'JOB-26118' },
     { id: 'INV-2026-0183', client: 'Green Valley School, Pune', amt: 96400, paid: 0, status: 'awaiting_payment', date: '2026-11-15', terms: '50/50 (C82)', job: 'JOB-26112' },
     { id: 'INV-2026-0181', client: 'Lotus International School, Delhi', amt: 42600, paid: 42600, status: 'paid', date: '2026-11-10', terms: '50/50 (C82)', job: 'JOB-26107' },
     { id: 'INV-2026-0179', client: 'St. Mary’s Convent, Lucknow', amt: 63000, paid: 31500, status: 'partial', date: '2026-11-06', terms: '50/50 (C82)', job: 'JOB-26099' },
-    { id: 'INV-2026-0176', client: 'Rainbow Kids Academy, Indore', amt: 58200, paid: 0, status: 'overdue', date: '2026-10-28', terms: '50/50 (C82)', job: 'JOB-26091' },
+    { id: 'INV-2026-0176', client: 'Rainbow Kids Academy, Indore', amt: 60360, paid: 0, status: 'overdue', date: '2026-10-28', terms: '50/50 (C82)', job: 'JOB-26091' },
     { id: 'INV-2026-0171', client: 'Sunrise Public School, Jaipur', amt: 39000, paid: 39000, status: 'paid', date: '2026-10-20', terms: 'Full advance', job: 'JOB-26084' },
     { id: 'INV-2026-0185', client: 'St. Mary’s Convent, Lucknow', amt: 54000, paid: 0, status: 'draft', date: '2026-11-24', terms: '50/50 (C82)', job: 'JOB-26112' }
   ];
   var STF_ledger = [
     { id: 'WL-55921', type: 'payment', ref: 'INV-2026-0181', desc: 'Payment received — Lotus International (UTR HDFC8841)', amt: 42600, bal: 128400, ts: STF_now - 26 * STF_HOUR },
-    { id: 'WL-55918', type: 'invoice', ref: 'INV-2026-0184', desc: 'Invoice issued — Sunrise Public School', amt: -118000, bal: 171000, ts: STF_now - 2 * 24 * STF_HOUR },
+    { id: 'WL-55918', type: 'invoice', ref: 'INV-2026-0184', desc: 'Invoice issued — Sunrise Public School', amt: -136600, bal: 152400, ts: STF_now - 2 * 24 * STF_HOUR },
     { id: 'WL-55914', type: 'payment', ref: 'INV-2026-0179', desc: 'Partial payment 50% — St. Mary’s Convent (UTR SBI2201)', amt: 31500, bal: 289000, ts: STF_now - 4 * 24 * STF_HOUR },
     { id: 'WL-55909', type: 'refund', ref: 'RF-2026-0031', desc: 'Refund processed — duplicate payment (C70, gateway verified)', amt: 8400, bal: 320500, ts: STF_now - 6 * 24 * STF_HOUR },
     { id: 'WL-55902', type: 'invoice', ref: 'INV-2026-0183', desc: 'Invoice issued — Green Valley School', amt: -96400, bal: 328900, ts: STF_now - 7 * 24 * STF_HOUR },
@@ -1470,11 +1470,11 @@ function ic(name, cls) {
     { id: 'RF-2026-0028', client: 'St. Mary’s Convent, Lucknow', inv: 'INV-2026-0179', amt: 3000, reason: 'Undelivered order item', status: 'rejected', by: 'Main Vendor — declined', ts: STF_now - 11 * 24 * STF_HOUR }
   ];
   var STF_clientLedgers = [
-    { client: 'Sunrise Public School, Jaipur', code: 'SCH-1041', invoiced: 157000, received: 98000, outstanding: 59000 },
+    { client: 'Sunrise Public School, Jaipur', code: 'SCH-1041', invoiced: 175600, received: 98000, outstanding: 77600 },
     { client: 'Green Valley School, Pune', code: 'SCH-1063', invoiced: 96400, received: 0, outstanding: 96400 },
     { client: 'Lotus International School, Delhi', code: 'SCH-1022', invoiced: 42600, received: 42600, outstanding: 0 },
     { client: 'St. Mary’s Convent, Lucknow', code: 'SCH-1008', invoiced: 63000, received: 31500, outstanding: 31500 },
-    { client: 'Rainbow Kids Academy, Indore', code: 'SCH-1097', invoiced: 58200, received: 0, outstanding: 58200 }
+    { client: 'Rainbow Kids Academy, Indore', code: 'SCH-1097', invoiced: 60360, received: 0, outstanding: 60360 }
   ];
   var STF_periods = [
     { id: '2026-11', label: 'November 2026', status: 'open', invoiced: 378200, received: 133100, refunds: 12000 },
@@ -1483,11 +1483,11 @@ function ic(name, cls) {
   ];
   /* Ch17 — GST tax breakup per invoice (intra-state CGST+SGST / inter-state IGST) */
   var STF_invoiceGst = {
-    'INV-2026-0184': { type: 'Intra-state', rate: 18, hsn: '4911 · Printed cards', taxable: 100000, cgst: 9000, sgst: 9000, igst: 0, round: 0 },
+    'INV-2026-0184': { type: 'Intra-state', rate: 18, hsn: '4911 · Printed cards', taxable: 115763, cgst: 10419, sgst: 10418, igst: 0, round: 0 },
     'INV-2026-0183': { type: 'Intra-state', rate: 18, hsn: '4911 · Printed cards', taxable: 81729, cgst: 7356, sgst: 7356, igst: 0, round: -41 },
     'INV-2026-0181': { type: 'Inter-state', rate: 18, hsn: '4911 · Printed cards', taxable: 36102, cgst: 0, sgst: 0, igst: 6498, round: 0 },
     'INV-2026-0179': { type: 'Intra-state', rate: 12, hsn: '4820 · Receipt books', taxable: 56250, cgst: 3375, sgst: 3375, igst: 0, round: 0 },
-    'INV-2026-0176': { type: 'Inter-state', rate: 18, hsn: '4911 · Printed cards', taxable: 49322, cgst: 0, sgst: 0, igst: 8878, round: 0 },
+    'INV-2026-0176': { type: 'Inter-state', rate: 18, hsn: '4911 · Printed cards', taxable: 51153, cgst: 0, sgst: 0, igst: 9207, round: 0 },
     'INV-2026-0171': { type: 'Intra-state', rate: 12, hsn: '4901 · Photo booklets', taxable: 34821, cgst: 2090, sgst: 2089, igst: 0, round: 0 },
     'INV-2026-0185': { type: 'Intra-state', rate: 18, hsn: '4911 · Printed cards', taxable: 45763, cgst: 4119, sgst: 4118, igst: 0, round: 0 }
   };
@@ -1510,7 +1510,7 @@ function ic(name, cls) {
   ];
   /* Ch17 — tax summary by rate and type for the open period */
   var STF_taxSummary = [
-    { rate: '18%', type: 'Intra-state', taxable: 181729, cgst: 16356, sgst: 16355, igst: 0 },
+    { rate: '18%', type: 'Intra-state', taxable: 197492, cgst: 17774, sgst: 17773, igst: 0 },
     { rate: '18%', type: 'Inter-state', taxable: 85424, cgst: 0, sgst: 0, igst: 15376 },
     { rate: '12%', type: 'Intra-state', taxable: 91071, cgst: 5465, sgst: 5464, igst: 0 }
   ];
@@ -1621,7 +1621,7 @@ function ic(name, cls) {
   /* Accountant — invoice line items + payments (sums match the invoice totals) */
   var STF_invoiceLines = {
     'INV-2026-0184': [
-      { desc: 'Student ID Card (PVC, CR80)', qty: 1240, rate: 95, amt: 117800 },
+      { desc: 'Student ID Card (PVC, CR80)', qty: 1240, rate: 110, amt: 136400 },
       { desc: 'Artwork + setup (per job)', qty: 1, rate: 200, amt: 200 }
     ],
     'INV-2026-0183': [
@@ -1637,7 +1637,7 @@ function ic(name, cls) {
       { desc: 'Artwork + setup', qty: 1, rate: 1000, amt: 1000 }
     ],
     'INV-2026-0176': [
-      { desc: 'Student ID Card (PVC, CR80)', qty: 540, rate: 106, amt: 57240 },
+      { desc: 'Student ID Card (PVC, CR80)', qty: 540, rate: 110, amt: 59400 },
       { desc: 'Artwork + setup', qty: 1, rate: 960, amt: 960 }
     ],
     'INV-2026-0171': [
@@ -1981,7 +1981,7 @@ function ic(name, cls) {
     { id: 'n12', cat: 'payment', icon: 'creditCard', lvl: 'success', for: ['accountant'],
       title: 'Payment received', msg: 'WL-55921 — ₹42,600 received from Lotus International (UTR HDFC8841).', ent: 'acct-ledger', eid: 'WL-55921', ts: STF_now - 26 * STF_HOUR, read: false },
     { id: 'n13', cat: 'invoice', icon: 'receipt', lvl: 'danger', for: ['accountant'],
-      title: 'Invoice overdue', msg: 'INV-2026-0176 — Rainbow Kids Academy, ₹58,200 outstanding.', ent: 'acct-invoice', eid: 'INV-2026-0176', ts: STF_now - 20 * STF_HOUR, read: false },
+      title: 'Invoice overdue', msg: 'INV-2026-0176 — Rainbow Kids Academy, ₹60,360 outstanding.', ent: 'acct-invoice', eid: 'INV-2026-0176', ts: STF_now - 20 * STF_HOUR, read: false },
     { id: 'n14', cat: 'sla', icon: 'alert', lvl: 'danger', for: ['accountant'],
       title: 'Refund needs approval', msg: 'RF-2026-0033 is your own request — approval sits with Main Vendor (C70).', ent: 'acct-refund', eid: 'RF-2026-0033', ts: STF_now - 3 * STF_HOUR, read: false },
     { id: 'n15', cat: 'support', icon: 'messageSquare', lvl: 'info', for: ['accountant', 'dataclerk'],
@@ -4133,7 +4133,7 @@ function ic(name, cls) {
       ],
       accountant: [
         { t: 'Refund needs Main Vendor', m: 'RF-2026-0033 aapka own request hai — approve nahi kar sakte (C70).', l: 'danger' },
-        { t: 'Invoice overdue', m: 'INV-2026-0176 (Rainbow Kids) overdue — balance ₹58,200.', l: 'warn' },
+        { t: 'Invoice overdue', m: 'INV-2026-0176 (Rainbow Kids) overdue — balance ₹60,360.', l: 'warn' },
         { t: 'Period close due', m: 'November 2026 period open hai — close irreversible hai (C85).', l: 'info' }
       ],
       dataclerk: [

@@ -900,7 +900,44 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
   .sv-ord-actions { justify-content: flex-start; }
   .sv-ord-for { white-space: normal; }
 }
+/* ---------- Student ID-card journey (ref §6): card-stage stepper ---------- */
+/* Reuse the existing .sv-stepper tokens; add a 'skipped' state (dashed muted),
+   a vertical variant (<820px) and min-width:0 so 390px never h-scrolls. */
+.sv-stepper { min-width: 0; }
+.sv-stepper .sv-step { min-width: 0; }
+.sv-stepper .sv-step-label { min-width: 0; }
+.sv-step.skip .sv-step-dot { border-style: dashed; border-color: var(--outline); background: transparent; color: var(--on-surface-variant); }
+.sv-step.skip .sv-step-label { color: var(--on-surface-variant); font-style: italic; }
+.sv-step.skip .sv-step-bar { background: repeating-linear-gradient(90deg, var(--outline-variant) 0 4px, transparent 4px 8px); }
+/* informational received step (school app owns Mark Received — ref §4) */
+.sv-step.received .sv-step-dot { border-color: var(--primary); background: var(--primary-container); color: var(--primary); }
+.sv-step.received .sv-step-label { color: var(--on-surface); }
+.sv-step.locked .sv-step-dot { border-color: var(--primary); background: var(--primary-container); color: var(--primary); }
+/* card journey panel in student detail */
+.sv-card-journey { min-width: 0; }
+.sv-card-journey .sv-journey-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.sv-card-journey .sv-journey-head .spacer { margin-left: auto; }
+.sv-stage-note { font-size: 12.5px; color: var(--on-surface-variant); margin-top: 6px; }
+/* append-only event timeline rows reuse console .timeline */
+.sv-ev-dot-ok { background: var(--success); }
+/* vertical stepper on narrow screens (<820px): stack nodes top-to-bottom */
+@media (max-width: 820px) {
+  .sv-stepper.vertical { flex-direction: column; align-items: stretch; gap: 0; overflow: visible; padding: 8px 0; }
+  .sv-stepper.vertical .sv-step { flex: 0 0 auto; width: 100%; }
+  .sv-stepper.vertical .sv-step-bar { width: 2px; height: 14px; min-height: 12px; flex: 0 0 auto; margin: 2px 0 2px 13px; background: var(--outline-variant); }
+  .sv-stepper.vertical .sv-step-bar.done { background: var(--success); }
+  .sv-stepper.vertical .sv-step.skip .sv-step-bar { background: repeating-linear-gradient(180deg, var(--outline-variant) 0 4px, transparent 4px 8px); }
+}
+/* 390px h-scroll hardening: the fixed-height topbar flex (nowrap) overflows when
+   .topbar-actions is too wide. Tighten gap/padding on very small screens only;
+   the existing layout-bug rules (page-title min-width:0, actions flex:0 0 auto)
+   are preserved — this only compacts the chrome. */
+@media (max-width: 480px) {
+  .topbar { gap: 6px; padding: 0 8px; }
+  .topbar .topbar-actions { gap: 2px; }
+}
 </style>
+<script src="_shared/catalog.js"></script>
 </head>
 <body>
 /* Sub Vendor console — body shell (SV_) */
@@ -1693,14 +1730,9 @@ function ic(name, cls) {
      ASSIGNED CLIENTS, and sees/operates only orders assigned to it by its
      parent Main Vendor. Separate from ID-card Print Orders (SV_orders). */
   var SV_meOrderParty = { id: 'SELF', label: 'Myself (' + 'Krishna Data Services' + ')' };
-  var SV_products = [
-    { n: 'Standard PVC ID card', rate: 220 },
-    { n: 'Premium dual-side ID card + lamination', rate: 250 },
-    { n: 'Photobook · 20 pages', rate: 640 },
-    { n: 'QR + lanyard bundle', rate: 19 },
-    { n: 'Card stock (1000 sheets)', rate: 4800 },
-    { n: 'Reprint — verified defective card', rate: 12 }
-  ];
+  var SV_products = (window.EDUM_CATALOG ? EDUM_CATALOG.PRINT : [])
+    .filter(function (p) { return p.status === 'Active' && p.sku && p.rate && p.rate.subvendor != null; })
+    .map(function (p) { return { n: p.name, rate: p.rate.subvendor, sku: p.sku }; });
   var SV_fulfilStages = ['Pending', 'Processing', 'Dispatched', 'Delivered'];
   var SV_POs = [
     {
@@ -3345,16 +3377,18 @@ function ic(name, cls) {
       ]) + SV_tabs(['Overview', 'Data completeness', 'Photo & capture', 'AI pipeline', 'Corrections'], tab);
     var body = '';
     if (tab === 'overview') {
-      body = '<div class="grid-12">' +
+      body = SV_cardJourney(s) +
+        '<div class="grid-12">' +
         '<div class="card span-7"><div class="card-head"><div class="card-title">Student facts</div></div>' +
-        SV_kvRows([['Admission No', SV_es(s.id)], ['School', SV_es(s.school) + ' (' + SV_es(s.cid) + ')'], ['Class', SV_es(s.cls)], ['Roll No', SV_es(s.roll)], ['Import batch', SV_es(s.b)], ['Photo capture', SV_chip(s.cap, s.cap === 'Captured' ? 'success' : 'warn')], ['Data completeness', SV_num(s.comp) + '%'], ['AI status', SV_chip(s.ai, s.ai === 'Approved' ? 'success' : s.ai === 'Failed' ? 'danger' : 'warn')], ['PII', 'Masked — no real student PII stored']]) + '</div>' +
+        SV_kvRows([['Admission No', SV_es(s.id)], ['School', SV_es(s.school) + ' (' + SV_es(s.cid) + ')'], ['Class', SV_es(s.cls)], ['Roll No', SV_es(s.roll)], ['Import batch', SV_es(s.b)], ['Photo capture', SV_chip(s.cap, s.cap === 'Captured' ? 'success' : 'warn')], ['Data completeness', SV_num(s.comp) + '%'], ['Card stage', SV_stageChip(s.stage)], ['AI status', SV_chip(s.ai, s.ai === 'Approved' ? 'success' : s.ai === 'Failed' ? 'danger' : 'warn')], ['PII', 'Masked — no real student PII stored']]) + '</div>' +
         '<div class="card span-5"><div class="card-head"><div class="card-title">Within-scope actions</div></div><div class="sv-stack" style="gap:10px">' +
         '<button class="btn btn-outline" data-act="assign-fe" data-id="' + SV_es(s.id) + '">' + ic('userPlus') + 'Assign Field Executive</button>' +
         '<button class="btn btn-outline" data-act="recapture" data-id="' + SV_es(s.id) + '">' + ic('camera') + 'Request photo recapture</button>' +
         '<button class="btn btn-outline" data-act="mark-revisit" data-id="' + SV_es(s.id) + '">' + ic('refresh') + 'Mark revisit</button>' +
         '<button class="btn btn-outline" data-act="soft-delete" data-id="' + SV_es(s.id) + '">' + ic('trash') + 'Soft-delete (reason required)</button>' +
         SV_locked('Permanently delete', 'Super Admin-only — I cannot remove this record for good.', 'Super Admin only') +
-        '</div></div></div>';
+        '</div></div></div>' +
+        SV_eventCard(s);
     } else if (tab === 'data-completeness') {
       body = '<div class="card"><div class="card-head"><div class="card-title">Data completeness</div><span class="card-action chip ' + (s.comp === 100 ? 'success' : 'warn') + '">' + SV_num(s.comp) + '%</span></div>' +
         '<div class="progress' + (s.comp === 100 ? ' success' : s.comp < 60 ? ' warn' : '') + '" style="margin:10px 0"><span style="width:' + s.comp + '%"></span></div>' +
@@ -3597,17 +3631,185 @@ function ic(name, cls) {
      references — NO real student PII is stored in this prototype.
      ====================================================================== */
 
-  /* ---- Students & Photos (own assigned-scope directory, §33-40) ---- */
+  /* ---- Students & Photos (own assigned-scope directory, §33-40) ----
+     Card-stage journey (ref _STUDENT_WORKFLOW_REF): stage = current index into
+     STAGES [ready, sent, printing, done, transit, delivered, received]; events =
+     append-only history (label + when + by + note), rendered newest-first.
+     All demo data — no real student PII (ref §8). */
+  var SV_STAGES = ['ready', 'sent', 'printing', 'done', 'transit', 'delivered', 'received'];
+  var SV_STAGE_LABEL = { ready: 'Ready / Not Sent', sent: 'Sent for Print', printing: 'Printing Started', done: 'Printing Done', transit: 'Packed & In Transit', delivered: 'Delivered by Vendor', received: 'Received at School' };
+  /* stage may be a 0-6 index (data) or a stage id string — normalise to id. */
+  function SV_stageId(st) {
+    if (typeof st === 'number') return SV_STAGES[st] || 'ready';
+    return (SV_STAGES.indexOf(st) >= 0) ? st : 'ready';
+  }
+  function SV_stageTone(st) {
+    if (st === 'received' || st === 'delivered' || st === 'done') return 'success';
+    if (st === 'sent' || st === 'printing' || st === 'transit') return 'info';
+    return 'warn'; /* ready / not yet sent */
+  }
+  function SV_stageChip(st) {
+    var id = SV_stageId(st);
+    return SV_chip(SV_STAGE_LABEL[id], SV_stageTone(id));
+  }
+  function SV_stageNum(st) { return Math.max(0, SV_STAGES.indexOf(SV_stageId(st))); }
+  /* 7-stage physical card stepper (ref §6): done=success check, current=accent
+     ring, pending=muted, skipped=dashed muted. Vertical <820px (CSS). */
+  function SV_cardStepper(s) {
+    var cur = SV_stageNum(s.stage);
+    var skip = (s && s.skip) || [];
+    var html = '<div class="sv-stepper vertical">';
+    SV_STAGES.forEach(function (st, i) {
+      var isSkip = skip.indexOf(st) >= 0;
+      var cls = isSkip ? 'skip' : (i < cur ? 'done' : i === cur ? 'cur' : '');
+      var dot;
+      if (isSkip) dot = '<span class="sv-step-dot">—</span>';
+      else if (i < cur) dot = '<span class="sv-step-dot">' + ic('check') + '</span>';
+      else if (i === cur && st === 'received') dot = '<span class="sv-step-dot received">' + ic('checkCircle') + '</span>';
+      else dot = '<span class="sv-step-dot">' + (i + 1) + '</span>';
+      html += '<div class="sv-step ' + cls + '"><span class="sv-step-dot">' + dot + '</span>' +
+        '<span class="sv-step-label">' + SV_es(SV_STAGE_LABEL[st]) + '</span></div>';
+      if (i < SV_STAGES.length - 1) {
+        var barCls = (!isSkip && i < cur) ? ' done' : (isSkip ? ' skip' : '');
+        html += '<span class="sv-step-bar' + barCls + '"></span>';
+      }
+    });
+    return html + '</div>';
+  }
+  function SV_cardJourney(s) {
+    var st = SV_stageId(s.stage);
+    var received = st === 'received';
+    var note = received
+      ? 'Journey complete — received & confirmed in the school app (C26). Mark Received is a school-side action, not offered in this console.'
+      : (st === 'delivered' ? 'Delivered by vendor — the journey completes only at Received at School (C26), not at delivery.'
+        : (st === 'done' ? 'Printing done — awaiting packing & dispatch.'
+          : (st === 'sent' ? 'Sent for print — a separate event from Printing Started.'
+            : 'Profile completeness (data fields) is SEPARATE from print-readiness (proof/order approved). The card journey starts only once the batch is sent for print.')));
+    return '<div class="card sv-card-journey"><div class="card-head">' +
+      '<div class="card-title">ID-card journey · 7 stages</div>' +
+      '<span class="card-action chip ' + SV_stageTone(st) + '">' + SV_es(SV_STAGE_LABEL[st]) + '</span></div>' +
+      SV_cardStepper(s) +
+      '<div class="sv-stage-note">' + (received ? ic('lock') + ' ' : '') + SV_es(note) + '</div></div>';
+  }
+  /* append-only event timeline (ref §3): label + when + by-role + note, newest-first */
+  function SV_evRow(ev) {
+    return '<div class="tl-item"><span class="tl-dot info"></span>' +
+      '<div class="tl-title">' + SV_es(ev.label) + '</div>' +
+      '<div class="tl-meta">' + SV_es(ev.when) + ' · by ' + SV_es(ev.by) + '</div>' +
+      (ev.note ? '<div class="tl-body">' + SV_es(ev.note) + '</div>' : '') +
+      '</div>';
+  }
+  function SV_eventCard(s) {
+    var evs = (s && s.events) || [];
+    var reversed = evs.slice().reverse();
+    var inner = reversed.length
+      ? '<div class="timeline">' + reversed.map(SV_evRow).join('') + '</div>'
+      : SV_empty('clock', 'No events yet', 'Append-only history begins once this card starts its journey.');
+    return '<div class="card"><div class="card-head"><div class="card-title">Event history</div>' +
+      '<span class="card-action chip primary">' + SV_num(evs.length) + ' events</span></div>' +
+      '<div class="hint" style="margin:0 0 12px">Append-only · newest first · profile edits and photo changes are events, never overwritten.</div>' +
+      inner + '</div>';
+  }
   var SV_STUDENTS = [
-    { id: 'STU-1021', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '—', cap: 'Not captured', comp: 42, ai: 'Needs Review', corr: 'Unmatched · photo not found', st: 'Incomplete' },
-    { id: 'STU-1088', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '—', cap: 'Captured', comp: 78, ai: 'Needs Review', corr: 'Roll No missing in CSV', st: 'Needs review' },
-    { id: 'STU-1002', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '6-A · 12', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete' },
-    { id: 'STU-1003', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '6-A · 13', cap: 'Captured', comp: 100, ai: 'Needs Review', corr: 'Duplicate · STU-1002', st: 'Needs review' },
-    { id: 'STU-2007', cls: 'Class 7', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '7-B · 04', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete' },
-    { id: 'STU-2019', cls: 'Class 7', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '7-B · 16', cap: 'Captured', comp: 100, ai: 'AI Suggested', corr: 'Confidence 88% · review advised', st: 'Needs review' },
-    { id: 'STU-3001', cls: 'Class 3', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5513', roll: '—', cap: 'Not captured', comp: 0, ai: 'Processing', corr: 'Bulk import 62%', st: 'Incomplete' },
-    { id: 'STU-3002', cls: 'Class 4', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5502', roll: '4-A · 01', cap: 'Captured', comp: 98, ai: 'Queued', corr: '2 photos waiting', st: 'Incomplete' },
-    { id: 'STU-4001', cls: 'Class 10', school: 'Little Flower Convent', cid: 'C-3324', b: 'B-5499', roll: '—', cap: 'Not captured', comp: 0, ai: 'Failed', corr: 'Corrupt archive · re-upload', st: 'Needs review' }
+    { id: 'STU-1021', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '—', cap: 'Not captured', comp: 42, ai: 'Needs Review', corr: 'Unmatched · photo not found', st: 'Incomplete', stage: 0, events: [
+      { label: 'Profile imported', when: '24 Nov 2026 · 11:02 AM', by: 'Data Clerk', note: 'Class list row created · photo upload queue' },
+      { label: 'Photo unmatched', when: '25 Nov 2026 · 09:41 AM', by: 'AI pipeline', note: 'Admission No → Roll No match failed · photo not found' } ] },
+    { id: 'STU-1088', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '—', cap: 'Captured', comp: 78, ai: 'Needs Review', corr: 'Roll No missing in CSV', st: 'Needs review', stage: 0, events: [
+      { label: 'Profile imported', when: '23 Nov 2026 · 10:15 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '25 Nov 2026 · 02:30 PM', by: 'Field Executive', note: 'On-site capture sync · 300 DPI' },
+      { label: 'Roll No missing', when: '26 Nov 2026 · 08:55 AM', by: 'AI pipeline', note: 'CSV row lacks Roll No · correction required' } ] },
+    { id: 'STU-1002', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '6-A · 12', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 1, events: [
+      { label: 'Profile imported', when: '21 Nov 2026 · 09:20 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '23 Nov 2026 · 01:12 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '25 Nov 2026 · 04:44 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Proof approved', when: '26 Nov 2026 · 11:05 AM', by: 'Principal', note: 'Class 6 proof signed · order ready for print' },
+      { label: 'Sent for print', when: '27 Nov 2026 · 09:30 AM', by: 'School', note: 'Batch dispatched to print vendor' } ] },
+    { id: 'STU-1003', cls: 'Class 6', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '6-A · 13', cap: 'Captured', comp: 100, ai: 'Needs Review', corr: 'Duplicate · STU-1002', st: 'Needs review', stage: 0, events: [
+      { label: 'Profile imported', when: '21 Nov 2026 · 09:21 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '23 Nov 2026 · 01:15 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Duplicate detected', when: '25 Nov 2026 · 03:38 PM', by: 'AI pipeline', note: 'Same photo as STU-1002 · review advised' } ] },
+    { id: 'STU-2007', cls: 'Class 7', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '7-B · 04', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 2, events: [
+      { label: 'Profile imported', when: '18 Nov 2026 · 10:40 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '20 Nov 2026 · 12:05 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '22 Nov 2026 · 02:22 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Sent for print', when: '24 Nov 2026 · 09:12 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '25 Nov 2026 · 08:45 AM', by: 'Production Manager', note: 'Print job P-8801 · plate verified' } ] },
+    { id: 'STU-2019', cls: 'Class 7', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '7-B · 16', cap: 'Captured', comp: 100, ai: 'AI Suggested', corr: 'Confidence 88% · review advised', st: 'Needs review', stage: 0, events: [
+      { label: 'Profile imported', when: '18 Nov 2026 · 10:42 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '20 Nov 2026 · 12:09 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'AI suggestion', when: '22 Nov 2026 · 02:25 PM', by: 'AI pipeline', note: 'Confidence 88% · manual review advised' } ] },
+    { id: 'STU-3001', cls: 'Class 3', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5513', roll: '—', cap: 'Not captured', comp: 0, ai: 'Processing', corr: 'Bulk import 62%', st: 'Incomplete', stage: 0, events: [
+      { label: 'Bulk import started', when: '26 Nov 2026 · 03:10 PM', by: 'Data Clerk', note: 'CSV ingest 62% complete · photo archive uploading' } ] },
+    { id: 'STU-3002', cls: 'Class 4', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5502', roll: '4-A · 01', cap: 'Captured', comp: 98, ai: 'Queued', corr: '2 photos waiting', st: 'Incomplete', stage: 0, events: [
+      { label: 'Profile imported', when: '22 Nov 2026 · 09:55 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '25 Nov 2026 · 11:20 AM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: '2 photos waiting', when: '26 Nov 2026 · 04:05 PM', by: 'AI pipeline', note: 'Match queue backlog · awaiting worker' } ] },
+    { id: 'STU-4001', cls: 'Class 10', school: 'Little Flower Convent', cid: 'C-3324', b: 'B-5499', roll: '—', cap: 'Not captured', comp: 0, ai: 'Failed', corr: 'Corrupt archive · re-upload', st: 'Needs review', stage: 0, events: [
+      { label: 'Profile imported', when: '20 Nov 2026 · 01:35 PM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Archive corrupt', when: '23 Nov 2026 · 10:18 AM', by: 'AI pipeline', note: 'B-5499 archive failed CRC · re-upload required' } ] },
+    /* ---- added demo students (distinct card stages, ref §8) ---- */
+    { id: 'STU-5011', cls: 'Class 8', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '8-A · 07', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 3, events: [
+      { label: 'Profile imported', when: '17 Nov 2026 · 10:05 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '19 Nov 2026 · 11:45 AM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '21 Nov 2026 · 03:30 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Sent for print', when: '24 Nov 2026 · 09:15 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '25 Nov 2026 · 08:50 AM', by: 'Production Manager', note: 'Print job P-8801' },
+      { label: 'Printing done', when: '26 Nov 2026 · 05:22 PM', by: 'Production Manager', note: 'Sheet count verified · QC pass' } ] },
+    { id: 'STU-5022', cls: 'Class 5', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5502', roll: '5-B · 21', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 4, events: [
+      { label: 'Profile imported', when: '16 Nov 2026 · 09:30 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '18 Nov 2026 · 01:10 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '20 Nov 2026 · 02:40 PM', by: 'AI pipeline', note: 'Match confidence 98% · locked for design' },
+      { label: 'Sent for print', when: '22 Nov 2026 · 10:00 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '23 Nov 2026 · 09:05 AM', by: 'Production Manager', note: 'Print job P-8802' },
+      { label: 'Printing done', when: '24 Nov 2026 · 06:10 PM', by: 'Production Manager', note: 'Sheet count verified · QC pass' },
+      { label: 'Packed & in transit', when: '26 Nov 2026 · 08:20 AM', by: 'Production Manager', note: '3 cartons · courier DLV-90214' } ] },
+    { id: 'STU-5033', cls: 'Class 9', school: 'Little Flower Convent', cid: 'C-3324', b: 'B-5499', roll: '9-A · 03', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 5, events: [
+      { label: 'Profile imported', when: '14 Nov 2026 · 11:00 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '16 Nov 2026 · 12:30 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '18 Nov 2026 · 03:45 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Sent for print', when: '19 Nov 2026 · 09:40 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '20 Nov 2026 · 08:55 AM', by: 'Production Manager', note: 'Print job P-8803' },
+      { label: 'Printing done', when: '21 Nov 2026 · 05:35 PM', by: 'Production Manager', note: 'Sheet count verified · QC pass' },
+      { label: 'Packed & in transit', when: '22 Nov 2026 · 10:15 AM', by: 'Production Manager', note: '2 cartons · courier DLV-88710' },
+      { label: 'Delivered by vendor', when: '24 Nov 2026 · 02:50 PM', by: 'Sub Vendor', note: 'Handed over to school office · POD signed' } ] },
+    { id: 'STU-5044', cls: 'Class 7', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '7-A · 18', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 6, events: [
+      { label: 'Profile imported', when: '12 Nov 2026 · 09:15 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '14 Nov 2026 · 12:40 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '16 Nov 2026 · 02:25 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Sent for print', when: '17 Nov 2026 · 10:10 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '18 Nov 2026 · 09:00 AM', by: 'Production Manager', note: 'Print job P-8801' },
+      { label: 'Printing done', when: '19 Nov 2026 · 06:05 PM', by: 'Production Manager', note: 'Sheet count verified · QC pass' },
+      { label: 'Packed & in transit', when: '20 Nov 2026 · 09:30 AM', by: 'Production Manager', note: '4 cartons · courier DLV-88213' },
+      { label: 'Delivered by vendor', when: '21 Nov 2026 · 01:20 PM', by: 'Sub Vendor', note: 'Handed over to school office · POD signed' },
+      { label: 'Received at school', when: '22 Nov 2026 · 10:05 AM', by: 'Principal', note: 'Confirmed in school app (C26) · journey complete' } ] },
+    { id: 'STU-5055', cls: 'Class 6', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5502', roll: '6-C · 02', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 2, events: [
+      { label: 'Profile imported', when: '19 Nov 2026 · 11:25 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '21 Nov 2026 · 01:55 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '23 Nov 2026 · 04:15 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Sent for print', when: '24 Nov 2026 · 09:45 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '25 Nov 2026 · 08:35 AM', by: 'Production Manager', note: 'Print job P-8802' } ] },
+    { id: 'STU-5066', cls: 'Class 5', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5511', roll: '5-A · 11', cap: 'Captured', comp: 96, ai: 'Needs Review', corr: 'Photo retake advised', st: 'Needs review', stage: 0, events: [
+      { label: 'Profile imported', when: '23 Nov 2026 · 10:50 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '25 Nov 2026 · 03:05 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo retake advised', when: '26 Nov 2026 · 09:12 AM', by: 'AI pipeline', note: 'Blurriness detected · retake advised' } ] },
+    { id: 'STU-5077', cls: 'Class 10', school: 'Nalanda Vidyalaya', cid: 'C-3318', b: 'B-5502', roll: '10-A · 09', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 5, events: [
+      { label: 'Profile imported', when: '13 Nov 2026 · 09:40 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '15 Nov 2026 · 12:20 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '17 Nov 2026 · 03:10 PM', by: 'AI pipeline', note: 'Match confidence 98% · locked for design' },
+      { label: 'Sent for print', when: '18 Nov 2026 · 10:25 AM', by: 'School', note: 'Batch dispatched to print vendor' },
+      { label: 'Printing started', when: '19 Nov 2026 · 08:45 AM', by: 'Production Manager', note: 'Print job P-8802' },
+      { label: 'Printing done', when: '20 Nov 2026 · 05:40 PM', by: 'Production Manager', note: 'Sheet count verified · QC pass' },
+      { label: 'Packed & in transit', when: '21 Nov 2026 · 09:10 AM', by: 'Production Manager', note: '2 cartons · courier DLV-88710' },
+      { label: 'Delivered by vendor', when: '23 Nov 2026 · 11:55 AM', by: 'Sub Vendor', note: 'Handed over to school office · POD signed' } ] },
+    { id: 'STU-5088', cls: 'Class 4', school: 'Little Flower Convent', cid: 'C-3324', b: 'B-5499', roll: '—', cap: 'Not captured', comp: 30, ai: 'Processing', corr: 'Archive re-upload queued', st: 'Incomplete', stage: 0, events: [
+      { label: 'Profile imported', when: '25 Nov 2026 · 02:45 PM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Archive re-upload queued', when: '26 Nov 2026 · 10:30 AM', by: 'AI pipeline', note: 'Awaiting fresh archive from school' } ] },
+    { id: 'STU-5099', cls: 'Class 8', school: 'St. Anne’s High School', cid: 'C-3312', b: 'B-5508', roll: '8-B · 14', cap: 'Captured', comp: 100, ai: 'Approved', corr: 'None', st: 'Complete', stage: 1, events: [
+      { label: 'Profile imported', when: '20 Nov 2026 · 11:35 AM', by: 'Data Clerk', note: 'Class list row created' },
+      { label: 'Photo captured', when: '22 Nov 2026 · 01:45 PM', by: 'Field Executive', note: 'On-site capture · 300 DPI' },
+      { label: 'Photo approved', when: '24 Nov 2026 · 04:20 PM', by: 'AI pipeline', note: 'Match confidence 99% · locked for design' },
+      { label: 'Proof approved', when: '26 Nov 2026 · 12:15 PM', by: 'Principal', note: 'Class 8 proof signed · order ready for print' },
+      { label: 'Sent for print', when: '27 Nov 2026 · 09:55 AM', by: 'School', note: 'Batch dispatched to print vendor' } ] }
   ];
   var SV_STATE_STUDENTS = { f: 'all', q: '' };
   function SV_studentsFiltered() {
@@ -3650,6 +3852,7 @@ function ic(name, cls) {
         '<td>' + SV_es(s.cls) + '</td>' +
         '<td>' + SV_chip(s.cap, s.cap === 'Captured' ? 'success' : 'warn') + '</td>' +
         '<td class="num">' + SV_num(s.comp) + '%</td>' +
+        '<td>' + SV_stageChip(s.stage) + '</td>' +
         '<td>' + SV_chip(s.ai, s.ai === 'Approved' ? 'success' : s.ai === 'Failed' ? 'danger' : s.ai === 'Needs Review' ? 'warn' : 'info') + '</td>' +
         '<td class="cell-sub">' + SV_es(s.corr) + '</td>' +
         '<td><div class="row-actions">' +
@@ -3681,7 +3884,7 @@ function ic(name, cls) {
       '<button class="btn btn-sm btn-tonal" data-act="bulk-assign-fe">' + ic('users') + 'Bulk-assign Field Executive</button>' +
       '<button class="btn btn-sm btn-outline" data-act="bulk-nudge">' + ic('send') + 'Nudge school (bulk)</button>' +
       '<button class="btn btn-sm btn-outline" data-act="quality-report">' + ic('barChart') + 'Quality report (CSV)</button></div>' +
-      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Student', 'Class', 'Capture', 'Data complete', 'AI status', 'Correction', 'Actions']) + '<tbody>' + rows + '</tbody></table></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Student', 'Class', 'Capture', 'Data complete', 'Card stage', 'AI status', 'Correction', 'Actions']) + '<tbody>' + rows + '</tbody></table></div>' +
       SV_locked('Permanently delete a student', 'Super Admin-only (BR-004) — I can soft-delete with a reason; the record stays for audit.', 'Super Admin only') +
       SV_locked('Add a Field Executive', 'Permission-controlled and single-user at launch (C54, §14.13) — I can assign my existing field staff only.', 'Not permitted') +
       '</div>';

@@ -846,6 +846,33 @@ tr[data-drill]:hover .sa-rowchev { color: var(--primary); }
 tr[data-drill] td:last-child { width: 36px; }
 .sa-dlink:hover { text-decoration: underline; }
 
+/* ---------- Student ID-card journey (ref §2–§6): stepper + profile cell ---------- */
+.sa-card-stepper { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 4px 0 6px; min-width: 0; }
+.sa-card-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; padding: 0 4px; }
+.sa-card-step:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: calc(50% + 16px); right: calc(-50% + 16px); height: 2px; background: var(--outline-variant); }
+.sa-card-step.done:not(:last-child)::after,
+.sa-card-step.current:not(:last-child)::after { background: var(--success); }
+.sa-card-step.skipped:not(:last-child)::after { background: transparent; background-image: repeating-linear-gradient(90deg, var(--outline-variant) 0 4px, transparent 4px 8px); }
+.sa-card-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--outline-variant); background: var(--surface-container); font-size: 12px; font-weight: 700; color: var(--on-surface-variant); flex: 0 0 auto; z-index: 1; }
+.sa-card-dot svg { width: 15px; height: 15px; }
+.sa-card-step.done .sa-card-dot { border-color: var(--success); background: var(--success-container); color: var(--success); }
+.sa-card-step.current .sa-card-dot { border-color: var(--primary); background: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 4px var(--primary-container); }
+.sa-card-step.skipped .sa-card-dot { border-style: dashed; border-color: var(--outline); background: var(--surface-container); color: var(--on-surface-variant); }
+.sa-card-label { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--on-surface-variant); line-height: 1.25; min-width: 0; }
+.sa-card-step.current .sa-card-label { color: var(--on-surface); font-weight: 700; }
+.sa-card-sub { font-size: 10.5px; color: var(--on-surface-variant); margin-top: 2px; min-width: 0; }
+.sa-prof { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.sa-prof .progress { flex: 1 1 auto; min-width: 56px; }
+@media (max-width: 820px) {
+  .sa-card-stepper { flex-direction: column; overflow: visible; padding: 4px 0 0; }
+  .sa-card-step { flex-direction: row; align-items: flex-start; text-align: left; gap: 12px; padding: 0 0 16px 0; min-width: 0; }
+  .sa-card-step:not(:last-child)::after { left: 15px; top: 32px; bottom: -2px; width: 2px; height: auto; right: auto; background: var(--outline-variant); background-image: none; }
+  .sa-card-step.done:not(:last-child)::after, .sa-card-step.current:not(:last-child)::after { background: var(--success); }
+  .sa-card-step.skipped:not(:last-child)::after { background-image: repeating-linear-gradient(180deg, var(--outline-variant) 0 4px, transparent 4px 8px); }
+  .sa-card-label { margin-top: 0; }
+  .sa-card-sub { margin-top: 2px; }
+}
+
 /* ---------- ownership hierarchy additions (SA owns entire subtree) ---------- */
 .sa-org { margin-bottom: var(--gutter); }
 .sa-org-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
@@ -1028,6 +1055,7 @@ tr[data-drill] td:last-child { width: 36px; }
   .sa-split { grid-template-columns: 1fr; }
 }
 </style>
+<script src="_shared/catalog.js"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -1896,78 +1924,21 @@ function ic(name, cls) {
   function SA_evt(t, m, state) { return { t: t, m: m, state: state || '' }; }
   function SA_variants(groups) { return groups; }
   function SA_img(label, cls) { return { label: label, cls: cls }; }
-  var SA_productCatalog = [
-    { id: 'P-1001', name: 'PVC ID Card · Dual Side', sku: 'EDU-ID-DS', category: 'ID Cards', icon: 'creditCard', tint: '#3b82f6', status: 'Active', created: '01 Nov 2026', updated: '25 Nov 2026',
-      desc: 'Standard PVC student identity card, double-sided, lamination included. Portrait 54×86mm with photo, name, class, board and academic-year fields.',
-      b2cRate: 140, b2bRate: 110,
-      channels: { portal: SA_chan(true, 140, 110), vendor: SA_chan(true, 130, 100), subvendor: SA_chan(true, 125, 95), b2c: SA_chan(true, 140, 110), b2b: SA_chan(true, 135, 110) },
-      variants: SA_variants([{ name: 'Size', opts: ['54×86mm', 'A7'] }, { name: 'Finish', opts: ['Glossy', 'Matte'] }, { name: 'Lamination', opts: ['Single side', 'Both sides'] }]),
-      images: [SA_img('Front', 'blue'), SA_img('Back', 'blue'), SA_img('Mock 1', 'blue')],
-      activity: [SA_evt('Created', 'Master product added · 01 Nov 2026', 'success'), SA_evt('Rates updated', 'B2B rate set to ₹110 · 12 Nov 2026'), SA_evt('Visibility', 'Portal + B2C/B2B enabled · 20 Nov 2026')] },
-    { id: 'P-1002', name: 'PVC ID Card · Single Side', sku: 'EDU-ID-SS', category: 'ID Cards', icon: 'creditCard', tint: '#8b5cf6', status: 'Active', created: '01 Nov 2026', updated: '24 Nov 2026',
-      desc: 'Single-side PVC student identity card. Lighter card for exam-hall and library use.',
-      b2cRate: 110, b2bRate: 85,
-      channels: { portal: SA_chan(true, 110, 85), vendor: SA_chan(true, 100, 78), subvendor: SA_chan(true, 96, 74), b2c: SA_chan(true, 110, 85), b2b: SA_chan(true, 105, 85) },
-      variants: SA_variants([{ name: 'Size', opts: ['54×86mm'] }, { name: 'Finish', opts: ['Glossy'] }]),
-      images: [SA_img('Front', 'violet')],
-      activity: [SA_evt('Created', 'Master product added · 01 Nov 2026', 'success')] },
-    { id: 'P-1003', name: 'Photobook · A4 40p', sku: 'EDU-PB-A4-40', category: 'Photobooks', icon: 'bookOpen', tint: '#10b981', status: 'Active', created: '03 Nov 2026', updated: '23 Nov 2026',
-      desc: 'A4 landscape photobook, 40 pages, hardcover with photo cover. Premium school yearbook.',
-      b2cRate: 720, b2bRate: 580,
-      channels: { portal: SA_chan(true, 720, 580), vendor: SA_chan(true, 680, 545), subvendor: SA_chan(true, 650, 520), b2c: SA_chan(true, 720, 580), b2b: SA_chan(true, 700, 580) },
-      variants: SA_variants([{ name: 'Cover', opts: ['Hardcover', 'Softcover'] }, { name: 'Pages', opts: ['40p', '60p'] }]),
-      images: [SA_img('Cover', 'green'), SA_img('Spread', 'green')],
-      activity: [SA_evt('Created', 'Master product added · 03 Nov 2026', 'success'), SA_evt('Version', 'Added 60p page option · 18 Nov 2026')] },
-    { id: 'P-1004', name: 'Photobook · A5 20p', sku: 'EDU-PB-A5-20', category: 'Photobooks', icon: 'bookOpen', tint: '#06b6d4', status: 'Active', created: '03 Nov 2026', updated: '22 Nov 2026',
-      desc: 'A5 softcover photobook, 20 pages. Compact keepsake / gift edition.',
-      b2cRate: 180, b2bRate: 145,
-      channels: { portal: SA_chan(true, 180, 145), vendor: SA_chan(true, 168, 132), subvendor: SA_chan(true, 158, 126), b2c: SA_chan(true, 180, 145), b2b: SA_chan(true, 172, 145) },
-      variants: SA_variants([{ name: 'Cover', opts: ['Softcover'] }, { name: 'Pages', opts: ['20p', '32p'] }]),
-      images: [SA_img('Cover', 'cyan')],
-      activity: [SA_evt('Created', 'Master product added · 03 Nov 2026', 'success')] },
-    { id: 'P-1005', name: 'School Diary 2027', sku: 'EDU-DR-27', category: 'Diaries', icon: 'bookOpen', tint: '#f59e0b', status: 'Active', created: '05 Nov 2026', updated: '21 Nov 2026',
-      desc: 'Academic diary 2027, A5, 1-page-per-day, school-branded cover with student name.',
-      b2cRate: 150, b2bRate: 120,
-      channels: { portal: SA_chan(true, 150, 120), vendor: SA_chan(true, 140, 112), subvendor: SA_chan(true, 132, 105), b2c: SA_chan(true, 150, 120), b2b: SA_chan(true, 145, 120) },
-      variants: SA_variants([{ name: 'Cover', opts: ['Hardcover', 'Leatherette'] }, { name: 'Pages', opts: ['192p', '384p'] }]),
-      images: [SA_img('Cover', 'amber')],
-      activity: [SA_evt('Created', 'Master product added · 05 Nov 2026', 'success')] },
-    { id: 'P-1006', name: 'Lanyard + Hook', sku: 'EDU-LY-HK', category: 'Lanyards', icon: 'link', tint: '#ec4899', status: 'Active', created: '06 Nov 2026', updated: '20 Nov 2026',
-      desc: '20mm polyester lanyard with metal hook and safety breakaway. School-branded.',
-      b2cRate: 32, b2bRate: 24,
-      channels: { portal: SA_chan(true, 32, 24), vendor: SA_chan(true, 29, 21), subvendor: SA_chan(true, 27, 19), b2c: SA_chan(true, 32, 24), b2b: SA_chan(true, 30, 24) },
-      variants: SA_variants([{ name: 'Width', opts: ['15mm', '20mm'] }, { name: 'Print', opts: ['1-colour', 'Full colour'] }]),
-      images: [SA_img('Strap', 'pink')],
-      activity: [SA_evt('Created', 'Master product added · 06 Nov 2026', 'success')] },
-    { id: 'P-1007', name: 'Staff Badge · Metal', sku: 'EDU-BG-MT', category: 'Badges', icon: 'award', tint: '#64748b', status: 'Draft', created: '08 Nov 2026', updated: '19 Nov 2026',
-      desc: 'Brushed-metal staff badge with magnetic clip. Draft — pricing under review.',
-      b2cRate: 95, b2bRate: 78,
-      channels: { portal: SA_chan(false, 95, 78), vendor: SA_chan(false, 90, 74), subvendor: SA_chan(false, 86, 70), b2c: SA_chan(false, 95, 78), b2b: SA_chan(false, 92, 78) },
-      variants: SA_variants([{ name: 'Mount', opts: ['Magnetic', 'Pin'] }]),
-      images: [],
-      activity: [SA_evt('Created', 'Master product added · 08 Nov 2026', 'success'), SA_evt('Draft', 'Hidden on all channels · pending pricing review', 'warn')] },
-    { id: 'P-1008', name: 'Photo Mug · Sublimated', sku: 'EDU-MG-SB', category: 'Mugs', icon: 'star', tint: '#ef4444', status: 'Active', created: '10 Nov 2026', updated: '18 Nov 2026',
-      desc: '11oz white ceramic mug, full-colour sublimated print. Teacher / staff gift.',
-      b2cRate: 220, b2bRate: 180,
-      channels: { portal: SA_chan(true, 220, 180), vendor: SA_chan(true, 205, 168), subvendor: SA_chan(true, 196, 158), b2c: SA_chan(true, 220, 180), b2b: SA_chan(true, 212, 180) },
-      variants: SA_variants([{ name: 'Capacity', opts: ['11oz', '15oz'] }]),
-      images: [SA_img('Front', 'red'), SA_img('Back', 'red')],
-      activity: [SA_evt('Created', 'Master product added · 10 Nov 2026', 'success')] },
-    { id: 'P-1009', name: 'ID Reprint Pack · 10 cards', sku: 'EDU-RP-10', category: 'Reprint Packs', icon: 'copy', tint: '#14b8a6', status: 'Active', created: '11 Nov 2026', updated: '17 Nov 2026',
-      desc: 'Pack of 10 reprint ID cards (same design as original order) with lamination.',
-      b2cRate: 350, b2bRate: 290,
-      channels: { portal: SA_chan(true, 350, 290), vendor: SA_chan(true, 330, 270), subvendor: SA_chan(true, 315, 255), b2c: SA_chan(true, 350, 290), b2b: SA_chan(true, 338, 290) },
-      variants: SA_variants([{ name: 'Cards', opts: ['5', '10', '25'] }]),
-      images: [SA_img('Pack', 'teal')],
-      activity: [SA_evt('Created', 'Master product added · 11 Nov 2026', 'success')] },
-    { id: 'P-1010', name: 'Exam Hall Ticket · Single Side', sku: 'EDU-HT-SS', category: 'ID Cards', icon: 'fileText', tint: '#94a3b8', status: 'Archived', created: '01 Nov 2026', updated: '15 Nov 2026',
-      desc: 'Single-side hall ticket for board exams. Archived — replaced by dual-side card.',
-      b2cRate: 110, b2bRate: 88,
-      channels: { portal: SA_chan(false, 110, 88), vendor: SA_chan(false, 100, 78), subvendor: SA_chan(false, 96, 74), b2c: SA_chan(false, 110, 88), b2b: SA_chan(false, 105, 88) },
-      variants: SA_variants([{ name: 'Size', opts: ['A7'] }]),
-      images: [],
-      activity: [SA_evt('Created', 'Master product added · 01 Nov 2026', 'success'), SA_evt('Archived', 'Replaced by P-1002 · 15 Nov 2026', 'danger')] }
-  ];
+  /* SA_productCatalog is DERIVED from the single source of truth (EDUM_CATALOG in _shared/catalog.js).
+     Channel rates, variants and images come from the canonical catalog — no independent rates here. */
+  var SA_productCatalog = (window.EDUM_CATALOG ? EDUM_CATALOG.PRINT : []).map(function (p) {
+    var v = window.EDUM_CATALOG.visual(p.category);
+    function ch(chKey) { var r = p.rate && p.rate[chKey] != null ? p.rate[chKey] : p.rate.b2c; return SA_chan(p.status === 'Active', r, r); }
+    return {
+      id: p.id, name: p.name, sku: p.sku, category: p.category, icon: v.icon, tint: v.tint,
+      status: p.status, created: '01 Nov 2026', updated: '25 Nov 2026', desc: p.desc,
+      b2cRate: p.rate.b2c, b2bRate: p.rate.b2b,
+      channels: { portal: ch('portal'), vendor: ch('vendor'), subvendor: ch('subvendor'), b2c: ch('b2c'), b2b: ch('b2b') },
+      variants: SA_variants(p.variants),
+      images: (p.status === 'Active' ? [SA_img('Cover', (v.tint || '#3b82f6').replace('#', ''))] : []),
+      activity: [SA_evt('Created', 'Master product added · 01 Nov 2026', 'success'), SA_evt('Rates', 'From canonical catalog · synced', 'success')]
+    };
+  });
   function SA_nextPid() {
     var mx = 1000; SA_productCatalog.forEach(function (p) { var n = parseInt(String(p.id).replace('P-', ''), 10); if (n > mx) mx = n; });
     return 'P-' + (mx + 1);
@@ -2169,13 +2140,180 @@ function ic(name, cls) {
     { id: 'JOB-3304', job: 'Modern School Class 6', vendor: 'Beta Print', school: 'Modern School', stage: 'Scheduled', qty: 640, sla: 'Delayed' },
     { id: 'JOB-3305', job: 'Ryan reprint (damaged)', vendor: 'Gamma ID', school: 'Ryan International', stage: 'Awaiting PM start', qty: 48, sla: 'On track' }
   ];
+  /* Student directory — ID-card journey fields added (ref §8). `id` stays the
+     drill/map key; `adm` (admission no) is the type-to-confirm value in the
+     permanent-delete modal. Demo data only — no real PII. */
   var SA_students = [
-    { id: 'STU-9001', name: 'Aarav Mehta', school: 'DPS R.K. Puram', class: '6-A', status: 'Complete' },
-    { id: 'STU-9002', name: 'Diya Kapoor', school: 'DPS R.K. Puram', class: '7-B', status: 'Incomplete' },
-    { id: 'STU-9003', name: 'Kabir Singh', school: 'St. Xavier\'s', class: 'Staff', status: 'Complete' },
-    { id: 'STU-9004', name: 'Ananya Rao', school: 'Greenwood High', class: '8-C', status: 'In review' },
-    { id: 'STU-9005', name: 'Vivaan Joshi', school: 'Modern School', class: '6-A', status: 'Incomplete' }
+    { id: 'STU-9001', adm: 'DPS-2401', name: 'Aarav Mehta', school: 'DPS R.K. Puram', class: '6-A', status: 'Complete', stage: 2, photo: 'Captured', proof: 'Print-ready', profilePct: 100, print: { order: 'PO-3311', batch: 'BCH-2026-88431', printer: 'Line 2 · Balaji Press', courier: 'Balaji Courier Hub', eta: 'ETA 26 Nov' }, events: [
+      { label: 'Printing started', when: '27 Nov 2026 · 10:30 AM', by: 'Production Manager', note: 'Batch BCH-2026-88431 · on the line' },
+      { label: 'Sent for print', when: '27 Nov 2026 · 09:05 AM', by: 'School' },
+      { label: 'Proof approved', when: '26 Nov 2026 · 04:12 PM', by: 'Principal' },
+      { label: 'Photo captured', when: '25 Nov 2026 · 11:20 AM', by: 'Field Executive', note: 'AI QC passed · 98% confidence' }
+    ] },
+    { id: 'STU-9002', adm: 'DPS-2402', name: 'Diya Kapoor', school: 'DPS R.K. Puram', class: '7-B', status: 'Incomplete', stage: 0, photo: 'Needs recapture', proof: '—', profilePct: 60, events: [
+      { label: 'Recapture requested', when: '24 Nov 2026 · 05:40 PM', by: 'AI QC', note: 'Photo blurry / eyes closed' },
+      { label: 'Data imported', when: '23 Nov 2026 · 10:15 AM', by: 'Data Clerk' }
+    ] },
+    { id: 'STU-9003', adm: 'XAV-2403', name: 'Kabir Singh', school: 'St. Xavier\'s', class: 'Staff', status: 'Complete', stage: 6, skip: [4], photo: 'Captured', proof: 'Ready', profilePct: 100, print: { order: 'PO-3317', batch: 'BCH-2026-88412', printer: 'Line 1 · Balaji Press', courier: 'BlueDart', eta: 'Received 22 Nov' }, events: [
+      { label: 'Received at school', when: '22 Nov 2026 · 05:10 PM', by: 'Principal', note: 'Confirmed in school app (C26) — not settable from this console' },
+      { label: 'Delivered by vendor', when: '22 Nov 2026 · 02:20 PM', by: 'Vendor' },
+      { label: 'Printing done', when: '21 Nov 2026 · 06:10 PM', by: 'Production Manager' },
+      { label: 'Proof approved', when: '19 Nov 2026 · 12:30 PM', by: 'Principal' }
+    ] },
+    { id: 'STU-9004', adm: 'GWH-2404', name: 'Ananya Rao', school: 'Greenwood High', class: '8-C', status: 'In review', stage: 1, photo: 'Captured', proof: 'Ready', profilePct: 90, events: [
+      { label: 'Sent for print', when: '26 Nov 2026 · 03:50 PM', by: 'School' },
+      { label: 'Proof approved', when: '26 Nov 2026 · 11:10 AM', by: 'Principal' },
+      { label: 'Photo captured', when: '25 Nov 2026 · 09:45 AM', by: 'Field Executive', note: 'AI QC passed · 99% confidence' }
+    ] },
+    { id: 'STU-9005', adm: 'MOD-2405', name: 'Vivaan Joshi', school: 'Modern School', class: '6-A', status: 'Incomplete', stage: 0, photo: 'Failed (AI)', proof: '—', profilePct: 55, events: [
+      { label: 'AI QC flagged photo', when: '23 Nov 2026 · 02:30 PM', by: 'AI QC', note: 'Low light / blur — needs review' },
+      { label: 'Data imported', when: '23 Nov 2026 · 10:15 AM', by: 'Data Clerk' }
+    ] },
+    { id: 'STU-9006', adm: 'DPS-2406', name: 'Myra Singh', school: 'DPS R.K. Puram', class: '6-B', status: 'Complete', stage: 5, photo: 'Captured', proof: 'Ready', profilePct: 100, print: { order: 'PO-3321', batch: 'BCH-2026-88412', printer: 'Line 1 · Balaji Press', courier: 'Direct school pick-up', eta: 'Delivered 22 Nov' }, events: [
+      { label: 'Delivered by vendor', when: '22 Nov 2026 · 04:30 PM', by: 'Vendor', note: 'Handed over at school office · 240 cards' },
+      { label: 'Printing done', when: '21 Nov 2026 · 06:10 PM', by: 'Production Manager' },
+      { label: 'Printing started', when: '20 Nov 2026 · 11:40 AM', by: 'Production Manager' },
+      { label: 'Proof approved', when: '19 Nov 2026 · 12:30 PM', by: 'Principal' }
+    ] },
+    { id: 'STU-9007', adm: 'GWH-2407', name: 'Ishaan Verma', school: 'Greenwood High', class: '7-A', status: 'Complete', stage: 3, photo: 'Captured', proof: 'Ready', profilePct: 100, print: { order: 'PO-3318', batch: 'BCH-2026-88430', printer: 'Line 3 · Krishna Digital', courier: '—', eta: 'Packing in progress' }, events: [
+      { label: 'Printing done', when: '26 Nov 2026 · 07:05 PM', by: 'Production Manager', note: 'Batch BCH-2026-88430 · QC pass' },
+      { label: 'Printing started', when: '25 Nov 2026 · 10:10 AM', by: 'Production Manager' },
+      { label: 'Sent for print', when: '24 Nov 2026 · 04:45 PM', by: 'School' },
+      { label: 'Photo captured', when: '23 Nov 2026 · 12:20 PM', by: 'Field Executive' }
+    ] },
+    { id: 'STU-9008', adm: 'MOD-2408', name: 'Zara Khan', school: 'Modern School', class: '8-A', status: 'In review', stage: 4, photo: 'Captured', proof: 'Ready', profilePct: 95, print: { order: 'PO-3315', batch: 'BCH-2026-88429', printer: 'Line 2 · Nova ID Systems', courier: 'BlueDart', eta: 'ETA 28 Nov' }, events: [
+      { label: 'Packed & in transit', when: '27 Nov 2026 · 08:20 AM', by: 'PM / dispatch', note: 'Courier booked · 180 cards' },
+      { label: 'Printing done', when: '26 Nov 2026 · 06:40 PM', by: 'Production Manager' },
+      { label: 'Sent for print', when: '25 Nov 2026 · 01:15 PM', by: 'School' },
+      { label: 'Photo captured', when: '24 Nov 2026 · 10:05 AM', by: 'Field Executive', note: 'AI QC passed · 97% confidence' }
+    ] }
   ];
+
+  /* ---- Student ID-card journey (ref §2–§6): stage list + helpers ---- */
+  var SA_CARD_STAGES = [
+    { id: 'ready', label: 'Ready / Not Sent', actor: 'School' },
+    { id: 'sent', label: 'Sent for Print', actor: 'School' },
+    { id: 'printing', label: 'Printing Started', actor: 'Production Manager' },
+    { id: 'done', label: 'Printing Done', actor: 'Production Manager' },
+    { id: 'transit', label: 'Packed & In Transit', actor: 'PM / dispatch' },
+    { id: 'delivered', label: 'Delivered by Vendor', actor: 'Vendor' },
+    { id: 'received', label: 'Received at School', actor: 'Principal / school' }
+  ];
+  function SA_stageTone(i) {
+    if (i <= 1) return 'info';
+    if (i <= 3) return 'primary';
+    if (i === 4) return 'warn';
+    return 'success';
+  }
+  function SA_stageLabel(i) { return (SA_CARD_STAGES[i] || {}).label || String(i); }
+  /* Students are keyed by id (drill/map key); helper also accepts adm for parity. */
+  function SA_findStudent(admOrId) {
+    for (var i = 0; i < SA_students.length; i++) {
+      var s = SA_students[i];
+      if (String(s.adm) === String(admOrId) || String(s.id) === String(admOrId)) return s;
+    }
+    return null;
+  }
+  /* 7-stage card stepper: done=success check, current=accent ring,
+     skipped=dashed muted, pending=muted. Vertical <820px (ref §6). */
+  function SA_cardStepper(cur, skip) {
+    skip = skip || [];
+    function st(i) {
+      if (skip.indexOf(i) > -1) return 'skipped';
+      if (i < cur) return 'done';
+      if (i === cur) return 'current';
+      return '';
+    }
+    function mark(i, k) {
+      if (k === 'done') return ic('check');
+      if (k === 'skipped') return ic('slash');
+      return (i + 1);
+    }
+    function sub(k) {
+      if (k === 'done') return 'Done';
+      if (k === 'current') return 'In progress';
+      if (k === 'skipped') return 'Skipped';
+      return 'Pending';
+    }
+    var html = SA_CARD_STAGES.map(function (s, i) {
+      var k = st(i);
+      return '<div class="sa-card-step ' + k + '"><div class="sa-card-dot">' + mark(i, k) + '</div>' +
+        '<div><div class="sa-card-label">' + SA_es(s.label) + '</div>' +
+        '<div class="sa-card-sub">' + SA_es(sub(k)) + ' · ' + SA_es(s.actor) + '</div></div></div>';
+    }).join('');
+    return '<div class="sa-card-stepper" role="list" aria-label="Card production journey (7 stages)">' + html + '</div>';
+  }
+  /* Profile-completeness cell (directory) — separate from print-readiness. */
+  function SA_profCell(pct) {
+    pct = Math.max(0, Math.min(100, Number(pct) || 0));
+    var tone = pct >= 100 ? 'success' : pct >= 70 ? '' : 'warn';
+    return '<div class="sa-prof"><span class="progress ' + tone + '"><span style="width:' + pct + '%"></span></span>' +
+      '<span class="cell-sub num">' + pct + '%</span></div>';
+  }
+  function SA_cardJourney(s) {
+    var st = Number(s.stage) || 0;
+    var skip = s.skip || [];
+    var print = s.print || null;
+    var events = s.events || [];
+    var pct = Math.max(0, Math.min(100, Number(s.profilePct) || 0));
+    var pctTone = pct >= 100 ? 'success' : pct >= 70 ? '' : 'warn';
+    /* PRS §4: Super Admin = aggregate + identifiers + minimal PII. Parent
+       phone/address/DOB are never present on the record and never rendered. */
+    var profileFields = [
+      ['Student', SA_es(s.name)],
+      ['Admission No', '<span class="num">' + SA_es(s.adm) + '</span>'],
+      ['Class / Sec', SA_es(s.class)],
+      ['Card stage', SA_chip(SA_stageLabel(st), SA_stageTone(st))],
+      ['Photo', SA_chip(s.photo, s.photo === 'Captured' ? 'success' : (s.photo === 'Needs recapture' ? 'warn' : 'danger'))]
+    ];
+    var printRows = print
+      ? [['Print order', '<span class="num">' + SA_es(print.order) + '</span>'], ['Batch', '<span class="num">' + SA_es(print.batch) + '</span>'], ['Printer', SA_es(print.printer)], ['Courier', SA_es(print.courier)], ['Status / ETA', SA_es(print.eta)]]
+      : [['Status', 'Not yet in production'], ['Print order', '—'], ['Batch', '—'], ['Courier', '—']];
+    function dotTone(by) {
+      if (by === 'Vendor') return 'success';
+      if (by === 'Principal' || by === 'School') return 'warn';
+      if (by === 'Production Manager') return 'primary';
+      if (by === 'AI QC') return 'danger';
+      return '';
+    }
+    var timeline = events.length
+      ? '<div class="timeline">' + events.map(function (e) {
+          return '<div class="tl-item"><span class="tl-dot ' + dotTone(e.by) + '"></span>' +
+            '<div class="tl-title">' + SA_es(e.label) + '</div>' +
+            '<div class="tl-meta num">' + SA_es(e.when) + ' · by ' + SA_es(e.by) + '</div>' +
+            (e.note ? '<div class="tl-body">' + SA_es(e.note) + '</div>' : '') + '</div>';
+        }).join('') + '</div>'
+      : '<div class="empty" style="padding:24px">' + ic('history') + '<div class="empty-title">No events yet</div><div>No journey events recorded for this student.</div></div>';
+    return '<div class="sa-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Current card stage — 7-stage journey</div>' +
+        '<span class="card-action chip ' + SA_stageTone(st) + '">' + SA_es(SA_stageLabel(st)) + '</span></div>' +
+        SA_cardStepper(st, skip) +
+        (skip.length ? '<div class="cell-sub" style="margin-top:10px">Skipped stage(s) shown dashed — not required for this card (PRS §5.2).</div>' : '') +
+        '<div style="margin-top:10px">' + SA_banner('info', 'Delivered ≠ complete', 'The journey completes only at “Received at School”, which the school confirms in the school app — never from this console.') + '</div>' +
+        '<div style="margin-top:8px">' + SA_banner('warn', 'Sent for Print ≠ Printing Started', 'These are two separate events; a card cannot be “printing” until the Production Manager starts the print (C13).') + '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Profile — data fields (scope-filtered)</div>' +
+        '<span class="card-action"><span class="sa-prof"><span class="progress ' + pctTone + '"><span style="width:' + pct + '%"></span></span>' +
+        '<span class="cell-sub num">' + pct + '%</span></span></span></div>' +
+        '<div class="sa-d-facts" style="margin-top:12px">' + SA_kvPairs(profileFields) + '</div>' +
+        '<div class="cell-sub" style="margin-top:10px">' + ic('lock') + ' Parent phone, parent address and student DOB are not granted to the Super Admin console (PRS C28) — withheld, never rendered.</div>' +
+        '<div class="cell-sub" style="margin-top:6px">Profile completeness (%) counts data fields only. Print-readiness additionally requires the proof approved — the two are separate measures.</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Print & dispatch</div>' +
+        '<span class="card-action chip">' + (print ? 'in production / dispatched' : 'not dispatched') + '</span></div>' +
+        '<div class="sa-d-facts" style="margin-top:12px">' + SA_kvPairs(printRows) + '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Event history</div>' +
+        '<span class="card-action chip">' + SA_num(events.length) + ' event(s) · newest first</span></div>' +
+        timeline +
+      '</div>' +
+      '<div class="sa-locked"><div class="sa-locked-ic">' + ic('lock') + '</div>' +
+        '<div><div style="font-weight:650">Permanent delete</div>' +
+        '<div class="cell-sub">Super Admin only (BR-004) · approval is type-to-confirm of the admission number · audited. “Mark Received” is a school-app action (C26) and is never offered in a web console.</div></div>' +
+        '<span class="spacer" style="margin-left:auto"></span>' +
+        '<button class="btn btn-sm btn-danger" data-act="stud-pdelete" data-id="' + SA_es(s.id) + '">' + ic('xCircle') + 'Permanent delete</button></div>' +
+    '</div>';
+  }
 
   var SA_routes = [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Overview' },
@@ -2222,7 +2360,9 @@ function ic(name, cls) {
     tplEdit: null,
     verEdit: null,
     vendorView: 'hier',
-    delIdx: null
+    delIdx: null,
+    delKind: 'queue',
+    delStudentId: null
   };
 
   /* ------------------------------ sidebar ------------------------------ */
@@ -2630,10 +2770,13 @@ function ic(name, cls) {
      photo compare, quality reports/export, staff deactivate). Oversight; permanent-delete = SA only. */
   function SA_screenStudents() {
     var rows = SA_students.map(function (s, i) {
+      var st = Number(s.stage) || 0;
       return SA_rowDrill('student', s.id,
         '<td><div class="cell-main">' + SA_es(s.name) + '</div><div class="cell-sub">' + SA_es(s.school) + '</div></td>' +
         '<td class="cell-sub">' + SA_es(s.class) + '</td>' +
         '<td class="num">' + SA_es(s.id) + '</td>' +
+        '<td>' + SA_chip(SA_stageLabel(st), SA_stageTone(st)) + '</td>' +
+        '<td>' + SA_profCell(s.profilePct) + '</td>' +
         '<td>' + SA_chip(s.status, s.status === 'Complete' ? 'success' : (s.status === 'Incomplete' ? 'warn' : 'primary')) + '</td>' +
         '<td><div class="row-actions">' +
         '<button class="btn btn-sm btn-outline" data-act="stud-compare" data-id="' + s.id + '">Compare photo</button>' +
@@ -2645,6 +2788,7 @@ function ic(name, cls) {
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + SA_listFilterChip() +
       '<button class="btn btn-sm btn-outline" data-act="stud-quality-report">' + ic('barChart') + 'Quality report</button>' +
       '<span class="spacer"></span><button class="btn btn-primary" data-act="open-bulkimport">' + ic('upload') + 'Bulk import</button></div>' +
+      '<div>' + SA_banner('info', 'Profile completeness ≠ print-readiness', 'Profile completeness (%) counts data fields only. Print-readiness additionally requires the proof approved — the two are separate measures. “Mark Received” is a school-app action (C26) and is never offered in a web console; the received stage here is informational.') + '</div>' +
       '<div class="card"><div class="card-head"><div class="card-title">Bulk import wizard</div></div>' +
       '<div class="form-row">' +
       '<div class="field"><label>Target school</label><select id="saBiSchool">' + SA_scopedClients().map(function (c) { return '<option>' + SA_es(c.name) + '</option>'; }).join('') + '</select></div>' +
@@ -2653,7 +2797,7 @@ function ic(name, cls) {
       '<div class="field" style="justify-content:flex-end"><button class="btn btn-primary" data-act="bulkimport-validate">' + ic('eye') + 'Validate</button>' +
       '<button class="btn btn-tonal" data-act="bulkimport-commit">' + ic('upload') + 'Commit</button></div>' +
       '</div><div class="hint">Validation reports duplicate IDs, missing required fields and malformed rows before any commit (Ch8 §8.4).</div></div>' +
-      '<div class="table-wrap"><table class="data"><thead><tr><th>Student</th><th>Class</th><th>ID</th><th>Data status</th><th></th><th></th></tr></thead>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Student</th><th>Class</th><th>ID</th><th>Card stage</th><th>Profile</th><th>Data status</th><th></th><th></th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div></div>';
   }
 
@@ -3686,6 +3830,8 @@ function ic(name, cls) {
       T = [['overview', 'Overview'], ['compare', 'Compare']];
     } else if (type === 'reprint') {
       T = [['overview', 'Overview'], ['linked', 'Linked records'], ['timeline', 'Timeline']];
+    } else if (type === 'student') {
+      T = [['overview', 'Overview'], ['journey', 'Card journey'], ['events', 'Event history']];
     }
     return T.map(function (t) { return [t[0], t[1], SA_drillTabBody(type, id, t[0])]; });
   }
@@ -3963,6 +4109,37 @@ function ic(name, cls) {
       if (tab === 'timeline') return '<div class="card"><div class="card-head"><div class="card-title">Timeline</div></div><div class="timeline">' +
         SA_tl([{ t: 'Reprint requested', m: (o.raisedBy || 'Production Manager') + ' · ' + o.raised + ' · ' + o.reason },
                { t: 'Routed for approval', m: o.status === 'Awaiting approval' ? 'Awaiting decision by the authorised approver' : 'Decided · ' + o.status }]) + '</div></div>';
+    }
+    if (type === 'student') {
+      var st = Number(o.stage) || 0;
+      var skip = o.skip || [];
+      var events = o.events || [];
+      function SA_stDotTone(by) {
+        if (by === 'Vendor') return 'success';
+        if (by === 'Principal' || by === 'School') return 'warn';
+        if (by === 'Production Manager') return 'primary';
+        if (by === 'AI QC') return 'danger';
+        return '';
+      }
+      var tlHtml = events.length
+        ? '<div class="timeline">' + events.map(function (e) {
+            return '<div class="tl-item"><span class="tl-dot ' + SA_stDotTone(e.by) + '"></span>' +
+              '<div class="tl-title">' + SA_es(e.label) + '</div>' +
+              '<div class="tl-meta num">' + SA_es(e.when) + ' · by ' + SA_es(e.by) + '</div>' +
+              (e.note ? '<div class="tl-body">' + SA_es(e.note) + '</div>' : '') + '</div>';
+          }).join('') + '</div>'
+        : '<div class="empty" style="padding:24px">' + ic('history') + '<div class="empty-title">No events yet</div><div>No journey events recorded for this student.</div></div>';
+      if (tab === 'overview') return SA_cardJourney(o);
+      if (tab === 'journey') return '<div class="card"><div class="card-head"><div class="card-title">Current card stage — 7-stage journey</div>' +
+        '<span class="card-action chip ' + SA_stageTone(st) + '">' + SA_es(SA_stageLabel(st)) + '</span></div>' +
+        SA_cardStepper(st, skip) +
+        (skip.length ? '<div class="cell-sub" style="margin-top:10px">Skipped stage(s) shown dashed — not required for this card (PRS §5.2).</div>' : '') +
+        '<div style="margin-top:10px">' + SA_banner('info', 'Delivered ≠ complete', 'The journey completes only at “Received at School”, which the school confirms in the school app — never from this console.') + '</div>' +
+        '<div style="margin-top:8px">' + SA_banner('warn', 'Sent for Print ≠ Printing Started', 'These are two separate events; a card cannot be “printing” until the Production Manager starts the print (C13).') + '</div>' +
+        '</div>';
+      if (tab === 'events') return '<div class="card"><div class="card-head"><div class="card-title">Event history</div>' +
+        '<span class="card-action chip">' + SA_num(events.length) + ' event(s) · newest first</span></div>' +
+        tlHtml + '</div>';
     }
     /* ---------- OVERVIEW ---------- */
     if (tab === 'overview') {
@@ -4537,7 +4714,7 @@ function ic(name, cls) {
     var code = o.id;
     var status = o.status || (d.type === 'audit' ? o.type : '');
     var avatar = String(name).slice(0, 2).toUpperCase();
-    var icon = { vendor: 'layers', subvendor: 'factory', client: 'school', project: 'clipboard', order: 'printer', user: 'user', pm: 'userCheck', complaint: 'messageSquare', refund: 'receipt', payout: 'wallet', audit: 'database', product: 'package', template: 'bookOpen' }[d.type] || 'fileText';
+    var icon = { vendor: 'layers', subvendor: 'factory', client: 'school', project: 'clipboard', order: 'printer', user: 'user', pm: 'userCheck', complaint: 'messageSquare', refund: 'receipt', payout: 'wallet', audit: 'database', product: 'package', template: 'bookOpen', student: 'graduationCap' }[d.type] || 'fileText';
 
     /* breadcrumb */
     var bc = '<nav class="sa-bc" aria-label="Breadcrumb"><button class="sa-bc-back" data-act="drill-up">' + ic('arrowLeft') + (chain.length > 1 ? 'Back' : 'Back to list') + '</button>';
@@ -4639,6 +4816,14 @@ function ic(name, cls) {
         { l: 'Current version', i: 'checkCircle', v: SA_es((SA_curVer(o) || {}).v || '—'), c: 'Active design', d: 1 },
         { l: 'Linked product', i: 'package', v: SA_es(o.linked || '—'), c: 'Sellable via catalog', d: 0 },
         { l: 'Status', i: 'tag', v: SA_es(o.status), c: 'Design template', d: o.status === 'Active' ? 1 : (o.status === 'Archived' ? -1 : 0) }
+      ];
+    } else if (d.type === 'student') {
+      var spct = Math.max(0, Math.min(100, Number(o.profilePct) || 0));
+      kpis = [
+        { l: 'Card stage', i: 'creditCard', v: SA_es(SA_stageLabel(Number(o.stage) || 0)), c: 'Of 7 physical stages', d: (Number(o.stage) || 0) >= 6 ? 1 : 0 },
+        { l: 'Profile completeness', i: 'checkCircle', v: spct + '%', c: 'Data fields (separate from print-readiness)', d: spct >= 100 ? 1 : (spct >= 70 ? 0 : -1) },
+        { l: 'Photo', i: 'image', v: SA_es(o.photo || '—'), c: 'Capture status', d: o.photo === 'Captured' ? 1 : (o.photo === 'Needs recapture' ? -1 : 0) },
+        { l: 'Journey events', i: 'history', v: SA_num((o.events || []).length), c: 'Append-only history', d: 0 }
       ];
     }
     var kpiHTML = kpis.map(function (k) {
@@ -4860,6 +5045,8 @@ function ic(name, cls) {
   function SA_openDelApp(idx) {
     var d = SA_deletionApps[idx]; if (!d) return;
     SA_state.delIdx = idx;
+    SA_state.delKind = 'queue';
+    SA_state.delStudentId = null;
     document.getElementById('saDelSub').textContent = 'Super Admin only · type-to-confirm admission number (Ch8 §8.4)';
     document.getElementById('saDelBody').innerHTML =
       '<div class="sa-dng-box">' + ic('alert') + '<strong>Permanent deletion</strong> removes the record platform-wide. Retained record data, photos and derivatives are removed per policy; audit is retained.</div>' +
@@ -4873,6 +5060,30 @@ function ic(name, cls) {
     go.disabled = true;
     document.getElementById('saDelConfirm').addEventListener('input', function () {
       go.disabled = this.value.trim() !== d.adm;
+    });
+    window.W_openModal('saModalDelApp');
+  }
+
+  /* Direct student purge from the directory / drill — same type-to-confirm modal,
+     operating on a SA_students record (Super Admin only, BR-004). */
+  function SA_openStudentDel(id) {
+    var s = SA_find('student', id); if (!s) { window.W_toast('Student not found'); return; }
+    SA_state.delIdx = null;
+    SA_state.delKind = 'student';
+    SA_state.delStudentId = s.id;
+    document.getElementById('saDelSub').textContent = 'Super Admin only · type-to-confirm admission number (Ch8 §8.4)';
+    document.getElementById('saDelBody').innerHTML =
+      '<div class="sa-dng-box">' + ic('alert') + '<strong>Permanent deletion</strong> removes the record platform-wide. Retained record data, photos and derivatives are removed per policy; audit is retained.</div>' +
+      '<dl class="kv" style="margin-top:12px"><dt>Student</dt><dd>' + SA_es(s.name) + '</dd><dt>Admission No.</dt><dd class="num">' + SA_es(s.adm) + '</dd>' +
+      '<dt>School</dt><dd>' + SA_es(s.school) + '</dd><dt>Class</dt><dd>' + SA_es(s.class) + '</dd>' +
+      '<dt>Student ID</dt><dd class="num">' + SA_es(s.id) + '</dd></dl>' +
+      '<div style="margin-top:10px">' + SA_banner('info', 'Super Admin only', 'Only Super Admin may permanently delete a student (C6). Approval is type-to-confirm of the admission number and is audited (BR-004).') + '</div>' +
+      '<label style="font-size:12px;color:var(--on-surface-variant);font-weight:650;display:block;margin-top:12px">Type admission number ' + SA_es(s.adm) + ' to confirm</label>' +
+      '<input class="sa-dng-input" id="saDelConfirm" autocomplete="off" placeholder="' + SA_es(s.adm) + '">';
+    var go = document.getElementById('saDelGo');
+    go.disabled = true;
+    document.getElementById('saDelConfirm').addEventListener('input', function () {
+      go.disabled = this.value.trim() !== s.adm;
     });
     window.W_openModal('saModalDelApp');
   }
@@ -4945,7 +5156,7 @@ function ic(name, cls) {
       /* Student & staff data */
       case 'stud-compare': window.W_toast('Photo compare opened · captured vs reference, side by side'); break;
       case 'stud-pdelete':
-        window.W_toast('Permanent delete requires type-to-confirm · Super Admin only (BR-004), audited');
+        SA_openStudentDel(id);
         break;
       case 'stud-quality-report': window.W_toast('Data-quality report generated · completeness + photo coverage'); break;
       case 'open-bulkimport': SA_state.showBulkImport = true; SA_render(); break;
@@ -4958,7 +5169,16 @@ function ic(name, cls) {
       case 'vendor-view-list': SA_state.vendorView = 'list'; SA_render(); break;
       case 'open-delapp': SA_openDelApp(Number(i)); break;
       case 'close-delapp': window.W_closeModal('saModalDelApp'); break;
-      case 'delapp-go': window.W_toast('Permanent deletion approved · executed, audit retained'); SA_deletionApps.splice(SA_state.delIdx || 0, 1); window.W_closeModal('saModalDelApp'); SA_render(); break;
+      case 'delapp-go':
+        if (SA_state.delKind === 'student') {
+          var dsid = SA_state.delStudentId;
+          SA_students = SA_students.filter(function (x) { return x.id !== dsid; });
+          SA_MAPS.student = SA_eMap(SA_students, 'id');
+          SA_state.delKind = 'queue'; SA_state.delStudentId = null;
+          window.W_toast('Permanent deletion approved · executed, audit retained');
+          window.W_closeModal('saModalDelApp'); SA_render(); break;
+        }
+        window.W_toast('Permanent deletion approved · executed, audit retained'); SA_deletionApps.splice(SA_state.delIdx || 0, 1); SA_state.delIdx = null; window.W_closeModal('saModalDelApp'); SA_render(); break;
       case 'save-config': window.W_toast('Platform configuration saved · effective-dated, audited (Ch7)'); break;
       case 'test-routing': window.W_toast('Routing rule test · enter a state to see the routed vendor'); break;
       case 'audit-config': window.W_toast('Change history · every config change is an audit entry'); break;
@@ -5596,6 +5816,16 @@ function ic(name, cls) {
     if (delGo) delGo.addEventListener('click', function () {
       var el = document.getElementById('saDelConfirm');
       if (!el || el.value.trim() !== el.getAttribute('placeholder')) return;
+      if (SA_state.delKind === 'student') {
+        var dsid = SA_state.delStudentId;
+        SA_students = SA_students.filter(function (x) { return x.id !== dsid; });
+        SA_MAPS.student = SA_eMap(SA_students, 'id');
+        SA_state.delKind = 'queue'; SA_state.delStudentId = null; SA_state.delIdx = null;
+        window.W_toast('Permanent deletion approved · executed, audit retained');
+        window.W_closeModal('saModalDelApp');
+        SA_render();
+        return;
+      }
       var idx = SA_state.delIdx || 0;
       SA_deletionApps.splice(idx, 1);
       SA_state.delIdx = null;

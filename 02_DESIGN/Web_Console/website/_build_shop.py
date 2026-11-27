@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build PP-06/07/09/10 e-commerce pages: products-cat, enquiry, cart."""
 from _shell import render, CATS
+import json
 
 SUMMARY_JS = """<script>document.addEventListener('DOMContentLoaded',function(){var c=window.ECART;if(!c)return;var sub=c.subtotal(),ship=sub>=999?0:79;function m(n){return '₹'+Number(n).toLocaleString('en-IN');}
 var set=function(s,v){var e=document.querySelector(s);if(e)e.textContent=v;};
@@ -44,68 +45,61 @@ render("cart.html", title="Your cart — EdumID", desc="Review your EdumID cart 
        canon="cart.html", body=body, robots="noindex,nofollow", cta=("schools.html", "Apply as a school"))
 
 # --------------------------------------- PP-07 products-cat (category listing)
-def cat_page(slug, title, blurb, items):
-    cards = "".join(f"""
-        <article class="panel" style="margin:0;padding:0;overflow:hidden">
-          <div class="cart-thumb" style="width:100%;height:150px;border-radius:0" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h7M7 13h10"/></svg></div>
-          <div style="padding:20px"><h3 style="margin:0 0 6px">{n}</h3><p class="muted" style="font-size:.92rem;margin:0 0 10px">{d}</p><div style="font-weight:800">{p}</div>
-          <div class="form-actions" style="margin-top:14px"><a class="btn btn-p btn-sm" href="product.html">Configure &amp; order</a></div></div>
-        </article>""" for n, d, p in items)
-    b = f"""
+# Single dynamic page reads ?cat= and renders from EDUM_CATALOG (shared catalog).
+# Fixes the old bug where 6 cat_page() calls overwrote one products-cat.html.
+CATS_META = {
+    "id-cards":     ("ID Cards", "Durable PVC school ID cards with photo, class, section and optional QR — live pricing and pan-India delivery."),
+    "certificates": ("Certificates", "Premium certificates on 300gsm stock with optional gold foil seals — for academics, sports and events."),
+    "marksheets":   ("Marksheets", "Secure, well-designed marksheets and report cards with subject tables and school branding."),
+    "diaries":      ("Diaries & Planners", "Custom school diaries and planners with your branding on every page."),
+    "lanyards":     ("Lanyards", "Printed lanyards and hooks to pair with ID cards — screen-printed or dye-sublimated."),
+    "yearbooks":    ("Yearbooks", "Hard-cover yearbooks that capture the year — pre-order early and save up to 18%.")
+}
+CAT_JS = """<script>window.CATS_META=__META__;</script>
+<script>document.addEventListener('DOMContentLoaded',function(){
+  var C=window.EDUM_CATALOG;if(!C)return;
+  var cat=new URLSearchParams(location.search).get('cat')||'id-cards';
+  var meta=window.CATS_META&&window.CATS_META[cat]||window.CATS_META['id-cards'];
+  var grid=document.querySelector('[data-cat-grid]');if(!grid)return;
+  var title=document.getElementById('cat-title'),sub=document.getElementById('cat-sub'),cnt=document.getElementById('cat-count');
+  if(title)title.textContent=meta[0];if(sub)sub.textContent=meta[1];
+  var list=C.PRINT.filter(function(p){return p.slug===cat&&p.status==='Active';});
+  if(cnt)cnt.textContent=list.length+' products · live pricing · pan-India delivery';
+  grid.innerHTML=list.map(function(p){var v=C.visual(p.category);
+    return '<article class="panel" style="margin:0;padding:0;overflow:hidden">'+
+      '<div style="height:150px;display:grid;place-items:center;background:linear-gradient(135deg,'+v.tint+',color-mix(in srgb,'+v.tint+' 55%,#0f172a));font-size:48px">'+v.emoji+'</div>'+
+      '<div style="padding:20px"><h3 style="margin:0 0 6px">'+p.name+'</h3><p class="muted" style="font-size:.92rem;margin:0 0 10px">'+p.desc+'</p>'+
+      '<div style="font-weight:800">From '+String.fromCharCode(8377)+C.rateFor(p,'portal')+'</div>'+
+      '<div class="form-actions" style="margin-top:14px"><a class="btn btn-p btn-sm" href="product.html">Configure &amp; order</a></div></div></article>';
+  }).join('');
+});</script>"""
+CAT_JS = CAT_JS.replace("__META__", json.dumps(CATS_META))
+
+body = f"""
 <section class="section">
   <div class="wrap">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="products.html">Products</a> › {title}</nav>
-    <h1 style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">{title}</h1>
-    <p class="muted" style="max-width:700px;margin-top:10px;font-size:16.5px">{blurb}</p>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="products.html">Products</a> › <span id="cat-title">ID Cards</span></nav>
+    <h1 id="cat-title" style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">ID Cards</h1>
+    <p id="cat-sub" class="muted" style="max-width:700px;margin-top:10px;font-size:16.5px">Durable PVC school ID cards.</p>
     <div class="shop-layout" style="margin-top:28px">
       <aside class="filters" aria-label="Filters">
-        <div class="filter-group"><h4>Category</h4><div class="chips">{''.join(f'<a class="chip{" on" if s==slug else ""}" href="products-cat.html?cat={s}">{t}</a>' for s,t in CATS)}</div></div>
+        <div class="filter-group"><h4>Category</h4><div class="chips">{''.join(f'<a class="chip" href="products-cat.html?cat={s}">{t}</a>' for s, t in CATS)}</div></div>
         <div class="filter-group"><h4>Material</h4><div class="chips"><span class="chip">Standard</span><span class="chip">Premium</span></div></div>
-        <div class="filter-group"><h4>Price range</h4><input type="range" min="20" max="500" value="120" style="width:100%" aria-label="Maximum price"><div class="range-row"><span>₹20</span><span>₹500</span></div></div>
+        <div class="filter-group"><h4>Price range</h4><input type="range" min="20" max="750" value="350" style="width:100%" aria-label="Maximum price"><div class="range-row"><span>₹20</span><span>₹750</span></div></div>
         <div class="filter-group"><h4>Finishing</h4><div class="chips"><span class="chip">Gloss</span><span class="chip">Matte</span><span class="chip">Foil</span></div></div>
         <a class="btn btn-o btn-sm" href="products.html" style="text-align:center">Clear all</a>
       </aside>
       <div>
-        <div class="shop-head"><p class="muted" style="margin:0">{len(items)} products · live pricing · pan-India delivery</p>
+        <div class="shop-head"><p id="cat-count" class="muted" style="margin:0">Loading products…</p>
           <label class="sort">Sort <select aria-label="Sort products"><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option><option>Popularity</option></select></label></div>
-        <div class="prod-grid" style="margin-top:18px">{cards}</div>
+        <div class="prod-grid" data-cat-grid style="margin-top:18px"></div>
       </div>
     </div>
     <div class="cta-band" style="text-align:left;margin-top:40px"><h2>Need something custom?</h2><p class="muted">Tell us what you need and we'll quote within a business day.</p><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px"><a class="btn btn-p" href="enquiry.html">Custom / bulk enquiry</a><a class="btn btn-o" href="schools.html">For schools</a></div></div>
   </div>
 </section>
-"""
-    render("products-cat.html", title=f"{title} — EdumID", desc=blurb, canon="products-cat.html", body=b, active="products.html", cta=("schools.html", "Apply as a school"))
-
-cat_page("id-cards", "ID Cards", "Durable PVC school ID cards with photo, class, section and optional QR — live pricing and pan-India delivery.",
-  [("School ID Card — PVC", "Photo, class, section, blood group and QR. CR80, glossy or matte.", "From ₹24"),
-   ("Staff ID Card", "Faculty and staff cards with designation and department.", "From ₹30"),
-   ("Photo ID with lanyard", "Bundle with a printed lanyard and hook.", "From ₹56")])
-
-cat_page("certificates", "Certificates", "Premium certificates on 300gsm stock with optional gold foil seals — for academics, sports and events.",
-  [("Academic Certificate — A4", "300gsm premium stock, optional gold foil seal and signature lines.", "From ₹24"),
-   ("Achievement Certificate", "For sports, cultural and competition winners.", "From ₹22"),
-   ("Participation Certificate", "Bulk-friendly participation awards for every student.", "From ₹18")])
-
-cat_page("marksheets", "Marksheets", "Secure, well-designed marksheets and report cards with subject tables and school branding.",
-  [("Term Marksheet", "Subject-wise marks table with school header and seal.", "From ₹28"),
-   ("Report Card — Folded", "Folded report card with remarks and attendance.", "From ₹32"),
-   ("Provisional Certificate", "Board-style provisional pass certificate.", "From ₹26")])
-
-cat_page("diaries", "Diaries & Planners", "Custom school diaries and planners with your branding on every page — from ₹96.",
-  [("Hard-bound Diary", "Hard-bound academic diary with your logo and school calendar.", "From ₹140"),
-   ("Soft-cover Planner", "Lightweight student planner with term layouts.", "From ₹96"),
-   ("Teacher Planner", "Lesson-plan and attendance planner for staff.", "From ₹160")])
-
-cat_page("lanyards", "Lanyards", "Printed lanyards and hooks to pair with ID cards — screen-printed or dye-sublimated.",
-  [("Screen-printed Lanyard", "Single-colour school name and logo, with metal hook.", "From ₹18"),
-   ("Dye-sub Lanyard", "Full-colour, edge-to-edge print for vibrant designs.", "From ₹28"),
-   ("Lanyard + Card Bundle", "Printed lanyard paired with a PVC ID card.", "From ₹56")])
-
-cat_page("yearbooks", "Yearbooks", "Hard-cover yearbooks that capture the year — pre-order early and save up to 18%.",
-  [("Hard-cover Yearbook", "Premium hard cover, custom sections and student pages.", "From ₹450"),
-   ("Soft-cover Yearbook", "Lighter, budget-friendly memory book.", "From ₹280"),
-   ("Graduation Special", "Graduating-class special edition with portraits.", "From ₹520")])
+""" + CAT_JS
+render("products-cat.html", title="Products — EdumID", desc="Browse EdumID products by category.", canon="products-cat.html", body=body, active="products.html", cta=("schools.html", "Apply as a school"))
 
 # ------------------------------------------- PP-09 enquiry (PF-1 custom / bulk)
 body = """
