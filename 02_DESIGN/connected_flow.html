@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Connected App Flow — Super Admin → Student</title>
+<style>
+:root{
+  --bg:#0f1420; --surface:#171d2b; --surface-2:#1e2637; --border:#2a3245;
+  --fg:#eef1f7; --muted:#9aa4b8; --primary:#4f7cff; --primary-2:#7aa0ff;
+  --web:#4f7cff; --mobile:#22b07d; --site:#f5a623; --vendor:#a567e8;
+  --radius:14px; --maxw:1180px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:32px 20px 80px}
+header.top{margin-bottom:8px}
+header.top h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+header.top h1 .grad{background:linear-gradient(90deg,var(--primary),var(--mobile));-webkit-background-clip:text;background-clip:text;color:transparent}
+header.top p{color:var(--muted);margin:0;max-width:760px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0 6px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.web{background:var(--web)} .dot.mobile{background:var(--mobile)}
+.dot.site{background:var(--site)} .dot.vendor{background:var(--vendor)}
+
+.tier{margin-top:34px}
+.tier-head{display:flex;align-items:baseline;gap:12px;margin-bottom:4px}
+.tier-num{font-size:12px;font-weight:700;color:var(--primary-2);letter-spacing:.08em;text-transform:uppercase}
+.tier-title{font-size:19px;font-weight:650;margin:0}
+.tier-sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.node{flex:1 1 210px;min-width:200px;position:relative}
+.card{display:block;height:100%;text-decoration:none;color:inherit;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 16px 14px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.card:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card .kind{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-bottom:10px}
+.kind.web{color:var(--web);background:rgba(79,124,255,.12)}
+.kind.mobile{color:var(--mobile);background:rgba(34,176,125,.12)}
+.kind.site{color:var(--site);background:rgba(245,166,35,.12)}
+.kind.vendor{color:var(--vendor);background:rgba(165,103,232,.12)}
+.card h3{margin:0 0 4px;font-size:16px;font-weight:640}
+.card .code{font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin-bottom:8px}
+.card p{margin:0;font-size:13px;color:var(--muted)}
+.card .opens{margin-top:10px;font-size:12px;color:var(--primary-2);font-weight:600}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);
+  font-size:22px;flex:0 0 30px;opacity:.6}
+
+.tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.tier-grid .card{height:100%}
+
+.fullwidth{margin-top:26px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px}
+.fullwidth h2{margin:0 0 6px;font-size:17px}
+.fullwidth p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.chain .step{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 11px}
+.chain .chev{color:var(--muted);opacity:.7}
+footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:720px){
+  .arrow{flex-basis:100%;justify-content:flex-start;padding-left:12px;transform:rotate(90deg);height:22px}
+  .flow{flex-direction:column}
+  header.top h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>EdumID <span class="grad">Connected App Flow</span></h1>
+  <p>Every role app in one connected hierarchy — from the platform owner (Super Admin) all the way down to the Student and Parent. Click any card to open that live prototype.</p>
+</header>
+
+<div class="legend">
+  <span><i class="dot web"></i> Web Console (platform / vendor / production)</span>
+  <span><i class="dot mobile"></i> Mobile / School App (school-side roles)</span>
+  <span><i class="dot vendor"></i> Vendor Field App</span>
+  <span><i class="dot site"></i> Public Website (B2C storefront)</span>
+</div>
+
+<!-- TIER 1 -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Tier 1</span><h2 class="tier-title">Platform Owner</h2></div>
+  <p class="tier-sub">Top of the hierarchy — owns the whole platform, creates everything below it.</p>
+  <div class="flow">
+    <div class="node">
+      <a class="card" href="http://127.0.0.1:8811/super_admin_console.html">
+        <span class="kind web">Web Console</span>
+        <h3>Super Admin</h3>
+        <div class="code">super_admin_console.html</div>
+        <p>Platform owner. Vendors, schools, orders, product catalog master, permanent-delete approvals, platform config. Creates all roles.</p>
+        <div class="opens">Open console →</div>
+      </a>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node">
+      <a class="card" href="http://127.0.0.1:8811/admin_console.html">
+        <span class="kind web">Web Console</span>
+        <h3>Admin</h3>
+        <div class="code">admin_console.html</div>
+        <p>Tenant operations below Super Admin — clients, projects, staff, tickets, audit. Cannot see Super Admin's own data. Creates Main Vendor / Sub Vendor / Client.</p>
+        <div class="opens">Open console →</div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- TIER 2 -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Tier 2</span><h2 class="tier-title">Vendor Network</h2></div>
+  <p class="tier-sub">Sells products, runs production, dispatches. Main Vendor can also take online portal orders.</p>
+  <div class="flow">
+    <div class="node">
+      <a class="card" href="http://127.0.0.1:8811/vendor_console.html">
+        <span class="kind web">Web Console</span>
+        <h3>Main Vendor</h3>
+        <div class="code">vendor_console.html</div>
+        <p>Runs own online portal (Retail / Vendor / Own-Client orders), scopes Sub Vendors, sets production priority. Creates Sub Vendor + Client.</p>
+        <div class="opens">Open console →</div>
+      </a>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node">
+      <a class="card" href="http://127.0.0.1:8811/sub_vendor_console.html">
+        <span class="kind web">Web Console</span>
+        <h3>Sub Vendor</h3>
+        <div class="code">sub_vendor_console.html</div>
+        <p>Own-scope, single-user. Sees only assigned schools ("My School"). Places orders, dispatches. Creates Client only.</p>
+        <div class="opens">Open console →</div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- TIER 3 -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Tier 3</span><h2 class="tier-title">Production &amp; Staff (web)</h2></div>
+  <p class="tier-sub">Executes the work — production floor, design/proof, billing, data entry, field ops. No finance for PM.</p>
+  <div class="tier-grid">
+    <a class="card" href="http://127.0.0.1:8811/production_manager_console.html">
+      <span class="kind web">Web Console</span>
+      <h3>Production Manager</h3>
+      <div class="code">production_manager_console.html</div>
+      <p>Queue, start-print (PM-only), operator assignment, QC, dispatch. Finance-free. Vendor priority read-only.</p>
+      <div class="opens">Open console →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8811/staff_console.html">
+      <span class="kind web">Web Console</span>
+      <h3>Staff · 4 personas</h3>
+      <div class="code">staff_console.html</div>
+      <p>Designer/Pre-Press, Accountant/Billing, Data Clerk, Field Operator — switch persona, each with own scoped routes.</p>
+      <div class="opens">Open console →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/vendor_fe_app_prototype.html">
+      <span class="kind vendor">Vendor Field App</span>
+      <h3>Field Executive</h3>
+      <div class="code">vendor_fe_app_prototype.html</div>
+      <p>Mobile data + photo collection for assigned schools/classes. Feeds the AI photo-match pipeline.</p>
+      <div class="opens">Open app →</div>
+    </a>
+  </div>
+</div>
+
+<!-- TIER 4 -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Tier 4</span><h2 class="tier-title">School (Client)</h2></div>
+  <p class="tier-sub">The client org — Principal runs the school, Teacher handles class-level verification.</p>
+  <div class="tier-grid">
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/principal_app_prototype.html">
+      <span class="kind mobile">School App</span>
+      <h3>Principal</h3>
+      <div class="code">principal_app_prototype.html</div>
+      <p>School dashboard, roster import, design selection &amp; rules, proof Verify &amp; Lock, order create &amp; confirm, delivery confirm.</p>
+      <div class="opens">Open app →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/teacher_app_prototype.html">
+      <span class="kind mobile">School App</span>
+      <h3>Teacher</h3>
+      <div class="code">teacher_app_prototype.html</div>
+      <p>Assigned classes/sections, verify student data &amp; photos, class progress drill-in.</p>
+      <div class="opens">Open app →</div>
+    </a>
+  </div>
+</div>
+
+<!-- TIER 5 -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Tier 5</span><h2 class="tier-title">Student &amp; Guardian</h2></div>
+  <p class="tier-sub">The end recipient — sees own record only. Guardian sees linked child/children.</p>
+  <div class="tier-grid">
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/student_app_prototype.html">
+      <span class="kind mobile">Student App</span>
+      <h3>Student</h3>
+      <div class="code">student_app_prototype.html</div>
+      <p>Own record, ID card preview, order/delivery status, notifications.</p>
+      <div class="opens">Open app →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/parent_app_prototype.html">
+      <span class="kind mobile">Parent App</span>
+      <h3>Parent / Guardian</h3>
+      <div class="code">parent_app_prototype.html</div>
+      <p>Linked child/children, consent, photo-upload (where enabled), delivery tracking, incoming-call preview.</p>
+      <div class="opens">Open app →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8812/Mobile_Design/driver_app_prototype.html">
+      <span class="kind mobile">Delivery App</span>
+      <h3>Driver</h3>
+      <div class="code">driver_app_prototype.html</div>
+      <p>Own route/vehicle assignment, delivery runs, confirm handover.</p>
+      <div class="opens">Open app →</div>
+    </a>
+  </div>
+</div>
+
+<!-- Connected chain -->
+<div class="fullwidth">
+  <h2>The end-to-end flow</h2>
+  <p>How one ID-card order travels down the connected apps — platform to doorstep.</p>
+  <div class="chain">
+    <span class="step">Super Admin</span><span class="chev">›</span>
+    <span class="step">Admin</span><span class="chev">›</span>
+    <span class="step">Main Vendor</span><span class="chev">›</span>
+    <span class="step">Sub Vendor</span><span class="chev">›</span>
+    <span class="step">Production + Staff</span><span class="chev">›</span>
+    <span class="step">Principal (School)</span><span class="chev">›</span>
+    <span class="step">Teacher verify</span><span class="chev">›</span>
+    <span class="step">Student</span><span class="chev">›</span>
+    <span class="step">Parent</span>
+  </div>
+</div>
+
+<!-- Public site -->
+<div class="tier">
+  <div class="tier-head"><span class="tier-num">Public</span><h2 class="tier-title">B2C Storefront</h2></div>
+  <p class="tier-sub">Public e-commerce — customer orders routed to an assigned Main Vendor → Sub Vendor → production.</p>
+  <div class="tier-grid">
+    <a class="card" href="http://127.0.0.1:8811/website/index.html">
+      <span class="kind site">Website</span>
+      <h3>Home</h3>
+      <div class="code">website/index.html</div>
+      <div class="opens">Open →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8811/website/products.html">
+      <span class="kind site">Website</span>
+      <h3>Products</h3>
+      <div class="code">website/products.html</div>
+      <div class="opens">Open →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8811/website/product.html">
+      <span class="kind site">Website</span>
+      <h3>Product Detail</h3>
+      <div class="code">website/product.html</div>
+      <div class="opens">Open →</div>
+    </a>
+    <a class="card" href="http://127.0.0.1:8811/website/checkout.html">
+      <span class="kind site">Website</span>
+      <h3>Checkout</h3>
+      <div class="code">website/checkout.html</div>
+      <div class="opens">Open →</div>
+    </a>
+  </div>
+</div>
+
+<footer>
+  EdumID / mID Card · connected prototype flow · Super Admin → Student · mock data, no backend<br>
+  Web Console served on :8811 · Mobile/School apps on :8812
+</footer>
+
+</div>
+</body>
+</html>

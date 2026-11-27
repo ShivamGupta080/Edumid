@@ -4,7 +4,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 
 export async function createApp() {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  // rawBody: true → Express keeps the exact request bytes in req.rawBody, which
+  // the Razorpay webhook verifies (HMAC-SHA256) against the server-held secret
+  // (C87/BR-090). Signature verification MUST use the raw body, not req.body.
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], rawBody: true });
   app.setGlobalPrefix(process.env.API_PREFIX || 'api/v1');
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),

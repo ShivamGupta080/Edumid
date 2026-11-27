@@ -938,6 +938,17 @@ button { font-family: inherit; }
 .chip.assist.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
 .vf-collect-head { display:flex; gap:10px; align-items:center; }
 .vf-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+/* v2.1 gap-fill — camera capture UI */
+.vf-viewfinder { min-height:200px; display:flex; align-items:center; justify-content:center; }
+.vf-live { padding:40px 0; }
+.vf-camctl { position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; gap:16px; }
+.vf-cam-btn { width:46px; height:46px; border-radius:50%; border:2px solid var(--md-surface-container); background:var(--md-surface-container-high); color:var(--md-on-surface); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+.vf-cam-btn.on { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.vf-shutter { width:56px; height:56px; border:3px solid var(--md-surface); background:var(--md-primary); color:var(--md-on-primary); }
+.vf-guide { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.guide-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+.guide-chip.ok { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.guide-chip.warn { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
 .vf-actions .btn { flex:1; min-width:150px; }
 .vf-step { display:flex; gap:10px; align-items:flex-start; }
 .vf-step .dot { width:18px; height:18px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:var(--md-surface-container-highest); color:var(--md-on-surface-variant); margin-top:2px; }
@@ -1257,6 +1268,12 @@ const V_state = {
   notifSeen: false,
   captured: false,       // photo captured for the current student
   submitted: false,      // collection submitted for the current student
+  camFlip: false,        // front / rear camera
+  camFlash: false,       // flash on/off
+  camPerm: 'granted',    // granted | prompt | denied
+  storage: 'low',        // ok | low
+  syncPause: false,      // pause sync on mobile data
+  syncDelete: false,     // delete local copy after upload
   tab: 'basic',          // basic | guardian | address  (collection form tabs)
   q: '',                 // students search query
   schoolQ: '',           // assigned-schools search query (GAP 2, design demo)
@@ -1400,14 +1417,14 @@ const V_schools = [
 ];
 const V_rosters = {
   'SCH-01': [
-    { name: 'Aarav Sharma',   adm: 'ADM-2024-0871', cls: 'Class 10', sec: 'A', roll: '07', photo: 'Captured', data: 'Complete', sync: 'Synced',   collect: 'Completed' },
-    { name: 'Meera Iyer',     adm: 'ADM-2024-0923', cls: 'Class 9',  sec: 'B', roll: '23', photo: 'Captured', data: 'Pending',  sync: 'Pending',  collect: 'In Progress' },
-    { name: 'Kabir Mehta',    adm: 'ADM-2023-0711', cls: 'Class 11', sec: 'A', roll: '11', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending' },
-    { name: 'Sana Patel',     adm: 'ADM-2024-0987', cls: 'Class 8',  sec: 'A', roll: '03', photo: 'Captured', data: 'Complete', sync: 'Pending',  collect: 'In Progress' },
-    { name: 'Dev Nair',       adm: 'ADM-2024-0880', cls: 'Class 10', sec: 'B', roll: '15', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending' },
-    { name: 'Ananya Rao',     adm: 'ADM-2025-0142', cls: 'Class 7',  sec: 'A', roll: '08', photo: 'Captured', data: 'Complete', sync: 'Synced',   collect: 'Completed' },
-    { name: 'Rohan Gupta',    adm: 'ADM-2024-0791', cls: 'Class 9',  sec: 'A', roll: '19', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending' },
-    { name: 'Ishita Singh',   adm: 'ADM-2023-0648', cls: 'Class 12', sec: 'B', roll: '05', photo: 'Captured', data: 'Pending',  sync: 'Pending',  collect: 'In Progress' },
+    { name: 'Aarav Sharma',   adm: 'ADM-2024-0871', cls: 'Class 10', sec: 'A', roll: '07', photo: 'Captured', data: 'Complete', sync: 'Synced',   collect: 'Completed', revisit: '' },
+    { name: 'Meera Iyer',     adm: 'ADM-2024-0923', cls: 'Class 9',  sec: 'B', roll: '23', photo: 'Captured', data: 'Pending',  sync: 'Pending',  collect: 'In Progress', revisit: 'Needs recapture' },
+    { name: 'Kabir Mehta',    adm: 'ADM-2023-0711', cls: 'Class 11', sec: 'A', roll: '11', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending', revisit: 'Revisit' },
+    { name: 'Sana Patel',     adm: 'ADM-2024-0987', cls: 'Class 8',  sec: 'A', roll: '03', photo: 'Captured', data: 'Complete', sync: 'Pending',  collect: 'In Progress', revisit: '' },
+    { name: 'Dev Nair',       adm: 'ADM-2024-0880', cls: 'Class 10', sec: 'B', roll: '15', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending', revisit: 'Revisit' },
+    { name: 'Ananya Rao',     adm: 'ADM-2025-0142', cls: 'Class 7',  sec: 'A', roll: '08', photo: 'Captured', data: 'Complete', sync: 'Synced',   collect: 'Completed', revisit: '' },
+    { name: 'Rohan Gupta',    adm: 'ADM-2024-0791', cls: 'Class 9',  sec: 'A', roll: '19', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending', revisit: 'Needs recapture' },
+    { name: 'Ishita Singh',   adm: 'ADM-2023-0648', cls: 'Class 12', sec: 'B', roll: '05', photo: 'Captured', data: 'Pending',  sync: 'Pending',  collect: 'In Progress', revisit: '' },
   ],
   'SCH-02': [
     { name: 'Arjun Nair',     adm: 'ADM-2026-0104', cls: 'Class 6',  sec: 'A', roll: '01', photo: 'Pending',  data: 'Pending',  sync: 'Pending',  collect: 'Pending' },
@@ -1878,6 +1895,26 @@ function V_screenStudents() {
         '<button class="btn filled es-btn" data-act="clear-filters">' + V_ic('refresh', 'sm') + ' Clear filters</button>' +
         '<button class="btn outlined es-btn" data-nav="schools">' + V_ic('school', 'sm') + ' Back to schools</button>' +
       '</div></div>') + '</div>' +
+    (function(){
+      const rev = V_roster().map((s,i)=>({s,i})).filter(x=>x.s.revisit);
+      if(!rev.length) return '';
+      return '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Revisit queue</h2><span class="pill warn"><span class="dot"></span>' + rev.length + '</span></div>' +
+        '<div class="card flat">' + rev.map(({s,i})=>'<div class="roster-item" data-act="open-student" data-idx="'+i+'">' +
+          '<span class="li-lead" style="border-radius:10px;overflow:hidden;background:var(--md-surface-container-high)">' + V_photoSvg() + '</span>' +
+          '<span class="li-body"><span class="li-title">' + s.name + '</span>' +
+          '<span class="li-sub">' + s.adm + ' · ' + s.cls + '-' + s.sec + '</span>' +
+          '<span class="li-sub" style="margin-top:4px">' + V_pill(s.revisit, 'warn') + '</span></span>' +
+          '<span class="li-trail"><button class="chip assist" data-act="revisit-resolve" data-idx="'+i+'">' + V_ic('check','sm') + ' Resolve</button></span></div>').join('') +
+          '<div class="row" style="padding:8px 4px;gap:8px;justify-content:flex-end">' +
+          '<button class="chip assist" data-act="revisit-retry">' + V_ic('refresh','sm') + ' Retry all</button>' +
+          '<button class="chip assist" data-act="revisit-undo">' + V_ic('back','sm') + ' Undo last</button></div></div>';
+    })() +
+    '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Sync centre</h2></div>' +
+    '<div class="card flat">' +
+      '<div class="row" style="padding:8px 0"><div style="flex:1"><div class="body-medium">Pause on mobile data</div><div class="body-small t-muted">Avoid cellular data usage for large photo uploads</div></div><button class="chip assist' + (V_state.syncPause ? ' active' : '') + '" data-act="sync-pause">' + V_ic('warning','sm') + (V_state.syncPause ? ' Paused' : ' On') + '</button></div>' +
+      '<div class="row" style="padding:8px 0"><div style="flex:1"><div class="body-medium">Delete local copy after upload</div><div class="body-small t-muted">Frees device storage once a record is synced</div></div><button class="chip assist' + (V_state.syncDelete ? ' active' : '') + '" data-act="sync-delete">' + V_ic('delete','sm') + (V_state.syncDelete ? ' On' : ' Off') + '</button></div>' +
+      '<div class="card outlined" style="margin-top:8px;padding:10px 12px;border:1px solid var(--md-tertiary)"><div class="row">' + V_ic('alert','sm') + '<div class="body-small t-muted" style="flex:1"><b>Conflict</b> · Meera Iyer was edited on the server while offline. Local capture kept as a pending attachment; resolve before the next sync.</div><button class="chip assist" data-act="sync-conflict">' + V_ic('refresh','sm') + ' Review</button></div></div>' +
+    '</div>' +
     '<div class="vf-actions">' +
       '<button class="btn tonal" data-act="sync-all">' + V_ic('sync') + ' Sync offline records</button>' +
     '</div>' +
@@ -1971,14 +2008,38 @@ function V_aiCheck(icon, label, state, note) {
 function V_screenCapture() {
   const s = V_student();
   if (!s) return V_screenStudents();
+  const perm = V_state.camPerm;
+  const permBar = perm === 'denied'
+    ? '<div class="card flat" style="margin-top:10px;padding:12px;border:1px solid var(--md-error)"><div class="row">' + V_ic('error') + '<div class="body-small" style="flex:1"><b>Camera permission denied</b><div class="t-muted">Grant camera access in Settings to capture. Photos can still be added from Gallery where permitted.</div></div><button class="chip assist" data-act="cam-perm">' + V_ic('refresh', 'sm') + ' Retry</button></div></div>'
+    : '<div class="card flat" style="margin-top:10px;padding:10px 12px"><div class="row">' + V_ic('shield', 'sm') + '<div class="body-small t-muted" style="flex:1">Camera access is used only to capture the student ID photo. Photos are never stored outside the app and never shared (PRS §15.4 / C28).</div></div></div>';
+  const storageWarn = V_state.storage === 'low'
+    ? '<div class="card flat" style="margin-top:10px;padding:10px 12px;border:1px solid var(--md-tertiary)"><div class="row">' + V_ic('warning', 'sm') + '<div class="body-small t-muted" style="flex:1"><b>Low storage</b> · Captures may fail. Free space or use the offline queue; uploads resume when space clears.</div></div></div>'
+    : '';
+  const guidance = !V_state.captured
+    ? '<div class="vf-guide">' +
+      '<div class="guide-chip ok">' + V_ic('gps', 'xs') + ' Face centred</div>' +
+      '<div class="guide-chip warn">' + V_ic('camera', 'xs') + ' Move closer</div>' +
+      '<div class="guide-chip ok">' + V_ic('check', 'xs') + ' Hold steady</div>' +
+      '<div class="guide-chip warn">' + V_ic('drop', 'xs') + ' Too dark — use flash</div></div>'
+    : '<div class="vf-guide"><div class="guide-chip ok">' + V_ic('check', 'xs') + ' Photo captured — review quality below</div></div>';
+  const aiStatus = V_state.aiChecks.face === 'pass' && V_state.aiChecks.blur === 'pass' && V_state.aiChecks.bright === 'pass'
+    ? '<span class="chip" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + V_ic('check', 'sm') + ' AI: OK</span>'
+    : '<span class="chip" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + V_ic('report', 'sm') + ' AI: Needs review</span>';
   return '<section class="screen" data-screen="capture"><div class="content">' +
-    '<div class="vf-photo"><div class="frame">' + (V_state.captured ? V_photoSvg() : '<div style="text-align:center;color:var(--md-on-surface-variant)">' + V_ic('camera') + '<div class="body-small" style="margin-top:6px">' + (V_state.captured ? 'Photo preview' : 'No photo yet') + '</div></div>') + '</div>' +
-      '<span class="tag">' + V_ic('person', 'xs') + ' ' + s.name + ' · ' + s.adm + '</span></div>' +
+    '<div class="vf-photo"><div class="frame vf-viewfinder">' + (V_state.captured ? V_photoSvg() : '<div class="vf-live" style="text-align:center;color:var(--md-on-surface-variant)">' + V_ic('camera') + '<div class="body-small" style="margin-top:6px">Live viewfinder · ' + (V_state.camFlip ? 'front' : 'rear') + ' camera</div></div>') + '</div>' +
+      '<span class="tag">' + V_ic('person', 'xs') + ' ' + s.name + ' · ' + s.adm + '</span>' +
+      '<div class="vf-camctl">' +
+      '<button class="vf-cam-btn" data-act="cam-flip" aria-label="Flip camera">' + V_ic('refresh') + '</button>' +
+      '<button class="vf-cam-btn vf-shutter" data-act="do-capture" aria-label="Shutter">' + V_ic('camera') + '</button>' +
+      '<button class="vf-cam-btn' + (V_state.camFlash ? ' on' : '') + '" data-act="cam-flash" aria-label="Flash">' + V_ic('warning') + '</button>' +
+      '</div></div>' +
+    guidance +
+    permBar + storageWarn +
     '<div class="vf-actions">' +
-      '<button class="btn filled" data-act="do-capture">' + V_ic('camera') + ' Capture photo</button>' +
       '<button class="btn tonal" data-act="gallery-upload">' + V_ic('photo') + ' Gallery (if permitted)</button>' +
+      '<button class="btn text" data-act="cam-perm">' + V_ic('shield') + ' Permission</button>' +
     '</div>' +
-    '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Photo quality</h2><span class="chip assist" data-act="run-ai">' + V_ic('face', 'sm') + ' Run AI checks</span></div>' +
+    '<div class="screen-head" style="margin-top:18px"><h2 class="headline-small sh-title" style="margin:0">Photo quality</h2>' + aiStatus + '<span class="chip assist" data-act="run-ai">' + V_ic('face', 'sm') + ' Re-run AI</span></div>' +
     '<div class="card flat"><div class="vf-checks">' +
       V_aiCheck('face', 'Face detection', V_state.aiChecks.face, '') +
       V_aiCheck('blur', 'Blur detection', V_state.aiChecks.blur, '') +
@@ -2324,6 +2385,25 @@ function V_handleAction(act, el) {
     case 'go-capture': V_state.screen = 'capture'; V_render(); break;
     case 'go-collect': V_state.screen = 'collect'; V_render(); break;
     case 'do-capture': V_doCapture(); break;
+    case 'cam-flip': V_state.camFlip = !V_state.camFlip; V_render(); V_snackbar(V_state.camFlip ? 'Front camera' : 'Rear camera'); break;
+    case 'cam-flash': V_state.camFlash = !V_state.camFlash; V_render(); V_snackbar(V_state.camFlash ? 'Flash on' : 'Flash off'); break;
+    case 'cam-perm': V_state.camPerm = V_state.camPerm === 'denied' ? 'granted' : (V_state.camPerm === 'granted' ? 'denied' : 'granted'); V_render(); V_snackbar('Camera permission: ' + V_state.camPerm); break;
+    case 'revisit-resolve': {
+      const idx = Number(el.dataset.idx || 0); const st = V_roster()[idx];
+      if (st) { st.revisit = ''; st.photo = 'Captured'; }
+      V_render(); V_snackbar('Revisit resolved · ' + (st ? st.name : '') + ' marked captured'); break;
+    }
+    case 'revisit-retry': {
+      V_roster().forEach(function (s) { if (s.revisit === 'Revisit') { s.revisit = ''; s.photo = 'Captured'; } });
+      V_render(); V_snackbar('Retry-all scheduled for revisit queue'); break;
+    }
+    case 'revisit-undo': {
+      const last = V_roster().map(function (s) { return s.revisit; }).filter(Boolean).pop();
+      V_render(); V_snackbar('Undo last: ' + (last || 'nothing to undo')); break;
+    }
+    case 'sync-pause': V_state.syncPause = !V_state.syncPause; V_render(); V_snackbar(V_state.syncPause ? 'Sync paused on mobile data' : 'Sync resumes on mobile data'); break;
+    case 'sync-delete': V_state.syncDelete = !V_state.syncDelete; V_render(); V_snackbar(V_state.syncDelete ? 'Local copy deleted after upload' : 'Local copy retained after upload'); break;
+    case 'sync-conflict': V_snackbar('Conflict review · server vs local compared, resolution required'); break;
     case 'gallery-upload': V_doCapture(); V_snackbar('Gallery upload permitted for this school — photo attached'); break;
     case 'run-ai': V_runAi(); break;
     case 'save-photo':

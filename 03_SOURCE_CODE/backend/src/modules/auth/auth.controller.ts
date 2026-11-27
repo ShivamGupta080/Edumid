@@ -1,5 +1,6 @@
 import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { FlowsService } from './flows.service';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
@@ -9,7 +10,10 @@ import { Public } from '../../common/guards/permissions.decorator';
 @Controller('auth')
 @Public()
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly flows: FlowsService,
+  ) {}
 
   /**
    * Vendor applicant sign-up (PRS §13.1–13.2). Returns 201 with a pending
@@ -52,14 +56,23 @@ export class AuthController {
     return { verified: 'email' };
   }
 
-  /** Login (PRS §13.5, C61): role resolved server-side; issues rotating pair. */
+  /**
+   * Login (PRS §13.5, C61). Accepts EITHER a legacy `{ email, password }` body OR a
+   * §4.2 `{ identifier, password }` body (mobile / User ID / email). The identifier
+   * path runs the §4.2 lookup (mobile → phone, else user_id, else email) and, when the
+   * account has MFA enabled, returns a signed challenge instead of tokens (C60).
+   */
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Req() req: any, @Body() dto: LoginDto) {
-    return this.auth.login(dto, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    const meta = { ip: req.ip, userAgent: req.headers['user-agent'] };
+    // §4.2: an `identifier` (mobile / User ID / email) runs the identifier lookup path;
+    // otherwise fall back to the legacy email-only path. Type stays `LoginDto` so the
+    // global ValidationPipe metatype is preserved (client-supplied `role` is rejected).
+    if (dto.identifier) {
+      return this.flows.loginWithIdentifier(dto.identifier, dto.password, meta);
+    }
+    return this.auth.login(dto, meta);
   }
 
   /** Refresh: rotates the refresh token (old one revoked). */

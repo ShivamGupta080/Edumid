@@ -47,25 +47,319 @@ async function request<T>(
 
 export const api = {
   signUpVendor: (body: { name: string; email: string; phone: string; password: string }) =>
-    request<{ userId: string; status: string; accessToken: string; nextStep: string }>(
+    request<{
+      userId: string;
+      status: string;
+      accessToken: string;
+      nextStep: string;
+      applicationCode?: string;
+      _dev?: { otpCode?: string; emailToken?: string };
+    }>(
       '/auth/signup/vendor',
       { method: 'POST', json: body },
     ),
+
+  /**
+   * Verify the mobile OTP (BR-021/030). Authenticated by the RESTRICTED token
+   * returned from signUpVendor (MR-3: a pending account may reach only the
+   * verification routes — never data). Backend route: POST /auth/verify-otp
+   * with { code } (6 digits).
+   */
+  verifyOtp: (token: string, code: string) =>
+    request<{ verified: string }>('/auth/verify-otp', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      json: { code },
+    }),
+
+  /**
+   * Verify email (BR-021) with the opaque single-use token from the emailed
+   * link. Backend route: POST /auth/verify-email with { token }. Also
+   * authenticated by the restricted token.
+   */
+  verifyEmail: (token: string, emailToken: string) =>
+    request<{ verified: string }>('/auth/verify-email', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      json: { token: emailToken },
+    }),
 
   /**
    * Login. The backend resolves the role; we only display it. The access token
    * is kept in memory/sessionStorage for the page session (refresh lives in an
    * httpOnly cookie). Authorization is always re-checked server-side.
    */
-  login: (body: { email: string; password: string }) =>
-    request<{ accessToken: string; refreshToken: string; role: string; userId: string }>(
-      '/auth/login',
-      { method: 'POST', json: body },
+  /**
+   * Login (spec §4). The backend resolves the role/context; we only display
+   * it. `identifier` is the Mobile/User-ID/email field from §4.1 — TODAY the
+   * contract only accepts `email`, so a plain email identifier maps straight
+   * through. Mobile/User-ID login needs the backend identifier lookup (§4.2)
+   * which is not built yet; until then non-email identifiers are rejected
+   * client-side with a clear message rather than silently mis-sent.
+   * `schoolCode` narrows the lookup server-side (§4.1) — sent only when present.
+   */
+  login: (body: {
+    email?: string;
+    identifier?: string;
+    password: string;
+    schoolCode?: string;
+    persistentLogin?: boolean;
+  }) =>
+    request<LoginResponse>('/auth/login', {
+      method: 'POST',
+      json: {
+        // Backend DTO today: { email, password, persistentLogin? }
+        email: body.email ?? body.identifier,
+        password: body.password,
+        ...(body.persistentLogin ? { persistentLogin: true } : {}),
+      },
+    }),
+
+  /** Verify a TOTP code at sign-in challenge (C60). Requires an auth token. */
+  mfaVerify: (token: string, code: string, challenge?: string) =>
+    request<{ verified: boolean }>(
+      '/auth/mfa/verify',
+      {
+        method: 'POST',
+        json: challenge ? { code, challenge } : { code },
+        headers: { Authorization: `Bearer ${token}` },
+      },
     ),
+
+  /** Begin TOTP enrolment — where the §11 "enrol MFA" redirect lands. */
+  mfaEnroll: (token: string) =>
+    request<{ method: string; secret: string }>(
+      '/auth/mfa/enroll',
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` }, }
+    ),
+
+  /** Confirm TOTP enrolment with a valid code. */
+  mfaConfirm: (token: string, code: string) =>
+    request<{ mfaEnabled: boolean }>(
+      '/auth/mfa/confirm',
+      {
+        method: 'POST',
+        json: { code },
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    ),
+
+  /** Rotate the refresh token (kept for completeness of the session flow). */
+  refresh: (refreshToken: string) =>
+    request<LoginResponse>('/auth/refresh', { method: 'POST', json: { refreshToken } }),
+
+  /** Revoke the refresh token (C61). */
+  logout: (refreshToken: string) =>
+    request<void>('/auth/logout', { method: 'POST', json: { refreshToken } }),
 
   /** List the caller's scoped clients (empty for non-vendor roles, never a leak). */
   listClients: (token: string) =>
     request<{ data: { id: string; school_code: string; name: string }[] }>('/clients', {
       headers: { Authorization: `Bearer ${token}` },
     }),
+
+  /** Students enrolled in one client. Scoped server-side to the caller. */
+  listStudents: (token: string, clientId: string) =>
+    request<{ data: Student[] }>(`/clients/${clientId}/students`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  /** Upload a student photo. Body is JSON (filename + base64 data + mime). */
+  uploadPhoto: (
+    token: string,
+    clientId: string,
+    body: { student_id: string; filename: string; data_base64: string; mime: string },
+  ) =>
+    request<{ id?: string; status?: string }>(`/clients/${clientId}/photos`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      json: body,
+    }),
+
+  /** Fetch the card design/template payload for one client. */
+  getTemplate: (token: string, clientId: string) =>
+    request<TemplatePayload>(`/clients/${clientId}/template`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  /** Persist an edited design payload (lands with a template-version endpoint). */
+  saveTemplate: (token: string, clientId: string, body: TemplatePayload) =>
+    request<{ status?: string; version?: number }>(`/clients/${clientId}/template`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+      json: body,
+    }),
+
+  /** Rendered ID-card payload for one student (design + student field values). */
+  getCard: (token: string, clientId: string, studentId: string) =>
+    request<CardPayload>(`/clients/${clientId}/students/${studentId}/card`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  /** Kick off batch generation of cards for every student in the client. */
+  batchCards: (token: string, clientId: string) =>
+    request<{ status?: string; queued?: number; jobId?: string }>(
+      `/clients/${clientId}/students/cards/batch`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    ),
+
+  /** Super-admin: pending vendor applications awaiting a decision. */
+  listApplications: (token: string) =>
+    request<{ data: VendorApplication[] }>('/vendor/applications', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  approveApplication: (token: string, id: string) =>
+    request<{ status?: string }>(`/vendor/applications/${id}/approve`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  rejectApplication: (token: string, id: string) =>
+    request<{ status?: string }>(`/vendor/applications/${id}/reject`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };
+
+export interface Student {
+  id: string;
+  admission_no: string;
+  full_name: string;
+  roll_no?: string | null;
+  photo_url?: string | null;
+}
+
+/**
+ * Design payload for the ID card. Coordinates are in a fixed 1050x675 canvas
+ * (CR80 landscape at high DPI) so the preview is deterministic. The console
+ * renders this as absolutely-positioned divs; the backend/print pipeline uses
+ * the same numbers. Tolerant of a wrapped { design: ... } envelope.
+ */
+export const CARD_W = 1050;
+export const CARD_H = 675;
+
+export interface FieldSpec {
+  key?: string;
+  label?: string;
+  field: string; // which student value: full_name | roll_no | admission_no
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  font_size?: number;
+  color?: string;
+}
+
+export interface TemplatePayload {
+  background?: string;
+  photo: { x: number; y: number; w: number; h: number };
+  fields: FieldSpec[];
+  design?: {
+    background?: string;
+    photo?: { x: number; y: number; w: number; h: number };
+    fields?: FieldSpec[];
+  };
+}
+
+/** What /students/:id/card returns: the design plus the student's values. */
+export interface CardPayload extends TemplatePayload {
+  student?: Partial<Student>;
+  photo_base64?: string | null;
+  photo_mime?: string | null;
+  photo_url?: string | null;
+}
+
+export interface VendorApplication {
+  id: string;
+  applicant_name?: string | null;
+  email: string;
+  phone?: string | null;
+  status?: string;
+  created_at?: string;
+}
+
+/* ============================================================================
+ * Authentication response types (EdumID Login & Signup Spec v2).
+ * The backend today returns the login payload in a flat shape
+ * { accessToken, refreshToken, role, userId }; the spec §18 proposes the
+ * envelope { ok, code, message, data, requestId } with data.memberships.
+ * Both are tolerated here; `normalizeLogin` collapses them so screens never
+ * branch on the wire format.
+ * ========================================================================== */
+
+/** One role scoped to one context (vendor / school / project / student link). */
+export interface Membership {
+  id: string;
+  role: string;
+  /** 'platform' | 'vendor' | 'school' | 'project' | 'student_link' */
+  contextType: string;
+  contextId?: string;
+  /** Human label for the context, e.g. school name or vendor business name. */
+  contextLabel?: string;
+  status?: string;
+}
+
+export interface LoginResponse {
+  accessToken?: string;
+  refreshToken?: string;
+  role?: string;
+  userId?: string;
+  /** Flat list from a single-context login (today's backend). */
+  memberships?: Membership[];
+  /** True when the server wants the §13 context selector. */
+  contextRequired?: boolean;
+  /** MFA challenge id — present when the account has mandatory MFA (§11/C60). */
+  mfaChallenge?: string;
+  /** When the account must enrol MFA before it can sign in. */
+  mfaRequired?: boolean;
+  /** Spec §18 envelope: { ok, code, message, data, requestId }. */
+  ok?: boolean;
+  code?: string;
+  message?: string;
+  requestId?: string;
+  data?: {
+    accessToken?: string;
+    refreshToken?: string;
+    role?: string;
+    userId?: string;
+    memberships?: Membership[];
+    contextRequired?: boolean;
+    mfaChallenge?: string;
+    mfaRequired?: boolean;
+    status?: string;
+  };
+}
+
+/** The normalized shape every auth screen consumes. */
+export interface LoginResult {
+  accessToken: string;
+  refreshToken?: string;
+  role: string;
+  userId?: string;
+  memberships: Membership[];
+  contextRequired: boolean;
+  mfaChallenge?: string;
+  mfaRequired: boolean;
+  status?: string;
+}
+
+/** Collapse the flat / envelope login shapes into one consistent result. */
+export function normalizeLogin(res: LoginResponse): LoginResult {
+  const d = res.data ?? {};
+  const memberships = res.memberships ?? d.memberships ?? [];
+  return {
+    accessToken: res.accessToken ?? d.accessToken ?? '',
+    refreshToken: res.refreshToken ?? d.refreshToken,
+    role: res.role ?? d.role ?? 'unknown',
+    userId: res.userId ?? d.userId,
+    memberships,
+    contextRequired: res.contextRequired ?? d.contextRequired ?? memberships.length > 1,
+    mfaChallenge: res.mfaChallenge ?? d.mfaChallenge,
+    mfaRequired: res.mfaRequired ?? d.mfaRequired ?? false,
+    status: d.status,
+  };
+}

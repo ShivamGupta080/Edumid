@@ -1,15 +1,20 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Get, HttpCode, HttpStatus, Req, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { FlowsService } from './flows.service';
 import { MfaVerifyDto } from './dto/mfa.dto';
+import { ContextSelectDto } from './dto/flows.dto';
 
 /**
- * MFA + session-revocation routes (C60/C61). These REQUIRE an authenticated
- * (non-restricted) token, so they live OUTSIDE the @Public AuthController —
+ * MFA + session-revocation + context-selection routes (C60/C61/§13). These REQUIRE an
+ * authenticated (non-restricted) token, so they live OUTSIDE the @Public AuthController —
  * the global AuthGuard runs and populates req.user for these.
  */
 @Controller('auth')
 export class AuthMfaController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly flows: FlowsService,
+  ) {}
 
   /** Begin TOTP enrolment: returns the base32 secret for the authenticator app. */
   @Post('mfa/enroll')
@@ -30,15 +35,12 @@ export class AuthMfaController {
     return { mfaEnabled: true };
   }
 
-  /** Verify a TOTP code (e.g. at sign-in challenge). */
-  @Post('mfa/verify')
-  @HttpCode(HttpStatus.OK)
-  async mfaVerify(@Req() req: any, @Body() dto: MfaVerifyDto) {
-    const userId = this.requiredUserId(req);
-    const ok = await this.auth.verifyTotpCode(userId, dto.code);
-    if (!ok) throw new UnauthorizedException({ code: 'BAD_CODE', message: 'Invalid TOTP code' });
-    return { verified: true };
-  }
+  /**
+   * NOTE: /auth/mfa/verify is served by the PUBLIC handler in AuthFlowsController,
+   * which is registered first and therefore owns the route. It handles BOTH the
+   * sign-in MFA challenge (§11/C60: signed, single-use, rate-limited, lockout) AND
+   * the bearer-token TOTP re-verify path, so no duplicate handler lives here.
+   */
 
   /** Revoke all sessions (security incident / password change elsewhere). */
   @Post('sessions/revoke-all')
@@ -47,6 +49,27 @@ export class AuthMfaController {
     const userId = this.requiredUserId(req);
     const revoked = await this.auth.revokeAllSessions(userId);
     return { revoked };
+  }
+
+  // ─── §13 role / context selection ─────────────────────────────────────────
+
+  /** List the signed-in account's Memberships (§13): Active ones enterable. */
+  @Get('contexts')
+  @HttpCode(HttpStatus.OK)
+  async contexts(@Req() req: any) {
+    const userId = this.requiredUserId(req);
+    return this.flows.listContexts(userId);
+  }
+
+  /** Switch to a Membership (§13): re-checks Active, re-mints a scoped token, audits. */
+  @Post('context/select')
+  @HttpCode(HttpStatus.OK)
+  async selectContext(@Req() req: any, @Body() dto: ContextSelectDto) {
+    const userId = this.requiredUserId(req);
+    return this.flows.selectContext(userId, dto.membershipId, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   /** Resolve an authenticated (data) user id from the verified token. */

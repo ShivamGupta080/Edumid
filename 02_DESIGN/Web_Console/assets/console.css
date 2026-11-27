@@ -351,6 +351,10 @@ ul, ol { list-style: none; }
 .span-6 { grid-column: span 6; }
 .span-8 { grid-column: span 8; }
 .span-12 { grid-column: span 12; }
+/* KPI cards dropped straight into .grid-12 without an explicit span-* class
+   default to 2 columns. Without this each card occupies ONE ~42px column and a
+   currency value like "₹2,45,100" truncates. Explicit span-N still wins. */
+.grid-12 > .kpi:not([class*="span-"]) { grid-column: span 2; }
 
 /* ---------- KPI / metric card ---------- */
 .kpi {
@@ -650,6 +654,7 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
   .app .brand { justify-content: center; padding: 18px 0; }
   .span-3 { grid-column: span 6; }
   .span-4 { grid-column: span 6; }
+  .grid-12 > .kpi:not([class*="span-"]) { grid-column: span 4; }
 }
 @media (max-width: 820px) {
   .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
@@ -675,6 +680,7 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
   .page-title { font-size: 16px; }
   .topbar-search { display: none; }
   .span-3, .span-4, .span-6, .span-8 { grid-column: span 12; }
+  .grid-12 > .kpi:not([class*="span-"]) { grid-column: span 6; }
   .form-row { grid-template-columns: 1fr; }
   .page-head h1 { font-size: 22px; }
   .grid-12 { gap: 16px; }

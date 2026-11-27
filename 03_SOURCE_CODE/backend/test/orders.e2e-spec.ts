@@ -1,9 +1,17 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import * as argon2 from 'argon2';
+import * as crypto from 'crypto';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
+
+const WEBHOOK_SECRET = 'test-webhook-secret-for-e2e';
+const signWebhook = (raw: string) => crypto.createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex');
+const capturedEvent = (eventId: string, paymentId: string, amountPaise: number) => ({
+  entity: 'event', id: eventId, type: 'payment.captured',
+  payload: { payment: { entity: { id: paymentId, amount: amountPaise, currency: 'INR', status: 'captured' } } },
+});
 
 /**
  * M5 — quote-accept → print-order-confirm → production-release → print-start.
@@ -15,9 +23,10 @@ describe('M5 orders & production (e2e)', () => {
   const password = 'Str0ngPass!23';
 
   beforeAll(async () => {
+    process.env.RAZORPAY_WEBHOOK_SECRET = WEBHOOK_SECRET;
     app = await createApp(); await app.init();
     pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://edumid:***@localhost:5432/edumid' });
-  });
+  }, 60000);
   afterAll(async () => { await app.close(); await pool.end(); });
 
   async function seedVendor(vendorCode: string, schoolCode: string) {
@@ -89,6 +98,49 @@ describe('M5 orders & production (e2e)', () => {
     expect(actions).toContain('print_order.confirmed');
     expect(actions).toContain('production.released');
     expect(actions).toContain('production.print_started');
+  });
+
+  it('release blocked without a server-verified advance; allowed after verified webhook (C69/C82)', async () => {
+    const { token, projectId } = await seedVendor('mID8005', 'sc8005');
+    const clientRes = await pool.query('SELECT client_id FROM projects WHERE id = $1', [projectId]);
+    const clientId = clientRes.rows[0].client_id;
+
+    // issue an invoice for the client (advance 50% of 100000 = 50000)
+    const inv = await request(app.getHttpServer())
+      .post(`/api/v1/clients/${clientId}/invoices`).set('Authorization', `Bearer ${token}`)
+      .send({ amount: 100000 });
+    const invoiceId = inv.body.data.id;
+
+    const quote = await request(app.getHttpServer())
+      .post(`/api/v1/projects/${projectId}/quotes`).set('Authorization', `Bearer ${token}`)
+      .send({ total_amount: 100000 });
+    const quoteId = quote.body.data.quote_id;
+    await request(app.getHttpServer()).post(`/api/v1/quotes/${quoteId}/accept`).set('Authorization', `Bearer ${token}`);
+    const order = await request(app.getHttpServer())
+      .post(`/api/v1/projects/${projectId}/print-orders`).set('Authorization', `Bearer ${token}`)
+      .send({ quote_id: quoteId });
+    const orderId = order.body.data.id;
+
+    // no verified advance → release blocked (C69/C82, BR-090)
+    const blocked = await request(app.getHttpServer())
+      .post(`/api/v1/print-orders/${orderId}/release`).set('Authorization', `Bearer ${token}`);
+    expect(blocked.status).toBe(402);
+    expect(blocked.body.code).toBe('ADVANCE_NOT_VERIFIED');
+
+    // initiate + server-verify a 50% advance via signed webhook
+    await request(app.getHttpServer())
+      .post(`/api/v1/invoices/${invoiceId}/initiate-payment`).set('Authorization', `Bearer ${token}`)
+      .send({ amount: 50000, gateway_ref: 'pay_rel_1' });
+    const raw = JSON.stringify(capturedEvent('evt_rel_1', 'pay_rel_1', 5000000));
+    await request(app.getHttpServer())
+      .post('/api/v1/finance/webhooks/razorpay')
+      .set('Content-Type', 'application/json')
+      .set('x-razorpay-signature', signWebhook(raw))
+      .send(raw);
+
+    const released = await request(app.getHttpServer())
+      .post(`/api/v1/print-orders/${orderId}/release`).set('Authorization', `Bearer ${token}`);
+    expect(released.body.data.status).toBe('released');
   });
 
   it('QC record with valid/invalid disposition (C31)', async () => {

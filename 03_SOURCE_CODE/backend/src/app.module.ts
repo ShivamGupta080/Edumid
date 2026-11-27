@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SessionConfigModule } from './config/session-config.module';
 import { MfaConfigModule } from './config/mfa-config.module';
+import { PaymentsConfigModule } from './config/payments-config.module';
+import { FlowsConfigModule } from './config/flows-config.module';
 import { HealthModule } from './modules/health/health.module';
 import { DbModule } from './modules/db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -13,6 +15,7 @@ import { SyncModule } from './modules/sync/sync.module';
 import { PhotosModule } from './modules/photos/photos.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { CardsModule } from './modules/cards/cards.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -27,6 +30,24 @@ const sessionConfig = () => ({
   mfa: {
     mandatoryRoles: process.env.MFA_MANDATORY_ROLES ?? 'super_admin,main_vendor,vendor_admin',
   },
+  // Gateway webhook secrets (C87) — env-driven, NO hard-coded fallback.
+  razorpay: {
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
+  },
+  // OTP + abuse-throttle policy (§6.1/§14.1) — env-driven, PRS defaults in FlowsConfig.
+  flows: {
+    otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES ?? 5),
+    otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS ?? 5),
+    otpCooldownLadder: process.env.OTP_COOLDOWN_LADDER ?? '30,60,120,300',
+    otpSendPerHour: Number(process.env.OTP_SEND_PER_HOUR ?? 5),
+    otpSendPerDay: Number(process.env.OTP_SEND_PER_DAY ?? 10),
+    otpSendPerIpHour: Number(process.env.OTP_SEND_PER_IP_HOUR ?? 20),
+    loginFailsPerWindow: Number(process.env.LOGIN_FAILS_PER_WINDOW ?? 5),
+    loginWindowMinutes: Number(process.env.LOGIN_WINDOW_MINUTES ?? 15),
+    loginSoftLockMinutes: Number(process.env.LOGIN_SOFT_LOCK_MINUTES ?? 15),
+    vendorCodePerIpHour: Number(process.env.VENDOR_CODE_PER_IP_HOUR ?? 10),
+    trackingPerAppHour: Number(process.env.TRACKING_PER_APP_HOUR ?? 5),
+  },
 });
 
 @Module({
@@ -39,6 +60,8 @@ const sessionConfig = () => ({
     }),
     SessionConfigModule,
         MfaConfigModule,
+        PaymentsConfigModule,
+        FlowsConfigModule,
         HealthModule,
         DbModule,
         AuthModule,
@@ -50,6 +73,7 @@ const sessionConfig = () => ({
         PhotosModule,
         OrdersModule,
         FinanceModule,
+        CardsModule,
       ],
 })
 export class AppModule {}

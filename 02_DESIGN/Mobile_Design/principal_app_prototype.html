@@ -303,6 +303,78 @@ button { font-family: inherit; }
   content:""; position:absolute; inset:0; border-radius:50%;
   box-shadow:0 0 0 4px var(--md-primary-container);
 }
+.switch.off-disabled { opacity:.42; pointer-events:auto; cursor:not-allowed; }
+.switch.off-disabled .track { border-style:dashed; }
+
+/* ---------- RBAC role → permission matrix ---------- */
+.rbac-grid { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.rbac-perms { display:flex; flex-direction:column; }
+.rbac-row {
+  display:flex; align-items:center; gap:10px; padding:7px 0;
+  border-bottom:1px solid var(--md-outline-variant);
+}
+.rbac-row:last-child { border-bottom:none; padding-bottom:0; }
+.rbac-row .rb-ic {
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--md-surface-container); color:var(--md-on-surface-variant);
+}
+.rbac-row.on .rb-ic { background:var(--md-primary-container); color:var(--md-primary); }
+.rbac-row .rb-body { flex:1; min-width:0; display:flex; flex-direction:column; }
+.rbac-row .rb-body span { font-size:13.5px; font-weight:500; color:var(--md-on-surface); }
+.rbac-row .rb-body small { font-size:10.5px; color:var(--md-on-surface-variant); }
+.rbac-row .switch { flex-shrink:0; }
+
+/* ---------- ABAC attribute-condition list ---------- */
+.abac-head {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top:14px; padding:0 2px 6px;
+}
+.abac-list { display:flex; flex-direction:column; gap:8px; }
+.abac-row {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 14px; border-radius:16px;
+  background:var(--md-surface-container); border:1px solid var(--md-outline-variant);
+}
+.abac-row.on { border-color:var(--md-primary); background:var(--md-primary-container); }
+.abac-row .ab-ic {
+  width:38px; height:38px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--md-surface-container-high); color:var(--md-on-surface-variant);
+}
+.abac-row.on .ab-ic { background:var(--md-primary); color:var(--md-on-primary); }
+.abac-row .ab-body { flex:1; min-width:0; }
+.abac-row .ab-label { font-size:14px; font-weight:600; color:var(--md-on-surface); display:flex; align-items:center; gap:6px; }
+.abac-row .ab-lock {
+  display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:600;
+  padding:1px 6px; border-radius:8px; background:var(--md-error-container); color:var(--md-error);
+}
+.abac-row .ab-sub { font-size:12px; color:var(--md-on-surface-variant); margin-top:1px; }
+.abac-row .ab-note { font-size:10.5px; color:var(--md-on-surface-variant); opacity:.85; margin-top:2px; }
+.abac-row .switch { flex-shrink:0; }
+
+/* per-user access panel (inside user sheet) */
+.exc {
+  font-style:normal; font-size:9.5px; font-weight:700; letter-spacing:.3px;
+  padding:1px 6px; border-radius:8px; margin-left:4px;
+  background:var(--md-tertiary-container); color:var(--md-on-tertiary-container);
+  white-space:nowrap;
+}
+.acc-sum {
+  display:flex; align-items:center; gap:7px; cursor:pointer;
+  padding:9px 12px; border-radius:12px; list-style:none;
+  background:var(--md-surface-container); color:var(--md-primary);
+  font-size:13px; font-weight:600; -webkit-tap-highlight-color:transparent;
+}
+.acc-sum::-webkit-details-marker { display:none; }
+.acc-sum::after { content:"▾"; margin-left:auto; font-size:11px; transition:transform .2s ease; }
+details[open] > .acc-sum::after { transform:rotate(180deg); }
+.acc-sub-h {
+  display:flex; align-items:center; gap:6px; margin:12px 0 4px;
+  font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;
+  color:var(--md-on-surface-variant);
+}
+.acc-sub-h:first-child { margin-top:12px; }
 
 /* ---------- FAB ---------- */
 .fab {
@@ -1597,6 +1669,36 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .qa-sub{font-size:12.5px;color:var(--md-on-surface-variant);margin:0 4px 12px}
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .qa-grid .quick-card{align-items:flex-start;text-align:left}
+/* ---------- School Data landing (data home) ---------- */
+.dh-hero{display:flex;flex-direction:column;gap:18px;padding:20px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--md-primary,#4285F4) 0%,var(--md-tertiary,#6C5CE7) 100%);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.dh-hero::after{content:"";position:absolute;right:-48px;top:-48px;width:200px;height:200px;border-radius:50%;background:#fff;opacity:.08}
+.dh-hero-top{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.dh-hero-ic{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-hero-ic .ic{width:30px;height:30px;color:#fff}
+.dh-hero-name{font-size:20px;font-weight:600;line-height:1.3}
+.dh-hero-sub{font-size:13px;opacity:.88;margin-top:2px}
+.dh-hero-stats{display:flex;position:relative;z-index:1}
+.dh-stat{flex:1}
+.dh-stat-val{font-size:24px;font-weight:700;line-height:1.1}
+.dh-stat-lab{font-size:12px;opacity:.85;margin-top:2px}
+.dh-sec-head{display:flex;align-items:center;gap:10px;margin:20px 0 12px}
+.dh-sec-bar{width:4px;height:18px;border-radius:2px;background:var(--md-primary)}
+.dh-sec-title{font-size:16px;font-weight:600;color:var(--md-on-surface)}
+.dh-list{display:flex;flex-direction:column;gap:12px}
+.dh-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--md-surface-container-low,#fff);
+  border:1px solid var(--md-outline-variant);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease}
+.dh-card:hover{background:var(--md-surface-container-high)}
+.dh-card:active{transform:scale(.98)}
+.dh-card-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-card-ic .ic{width:24px;height:24px}
+.dh-card-ic.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-ic.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-title{flex:1;font-size:15px;font-weight:500;color:var(--md-on-surface)}
+.dh-card-pill{font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+.dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-chev{color:var(--md-primary);width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -2413,6 +2515,14 @@ const state = {
   PR_aaaSelOrder: null,    // open Purchase Order id
   PR_aaaSelReq: null,      // open Order Request id
   PR_aaaSelUser: null,     // open user id
+  PR_aaaTab: 'users',      // User Access tab: users | rbac | abac
+  PR_rbacOverrides: {},    // role -> { permId: on/off } RBAC per-role permission overrides
+  PR_abacOverrides: {},    // policyId -> on/off ABAC attribute-condition overrides
+  PR_userPermOv: {},       // userId -> { permId: on/off }  per-user RBAC exception (over role)
+  PR_userPolOv: {},        // userId -> { policyId: on/off } per-user ABAC exception (over global)
+  PR_customRoles: [],      // Principal-defined custom STAFF-tier roles (C23) — never exceed Principal authority
+  PR_crBuilder: null,      // custom-role builder draft: { id, name, desc, perms:{}, pols:{} } or null
+  PR_crOpenId: null,       // open custom-role detail id
   PR_aaaCart: {},          // new-request builder: product id -> qty
   /* Modern e-commerce checkout flow (browse · cart · address · bill · payment · done) */
   PR_ecCart: {},           // gallery product id -> qty (shopping cart)
@@ -2425,10 +2535,10 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
+const SCREENS = ['principal','projects','studio','datahome','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
-  { id: 'data',        icon: 'groups',      label: 'Data' },
+  { id: 'datahome',    icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
   { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'more',        icon: 'more_horiz',  label: 'More' },
@@ -2437,7 +2547,7 @@ const RAIL = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'projects',    icon: 'assignment',  label: 'Projects' },
   { id: 'studio',      icon: 'palette',     label: 'Design Studio' },
-  { id: 'data',        icon: 'groups',      label: 'Data' },
+  { id: 'datahome',    icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
   { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'orders',      icon: 'print',       label: 'Orders' },
@@ -2519,6 +2629,15 @@ const PR_AAA_ICONS_EXTRA = {
   devices: "M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm20 2h-8c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h8c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-6v-7h6v7z",
   key: "M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
   cancel: "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z",
+  policy: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm7 11.5h-8.9l-2.3 2.3 2.3 2.3H19v2H9.41L5.11 13.7l3-3H19v1.8zm-4.5 1.8-2.3-2.3 2.3-2.3 2.3 2.3-2.3 2.3z",
+  manage_accounts: "M22 3H2c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h20c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 3c1.38 0 2.5 1.12 2.5 2.5S15.38 11 14 11s-2.5-1.12-2.5-2.5S12.62 6 14 6zm-5 10c0-.82.67-1.5 1.5-1.5h7c.83 0 1.5.68 1.5 1.5V17H9v-1zm11-2h-4v-1.3c0-.39.15-.74.39-1.01.14-.15.24-.34.24-.55 0-.43-.35-.78-.78-.78-.22 0-.42.09-.56.24-.14.16-.22.36-.22.58h-1.67c0-.76.28-1.5.83-2.05.54-.54 1.28-.83 2.05-.83.83 0 1.58.34 2.12.9.56.61.84 1.28.84 2.12V17h-2v-2h1zM5 13.5h2v2H5v-2zm0-3.5h2v2H5v-2zm0-3.5h2v2H5v-2z",
+  admin_panel_settings: "M17 11c.34 0 .67.04 1 .09V6.27L10.5 3 3 6.27v4.73c0 4.54 3.25 8.78 7.5 9.82.55-.13 1.08-.32 1.6-.55-.69-.98-1.1-2.17-1.1-3.46 0-3.03 2.47-5.5 5.5-5.5H17zm0 2c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zm0 5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
+  account_tree: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z",
+  location_on: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
+  schedule: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+  device_computer: "M20 3H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h4v2H6v2h12v-2h-2v-2h4c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12H4V5h16v10z",
+  security: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z",
+  tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
 };
 Object.assign(ICONS, PR_AAA_ICONS_EXTRA);
 
@@ -2810,15 +2929,17 @@ function cardFront(st) {
 }
 
 /* ---------- Shell: navigation (navbar ≤5 · rail all) ---------- */
+const DATA_GROUP = ['datahome','data'];
+function navActive(id){ return DATA_GROUP.includes(id) ? DATA_GROUP.includes(state.screen) : state.screen === id; }
 function navbar() {
   return '<nav class="navbar">' + NAV.map(n =>
-    '<button class="nav-item' + (state.screen === n.id ? ' active' : '') + '" data-nav="' + n.id + '">' +
+    '<button class="nav-item' + (navActive(n.id) ? ' active' : '') + '" data-nav="' + n.id + '">' +
     '<span class="nav-ic">' + ic(n.icon) + '</span><span>' + n.label + '</span></button>'
   ).join('') + '</nav>';
 }
 function rail() {
   return '<nav class="rail">' + RAIL.map(n =>
-    '<button class="rail-item' + (state.screen === n.id ? ' active' : '') + '" data-nav="' + n.id + '" aria-label="' + n.label + '">' +
+    '<button class="rail-item' + (navActive(n.id) ? ' active' : '') + '" data-nav="' + n.id + '" aria-label="' + n.label + '">' +
     ic(n.icon) + '<span>' + n.label + '</span></button>'
   ).join('') + '<div class="rail-spacer"></div>' +
     '<button class="rail-more" data-nav="more" aria-label="More options">' + ic('more') + '<span>More</span></button>' +
@@ -3240,6 +3361,37 @@ function PR_skeletonRows() {
   return '<div class="pr-skel" aria-hidden="true" aria-label="Loading students">' + rows + '</div>';
 }
 
+/* ---------- Screen: School Data landing (data home) ---------- */
+function screenDataHome() {
+  const sName = principal.school;
+  const sAddr = 'Main Campus · Noida';
+  const nStudents = schoolTotal, nTeachers = teachers.length, nClasses = classes.length, nStaff = staff.length;
+  const stat = (v, l) => '<div class="dh-stat"><div class="dh-stat-val">' + v + '</div><div class="dh-stat-lab">' + l + '</div></div>';
+  const card = (screen, icon, tone, title, count) =>
+    '<div class="dh-card" role="button" tabindex="0" data-nav="' + screen + '" aria-label="Open ' + title + ', ' + count + '">' +
+      '<span class="dh-card-ic ' + tone + '">' + ic(icon) + '</span>' +
+      '<span class="dh-card-title">' + title + '</span>' +
+      '<span class="dh-card-pill ' + tone + '">' + count + '</span>' +
+      '<span class="dh-card-chev">' + ic('chev') + '</span>' +
+    '</div>';
+  return '<section class="screen" data-screen="datahome"><div class="content">' +
+    '<div class="dh-hero">' +
+      '<div class="dh-hero-top">' +
+        '<span class="dh-hero-ic">' + ic('school') + '</span>' +
+        '<div><div class="dh-hero-name">' + sName + '</div><div class="dh-hero-sub">' + sAddr + '</div></div>' +
+      '</div>' +
+      '<div class="dh-hero-stats">' + stat(nStudents, 'Students') + stat(nTeachers, 'Teachers') + stat(nClasses, 'Classes') + '</div>' +
+    '</div>' +
+    '<div class="dh-sec-head"><span class="dh-sec-bar"></span><span class="dh-sec-title">Data Sections</span></div>' +
+    '<div class="dh-list">' +
+      card('data', 'menu_book', 'blue', 'Classes', nClasses) +
+      card('teachers', 'person', 'purple', 'Teachers', nTeachers) +
+      card('data', 'school', 'purple', 'Students', nStudents) +
+      card('staff', 'badge', 'blue', 'Staff', nStaff) +
+    '</div>' +
+    '<p class="body-small t-muted" style="margin:16px 4px 0">School-wide data · role-scoped by permission (C23 · C28). DELETE is soft only (C6).</p>' +
+  '</div></section>';
+}
 function screenData() {
   const list = rosterFiltered();
   const chips = '<button class="chip filter' + (state.rosterClass === 'all' ? ' selected' : '') + '" data-roster-class="all">All</button>' +
@@ -3251,6 +3403,12 @@ function screenData() {
       (s === 'name' ? 'Name' : s === 'roll' ? 'Roll' : 'Class') + '</button>').join('') + '</div>';
   return '<section class="screen" data-screen="data"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">School data</h2><span class="pill ok"><span class="dot"></span>' + schoolTotal + ' students</span></div>' +
+    '<div class="qa-grid" style="margin:12px 0 4px">' +
+      '<button class="quick-card" data-act="bulk-import"><span class="qc-ic">' + ic('upload') + '</span><span class="qc-title">Bulk import</span><span class="qc-sub">CSV roster upload</span></button>' +
+      '<button class="quick-card" data-act="promote-class"><span class="qc-ic">' + ic('school') + '</span><span class="qc-title">Promote class</span><span class="qc-sub">Advance to next grade</span></button>' +
+      '<button class="quick-card" data-act="alumni"><span class="qc-ic">' + ic('groups') + '</span><span class="qc-title">Alumni</span><span class="qc-sub">Class 12 leavers</span></button>' +
+      '<button class="quick-card" data-act="msg-vendor"><span class="qc-ic">' + ic('message') + '</span><span class="qc-title">Message vendor</span><span class="qc-sub">Via EdumID app</span></button>' +
+    '</div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">School-wide roster (C28) · GET/POST/PUT/DELETE /api/principal/members — DELETE is soft only (C6).</p>' +
     '<div class="search-box">' + ic('search') + '<input id="roster-search" type="search" placeholder="Search by name, roll or admission no." value="' + state.search + '" aria-label="Search students"></div>' +
     '<div class="filters-row"><div class="class-chips" style="margin:0">' + chips + '</div>' + sortSeg + '</div>' +
@@ -3933,7 +4091,7 @@ function appbarFor(screen) {
     product:     { title: 'Product',          sub: 'Detail &amp; order',   actions: '' },
     pupdates:    { title: 'Product Updates',  sub: PR_unreadSugs() + ' unread suggestion' + (PR_unreadSugs() === 1 ? '' : 's'), actions: '' },
     social:      { title: 'Social &amp; Recognition', sub: state.socShares + ' shares · ' + state.socReach.toLocaleString('en-IN') + ' reach', actions: '' },
-    access:      { title: 'User Access',      sub: 'Restrict access &amp; force sign-out', actions: '' },
+    access:      { title: 'User Access',      sub: 'Users · RBAC · ABAC · sign-out', actions: '' },
     activity:    { title: 'App Activity',     sub: 'Login &amp; sensitive-action audit (C59)', actions: '' },
     purchase:    { title: 'Purchase Orders',  sub: 'School-side product orders', actions: '' },
     requests:    { title: 'Order Requests',   sub: 'Staff requests awaiting approval', actions: '' },
@@ -4684,6 +4842,7 @@ function screenFor(screen) {
     case 'principal':   return screenPrincipal();
     case 'projects':    return screenProjects();
     case 'studio':      return PR_screenStudio();
+    case 'datahome':    return screenDataHome();
     case 'data':        return screenData();
     case 'student':     return screenStudent();
     case 'attendance':  return screenAttendance();
@@ -4767,7 +4926,7 @@ const MORE_ITEMS = [
   { id:'pupdates',   icon:'lightbulb',         label:'Product Updates', sub:'Suggested to you' },
   { id:'social',     icon:'share',             label:'Social &amp; Recognition', sub:'Share achievements' },
   /* Access · Activity · Purchase · Requests (ported screens) */
-  { id:'access',     icon:'shield',            label:'User Access',     sub:'Restrict &amp; force sign-out' },
+  { id:'access',     icon:'shield',            label:'User Access',     sub:'Users · RBAC · ABAC · sign-out' },
   { id:'activity',   icon:'activity',          label:'App Activity',    sub:'Login &amp; action audit (C59)' },
   { id:'purchase',   icon:'receipt_long',      label:'Purchase Orders', sub:'School-side product orders' },
   { id:'requests',   icon:'clipboard',         label:'Order Requests',  sub:'Awaiting approval (C36)' },
@@ -5195,6 +5354,10 @@ function handleAction(act, el) {
     case 'escalate-complaint': snackbar('Escalated to Vendor Manager / Super Admin (C44)'); break;
     case 'add-stage': snackbar('C10: stage events are recorded with timestamps, staff and remarks (design stub)'); break;
     case 'add-student': state.PR_newMode = state.PR_newMode || 'single'; state.screen = 'newstudent'; render(); break;
+    case 'bulk-import': state.PR_newMode = 'bulk'; state.screen = 'newstudent'; render(); snackbar('Bulk roster import wizard'); break;
+    case 'promote-class': snackbar('Promotion wizard: select class, new grade, effective date — advances & archives leavers (mock)'); break;
+    case 'alumni': snackbar('Alumni handling: Class 12 leavers archived to alumni registry with contact & batch year (mock)'); break;
+    case 'msg-vendor': snackbar('Message vendor: routed via the EdumID app (C36) — opens vendor chat'); break;
     /* ---- New Student form (single entry + bulk CSV/XL upload) ---- */
     case 'PR-ns-mode': state.PR_newMode = el.dataset.mode || 'single'; render(); break;
     case 'PR-ns-file': {
@@ -5459,6 +5622,109 @@ function handleAction(act, el) {
     case 'PR-ufilter': state.PR_aaaUFilter = v; render(); break;
     case 'PR-clear-ufilters': state.PR_aaaUFilter = 'all'; state.PR_aaaUSearch = ''; render(); break;
     case 'PR-open-user': PR_AAA_openUserSheet(el.getAttribute('data-user') || id); break;
+    /* ---- RBAC / ABAC control settings (access policy) ---- */
+    case 'PR-aabac-tab':
+      state.PR_aaaTab = el.getAttribute('data-tab') || 'users';
+      render();
+      break;
+    case 'PR-rbac-toggle': {
+      var rRole = el.getAttribute('data-role'), rPerm = el.getAttribute('data-perm');
+      if (!rRole || !rPerm) break;
+      if (rPerm === 'perm_delete') { snackbar('Permanent delete is Super Admin only (C89) — cannot be granted'); break; }
+      if (rPerm === 'rbac_edit' && rRole !== 'principal') { snackbar('Only the Principal may edit RBAC / ABAC policy'); break; }
+      var o = state.PR_rbacOverrides[rRole] || {};
+      var cur = (o && Object.prototype.hasOwnProperty.call(o, rPerm)) ? !!o[rPerm]
+        : PR_RBAC_PERMS.some(function (p) { return p.id === rPerm && p.base.indexOf(rRole) > -1; });
+      o = o || {}; o[rPerm] = !cur;
+      state.PR_rbacOverrides[rRole] = o;
+      PR_AAA_logEvent('lock', (cur ? 'Revoked' : 'Granted') + ' "' + (PR_RBAC_PERMS.filter(function (p) { return p.id === rPerm; })[0] || {}).label + '" on role ' + PR_RBAC_ROLEL[rRole], 'RBAC policy change (C23 · C89)');
+      render();
+      snackbar((cur ? 'Revoked' : 'Granted') + ' — effective access = RBAC ∩ ABAC');
+      break;
+    }
+    case 'PR-abac-toggle': {
+      var pId = el.getAttribute('data-policy'); if (!pId) break;
+      if (pId === 'audit') { snackbar('Audit-all is mandatory (C59) — cannot be disabled'); break; }
+      var pol = PR_ABAC_POLICIES.filter(function (p) { return p.id === pId; })[0] || {};
+      var cur2 = Object.prototype.hasOwnProperty.call(state.PR_abacOverrides, pId) ? !!state.PR_abacOverrides[pId] : !!pol.on;
+      state.PR_abacOverrides[pId] = !cur2;
+      PR_AAA_logEvent('lock', (cur2 ? 'Disabled' : 'Enabled') + ' ABAC condition "' + pol.label + '"', 'ABAC attribute-condition change (C28 · C66)');
+      render();
+      snackbar((cur2 ? 'Disabled' : 'Enabled') + ' — conditions narrow, never widen, role grants');
+      break;
+    }
+    /* ---- per-user RBAC / ABAC exceptions (apply access to a single user) ---- */
+    case 'PR-user-perm': {
+      var uu = PR_AAA_userById(el.getAttribute('data-user')); var up = el.getAttribute('data-perm');
+      if (!uu || !up) break;
+      if (up === 'perm_delete') { snackbar('Permanent delete is Super Admin only (C89)'); break; }
+      if (up === 'rbac_edit' && PR_roleOf(uu) !== 'principal') { snackbar('Only a Principal account may edit policy'); break; }
+      var uo = state.PR_userPermOv[uu.id] || {};
+      var uCur = Object.prototype.hasOwnProperty.call(uo, up) ? !!uo[up] : PR_rbacOn(PR_roleOf(uu), up);
+      uo[up] = !uCur; state.PR_userPermOv[uu.id] = uo;
+      var lbl = (PR_RBAC_PERMS.filter(function (p) { return p.id === up; })[0] || {}).label;
+      PR_AAA_logEvent('lock', (uCur ? 'Revoked' : 'Granted') + ' "' + lbl + '" for ' + uu.name + ' (user exception)', 'Per-user RBAC override (C23 · C59)');
+      render();
+      /* closeSheet() removes the old sheet after a 240ms animation — reopen after it's gone
+         so the refreshed panel replaces (not duplicates) the previous one. */
+      setTimeout(function () { PR_AAA_openUserSheet(uu.id); }, 250);
+      snackbar((uCur ? 'Revoked' : 'Granted') + ' for ' + PR_AAA_esc(uu.name));
+      break;
+    }
+    case 'PR-user-pol': {
+      var uu2 = PR_AAA_userById(el.getAttribute('data-user')); var up2 = el.getAttribute('data-policy');
+      if (!uu2 || !up2) break;
+      if (up2 === 'audit') { snackbar('Audit-all is mandatory (C59) — cannot be disabled'); break; }
+      var uo2 = state.PR_userPolOv[uu2.id] || {};
+      var uCur2 = Object.prototype.hasOwnProperty.call(uo2, up2) ? !!uo2[up2] : PR_userPolOn(uu2, up2);
+      uo2[up2] = !uCur2; state.PR_userPolOv[uu2.id] = uo2;
+      var plbl = (PR_ABAC_POLICIES.filter(function (p) { return p.id === up2; })[0] || {}).label;
+      PR_AAA_logEvent('lock', (uCur2 ? 'Disabled' : 'Enabled') + ' "' + plbl + '" for ' + uu2.name + ' (user exception)', 'Per-user ABAC override (C28 · C59)');
+      render();
+      setTimeout(function () { PR_AAA_openUserSheet(uu2.id); }, 250);
+      snackbar((uCur2 ? 'Disabled' : 'Enabled') + ' for ' + PR_AAA_esc(uu2.name));
+      break;
+    }
+    /* ---- Custom roles (Principal-defined STAFF-tier · C23) ---- */
+    case 'PR-cr-new':
+      state.PR_crBuilder = { id:null, name:'', desc:'', perms:{} };
+      render(); break;
+    case 'PR-cr-cancel':
+      state.PR_crBuilder = null;
+      render(); break;
+    case 'PR-cr-perm': {
+      var bp = el.getAttribute('data-perm'); if (!bp || !state.PR_crBuilder) break;
+      var d = state.PR_crBuilder;
+      d.perms[bp] = !d.perms[bp];
+      render(); break;
+    }
+    case 'PR-cr-save': {
+      var nameEl = document.getElementById('PR-cr-name');
+      var descEl = document.getElementById('PR-cr-desc');
+      var nm = (nameEl && nameEl.value.trim()) || '';
+      var ds = (descEl && descEl.value.trim()) || '';
+      if (!nm) { snackbar('Give the role a name'); if (nameEl) nameEl.focus(); break; }
+      var bsave = state.PR_crBuilder; bsave.name = nm; bsave.desc = ds;
+      if (bsave.id) {
+        var ex = PR_customRoleById(bsave.id);
+        if (ex) { ex.name = nm; ex.desc = ds; ex.perms = Object.assign({}, bsave.perms); }
+        PR_AAA_logEvent('lock', 'Updated custom role "' + nm + '"', 'Custom role edit (C23)');
+        snackbar('Custom role "' + nm + '" updated');
+      } else {
+        var nid = 'cr' + (state.PR_customRoles.length + 1) + '-' + Date.now().toString(36).slice(-4);
+        state.PR_customRoles.push({ id:nid, name:nm, desc:ds, perms:Object.assign({}, bsave.perms) });
+        PR_AAA_logEvent('lock', 'Created custom role "' + nm + '"', 'Custom role builder (C23)');
+        snackbar('Custom role "' + nm + '" created (Staff tier)');
+      }
+      state.PR_crBuilder = null;
+      render(); break;
+    }
+    case 'PR-cr-open': {
+      var cid = el.getAttribute('data-id') || id; var cr = PR_customRoleById(cid);
+      if (!cr) break;
+      state.PR_crBuilder = { id:cr.id, name:cr.name, desc:cr.desc||'', perms:Object.assign({}, cr.perms) };
+      render(); break;
+    }
     case 'PR-force-logout': {
       const u = PR_AAA_userById(id); if (!u) break;
       u.sessions = 0; u.lastSeen = 'Signed out just now';
@@ -5571,7 +5837,7 @@ function handleNav(id, el) {
     else if (state.screen === 'newteacher') state.screen = 'teachers';
     else if (state.screen === 'newstaff') state.screen = 'staff';
     else if (state.screen === 'checkout') { if (state.PR_ecStep === 'cart') { state.screen = 'products'; } else { state.PR_ecStep = 'cart'; } }
-    else { state.screen = 'data'; }
+    else { state.screen = 'datahome'; }
     render(); return;
   }
   if (id === 'student') { state.screen = 'data'; render(); return; }
@@ -5839,26 +6105,199 @@ function PR_AAA_openSheet(inner, actionsHtml) {
   requestAnimationFrame(function () { scrim.classList.add('show'); sh.classList.add('show'); });
 }
 
-/* ---------- SCREEN · User Access (restrict / force sign-out) · C62, C66, C61 ---------- */
-const PR_AAA_U_FILTERS = [
-  { id:'all', label:'All' },
-  { id:'Active', label:'Active' },
-  { id:'Restricted', label:'Restricted' },
-  { id:'Deactivated', label:'Deactivated' },
+/* ---------- RBAC · role-based access control (C23, C88, C89) ----------
+   Role -> permission matrix. RBAC answers "WHAT can this role do".
+   Effective access = RBAC role grants ∩ ABAC attribute conditions (C28). */
+const PR_RBAC_ROLES = ['teacher','staff','coordinator','viceprincipal','principal'];
+const PR_RBAC_ROLEL = { teacher:'Teacher', staff:'Staff', coordinator:'School Coordinator', viceprincipal:'Vice Principal', principal:'Principal' };
+const PR_RBAC_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', coordinator:'#0f7b8a', viceprincipal:'#6a4fb3', principal:'#1b7a3e' };
+const PR_RBAC_PERMS = [
+  { id:'roster_view',   icon:'groups',      label:'View roster',        sub:'Assigned scope (C28)', base:['staff','coordinator','viceprincipal','principal'] },
+  { id:'roster_edit',   icon:'edit',        label:'Edit student fields',sub:'Authorized fields',    base:['viceprincipal','principal'] },
+  { id:'att_mark',      icon:'today',       label:'Mark attendance',    sub:'Own classes (C16)',    base:['teacher'] },
+  { id:'att_override',  icon:'calendar',    label:'Override attendance',sub:'Audited (C16)',        base:['viceprincipal','principal'] },
+  { id:'proof_approve', icon:'fact_check',  label:'Approve proofs',     sub:'C36',                  base:['coordinator','viceprincipal','principal'] },
+  { id:'order_place',   icon:'local_shipping', label:'Place orders',    sub:'School products',      base:['staff','principal'] },
+  { id:'complaint_tri', icon:'report',      label:'Triage complaints',  sub:'C37 / C44',            base:['viceprincipal','principal'] },
+  { id:'soft_delete',   icon:'delete',      label:'Soft-delete student',sub:'Photo erased (C6)',    base:['principal'] },
+  { id:'perm_delete',   icon:'block',       label:'Permanent delete',   sub:'Super Admin only',     base:[] },
+  { id:'manage_users',  icon:'manage_accounts', label:'Manage users',   sub:'Restrict / sign-out',  base:['principal'] },
+  { id:'reports',       icon:'bar_chart',   label:'View reports',       sub:'Reporting (K)',        base:['viceprincipal','principal'] },
+  { id:'rbac_edit',     icon:'security',    label:'Edit RBAC / ABAC',   sub:'Access policy',        base:['principal'] },
 ];
+function PR_rbacOn(role, permId) {
+  var o = state.PR_rbacOverrides[role];
+  if (o && Object.prototype.hasOwnProperty.call(o, permId)) return !!o[permId];
+  return PR_RBAC_PERMS.some(function (p) { return p.id === permId && p.base.indexOf(role) > -1; });
+}
+
+/* ---- per-user effective access ----
+   Effective = role grant (RBAC) ∩ global ABAC, THEN any per-user exception on top.
+   A per-user override refines a single user without touching the whole role. */
+function PR_roleOf(u) {
+  var r = (u.role || '').toLowerCase();
+  if (r.indexOf('vice') > -1) return 'viceprincipal';
+  if (r.indexOf('coordinator') > -1) return 'coordinator';
+  if (r.indexOf('principal') > -1) return 'principal';
+  if (r.indexOf('teacher') > -1) return 'teacher';
+  return 'staff';
+}
+function PR_userPolOn(u, policyId) {
+  var ov = state.PR_userPolOv[u.id];
+  if (ov && Object.prototype.hasOwnProperty.call(ov, policyId)) return !!ov[policyId];
+  var pol = PR_ABAC_POLICIES.filter(function (p) { return p.id === policyId; })[0];
+  var def = pol ? pol.on : false;
+  var g = state.PR_abacOverrides[policyId];
+  return Object.prototype.hasOwnProperty.call(state.PR_abacOverrides, policyId) ? !!g : def;
+}
+function PR_userPermCount(u) { return PR_RBAC_PERMS.filter(function (p) { return PR_userPermOn(u, p.id); }).length; }
+function PR_userPolCount(u) { return PR_ABAC_POLICIES.filter(function (p) { return PR_userPolOn(u, p.id); }).length; }
+/* Global (non-user) effective ABAC value — what applies when the user has no override. */
+function PR_globalPolOn(policyId) {
+  var pol = PR_ABAC_POLICIES.filter(function (p) { return p.id === policyId; })[0];
+  var def = pol ? pol.on : false;
+  var g = state.PR_abacOverrides[policyId];
+  return Object.prototype.hasOwnProperty.call(state.PR_abacOverrides, policyId) ? !!g : def;
+}
+
+/* ---------- ABAC · attribute-based access control (C28, C62, C66) ----------
+   Attribute conditions. ABAC answers "UNDER WHAT CONTEXT" access is granted.
+   Every rule is a condition that must hold for RBAC grants to apply. */
+const PR_ABAC_POLICIES = [
+  { id:'campus',  icon:'location_on',    label:'Campus scope',        sub:'User signed in to their own campus only',            on:true,  note:'Cross-campus access needs Super Principal (ADR-004)' },
+  { id:'class',   icon:'assignment_ind', label:'Class / section scope', sub:'Teachers see only assigned classes (C28)',          on:true,  note:'Vice Principal / Coordinator: coordination scope' },
+  { id:'device',  icon:'device_computer',label:'Trusted device',      sub:'Managed / enrolled device required',                 on:false, note:'Off = any device may sign in (BYOD)' },
+  { id:'network', icon:'security',       label:'Trusted network',     sub:'School network / VPN only',                          on:false, note:'Off = access from any network' },
+  { id:'hours',   icon:'schedule',       label:'Time-of-day window',  sub:'Access limited to school hours',                     on:false, note:'Off = access at any time' },
+  { id:'session', icon:'lock',           label:'Session cap',         sub:'Max 3 concurrent sessions per user (C61)',           on:true,  note:'Excess sessions revoked on next sign-in' },
+  { id:'stepup',  icon:'key',            label:'Step-up re-auth',     sub:'Re-auth for sensitive actions (C59)',                on:true,  note:'Restrict, deactivate, permanent delete' },
+  { id:'audit',   icon:'history',        label:'Audit all actions',   sub:'Every sensitive action logged (C59)',                on:true,  note:'Mandatory — cannot be disabled' },
+];
+
+/* ---------- Custom roles · Principal-defined STAFF-tier roles (C23) ----------
+   A custom role is a named bundle of modules/permissions the Principal defines for
+   non-Principal staff (accounts, office, transport, security, library, lab …).
+   C23 guard-rail: a custom role can NEVER gain Principal authority — so the
+   Principal-only permissions below are NOT grantable to any custom role, and the
+   role is always campus-scoped and subordinate to the Principal. */
+const PR_RBAC_PRINCIPAL_ONLY = ['soft_delete','perm_delete','manage_users','rbac_edit'];
+const PR_RBAC_GRANTABLE = PR_RBAC_PERMS.filter(function (p) { return PR_RBAC_PRINCIPAL_ONLY.indexOf(p.id) < 0; });
+function PR_customRoleById(id) { return state.PR_customRoles.filter(function (r) { return r.id === id; })[0]; }
+function PR_customRoleOn(role, permId) { return !!(role.perms && role.perms[permId]); }
+/* Effective permission for a user: built-in role, or a custom role assignment. */
+function PR_userRoleLabel(u) {
+  var c = u.customRoleId && PR_customRoleById(u.customRoleId);
+  return c ? c.name : (u.role || 'Staff');
+}
+function PR_userPermOn(u, permId) {
+  var c = u.customRoleId && PR_customRoleById(u.customRoleId);
+  if (c) return PR_customRoleOn(c, permId);
+  var ov = state.PR_userPermOv[u.id];
+  if (ov && Object.prototype.hasOwnProperty.call(ov, permId)) return !!ov[permId];
+  return PR_rbacOn(PR_roleOf(u), permId);
+}
+
+/* ---------- User Access · tabbed: Users | RBAC | ABAC ---------- */
 function PR_screenAccess() {
-  var us = PR_AAA_userFiltered();
   var scope = PR_AAA_USERS;
   var nAct = scope.filter(function (u) { return u.status === 'Active'; }).length;
   var nRes = scope.filter(function (u) { return u.status === 'Restricted' || u.status === 'Deactivated'; }).length;
   var nSess = scope.reduce(function (a, u) { return a + u.sessions; }, 0);
+  var tab = state.PR_aaaTab || 'users';
   var h = '<section class="screen" data-screen="access"><div class="content">' +
     '<div class="kpi-row">' +
       '<div class="kpi-tile"><div class="kn">' + nAct + '</div><div class="kl">Active users</div></div>' +
       '<div class="kpi-tile"><div class="kn">' + nRes + '</div><div class="kl">Restricted</div></div>' +
       '<div class="kpi-tile"><div class="kn">' + nSess + '</div><div class="kl">Live sessions</div></div>' +
     '</div>' +
-    '<div class="search-box" style="margin-top:14px"><span>' + ic('search', 'sm') + '</span>' +
+    '<div class="segmented" style="margin:14px 0 4px">' +
+      '<button class="PR-fstab' + (tab === 'users' ? ' active' : '') + '" data-act="PR-aabac-tab" data-tab="users">' + ic('manage_accounts', 'sm') + ' Users</button>' +
+      '<button class="PR-fstab' + (tab === 'rbac' ? ' active' : '') + '" data-act="PR-aabac-tab" data-tab="rbac">' + ic('account_tree', 'sm') + ' RBAC</button>' +
+      '<button class="PR-fstab' + (tab === 'abac' ? ' active' : '') + '" data-act="PR-aabac-tab" data-tab="abac">' + ic('tune', 'sm') + ' ABAC</button>' +
+      '<button class="PR-fstab' + (tab === 'custom' ? ' active' : '') + '" data-act="PR-aabac-tab" data-tab="custom">' + ic('badge', 'sm') + ' Custom</button>' +
+    '</div>';
+
+  if (tab === 'rbac') {
+    h += PR_screenRBAC();
+  } else if (tab === 'abac') {
+    h += PR_screenABAC();
+  } else if (tab === 'custom') {
+    h += PR_screenCustomRoles();
+  } else {
+    h += PR_screenAccessUsers();
+  }
+
+  h += '</div></section>';
+  return h;
+}
+
+/* ---- tab · Custom Roles (Principal-defined STAFF-tier roles · C23) ---- */
+function PR_screenCustomRoles() {
+  var h = '<div class="conn-banner" style="margin-top:10px">' + ic('badge') +
+      '<div><b>Custom roles (C23).</b> The Principal defines named roles for non-Principal staff (accounts, office, transport, ' +
+      'library, lab …) and assigns modules + permissions. A custom role <b>never gains Principal authority</b> — soft-delete, permanent ' +
+      'delete, manage-users and policy-edit are excluded. Campus-scoped, subordinate to the Principal, all actions audited.</div></div>';
+
+  /* builder (create / edit) */
+  if (state.PR_crBuilder) {
+    var b = state.PR_crBuilder;
+    var nSel = PR_RBAC_GRANTABLE.filter(function (p) { return b.perms[p.id]; }).length;
+    h += '<div class="card outlined" style="margin-top:12px;padding:14px">' +
+      '<div class="title-small" style="margin-bottom:10px">' + ic(b.id ? 'edit' : 'add', 'sm') + ' ' + (b.id ? 'Edit custom role' : 'New custom role') + '</div>' +
+      '<label class="body-small t-muted" for="PR-cr-name">Role name</label>' +
+      '<input id="PR-cr-name" type="text" placeholder="e.g. Library In-charge" value="' + PR_AAA_esc(b.name || '') + '" style="width:100%;margin:4px 0 10px">' +
+      '<label class="body-small t-muted" for="PR-cr-desc">Purpose (optional)</label>' +
+      '<input id="PR-cr-desc" type="text" placeholder="e.g. Issue / return library books" value="' + PR_AAA_esc(b.desc || '') + '" style="width:100%;margin:4px 0 12px">' +
+      '<div class="acc-sub-h">' + ic('account_tree', 'sm') + ' Assign permissions <span class="body-small t-muted" style="text-transform:none;letter-spacing:0">· ' + nSel + ' of ' + PR_RBAC_GRANTABLE.length + ' grantable</span></div>' +
+      '<div class="rbac-perms">' + PR_RBAC_GRANTABLE.map(function (p) {
+        var on = !!b.perms[p.id];
+        return '<div class="rbac-row' + (on ? ' on' : '') + '">' +
+          '<span class="rb-ic">' + ic(p.icon, 'sm') + '</span>' +
+          '<div class="rb-body"><span>' + p.label + '</span><small>' + p.sub + '</small></div>' +
+          '<button class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + p.label + '" data-act="PR-cr-perm" data-perm="' + p.id + '"><span class="track"></span><span class="thumb"></span></button></div>';
+      }).join('') + '</div>' +
+      '<div class="body-small t-muted" style="margin-top:10px;font-size:10.5px">' + ic('lock', 'xs') + ' Principal-only permissions (soft-delete, permanent delete, manage users, policy edit) are excluded by design (C23).</div>' +
+      '<div class="sheet-actions" style="margin:12px -14px -14px;border-top:1px solid var(--md-outline-variant);padding:10px 0 0">' +
+        '<button class="btn text" data-act="PR-cr-cancel">Cancel</button>' +
+        '<button class="btn filled" data-act="PR-cr-save">' + ic('check', 'sm') + ' ' + (b.id ? 'Save changes' : 'Create role') + '</button>' +
+      '</div></div>';
+  } else {
+    /* list of existing custom roles */
+    h += '<button class="btn filled block" style="margin-top:12px" data-act="PR-cr-new">' + ic('add', 'sm') + ' Create a custom role</button>';
+    if (!state.PR_customRoles.length) {
+      h += '<div class="card flat" style="text-align:center;padding:26px 16px;margin-top:12px">' +
+          '<div class="t-muted" style="margin-bottom:4px">' + ic('badge') + '</div>' +
+          '<div class="title-medium">No custom roles yet</div>' +
+          '<div class="body-small t-muted" style="margin:4px 0 10px">Create a role for a specific staff duty — assign only the modules they need.</div>' +
+        '</div>';
+    } else {
+      h += '<div class="content" style="gap:8px;padding:0;margin-top:12px">' + state.PR_customRoles.map(function (r) {
+        var n = PR_RBAC_GRANTABLE.filter(function (p) { return r.perms[p.id]; }).length;
+        var nU = PR_AAA_USERS.filter(function (u) { return u.customRoleId === r.id; }).length;
+        return '<div class="list-item" data-act="PR-cr-open" data-id="' + r.id + '" role="button" tabindex="0" aria-label="' + PR_AAA_esc(r.name) + '">' +
+          '<span class="li-lead">' + ic('badge', 'sm') + '</span>' +
+          '<div class="li-body"><div class="li-title">' + PR_AAA_esc(r.name) + '</div>' +
+            '<div class="li-sub">' + n + ' permissions · ' + nU + ' user' + (nU === 1 ? '' : 's') + (r.desc ? ' · ' + PR_AAA_esc(r.desc) : '') + '</div></div>' +
+          '<span class="li-trail">' + ic('chev', 'sm') + '</span></div>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="conn-banner" style="margin-top:12px">' + ic('info') +
+        '<div><b>C23:</b> Custom roles cannot gain Principal authority or bypass platform / vendor permissions. The four core roles ' +
+        '(Teacher, Staff, and the C88/C89 coordination roles) stay fixed; custom roles sit at Staff tier.</div></div>';
+  }
+  return h;
+}
+
+/* ---- tab · Users (list) ---- */
+const PR_AAA_U_FILTERS = [
+  { id:'all', label:'All' },
+  { id:'Active', label:'Active' },
+  { id:'Restricted', label:'Restricted' },
+  { id:'Deactivated', label:'Deactivated' },
+];
+function PR_screenAccessUsers() {
+  var us = PR_AAA_userFiltered();
+  var h = '<div class="search-box" style="margin-top:10px"><span>' + ic('search', 'sm') + '</span>' +
       '<input id="PR-aaa-u-search" type="search" placeholder="Search name, ID or role" value="' + PR_AAA_esc(state.PR_aaaUSearch) + '"></div>' +
     '<div class="chips">' + PR_AAA_U_FILTERS.map(function (f) {
         return '<button class="chip' + (state.PR_aaaUFilter === f.id ? ' selected' : '') + '" data-act="PR-ufilter" data-v="' + f.id + '">' + f.label + '</button>';
@@ -5877,7 +6316,6 @@ function PR_screenAccess() {
         '<button class="btn tonal sm" data-act="PR-clear-ufilters">Clear filters</button></div>';
   } else {
     h += '<div class="content" style="gap:8px;padding:0">' + us.map(function (u) {
-      var can = PR_AAA_userCanRestrict(u);
       var trail = '';
       if (u.status === 'Active' && u.sessions > 0) trail = '<span class="badge" style="background:var(--md-primary)">' + u.sessions + '</span>';
       return '<div class="list-item" data-pr-user="' + u.id + '" data-act="PR-open-user" data-user="' + u.id + '" role="button" tabindex="0" aria-label="' + PR_AAA_esc(u.name) + '">' +
@@ -5890,9 +6328,121 @@ function PR_screenAccess() {
 
   h += '<div class="conn-banner">' + ic('info') +
       '<div><b>C66 · C62:</b> A school Principal can restrict Teachers and Staff in their own school, never another Principal. ' +
-      'Restricting or deactivating removes access immediately and revokes the active refresh token (C61). Every action is audited.</div></div>' +
-    '</div></section>';
+      'Restricting or deactivating removes access immediately and revokes the active refresh token (C61). Every action is audited.</div></div>';
   return h;
+}
+
+/* ---- tab · RBAC (role -> permission matrix) ---- */
+function PR_screenRBAC() {
+  var h = '<div class="conn-banner" style="margin-top:10px">' + ic('account_tree') +
+      '<div><b>RBAC · role-based access control.</b> A role grants <b>WHAT</b> a user may do. The effective permission is the role grant ' +
+      '<b>∩</b> the ABAC attribute conditions (next tab). Toggling changes the design prototype only.</div></div>';
+
+  h += '<div class="rbac-grid">' + PR_RBAC_ROLES.map(function (role) {
+    var n = PR_RBAC_PERMS.filter(function (p) { return PR_rbacOn(role, p.id); }).length;
+    return '<div class="card outlined" style="padding:14px">' +
+      '<div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">' +
+        '<span class="li-lead" style="width:34px;height:34px;font-size:13px;background:' + PR_RBAC_ROLEC[role] + '1f;color:' + PR_RBAC_ROLEC[role] + '">' +
+          ic(PR_RBAC_ROLEL[role] === 'Principal' ? 'shield' : PR_RBAC_ROLEL[role] === 'Vice Principal' ? 'supervisor_account' : PR_RBAC_ROLEL[role] === 'School Coordinator' ? 'manage_accounts' : PR_RBAC_ROLEL[role] === 'Teacher' ? 'school' : 'badge', 'sm') + '</span>' +
+        '<div><div class="title-small">' + PR_RBAC_ROLEL[role] + '</div>' +
+          '<div class="body-small t-muted">' + n + ' of ' + PR_RBAC_PERMS.length + ' permissions</div></div>' +
+      '</div>' +
+      '<div class="rbac-perms">' + PR_RBAC_PERMS.map(function (p) {
+        var on = PR_rbacOn(role, p.id);
+        var locked = p.id === 'perm_delete' || p.id === 'rbac_edit' && role !== 'principal';
+        return '<div class="rbac-row' + (on ? ' on' : '') + '">' +
+          '<span class="rb-ic">' + ic(p.icon, 'sm') + '</span>' +
+          '<div class="rb-body"><span>' + p.label + '</span><small>' + p.sub + '</small></div>' +
+          '<button class="switch' + (on ? ' on' : '') + (locked && !on ? ' off-disabled' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + p.label + ' for ' + PR_RBAC_ROLEL[role] + '" data-act="PR-rbac-toggle" data-role="' + role + '" data-perm="' + p.id + '"' + (locked ? ' title="' + p.sub + '"' : '') + '><span class="track"></span><span class="thumb"></span></button>' +
+        '</div>';
+      }).join('') + '</div></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="conn-banner" style="margin-top:12px">' + ic('block') +
+      '<div><b>C88 / C89:</b> Vice Principal is a Principal deputy (proof approval on behalf, attendance override, complaint triage). School Coordinator is coordination-scope, edit only — ' +
+      'neither can exceed Principal, vendor or platform permissions. Permanent delete is Super Admin only and cannot be granted here.</div></div>';
+  return h;
+}
+
+/* ---- tab · ABAC (attribute conditions) ---- */
+function PR_screenABAC() {
+  var on = PR_ABAC_POLICIES.filter(function (p) {
+    var o = state.PR_abacOverrides[p.id]; return Object.prototype.hasOwnProperty.call(state.PR_abacOverrides, p.id) ? !!o : p.on;
+  }).length;
+  var h = '<div class="conn-banner" style="margin-top:10px">' + ic('tune') +
+      '<div><b>ABAC · attribute-based access control.</b> Attribute conditions answer <b>UNDER WHAT CONTEXT</b> a role grant applies. ' +
+      'A user gets access only when the RBAC role grants it <b>AND</b> every enabled condition holds. Effective access = RBAC <b>∩</b> ABAC.</div></div>' +
+    '<div class="abac-head"><span class="title-small">Attribute conditions</span>' +
+      '<span class="body-small t-muted">' + on + ' of ' + PR_ABAC_POLICIES.length + ' enforced</span></div>';
+
+  h += '<div class="abac-list">' + PR_ABAC_POLICIES.map(function (p) {
+    var active = Object.prototype.hasOwnProperty.call(state.PR_abacOverrides, p.id) ? !!state.PR_abacOverrides[p.id] : p.on;
+    var locked = p.id === 'audit';
+    return '<div class="abac-row' + (active ? ' on' : '') + '">' +
+      '<span class="ab-ic">' + ic(p.icon) + '</span>' +
+      '<div class="ab-body"><div class="ab-label">' + p.label + (locked ? ' <span class="ab-lock">' + ic('lock', 'xs') + ' mandatory</span>' : '') + '</div>' +
+        '<div class="ab-sub">' + p.sub + '</div>' +
+        '<div class="ab-note">' + p.note + '</div></div>' +
+      '<button class="switch' + (active ? ' on' : '') + (locked ? ' off-disabled' : '') + '" role="switch" aria-checked="' + active + '" aria-label="' + p.label + '" data-act="PR-abac-toggle" data-policy="' + p.id + '"><span class="track"></span><span class="thumb"></span></button>' +
+    '</div>';
+  }).join('') + '</div>';
+
+  h += '<div class="card outlined" style="margin-top:14px;padding:14px">' +
+      '<div class="title-small" style="margin-bottom:6px">' + ic('shield', 'sm') + ' Effective access = RBAC ∩ ABAC</div>' +
+      '<div class="body-small t-muted">A Teacher can mark attendance (RBAC grant) only for their <b>assigned classes</b> (ABAC class scope), from a ' +
+      '<b>trusted device</b> if enforced, within the <b>session cap</b>. Denying an ABAC condition narrows the role grant for every user in that context — ' +
+      'it never widens it. Enforcement is server-side; the UI is a design preview (C28 · C61 · C62 · C66).</div></div>';
+  return h;
+}
+
+/* ---------- SCREEN · User Access (restrict / force sign-out) · C62, C66, C61 ---------- */
+
+/* ---- Per-user access panel (RBAC exceptions + ABAC exceptions) ---- */
+function PR_AAA_userAccessSection(u) {
+  var perms = PR_RBAC_PERMS.map(function (p) {
+    var on = PR_userPermOn(u, p.id);
+    var roleOn = PR_rbacOn(PR_roleOf(u), p.id);
+    var ovMap = state.PR_userPermOv[u.id] || {};
+    var isExc = Object.prototype.hasOwnProperty.call(ovMap, p.id) && (!!ovMap[p.id] !== roleOn);
+    var locked = (p.id === 'perm_delete') || (p.id === 'rbac_edit' && PR_roleOf(u) !== 'principal');
+    return '<div class="rbac-row' + (on ? ' on' : '') + '">' +
+      '<span class="rb-ic">' + ic(p.icon, 'sm') + '</span>' +
+      '<div class="rb-body"><span>' + p.label + (isExc ? ' <em class="exc">user-set</em>' : '') + '</span>' +
+        '<small>' + p.sub + (isExc ? (on !== roleOn ? ' · differs from ' + PR_RBAC_ROLEL[PR_roleOf(u)] : '') : '') + '</small></div>' +
+      '<button class="switch' + (on ? ' on' : '') + (locked && !on ? ' off-disabled' : '') + '" role="switch" aria-checked="' + on +
+        '" aria-label="' + p.label + ' for ' + PR_AAA_esc(u.name) + '" data-act="PR-user-perm" data-user="' + u.id + '" data-perm="' + p.id + '">' +
+        '<span class="track"></span><span class="thumb"></span></button></div>';
+  }).join('');
+
+  var pols = PR_ABAC_POLICIES.map(function (p) {
+    var on = PR_userPolOn(u, p.id);
+    var ovMap = state.PR_userPolOv[u.id] || {};
+    var globalOn = PR_globalPolOn(p.id);
+    var isExc = Object.prototype.hasOwnProperty.call(ovMap, p.id) && (!!ovMap[p.id] !== globalOn);
+    var locked = (p.id === 'audit');
+    return '<div class="abac-row' + (on ? ' on' : '') + '">' +
+      '<span class="ab-ic">' + ic(p.icon) + '</span>' +
+      '<div class="ab-body"><div class="ab-label">' + p.label + (isExc ? ' <em class="exc">user-set</em>' : '') + '</div>' +
+        '<div class="ab-sub">' + p.sub + '</div></div>' +
+      '<button class="switch' + (on ? ' on' : '') + (locked ? ' off-disabled' : '') + '" role="switch" aria-checked="' + on +
+        '" aria-label="' + p.label + ' for ' + PR_AAA_esc(u.name) + '" data-act="PR-user-pol" data-user="' + u.id + '" data-policy="' + p.id + '">' +
+        '<span class="track"></span><span class="thumb"></span></button></div>';
+  }).join('');
+
+  var nP = PR_userPermCount(u), nA = PR_userPolCount(u);
+  return '<div class="card outlined" style="margin:0 8px 10px;padding:14px">' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' + ic('security', 'sm') +
+      '<span class="title-small">Access for this user</span></div>' +
+    '<div class="body-small t-muted" style="margin-bottom:10px">Effective = role (<b>' + PR_RBAC_ROLEL[PR_roleOf(u)] + '</b>) ∩ ABAC, ' +
+      'then any per-user exception. ' + nP + '/' + PR_RBAC_PERMS.length + ' permissions · ' + nA + '/' + PR_ABAC_POLICIES.length + ' conditions apply.</div>' +
+    '<details open><summary class="acc-sum">' + ic('tune', 'sm') + ' Permissions &amp; conditions</summary>' +
+      '<div class="acc-sub-h">' + ic('account_tree', 'sm') + ' RBAC · what they may do</div>' +
+      '<div class="rbac-perms">' + perms + '</div>' +
+      '<div class="acc-sub-h" style="margin-top:12px">' + ic('tune', 'sm') + ' ABAC · under what context</div>' +
+      '<div class="abac-list">' + pols + '</div>' +
+      '<div class="body-small t-muted" style="margin-top:10px;font-size:10.5px">' + ic('info', 'xs') + ' ' +
+        'A per-user change overrides the role only for ' + PR_AAA_esc(u.name) + ' and is audited (C59). Audit-all stays on.</div>' +
+    '</details></div>';
 }
 
 /* ---- User detail sheet (restrict / force sign-out) ---- */
@@ -5911,6 +6461,7 @@ function PR_AAA_openUserSheet(uid) {
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Last seen</span><span>' + PR_AAA_esc(u.lastSeen) + '</span></div>' +
       '<div class="body-small" style="display:flex;justify-content:space-between;padding:3px 0"><span class="t-muted">Active sessions</span><span>' + u.sessions + '</span></div>' +
     '</div>' +
+    PR_AAA_userAccessSection(u) +
     (can ? '' : '<div class="conn-banner" style="margin:0 8px 10px">' + ic('info') +
       '<div><b>C66:</b> A school Principal cannot restrict another Principal or a Super Admin. Request your Super Principal.</div></div>');
   var actions = '';

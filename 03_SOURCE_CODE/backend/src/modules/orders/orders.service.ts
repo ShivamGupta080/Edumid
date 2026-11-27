@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -71,6 +71,10 @@ export class OrdersService {
     if (po.status !== 'confirmed') {
       throw new BadRequestException({ code: 'BAD_STATE', message: `Cannot release a ${po.status} order` });
     }
+    // C69/C82: when the client has an issued invoice, production release
+    // requires a server-verified advance (webhook-confirmed, BR-090). The
+    // browser redirect is never proof of payment (C87). BR-092 default = 50%.
+    await this.assertVerifiedAdvance(po.project_id);
     await this.pool.query(`UPDATE print_orders SET status='released', released_at=now(), updated_at=now() WHERE id=$1`, [printOrderId]);
     const job = await this.pool.query(
       `INSERT INTO production_jobs (print_order_id, status, released_at) VALUES ($1,'released',now()) RETURNING id`,
@@ -118,6 +122,36 @@ export class OrdersService {
     // system-generated, increasing, never reused (like vendor_code, §2.2)
     const res = await this.pool.query(`SELECT count(*)::int AS n FROM print_orders`);
     return `PO${100000 + res.rows[0].n + 1}`;
+  }
+
+  /**
+   * C69/C82: production release requires a server-verified advance. When the
+   * project's client has an issued (unpaid/partially paid) invoice, release is
+   * blocked unless a webhook-verified payment (status='successful' AND
+   * verified_at NOT NULL, i.e. C87 server-verified) covers the advance
+   * (BR-092 default 50%). Projects with no invoice are unaffected.
+   */
+  private async assertVerifiedAdvance(projectId: string) {
+    const invs = await this.pool.query(
+      `SELECT i.id, i.amount FROM invoices i
+       JOIN projects p ON p.client_id = i.client_id
+       WHERE p.id = $1 AND i.status IN ('issued','partially_paid')`,
+      [projectId],
+    );
+    if (invs.rows.length === 0) return; // no issued invoice → no advance required
+    const totalDue = invs.rows.reduce((s: number, r: any) => s + Number(r.amount), 0);
+    const advanceRequired = totalDue * 0.5; // BR-092 default 50% advance
+    const paid = await this.pool.query(
+      `SELECT COALESCE(SUM(amount),0) AS paid FROM payments
+       WHERE invoice_id = ANY($1::uuid[]) AND status='successful' AND verified_at IS NOT NULL`,
+      [invs.rows.map((r: any) => r.id)],
+    );
+    if (Number(paid.rows[0].paid) < advanceRequired - 0.005) {
+      throw new HttpException(
+        { code: 'ADVANCE_NOT_VERIFIED', message: 'Production release requires a server-verified advance (C69/C82/BR-090)' },
+        402,
+      );
+    }
   }
 
   private async audit(req: any, user: AuthedUser, action: string, target: string, projectId: string) {

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🛍 EdumID Store — Student ID Cards, Badges & More</title>
+<style>
+/* ============ EdumID public storefront — Material You 3, self-contained ============
+   Blueprint v2.1 §22 — Public e-commerce / customer orders (44 functions).
+   Design system matches the EdumID M3 prototypes (mobile + web share one system). */
+:root{
+  --md-primary:#6750A4; --md-on-primary:#fff; --md-primary-container:#EADDFF; --md-on-primary-container:#21005D;
+  --md-secondary:#625B71; --md-on-secondary:#fff; --md-secondary-container:#E8DEF8; --md-on-secondary-container:#1D192B;
+  --md-tertiary:#7D5260; --md-on-tertiary:#fff; --md-tertiary-container:#FFD8E4; --md-on-tertiary-container:#31111D;
+  --md-surface:#FEF7FF; --md-on-surface:#1D1B20; --md-surface-variant:#E7E0EC; --md-on-surface-variant:#49454F;
+  --md-surface-container-low:#F7F2FA; --md-surface-container:#F3EDF7; --md-surface-container-high:#ECE6F0;
+  --md-outline:#79747E; --md-outline-variant:#CAC4D0;
+  --md-error:#B3261E; --md-on-error:#fff; --md-error-container:#F9DEDC; --md-on-error-container:#410E0B;
+  --md-success:#386A20; --md-success-container:#C4E8B0;
+  --md-radius:16px; --md-radius-sm:10px; --md-radius-pill:999px;
+  --font:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--md-surface);color:var(--md-on-surface);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--md-primary);text-decoration:none}
+button{font-family:var(--font);cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:var(--font);font-size:14px;color:var(--md-on-surface)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- Top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;background:var(--md-surface-container);border-bottom:1px solid var(--md-outline-variant);padding:10px 0}
+.topbar-in{display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.logo .lm{width:34px;height:34px;border-radius:10px;background:var(--md-primary);color:var(--md-on-primary);display:grid;place-items:center;font-size:17px}
+.search{flex:1;max-width:480px;display:flex;align-items:center;gap:8px;background:var(--md-surface-container-high);border:1px solid transparent;border-radius:var(--md-radius-pill);padding:9px 16px}
+.search:focus-within{border-color:var(--md-primary);background:var(--md-surface)}
+.search input{flex:1;border:none;background:none;outline:none}
+.top-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:42px;height:42px;border-radius:var(--md-radius-pill);display:grid;place-items:center;position:relative}
+.icon-btn:hover{background:var(--md-surface-container-high)}
+.icon-btn .bdg{position:absolute;top:4px;right:4px;background:var(--md-error);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:var(--md-radius-pill);font-weight:600;font-size:14px;transition:.15s}
+.btn.primary{background:var(--md-primary);color:var(--md-on-primary)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.tonal{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.btn.outline{border:1px solid var(--md-outline);color:var(--md-primary)}
+.btn.text{color:var(--md-primary);padding:11px 12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- Hero ---------- */
+.hero{background:linear-gradient(135deg,var(--md-primary-container),var(--md-secondary-container));padding:52px 0 48px}
+.hero h1{font-size:34px;font-weight:800;letter-spacing:-.03em;max-width:640px}
+.hero p{color:var(--md-on-surface-variant);max-width:560px;margin-top:10px}
+.hero .btns{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+
+/* ---------- Category chips ---------- */
+.cats{display:flex;gap:10px;flex-wrap:wrap;padding:22px 0 6px}
+.cat{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:var(--md-radius-pill);background:var(--md-surface-container);border:1px solid var(--md-outline-variant);font-weight:600;font-size:14px}
+.cat.active{background:var(--md-primary);color:var(--md-on-primary);border-color:var(--md-primary)}
+.cat .cn{font-size:12px;opacity:.7}
+
+/* ---------- Filter bar ---------- */
+.filterbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 0}
+.seg{display:inline-flex;background:var(--md-surface-container);border-radius:var(--md-radius-pill);padding:4px}
+.seg button{padding:8px 16px;border-radius:var(--md-radius-pill);font-size:13px;font-weight:600;color:var(--md-on-surface-variant)}
+.seg button.active{background:var(--md-surface-container-high);color:var(--md-on-surface)}
+select{background:var(--md-surface-container);border:1px solid var(--md-outline-variant);border-radius:var(--md-radius-pill);padding:9px 14px;font-weight:600;font-size:13px;outline:none}
+
+/* ---------- Product grid ---------- */
+.section-h{display:flex;align-items:center;justify-content:space-between;margin:26px 0 14px}
+.section-h h2{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.card{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:var(--md-radius);overflow:hidden;transition:.18s;display:flex;flex-direction:column}
+.card:hover{box-shadow:0 6px 24px rgba(29,27,32,.12);transform:translateY(-2px)}
+.p-img{aspect-ratio:4/3;display:grid;place-items:center;font-size:52px;background:var(--md-surface-container)}
+.p-body{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
+.p-name{font-weight:700;font-size:15px}
+.p-desc{color:var(--md-on-surface-variant);font-size:13px;margin-top:4px;flex:1}
+.p-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.price{font-weight:800;font-size:17px}
+.price small{font-weight:500;font-size:12px;color:var(--md-on-surface-variant)}
+.tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--md-radius-pill);background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+
+/* ---------- Product detail ---------- */
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:32px 0}
+.dimg{aspect-ratio:1;border-radius:var(--md-radius);background:var(--md-surface-container);display:grid;place-items:center;font-size:120px;border:1px solid var(--md-outline-variant)}
+.dinfo h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.dprice{font-size:28px;font-weight:800;margin:12px 0}
+.opt{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.opt span.lbl{width:100%;font-size:12px;font-weight:700;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.05em}
+.opt button{padding:9px 16px;border-radius:var(--md-radius-sm);border:1px solid var(--md-outline-variant);background:var(--md-surface);font-weight:600;font-size:13px}
+.opt button.active{border-color:var(--md-primary);background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.spec{list-style:none;margin:18px 0;padding:14px 0;border-top:1px solid var(--md-outline-variant);border-bottom:1px solid var(--md-outline-variant)}
+.spec li{display:flex;justify-content:space-between;padding:7px 0;font-size:14px}
+.spec li b{color:var(--md-on-surface-variant);font-weight:500}
+.qty{display:inline-flex;align-items:center;gap:0;border:1px solid var(--md-outline-variant);border-radius:var(--md-radius-pill);overflow:hidden}
+.qty button{width:40px;height:42px;font-size:18px;font-weight:700}
+.qty input{width:52px;text-align:center;border:none;border-left:1px solid var(--md-outline-variant);border-right:1px solid var(--md-outline-variant);height:42px;outline:none;background:none}
+
+/* ---------- Forms ---------- */
+.form{display:grid;gap:14px;max-width:640px}
+.field{display:grid;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--md-on-surface-variant)}
+.field input,.field select,.field textarea{border:1px solid var(--md-outline-variant);border-radius:var(--md-radius-sm);padding:12px 14px;background:var(--md-surface);outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--md-primary)}
+.field .err{color:var(--md-error);font-size:12px;font-weight:600}
+.hint{font-size:12px;color:var(--md-on-surface-variant)}
+
+/* ---------- Cart / checkout ---------- */
+.cart-item{display:flex;gap:14px;align-items:center;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:var(--md-radius);padding:14px;margin-bottom:12px}
+.ci-img{width:64px;height:64px;border-radius:var(--md-radius-sm);background:var(--md-surface-container);display:grid;place-items:center;font-size:30px;flex:none}
+.ci-body{flex:1;min-width:0}
+.ci-name{font-weight:700;font-size:14px}
+.ci-meta{color:var(--md-on-surface-variant);font-size:13px}
+.summary{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:var(--md-radius);padding:18px}
+.summary .row{display:flex;justify-content:space-between;padding:7px 0;font-size:14px}
+.summary .row.total{border-top:1px solid var(--md-outline-variant);margin-top:8px;padding-top:12px;font-weight:800;font-size:17px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.pay-opt{display:flex;gap:10px;margin:8px 0}
+.pay-opt label{flex:1;border:1px solid var(--md-outline-variant);border-radius:var(--md-radius-sm);padding:12px;display:grid;gap:4px;cursor:pointer;font-size:13px;font-weight:600}
+.pay-opt label.sel{border-color:var(--md-primary);background:var(--md-primary-container)}
+.file-up{border:1px dashed var(--md-outline);border-radius:var(--md-radius-sm);padding:18px;text-align:center;color:var(--md-on-surface-variant);font-size:13px;cursor:pointer}
+
+/* ---------- Timeline (track) ---------- */
+.track{max-width:560px}
+.mile{display:flex;gap:16px;position:relative;padding-bottom:26px}
+.mile:last-child{padding-bottom:0}
+.mile::before{content:'';position:absolute;left:17px;top:36px;bottom:0;width:2px;background:var(--md-outline-variant)}
+.mile:last-child::before{display:none}
+.mile.done::before{background:var(--md-primary)}
+.mdot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--md-surface-container-high);border:2px solid var(--md-outline-variant);color:var(--md-on-surface-variant);font-size:15px}
+.mile.done .mdot{background:var(--md-primary);border-color:var(--md-primary);color:#fff}
+.mile.now .mdot{background:var(--md-tertiary-container);border-color:var(--md-tertiary);color:var(--md-on-tertiary-container);box-shadow:0 0 0 4px var(--md-tertiary-container)}
+.mbody b{font-size:14px}
+.mbody .t{font-size:12px;color:var(--md-on-surface-variant)}
+
+/* ---------- Order card ---------- */
+.order-card{background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);border-radius:var(--md-radius);padding:16px;margin-bottom:12px}
+.order-card .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.order-id{font-weight:800}
+.order-prog{display:flex;gap:4px;margin-top:10px}
+.order-prog span{flex:1;height:6px;border-radius:3px;background:var(--md-surface-container-high)}
+.order-prog span.f{background:var(--md-primary)}
+
+/* ---------- Banner / toast ---------- */
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:var(--md-radius-sm);margin:12px 0;font-size:13px}
+.banner.info{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.banner.ok{background:var(--md-success-container);color:var(--md-on-surface)}
+.banner.warn{background:var(--md-error-container);color:var(--md-on-error-container)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--md-on-surface);color:var(--md-surface);padding:13px 22px;border-radius:var(--md-radius-pill);font-weight:600;font-size:14px;z-index:100;transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;color:var(--md-on-surface-variant);padding:60px 20px;font-size:15px}
+.empty .e-ic{font-size:46px;margin-bottom:12px}
+footer{margin-top:60px;background:var(--md-surface-container);border-top:1px solid var(--md-outline-variant);padding:40px 0;font-size:13px;color:var(--md-on-surface-variant)}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px}
+footer b{color:var(--md-on-surface);display:block;margin-bottom:8px}
+footer a{display:block;margin:5px 0}
+@media(max-width:760px){
+  .detail,.two-col{grid-template-columns:1fr}
+  .hero h1{font-size:26px}
+  .search{max-width:none}
+}
+@media(max-width:520px){
+  .top-actions .hide-m{display:none}
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar"><div class="wrap topbar-in">
+  <a class="logo" href="#" data-nav="home"><span class="lm">E</span> EdumID Store</a>
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+    <input id="q" placeholder="Search products, ID cards, badges…" aria-label="Search products"></div>
+  <div class="top-actions">
+    <button class="icon-btn" data-nav="enquiry" title="School / custom order enquiry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+    <button class="icon-btn hide-m" data-nav="orders" title="My orders"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></button>
+    <button class="icon-btn" data-nav="cart" title="Cart" id="cartBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="bdg" id="cartBdg" style="display:none">0</span></button>
+  </div>
+</div></header>
+
+<main id="view" class="wrap"></main>
+
+<footer><div class="wrap cols">
+  <div><b>EdumID</b><a href="#" data-nav="home">Store</a><a href="#" data-nav="orders">Track order</a><a href="#" data-nav="enquiry">School enquiry</a></div>
+  <div><b>Orders</b><a href="#" data-nav="orders">My orders</a><a href="#" data-nav="track" data-id="ORD-1002">Track ORD-1002</a></div>
+  <div><b>Support</b><a href="#" data-nav="ticket">Open a ticket</a><a href="#" data-nav="enquiry">Contact us</a></div>
+  <div><b>Legal</b><a href="#">Privacy</a><a href="#">Terms</a><a href="#">GST &amp; billing</a></div>
+</div>
+<div style="margin-top:26px;font-size:12px">© 2026 EdumID · Public storefront demo (Blueprint v2.1 §22) · No real payments · Orders follow the controlled SA → Main Vendor → Sub Vendor chain.</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= EdumID Storefront — v2.1 §22 (44 functions) ================= */
+/* State: session-based cart for guests, signed-in mock customer for orders. */
+var EC = {
+  view:'home', cat:'All', priceFilter:'all', sort:'featured', q:'',
+  product:null, cart:[], order:null, customer:null, ecStep:'cart',
+  orders:[], invoiceOpen:null, ticketRaised:false, trackId:'ORD-1002'
+};
+var CATEGORIES = [
+  {id:'All',icon:'🛍'},
+  {id:'ID Cards',icon:'🪪'},
+  {id:'Badges',icon:'📛'},
+  {id:'Lanyards',icon:'🎗'},
+  {id:'Accessories',icon:'🎒'}
+];
+var PRODUCTS = [
+  {id:'P-101',cat:'ID Cards',name:'Student ID Card — CR80 PVC',desc:'Double-sided PVC ID card, 54×86 mm, with QR & barcode. School branding.',price:35,unit:'per card',emoji:'🪪',featured:true,opts:{Size:['CR80','CR79','Vertical'],Material:['PVC','PVC + Hologram'],Qty:['50','100','500']}},
+  {id:'P-102',cat:'ID Cards',name:'ID Card + Lanyard Combo',desc:'ID card with matching lanyard and clear sleeve.',price:55,unit:'per set',emoji:'🪪',featured:true,opts:{Size:['CR80','Vertical'],Lanyard:['Standard','Breakaway']}},
+  {id:'P-103',cat:'Badges',name:'Staff Badge — Acrylic',desc:'Premium acrylic badge with metal clip, engraved or printed.',price:120,unit:'per badge',emoji:'📛',featured:true,opts:{Finish:['Print','Engrave'],Size:['75×25','90×54']}},
+  {id:'P-104',cat:'Badges',name:'Visitor / Guest Pass',desc:'Lanyard visitor pass with expiry slot.',price:18,unit:'per pass',emoji:'📛',opts:{Qty:['50','100','250']}},
+  {id:'P-105',cat:'Lanyards',name:'Lanyard — School Colour',desc:'Printed lanyard with school name, 20 mm ribbon.',price:28,unit:'per lanyard',emoji:'🎗',featured:true,opts:{Width:['15 mm','20 mm','25 mm'],Clip:['J-hook','Buckle']}},
+  {id:'P-106',cat:'Accessories',name:'Badge Reel',desc:'Retractable badge reel, 60 cm cord.',price:15,unit:'per reel',emoji:'🎒',opts:{Colour:['Black','Clear','White']}},
+  {id:'P-107',cat:'ID Cards',name:'School Staff ID — Premium',desc:'Laminated staff ID with photo and department.',price:75,unit:'per card',emoji:'🪪',opts:{Finish:['Matte','Glossy'],Holo:['None','Hologram']}},
+  {id:'P-108',cat:'Badges',name:'ID Card Holder — Metal',desc:'Metal clip holder, 3-year warranty.',price:95,unit:'per holder',emoji:'📛'}
+];
+/* Milestone chain — customer-visible only (no internal tasks / staff remarks / vendor price). */
+var MILESTONES = [
+  {key:'received', label:'Order received', by:'System', desc:'Order placed and confirmed.'},
+  {key:'paid',     label:'Payment verified', by:'Super Admin / finance', desc:'Advance or full payment verified.'},
+  {key:'assigned', label:'Assigned', by:'Super Admin', desc:'Main Vendor assigned for production.'},
+  {key:'prod',     label:'In production', by:'Production', desc:'Job started on the production line.'},
+  {key:'dispatch', label:'Dispatched', by:'Production', desc:'Dispatched to the delivery address.'},
+  {key:'deliver',  label:'Delivered', by:'Customer', desc:'Delivery confirmed.'}
+];
+/* Sample orders (signed-in mock customer). Payment-mismatch QA demo: ORD-1003 flagged. */
+EC.orders = [
+  {id:'ORD-1002',date:'20 Nov 2026',customer:'Rahul Verma',items:[{name:'Student ID Card — CR80 PVC',qty:100,price:35}],total:3500,paid:1750,method:'advance',status:2,progress:['received','paid','assigned','prod'],mismatch:false},
+  {id:'ORD-1003',date:'22 Nov 2026',customer:'Rahul Verma',items:[{name:'Lanyard — School Colour',qty:200,price:28}],total:5600,paid:3000,method:'advance',status:1,progress:['received','paid'],mismatch:true},
+  {id:'ORD-1004',date:'24 Nov 2026',customer:'Rahul Verma',items:[{name:'Staff Badge — Acrylic',qty:20,price:120}],total:2400,paid:2400,method:'full',status:3,progress:['received','paid','assigned','prod','dispatch'],mismatch:false}
+];
+function ec_(s){EC.view=s;EC.ecStep=EC.view==='cart'?'cart':EC.ecStep;EC.invoiceOpen=null;EC.render();window.scrollTo(0,0);}
+function ecMoney(n){return '₹'+Number(n).toLocaleString('en-IN');}
+function ecToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(ecToast._t);ecToast._t=setTimeout(function(){t.classList.remove('show')},2600);}
+function ecCartCount(){return EC.cart.reduce(function(a,i){return a+i.qty},0);}
+function ecCartTotal(){return EC.cart.reduce(function(a,i){return a+i.qty*i.price},0);}
+function ecBadge(){var c=ecCartCount(),b=document.getElementById('cartBdg');b.textContent=c;b.style.display=c?'grid':'none';}
+
+/* ---------- Views ---------- */
+function v_home(){
+  var f=PRODUCTS.filter(function(p){
+    if(EC.cat!=='All'&&p.cat!==EC.cat)return false;
+    if(EC.q&&!(p.name+' '+p.desc).toLowerCase().includes(EC.q.toLowerCase()))return false;
+    if(EC.priceFilter==='under50'&&p.price>=50)return false;
+    if(EC.priceFilter==='50to100'&&(p.price<50||p.price>=100))return false;
+    if(EC.priceFilter==='over100'&&p.price<100)return false;
+    return true;
+  });
+  if(EC.sort==='low')f=f.slice().sort(function(a,b){return a.price-b.price});
+  if(EC.sort==='high')f=f.slice().sort(function(a,b){return b.price-a.price});
+  var cards=f.map(function(p){
+    var qty='<span class="tag">'+(p.featured?'Featured':'Available')+'</span>';
+    return '<div class="card"><div class="p-img">'+p.emoji+'</div><div class="p-body"><div class="p-name">'+p.name+'</div>'+
+      '<div class="p-desc">'+p.desc+'</div><div class="p-foot"><div class="price">'+ecMoney(p.price)+' <small>'+p.unit+'</small></div>'+
+      '<button class="btn outline" data-act="open" data-id="'+p.id+'">View</button></div></div></div>';
+  }).join('');
+  return '<div class="hero"><div class="wrap" style="padding:0"><h1>School ID cards, badges &amp; lanyards — printed right, delivered on time.</h1>'+
+    '<p>Order student ID cards, staff badges, lanyards and accessories with school branding. Price shown for public catalogue items; custom jobs use a quote.</p>'+
+    '<div class="btns"><button class="btn primary" data-act="cat" data-cat="ID Cards">Browse ID Cards</button><button class="btn tonal" data-nav="enquiry">Request a custom quote</button></div></div></div>'+
+    '<div class="cats">'+CATEGORIES.map(function(c){return '<button class="cat'+(EC.cat===c.id?' active':'')+'" data-act="cat" data-cat="'+c.id+'">'+c.icon+' '+c.id+' <span class="cn">'+PRODUCTS.filter(function(p){return c.id==='All'||p.cat===c.id}).length+'</span></button>'}).join('')+'</div>'+
+    '<div class="filterbar"><div class="seg"><button class="'+(EC.priceFilter==='all'?'active':'')+'" data-act="price" data-v="all">All prices</button><button class="'+(EC.priceFilter==='under50'?'active':'')+'" data-act="price" data-v="under50">Under ₹50</button><button class="'+(EC.priceFilter==='50to100'?'active':'')+'" data-act="price" data-v="50to100">₹50–100</button><button class="'+(EC.priceFilter==='over100'?'active':'')+'" data-act="price" data-v="over100">₹100+</button></div>'+
+    '<select data-act="sort"><option value="featured">Featured</option><option value="low">Price: low → high</option><option value="high">Price: high → low</option></select>'+
+    '<span class="hint" style="margin-left:auto">'+f.length+' product(s)</span></div>'+
+    '<div class="grid">'+(cards||'<div class="empty" style="grid-column:1/-1"><div class="e-ic">🔍</div>No products match your filters.</div>')+'</div>';
+}
+function v_detail(){
+  var p=EC.product;if(!p)return v_home();
+  var opts=Object.keys(p.opts).map(function(k){
+    return '<span class="lbl">'+k+'</span>'+p.opts[k].map(function(o){return '<button class="opt-b" data-opt="'+k+'">'+o+'</button>'}).join('');
+  }).join('');
+  return '<div class="detail"><div class="dimg">'+p.emoji+'</div><div class="dinfo">'+
+    '<span class="tag">'+p.cat+'</span><h1 style="margin-top:8px">'+p.name+'</h1>'+
+    '<div class="dprice">'+ecMoney(p.price)+' <small style="font-size:14px;font-weight:500;color:var(--md-on-surface-variant)">'+p.unit+'</small></div>'+
+    '<p style="color:var(--md-on-surface-variant)">'+p.desc+'</p>'+
+    '<div class="opt" style="margin-top:16px">'+opts+'</div>'+
+    '<ul class="spec"><li><b>Material</b><span>PVC / Acrylic (as selected)</span></li><li><b>Print</b><span>CMYK, 300 DPI min</span></li><li><b>Size</b><span>CR80 · 54 × 86 mm</span></li><li><b>Production</b><span>5–7 working days</span></li></ul>'+
+    '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">'+
+    '<div class="qty"><button data-act="qty-dec">−</button><input id="qty" type="number" value="50" min="1" aria-label="Quantity"><button data-act="qty-inc">+</button></div>'+
+    '<button class="btn primary" data-act="addcart">🛒 Add to cart</button>'+
+    '<button class="btn outline" data-nav="enquiry" data-product="'+p.id+'">Request quote</button></div>'+
+    '<div class="banner info" style="margin-top:18px">📦 <div><b>Public price shown</b> — custom / school jobs use the enquiry flow and get a quote from the Super Admin team.</div></div>'+
+    '</div></div>';
+}
+function v_enquiry(){
+  var p=EC.product?'<option>'+EC.product.name+'</option>':'';
+  return '<h1 style="font-size:26px;font-weight:800;letter-spacing:-.02em;margin:28px 0 6px">School / custom order enquiry</h1>'+
+    '<p class="hint" style="margin-bottom:20px">Not a confirmed order — routed to the Super Admin team for a quote (v2.1 §22.1 #9-10).</p>'+
+    '<div class="form">'+
+    '<div class="two-col" style="gap:16px;max-width:640px"><div class="field"><label>School name *</label><input id="enq-school" placeholder="e.g. Sunrise International School"></div>'+
+    '<div class="field"><label>Contact person *</label><input id="enq-contact" placeholder="Full name"></div></div>'+
+    '<div class="two-col" style="gap:16px;max-width:640px"><div class="field"><label>Mobile *</label><input id="enq-mobile" placeholder="10-digit mobile"></div>'+
+    '<div class="field"><label>Product</label><select id="enq-product"><option value="">Select a product</option>'+PRODUCTS.map(function(x){return '<option>'+x.name+'</option>'}).join('')+p+'</select></div></div>'+
+    '<div class="two-col" style="gap:16px;max-width:640px"><div class="field"><label>Approx. quantity *</label><input id="enq-qty" type="number" placeholder="e.g. 200"></div>'+
+    '<div class="field"><label>Required by</label><input id="enq-deadline" type="date"></div></div>'+
+    '<div class="field"><label>Message</label><textarea id="enq-msg" rows="3" placeholder="Anything specific — design, branding, delivery city…"></textarea></div>'+
+    '<div class="field"><label>Attachments</label><div class="file-up" id="enq-file">📎 Drop files or click to attach (design brief, logo…) — demo</div></div>'+
+    '<div style="display:flex;gap:12px;align-items:center"><button class="btn primary" data-act="enq-submit">Submit enquiry</button><span class="hint">Routed to Super Admin (Ch30)</span></div></div>';
+}
+function v_cart(){
+  if(!EC.cart.length)return '<div class="empty" style="padding-top:80px"><div class="e-ic">🛒</div><h2 style="font-size:20px;margin-bottom:6px">Your cart is empty</h2><p>Browse the store to add products.</p><button class="btn primary" style="margin-top:16px" data-nav="home">Back to store</button></div>';
+  var items=EC.cart.map(function(i,idx){
+    return '<div class="cart-item"><div class="ci-img">'+i.emoji+'</div><div class="ci-body"><div class="ci-name">'+i.name+'</div>'+
+      '<div class="ci-meta">'+ecMoney(i.price)+' · '+i.qty+' × '+i.unit+'</div>'+
+      '<input type="text" value="'+(i.note||'')+'" placeholder="Add a note…" data-act="note" data-idx="'+idx+'" style="margin-top:6px;width:100%;max-width:280px;border:1px solid var(--md-outline-variant);border-radius:8px;padding:8px 10px;font-size:12px"></div>'+
+      '<div class="qty" style="flex:none"><button data-act="ci-dec" data-idx="'+idx+'">−</button><span style="min-width:30px;text-align:center;font-weight:700">'+i.qty+'</span><button data-act="ci-inc" data-idx="'+idx+'">+</button></div>'+
+      '<button class="btn text" data-act="ci-del" data-idx="'+idx+'" style="color:var(--md-error);padding:8px">Remove</button></div>';
+  }).join('');
+  return '<h1 style="font-size:24px;font-weight:800;margin:26px 0 14px">Your cart</h1><div class="two-col"><div>'+items+'</div>'+
+    '<div class="summary"><h3 style="margin-bottom:8px">Summary</h3>'+
+    '<div class="row"><span>Items ('+ecCartCount()+')</span><span>'+ecMoney(ecCartTotal())+'</span></div>'+
+    '<div class="row"><span>Delivery</span><span>Calculated at checkout</span></div>'+
+    '<div class="row total"><span>Total</span><span>'+ecMoney(ecCartTotal())+'</span></div>'+
+    '<button class="btn primary" style="width:100%;margin-top:14px" data-act="checkout">Proceed to checkout</button>'+
+    '<div class="banner info" style="margin-top:12px">🛡 <div><b>Session cart for guests</b> — signs-in users ke liye persisted; guests ke liye session-based (v2.1 #14).</div></div></div></div>';
+}
+function v_checkout(){
+  if(!EC.cart.length)return v_cart();
+  var gst=EC.customer&&EC.customer.gstin?'value="'+EC.customer.gstin+'"':'';
+  return '<h1 style="font-size:24px;font-weight:800;margin:26px 0 14px">Checkout</h1><div class="two-col">'+
+    '<div class="form"><h3 style="font-weight:700;margin-bottom:4px">Customer details</h3>'+
+    '<div class="two-col" style="gap:14px"><div class="field"><label>Full name *</label><input id="co-name" value="'+(EC.customer?EC.customer.name:'Rahul Verma')+'"></div>'+
+    '<div class="field"><label>Mobile *</label><input id="co-mobile" value="'+(EC.customer?EC.customer.mobile:'98765 43210')+'"></div></div>'+
+    '<div class="two-col" style="gap:14px"><div class="field"><label>Email</label><input id="co-email" type="email" value="'+(EC.customer?EC.customer.email:'rahul@example.com')+'"></div>'+
+    '<div class="field"><label>GSTIN (optional)</label><input id="co-gstin" maxlength="15" placeholder="15-char GSTIN" '+gst+'><span class="err" id="gst-err"></span></div></div>'+
+    '<div class="field"><label>Delivery address *</label><textarea id="co-addr" rows="3" placeholder="School / delivery address">'+(EC.customer?EC.customer.addr:'Sunrise International School, Indore, MP')+'</textarea></div>'+
+    '<div class="field"><label>Payment</label><div class="pay-opt">'+
+    '<label class="sel" id="pay-adv"><input type="radio" name="pay" value="advance" checked> <span>Advance (50%)<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(Math.round(ecCartTotal()/2))+' now</small></span></label>'+
+    '<label id="pay-full"><input type="radio" name="pay" value="full"> <span>Full payment<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(ecCartTotal())+' now</small></span></label></div></div>'+
+    '<div class="field" id="gateway-row"><label>Payment mode</label><div class="pay-opt">'+
+    '<label class="sel" id="gate-gw"><input type="radio" name="gw" value="gateway" checked><span>Online gateway (demo)</span></label>'+
+    '<label id="gate-off"><input type="radio" name="gw" value="offline"><span>Offline + proof upload</span></label></div></div>'+
+    '<div class="field" id="proof-row" style="display:none"><label>Upload proof (NEFT / cheque)</label><div class="file-up">📎 Drop payment proof here — demo (JPG/PDF)</div></div>'+
+    '<div class="err" id="co-err"></div>'+
+    '<div style="display:flex;gap:12px"><button class="btn primary" data-act="place-order">Place order</button><button class="btn text" data-nav="cart">Back</button></div>'+
+    '<div class="banner warn">⚠ <div><b>Demo only</b> — no real gateway charge. Order is created as <i>Order received</i>; payment verification follows (v2.1 #18).</div></div></div>'+
+    '<div class="summary"><h3 style="margin-bottom:8px">Order summary</h3>'+
+    EC.cart.map(function(i){return '<div class="row"><span>'+i.name+' × '+i.qty+'</span><span>'+ecMoney(i.qty*i.price)+'</span></div>'}).join('')+
+    '<div class="row total"><span>Total</span><span>'+ecMoney(ecCartTotal())+'</span></div></div></div>';
+}
+function v_confirm(){
+  var o=EC.order;
+  return '<div class="empty" style="padding-top:50px"><div class="e-ic" style="font-size:52px">✅</div>'+
+    '<h2 style="font-size:22px;margin-bottom:8px">Order placed!</h2>'+
+    '<p style="max-width:420px;margin:0 auto 18px">Order <b style="color:var(--md-on-surface)">'+o.id+'</b> received. We\'ll confirm on email/SMS with next steps. Payment '+o.method+' — verification follows.</p>'+
+    '<div class="summary" style="max-width:420px;margin:0 auto;text-align:left">'+
+    o.items.map(function(i){return '<div class="row"><span>'+i.name+' × '+i.qty+'</span><span>'+ecMoney(i.qty*i.price)+'</span></div>'}).join('')+
+    '<div class="row"><span>Advance paid</span><span>'+ecMoney(o.paid)+'</span></div>'+
+    '<div class="row total"><span>Total</span><span>'+ecMoney(o.total)+'</span></div></div>'+
+    '<div style="display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap">'+
+    '<button class="btn primary" data-act="track" data-id="'+o.id+'">Track order</button>'+
+    '<button class="btn tonal" data-nav="orders">My orders</button>'+
+    '<button class="btn text" data-nav="home">Continue shopping</button></div>'+
+    '<p class="hint" style="margin-top:16px">📧 Email + SMS confirmation sent (demo).</p></div>';
+}
+function v_track(){
+  var o=EC.orders.filter(function(x){return x.id===EC.trackId})[0]||EC.order;
+  if(!o)return '<div class="empty"><div class="e-ic">📦</div><h2>No order found</h2><p>Enter an order ID you own to track it.</p></div>';
+  var last=o.progress[o.progress.length-1];
+  var miles=MILESTONES.map(function(m,i){
+    var st=o.progress.includes(m.key)?(m.key===last?'now':'done'):'';
+    return '<div class="mile '+st+'"><div class="mdot">'+(st==='done'?'✓':st==='now'?'●':i+1)+'</div><div class="mbody"><b>'+m.label+'</b>'+
+      '<div class="t">'+(st?'Triggered by '+m.by:'Pending — '+m.desc)+'</div></div></div>';
+  }).join('');
+  return '<h1 style="font-size:24px;font-weight:800;margin:26px 0 6px">Track order '+o.id+'</h1>'+
+    '<p class="hint" style="margin-bottom:20px">Milestone timeline only — internal production tasks, staff remarks and vendor pricing stay private (v2.1 §22.2 approved rule).</p>'+
+    '<div class="banner info" style="max-width:560px">🔒 <div><b>Private info protected</b> — no vendor names, no prices to vendors, no internal task data shown to the customer.</div></div>'+
+    '<div class="track" style="margin-top:20px">'+miles+'</div>';
+}
+function v_orders(){
+  var cards=EC.orders.map(function(o){
+    var steps=MILESTONES.map(function(m){return '<span class="'+(o.progress.includes(m.key)?'f':'')+'"></span>'}).join('');
+    return '<div class="order-card"><div class="top"><span class="order-id">'+o.id+'</span><span class="tag">'+MILESTONES[o.progress.length-1].label+'</span></div>'+
+      '<div class="hint">'+o.date+' · '+o.items.map(function(i){return i.name+' × '+i.qty}).join(', ')+'</div>'+
+      '<div class="hint" style="margin-top:4px">Total '+ecMoney(o.total)+' · '+ecMoney(o.paid)+' paid ('+o.method+')</div>'+
+      (o.mismatch?'<div class="banner warn" style="margin:8px 0 0;padding:8px 12px">⚠ <div><b>Payment mismatch flagged</b> — ₹'+ecMoney(o.total-o.paid)+' balance but advance expected. Under-credit queued for review (v2.1 QA #44).</div></div>':'')+
+      '<div class="order-prog">'+steps+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+
+      '<button class="btn outline" data-act="track" data-id="'+o.id+'">Track</button>'+
+      '<button class="btn text" data-act="invoice" data-id="'+o.id+'">Invoice</button>'+
+      '<button class="btn text" data-act="ticket" data-id="'+o.id+'">Support ticket</button></div></div>';
+  }).join('');
+  return '<h1 style="font-size:24px;font-weight:800;margin:26px 0 6px">My orders</h1>'+
+    '<p class="hint" style="margin-bottom:18px">Signed-in customer view. Order ID access is scoped to the owner — another customer can\'t open it (v2.1 QA #41).</p>'+
+    '<div class="banner info" style="max-width:560px;margin-bottom:16px">🧭 <div><b>Order state chain (v2.1 #40)</b> — <span style="font-weight:600">Order received → Payment verified → Assigned → Routed (optional) → In production → Dispatched → Delivered → Closed</span>. Exceptions: On Hold · Cancelled · Refund pending.</div></div>'+
+    (EC.invoiceOpen?'<div class="summary" style="margin-bottom:18px"><h3 style="margin-bottom:8px">Invoice — '+EC.invoiceOpen.id+'</h3>'+
+      '<div class="row"><span>Customer</span><span>'+EC.invoiceOpen.customer+'</span></div>'+
+      EC.invoiceOpen.items.map(function(i){return '<div class="row"><span>'+i.name+' × '+i.qty+'</span><span>'+ecMoney(i.qty*i.price)+'</span></div>'}).join('')+
+      '<div class="row"><span>Paid ('+EC.invoiceOpen.method+')</span><span>'+ecMoney(EC.invoiceOpen.paid)+'</span></div>'+
+      '<div class="row total"><span>Total</span><span>'+ecMoney(EC.invoiceOpen.total)+'</span></div>'+
+      '<div class="hint" style="margin-top:8px">GST invoice downloadable (demo).</div></div>':'')+
+    (EC.ticketRaised?'<div class="banner ok" style="margin-bottom:14px">✅ <div><b>Support ticket opened</b> — linked to your order, routed to the EdumID support queue.</div></div>':'')+
+    cards;
+}
+function v_render(){
+  var html={
+    home:v_home,detail:v_detail,enquiry:v_enquiry,cart:v_cart,checkout:v_checkout,
+    confirm:v_confirm,track:v_track,orders:v_orders
+  }[EC.view]();
+  document.getElementById('view').innerHTML=html;
+  ecBadge();
+  var sel=document.getElementById('q');if(sel&&document.activeElement!==sel)sel.value=EC.q;
+}
+
+/* ---------- Actions ---------- */
+document.addEventListener('click',function(e){
+  var nav=e.target.closest('[data-nav]');
+  if(nav){var id=nav.getAttribute('data-nav');if(id==='track'&&nav.getAttribute('data-id'))EC.trackId=nav.getAttribute('data-id');if(id==='enquiry'&&nav.getAttribute('data-product')){var p=PRODUCTS.filter(function(x){return x.id===nav.getAttribute('data-product')})[0];EC.product=p;}if(id==='home'||id==='track'||id==='orders'||id==='cart'||id==='enquiry'||id==='ticket'){if(id==='ticket'){EC.ticketRaised=true;ecToast('Support ticket opened (demo)');return;}ec_(id);return;}e.preventDefault();return;}
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var act=el.getAttribute('data-act');
+  if(act==='cat'){EC.cat=el.getAttribute('data-cat');ec_('home');}
+  else if(act==='price'){EC.priceFilter=el.getAttribute('data-v');ec_('home');}
+  else if(act==='sort'){EC.sort=el.value;ec_('home');}
+  else if(act==='open'){EC.product=PRODUCTS.filter(function(p){return p.id===el.getAttribute('data-id')})[0];EC.view='detail';EC.render();window.scrollTo(0,0);}
+  else if(act==='addcart'){
+    var qty=parseInt(document.getElementById('qty')?document.getElementById('qty').value:50,10)||50;
+    var existing=EC.cart.filter(function(i){return i.id===EC.product.id})[0];
+    if(existing)existing.qty+=qty;else EC.cart.push({id:EC.product.id,name:EC.product.name,price:EC.product.price,unit:EC.product.unit,qty:qty,emoji:EC.product.emoji,note:''});
+    ecToast('Added '+EC.product.name+' to cart');ecBadge();
+  }
+  else if(act==='qty-inc'||act==='qty-dec'){var inp=document.getElementById('qty');var v=parseInt(inp.value||50,10)+(act==='qty-inc'?1:-1);inp.value=Math.max(1,v);}
+  else if(act==='enq-submit'){
+    var sc=document.getElementById('enq-school').value.trim(),ct=document.getElementById('enq-contact').value.trim(),mb=document.getElementById('enq-mobile').value.trim(),qt=document.getElementById('enq-qty').value.trim();
+    if(!sc||!ct||!mb||!qt){ecToast('Please fill school, contact, mobile and quantity');return;}
+    ecToast('Enquiry submitted — routed to Super Admin for a quote');ec_('home');
+  }
+  else if(act==='ci-inc'||act==='ci-dec'){var i2=+el.getAttribute('data-idx');if(act==='ci-inc')EC.cart[i2].qty++;else EC.cart[i2].qty=Math.max(1,EC.cart[i2].qty-1);ec_('cart');}
+  else if(act==='ci-del'){EC.cart.splice(+el.getAttribute('data-idx'),1);ec_('cart');}
+  else if(act==='checkout'){EC.ecStep='checkout';EC.view='checkout';EC.render();window.scrollTo(0,0);}
+  else if(act==='place-order'){
+    var gst=document.getElementById('co-gstin').value.trim(),ge=document.getElementById('gst-err');
+    if(gst&&gst.length!==15){ge.textContent='GSTIN must be exactly 15 characters (F2 / F4 validation).';return;}ge.textContent='';
+    var total=ecCartTotal(),pay=document.querySelector('input[name=pay]:checked').value,gw=document.querySelector('input[name=gw]:checked').value;
+    var oid='ORD-'+(1005+EC.orders.length);
+    var paid=pay==='full'?total:Math.round(total/2);
+    var o={id:oid,date:'27 Nov 2026',customer:'Rahul Verma',items:EC.cart.map(function(i){return{name:i.name,qty:i.qty,price:i.price}}),total:total,paid:paid,method:pay==='full'?'full':(gw==='gateway'?'advance':'advance-offline'),status:0,progress:['received'],mismatch:false};
+    EC.orders.unshift(o);EC.order=o;EC.cart=[];EC.ecStep='cart';
+    ecToast('Order '+oid+' placed — Order received');ec_('confirm');
+  }
+  else if(act==='track'){EC.trackId=el.getAttribute('data-id');ec_('track');}
+  else if(act==='invoice'){EC.invoiceOpen=EC.orders.filter(function(o){return o.id===el.getAttribute('data-id')})[0];EC.view='orders';EC.render();}
+  else if(act==='ticket'){EC.ticketRaised=true;ec_('orders');}
+});
+/* Cart note input (delegated, non-click) */
+document.addEventListener('input',function(e){
+  if(e.target.getAttribute('data-act')==='note'){var i=+e.target.getAttribute('data-idx');if(EC.cart[i])EC.cart[i].note=e.target.value;}
+  if(e.target.id==='q'){EC.q=e.target.value;clearTimeout(ec_._dt);ec_._dt=setTimeout(function(){EC.render();},220);}
+});
+/* Payment mode toggle */
+document.addEventListener('change',function(e){
+  if(e.target.name==='gw'){var off=e.target.value==='offline';document.getElementById('proof-row').style.display=off?'grid':'none';document.getElementById('gate-gw').classList.toggle('sel',!off);document.getElementById('gate-off').classList.toggle('sel',off);}
+  if(e.target.name==='pay'){var full=e.target.value==='full';document.getElementById('pay-adv').classList.toggle('sel',!full);document.getElementById('pay-full').classList.toggle('sel',full);}
+});
+document.addEventListener('change',function(e){
+  if(e.target.getAttribute('data-act')==='sort'){EC.sort=e.target.value;EC.render();}
+});
+EC.render=v_render;
+EC.render();
+</script>
+</body>
+</html>

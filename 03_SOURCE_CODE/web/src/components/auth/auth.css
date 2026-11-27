@@ -1,0 +1,358 @@
+/*
+ * EdumID Web_Console — authentication screen styles.
+ *
+ * Material 3 tokens are copied verbatim from the approved prototypes
+ * (02_DESIGN/Web_Console/vendor_console.html :root + [data-theme="dark"]).
+ * Scoping them to `.auth-root` keeps the rest of the console untouched while
+ * giving the auth screens the same dark-capable, elevation-aware aesthetic.
+ * Layout is Tailwind; these classes only supply the token-driven surfaces.
+ */
+
+.auth-root {
+  --primary: #4f5bd5;
+  --on-primary: #ffffff;
+  --primary-container: #e2e7ff;
+  --on-primary-container: #00105c;
+  --surface: #fbf8ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f5f2fa;
+  --surface-container: #efedf5;
+  --surface-container-high: #e9e7f0;
+  --on-surface: #1a1b21;
+  --on-surface-variant: #45464f;
+  --outline: #767780;
+  --outline-variant: #c6c6d0;
+  --success: #1e8e5a;
+  --success-container: #cff2e1;
+  --warn: #9a6400;
+  --warn-container: #ffe9c2;
+  --danger: #b3261e;
+  --danger-container: #fcd9d6;
+  --info: #0b6bcb;
+  --info-container: #d3e4ff;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --elev-2: 0 2px 6px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --elev-3: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --gutter: 24px;
+  --font: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+/* Dark-capable: same tokens the prototypes ship for [data-theme="dark"]. */
+.auth-root[data-theme='dark'] {
+  --primary: #bac3ff;
+  --on-primary: #232d6f;
+  --primary-container: #36439c;
+  --on-primary-container: #e2e7ff;
+  --surface: #121318;
+  --surface-container-lowest: #0c0d11;
+  --surface-container-low: #1a1b21;
+  --surface-container: #1e1f26;
+  --surface-container-high: #292a31;
+  --surface-container-highest: #34353d;
+  --on-surface: #e4e1ea;
+  --on-surface-variant: #c6c6d0;
+  --outline: #90909a;
+  --outline-variant: #45464f;
+  --success: #7fd6a8;
+  --success-container: #0f4d31;
+  --warn: #f0c173;
+  --warn-container: #5c3d00;
+  --danger: #f2b8b5;
+  --danger-container: #5c1a16;
+  --info: #a8c8ff;
+  --info-container: #0b3d7a;
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elev-2: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --elev-3: 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gutter);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, var(--surface-container-high), transparent 60%),
+    var(--surface);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-xl);
+  box-shadow: var(--elev-2);
+  padding: 32px;
+}
+
+.auth-brand {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.auth-title {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.auth-subtitle {
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}
+
+.auth-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-surface);
+  margin-bottom: 6px;
+}
+
+.auth-input {
+  display: block;
+  width: 100%;
+  min-height: 48px; /* >= 44px touch target (spec §20) */
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-sm);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.auth-input:hover {
+  border-color: var(--on-surface-variant);
+}
+
+.auth-input:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.auth-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.auth-input::placeholder {
+  color: var(--outline);
+}
+
+.auth-hint {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.auth-error-text {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.auth-field-error {
+  border-color: var(--danger) !important;
+}
+
+/* --- buttons --- */
+.auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: box-shadow 120ms ease, background 120ms ease, opacity 120ms ease;
+}
+
+.auth-btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.auth-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auth-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--elev-1);
+}
+
+.auth-btn-primary:hover:not(:disabled) {
+  box-shadow: var(--elev-2);
+}
+
+.auth-btn-tonal {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  border-color: var(--outline-variant);
+}
+
+.auth-btn-tonal:hover:not(:disabled) {
+  background: var(--surface-container-highest);
+}
+
+.auth-btn-text {
+  background: transparent;
+  color: var(--primary);
+  min-height: 44px;
+}
+
+.auth-btn-text:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+/* --- alerts / banners --- */
+.auth-alert {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.auth-alert-error {
+  background: var(--danger-container);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.auth-alert-info {
+  background: var(--info-container);
+  color: var(--info);
+  border-color: color-mix(in srgb, var(--info) 40%, transparent);
+}
+
+.auth-alert-warn {
+  background: var(--warn-container);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+
+.auth-alert-success {
+  background: var(--success-container);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+/* --- OTP boxes --- */
+.otp-group {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.otp-box {
+  width: 48px;
+  height: 56px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-md);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+}
+
+.otp-box:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* --- password rules --- */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.rule[data-met='true'] {
+  color: var(--success);
+}
+
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-container-high);
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 160ms ease;
+}
+
+/* --- list rows (context selector, memberships) --- */
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-md);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.pick-row:hover {
+  border-color: var(--primary);
+  box-shadow: var(--elev-1);
+}
+
+.pick-row[aria-checked='true'] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--outline-variant);
+}

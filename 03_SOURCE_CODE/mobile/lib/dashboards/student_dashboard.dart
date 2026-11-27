@@ -1,85 +1,108 @@
 import 'package:flutter/material.dart';
 
-import 'edumid_drawer.dart';
-import 'notice_list.dart';
+import 'student_home_screen.dart';
+import 'student_idcard_screen.dart';
+import 'student_more_screen.dart';
+import 'student_qrverify_screen.dart';
 
-/// STUDENT dashboard. Material 3, navy primary. Shows a placeholder ID card
-/// and an empty notices list. Data is display-only; role comes from the server.
-class StudentDashboard extends StatelessWidget {
+/// STUDENT role dashboard shell.
+///
+/// Faithful port of the prototype app shell: a surface app bar with a
+/// title/subtitle (and a notification bell on Home), a 4-destination
+/// NavigationBar (Home / ID Card / Verify / More) and a scan-to-verify FAB on
+/// the Home tab. Detail screens (Attendance, Notices, Timetable, Profile,
+/// Documents, Transport, vCard, Reprint, Recognition) are pushed on top with a
+/// back button, exactly like the prototype's `back` set.
+///
+/// The app never decides authorization — it renders whatever the backend
+/// returns; demo data fills in screens whose endpoints are still in flight.
+class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
   static const String roleLabel = 'Student';
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('EdumID — $roleLabel'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
-      drawer: const EdumIdDrawer(currentRole: 'student', roleLabel: roleLabel),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          _IdCard(),
-          SizedBox(height: 24),
-          NoticeList(),
-        ],
-      ),
-    );
-  }
+  State<StudentDashboard> createState() => _StudentDashboardState();
 }
 
-class _IdCard extends StatelessWidget {
-  const _IdCard();
+class _StudentDashboardState extends State<StudentDashboard> {
+  int _index = 0;
+
+  static const _destinations = <String, IconData>{
+    'Home': Icons.home_outlined,
+    'ID Card': Icons.badge_outlined,
+    'Verify': Icons.qr_code_scanner_outlined,
+    'More': Icons.more_horiz,
+  };
+
+  static const _titles = <List<String>>[
+    ['EdumID', 'Green Valley Public School'],
+    ['Digital ID', 'Watermarked PDF · QR'],
+    ['QR Verify', 'Public signed link'],
+    ['More', 'Settings & account'],
+  ];
+
+  void openDetail(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+    final pages = <Widget>[
+      StudentHomeScreen(onOpen: openDetail),
+      StudentIdCardScreen(onOpen: openDetail),
+      StudentQrVerifyScreen(onOpen: openDetail),
+      StudentMoreScreen(onOpen: openDetail),
+    ];
+
+    return Scaffold(
+      backgroundColor: scheme.surface,
+      appBar: AppBar(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 88,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.person, size: 40),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('My ID Card',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 8),
-                  const Text('Name: —'),
-                  const Text('Class: —'),
-                  const Text('Admission No: —'),
-                  const SizedBox(height: 8),
-                  Container(
-                    height: 40,
-                    width: 120,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text('QR / Barcode'),
-                  ),
-                ],
-              ),
-            ),
+            Text(_titles[_index][0]),
+            Text(_titles[_index][1],
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: scheme.onSurfaceVariant)),
           ],
         ),
+        actions: [
+          if (_index == 0)
+            IconButton(
+              tooltip: 'Notifications',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () =>
+                  openDetail(buildStudentNoticesScreen(onOpen: openDetail)),
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      floatingActionButton: _index == 0
+          ? FloatingActionButton(
+              tooltip: 'Scan to verify',
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
+              shape: const StadiumBorder(),
+              child: const Icon(Icons.qr_code_scanner),
+              onPressed: () => setState(() => _index = 2),
+            )
+          : null,
+      body: IndexedStack(index: _index, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          for (final entry in _destinations.entries)
+            NavigationDestination(
+              icon: Icon(entry.value),
+              selectedIcon: Icon(entry.value),
+              label: entry.key,
+            ),
+        ],
       ),
     );
   }

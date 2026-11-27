@@ -1,0 +1,208 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * M2/M4 — ID-card generation + template provisioning (OPTION A).
+ * Option A deliberately does NO server-side image composition: the backend
+ * returns a render-ready structured card (background + positioned fields +
+ * photo placement) that the frontend renders. Photo handling is the simple
+ * store-and-mark-processed path (no real AI/face-detect).
+ */
+@Injectable()
+export class CardsService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /**
+   * GET clients/:clientId/template — return the client's student_id template +
+   * its latest version payload, AUTO-SEEDING a default on first call.
+   */
+  async getTemplate(user: AuthedUser, clientId: string) {
+    this.requireVendor(user);
+    await this.assertClient(user, clientId);
+    const seeded = await this.ensureDefaultTemplate(clientId);
+    const v = await this.pool.query(
+      `SELECT version, design_json, approved_at FROM template_versions
+       WHERE template_id = $1 AND version = $2`,
+      [seeded.templateId, seeded.version],
+    );
+    const design = v.rows[0]?.design_json ?? null;
+    return {
+      data: {
+        template_id: seeded.templateId,
+        name: seeded.name,
+        product_kind: 'student_id',
+        version: seeded.version,
+        design,
+      },
+    };
+  }
+
+  /** POST clients/:clientId/students/:studentId/card — build ONE render-ready card. */
+  async buildCard(user: AuthedUser, clientId: string, studentId: string) {
+    this.requireVendor(user);
+    await this.assertClient(user, clientId);
+
+    const st = await this.pool.query(
+      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
+       FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    if (!st.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const student = st.rows[0];
+
+    const tpl = await this.ensureDefaultTemplate(clientId);
+    const v = await this.pool.query(
+      `SELECT design_json FROM template_versions WHERE template_id = $1 AND version = $2`,
+      [tpl.templateId, tpl.version],
+    );
+    const design = v.rows[0]?.design_json ?? null;
+
+    // Photo for this student: approved asset matched by match_key = student_id.
+    const photo = await this.pool.query(
+      `SELECT id, original_url, processed_url FROM photo_assets
+       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
+       ORDER BY created_at DESC LIMIT 1`,
+      [clientId, studentId],
+    );
+    const photoRow = photo.rows[0] ?? null;
+    const photoUrl = photoRow ? (photoRow.processed_url || photoRow.original_url) : null;
+
+    const card = this.composeCard(design, student, photoUrl);
+
+    return {
+      data: {
+        student: {
+          id: student.id,
+          admission_no: student.admission_no,
+          roll_no: student.roll_no,
+          full_name: student.full_name,
+        },
+        photo_url: photoUrl,
+        template: { template_id: tpl.templateId, name: tpl.name, version: tpl.version },
+        card,
+      },
+    };
+  }
+
+  /** POST clients/:clientId/students/cards/batch — build cards for many students. */
+  async buildBatch(user: AuthedUser, clientId: string, dto: BatchCardsDto) {
+    this.requireVendor(user);
+    if (!Array.isArray(dto?.student_ids) || !dto.student_ids.length) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'student_ids array required' });
+    }
+    const cards: Array<Record<string, unknown>> = [];
+    for (const sid of dto.student_ids) {
+      const r = await this.buildCard(user, clientId, sid);
+      cards.push(r.data);
+    }
+    return { data: { cards } };
+  }
+
+  /**
+   * Compose the render-ready card from a template design + student row.
+   * Fields are positioned from the design's fields map, text resolved from the
+   * student's own data (full_name, roll_no, admission_no, class from profile/
+   * custom_fields). Photo box uses the design's photo field box; null when the
+   * student has no approved photo.
+   */
+  private composeCard(design: any, student: any, photoUrl: string | null) {
+    const fieldsMap = (design?.fields ?? {}) as Record<string, any>;
+    const profile = (student.profile ?? {}) as Record<string, any>;
+    const custom = (student.custom_fields ?? {}) as Record<string, any>;
+    const classLabel =
+      profile.class_name ?? profile.grade ?? custom.class ?? custom.class_name ?? custom.grade ?? '';
+    const values: Record<string, string> = {
+      name: student.full_name ?? '',
+      roll_no: student.roll_no != null ? String(student.roll_no) : '',
+      admission_no: student.admission_no ?? '',
+      class: String(classLabel ?? ''),
+      valid_till: String(custom.valid_till ?? custom.validity ?? ''),
+    };
+
+    const fields: Array<{ key: string; x: number; y: number; size: number; text: string }> = [];
+    for (const [key, cfg] of Object.entries(fieldsMap)) {
+      if (key === 'logo' || key === 'photo') continue; // image placements, not text fields
+      const c = (cfg ?? {}) as any;
+      fields.push({ key, x: c.x ?? 0, y: c.y ?? 0, size: c.size ?? 16, text: values[key] ?? '' });
+    }
+
+    const photoBox = fieldsMap.photo as any;
+    const photo = photoUrl && photoBox
+      ? { x: photoBox.x ?? 0, y: photoBox.y ?? 0, w: photoBox.w ?? 0, h: photoBox.h ?? 0, url: photoUrl }
+      : null;
+
+    return {
+      width: design?.width ?? 1050,
+      height: design?.height ?? 675,
+      background: design?.background ?? '#1A237E',
+      fields,
+      photo,
+    };
+  }
+
+  /**
+   * Find (or auto-seed) the client's default 'student_id' template + version 1.
+   * The default design describes a 1050x675 card with named field boxes.
+   */
+  private async ensureDefaultTemplate(clientId: string) {
+    const existing = await this.pool.query(
+      `SELECT t.id, t.name, t.product_kind,
+              (SELECT MAX(version) FROM template_versions tv WHERE tv.template_id = t.id) AS latest_version
+       FROM templates t WHERE t.client_id = $1 AND t.product_kind = 'student_id'
+       ORDER BY t.created_at DESC LIMIT 1`,
+      [clientId],
+    );
+    if (existing.rows.length) {
+      const row = existing.rows[0];
+      return {
+        templateId: row.id as string,
+        name: row.name as string,
+        version: Number(row.latest_version ?? 1),
+      };
+    }
+    const t = await this.pool.query(
+      `INSERT INTO templates (client_id, name, product_kind)
+       VALUES ($1, 'Default ID Card', 'student_id') RETURNING id, name`,
+      [clientId],
+    );
+    const templateId = t.rows[0].id as string;
+    await this.pool.query(
+      `INSERT INTO template_versions (template_id, version, design_json)
+       VALUES ($1, 1, $2)`,
+      [templateId, JSON.stringify(DEFAULT_DESIGN)],
+    );
+    return { templateId, name: t.rows[0].name as string, version: 1 };
+  }
+
+  private requireVendor(user: AuthedUser) {
+    if (!user?.vendor) throw new ForbiddenException({ code: 'SCOPE', message: 'Vendor scope required' });
+  }
+
+  private async assertClient(user: AuthedUser, clientId: string) {
+    const res = await this.pool.query(
+      `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
+      [clientId, user.vendor],
+    );
+    if (res.rowCount !== 1) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+  }
+}
+
+export interface BatchCardsDto { student_ids?: string[]; }
+
+/** Default ID-card design (OPTION A): 1050x675 card, named field boxes. */
+export const DEFAULT_DESIGN = {
+  width: 1050,
+  height: 675,
+  background: '#1A237E',
+  fields: {
+    logo: { x: 40, y: 40, w: 160, h: 60 },
+    photo: { x: 40, y: 120, w: 240, h: 300 },
+    name: { x: 320, y: 200, size: 36 },
+    roll_no: { x: 320, y: 260, size: 24 },
+    admission_no: { x: 320, y: 300, size: 20 },
+    class: { x: 320, y: 340, size: 20 },
+    valid_till: { x: 320, y: 400, size: 18 },
+  },
+};

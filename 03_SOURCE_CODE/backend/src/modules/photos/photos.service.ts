@@ -1,4 +1,7 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -18,6 +21,29 @@ export class PhotosService {
   async register(user: AuthedUser, clientId: string, dto: RegisterPhotoDto) {
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+
+    // OPTION A (M2/M4 cards): base64-in-JSON upload. Decode to uploads/, store the
+    // relative path, and mark the asset 'processed' (no real AI/face-detect here).
+    if (dto.data_base64) {
+      if (!dto.mime || !dto.filename) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'mime and filename required for base64 upload' });
+      }
+      const buffer = Buffer.from(dto.data_base64, 'base64');
+      if (!buffer.length) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 empty or not valid base64' });
+      }
+      const relPath = this.saveUpload(buffer, extForMime(dto.mime));
+      const matchKey = dto.student_id ?? dto.match_key ?? null;
+      const res = await this.pool.query(
+        `INSERT INTO photo_assets (client_id, source, original_url, processed_url, match_key, version, ai_status, review_status)
+         VALUES ($1,'upload',$2,$2,$3,1,'processed','approved')
+         RETURNING id, original_url, match_key`,
+        [clientId, relPath, matchKey],
+      );
+      const row = res.rows[0];
+      return { data: { id: row.id, url: row.original_url, student_id: row.match_key } };
+    }
+
     if (!dto.original_url) throw new BadRequestException({ code: 'VALIDATION', message: 'original_url required' });
     const res = await this.pool.query(
       `INSERT INTO photo_assets (client_id, source, original_url, match_key, ai_status, review_status)
@@ -122,10 +148,36 @@ export class PhotosService {
     );
     return res.rowCount === 1;
   }
+
+  /** Write a decoded base64 upload under uploads/ and return its relative path. */
+  private saveUpload(buffer: Buffer, ext: string): string {
+    const dir = path.resolve(process.cwd(), 'uploads');
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${randomUUID()}${ext}`;
+    const abs = path.join(dir, name);
+    fs.writeFileSync(abs, buffer);
+    return `uploads/${name}`;
+  }
+}
+
+/** Map a MIME type to a file extension for stored uploads. */
+function extForMime(mime: string): string {
+  const m = (mime || '').toLowerCase();
+  if (m.includes('jpeg') || m.includes('jpg')) return '.jpg';
+  if (m.includes('png')) return '.png';
+  if (m.includes('webp')) return '.webp';
+  if (m.includes('gif')) return '.gif';
+  if (m.includes('pdf')) return '.pdf';
+  return '.bin';
 }
 
 export interface RegisterPhotoDto {
   original_url?: string;
   source?: string;
   match_key?: string;
+  // OPTION A base64 upload (M2/M4 cards)
+  data_base64?: string;
+  mime?: string;
+  filename?: string;
+  student_id?: string;
 }

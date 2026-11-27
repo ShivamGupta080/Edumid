@@ -1,18 +1,35 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { Pool } from 'pg';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import * as crypto from 'crypto';
+import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { PaymentsConfig } from '../../config/payments.config';
 
 /**
- * M6 — invoices + payments (PRS §17, C8/C81/C87). Issued invoices are never
- * silently overwritten (C8/C81). A payment becomes 'successful' ONLY on
- * server-side gateway confirmation; duplicate gateway callbacks are ignored
- * (gateway_ref unique); the browser redirect is never proof of payment (C87).
- * GST design is pending CA validation — amounts recorded but not filed.
+ * M6 — invoices + payments (PRS §17/§19.13, C8/C81/C87).
+ *
+ * A payment becomes 'successful' ONLY on a server-verified Razorpay webhook
+ * (C87, BR-090): signature verified over the RAW body with the server-held
+ * secret, amount + currency matched against the invoice, duplicate callbacks
+ * ignored (idempotent on gateway event id + payment id). There is NO
+ * vendor-reachable endpoint that marks a payment successful from body-supplied
+ * data — audit finding 6.3 removed. The browser redirect is never proof of
+ * payment. GST design is pending CA validation — amounts recorded but not filed.
  */
 @Injectable()
 export class FinanceService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    private readonly payments: PaymentsConfig,
+  ) {}
 
   /** Create + issue an invoice (draft → issued; immutable once issued, C81). */
   async issueInvoice(user: AuthedUser, clientId: string, dto: IssueInvoiceDto) {
@@ -22,7 +39,7 @@ export class FinanceService {
     const invoiceNo = await this.nextInvoiceNo();
     const res = await this.pool.query(
       `INSERT INTO invoices (project_id, client_id, invoice_no, kind, status, amount, gst_amount, issued_at)
-       VALUES ($1,$2,$3,$4,'issued',$5,$6,now()) RETURNING id, invoice_no, status, amount`,
+       VALUES ($1,$2,$3,$4,'issued',$5,$6,now()) RETURNING id, invoice_no, status, amount, currency`,
       [dto.project_id ?? null, clientId, invoiceNo, dto.kind ?? 'final',
        dto.amount, dto.gst_amount ?? 0],
     );
@@ -30,33 +47,184 @@ export class FinanceService {
   }
 
   /**
-   * Server-side gateway confirmation (C87). Marks payment successful only here.
-   * Duplicate gateway_ref → ignored (idempotent). amount must match invoice.
+   * Record server-side payment INTENT (C87). Creates a 'pending' payment row
+   * against the invoice, with the gateway payment reference the webhook will
+   * confirm later. NEVER marks a payment successful — only the verified webhook
+   * does (BR-090). Duplicate gateway_ref → returns the existing row (idempotent).
    */
-  async confirmPayment(user: AuthedUser, invoiceId: string, dto: ConfirmPaymentDto) {
+  async initiatePayment(user: AuthedUser, invoiceId: string, dto: InitiatePaymentDto) {
     if (!user?.vendor) throw new ForbiddenException();
     const inv = await this.getScopedInvoice(user, invoiceId);
     if (!inv) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
-    if (!dto.gateway_ref || !dto.amount) throw new BadRequestException({ code: 'VALIDATION' });
-
-    // idempotent: same gateway_ref already recorded → ignore (no dup payment)
-    const dup = await this.pool.query(`SELECT id FROM payments WHERE gateway_ref = $1`, [dto.gateway_ref]);
-    if (dup.rows.length) return { data: { payment_id: dup.rows[0].id, status: 'successful', duplicate: true } };
-
+    if (!dto.gateway_ref || !dto.amount || dto.amount <= 0) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'gateway_ref and amount > 0 required' });
+    }
     if (inv.status === 'paid') throw new BadRequestException({ code: 'ALREADY_PAID' });
 
-    const res = await this.pool.query(
-      `INSERT INTO payments (invoice_id, amount, status, gateway, gateway_ref, paid_at)
-       VALUES ($1,$2,'successful',$3,$4,now()) RETURNING id, status`,
-      [invoiceId, dto.amount, dto.gateway ?? 'gateway', dto.gateway_ref],
+    const paidRes = await this.pool.query(
+      `SELECT COALESCE(SUM(amount),0) AS paid FROM payments WHERE invoice_id=$1 AND status='successful'`,
+      [invoiceId],
     );
-    // mark invoice paid if fully covered (simple: single full payment)
-    if (Number(dto.amount) >= Number(inv.amount)) {
-      await this.pool.query(`UPDATE invoices SET status='paid', updated_at=now() WHERE id=$1`, [invoiceId]);
-    } else {
-      await this.pool.query(`UPDATE invoices SET status='partially_paid', updated_at=now() WHERE id=$1`, [invoiceId]);
+    const remaining = Number(inv.amount) - Number(paidRes.rows[0].paid);
+    if (dto.amount > remaining + 0.005) {
+      throw new BadRequestException({ code: 'AMOUNT_EXCEEDS_DUE', message: 'amount exceeds outstanding' });
     }
+
+    const dup = await this.pool.query(`SELECT id, status FROM payments WHERE gateway_ref = $1`, [dto.gateway_ref]);
+    if (dup.rows.length) return { data: { payment_id: dup.rows[0].id, status: dup.rows[0].status, duplicate: true } };
+
+    const res = await this.pool.query(
+      `INSERT INTO payments (invoice_id, amount, status, gateway, gateway_ref, currency)
+       VALUES ($1,$2,'pending',$3,$4,$5) RETURNING id, status, amount, currency`,
+      [invoiceId, dto.amount, dto.gateway ?? 'razorpay', dto.gateway_ref, dto.currency ?? inv.currency ?? 'INR'],
+    );
     return { data: res.rows[0] };
+  }
+
+  /**
+   * Server-verified Razorpay webhook (C87, §19.13). The ONLY path to a
+   * Successful payment. Steps:
+   *   (a) HMAC-SHA256 signature over the RAW body, server-held secret (401 on
+   *       missing/invalid; 503 if no secret is configured);
+   *   (b) idempotent on gateway event id (payment_events.event_id UNIQUE) —
+   *       a duplicate callback is a no-op, never a double credit;
+   *   (c) amount + currency matched against the invoice (mismatch → flagged
+   *       for review, payment NOT marked paid);
+   *   (d) only then payment/invoice marked successful, recording the verified
+   *       gateway reference + verified timestamp.
+   */
+  async handleRazorpayWebhook(rawBody: Buffer, signature: string | undefined) {
+    const secret = this.payments.razorpayWebhookSecret();
+    if (!secret) {
+      // No server-held secret → refuse to verify anything (never trust the client).
+      throw new ServiceUnavailableException({ code: 'WEBHOOK_NOT_CONFIGURED', message: 'Gateway webhook secret is not configured' });
+    }
+    if (!signature || !this.verifySignature(rawBody, signature, secret)) {
+      throw new UnauthorizedException({ code: 'INVALID_SIGNATURE', message: 'Invalid webhook signature' });
+    }
+
+    let event: any;
+    try {
+      event = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      throw new BadRequestException({ code: 'INVALID_PAYLOAD' });
+    }
+    const eventId = event?.id;
+    const eventType = event?.type;
+    const paymentEntity = event?.payload?.payment?.entity;
+    const paymentId = paymentEntity?.id;
+    if (!eventId || !eventType || !paymentId) {
+      throw new BadRequestException({ code: 'INVALID_EVENT', message: 'Missing event id/type/payment id' });
+    }
+
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      // (b) Idempotency: record the event FIRST; a duplicate event_id is a no-op.
+      const ev = await client.query(
+        `INSERT INTO payment_events (event_id, event_type, gateway, payload, status)
+         VALUES ($1,$2,'razorpay',$3,'received')
+         ON CONFLICT (event_id) DO NOTHING RETURNING id`,
+        [eventId, eventType, rawBody.toString('utf8')],
+      );
+      if (ev.rowCount === 0) {
+        await client.query('COMMIT');
+        return { data: { event: eventId, status: 'duplicate', duplicate: true } };
+      }
+      const eventRowId = ev.rows[0].id;
+
+      if (eventType === 'payment.captured') {
+        const result = await this.applyCapture(client, eventRowId, paymentId, paymentEntity);
+        await client.query('COMMIT');
+        return result;
+      }
+      if (eventType === 'payment.failed') {
+        await client.query(
+          `UPDATE payments SET status='failed' WHERE gateway_ref=$1 AND status <> 'successful'`,
+          [paymentId],
+        );
+        await client.query(`UPDATE payment_events SET status='processed' WHERE id=$1`, [eventRowId]);
+        await client.query('COMMIT');
+        return { data: { event: eventId, status: 'processed' } };
+      }
+      // Other event types (refund, authorized, …) acknowledged, not acted upon.
+      await client.query(`UPDATE payment_events SET status='ignored' WHERE id=$1`, [eventRowId]);
+      await client.query('COMMIT');
+      return { data: { event: eventId, status: 'ignored' } };
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** (c)+(d) Apply a captured payment — amount/currency check then credit once. */
+  private async applyCapture(client: PoolClient, eventRowId: string, paymentId: string, entity: any) {
+    // Razorpay amounts are in minor units (paise) — convert to rupees.
+    const amountRupees = Number(entity.amount) / 100;
+    const currency = entity.currency;
+
+    const pay = await client.query(`SELECT * FROM payments WHERE gateway_ref = $1`, [paymentId]);
+    if (pay.rowCount === 0) {
+      // No server-recorded intent → flag for review, never mark paid (§19.13).
+      await client.query(`UPDATE payment_events SET status='flagged' WHERE id=$1`, [eventRowId]);
+      return { data: { status: 'flagged', reason: 'NO_PAYMENT_INTENT' } };
+    }
+    const payment = pay.rows[0];
+    const inv = await client.query(`SELECT * FROM invoices WHERE id = $1`, [payment.invoice_id]);
+    const invoice = inv.rows[0];
+    if (!invoice) {
+      await client.query(`UPDATE payment_events SET status='flagged' WHERE id=$1`, [eventRowId]);
+      return { data: { status: 'flagged', reason: 'NO_INVOICE' } };
+    }
+
+    // (c) amount + currency must match the invoice (BR-090).
+    const amountOk = Math.abs(amountRupees - Number(payment.amount)) < 0.005;
+    const currencyOk = currency === payment.currency && payment.currency === invoice.currency;
+    const withinInvoice = Number(payment.amount) <= Number(invoice.amount);
+    if (!amountOk || !currencyOk || !withinInvoice) {
+      await client.query(`UPDATE payment_events SET status='flagged' WHERE id=$1`, [eventRowId]);
+      return { data: { status: 'flagged', reason: 'AMOUNT_CURRENCY_MISMATCH' } };
+    }
+
+    // (b) Double-credit guard: already successful → no-op.
+    if (payment.status === 'successful') {
+      await client.query(`UPDATE payment_events SET status='duplicate' WHERE id=$1`, [eventRowId]);
+      return { data: { status: 'duplicate', duplicate: true } };
+    }
+
+    // (d) Credit once — the WHERE status<>'successful' + unique gateway_event_ref
+    //     make concurrent duplicate captures impossible to double-credit.
+    const upd = await client.query(
+      `UPDATE payments SET status='successful', paid_at=now(), verified_at=now(), gateway_event_ref=$2
+       WHERE id=$1 AND status <> 'successful' RETURNING id, status`,
+      [payment.id, eventRowId],
+    );
+    if (upd.rowCount === 0) {
+      await client.query(`UPDATE payment_events SET status='duplicate' WHERE id=$1`, [eventRowId]);
+      return { data: { status: 'duplicate', duplicate: true } };
+    }
+
+    const sums = await client.query(
+      `SELECT COALESCE(SUM(amount),0) AS paid FROM payments WHERE invoice_id=$1 AND status='successful'`,
+      [payment.invoice_id],
+    );
+    const paid = Number(sums.rows[0].paid);
+    const invStatus = paid >= Number(invoice.amount) - 0.005 ? 'paid' : 'partially_paid';
+    await client.query(`UPDATE invoices SET status=$2, updated_at=now() WHERE id=$1`, [payment.invoice_id, invStatus]);
+    await client.query(`UPDATE payment_events SET status='processed' WHERE id=$1`, [eventRowId]);
+
+    return { data: { status: 'processed', payment_id: payment.id, invoice_status: invStatus } };
+  }
+
+  /** HMAC-SHA256 over the RAW body, constant-time compare (C87). */
+  private verifySignature(rawBody: Buffer, signature: string, secret: string): boolean {
+    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(signature, 'utf8');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
   }
 
   /** List invoices for a client. */
@@ -64,7 +232,7 @@ export class FinanceService {
     if (!user?.vendor) return { data: [] };
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const res = await this.pool.query(
-      `SELECT id, invoice_no, kind, status, amount, gst_amount, issued_at
+      `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at
        FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [clientId],
     );
@@ -99,8 +267,9 @@ export interface IssueInvoiceDto {
   amount?: number;
   gst_amount?: number;
 }
-export interface ConfirmPaymentDto {
+export interface InitiatePaymentDto {
   amount?: number;
+  currency?: string;
   gateway?: string;
   gateway_ref?: string;
 }

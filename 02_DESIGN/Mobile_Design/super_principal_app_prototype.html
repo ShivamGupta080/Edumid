@@ -1661,6 +1661,36 @@ body{ font-family:var(--font); }
 .sp-csel-card.all .csi { background:rgba(27,42,74,.14); }
 .sp-campus-foot { padding:14px 16px 22px; border-top:1px solid var(--md-outline-variant,#E3E3E9); background:var(--md-surface); }
 .sp-campus-foot .btn { width:100%; }
+/* ---------- School Data landing (data home) ---------- */
+.dh-hero{display:flex;flex-direction:column;gap:18px;padding:20px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--md-primary,#4285F4) 0%,var(--md-tertiary,#6C5CE7) 100%);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.dh-hero::after{content:"";position:absolute;right:-48px;top:-48px;width:200px;height:200px;border-radius:50%;background:#fff;opacity:.08}
+.dh-hero-top{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.dh-hero-ic{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-hero-ic .ic{width:30px;height:30px;color:#fff}
+.dh-hero-name{font-size:20px;font-weight:600;line-height:1.3}
+.dh-hero-sub{font-size:13px;opacity:.88;margin-top:2px}
+.dh-hero-stats{display:flex;position:relative;z-index:1}
+.dh-stat{flex:1}
+.dh-stat-val{font-size:24px;font-weight:700;line-height:1.1}
+.dh-stat-lab{font-size:12px;opacity:.85;margin-top:2px}
+.dh-sec-head{display:flex;align-items:center;gap:10px;margin:20px 0 12px}
+.dh-sec-bar{width:4px;height:18px;border-radius:2px;background:var(--md-primary)}
+.dh-sec-title{font-size:16px;font-weight:600;color:var(--md-on-surface)}
+.dh-list{display:flex;flex-direction:column;gap:12px}
+.dh-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--md-surface-container-low,#fff);
+  border:1px solid var(--md-outline-variant);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease}
+.dh-card:hover{background:var(--md-surface-container-high)}
+.dh-card:active{transform:scale(.98)}
+.dh-card-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-card-ic .ic{width:24px;height:24px}
+.dh-card-ic.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-ic.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-title{flex:1;font-size:15px;font-weight:500;color:var(--md-on-surface)}
+.dh-card-pill{font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+.dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-chev{color:var(--md-primary);width:22px;height:22px}
 
 </style>
 </head>
@@ -2548,11 +2578,11 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','studio','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout'];
+const SCREENS = ['principal','campuses','campus','projects','studio','datahome','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
-  { id: 'data',        icon: 'groups',      label: 'Data' },
+  { id: 'datahome',    icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
   { id: 'more',        icon: 'more_horiz',  label: 'More' },
 ];
@@ -2561,7 +2591,7 @@ const RAIL = [
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
   { id: 'projects',    icon: 'assignment',  label: 'Projects' },
   { id: 'studio',      icon: 'palette',     label: 'Design Studio' },
-  { id: 'data',        icon: 'groups',      label: 'Data' },
+  { id: 'datahome',    icon: 'groups',      label: 'Data' },
   { id: 'attendance',  icon: 'calendar',    label: 'Attendance' },
   { id: 'proofs',      icon: 'fact_check',  label: 'Correction requests' },
   { id: 'orders',      icon: 'print',       label: 'Orders' },
@@ -3088,15 +3118,17 @@ function cardFront(st) {
 }
 
 /* ---------- Shell: navigation (navbar ≤5 · rail all) ---------- */
+const DATA_GROUP = ['datahome','data'];
+function navActive(id){ return DATA_GROUP.includes(id) ? DATA_GROUP.includes(state.screen) : state.screen === id; }
 function navbar() {
   return '<nav class="navbar">' + NAV.map(n =>
-    '<button class="nav-item' + (state.screen === n.id ? ' active' : '') + '" data-nav="' + n.id + '">' +
+    '<button class="nav-item' + (navActive(n.id) ? ' active' : '') + '" data-nav="' + n.id + '">' +
     '<span class="nav-ic">' + ic(n.icon) + '</span><span>' + n.label + '</span></button>'
   ).join('') + '</nav>';
 }
 function rail() {
   return '<nav class="rail">' + RAIL.map(n =>
-    '<button class="rail-item' + (state.screen === n.id ? ' active' : '') + '" data-nav="' + n.id + '" aria-label="' + n.label + '">' +
+    '<button class="rail-item' + (navActive(n.id) ? ' active' : '') + '" data-nav="' + n.id + '" aria-label="' + n.label + '">' +
     ic(n.icon) + '<span>' + n.label + '</span></button>'
   ).join('') + '<div class="rail-spacer"></div>' +
     '<button class="rail-more" data-nav="more" aria-label="More options">' + ic('more') + '<span>More</span></button>' +
@@ -3657,6 +3689,40 @@ function rosterFiltered() {
     return a.name.localeCompare(b.name);
   });
   return list;
+}
+/* ---------- Screen: School Data landing (data home) — campus-scope aware (C22) ---------- */
+function screenDataHome() {
+  const st = SP_stats();
+  const scopeName = SP_scopeName();
+  const isAll = state.SP_campus === 'ALL';
+  const sName = SP_ID.school;
+  const sAddr = isAll ? (st.campuses + ' campuses · All campuses (C22)') : scopeName;
+  const stat = function (v, l) { return '<div class="dh-stat"><div class="dh-stat-val">' + v + '</div><div class="dh-stat-lab">' + l + '</div></div>'; };
+  const card = function (screen, icon, tone, title, count) {
+    return '<div class="dh-card" role="button" tabindex="0" data-nav="' + screen + '" aria-label="Open ' + title + ', ' + count + '">' +
+      '<span class="dh-card-ic ' + tone + '">' + ic(icon) + '</span>' +
+      '<span class="dh-card-title">' + title + '</span>' +
+      '<span class="dh-card-pill ' + tone + '">' + count + '</span>' +
+      '<span class="dh-card-chev">' + ic('chev') + '</span>' +
+    '</div>';
+  };
+  return '<section class="screen" data-screen="datahome"><div class="content">' +
+    '<div class="dh-hero">' +
+      '<div class="dh-hero-top">' +
+        '<span class="dh-hero-ic">' + ic('school') + '</span>' +
+        '<div><div class="dh-hero-name">' + sName + '</div><div class="dh-hero-sub">' + sAddr + '</div></div>' +
+      '</div>' +
+      '<div class="dh-hero-stats">' + stat(st.students, 'Students') + stat(st.teachers, 'Teachers') + stat(st.classes, 'Classes') + '</div>' +
+    '</div>' +
+    '<div class="dh-sec-head"><span class="dh-sec-bar"></span><span class="dh-sec-title">Data Sections</span></div>' +
+    '<div class="dh-list">' +
+      card('data', 'menu_book', 'blue', 'Classes', st.classes) +
+      card('teachers', 'person', 'purple', 'Teachers', st.teachers) +
+      card('data', 'school', 'purple', 'Students', st.students) +
+      card('staff', 'badge', 'blue', 'Staff', st.staff) +
+    '</div>' +
+    '<p class="body-small t-muted" style="margin:16px 4px 0">Scope: ' + scopeName + ' · aggregated per campus (C22). C28 privacy fields hidden · DELETE is soft only (C6).</p>' +
+  '</div></section>';
 }
 function screenData() {
   const list = rosterFiltered();
@@ -5093,6 +5159,7 @@ function screenFor(screen) {
     case 'campus':      return screenCampus();
     case 'projects':    return screenProjects();
     case 'studio':      return SP_screenStudio();
+    case 'datahome':    return screenDataHome();
     case 'data':        return screenData();
     case 'student':     return screenStudent();
     case 'attendance':  return screenAttendance();
@@ -6102,7 +6169,7 @@ function handleNav(id, el) {
     else if (state.screen === 'formset') state.screen = 'settings';
     else if (state.screen === 'newrequest') state.screen = 'requests';
     else if (state.screen === 'checkout') { if (state.SP_ecStep === 'cart') { state.screen = 'products'; } else { state.SP_ecStep = 'cart'; } }
-    else state.screen = 'data';
+    else state.screen = 'datahome';
     render(); return;
   }
   if (id === 'notifications') { state.screen = 'pupdates'; render(); return; }

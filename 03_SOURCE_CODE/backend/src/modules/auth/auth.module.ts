@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthMfaController } from './auth-mfa.controller';
+import { AuthFlowsController } from './auth-flows.controller';
 import { AuthService } from './auth.service';
+import { FlowsService } from './flows.service';
+import { OtpService } from './otp.service';
+import { GeoService } from './geo.service';
 
 @Module({
   imports: [
@@ -14,8 +18,8 @@ import { AuthService } from './auth.service';
       }),
     }),
   ],
-  controllers: [AuthController, AuthMfaController],
-  providers: [AuthService],
-  exports: [AuthService],
+  controllers: [AuthController, AuthFlowsController, AuthMfaController],
+  providers: [AuthService, FlowsService, OtpService, GeoService],
+  exports: [AuthService, FlowsService, OtpService, GeoService],
 })
 export class AuthModule {}

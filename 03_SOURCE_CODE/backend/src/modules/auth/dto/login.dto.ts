@@ -1,8 +1,16 @@
 import { IsEmail, IsOptional, IsString, MinLength, MaxLength, IsBoolean } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
-  email!: string;
+  /**
+   * §4.2: email is now an OPTIONAL identifier — the account can also be looked up by
+   * mobile or User ID via the `identifier` field (see FlowsService.loginWithIdentifier).
+   * At least one of email/identifier must be supplied; the backend resolves the role.
+   */
+  @IsOptional() @IsEmail()
+  email?: string;
+
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(120)
+  identifier?: string;
 
   @IsString() @MinLength(1) @MaxLength(128)
   password!: string;

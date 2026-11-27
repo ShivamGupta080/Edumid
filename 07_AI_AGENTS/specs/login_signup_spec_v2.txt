@@ -1,0 +1,1120 @@
+EdumID / mID Card – Detailed Login & Signup Specification (v2)
+Extended from the existing EdumID authentication blueprint (role hierarchy, Vendor Code routing, controlled provisioning, Super Admin override).
+Basis of this document. EdumID / mID Card is not a publicly documented product that I can look up, so everything here is built on the decisions already in your uploaded blueprint: roles, vendor hierarchy, Vendor Code routing, controlled school onboarding, Student/Parent linking and Super Admin authority. Where this version adds a number, format or rule that was not in the blueprint, it is marked [Proposed] so your team can confirm or change it. Items marked [Decision needed] are listed again in the last section.
+1. Core principles (unchanged, restated as testable rules)
+One unified authentication system, many provisioning routes.
+Signup never grants access to school, vendor, student or project data. Only an Active account with a valid Membership does.
+Login proves identity. Authorization is decided separately, on the backend, on every request.
+School, vendor hierarchy and student-record isolation are enforced server-side. No URL, API parameter, School Code or Student ID typed by a user may widen access.
+OTP is an authentication method, never an approval method.
+Every state change in an account or application is audited.
+2. Identity model
+2.1 Account vs Membership
+Concept
+Meaning
+Example
+Account
+The person: credentials, verified mobile, security settings
+Ramesh Kumar, +91 98XXXXXX10
+Membership
+A role inside one context (vendor, school, project, student link)
+Ramesh = Main Vendor of ABC Cards and Principal of XYZ School
+Context
+The vendor / school / project the Membership is scoped to
+School XYZ, Project 2026-27
+Rules:
+Authentication is per Account. Dashboard, permissions and data scope come from the selected Membership.
+Each Membership has its own status (Pending, Active, Suspended, Revoked). Suspending a Membership must not delete the Account.
+Suspending the Account blocks all Memberships.
+2.2 Login identifiers
+Identifier
+Format
+Notes
+Mobile number
+Stored as E.164 (+91XXXXXXXXXX). Indian numbers: 10 digits starting 6–9 [Proposed]
+Normalise on input: strip spaces, dashes, leading 0 and +91
+User ID
+Prefix + 8 characters, Crockford Base32 with check digit [Proposed]
+Never derived from Admission Number, mobile or name, so it cannot be guessed
+Email
+Optional secondary identifier, lowercase
+Only after email is verified [Proposed]
+User ID prefixes [Proposed]: MV Main Vendor, SV Sub Vendor, VS Vendor Staff, PR Principal, TC Teacher, SS School Staff, ST Student, PA Parent, AD Admin.
+2.3 Mobile number uniqueness policy [Decision needed]
+Account type
+Rule
+Vendor, Vendor Staff, Principal, Teacher, School Staff, Admin
+One mobile = one Account
+Parent
+One mobile = one Parent Account. That Account may link to many students
+Student
+Often has no personal phone. Student Account may use the guardian mobile for OTP, so one mobile may be shared across several Student Accounts. Login is always by User ID, never by shared mobile alone
+Same person in two roles (for example Teacher and Parent)
+One Account with two Memberships, not two Accounts
+3. Account and Membership state machine
+3.1 Account states
+State
+Meaning
+Can log in?
+Draft
+Registration started, nothing verified
+No
+OTP Pending
+Mobile not yet verified
+No
+Invited
+Created by an authorized user, not yet activated
+No (activation only)
+Active
+Verified, password set, at least one Active Membership
+Yes
+Locked
+Temporary security lock (failed attempts)
+No, until timer or unlock
+Suspended
+Administrative block
+No
+Disabled
+Deactivated by owner or admin, reversible
+No
+Deleted
+Soft-deleted, retained for audit
+No
+3.2 Vendor application states
+Draft → OTP Pending → Submitted → Pending Assignment or Pending Main Vendor Approval → Under Review → (Approved | Rejected | On Hold | Information Requested) → Awaiting Activation → Active → (Suspended).
+Information Requested is a proposed addition to the blueprint list. It is an On Hold sub-state where the applicant can edit specific fields or upload documents and resubmit.
+From
+To
+Who can do it
+Condition
+Draft
+OTP Pending
+Applicant
+Mandatory fields valid
+OTP Pending
+Submitted
+System
+OTP verified server-side
+Submitted
+Pending Main Vendor Approval
+System
+Vendor Code valid and Main Vendor active
+Submitted
+Pending Assignment
+System
+No code, or code unusable
+Pending Assignment
+Pending Main Vendor Approval
+Super Admin
+Assigns Main Vendor
+Pending Main Vendor Approval
+Under Review
+Main Vendor
+Recommends approval
+Pending Main Vendor Approval
+Rejected
+Main Vendor
+Reason code mandatory
+Under Review
+Approved
+Super Admin
+Final role and hierarchy assigned
+Any open state
+On Hold / Information Requested
+Reviewer
+Reason and applicant-visible message
+Approved
+Awaiting Activation
+System
+Account provisioned
+Awaiting Activation
+Active
+Applicant
+Activation completed (see section 8)
+Any
+Rejected
+Reviewer with right
+Reason code mandatory
+Hard rule: no transition to Active unless Approved + role assigned + Main Vendor linkage resolved. A Main Vendor approval alone never activates anyone.
+4. Login – detailed specification
+4.1 Screen fields
+Field
+Rules
+School Code
+Shown, but conditionally required. Trim, uppercase. Format [Proposed]: 4–10 alphanumeric characters. Required for school-linked roles when the login route is school-scoped. Not required for Primary Owner, Super Admin, Main Vendor, Sub Vendor or vendor staff
+Mobile Number / User ID
+Required. Auto-detect: all digits (10–13) = mobile, otherwise User ID. Trim whitespace. Max 32 characters
+Password
+Required. Max 128 characters. Paste allowed. Caps Lock warning. Show/Hide toggle is a button of type "button"
+Remember Me
+Extends refresh-token life only. Disabled on shared or kiosk device mode
+Login
+Disabled while a request is in flight. Double-submit prevented
+Login with OTP
+Separate flow (section 6.5)
+How the School Code is used. It narrows the lookup. It is never the authorization. After credentials are verified, the server checks that the Account has an Active Membership in the school that owns that code. A wrong School Code for a correct account returns the same generic error as a wrong password.
+4.2 Server algorithm
+Normalise identifier (E.164 for mobile, uppercase for User ID).
+Apply rate limits (section 14) before touching the database.
+Look up Account by identifier. If not found, still run a dummy password hash so timing does not reveal existence.
+Verify password with Argon2id (or bcrypt cost 12 or higher) [Proposed].
+Only after the password is correct, evaluate Account state, and reveal specific status messages (Pending, Suspended, Locked).
+Resolve Memberships. If a School Code was supplied, filter to that school and fail generically if none.
+Check platform access for the Membership (Web, Mobile, Tablet).
+Check device policy (rooted/jailbroken, registered tablet) where applicable.
+If password is expired or temporary, force password change before any dashboard.
+Create session, issue tokens, write audit event, then route (single Membership: dashboard; several: context selector).
+4.3 Error handling matrix
+Situation
+Visible to user
+Reveals account exists?
+Audit event
+Unknown identifier
+Invalid login credentials. Please try again.
+No
+LOGIN_FAIL (unknown)
+Wrong password
+Same message
+No
+LOGIN_FAIL
+Wrong or foreign School Code
+Same message
+No
+LOGIN_FAIL (context)
+Correct password, status Pending Approval
+Your vendor application is awaiting approval.
+Yes (acceptable: credentials proven)
+LOGIN_BLOCKED
+Correct password, Suspended
+Your account is currently suspended. Contact support.
+Yes
+LOGIN_BLOCKED
+Locked by attempts
+Your account is temporarily locked. Try again in N minutes.
+Shown only to the real owner after lock is already visible via rate limiter [Proposed]
+ACCOUNT_LOCKED
+Web login by a mobile-only role
+This role signs in through the EdumID mobile app.
+Yes
+LOGIN_BLOCKED (platform)
+Network or server error
+Unable to process login. Please try again.
+No
+none
+4.4 Lockout policy [Proposed]
+Trigger
+Action
+5 failed passwords for one identifier in 15 minutes
+Soft lock 15 minutes
+3rd soft lock in 24 hours
+Lock 24 hours; user can still use Forgot Password
+20 failed logins from one IP in 10 minutes
+CAPTCHA for that IP, then block 30 minutes
+10 distinct identifiers failed from one IP in 10 minutes
+Block IP 1 hour, alert Admin
+Success
+Reset failure counter
+Failed attempts against an account owned by Super Admin or Primary Owner also trigger an admin security alert.
+5. Vendor signup – field-level specification
+Multi-step form, 4 steps. Progress is held server-side against a draft token so a refresh does not lose data. Draft expires after 7 days [Proposed].
+5.1 Step 1 – Applicant
+Field
+Required
+Validation
+Notes
+Full Name
+Yes
+2–80 chars; letters, spaces, . ' - ; no digits
+Trim and collapse spaces
+Mobile Number
+Yes
+Valid Indian mobile; not already Active on another Account
+If it belongs to an existing Account, offer Login instead of silent failure
+Email
+Configurable
+RFC-valid; lowercased
+Verification link sent after submit
+WhatsApp Number
+No
+Same as mobile; checkbox "same as mobile"
+Used only if consent given
+Password
+Yes
+See password policy (section 10)
+Never echoed, never logged
+Confirm Password
+Yes
+Must match
+
+Profile Photo
+No
+JPG/PNG, max 2 MB, min 200×200
+Server re-encodes image, strips EXIF
+5.2 Step 2 – Business and address
+Field
+Required
+Validation
+Business / Firm Name
+Yes
+2–120 chars
+Business Type
+Yes
+Individual, Sole Proprietorship, Partnership, LLP, Private Limited, Public Limited, Other (specify)
+Owner / Authorized Person
+Yes
+2–80 chars
+Business Mobile
+Yes
+Valid mobile or landline with STD code
+Business Email
+No
+RFC-valid
+GSTIN
+Configurable
+15 characters, pattern ^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$. First 2 digits should match selected State (warning, not block)
+PAN
+Configurable
+Pattern ^[A-Z]{5}[0-9]{4}[A-Z]$. If GSTIN is also given, characters 3–12 of GSTIN must equal the PAN (block with clear message)
+Address Line 1
+Yes
+5–150 chars
+Address Line 2
+No
+Max 150
+Country
+Yes
+Default India
+State
+Yes
+Dropdown
+District
+Yes
+Filtered by State
+City / Town
+Yes
+2–60 chars
+PIN Code
+Yes
+6 digits, first digit not 0. Optional lookup to auto-fill State/District
+5.3 Step 2b – Business documents (KYC) [Proposed]
+Configurable per deployment: collect at signup (optional) or require before activation.
+Document
+Required
+Notes
+PAN card
+Per config
+Image or PDF
+GST certificate
+If GSTIN given
+PDF
+Business proof (shop licence, Udyam, partnership deed, incorporation certificate)
+One of
+
+Owner photo ID
+Per config
+Avoid storing full Aadhaar numbers. Accept masked copy or another ID [Decision needed]
+Shop / office photo
+Optional
+Helps field verification
+Upload rules: JPG, PNG or PDF, max 5 MB per file, max 5 files per type, antivirus scan, content-type sniffing (not only extension), random storage names, private bucket with signed URLs, no public links.
+5.4 Step 3 – Vendor Code / referral
+Case
+System behaviour
+Applicant sees
+Valid code, Main Vendor Active
+Link application to that Main Vendor; status Pending Main Vendor Approval
+Vendor Code verified. Your application will be routed to the linked vendor for review. (Do not show the vendor business name until after approval [Proposed])
+Valid code, vendor Suspended or Inactive
+No linkage
+This code cannot be used. You can continue without a code.
+Code belongs to a Sub Vendor
+Resolve to that Sub Vendor’s parent Main Vendor only if policy allows, else treat as unusable [Decision needed]
+Same as unusable
+Invalid or mistyped code
+No linkage, no guessing, no "did you mean"
+Invalid Vendor Code. Check it or continue without one.
+No code
+Pending Assignment queue; Super Admin assigns
+Your application will be assigned for review.
+Too many validation attempts
+Throttle: 10 attempts per hour per IP and per draft [Proposed]
+Please try again later.
+The applicant can request a vendor type, but cannot finalise Main Vendor or Sub Vendor status. Vendor Code format [Proposed]: 6–8 uppercase alphanumeric characters, excluding look-alikes (0/O, 1/I), case-insensitive on entry.
+5.5 Step 4 – Consent and submit
+Store for every consent: consent type, document version, timestamp (UTC), IP address, device/user-agent, Account or draft ID, and the exact text shown. Required: Terms and Conditions, Privacy Policy, accuracy declaration. Optional and separate (never pre-ticked): WhatsApp/marketing communication.
+5.6 Duplicate and fraud checks (automatic, non-blocking)
+At submit, the system flags the application for the reviewer when any of these match an existing Account or application:
+same mobile or email
+same GSTIN or PAN
+same business name with the same PIN code (fuzzy match)
+same IP and device fingerprint with 3 or more applications in 24 hours
+Flags are shown on the review screen. They do not auto-reject, because genuine owners reapply after rejection or with a second firm.
+6. OTP specification
+6.1 Parameters [Proposed]
+Parameter
+Value
+Length
+6 digits
+Generation
+Cryptographically secure random
+Storage
+Hashed with a per-OTP salt; never stored or logged in plain text
+Expiry
+5 minutes (signup and login), 10 minutes (activation links)
+Attempts
+5 wrong entries, then OTP is invalidated
+Resend cooldown
+30 s, then 60 s, then 120 s, then 300 s
+Send limits
+5 per hour and 10 per day per mobile; 20 per hour per IP
+Use
+Single-use, bound to purpose (signup, login, recovery, activation, tracking), to the mobile number and to the session or draft that requested it
+New OTP
+Invalidates the previous OTP of the same purpose
+6.2 Screen behaviour
+Show masked mobile (+91 98XXXXXX10).
+Six boxes, numeric keypad, paste of full code supported, Android SMS auto-read and iOS one-time-code autofill supported.
+Countdown shown beside Resend; Resend disabled until it hits zero.
+Change Mobile Number returns to the mobile field and discards the pending OTP. It is allowed only during signup. Not allowed during recovery.
+6.3 OTP messages
+Case
+Message
+Wrong code
+Incorrect code. N attempts left.
+Expired
+This code has expired. Request a new one.
+Attempts exhausted
+Too many attempts. Request a new code.
+Resend blocked
+You can request a new code in MM:SS.
+Send limit reached
+Too many requests. Try again later.
+SMS delivery failure
+We could not send the code. Check the number and try again.
+6.4 Delivery
+Primary channel is SMS (DLT-registered templates for India). Fallbacks are configurable: voice OTP, WhatsApp if enabled and consented. SMS content: <OTP> is your EdumID verification code. Valid for 5 minutes. Do not share it with anyone. Never include user name, role or school in the SMS.
+6.5 Login with OTP
+Same backend checks as password login (account, state, Membership, platform, device). The user enters Mobile/User ID (and School Code where applicable), receives an OTP, then verifies. For shared-mobile Student Accounts the user must enter the User ID first. OTP login cannot be used while the password is marked "must change", and it cannot create, approve or activate any account.
+7. Application tracking and review
+7.1 Application ID
+Format [Proposed]: VA-YYMM-XXXXXX where XXXXXX is random Base32 (not sequential, so IDs cannot be enumerated). Shown on the success screen, and sent by SMS and email.
+7.2 Tracking verification
+Applicant enters Application ID and registered mobile.
+System sends an OTP (purpose: tracking) to that mobile, even if the pair does not match, and shows the same screen either way.
+After the OTP, the system shows only the allowed fields below.
+Rate limit: 5 tracking attempts per hour per IP and per Application ID.
+Shown
+Never shown
+Status, last updated date, next-step text, applicant-visible message, list of requested corrections
+Internal remarks, reviewer names, other applicants, risk flags, documents of others, Main Vendor identity before approval
+7.3 Review roles and SLA
+Stage
+Owner
+Target time [Proposed]
+If missed
+Pending Assignment
+Super Admin queue
+1 working day
+Reminder to Super Admin
+Pending Main Vendor Approval
+Linked Main Vendor
+3 working days
+Reminder, then escalate to Super Admin on day 5
+Under Review (final)
+Super Admin
+2 working days
+Dashboard flag
+Information Requested
+Applicant
+7 days
+Auto-move to On Hold, then Rejected after 30 days with notice
+7.4 Reviewer actions
+Action
+Who
+Mandatory input
+Approve (recommend)
+Linked Main Vendor
+Optional note
+Approve (final) and assign role
+Super Admin
+Final role (Main or Sub Vendor), parent Main Vendor, territory or project scope if used
+Reject
+Main Vendor or Super Admin
+Reason code + applicant-visible text
+Hold
+Any reviewer
+Reason
+Request information
+Any reviewer
+Fields or documents requested, message
+Reassign Main Vendor
+Super Admin
+Reason; both vendors notified
+Override routing
+Super Admin
+Reason; logged
+Rejection reason codes [Proposed]: INCOMPLETE_INFO, INVALID_DOCUMENTS, DUPLICATE_APPLICATION, OUTSIDE_SERVICE_AREA, NOT_ELIGIBLE, FAILED_VERIFICATION, OTHER (text mandatory).
+7.5 Reapplication
+A rejected applicant may submit a new application after 7 days [Proposed]. The new record links to the old one so the reviewer sees history. After 3 rejections, further applications need a Super Admin override.
+8. Invitation and account activation (all provisioned roles)
+8.1 Who creates whom
+Account
+Created by
+Scope limit
+Activation proof
+Principal
+Super Admin, or Vendor / Sub Vendor who owns the school record
+Only the school record they selected
+Invitation link or code + mobile OTP
+Teacher
+Principal or authorized school administrator
+Own school; classes assigned by Principal
+Invitation + mobile OTP
+School Staff
+Principal or authorized school administrator
+Own school; permission template
+Invitation + mobile OTP
+Field Executive / Data Collector
+Vendor administrator (Main or Sub Vendor, within hierarchy)
+Assigned schools and projects only
+Invitation + mobile OTP, mobile app only
+Designer / Pre-Press
+Vendor administrator
+Vendor workspace
+Invitation + mobile OTP
+Production Manager
+Authorized Vendor hierarchy
+Vendor workspace
+Invitation + mobile OTP
+Machine Operator
+Authorized Vendor or Production Manager workflow
+Assigned machines/tasks
+Invitation + mobile OTP, tablet UI allowed
+Accountant / Billing Clerk
+Authorized administrator
+Finance scope
+Invitation + mobile OTP
+Student
+Created from the school student record
+Own record only
+Activation credential + identity check
+Parent
+Created from guardian details on the student record
+Linked students only
+Activation credential + relationship check
+The creator can never grant a role higher than their own, and can never grant access outside their own hierarchy or school.
+8.2 Invitation record [Proposed]
+Field
+Detail
+Invitation ID
+Internal ID
+Activation code
+8 characters, random, case-insensitive, shown in link and as manual code
+Token
+256-bit random value inside the link; only its hash is stored
+Target
+Mobile number (and email if given) fixed at creation
+Role and context
+Locked at creation; the invitee cannot change them
+Created by / created at
+Audited
+Expiry
+7 days default (Principal and vendor roles 14 days); configurable
+Status
+Created, Sent, Opened, Activated, Expired, Revoked
+Reissue count
+Max 5; each reissue revokes the previous link
+Channels: SMS link, WhatsApp (if enabled and consented), email, in-app for existing Accounts, or a printed activation slip for Student/Parent via the school.
+8.3 Activation screens and steps
+Entry. User opens the link (code is pre-filled) or goes to Create Account → School / User Activation and types the Activation Code + registered mobile.
+Validate. Server checks: code exists, not expired, not used, not revoked, mobile matches, role and context still valid, creator still authorized (if the creator was suspended after inviting, the invitation is held for Admin review [Proposed]).
+Identity check. OTP to the invited mobile. For Student/Parent also the school-record check in section 9.
+Existing Account? If the mobile already has an Active Account, the user logs in and the new role is added as a Membership. No second password is created.
+Create password. New Accounts only (section 10 policy).
+Accept Terms and Privacy (version and timestamp stored).
+Activate. Account becomes Active, Membership becomes Active, invitation becomes Activated, creator is notified.
+First-login onboarding (section 12).
+8.4 Activation edge cases
+Case
+Behaviour
+Link opened on another phone than the invited number
+OTP still goes only to the invited number; activation fails if the person cannot receive it
+Link forwarded to someone else
+Useless without the OTP on the invited mobile
+Invited mobile is wrong
+Creator edits the mobile on the Invited record; old link is revoked and a new one is sent
+Invitation expired
+This invitation has expired. Ask your administrator to send a new one.
+Already activated
+This account has already been activated. Please log in.
+Role revoked before activation
+Activation unavailable. Contact your administrator.
+Three wrong code entries
+Activation code locked for 30 minutes
+9. Student and Parent activation – detail
+Students are often minors. Student and Parent access is therefore linked to the school record, never to open public signup.
+9.1 Student activation [Proposed]
+Step
+Rule
+Provisioning
+Student Account is created in "Invited" state when the school/project releases the student record for app access. Release is a deliberate school action, not automatic on data upload
+Credential
+Per-student Activation Code (8 characters) delivered by the school (class slip, teacher, or SMS to the guardian mobile). Never published on class-wide lists in plain view
+Identity check
+Student enters Activation Code + date of birth (or class and roll number, school-configurable). 3 wrong attempts lock the code for 30 minutes and notify the school
+Mobile
+OTP goes to the guardian mobile on record if the student has no personal number
+Age policy
+Under a school-set age (for example under 13) the student cannot activate alone; the guardian activates and hands over access [Decision needed]
+Password
+Created by the student or guardian; User ID shown once and sent to the guardian mobile
+What the Student Account can see is limited to the student’s own record: profile, photo preview, photo capture where enabled, data verification, proof preview, correction request, production, dispatch and delivery status. Every API read is checked against the logged-in student’s own record ID on the server.
+9.2 Parent activation [Proposed]
+The student record holds guardian name, relationship and mobile, entered by the school or verified during data collection.
+The system generates a Parent Activation Code for that student and sends it to the guardian mobile on the record (or the school hands it over).
+Parent opens activation, enters the code and the mobile number. OTP is sent to that mobile.
+Relationship check. One of these, school-configurable: (a) the OTP mobile equals the guardian mobile on the student record, (b) the Activation Code plus the student date of birth, (c) school approval from the Principal or authorized staff.
+Parent creates a password. Parent Account becomes Active with a Student Link in state Verified.
+Additional children: each child needs its own verified link (code or school approval). The parent cannot add a child by typing an Admission Number, Student ID or School Code.
+9.3 Multi-child, siblings and shared mobiles
+Case
+Rule
+Two children at the same school, same guardian mobile
+One Parent Account, two verified Student Links
+Two children at different schools of the same vendor
+One Parent Account, links across schools, switcher shows school name
+Father and mother both register
+Two Parent Accounts, both linked to the same student if both are on the record. Each has own mobile
+Guardian mobile changed
+School updates the record and re-verifies; old links are paused until the new number is verified [Proposed]
+Student leaves school or card cycle ends
+Link status moves to Inactive; access limited by retention policy
+Disputed guardian
+School flags the link as Under Review; access paused until the Principal decides
+9.4 Children’s data and consent [Decision needed]
+Student data and photographs of minors are sensitive. In India the Digital Personal Data Protection Act, 2023 and its Rules treat children (under 18) specially and require verifiable parental or guardian consent for processing. Your legal adviser should confirm current obligations, but the design should already support: a stored consent record per student (who gave it, when, version), withdrawal of consent, no marketing communication to minors, photo and data visible only for the stated purpose (ID-card project), and deletion or anonymisation at end of retention period.
+10. Password policy and recovery
+10.1 Password rules [Proposed]
+Rule
+Value
+Minimum length
+10 characters (8 for Student accounts under age threshold, if school-configured)
+Maximum length
+128
+Composition
+No forced symbol rules; length and uniqueness matter more. Block weak patterns
+Blocklist
+Reject common passwords, the user’s mobile, name, User ID, School Code, "edumid"
+History
+Cannot reuse last 5 passwords (staff and vendor roles)
+Expiry
+None by default; forced change for temporary passwords and after any admin-set reset
+Strength meter
+Shown, advisory only; server enforces the rules
+Storage
+Argon2id or bcrypt, per-user salt, never reversible, never logged
+Breach check
+Optional check against a breached-password list
+Messages: Please enter a password. / Choose a stronger password. / Passwords do not match. / This password is not allowed. / You used this password recently. Choose a new one.
+10.2 Forgot password
+Request. User enters Mobile / User ID (and School Code where applicable). The screen always shows the same message: If an account exists, a verification code has been sent to the registered mobile.
+OTP. Purpose = recovery; parameters from section 6. Change Mobile is not offered here.
+New password. Same policy; reset token valid for 10 minutes after OTP success and single-use.
+Completion. All other sessions and refresh tokens are revoked ([Proposed] default, configurable), audit event written, SMS/email security notice sent. Role, vendor, school and project assignments are untouched.
+Pending or suspended accounts. Recovery is allowed (they may be waiting to log in) but login still follows account status afterward.
+10.3 Lost mobile number / change of mobile
+Case
+Process
+User still logged in
+Change Mobile: verify password, OTP to the new number, SMS alert to the old number, 24-hour cool-down on sensitive actions [Proposed]
+User cannot log in and lost the old number
+Assisted recovery through Support: identity checks, approval by the user’s administrator (Principal for school users, Vendor admin for vendor staff, Super Admin for vendors and admins), audit trail. Never done by self-service
+Parent changes number
+School re-verifies the guardian link (section 9.3)
+11. Sessions, tokens and devices
+11.1 Token model [Proposed]
+Item
+Web
+Mobile app
+Access token
+15 minutes, server-validated
+15 minutes
+Refresh token
+HttpOnly, Secure, SameSite cookie, rotating, 8 hours (30 days with Remember Me)
+Stored in Keystore / Keychain, rotating, 30 days
+Idle timeout
+30 minutes (Admin, Vendor, Finance roles: 15 minutes)
+App lock after 5 minutes in background (biometric or PIN, optional)
+CSRF
+Token required on state-changing requests
+Not applicable
+Reuse of an old refresh token
+Whole session family revoked, alert to user
+Same
+Transport
+HTTPS only, HSTS, TLS 1.2+
+Certificate pinning where approved
+Permissions are not trusted from the token alone: role and Membership status are re-checked on the server for every sensitive request, so suspension takes effect immediately.
+11.2 Platform rules
+Role
+Web
+Mobile
+Tablet
+Super Admin, Primary Owner
+Yes
+Optional
+No
+Main / Sub Vendor
+Yes
+Optional
+No
+Designer, Accountant
+Yes
+No
+No
+Production Manager
+Yes
+No
+Yes
+Machine Operator
+Tablet / web task view
+No
+Yes (registered device)
+Field Executive
+No
+Yes only
+No
+Principal, Teacher, School Staff
+Yes
+Yes
+Yes
+Student, Parent
+Optional web
+Yes
+Yes
+11.3 Device and session management
+Users see a list of active sessions (device, approximate location, last used) and can sign out others.
+Max 3 concurrent sessions for vendor and staff roles, 5 for parents [Proposed].
+Tablet and production devices are registered by a Vendor admin; an unregistered tablet cannot sign in a Machine Operator.
+Rooted / jailbroken device handling follows the approved security policy: block for Field Executive and staff roles, warn for others [Decision needed].
+A new-device login triggers an SMS or in-app notice. Admin roles may require OTP on every new device.
+11.4 Forced session end
+Sessions end immediately on: Account or Membership suspension, role change, password reset, Admin forced logout, refresh-token reuse, and detected account takeover. The UI then shows the Session Expired screen with the reason where it is safe to show.
+12. First-login onboarding
+Step
+Applies to
+Blocking?
+Welcome (name, role, context)
+All
+No
+Change temporary password
+Anyone issued a temporary or admin-set password
+Yes
+Accept latest Terms / Privacy version
+All, when version is newer than accepted
+Yes
+Verify mobile (if not done)
+All
+Yes
+Verify email
+Vendors, Admin, Finance
+No (reminder)
+Profile review (read-only for role, school, vendor; editable name, photo, email)
+All
+No
+Security setup: app lock, trusted device
+Mobile users
+No
+Role tutorial (3–5 cards, skippable, re-openable from Help)
+All
+No
+Go to Dashboard
+All
+Enabled when blocking steps are done
+Profile editing at first login must never change role, vendor hierarchy, school link or permissions.
+13. Role and context selection
+Situation
+Behaviour
+One Active Membership
+Direct to its dashboard
+One role, several schools or projects
+Context picker listing only assigned contexts
+Several roles
+Workspace picker (for example Main Vendor, Principal, Teacher)
+Pending Membership next to an Active one
+Active ones are listed; Pending ones show status text, not enter
+No Active Membership
+Status screen with support link
+Switching: each switch re-checks that the Membership is still Active, re-loads permissions, clears cached data of the previous context, and writes an audit event. The last-used context is pre-selected next time. Deep links into another context ask the user to switch first.
+14. Abuse, rate limits and audit
+14.1 Rate limits [Proposed]
+Endpoint
+Per identifier
+Per IP
+On breach
+Login
+5 failures / 15 min
+20 / min
+Soft lock, then CAPTCHA
+OTP send
+5 / hour, 10 / day
+20 / hour
+Cooldown message
+OTP verify
+5 per OTP
+30 / 10 min
+Invalidate OTP
+Vendor registration submit
+3 / day per mobile
+10 / day
+CAPTCHA, then block
+Vendor Code validate
+10 / hour per draft
+30 / hour
+Throttle
+Application tracking
+5 / hour per Application ID
+20 / hour
+Throttle
+Activation code attempts
+3 per code, then 30-minute lock
+20 / hour
+Lock and notify creator
+Forgot password
+5 / hour
+20 / hour
+Same neutral message, no send
+Add CAPTCHA only after risk signals (not on every login), and keep an accessible alternative.
+14.2 Audit events (minimum set)
+SIGNUP_STARTED, OTP_SENT, OTP_VERIFIED, OTP_FAILED, APPLICATION_SUBMITTED, APPLICATION_ROUTED, APPLICATION_STATUS_CHANGED, ROLE_ASSIGNED, INVITATION_CREATED / SENT / REVOKED / USED, ACCOUNT_ACTIVATED, LOGIN_SUCCESS, LOGIN_FAIL, LOGIN_BLOCKED, ACCOUNT_LOCKED / UNLOCKED, PASSWORD_RESET_REQUESTED / COMPLETED, PASSWORD_CHANGED, MOBILE_CHANGED, SESSION_REVOKED, CONTEXT_SWITCHED, ACCOUNT_SUSPENDED / REACTIVATED, CONSENT_GIVEN / WITHDRAWN.
+Each record stores: event ID, UTC timestamp, actor, target, Account and Membership, IP, device/user-agent, result, reason, and before/after values for status and role changes. Audit records are append-only, retained per policy [Decision needed: retention period], and never contain passwords, OTPs or full tokens.
+15. Notification templates
+Rules: no OTP in any message except OTP SMS; no passwords ever; no student data in SMS; templates are versioned, language-selectable (English, Hindi, others [Proposed]) and registered with the SMS/WhatsApp provider where required.
+Event
+Channel
+Template (summary)
+Registration submitted
+SMS, email
+Your EdumID vendor application [ID] was received. Track it in the app or on the website.
+Mobile OTP
+SMS
+[OTP] is your EdumID verification code. Valid for 5 minutes. Do not share it.
+Information requested
+SMS, email
+More information is needed for application [ID]. Please check status.
+Approved
+SMS, email
+Your application [ID] is approved. Activation instructions will follow.
+Rejected
+SMS, email
+Your application [ID] was not approved. See status for details.
+Invitation
+SMS, WhatsApp, email
+[Creator/Organisation] invited you to EdumID. Activate: [link] (valid until [date]).
+Account activated
+SMS, in-app
+Your EdumID account is active.
+Password changed or reset
+SMS, email
+Your EdumID password was changed. If this was not you, contact support now.
+New device login
+In-app, SMS (optional)
+New sign-in on [device] near [city].
+Account suspended / reactivated
+SMS, email
+Your account status has changed. Contact your administrator.
+Mobile number changed
+SMS to old and new number
+The mobile number on your EdumID account was changed.
+Retries: SMS fallback to voice OTP or alternate provider after 2 failed deliveries. Delivery results are stored in the Notification Log.
+16. Admin and reviewer screens
+16.1 Application review screen
+Block
+Content
+Header
+Application ID, status chip, submitted date, age (days open), SLA indicator
+Applicant
+Name, mobile (verified badge), email (verified badge), photo
+Business
+Name, type, owner, GSTIN, PAN, address, documents with preview
+Routing
+Vendor Code entered, resolved Main Vendor, route used (code / default / override)
+Risk flags
+Duplicate mobile, GSTIN, PAN, name+PIN, repeated device
+History
+Every status change, who, when, reason
+Actions
+Approve, Reject, Hold, Request Information, Reassign, Override Routing, Assign Role
+Notes
+Internal notes (never shown to applicant), applicant-visible message box
+A Main Vendor sees only applications routed to them and only the fields needed for review (no other vendor’s data, no internal Super Admin notes).
+16.2 Account management
+Search by name, mobile, User ID, Application ID; filter by role, status, vendor, school. Actions (permission-controlled and audited): view profile, view Memberships, add/revoke Membership, resend invitation, revoke invitation, reset access (forces new password), suspend, reactivate, force logout, unlock, view sessions, view audit history. Bulk actions (for example bulk-invite teachers from a sheet) show a preview, validate every row, and report row-level errors before sending anything.
+16.3 Authentication settings (Super Admin)
+Password policy, OTP length and expiry, resend cooldowns, lockout thresholds, session and idle timeouts, concurrent session limits, device policy, recovery policy, default Vendor / assignment queue, SLA timers, notification templates and providers. Every change is versioned and audited with before and after values.
+17. Data model (authentication core) [Proposed]
+Table
+Key fields
+accounts
+id, user_id, mobile_e164, mobile_verified_at, email, email_verified_at, password_hash, password_changed_at, must_change_password, state, failed_count, locked_until, created_at
+memberships
+id, account_id, role, context_type (platform / vendor / school / project / student_link), context_id, parent_membership_id, status, created_by, activated_at, revoked_at
+vendor_applications
+id, application_code, applicant_name, mobile_e164, business fields, vendor_code_entered, linked_main_vendor_id, route_type, status, assigned_role, risk_flags, submitted_at
+application_events
+id, application_id, from_status, to_status, actor_id, reason_code, internal_note, applicant_message, created_at
+application_documents
+id, application_id, type, storage_key, mime, size, scan_status
+invitations
+id, target_mobile, target_email, role, context, token_hash, code_hash, status, expires_at, created_by, reissue_count
+student_links
+id, parent_account_id, student_id, relationship, verification_method, status, verified_by
+otp_requests
+id, purpose, mobile_e164, otp_hash, expires_at, attempts, status, session_ref, ip
+sessions
+id, account_id, membership_id, device_id, refresh_hash, family_id, created_at, last_used_at, revoked_at, revoke_reason
+devices
+id, account_id, platform, fingerprint, registered_by, trusted, last_seen_at
+consents
+id, subject_type, subject_id, consent_type, document_version, given_at, ip, withdrawn_at
+audit_log
+id, ts_utc, event, actor_id, target_id, account_id, membership_id, ip, device, result, reason, before, after
+Constraints: unique(mobile_e164) for accounts excluding shared-mobile Student accounts; unique(token_hash); one Active Membership per (account, role, context). Every school-scoped and student-scoped table carries school_id or vendor_id so the backend can apply row-level isolation.
+18. API reference (proposed contract)
+All endpoints return a consistent envelope { ok, code, message, data, requestId }. Messages shown to users come from the client’s own text keyed by code, so server wording never leaks internals.
+Endpoint
+Request (key fields)
+Success
+Key error codes
+POST /auth/login
+identifier, password, schoolCode?, deviceInfo, platform
+200 tokens + memberships list (or contextRequired=true)
+AUTH_INVALID, AUTH_PENDING, AUTH_SUSPENDED, AUTH_LOCKED, AUTH_PLATFORM_DENIED, AUTH_PASSWORD_CHANGE_REQUIRED, RATE_LIMITED
+POST /auth/otp/request
+identifier or mobile, purpose, draftToken?
+200 (always neutral) + cooldownSeconds
+RATE_LIMITED, OTP_SEND_FAILED
+POST /auth/otp/verify
+purpose, mobile, otp, draftToken?
+200 verificationToken
+OTP_INVALID, OTP_EXPIRED, OTP_LOCKED
+POST /auth/otp/login
+identifier, otp, schoolCode?
+Same as /auth/login
+Same as login + OTP codes
+POST /vendor-registration
+draftToken, applicant, business, consents, verificationToken
+201 applicationCode, status
+VALIDATION_FAILED (with field list), MOBILE_NOT_VERIFIED, DUPLICATE_BLOCKED
+POST /vendor-code/validate
+code, draftToken
+200 valid=true/false, routeHint
+RATE_LIMITED
+POST /applications/track/request
+applicationCode, mobile
+200 neutral
+RATE_LIMITED
+POST /applications/track/verify
+applicationCode, mobile, otp
+200 status, safe fields
+OTP_INVALID
+POST /account/activation/verify
+activationCode or token, mobile
+200 activationSession, requiredSteps
+ACT_INVALID, ACT_EXPIRED, ACT_USED, ACT_LOCKED
+POST /account/activation/complete
+activationSession, otpVerificationToken, password?, consents
+200 account active
+PASSWORD_POLICY, ACT_EXPIRED
+POST /auth/password/forgot
+identifier, schoolCode?
+200 (always neutral)
+RATE_LIMITED
+POST /auth/password/reset
+resetToken, newPassword
+200
+TOKEN_INVALID, PASSWORD_POLICY
+POST /auth/password/change
+currentPassword, newPassword
+200
+AUTH_INVALID, PASSWORD_POLICY, PASSWORD_REUSED
+GET /auth/contexts
+(session)
+200 list of Active Memberships
+AUTH_REQUIRED
+POST /auth/context/select
+membershipId
+200 new access token scoped to Membership
+FORBIDDEN_CONTEXT
+POST /auth/refresh
+refresh token
+200 rotated tokens
+SESSION_REVOKED
+POST /auth/logout
+refresh token, allDevices?
+204
+none
+GET /auth/session
+(session)
+200 profile, membership, permissions version
+AUTH_REQUIRED
+These are architecture proposals, not approved endpoints. Map them to your actual backend conventions.
+19. Edge cases and decisions already made
+#
+Case
+Rule
+1
+Applicant closes the app after OTP, before submit
+Draft kept 7 days; verified mobile stays verified inside the draft
+2
+Same mobile applies as vendor twice
+Second attempt is told an application or account exists, offered Login or Track Application
+3
+Vendor Code typed with spaces or lower case
+Normalised before validation
+4
+Main Vendor is suspended while applications are pending
+Applications move to Pending Assignment; Super Admin is notified
+5
+Super Admin changes final role after approval but before activation
+Allowed; applicant is not shown a role until activation
+6
+User activated as Teacher is later also invited as Parent
+Same Account, new Membership, role switcher appears
+7
+Principal leaves the school
+Super Admin or owning vendor transfers the Principal Membership; the old Principal’s sessions are revoked first
+8
+School Code changes
+Old code stops working; users are not locked out because login also resolves school from the Account’s Memberships
+9
+Field Executive is unassigned from a school mid-day
+Server rejects further sync for that school; offline data already captured is kept in a quarantine queue for Vendor review [Proposed]
+10
+Offline mobile app and expired session
+Cached data is read-only and encrypted; sync requires fresh login
+11
+SMS provider down
+Fallback provider or voice OTP; users see "Could not send code", never a blank screen
+12
+User enters OTP after account was suspended
+OTP verify succeeds as identity proof but login still returns suspended status
+13
+Browser back button after logout
+Cached protected pages are not shown; no-store caching headers
+14
+Two users share one phone
+Separate Accounts, separate User IDs, each with own password; OTP always follows the mobile on record
+15
+Admin impersonation for support
+Not allowed by default. If ever added: read-only, time-boxed, logged, visible banner, user notified [Decision needed]
+20. Accessibility and localization
+Keyboard-only use, visible focus, logical tab order; error summary announced to screen readers; every field has a persistent visible label (placeholder text is only a format hint).
+Minimum 44 × 44 px touch targets on mobile; colour contrast at least WCAG 2.1 AA; errors never rely on colour alone.
+Language switch on the Welcome screen (English and Hindi first [Proposed]); numbers and dates in local format; OTP boxes work with screen readers and autofill.
+Low-bandwidth friendliness: forms usable on 3G, uploads resumable, no blocking on non-essential assets.
+21. Acceptance tests (sample set)
+ID
+Scenario
+Expected result
+T-01
+Login with correct credentials, Active account, single Membership
+Dashboard of that role
+T-02
+Login with unknown mobile
+Generic invalid-credentials message, same response time as wrong password
+T-03
+Correct password, application Pending Approval
+Pending message, no dashboard, no tokens
+T-04
+Five wrong passwords in 15 minutes
+Account soft-locked 15 minutes, audit event written
+T-05
+Teacher logs in with another school’s code
+Generic invalid message
+T-06
+Vendor registers with valid Main Vendor code
+Status Pending Main Vendor Approval; Main Vendor queue shows the application; applicant has no data access
+T-07
+Vendor registers with invalid code
+No linkage; applicant can continue; Pending Assignment
+T-08
+Main Vendor approves, Super Admin has not assigned role
+Applicant not Active; cannot log in as vendor
+T-09
+Wrong OTP six times
+OTP invalidated after 5; new OTP needed; send limits apply
+T-10
+Activation link used by someone without the invited SIM
+Activation fails at OTP
+T-11
+Parent tries to add a child by typing an Admission Number
+Rejected; only verified code or school approval works
+T-12
+Student changes Student ID in URL or API call
+403; no data of another student returned
+T-13
+Field Executive tries web login
+Blocked with mobile-only message
+T-14
+Suspended user with a valid access token calls an API
+Request denied immediately; session revoked
+T-15
+Password reset completed
+Other sessions revoked, notice sent, role unchanged
+T-16
+User with Teacher and Parent Memberships switches role
+Permissions of the selected role only; switch is audited
+T-17
+OTP login attempted for a pending vendor application
+Denied; application state unchanged
+T-18
+Tracking with correct ID but wrong mobile
+Same neutral screen as a correct pair, no data revealed
+T-19
+Refresh token reused after rotation
+Whole session family revoked, user alerted
+T-20
+Consent text version updated
+Next login requires re-acceptance before dashboard
+22. Open decisions for your team
+#
+Decision
+Suggested default
+1
+Mobile uniqueness for Students (shared guardian mobile)
+Allow shared mobile, login by User ID only
+2
+Vendor KYC documents: at signup or before activation
+Before activation
+3
+Handling of Aadhaar or similar IDs
+Do not store the full number; masked copy or alternative ID
+4
+Sub Vendor code resolving to parent Main Vendor
+Allow only if parent is Active and policy permits
+5
+Student age threshold for guardian-led activation
+School-configurable, default 13
+6
+Rooted / jailbroken device policy
+Block for staff roles, warn for others
+7
+Audit log retention period
+Define with legal adviser (commonly several years)
+8
+Support impersonation
+Off
+9
+Languages at launch
+English and Hindi
+10
+Email as a login identifier
+Optional, only after verification
+11
+Social or biometric login
+Not at launch; biometric app unlock only
+12
+Default Vendor for unassigned applications
+A named Super Admin queue, not a vendor
+Once these are confirmed, this document can be turned into the clickable prototype, the API contract and the QA test suite.

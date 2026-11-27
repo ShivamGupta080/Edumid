@@ -1279,6 +1279,36 @@ button { font-family: inherit; }
   .recog-item:active, .stat-card.tap:active { transform: none !important; border-radius: inherit !important; }
   .nav-item:active .nav-ic { transform: none !important; }
 }
+/* ---------- School Data landing (data home) ---------- */
+.dh-hero{display:flex;flex-direction:column;gap:18px;padding:20px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--md-primary,#4285F4) 0%,var(--md-tertiary,#6C5CE7) 100%);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.dh-hero::after{content:"";position:absolute;right:-48px;top:-48px;width:200px;height:200px;border-radius:50%;background:#fff;opacity:.08}
+.dh-hero-top{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.dh-hero-ic{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-hero-ic .ic{width:30px;height:30px;color:#fff}
+.dh-hero-name{font-size:20px;font-weight:600;line-height:1.3}
+.dh-hero-sub{font-size:13px;opacity:.88;margin-top:2px}
+.dh-hero-stats{display:flex;position:relative;z-index:1}
+.dh-stat{flex:1}
+.dh-stat-val{font-size:24px;font-weight:700;line-height:1.1}
+.dh-stat-lab{font-size:12px;opacity:.85;margin-top:2px}
+.dh-sec-head{display:flex;align-items:center;gap:10px;margin:20px 0 12px}
+.dh-sec-bar{width:4px;height:18px;border-radius:2px;background:var(--md-primary)}
+.dh-sec-title{font-size:16px;font-weight:600;color:var(--md-on-surface)}
+.dh-list{display:flex;flex-direction:column;gap:12px}
+.dh-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--md-surface-container-low,#fff);
+  border:1px solid var(--md-outline-variant);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease}
+.dh-card:hover{background:var(--md-surface-container-high)}
+.dh-card:active{transform:scale(.98)}
+.dh-card-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dh-card-ic .ic{width:24px;height:24px}
+.dh-card-ic.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-ic.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-title{flex:1;font-size:15px;font-weight:500;color:var(--md-on-surface)}
+.dh-card-pill{font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+.dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+.dh-card-chev{color:var(--md-primary);width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -1324,7 +1354,7 @@ const T_state = {
 const T_NAV = [
   { id: 'home',       icon: 'home',       label: 'Home' },
   { id: 'classes',    icon: 'school',     label: 'Classes' },
-  { id: 'students',   icon: 'groups',     label: 'Students' },
+  { id: 'datahome',   icon: 'groups',     label: 'Data' },
   { id: 'attendance', icon: 'today',      label: 'Attendance' },
   { id: 'more',       icon: 'more',       label: 'More' },
 ];
@@ -1339,7 +1369,7 @@ const T_MORE = [
   { id: 'notifications', icon: 'notif', label: 'Notifications',   sub: 'Alerts & reminders' },
   { id: 'profile',  icon: 'person',     label: 'Profile',         sub: 'Personal & employment details' },
 ];
-const T_SCREENS = ['home','classes','students','student','attendance','verify','proof','timetable','reports','support','notifications','profile','more','products','product','social','addstudent'];
+const T_SCREENS = ['home','classes','datahome','students','student','attendance','verify','proof','timetable','reports','support','notifications','profile','more','products','product','social','addstudent'];
 const T_SEEDS = ['#4F46E5','#1D4ED8','#0D9488','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -1661,14 +1691,16 @@ function T_bell(){
   const u=T_unreadAll();
   return '<button class="icon-btn" data-act="goto" data-screen="notifications" aria-label="Notifications">'+T_ic('notif')+(u?'<span class="badge" style="position:absolute;top:8px;right:8px">'+u+'</span>':'')+'</button>';
 }
+const T_DATA_GROUP=['datahome','students','student'];
+function T_navActive(id){ return T_DATA_GROUP.includes(id) ? T_DATA_GROUP.includes(T_state.screen) : T_state.screen===id; }
 function T_navbar(){
   return '<nav class="navbar">'+T_NAV.map(n=>
-    '<button class="nav-item'+(T_state.screen===n.id||(n.id==='students'&&T_state.screen==='student')?' active':'')+'" data-act="goto" data-screen="'+n.id+'">'+
+    '<button class="nav-item'+(T_navActive(n.id)?' active':'')+'" data-act="goto" data-screen="'+n.id+'">'+
     '<span class="nav-ic">'+T_ic(n.icon)+'</span><span>'+n.label+'</span></button>').join('')+'</nav>';
 }
 function T_rail(){
   return '<nav class="rail">'+T_NAV.map(n=>
-    '<button class="rail-item'+(T_state.screen===n.id?' active':'')+'" data-act="goto" data-screen="'+n.id+'" aria-label="'+n.label+'">'+T_ic(n.icon)+'<span>'+n.label+'</span></button>').join('')+
+    '<button class="rail-item'+(T_navActive(n.id)?' active':'')+'" data-act="goto" data-screen="'+n.id+'" aria-label="'+n.label+'">'+T_ic(n.icon)+'<span>'+n.label+'</span></button>').join('')+
     '<div class="rail-spacer"></div>'+
     '<button class="rail-item" data-act="theme" aria-label="Toggle theme">'+T_ic(T_state.theme==='dark'?'light':'dark')+'</button></nav>';
 }
@@ -1767,6 +1799,35 @@ function T_screenProfile(){
     T_section('Employment details',emp)+
     T_section('Assignments',assign)+
     '<div class="conn-banner" style="margin-top:16px">'+T_ic('lock')+'<div>Assignments (classes, sections, subjects) are controlled by authorized school / vendor management. A teacher cannot independently access unassigned classes.</div></div>'+
+  '</div></section>';
+}
+
+/* ---------- School Data landing (data home) — assigned-classes scope (C24 · BR-047) ---------- */
+function T_screenDataHome(){
+  const nStudents = T_students.length, nClasses = T_classes.length;
+  const sName = T_teacher.school, sAddr = T_teacher.campus + ' · ' + (T_teacher.classes.join(', '));
+  const stat = (v,l)=>'<div class="dh-stat"><div class="dh-stat-val">'+v+'</div><div class="dh-stat-lab">'+l+'</div></div>';
+  const card = (screen,icon,tone,title,count)=>
+    '<div class="dh-card" role="button" tabindex="0" data-act="goto" data-screen="'+screen+'" aria-label="Open '+title+', '+count+'">'+
+      '<span class="dh-card-ic '+tone+'">'+T_ic(icon)+'</span>'+
+      '<span class="dh-card-title">'+title+'</span>'+
+      '<span class="dh-card-pill '+tone+'">'+count+'</span>'+
+      '<span class="dh-card-chev">'+T_ic('chev')+'</span>'+
+    '</div>';
+  return '<section class="screen" data-screen="datahome"><div class="content">'+
+    '<div class="dh-hero">'+
+      '<div class="dh-hero-top">'+
+        '<span class="dh-hero-ic">'+T_ic('school')+'</span>'+
+        '<div><div class="dh-hero-name">'+sName+'</div><div class="dh-hero-sub">'+sAddr+'</div></div>'+
+      '</div>'+
+      '<div class="dh-hero-stats">'+stat(nStudents,'Students')+stat(nClasses,'Classes')+stat(T_teacher.classes.length,'My Classes')+'</div>'+
+    '</div>'+
+    '<div class="dh-sec-head"><span class="dh-sec-bar"></span><span class="dh-sec-title">Data Sections</span></div>'+
+    '<div class="dh-list">'+
+      card('classes','school','blue','Classes',nClasses)+
+      card('students','groups','purple','Students',nStudents)+
+    '</div>'+
+    '<p class="body-small t-muted" style="margin:16px 4px 0">Assigned-classes scope only (C24 · BR-047) · students of your classes · C28 privacy fields hidden.</p>'+
   '</div></section>';
 }
 
@@ -2444,6 +2505,7 @@ function T_screenFor(s){
     case 'home': return T_screenHome();
     case 'profile': return T_screenProfile();
     case 'classes': return T_screenClasses();
+    case 'datahome': return T_screenDataHome();
     case 'students': return T_screenStudents();
     case 'student': return T_screenStudent();
     case 'attendance': return T_screenAttendance();
