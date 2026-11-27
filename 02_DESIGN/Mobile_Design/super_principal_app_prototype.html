@@ -1766,6 +1766,326 @@ body{ font-family:var(--font); }
 .rbac-demo .rd-sub{font-size:11px;color:var(--md-on-surface-variant);margin-top:4px}
 .rbac-demo .switch{margin-left:auto}
 
+/* ============ EdumID Student ID-Card workflow (Super Principal) ============
+   8-stage lifecycle · float sort · scope-aware roster (campus column) ·
+   detail stepper + logistics + handover + newest-first timeline.
+   (Reference: idcard_correction_prototype.html — ported to the M3 shell,
+    self-contained under the idc- prefix so it cannot collide.) */
+@keyframes idcpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.idc-screen,.idc-overlay,.idc-pv{
+  --idc-bg:#f5f5f7; --idc-surface:#ffffff; --idc-surface-2:#f9fafb; --idc-border:#e5e7eb;
+  --idc-ink:#1f2937; --idc-ink-2:#4b5563; --idc-ink-3:#6b7280;
+  --idc-purple:#7c3aed; --idc-purple-deep:#6d28d9; --idc-purple-soft:#f3eefe; --idc-purple-ink:#6d28d9; --idc-purple-lt:#c4b5fd;
+  --idc-green:#22c55e; --idc-green-soft:#e8f8ee; --idc-wa:#25d366;
+  --idc-blue:#3b82f6; --idc-blue-soft:#e8f0fe;
+  --idc-orange:#f97316; --idc-orange-deep:#ea580c; --idc-orange-soft:#fff7ed; --idc-orange-bd:#fdba74;
+  --idc-amber-bg:#fef3c7; --idc-amber-ink:#b45309;
+  --idc-pink:#ec4899;
+  --idc-red:#ef4444; --idc-red-soft:#fdecec;
+  --idc-teal:#14b8a6; --idc-teal-soft:#e0f7f4;
+  --idc-gray-seg:#e5e7eb;
+  --idc-radius:16px; --idc-radius-sm:10px; --idc-shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --idc-font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+}
+.idc-screen{max-width:520px;margin:0 auto}
+.idc-scopebanner{display:flex;align-items:center;gap:8px;background:var(--idc-purple-soft);color:var(--idc-purple-ink);
+  border:1px solid #e0d6f8;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;margin:0 0 12px;flex-wrap:wrap}
+.idc-scopebanner .pulse{width:7px;height:7px;border-radius:50%;background:var(--idc-purple);animation:idcpulse 1.4s infinite}
+.idc-scopebanner .idc-campuschip{background:var(--idc-purple);color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.idc-sortnote{font-size:12px;color:var(--idc-ink-3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.idc-needrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.idc-needbadge{background:var(--idc-orange-soft);color:var(--idc-orange);border:1px solid #f6e2bd;
+  font-size:12px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+.idc-needbadge .pulse{width:7px;height:7px;border-radius:50%;background:var(--idc-orange);animation:idcpulse 1.4s infinite}
+.idc-needbadge.ok{background:var(--idc-green-soft);color:var(--idc-green);border-color:#c6ead8;cursor:default}
+.idc-needbadge.ok .pulse{background:var(--idc-green);animation:none}
+.idc-sfbtn{margin-left:auto;font-size:12.5px;color:var(--idc-purple-ink);background:var(--idc-purple-soft);
+  border:1px solid #e0d6f8;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;font-family:inherit}
+.idc-sfbtn:hover{filter:brightness(1.03)}
+.idc-sfmenu{background:var(--idc-surface);border:1px solid var(--idc-border);border-radius:14px;
+  box-shadow:var(--idc-shadow);padding:12px 14px;margin-top:6px}
+.idc-sfmenu h4{margin:0 0 7px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--idc-ink-3)}
+.idc-sfmenu .grp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.idc-sfmenu .grp:last-child{margin-bottom:0}
+.idc-sfopt{font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;background:var(--idc-surface-2);
+  border:1px solid var(--idc-border);color:var(--idc-ink-2);cursor:pointer;font-family:inherit}
+.idc-sfopt.on{background:var(--idc-purple);border-color:var(--idc-purple);color:#fff}
+.idc-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;
+  border-top:1px dashed var(--idc-border);font-size:12.5px;font-weight:600;color:var(--idc-ink-2)}
+.idc-switch{width:40px;height:22px;border-radius:999px;background:#ddd7f0;border:none;cursor:pointer;
+  position:relative;transition:background .18s;flex:0 0 auto}
+.idc-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.idc-switch.on{background:var(--idc-purple)}
+.idc-switch.on::after{transform:translateX(18px)}
+.idc-carousel{display:flex;align-items:center;gap:6px}
+.idc-cfade{position:relative;flex:1;min-width:0}
+.idc-cfade.dragging{cursor:grabbing}
+.idc-cfade.dragging .idc-tabs{scroll-behavior:auto}
+.idc-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;cursor:grab}
+.idc-tabs::-webkit-scrollbar{display:none}
+.idc-tab{flex:0 0 auto;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;
+  background:var(--idc-surface);border:1px solid var(--idc-border);color:var(--idc-ink-2);cursor:pointer;white-space:nowrap;font-family:inherit}
+.idc-tab.on{background:var(--idc-purple);border-color:var(--idc-purple);color:#fff}
+.idc-cfade::before,.idc-cfade::after{content:'';position:absolute;top:0;bottom:8px;width:26px;pointer-events:none;
+  opacity:0;transition:opacity .2s;z-index:2}
+.idc-cfade::before{left:0;background:linear-gradient(90deg,var(--idc-bg),rgba(244,242,251,0))}
+.idc-cfade::after{right:0;background:linear-gradient(270deg,var(--idc-bg),rgba(244,242,251,0))}
+.idc-cfade.fade-l::before,.idc-cfade.fade-r::after{opacity:1}
+.idc-carrow{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--idc-border);
+  background:var(--idc-surface);color:var(--idc-ink-2);display:grid;place-items:center;cursor:pointer;font-size:13px;
+  transition:background .15s,color .15s,opacity .15s;user-select:none;font-family:inherit;padding:0}
+.idc-carrow:hover{background:var(--idc-purple-soft);color:var(--idc-purple-ink)}
+.idc-carrow.hold{background:var(--idc-purple);color:#fff;border-color:var(--idc-purple)}
+.idc-carrow[disabled]{opacity:.32;cursor:default;background:var(--idc-surface-2);color:var(--idc-ink-3)}
+.idc-scindicator{height:4px;background:#e9e5f6;border-radius:999px;margin:0 2px 2px;position:relative;display:none}
+.idc-scindicator.on{display:block}
+.idc-scthumb{position:absolute;top:0;bottom:0;background:#b9b0dc;border-radius:999px}
+.idc-scindicator.dragging .idc-scthumb{background:var(--idc-purple)}
+.idc-list{padding:4px 0 0;display:flex;flex-direction:column;gap:12px}
+.idc-card{background:var(--idc-surface);border:1px solid var(--idc-border);border-radius:16px;
+  box-shadow:var(--idc-shadow);padding:14px;cursor:pointer;position:relative}
+.idc-card:active{border-color:#d3c7f4}
+.idc-chead{display:flex;gap:11px;align-items:flex-start}
+.idc-phwrap{position:relative;flex:0 0 auto;width:62px;text-align:center}
+.idc-photo{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#e8e4f3;
+  display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--idc-purple-ink);cursor:zoom-in;border:2px solid #eae5f6}
+.idc-photo.empty{color:var(--idc-ink-3);font-size:10px;font-weight:700;border:2px solid var(--idc-orange)}
+.idc-phwrap .adm{font-size:10px;color:var(--idc-ink-3);font-weight:700;margin-top:3px;letter-spacing:.2px}
+.idc-phwrap .misspill{display:inline-block;margin-top:3px;font-size:10px;font-weight:800;color:var(--idc-orange);
+  background:var(--idc-orange-soft);border-radius:999px;padding:2px 7px}
+.idc-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;margin-top:6px}
+.idc-cmeta{flex:1;min-width:0}
+.idc-cnameline{display:flex;align-items:flex-start;gap:8px}
+.idc-cname{font-weight:800;font-size:15px;margin:0;flex:1;min-width:0;letter-spacing:.2px;color:var(--idc-ink)}
+.idc-campinline{font-size:11px;font-weight:800;color:var(--idc-purple-ink);background:var(--idc-purple-soft);
+  border-radius:999px;padding:2px 8px;letter-spacing:.2px;white-space:nowrap}
+.idc-crow{font-size:12px;color:var(--idc-ink-3);margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.idc-crow b{color:var(--idc-ink-2);font-weight:600}
+.idc-dobline{font-size:12.5px;color:var(--idc-ink-2);margin-top:4px;font-weight:600}
+.idc-dobline.warn{color:var(--idc-orange)}
+.idc-dobline .cal{color:var(--idc-orange);margin-right:3px}
+.idc-iconrow{display:flex;gap:5px;margin-top:9px}
+.idc-mini{width:29px;height:29px;border-radius:8px;border:1px solid var(--idc-border);background:var(--idc-surface-2);
+  display:grid;place-items:center;cursor:pointer;font-size:13px;color:var(--idc-ink-2);font-family:inherit;padding:0}
+.idc-mini:hover{background:var(--idc-purple-soft);color:var(--idc-purple-ink)}
+.idc-mini.wa{color:var(--idc-green)}
+.idc-progress{margin-top:11px}
+.idc-ptop{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--idc-ink-2);margin-bottom:5px}
+.idc-ptop .frac{font-weight:700;color:var(--idc-ink)}
+.idc-pbar{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden}
+.idc-pfill{height:100%;border-radius:999px;background:var(--idc-purple)}
+.idc-sbox{margin-top:11px;border-radius:10px;padding:9px 11px;font-size:12.5px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+.idc-sbox.green{background:var(--idc-green-soft);color:var(--idc-green)}
+.idc-sbox.blue{background:var(--idc-blue-soft);color:var(--idc-blue)}
+.idc-sbox.orange{background:var(--idc-orange-soft);color:var(--idc-orange)}
+.idc-sbox.red{background:var(--idc-red-soft);color:var(--idc-red)}
+.idc-sbox.purple{background:var(--idc-purple-soft);color:var(--idc-purple-ink)}
+.idc-sbox.grey{background:#eeecf5;color:var(--idc-ink-2)}
+.idc-sbox .lbl{font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+.idc-sbox .when{font-size:11px;opacity:.85;text-align:right}
+.idc-abtn{margin-top:11px;width:100%;border:none;border-radius:9px;padding:10px;font-size:13px;font-weight:800;
+  background:var(--idc-purple);color:#fff;cursor:pointer;letter-spacing:.3px;font-family:inherit}
+.idc-abtn.green{background:var(--idc-green)}.idc-abtn.blue{background:var(--idc-blue)}
+.idc-abtn.orange{background:var(--idc-orange)}.idc-abtn.emerald{background:#0f9b6c}
+.idc-abtn.ghost{background:var(--idc-surface-2);color:var(--idc-purple-ink);border:1px solid #ddd2f6}
+.idc-abtn:hover{filter:brightness(1.04)}
+.idc-abtn[disabled]{opacity:.55;cursor:not-allowed;filter:none}
+.idc-cmenu{position:absolute;top:44px;right:12px;background:var(--idc-surface);border:1px solid var(--idc-border);
+  border-radius:12px;box-shadow:0 10px 30px rgba(28,26,46,.18);min-width:196px;z-index:8;overflow:hidden}
+.idc-cmenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:none;
+  padding:11px 14px;font-size:13px;font-weight:600;color:var(--idc-ink);cursor:pointer;font-family:inherit}
+.idc-cmenu button:hover{background:var(--idc-purple-soft)}
+.idc-cmenu button.danger{color:var(--idc-red)}
+.idc-cmenu button.danger:hover{background:var(--idc-red-soft)}
+.idc-cmenu .sep{height:1px;background:var(--idc-border)}
+.idc-cmenu .mh{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--idc-ink-3);padding:8px 14px 2px}
+.idc-cmenu .coord{font-size:10.5px;color:var(--idc-ink-3);padding:2px 14px 8px;border-bottom:1px solid var(--idc-border)}
+.idc-readdy{background:var(--idc-surface);border-radius:16px;box-shadow:var(--idc-shadow);margin:0 0 14px;overflow:hidden}
+.idc-r-profile{display:flex;gap:10px;padding:16px 14px;align-items:flex-start}
+.idc-r-left{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px}
+.idc-r-avatar{width:96px;height:96px;border-radius:50%;background:#f5d5b5;object-fit:cover;position:relative;
+  display:grid;place-items:center;font-size:38px;font-weight:800;color:var(--idc-purple-ink);border:none;cursor:zoom-in}
+.idc-r-avatar.empty{background:#f3f4f6;color:#9ca3af;border:3px solid var(--idc-orange);font-size:11px;font-weight:700}
+.idc-r-avatar .rdot{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;
+  background:var(--idc-orange);border:3px solid var(--idc-surface)}
+.idc-r-avatar .rph{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.idc-r-adm{font-size:13px;color:var(--idc-ink);font-weight:600;display:flex;align-items:center;gap:4px;margin-top:3px}
+.idc-r-misspill{background:var(--idc-amber-bg);color:var(--idc-amber-ink);font-size:11.5px;font-weight:700;
+  border-radius:999px;padding:3px 9px;display:inline-flex;align-items:center;gap:4px}
+.idc-r-center{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.idc-r-namebox{display:flex;align-items:center;gap:6px;border:1px solid var(--idc-border);border-radius:10px;
+  padding:8px 10px;background:var(--idc-surface)}
+.idc-r-namebox .nm{flex:1;min-width:0;font-size:16px;font-weight:800;color:var(--idc-ink);letter-spacing:.2px;text-transform:uppercase}
+.idc-r-namebox .kebab{border:none;background:none;color:var(--idc-ink-3);font-size:18px;cursor:pointer;padding:0 2px;line-height:1;font-family:inherit}
+.idc-r-rows{display:flex;flex-direction:column;gap:8px}
+.idc-r-row{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--idc-ink)}
+.idc-r-row .v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idc-r-row .v.warn{color:var(--idc-orange);font-style:italic}
+.idc-r-stepper{padding:4px 14px 16px}
+.idc-r-segs{display:flex;gap:4px}
+.idc-r-seg{flex:1;height:10px;border-radius:999px;background:var(--idc-gray-seg)}
+.idc-r-seg.done{background:var(--idc-purple-deep)}
+.idc-r-seg.cur{background:var(--idc-purple-lt)}
+.idc-r-steplabels{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px}
+.idc-r-steplabels .of{color:var(--idc-ink-3);font-weight:600;letter-spacing:.3px}
+.idc-r-steplabels .next{color:var(--idc-purple);font-weight:600}
+.idc-r-bar{display:flex;align-items:stretch;border-top:1px solid var(--idc-border);padding:12px;gap:8px;flex-wrap:wrap}
+.idc-r-status{display:flex;align-items:center;gap:8px;background:var(--idc-orange);color:#fff;
+  border-radius:9px;padding:8px 10px;font-size:10.5px;font-weight:800;line-height:1.25;
+  text-transform:uppercase;letter-spacing:.3px;flex:0 0 auto}
+.idc-r-status .st2{font-weight:900}
+.idc-r-vdiv{width:1px;background:var(--idc-border);flex:0 0 auto}
+.idc-r-barbtn{border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;
+  color:var(--idc-ink-2);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;padding:0 6px;white-space:nowrap;font-family:inherit}
+.idc-r-barbtn svg{color:var(--idc-purple)}
+.idc-r-barbtn:hover{color:var(--idc-purple)}
+.idc-r-actions{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:2px}
+.idc-r-actbtn{border:none;background:none;cursor:pointer;padding:0;display:grid;place-items:center;font-size:16px;font-family:inherit}
+.idc-r-filldob{display:flex;align-items:center;color:var(--idc-orange-deep);font-weight:700;font-size:13px;
+  padding:0 4px;flex:1;min-width:0}
+.idc-r-filldob svg{color:var(--idc-orange)}
+.idc-sect{padding:0 0 14px}
+.idc-sect-t{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--idc-ink-2);margin:0 0 12px;
+  display:flex;align-items:center;gap:7px}
+.idc-panel{background:var(--idc-surface);border:1px solid var(--idc-border);border-radius:16px;box-shadow:var(--idc-shadow);padding:15px}
+.idc-fsb-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.idc-fsb-head .frac{font-size:15px;font-weight:800;color:var(--idc-purple-ink)}
+.idc-fsb-head .frac .d{font-size:12.5px;color:var(--idc-ink-3);font-weight:600}
+.idc-fsb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.idc-fsb-tile{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--idc-border);border-radius:10px;
+  padding:9px 10px;background:var(--idc-surface-2);min-width:0}
+.idc-fsb-tile .ic{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:800;background:#e5e7eb;color:#9ca3af;margin-top:1px}
+.idc-fsb-tile .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.idc-fsb-tile .nm{font-size:11.5px;font-weight:700;color:var(--idc-ink);line-height:1.25;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.idc-fsb-tile .ts{font-size:10.5px;color:var(--idc-ink-3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idc-fsb-tile.done{background:var(--idc-purple-soft);border-color:#ddd0f7}
+.idc-fsb-tile.done .ic{background:var(--idc-purple);color:#fff}
+.idc-fsb-tile.done .ts{color:var(--idc-purple)}
+.idc-fsb-tile.cur{border:1.5px solid var(--idc-purple);background:#faf7ff;box-shadow:0 0 0 3px rgba(124,58,237,.08)}
+.idc-fsb-tile.cur .ic{background:#ede9fe;color:var(--idc-purple);border:1.5px solid var(--idc-purple)}
+.idc-fsb-tile.cur .nm{color:var(--idc-purple-ink)}
+.idc-fsb-tile.cur .ts{color:var(--idc-purple);font-weight:700}
+.idc-frac-big{display:flex;align-items:baseline;gap:7px;margin-bottom:10px}
+.idc-frac-big .n{font-size:26px;font-weight:800;color:var(--idc-purple-ink)}
+.idc-frac-big .d{font-size:13px;color:var(--idc-ink-3);font-weight:600}
+.idc-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}
+.idc-step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;font-size:10.5px;color:var(--idc-ink-3);font-weight:600}
+.idc-step .node{width:24px;height:24px;border-radius:50%;border:2px solid #ded8f0;display:grid;place-items:center;
+  background:var(--idc-surface);font-size:11px;color:var(--idc-ink-3)}
+.idc-step.done .node{background:var(--idc-purple);border-color:var(--idc-purple);color:#fff}
+.idc-step.done{color:var(--idc-ink-2)}
+.idc-step.cur .node{border-color:var(--idc-purple);color:var(--idc-purple-ink);box-shadow:0 0 0 4px var(--idc-purple-soft)}
+.idc-step.cur{color:var(--idc-purple-ink);font-weight:700}
+.idc-ptrack{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden;margin-top:14px}
+.idc-pfill-b{height:100%;background:var(--idc-purple)}
+.idc-kv{display:flex;flex-direction:column;gap:9px}
+.idc-kv .row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.idc-kv .row .k{color:var(--idc-ink-3)}
+.idc-kv .row .v{font-weight:600;text-align:right;color:var(--idc-ink)}
+.idc-kv .row .v.dim{color:var(--idc-ink-3);font-weight:500}
+.idc-curstage{margin-top:14px;padding-top:14px;border-top:1px dashed var(--idc-border)}
+.idc-curstage .lab{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--idc-ink-3)}
+.idc-curstage .val{font-size:16px;font-weight:800;color:var(--idc-ink);margin-top:3px}
+.idc-profkv{display:flex;flex-direction:column;gap:11px}
+.idc-profkv .row{display:flex;justify-content:space-between;gap:14px;font-size:13.5px}
+.idc-profkv .k{color:var(--idc-ink-3)}
+.idc-profkv .v{font-weight:600;text-align:right}
+.idc-warn{color:var(--idc-orange);font-weight:700}
+.idc-timeline{display:flex;flex-direction:column}
+.idc-tl-item{display:flex;gap:12px;position:relative;padding-bottom:18px}
+.idc-tl-item:last-child{padding-bottom:2px}
+.idc-tl-item::before{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:#e6e0f5}
+.idc-tl-item:last-child::before{display:none}
+.idc-tl-node{width:24px;height:24px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:12px;z-index:1}
+.idc-tl-node.done{background:var(--idc-purple);color:#fff}
+.idc-tl-node.pending{background:var(--idc-surface-2);border:2px solid #ded8f0;color:var(--idc-ink-3)}
+.idc-tl-body{flex:1;min-width:0}
+.idc-tl-title{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--idc-ink)}
+.idc-tl-date{font-size:11.5px;color:var(--idc-ink-3);margin-top:2px}
+.idc-tl-desc{font-size:12.5px;color:var(--idc-ink-2);margin-top:4px}
+.idc-actions{display:flex;flex-wrap:wrap;gap:9px;padding:2px 0 0}
+.idc-actions .idc-abtn{margin-top:0;flex:1 1 0;min-width:0}
+.idc-actions .idc-close{flex:0 0 auto;background:var(--idc-surface-2);color:var(--idc-ink-2);border:1px solid var(--idc-border);width:auto;padding:10px 18px}
+.idc-toolbar-note{font-size:11.5px;color:var(--idc-ink-3);text-align:center;padding:14px 0 4px}
+.idc-overlay{position:fixed;inset:0;background:rgba(28,26,46,.5);z-index:140;display:none;align-items:flex-end;justify-content:center}
+.idc-overlay.on{display:flex}
+.idc-overlay.center{align-items:center}
+.idc-sheet{background:var(--idc-surface);width:100%;max-width:390px;max-height:90vh;overflow-y:auto;
+  border-radius:18px 18px 0 0;padding:16px 16px 22px;position:relative}
+.idc-sheet .grab{width:42px;height:4px;border-radius:999px;background:#ddd7ee;margin:0 auto 12px}
+.idc-sheet h3{margin:0 0 2px;font-size:17px;font-weight:800;color:var(--idc-ink)}
+.idc-sheet .sub{font-size:12.5px;color:var(--idc-ink-3);margin-bottom:14px}
+.idc-shx{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid var(--idc-border);
+  background:var(--idc-surface-2);display:grid;place-items:center;cursor:pointer;color:var(--idc-ink-2);font-size:14px;font-family:inherit}
+.idc-ibanner{border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:12.5px}
+.idc-ibanner.bad{background:var(--idc-orange-soft);border:1px solid #f6e2bd}
+.idc-ibanner.good{background:var(--idc-green-soft);border:1px solid #c6ead8}
+.idc-ibanner .t{font-weight:800;font-size:12.5px;margin-bottom:8px;color:var(--idc-orange)}
+.idc-ibanner.good .t{color:var(--idc-green)}
+.idc-ibanner .chips{display:flex;flex-wrap:wrap;gap:6px}
+.idc-pform{display:flex;flex-direction:column;gap:12px}
+.idc-photoup{display:flex;align-items:center;gap:13px}
+.idc-upcircle{width:74px;height:74px;border-radius:50%;border:2px dashed #cfc6ec;background:var(--idc-surface-2);
+  display:grid;place-items:center;cursor:pointer;font-size:11px;font-weight:700;color:var(--idc-purple-ink);text-align:center;overflow:hidden;font-family:inherit}
+.idc-upcircle.missing{border:2px solid var(--idc-orange);color:var(--idc-orange)}
+.idc-upcircle img{width:100%;height:100%;object-fit:cover}
+.idc-fld{display:flex;flex-direction:column;gap:4px}
+.idc-fld label{font-size:11.5px;font-weight:700;color:var(--idc-ink-2)}
+.idc-fld label .req{color:var(--idc-orange)}
+.idc-fld input,.idc-fld textarea,.idc-fld select{border:1px solid var(--idc-border);border-radius:9px;padding:9px 11px;font-size:13.5px;
+  font-family:var(--font);color:var(--idc-ink);background:var(--idc-surface);width:100%}
+.idc-fld input:focus,.idc-fld textarea:focus,.idc-fld select:focus{outline:none;border-color:var(--idc-purple)}
+.idc-fld input.invalid{border-color:var(--idc-orange);background:#fffdf7}
+.idc-fld2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.idc-sheet-actions{display:flex;gap:9px;margin-top:16px}
+.idc-sheet-actions .idc-abtn{margin-top:0}
+.idc-sheet-actions .idc-cancel{flex:0 0 auto;background:var(--idc-surface-2);color:var(--idc-ink-2);border:1px solid var(--idc-border);width:auto;padding:10px 18px}
+.idc-summ{display:flex;align-items:center;gap:12px;background:var(--idc-purple-soft);border-radius:12px;padding:12px}
+.idc-summ .idc-photo{width:52px;height:52px;font-size:22px;cursor:default}
+.idc-summ .nm{font-weight:800;font-size:15px;color:var(--idc-ink)}
+.idc-summ .cs{font-size:12.5px;color:var(--idc-ink-2);margin-top:2px}
+.idc-linkbox{margin-top:14px}
+.idc-linkbox .lt{font-size:11.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--idc-ink-3);margin-bottom:6px}
+.idc-linkrow{display:flex;gap:7px;align-items:center}
+.idc-linkrow input{flex:1;min-width:0;border:1px solid var(--idc-border);border-radius:9px;padding:9px 10px;font-size:12.5px;
+  font-family:var(--font);color:var(--idc-ink);background:var(--idc-surface-2)}
+.idc-linkrow input[readonly]{background:var(--idc-surface)}
+.idc-lbtn{border:1px solid var(--idc-border);background:var(--idc-surface-2);border-radius:9px;padding:8px 11px;font-size:12px;
+  font-weight:700;cursor:pointer;color:var(--idc-ink-2);white-space:nowrap;font-family:inherit}
+.idc-lbtn:hover{background:var(--idc-purple-soft);color:var(--idc-purple-ink)}
+.idc-lbtn.wa{background:var(--idc-green-soft);color:var(--idc-green);border-color:#c6ead8}
+.idc-lbtn.wa:hover{background:#d6f0e4;color:var(--idc-green)}
+.idc-linkacts{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.idc-prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px dashed var(--idc-border)}
+.idc-prow .pl{font-weight:700;font-size:13px;color:var(--idc-ink)}
+.idc-prow .pd{font-size:11.5px;color:var(--idc-ink-3);margin-top:2px}
+.idc-pshist{margin-top:14px;border-top:1px dashed var(--idc-border);padding-top:12px}
+.idc-minibar{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden;margin:7px 0 4px}
+.idc-minibar div{height:100%;background:var(--idc-purple)}
+.idc-pstep{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0}
+.idc-pstep .n{font-weight:600;color:var(--idc-ink-2)}
+.idc-pstep .d{color:var(--idc-ink-3);font-size:11px;text-align:right}
+.idc-pstep.pend .n{color:var(--idc-ink-3);font-weight:500}
+.idc-dlg{background:var(--idc-surface);width:100%;max-width:330px;border-radius:16px;padding:16px;margin:auto;max-height:86vh;overflow-y:auto}
+.idc-dlg h3{margin:0 0 2px;font-size:16px;font-weight:800;color:var(--idc-ink)}
+.idc-dlg .who{font-size:12.5px;color:var(--idc-ink-2);background:var(--idc-surface-2);border-radius:9px;padding:8px 10px;margin:10px 0 12px}
+.idc-dlg .who b{color:var(--idc-ink)}
+.idc-pv{position:fixed;inset:0;background:rgba(15,12,30,.94);z-index:160;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:24px}
+.idc-pv.on{display:flex}
+.idc-pv .big{width:min(76vw,320px);height:min(76vw,320px);border-radius:50%;background:#e8e4f3;
+  display:grid;place-items:center;font-size:min(38vw,150px);font-weight:800;color:var(--idc-purple-ink);border:4px solid rgba(255,255,255,.25)}
+.idc-pv .bignm{color:#fff;font-weight:800;font-size:18px;letter-spacing:.3px;text-transform:uppercase;text-align:center}
+.idc-pv .bigadm{color:#bdb5dd;font-size:13px;margin-top:-8px}
+.idc-pv .pvx{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;font-size:18px;font-family:inherit}
+.idc-detailback{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
+
 </style>
 </head>
 <body>
@@ -2660,7 +2980,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','studio','datahome','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout'];
+const SCREENS = ['principal','campuses','campus','projects','studio','datahome','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout','idcard'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -3260,7 +3580,7 @@ function cardFront(st) {
 }
 
 /* ---------- Shell: navigation (navbar ≤5 · rail all) ---------- */
-const DATA_GROUP = ['datahome','data'];
+const DATA_GROUP = ['datahome','data','idcard'];
 function navActive(id){ return DATA_GROUP.includes(id) ? DATA_GROUP.includes(state.screen) : state.screen === id; }
 function navbar() {
   return '<nav class="navbar">' + NAV.map(n =>
@@ -4651,6 +4971,7 @@ function appbarFor(screen) {
     studio:      { title: 'Design & Proof Studio', sub: 'Design · assign · approve', actions: '', back: true },
     projects:    { title: 'Projects',         sub: 'Client projects',     actions: '' },
     data:        { title: 'Student Roster',   sub: 'Cross-campus · base code ' + SP_ID.baseCode,  actions: '' },
+    idcard:      { title: 'Student ID Cards', sub: '8-stage lifecycle · ' + SP_scopeName(), back: true, actions: '' },
     student:     { title: 'Student',          sub: 'Connected detail',    actions: '' },
     attendance:  { title: 'Attendance',       sub: 'Consolidated across campuses', actions: '' },
     proofs:      { title: 'Correction request pending', sub: 'C36 · final approver', actions: '' },
@@ -4687,7 +5008,7 @@ function SP_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const hasBack = screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent';
+  const hasBack = screen === 'idcard' || screen === 'student' || screen === 'campuses' || screen === 'campus' || screen === 'product' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent';
   return appbar({ title: m.title || '', sub: m.sub || '', back: hasBack, actions: m.actions || '', scrNum: SP_scrBadge(screen) });
 }
 
@@ -5363,6 +5684,7 @@ function screenFor(screen) {
     case 'newrequest':  return SP_screenNewRequest();
     case 'newstudent':  return SP_screenNewStudent();
     case 'checkout':    return SP_screenCheckout();
+    case 'idcard':      return SPID_screenIdcard();
     default:            return screenPrincipal();
   }
 }
@@ -5482,6 +5804,7 @@ const MORE_ITEMS = [
   { id:'projects',   icon:'assignment',        label:'Projects',        sub:'Client projects' },
   { id:'orders',     icon:'print',             label:'Order progress',  sub:'Production summary' },
   { id:'delivery',   icon:'local_shipping',    label:'Delivery',        sub:'Receipt sign-off' },
+  { id:'idcard',     icon:'badge',             label:'Student ID Cards', sub:'8-stage lifecycle · mark received' },
   { id:'reprints',   icon:'refresh',           label:'Reprints',        sub:'Final approval' },
   { id:'complaints', icon:'report',            label:'Complaints',      sub:'SLA aware' },
   { id:'notices',    icon:'notif',             label:'Notices',         sub:'Announcements' },
@@ -5499,7 +5822,7 @@ const MORE_ITEMS = [
 ];
 const MORE_GROUPS = [
   { title:'School', items:['profile','teachers','staff','transport','reports'] },
-  { title:'Operations', items:['projects','orders','delivery','reprints','complaints'] },
+  { title:'Operations', items:['projects','orders','delivery','idcard','reprints','complaints'] },
   { title:'Communication', items:['notices','settings'] },
   { title:'EdumID Products', items:['products','pupdates'] },
   { title:'Recognition', items:['social'] },
@@ -6438,6 +6761,7 @@ function handleAction(act, el) {
 function handleNav(id, el) {
   if (id === 'more') { openSheet(); return; }
   if (id === 'back') {
+    if (state.screen === 'idcard') state.screen = 'data';
     if (state.screen === 'product') state.screen = 'products';
     else if (state.screen === 'products') state.screen = 'pupdates';
     else if (state.screen === 'social') state.screen = 'principal';
@@ -7615,6 +7939,949 @@ render();
   };
   try{ new MutationObserver(function(){ try{add()}catch(e){} }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   add();
+})();
+
+/* ============================================================================
+   EdumID · Student ID-Card workflow — SUPER PRINCIPAL role (SPID_ prefix)
+   ----------------------------------------------------------------------------
+   Reference-converged: idcard_correction_prototype.html (8-stage lifecycle,
+   float sort, detail stepper + logistics + handover + newest-first timeline,
+   3-dot contextual menu, profile editor with live incomplete chips, parent
+   Share sheet, photo enlarge viewer, chip carousel with momentum + hold
+   arrows, remembered stage, sort/filter single button, need-action badge,
+   receiver-name dialog on MARK RECEIVED).
+   SCOPE (Super Principal = OWNER tier above campus Principals): the roster and
+   detail derive from SP&apos;s EXISTING scope resolver — SP_sc(SP_roster) /
+   state.SP_campus — NOT a single-unit array. Every card carries its campus so
+   the aggregated view shows which campus each card belongs to. This is the ONE
+   legitimate exception to C22 (each campus independent) — SP spans campuses.
+   RBAC (school-side NON-vendor): SP MAY hold stage-8 mark-received
+   (receipt.confirm, like Staff/VP/Coordinator) → receiver-name dialog.
+   Stripped school-side: permanent delete (C6) and reprint/proof APPROVAL
+   authority beyond SP&apos;s tier — and NEVER vendor-only capture (C73).
+   ========================================================================== */
+(function () {
+  var SC = function () {
+    if (!state.SPID) {
+      state.SPID = {
+        sel: null, menuId: null, chip: 'all', sort: 'float', detail: true,
+        sfOpen: false, editId: null, shareId: null, recvId: null, lockId: null,
+        drag: null
+      };
+      var saved = null;
+      try { saved = localStorage.getItem('edumidsp_stage'); } catch (e) {}
+      if (saved && ['all','incomplete','notprinted','printing','printingdone','transit','notreceived','received'].indexOf(saved) >= 0) state.SPID.chip = saved;
+      var d = null;
+      try { d = localStorage.getItem('edumidsp_detail'); } catch (e2) {}
+      state.SPID.detail = d !== '0';
+    }
+    return state.SPID;
+  };
+  var C = function () { return state.SPID || SC(); };
+
+  /* ---------- 8-stage model (documented, verbatim) ---------- */
+  var STAGES = [
+    { name: 'Data Received',        desc: 'Student data arrived in the system from admission records.' },
+    { name: 'Profile Edited',       desc: 'Student details were reviewed and updated.' },
+    { name: 'Photo Added',          desc: 'Student photograph uploaded to the profile.' },
+    { name: 'Sent for Print',       desc: 'Print request was sent to the card printing vendor.' },
+    { name: 'Printing Started',     desc: 'Assigned vendor started printing the ID card.' },
+    { name: 'Dispatched by Vendor', desc: 'Cards were packed and handed over for delivery to the school.' },
+    { name: 'Delivered by Vendor',  desc: 'Vendor marked the card as delivered at the school.' },
+    { name: 'Received at School',   desc: 'Verified and marked received by authorised teacher or school staff.' }
+  ];
+  var PCT = function (i) { return Math.round((i / 8) * 100); };
+
+  /* ---------- demo roster — SCOPE-AWARE (derives from SP_sc(SP_roster)) ---------- */
+  var MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  var MON_IDX = { JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12 };
+  function fmtStamp(d) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var h = d.getHours(), ap = h < 12 ? 'AM' : 'PM'; h = h % 12; if (h === 0) h = 12;
+    return p(d.getDate()) + '-' + MONTHS[d.getMonth()] + '-' + d.getFullYear() + ' ' + p(h) + ':' + p(d.getMinutes()) + ' ' + ap;
+  }
+  function nowStamp() { return fmtStamp(new Date()); }
+  function dayStamp(off) {
+    var d = new Date(); d.setDate(d.getDate() + off);
+    d.setHours(9 + (off % 8), 10 + ((off * 7) % 45), 0, 0);
+    return fmtStamp(d);
+  }
+  function initialsOf(nm) {
+    return String(nm || '?').split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+  }
+  function dobNorm(dob) {
+    /* '14 Aug 2009' -> '14-08-2009' (reference uses DD-MM-YYYY) */
+    if (!dob) return null;
+    var m = String(dob).match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+    if (m && MON_IDX[m[2]]) return (m[1].length < 2 ? '0' + m[1] : m[1]) + '-' + (MON_IDX[m[2]] < 10 ? '0' + MON_IDX[m[2]] : MON_IDX[m[2]]) + '-' + m[3];
+    return String(dob);
+  }
+  function deriveStage(status, i) {
+    var s = String(status || '').toLowerCase();
+    if (s.indexOf('photo pending') >= 0) return 1;
+    if (s.indexOf('in printing') >= 0) return 3;
+    if (s.indexOf('pending') >= 0 || s.indexOf('incomplete') >= 0) return 0;
+    var pattern = [2, 4, 5, 6, 8, 2, 4, 5, 6, 7, 3, 5, 8, 4, 6];
+    return pattern[i % pattern.length];
+  }
+  function deriveStudent(s, i) {
+    var stage = deriveStage(s.status, i);
+    var missing = [];
+    var photo = initialsOf(s.name), dob = dobNorm(s.dob);
+    if (stage === 0) { missing = ['photo', 'dob']; photo = null; dob = null; }
+    else if (stage === 1) { missing = ['photo']; photo = null; }
+    var times = [];
+    var n = (stage >= 7) ? 8 : (stage + 1);
+    for (var t = 0; t < n; t++) times.push(dayStamp(t - n));
+    var logistics = null;
+    if (stage >= 5) {
+      logistics = {
+        tracking: 'SPL-2026-' + (1000 + i) + ' · Shree Print Logistics',
+        note: stage >= 7 ? 'Delivered — signed at school gate' : (stage >= 6 ? 'Delivered — signed at school gate' : 'In transit — Jaipur hub'),
+        dispBy: 'Ramesh Yadav (Vendor staff)',
+        delBy: stage >= 6 ? 'Mohan Lal (Delivery person)' : null,
+        recvBy: stage >= 7 ? 'Mrs. Anita Verma (Class Teacher)' : null
+      };
+    }
+    var cc = (typeof SP_byCode === 'function') ? SP_byCode(s.campus) : null;
+    return {
+      id: s.id, name: s.name, cls: s.cls, roll: s.roll, admission: s.admission,
+      campus: s.campus || 'GVPS_1', campusName: cc ? cc.name : (s.campus || 'GVPS_1'),
+      dob: dob, father: s.father || '—', mother: '—',
+      phone: '9' + (80000 + (i * 137) % 19999), addr: 'Residential address, ' + (cc ? cc.locality : 'Noida') + ' - 302001',
+      missing: missing.length, stage: stage, tone: 'green', photo: photo,
+      times: times, logistics: logistics, editSent: null, locked: false
+    };
+  }
+  /* Scoped roster: filtered through SP&apos;s own scope resolver so switching
+     campus shrinks/grows the list (the aggregation dimension). ALL = all 3. */
+  var STU = null, STU_SCOPE = null;
+  function rosterAll() {
+    var scope = state.SP_campus || 'ALL';
+    if (STU && STU_SCOPE === scope) return STU;
+    var pool = (typeof SP_sc === 'function') ? SP_sc(SP_roster) : SP_roster;
+    STU = pool.map(function (s, i) { return deriveStudent(s, i); });
+    STU_SCOPE = scope;
+    return STU;
+  }
+  function S(id) {
+    var a = rosterAll();
+    for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i];
+    return null;
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function dotColor(t) {
+    return ({ green: 'var(--idc-green)', orange: 'var(--idc-orange)', red: 'var(--idc-red)', purple: 'var(--idc-purple)', blue: 'var(--idc-blue)', emerald: 'var(--idc-green)' })[t] || 'var(--idc-blue)';
+  }
+
+  /* status tone / label / action derived from stage + completeness */
+  function statusOf(s) {
+    if (s.stage < 3) {
+      if (s.editSent) return { tone: 'blue', label: 'EDIT SENT', action: (s.missing === 0 ? 'SEND PRINT' : null) };
+      if (s.stage === 1 && s.missing >= 2) return { tone: 'red', label: 'WITHOUT PHOTO', action: null };
+      if (s.missing > 0) return { tone: 'orange', label: 'INCOMPLETE', action: null };
+      return { tone: 'green', label: 'PROFILE COMPLETE', action: 'SEND PRINT' };
+    }
+    if (s.stage === 3) return { tone: 'green', label: 'IN PRINTING', action: 'MARK DONE', btn: 'green' };
+    if (s.stage === 4) return { tone: 'blue', label: 'PRINTING DONE', action: 'SEND TRANSIT', btn: 'blue' };
+    if (s.stage === 5) return { tone: 'orange', label: 'PACKED AND IN TRANSIT', action: 'MARK DELIVERED', btn: 'orange' };
+    if (s.stage === 6) return { tone: 'green', label: 'DELIVERED', action: 'MARK RECEIVED', btn: 'emerald' };
+    return { tone: 'purple', label: 'RECEIVED', action: null };
+  }
+
+  /* ---------- chips / filter ---------- */
+  var CHIPS = [['all','All'],['incomplete','Incomplete'],['notprinted','Not Printed'],['printing','Printing'],
+    ['printingdone','Printing Done'],['transit','In Transit'],['notreceived','Not Received'],['received','Received']];
+  function inChip(s, k) {
+    var st = s.stage;
+    switch (k) {
+      case 'incomplete': return s.missing > 0;
+      case 'notprinted': return st < 3;
+      case 'printing': return st === 3;
+      case 'printingdone': return st === 4;
+      case 'transit': return st === 5;
+      case 'notreceived': return st === 6;
+      case 'received': return st >= 7;
+      default: return true;
+    }
+  }
+  /* Counts over the SCOPED roster so they move with the campus switch. */
+  function chipCount(k) {
+    var a = rosterAll();
+    if (k === 'all') return a.length;
+    var n = 0;
+    for (var i = 0; i < a.length; i++) if (inChip(a[i], k)) n++;
+    return n;
+  }
+  function setChip(k) {
+    C().chip = k;
+    try { localStorage.setItem('edumidsp_stage', k); } catch (e) {}
+    render();
+  }
+  function sorted(arr) {
+    var m = C().sort;
+    var a = arr.slice();
+    if (m === 'az') a.sort(function (x, y) { return x.name > y.name ? 1 : -1; });
+    else if (m === 'za') a.sort(function (x, y) { return x.name < y.name ? 1 : -1; });
+    else if (m === 'recent') a.sort(function (x, y) { return y.stage - x.stage || (x.name > y.name ? 1 : -1); });
+    else a.sort(function (x, y) {
+      /* float: incomplete on top, fewest-missing, then A–Z */
+      var xi = x.missing > 0 ? 0 : 1, yi = y.missing > 0 ? 0 : 1;
+      if (xi !== yi) return xi - yi;
+      if (xi === 0 && x.missing !== y.missing) return x.missing - y.missing;
+      return x.name > y.name ? 1 : -1;
+    });
+    return a;
+  }
+  function filtered() {
+    var k = C().chip;
+    var list = rosterAll();
+    if (k !== 'all') list = list.filter(function (s) { return inChip(s, k); });
+    return sorted(list);
+  }
+  function needCount() {
+    var a = rosterAll(), n = 0;
+    for (var i = 0; i < a.length; i++) if (a[i].stage === 6) n++;
+    return n;
+  }
+
+  /* ---------- roster card (carries a CAMPUS chip — the aggregation dimension) ---------- */
+  function cardHTML(s) {
+    var pct = PCT(s.stage);
+    var nextName = s.stage < 7 ? STAGES[s.stage + 1].name : 'Journey complete';
+    var st = statusOf(s);
+    var logi = s.logistics;
+    var truck = s.stage === 5 ? '🚚 ' : '';
+    var last = s.times[s.times.length - 1] || '';
+    var admLine = '<div class="idc-adm">' + esc(s.id) + '</div>';
+    var photoBlock = s.photo
+      ? '<div class="idc-photo" data-cphoto="' + esc(s.id) + '" title="Tap to enlarge">' + esc(s.photo) + '</div>' + admLine + (s.missing ? '<span class="idc-misspill">' + s.missing + ' missing</span>' : '')
+      : '<div class="idc-photo empty" data-cphoto="' + esc(s.id) + '">No<br>photo</div>' + admLine + (s.missing ? '<span class="idc-misspill">' + s.missing + ' missing</span>' : '');
+    var detailExtra = '';
+    if (C().detail) {
+      detailExtra = '<div class="idc-crow" style="margin-top:8px"><span class="idc-campinline">🏫 ' + esc(s.campus) + ' · ' + esc(s.campusName) + '</span></div>' +
+        (logi ? '<div class="idc-crow" style="margin-top:6px"><span>🚚 <b>' + esc(logi.tracking) + '</b> · ' + esc(logi.note) + '</span></div>' : '') +
+        (logi && logi.dispBy ? '<div class="idc-crow"><span>Dispatched by ' + esc(logi.dispBy) + '</span>' + (logi.delBy ? '<span>Delivered by ' + esc(logi.delBy) + '</span>' : '') + '</div>' : '') +
+        (logi && logi.recvBy ? '<div class="idc-crow"><span>Received by <b>' + esc(logi.recvBy) + '</b></span></div>' : '') +
+        '<div class="idc-progress">' +
+          '<div class="idc-ptop"><span>' + s.stage + ' of 8 stages · Next: ' + esc(nextName) + '</span><span class="idc-frac">' + pct + '%</span></div>' +
+          '<div class="idc-pbar"><div class="idc-pfill" style="width:' + pct + '%"></div></div>' +
+        '</div>' +
+        '<div class="idc-sbox ' + st.tone + '">' +
+          '<span class="idc-lbl">' + truck + esc(st.label) + '</span>' +
+          '<span class="idc-when">' + esc(last) + '</span>' +
+        '</div>' +
+        (st.action ? '<button class="idc-abtn ' + (st.btn || '') + '" data-cact="' + esc(st.action) + '" data-cid="' + esc(s.id) + '">' + esc(st.action) + '</button>'
+          : (s.stage >= 7 ? '<button class="idc-abtn ghost" disabled>Journey complete</button>' : '<button class="idc-abtn ghost" disabled>Complete profile to print</button>'));
+    }
+    return '<div class="idc-card" data-csel="' + esc(s.id) + '" role="button" tabindex="0">' +
+      '<div class="idc-chead">' +
+        '<div class="idc-phwrap">' + photoBlock + '</div>' +
+        '<span class="idc-dot" style="background:' + dotColor(st.tone) + '"></span>' +
+        '<div class="idc-cmeta">' +
+          '<div class="idc-cnameline"><p class="idc-cname">' + esc(s.name) + '</p>' +
+            '<button class="idc-mini" data-cmenu="' + esc(s.id) + '" title="More actions" style="flex:0 0 auto">⋮</button></div>' +
+          '<div class="idc-crow"><span class="idc-campinline">🏫 ' + esc(s.campus) + '</span></div>' +
+          '<div class="idc-dobline ' + (s.dob ? '' : 'warn') + '"><span class="idc-cal">📅</span>D.O.B. ' + (s.dob ? esc(s.dob) : 'Not set') + '</div>' +
+          '<div class="idc-crow"><span><b>Class</b> ' + esc(s.cls) + '</span></div>' +
+          '<div class="idc-crow"><span><b>Father</b> ' + esc(s.father) + '</span><span><b>Mother</b> ' + esc(s.mother) + '</span></div>' +
+          '<div class="idc-crow"><span><b>Ph</b> ' + esc(s.phone) + '</span></div>' +
+          (C().detail ? '<div class="idc-crow"><span>' + esc(s.addr) + '</span></div>' : '') +
+          '<div class="idc-iconrow">' +
+            '<button class="idc-mini" data-ccall="' + esc(s.phone) + '" title="Call">✆</button>' +
+            '<button class="idc-mini" data-cmsg="' + esc(s.phone) + '" title="Message">✉</button>' +
+            '<button class="idc-mini wa" data-cwa="' + esc(s.phone) + '" title="WhatsApp">◉</button>' +
+            '<button class="idc-mini" data-cshare="' + esc(s.id) + '" title="Share with parent">↗</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      detailExtra +
+      (C().menuId === s.id ? menuHTML(s) : '') +
+    '</div>';
+  }
+  function menuHTML(s) {
+    var prePrint = s.stage < 3;
+    var items = prePrint
+      ? '<div class="idc-mh">Before print</div>' +
+        '<button data-cedit="' + esc(s.id) + '">✎ Edit</button>' +
+        '<button data-crevoke="' + esc(s.id) + '">⟲ Revoke for Correction</button>' +
+        '<div class="idc-sep"></div>' +
+        '<div class="idc-coord">Super Principal scope: owner tier above campus Principals — but permanent delete (C6) and vendor-only capture (C73) are withheld school-side.</div>'
+      : '<div class="idc-mh">After print started</div>' +
+        '<button data-cedit="' + esc(s.id) + '" data-ceditmode="request">✎ Request Edit</button>' +
+        '<button data-cedit="' + esc(s.id) + '" data-ceditmode="lost">⟳ Lost &amp; Reprint</button>' +
+        '<div class="idc-coord">Super Principal scope: reprint/proof APPROVAL (C36) sits with the campus Principal — SP raises the request, not the approval.</div>';
+    return '<div class="idc-cmenu">' + items + '</div>';
+  }
+  function needBadgeHTML() {
+    var n = needCount();
+    var b = 'idc-needbadge';
+    if (n > 0) return '<button class="' + b + '" data-cneed="1"><span class="pulse"></span>' + n + ' need action</button>';
+    return '<button class="' + b + ' ok" data-cneed="0"><span class="pulse"></span>All caught up</button>';
+  }
+  function chipsHTML() {
+    return CHIPS.map(function (c) {
+      return '<div class="idc-tab ' + (c[0] === C().chip ? 'on' : '') + '" data-cchip="' + c[0] + '">' + esc(c[1]) + ' (' + chipCount(c[0]) + ')</div>';
+    }).join('');
+  }
+  function sfMenuHTML() {
+    var sorts = [['float','Default float'],['az','Name A–Z'],['za','Name Z–A'],['recent','Most advanced']];
+    return '<div class="idc-sfmenu" style="display:' + (C().sfOpen ? '' : 'none') + '">' +
+      '<h4>Sort by</h4><div class="idc-grp">' + sorts.map(function (s) {
+        return '<button class="idc-sfopt ' + (C().sort === s[0] ? 'on' : '') + '" data-csort="' + s[0] + '">' + esc(s[1]) + '</button>';
+      }).join('') + '</div>' +
+      '<h4>Filter by stage</h4><div class="idc-grp">' + CHIPS.map(function (c) {
+        return '<button class="idc-sfopt ' + (C().chip === c[0] ? 'on' : '') + '" data-cfchip="' + c[0] + '">' + esc(c[1]) + '</button>';
+      }).join('') + '</div>' +
+      scopeChipsHTML() +
+      '<div class="idc-toggle-row"><span>Show detail card view</span>' +
+        '<button class="idc-switch ' + (C().detail ? 'on' : '') + '" data-cdetailtoggle="1" aria-label="Toggle detail card view"></button></div>' +
+    '</div>';
+  }
+  /* Scope-aware campus scope-switch chips (reuse the app&apos;s data-sp-scope action). */
+  function scopeChipsHTML() {
+    if (typeof SP_CAMPUSES === 'undefined') return '';
+    var out = '<button class="idc-sfopt ' + (state.SP_campus === 'ALL' ? 'on' : '') + '" data-sp-scope="ALL">All campuses</button>';
+    SP_CAMPUSES.forEach(function (c) {
+      out += '<button class="idc-sfopt ' + (state.SP_campus === c.code ? 'on' : '') + '" data-sp-scope="' + esc(c.code) + '">' + esc(c.code) + '</button>';
+    });
+    return '<h4>Campus scope</h4><div class="idc-grp">' + out + '</div>';
+  }
+
+  /* ---------- roster screen ---------- */
+  function rosterHTML() {
+    var all = rosterAll();
+    var list = filtered();
+    var incomplete = 0;
+    for (var i = 0; i < all.length; i++) if (all[i].missing > 0) incomplete++;
+    var note = incomplete
+      ? incomplete + ' incomplete card' + (incomplete > 1 ? 's' : '') + ' float to the top · fewest missing fields first, then A–Z'
+      : 'All profiles complete · cards sorted A–Z';
+    var cards = list.map(cardHTML).join('');
+    if (!cards) {
+      cards = '<div class="idc-card" style="text-align:center;cursor:default">' +
+        '<p style="font-weight:700;margin:6px 0">No cards in this campus / stage</p>' +
+        '<p style="font-size:12.5px;color:var(--idc-ink-3);margin:0 0 12px">' + esc(typeof SP_scopeName === 'function' ? SP_scopeName() : '') + ' has no cards here right now.</p>' +
+        '<button class="idc-abtn ghost" data-cchip="all">Show all cards</button></div>';
+    }
+    var scopeLabel = (typeof SP_scopeName === 'function') ? SP_scopeName() : 'All campuses';
+    return '<div class="idc-scopebanner"><span class="pulse"></span>Super Principal · <span class="idc-campuschip">' + esc(scopeLabel) + '</span> · <span id="idc-count">' + all.length + '</span> cards in scope · stage-8 mark-received allowed (RBAC)</div>' +
+      '<div class="idc-sortnote">ⓘ <span>' + esc(note) + '</span></div>' +
+      '<div class="idc-needrow">' + needBadgeHTML() +
+        '<button class="idc-sfbtn" data-csf="1">Sort &amp; filter ▾</button></div>' +
+      sfMenuHTML() +
+      '<div class="idc-carousel">' +
+        '<button class="idc-carrow" data-ccar="left" aria-label="Scroll chips left">‹</button>' +
+        '<div class="idc-cfade" id="idc-cfade"><div class="idc-tabs" id="idc-tabs">' + chipsHTML() + '</div></div>' +
+        '<button class="idc-carrow" data-ccar="right" aria-label="Scroll chips right">›</button>' +
+      '</div>' +
+      '<div class="idc-scindicator" id="idc-scind"><div class="idc-scthumb" id="idc-scthumb"></div></div>' +
+      '<div class="idc-list">' + cards + '</div>' +
+      '<div class="idc-toolbar-note">Tap a card to open its 8-stage journey · tap photo to enlarge · switch campus from Sort &amp; filter</div>';
+  }
+
+  /* ---------- detail ---------- */
+  function rrow(icn, color, val, warn) {
+    return '<div class="idc-r-row"><span style="color:' + color + ';display:inline-flex">' + ic(icn, 'sm') + '</span><span class="v ' + (warn ? 'warn' : '') + '">' + val + '</span></div>';
+  }
+  function detailHTML(s) {
+    var pct = PCT(Math.min(s.stage, 8));
+    var st = statusOf(s);
+    var doneAll = s.stage >= 7;
+    var missingTxt = s.missing ? '<span class="idc-r-misspill">⚠ ' + s.missing + ' missing</span>' : '';
+    var rows = rrow('calendar', '#f97316', s.dob ? esc(s.dob) : 'Not set', !s.dob) +
+      rrow('groups', '#7c3aed', esc(s.cls) + ' · Roll ' + esc(s.roll)) +
+      rrow('apartment', '#0f9b6c', '<span class="idc-campinline">🏫 ' + esc(s.campus) + ' · ' + esc(s.campusName) + '</span>') +
+      rrow('person', '#3b82f6', esc(s.father)) +
+      rrow('person', '#ec4899', esc(s.mother)) +
+      rrow('phone', '#7c3aed', esc(s.phone)) +
+      rrow('place', '#7c3aed', esc(s.addr));
+    var fsbTiles = STAGES.map(function (sg, i) {
+      var isDone = i < s.stage || doneAll;
+      var isCur = (i === s.stage && !doneAll);
+      var cls = isDone ? 'done' : (isCur ? 'cur' : '');
+      var ts = isDone ? (s.times[i] || 'Done') : (isCur ? 'In progress' : 'Pending');
+      var icon = isDone ? '✓' : (i + 1);
+      return '<div class="idc-fsb-tile ' + cls + '">' +
+        '<span class="ic">' + icon + '</span>' +
+        '<span class="tx"><span class="nm">' + esc(sg.name) + '</span><span class="ts">' + esc(ts) + '</span></span>' +
+      '</div>';
+    }).join('');
+    var fsbPct = doneAll ? 100 : pct;
+    var fsb = '<div class="idc-sect"><div class="idc-panel">' +
+      '<p class="idc-sect-t">📊 Full status bar</p>' +
+      '<div class="idc-fsb-head"><span class="frac">' + Math.min(s.stage, 8) + ' / 8 <span class="d">· ' + fsbPct + '%</span></span></div>' +
+      '<div class="idc-fsb-grid">' + fsbTiles + '</div>' +
+    '</div></div>';
+    var statusBlk = s.missing
+      ? '<div class="idc-r-status" style="background:var(--idc-orange)"><span>Status<br><span class="st2">Profile Incomplete</span></span></div>'
+      : '<div class="idc-r-status" style="background:var(--idc-green)"><span>Status<br><span class="st2">Profile Complete</span></span></div>';
+    var nextName = doneAll ? 'All stages done' : 'Next: ' + esc(STAGES[s.stage].name);
+    var fillDob = (!s.dob && s.missing)
+      ? '<div class="idc-r-filldob">Please fill D.O.B.</div>'
+      : '<div class="idc-r-filldob" style="color:var(--idc-ink-3);font-weight:600;font-size:12px">' + esc(nextName.replace('Next: ', '')) + '</div>';
+    var rbar = '<div class="idc-r-bar">' + statusBlk + fillDob +
+      '<div class="idc-r-vdiv"></div>' +
+      (s.stage < 3 ? '<button class="idc-r-barbtn" data-cedit="' + esc(s.id) + '">' + ic('edit', 'xs') + ' Edit Profile</button>' : '') +
+      (s.stage < 3 && s.missing === 0 ? '<div class="idc-r-vdiv"></div><button class="idc-r-barbtn" data-cact="SEND PRINT" data-cid="' + esc(s.id) + '">' + ic('print', 'xs') + ' Send Print</button>' : '') +
+    '</div>';
+    var actions = '<div class="idc-r-actions">' +
+      '<button class="idc-r-actbtn" style="color:var(--idc-purple)" data-ccall="' + esc(s.phone) + '" title="Call">✆</button>' +
+      '<button class="idc-r-actbtn" style="color:var(--idc-purple)" data-cmsg="' + esc(s.phone) + '" title="Message">✉</button>' +
+      '<button class="idc-r-actbtn" style="color:var(--idc-green)" data-cwa="' + esc(s.phone) + '" title="WhatsApp">◉</button>' +
+      '<button class="idc-r-actbtn" style="color:var(--idc-blue)" data-cshare="' + esc(s.id) + '" title="Share with parent">↗</button>' +
+    '</div>';
+    var h = '<button class="idc-detailback chip filter" data-cback="1">' + ic('back', 'xs') + ' All cards</button>' +
+      '<div class="idc-scopebanner" style="margin:0 0 12px"><span class="pulse"></span>Campus · <span class="idc-campuschip">' + esc(s.campus) + '</span> · ' + esc(s.campusName) + '</div>' +
+      '<div class="idc-readdy">' +
+        '<div class="idc-r-profile">' +
+          '<div class="idc-r-left">' +
+            (s.photo ? '<div class="idc-r-avatar" data-cphoto="' + esc(s.id) + '">' + esc(s.photo) + '</div>'
+                     : '<div class="idc-r-avatar empty" data-cphoto="' + esc(s.id) + '">No<br>photo</div>') +
+            '<div class="idc-r-adm">' + esc(s.id) + '</div>' +
+            missingTxt +
+          '</div>' +
+          '<div class="idc-r-center">' +
+            '<div class="idc-r-namebox"><span class="nm">' + esc(s.name) + '</span>' +
+              '<button class="idc-kebab" data-cmenu="' + esc(s.id) + '" aria-label="More actions">⋮</button></div>' +
+            '<div class="idc-r-rows">' + rows + '</div>' +
+          '</div>' +
+          actions +
+        '</div>' +
+        '<div class="idc-r-stepper">' +
+          '<div class="idc-r-segs">' + STAGES.map(function (sg, i) {
+            return '<div class="idc-r-seg ' + (i < s.stage ? 'done' : (i === s.stage && !doneAll ? 'cur' : '')) + '"></div>';
+          }).join('') + '</div>' +
+          '<div class="idc-r-steplabels"><span class="of">' + Math.min(s.stage, 8) + ' OF 8 STAGES</span>' +
+            '<span class="next">' + esc(nextName) + '</span></div>' +
+        '</div>' +
+        rbar +
+      '</div>' +
+      fsb +
+      '<div class="idc-sect"><div class="idc-panel">' +
+        '<p class="idc-sect-t">🧭 Current stage &amp; handover</p>' +
+        '<div class="idc-kv">' +
+          '<div class="idc-row"><span class="k">Print vendor</span><span class="v ' + (s.logistics ? '' : 'dim') + '">' + esc(s.logistics ? s.logistics.tracking.split('·')[0].trim() : 'Not assigned') + '</span></div>' +
+          '<div class="idc-row"><span class="k">Received by</span><span class="v ' + (doneAll ? '' : 'dim') + '">' + esc(doneAll ? (s.logistics && s.logistics.recvBy ? s.logistics.recvBy : 'School staff') : 'Awaiting') + '</span></div>' +
+        '</div>' +
+        '<div class="idc-curstage"><div class="lab">Current stage</div><div class="val">' + esc(doneAll ? 'Received at School' : STAGES[s.stage].name) + '</div></div>' +
+      '</div></div>' +
+      '<div class="idc-sect"><div class="idc-panel">' +
+        '<p class="idc-sect-t">🚚 Logistics &amp; handover</p>' +
+        '<div class="idc-kv">' + logisticsRows(s, doneAll) + '</div>' +
+      '</div></div>' +
+      '<div class="idc-sect"><div class="idc-panel">' +
+        '<p class="idc-sect-t">🕓 Status history</p>' +
+        '<div class="idc-timeline">' + timelineHTML(s, doneAll) + '</div>' +
+      '</div></div>' +
+      '<div class="idc-actions">' + detailActions(s, st) + '</div>';
+    return h;
+  }
+  function logisticsRows(s, doneAll) {
+    var logi = s.logistics;
+    var rows = [
+      ['Dispatched by', logi && logi.dispBy ? logi.dispBy : 'Not dispatched yet', !!(logi && logi.dispBy)],
+      ['Courier &amp; tracking', logi ? esc(logi.tracking) + ' · ' + esc(logi.note) : 'Tracking not added — captured when cards sent in transit', !!logi],
+      ['Delivered by', logi && logi.delBy ? logi.delBy : 'Not delivered yet', !!(logi && logi.delBy)],
+      ['Received at school', doneAll ? (logi && logi.recvBy ? logi.recvBy : 'School staff') : 'Awaiting school verification', doneAll]
+    ];
+    return rows.map(function (r) {
+      return '<div class="idc-row"><span class="k">' + r[0] + '</span><span class="v ' + (r[2] ? '' : 'dim') + '">' + esc(r[1]) + '</span></div>';
+    }).join('');
+  }
+  function timelineHTML(s, doneAll) {
+    var logi = s.logistics;
+    return STAGES.map(function (sg, i) {
+      var done = (i < s.stage) || doneAll;
+      var date = done ? (s.times[i] || 'Just now') : '';
+      var extra = '';
+      if (done && sg.name === 'Received at School' && logi && logi.recvBy) {
+        extra = '<div class="idc-tl-desc" style="margin-top:2px">Verified and marked received by ' + esc(logi.recvBy) + '</div>';
+      }
+      return '<div class="idc-tl-item">' +
+        '<div class="idc-tl-node ' + (done ? 'done' : 'pending') + '">' + (done ? '✓' : '·') + '</div>' +
+        '<div class="idc-tl-body">' +
+          '<div class="idc-tl-title">' + esc(sg.name) + (done ? '' : '<span class="chip grey">Pending</span>') + '</div>' +
+          '<div class="idc-tl-date">' + esc(done ? (date || 'Just now') : 'Pending') + '</div>' +
+          '<div class="idc-tl-desc">' + esc(sg.desc) + '</div>' + extra +
+        '</div></div>';
+    }).reverse().join('');
+  }
+  function detailActions(s, st) {
+    var b = '';
+    if (s.stage < 3) {
+      b += '<button class="idc-abtn ghost" data-cedit="' + esc(s.id) + '">✎ Edit Profile</button>';
+      if (st.action === 'SEND PRINT') b += '<button class="idc-abtn" data-cact="SEND PRINT" data-cid="' + esc(s.id) + '">SEND PRINT</button>';
+      else if (s.missing > 0) b += '<button class="idc-abtn ghost" disabled>Complete profile to print</button>';
+    } else if (st.action) {
+      b += '<button class="idc-abtn ' + (st.btn || '') + '" data-cact="' + esc(st.action) + '" data-cid="' + esc(s.id) + '">' + esc(st.action) + '</button>';
+    } else {
+      b += '<button class="idc-abtn ghost" disabled>Journey complete</button>';
+    }
+    return b;
+  }
+
+  /* ---------- screen ---------- */
+  function screenIdcard() {
+    var sel = C().sel ? S(C().sel) : null;
+    var inner = sel ? detailHTML(sel) : rosterHTML();
+    return '<section class="screen" data-screen="idcard"><div class="content"><div class="idc-screen">' + inner + '</div></div></section>';
+  }
+
+  /* ---------- editor ---------- */
+  var LABELS = { photo: 'Student Photo', dob: 'Date of Birth', phone: 'Phone Number', name: 'Full Name', cls: 'Class / Section', addr: 'Address' };
+  function missingKeys(s) {
+    var m = [];
+    if (!s.photo) m.push('photo');
+    if (!s.dob) m.push('dob');
+    if (!s.phone) m.push('phone');
+    if (!s.name) m.push('name');
+    if (!s.cls) m.push('cls');
+    if (!s.addr) m.push('addr');
+    return m;
+  }
+  function openEditor(id, mode) {
+    var s = S(id); if (!s) return;
+    var c = C();
+    c.editId = id; c.menuId = null;
+    var title = mode === 'request' ? 'Request Edit — profile' : mode === 'lost' ? 'Lost &amp; Reprint — profile' : mode === 'revoke' ? 'Revoke for Correction' : 'Edit profile';
+    var d = document.createElement('div');
+    d.className = 'idc-overlay on'; d.id = 'idc-editor-wrap';
+    d.innerHTML = '<div class="idc-sheet">' +
+      '<div class="idc-grab"></div><button class="idc-shx" data-cclose="editor">✕</button>' +
+      '<h3>' + title + '</h3><div class="idc-sub">' + esc(s.name) + ' · ' + esc(s.id) + ' · 🏫 ' + esc(s.campus) + '</div>' +
+      '<div id="idc-ibanner"></div>' +
+      '<div class="idc-pform">' +
+        '<div class="idc-photoup"><div class="idc-upcircle ' + (s.photo ? '' : 'missing') + '" id="idc-upcircle" data-ccycle="1" title="Upload / change photo">' + (s.photo ? esc(s.photo) : 'Upload<br>photo') + '</div>' +
+          '<div style="font-size:12px;color:var(--idc-ink-3)"><b style="color:var(--idc-ink-2)">Student Photo</b><br>Tap the circle to upload or change the photo.' + (s.photo ? '' : '<br><span class="idc-warn">Photo missing</span>') + '</div></div>' +
+        '<div class="idc-fld"><label>Full Name</label><input id="idc-f-name" value="' + esc(s.name) + '" oninput="SPID_liveChips()"></div>' +
+        '<div class="idc-fld2"><div class="idc-fld"><label>Class</label><input id="idc-f-cls" value="' + esc(s.cls) + '" oninput="SPID_liveChips()"></div>' +
+          '<div class="idc-fld"><label>Section</label><input id="idc-f-sec" placeholder="e.g. A" value=""></div></div>' +
+        '<div class="idc-fld"><label>Date of Birth <span class="req" id="idc-dobreq">' + (s.dob ? '' : '* required') + '</span></label>' +
+          '<input id="idc-f-dob" placeholder="DD-MM-YYYY" value="' + esc(s.dob || '') + '" oninput="SPID_liveChips()"></div>' +
+        '<div class="idc-fld2"><div class="idc-fld"><label>Father\'s Name</label><input id="idc-f-father" value="' + esc(s.father) + '"></div>' +
+          '<div class="idc-fld"><label>Mother\'s Name</label><input id="idc-f-mother" value="' + esc(s.mother) + '"></div></div>' +
+        '<div class="idc-fld"><label>Phone Number</label><input id="idc-f-phone" value="' + esc(s.phone) + '" oninput="SPID_liveChips()"></div>' +
+        '<div class="idc-fld"><label>Address</label><textarea id="idc-f-addr" rows="2" oninput="SPID_liveChips()">' + esc(s.addr) + '</textarea></div>' +
+      '</div>' +
+      '<div class="idc-sheet-actions"><button class="idc-abtn" data-csave="1">Save Changes</button>' +
+        '<button class="idc-abtn idc-cancel" data-cclose="editor">Cancel</button></div>' +
+    '</div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d) closeEditor(); });
+    liveChips();
+  }
+  function closeEditor() {
+    var el = document.getElementById('idc-editor-wrap');
+    if (el) el.remove();
+    if (state.SPID) state.SPID.editId = null;
+  }
+  function liveChips() {
+    var uc = document.getElementById('idc-upcircle');
+    var dob = document.getElementById('idc-f-dob');
+    var phone = document.getElementById('idc-f-phone');
+    var name = document.getElementById('idc-f-name');
+    var cls = document.getElementById('idc-f-cls');
+    var addr = document.getElementById('idc-f-addr');
+    var banner = document.getElementById('idc-ibanner');
+    var req = document.getElementById('idc-dobreq');
+    if (!uc || !banner) return;
+    var missing = [];
+    if (uc.classList.contains('missing')) missing.push('photo');
+    if (!dob.value.trim()) missing.push('dob');
+    if (!phone.value.trim()) missing.push('phone');
+    if (!name.value.trim()) missing.push('name');
+    if (!cls.value.trim()) missing.push('cls');
+    if (!addr.value.trim()) missing.push('addr');
+    dob.classList.toggle('invalid', !dob.value.trim());
+    if (req) req.textContent = dob.value.trim() ? '' : '* required';
+    if (missing.length) {
+      banner.className = 'idc-ibanner bad';
+      banner.innerHTML = '<div class="t">⚠ Incomplete in profile</div><div class="chips">' +
+        missing.map(function (k) { return '<span class="chip orange">' + esc(LABELS[k]) + '</span>'; }).join('') + '</div>';
+    } else {
+      banner.className = 'idc-ibanner good';
+      banner.innerHTML = '<div class="t">✓ Profile complete</div><div style="font-size:12px;color:var(--idc-green)">All required details are filled in.</div>';
+    }
+  }
+  function cyclePhoto() {
+    var c = document.getElementById('idc-upcircle');
+    if (!c) return;
+    if (c.classList.contains('missing')) {
+      c.classList.remove('missing'); c.dataset.empty = '0'; c.innerHTML = '👦';
+    } else {
+      c.classList.add('missing'); c.dataset.empty = '1'; c.innerHTML = 'Upload<br>photo';
+    }
+    liveChips();
+  }
+  function saveEditor() {
+    var id = state.SPID && state.SPID.editId;
+    var s = id ? S(id) : null;
+    if (!s) { closeEditor(); return; }
+    var nm = document.getElementById('idc-f-name').value.trim();
+    var cls = document.getElementById('idc-f-cls').value.trim();
+    var sec = document.getElementById('idc-f-sec').value.trim();
+    var dob = document.getElementById('idc-f-dob').value.trim();
+    var phone = document.getElementById('idc-f-phone').value.trim();
+    var addr = document.getElementById('idc-f-addr').value.trim();
+    if (!nm) { snackbar('Full name is required'); return; }
+    s.name = nm; s.cls = sec ? cls + '-' + sec : cls; s.dob = dob || null; s.phone = phone; s.addr = addr;
+    s.father = document.getElementById('idc-f-father').value.trim();
+    s.mother = document.getElementById('idc-f-mother').value.trim();
+    s.photo = document.getElementById('idc-upcircle').classList.contains('missing') ? null : initialsOf(nm);
+    s.missing = missingKeys(s).length;
+    closeEditor(); render();
+    snackbar('Profile changes saved');
+  }
+
+  /* ---------- parent share sheet ---------- */
+  function openShare(id) {
+    var s = S(id); if (!s) return;
+    var c = C(); c.shareId = id; c.menuId = null;
+    var link = 'https://edumid.app/p/' + String(s.id).toLowerCase() + '?t=' + String(s.id).replace(/\D/g, '').slice(-4);
+    var appLink = 'https://edumid.app/download';
+    var done = s.stage;
+    var hist = STAGES.map(function (sg, i) { return { n: sg.name, d: (i < s.stage || s.stage >= 7) ? (s.times[i] || 'Just now') : '' }; }).reverse();
+    var d = document.createElement('div');
+    d.className = 'idc-overlay on'; d.id = 'idc-share-wrap';
+    d.innerHTML = '<div class="idc-sheet">' +
+      '<div class="idc-grab"></div><button class="idc-shx" data-cclose="share">✕</button>' +
+      '<h3>Share student profile</h3><div class="idc-sub">Send a parent profile link and let parents review &amp; track the card.</div>' +
+      '<div class="idc-summ">' +
+        (s.photo ? '<div class="idc-photo">' + esc(s.photo) + '</div>' : '<div class="idc-photo" style="font-size:11px;font-weight:700;color:var(--idc-ink-3)">No<br>photo</div>') +
+        '<div><div class="nm">' + esc(s.name) + '</div><div class="cs">' + esc(s.cls) + ' · ' + esc(s.id) + ' · 🏫 ' + esc(s.campus) + '</div></div></div>' +
+      '<div class="idc-linkbox"><div class="lt">Editable parent profile link</div>' +
+        '<div class="idc-linkrow"><input id="idc-p-link" value="' + esc(link) + '" readonly>' +
+          '<button class="idc-lbtn" data-clinkedit="1">Edit</button></div>' +
+        '<div class="idc-linkacts">' +
+          '<button class="idc-lbtn" data-clinksave="1">Save</button>' +
+          '<button class="idc-lbtn" data-clinkcancel="1">Cancel</button>' +
+          '<button class="idc-lbtn" data-ccopy="idc-p-link">Copy</button>' +
+          '<button class="idc-lbtn wa" data-cwshare="1">WhatsApp</button></div></div>' +
+      '<div class="idc-linkbox"><div class="lt">Mobile app link</div>' +
+        '<div class="idc-linkrow"><input id="idc-a-link" value="' + esc(appLink) + '" readonly>' +
+          '<button class="idc-lbtn" data-ccopy="idc-a-link">Copy</button>' +
+          '<button class="idc-lbtn wa" data-cwapp="1">WhatsApp</button></div></div>' +
+      '<div class="idc-prow"><div><div class="pl">Edit profile (parent access)</div><div class="pd">Let the parent edit the student\'s details from the shared link.</div></div>' +
+        '<button class="idc-lbtn" data-cparentedit="1">Open</button></div>' +
+      '<div class="idc-prow"><div><div class="pl">Lock profile</div><div class="pd" id="idc-lockd">' + (s.locked ? 'Profile is locked — no further edits.' : 'Unlock to allow edits after parent verification.') + '</div></div>' +
+        '<button class="idc-switch ' + (s.locked ? 'on' : '') + '" id="idc-locksw" data-clock="1" aria-label="Lock profile"></button></div>' +
+      '<div class="idc-pshist"><div class="lt">Card status history</div>' +
+        '<div style="font-size:11.5px;color:var(--idc-purple-ink);font-weight:700">' + done + ' of 8 done</div>' +
+        '<div class="idc-minibar"><div style="width:' + PCT(s.stage) + '%"></div></div>' +
+        hist.map(function (h) { return '<div class="idc-pstep ' + (h.d ? '' : 'pend') + '"><span class="n">' + esc(h.n) + '</span><span class="d">' + esc(h.d || 'Pending') + '</span></div>'; }).join('') +
+      '</div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d) closeShare(); });
+  }
+  function closeShare() {
+    var el = document.getElementById('idc-share-wrap');
+    if (el) el.remove();
+    if (state.SPID) state.SPID.shareId = null;
+  }
+  function toggleLock() {
+    var id = state.SPID && state.SPID.shareId;
+    var s = id ? S(id) : null;
+    if (!s) return;
+    s.locked = !s.locked;
+    var sw = document.getElementById('idc-locksw');
+    var ld = document.getElementById('idc-lockd');
+    if (sw) sw.classList.toggle('on', s.locked);
+    if (ld) ld.textContent = s.locked ? 'Profile is locked — no further edits.' : 'Unlock to allow edits after parent verification.';
+    snackbar(s.locked ? 'Profile locked — parents can no longer edit' : 'Profile unlocked — parents can edit');
+  }
+  function copyText(id, msg) {
+    var i = document.getElementById(id);
+    if (!i) return;
+    i.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    snackbar(msg);
+  }
+
+  /* ---------- receiver-name dialog (RBAC: SP MAY mark stage-8 received) ---------- */
+  function openReceiver(id) {
+    var s = S(id); if (!s) return;
+    var c = C(); c.recvId = id; c.menuId = null;
+    var d = document.createElement('div');
+    d.className = 'idc-overlay center on'; d.id = 'idc-recv-wrap';
+    d.innerHTML = '<div class="idc-dlg">' +
+      '<h3>Confirm ID card receipt</h3>' +
+      '<div class="idc-who"><b>' + esc(s.name) + '</b> · ' + esc(s.cls) + ' · 🏫 ' + esc(s.campus) + '<br>' + esc(s.id) + ' · Current: Delivered by Vendor</div>' +
+      '<div class="idc-pform">' +
+        '<div class="idc-fld"><label>Received by (authorised person) <span class="req">*</span></label>' +
+          '<input id="idc-r-name" placeholder="Enter receiver\'s full name" oninput="this.parentNode.parentNode.querySelector(\'#idc-r-err\').style.display=\'none\'"></div>' +
+        '<div class="idc-fld"><label>Role</label><select id="idc-r-role">' +
+          '<option>Class Teacher</option><option>Office Staff</option><option>Principal</option>' +
+          '<option>Vice Principal</option><option>Coordinator</option><option>Super Principal</option>' +
+          '<option>Authorised School Staff</option></select></div>' +
+        '<div class="idc-fld"><label>Receipt remarks (optional)</label><input id="idc-r-note" placeholder="Enter remarks"></div>' +
+      '</div>' +
+      '<p id="idc-r-err" style="display:none;color:var(--idc-red);font-size:12px;font-weight:700;margin:8px 0 0">Receiver name is required.</p>' +
+      '<div class="idc-sheet-actions"><button class="idc-abtn" data-crecvconfirm="1">Confirm Received</button>' +
+        '<button class="idc-abtn idc-cancel" data-crecvclose="1">Cancel</button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d) closeReceiver(); });
+  }
+  function closeReceiver() {
+    var el = document.getElementById('idc-recv-wrap');
+    if (el) el.remove();
+    if (state.SPID) state.SPID.recvId = null;
+  }
+  function confirmReceiver() {
+    var nm = document.getElementById('idc-r-name').value.trim();
+    if (!nm) { document.getElementById('idc-r-err').style.display = ''; return; }
+    var role = document.getElementById('idc-r-role').value;
+    var note = document.getElementById('idc-r-note').value.trim();
+    var id = state.SPID && state.SPID.recvId;
+    var s = id ? S(id) : null;
+    if (!s) { closeReceiver(); return; }
+    s.stage = 8; s.tone = 'purple';
+    s.logistics = Object.assign(s.logistics || {}, { recvBy: nm + ' (' + role + ')', note: note });
+    s.times.push(nowStamp());
+    closeReceiver(); render();
+    snackbar('Verified and marked received by ' + nm + ' (' + role + ')');
+  }
+
+  /* ---------- photo enlarge viewer ---------- */
+  function openPhoto(id) {
+    var s = S(id); if (!s) return;
+    var d = document.createElement('div');
+    d.className = 'idc-pv on'; d.id = 'idc-pv';
+    d.innerHTML = '<button class="idc-pvx" data-cpvclose="1">✕</button>' +
+      (s.photo ? '<div class="idc-big">' + esc(s.photo) + '</div>' : '<div class="idc-big" style="font-size:60px">👤</div>') +
+      '<div class="idc-bignm">' + esc(s.name) + '</div>' +
+      '<div class="idc-bigadm">' + esc(s.id) + ' · ' + esc(s.cls) + ' · ' + esc(s.campus) + '</div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-cpvclose]')) closePhoto(); });
+  }
+  function closePhoto() {
+    var el = document.getElementById('idc-pv');
+    if (el) el.remove();
+  }
+
+  /* ---------- workflow actions ---------- */
+  function cardAction(id, act) {
+    var s = S(id); if (!s) return;
+    if (act === 'MARK RECEIVED') { openReceiver(id); return; }
+    if (act === 'SEND PRINT') { s.stage = 3; s.tone = 'green'; s.times.push(nowStamp()); }
+    else if (act === 'MARK DONE') { s.stage = 4; s.times.push(nowStamp()); }
+    else if (act === 'SEND TRANSIT') {
+      s.stage = 5; s.times.push(nowStamp());
+      s.logistics = Object.assign(s.logistics || {}, { tracking: 'BD-' + (77000000 + parseInt(String(s.id).replace(/\D/g, ''), 10)) + ' · Blue Dart Express', note: 'In transit — Jaipur hub', dispBy: 'Ramesh Yadav (Vendor staff)', delBy: null });
+    } else if (act === 'MARK DELIVERED') { s.stage = 6; s.times.push(nowStamp()); s.logistics = Object.assign(s.logistics || {}, { delBy: 'Mohan Lal (Delivery person)' }); }
+    C().menuId = null; render();
+    snackbar(act + ' — card updated');
+  }
+
+  /* ---------- carousel: momentum drag + hold arrows (delegated) ---------- */
+  function updateCarousel() {
+    var t = document.getElementById('idc-tabs');
+    var f = document.getElementById('idc-cfade');
+    var ind = document.getElementById('idc-scind');
+    if (!t || !f) return;
+    var max = t.scrollWidth - t.clientWidth;
+    var left = f.querySelector('.idc-carrow[data-ccar="left"]');
+    var right = f.querySelector('.idc-carrow[data-ccar="right"]');
+    if (left) left.disabled = t.scrollLeft <= 2;
+    if (right) right.disabled = t.scrollLeft >= max - 2;
+    f.classList.toggle('fade-l', t.scrollLeft > 4);
+    f.classList.toggle('fade-r', t.scrollLeft < max - 4);
+    if (ind) {
+      if (max <= 2) ind.classList.remove('on');
+      else {
+        ind.classList.add('on');
+        var th = document.getElementById('idc-scthumb');
+        var w = t.clientWidth / t.scrollWidth;
+        if (th) {
+          th.style.width = (w * 100) + '%';
+          th.style.left = ((t.scrollLeft / t.scrollWidth) * 100) + '%';
+        }
+      }
+    }
+  }
+  function centerChip(k) {
+    var t = document.getElementById('idc-tabs');
+    if (!t) return;
+    var el = t.querySelector('.idc-tab[data-cchip="' + k + '"]');
+    if (!el) return;
+    var target = el.offsetLeft - (t.clientWidth - el.offsetWidth) / 2;
+    t.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }
+  function wireCarousel() {
+    var t = document.getElementById('idc-tabs');
+    if (!t || t.__wired) return;
+    t.__wired = true;
+    var down = false, startX = 0, startL = 0, lastX = 0, lastT = 0, v = 0, moved = 0, raf = null;
+    t.addEventListener('pointerdown', function (e) {
+      down = true; moved = 0; startX = lastX = e.clientX; startL = t.scrollLeft; lastT = performance.now(); v = 0;
+    });
+    t.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX; moved = Math.max(moved, Math.abs(dx));
+      var now = performance.now(), dt = now - lastT || 16;
+      v = (e.clientX - lastX) / dt; lastX = e.clientX; lastT = now;
+      t.scrollLeft = startL - dx; updateCarousel();
+    });
+    var end = function () {
+      if (!down) return; down = false;
+      var cur = t.scrollLeft;
+      var step = function () {
+        v *= 0.94; cur -= v * 16; t.scrollLeft = cur; updateCarousel();
+        if (Math.abs(v) > 0.02) raf = requestAnimationFrame(step);
+      };
+      if (Math.abs(v) > 0.05) step();
+    };
+    t.addEventListener('pointerup', end);
+    t.addEventListener('pointercancel', end);
+    t.addEventListener('click', function (e) {
+      if (moved > 8) { e.stopPropagation(); e.preventDefault(); return; }
+      var el = e.target.closest('.idc-tab');
+      if (!el) return;
+      setChip(el.dataset.cchip);
+    });
+    t.addEventListener('scroll', updateCarousel, { passive: true });
+    window.addEventListener('resize', updateCarousel);
+  }
+  function wireArrows() {
+    var t = document.getElementById('idc-tabs');
+    if (!t || t.__arrows) return;
+    t.__arrows = true;
+    ['left', 'right'].forEach(function (dir) {
+      var b = t.parentNode.querySelector('.idc-carrow[data-ccar="' + dir + '"]');
+      if (!b) return;
+      var hold = null, speed = 6;
+      var stop = function () { if (hold) clearInterval(hold); hold = null; speed = 6; b.classList.remove('hold'); updateCarousel(); };
+      var start = function () {
+        b.classList.add('hold');
+        hold = setInterval(function () { t.scrollLeft += (dir === 'left' ? -1 : 1) * speed; speed = Math.min(24, speed + 1.4); updateCarousel(); }, 16);
+      };
+      b.addEventListener('pointerdown', function (e) { if (b.disabled) return; e.preventDefault(); start(); });
+      b.addEventListener('pointerup', stop);
+      b.addEventListener('pointerleave', stop);
+      b.addEventListener('pointercancel', stop);
+      b.addEventListener('click', function (e) {
+        if (movedGuard()) return;
+        t.scrollBy({ left: (dir === 'left' ? -1 : 1) * t.clientWidth * 0.5, behavior: 'smooth' });
+      });
+    });
+  }
+  var _lastMoved = 0;
+  function movedGuard() { return _lastMoved > 8; }
+  function armMoved(v) { _lastMoved = v; }
+
+  /* ---------- global click delegation for the ID-card workflow (capture) ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var el = t.closest ? t.closest('[data-csel],[data-cmenu],[data-cphoto],[data-cshare],[data-cact],[data-cedit],[data-crevoke],[data-cchip],[data-cfchip],[data-csort],[data-csf],[data-cdetailtoggle],[data-cneed],[data-cback],[data-csave],[data-cclose],[data-ccycle],[data-crecvconfirm],[data-crecvclose],[data-clock],[data-clinkedit],[data-clinksave],[data-clinkcancel],[data-ccopy],[data-cwshare],[data-cwapp],[data-cparentedit],[data-cpvclose],[data-ccall],[data-cmsg],[data-cwa]') : null;
+    if (!el) return;
+    if (el.dataset.cmenu) {
+      e.stopPropagation();
+      var id = el.dataset.cmenu;
+      C().menuId = (C().menuId === id ? null : id);
+      render(); return;
+    }
+    if (t.closest('.idc-cmenu')) { e.stopPropagation(); return; }
+    if (el.dataset.csel) { C().sel = el.dataset.csel; C().menuId = null; render(); return; }
+    if (el.dataset.cphoto) { e.stopPropagation(); openPhoto(el.dataset.cphoto); return; }
+    if (el.dataset.cshare) { e.stopPropagation(); openShare(el.dataset.cshare); return; }
+    if (el.dataset.cact) { e.stopPropagation(); cardAction(el.dataset.cid, el.dataset.cact); return; }
+    if (el.dataset.cedit) {
+      e.stopPropagation();
+      var cid = el.dataset.cedit;
+      var cmode = el.dataset.ceditmode || 'edit';
+      if (cmode === 'edit') { var ce = S(cid); if (ce) { ce.editSent = nowStamp(); } }
+      openEditor(cid, cmode);
+      return;
+    }
+    if (el.dataset.crevoke) { e.stopPropagation(); openEditor(el.dataset.crevoke, 'revoke'); snackbar('Revoke for correction — proof returned'); return; }
+    if (el.dataset.cchip) { setChip(el.dataset.cchip); return; }
+    if (el.dataset.cfchip) { setChip(el.dataset.cfchip); return; }
+    if (el.dataset.csort) { C().sort = el.dataset.csort; C().sfOpen = false; render(); snackbar('Sorted'); return; }
+    if (el.dataset.csf) { C().sfOpen = !C().sfOpen; render(); return; }
+    if (el.dataset.cdetailtoggle) {
+      C().detail = !C().detail;
+      try { localStorage.setItem('edumidsp_detail', C().detail ? '1' : '0'); } catch (err) {}
+      render(); snackbar(C().detail ? 'Detail card view shown' : 'Detail card view hidden'); return;
+    }
+    if (el.dataset.cneed) {
+      if (el.dataset.cneed === '0') { snackbar('Nothing pending — all caught up'); return; }
+      setChip('notreceived'); snackbar('Showing delivered cards not yet marked received'); return;
+    }
+    if (el.dataset.cback) { C().sel = null; render(); return; }
+    if (el.dataset.csave) { saveEditor(); return; }
+    if (el.dataset.cclose) {
+      if (el.dataset.cclose === 'editor') closeEditor();
+      else if (el.dataset.cclose === 'share') closeShare();
+      else if (el.dataset.cclose === 'recv') closeReceiver();
+      return;
+    }
+    if (el.dataset.ccycle) { cyclePhoto(); return; }
+    if (el.dataset.crecvconfirm) { confirmReceiver(); return; }
+    if (el.dataset.crecvclose) { closeReceiver(); return; }
+    if (el.dataset.clock) { toggleLock(); return; }
+    if (el.dataset.clinkedit) { var pi = document.getElementById('idc-p-link'); if (pi) { pi.removeAttribute('readonly'); pi.focus(); pi.select(); } return; }
+    if (el.dataset.clinksave) { var ps = document.getElementById('idc-p-link'); if (ps) ps.setAttribute('readonly', ''); snackbar('Parent profile link saved'); return; }
+    if (el.dataset.clinkcancel) { var pc = document.getElementById('idc-p-link'); if (pc) { pc.value = pc.defaultValue; pc.setAttribute('readonly', ''); } return; }
+    if (el.dataset.ccopy) { copyText(el.dataset.ccopy, 'Link copied'); return; }
+    if (el.dataset.cwshare) {
+      var lv = document.getElementById('idc-p-link');
+      var txt = 'EdumID student profile: ' + (lv ? lv.value : '');
+      var url = 'https://wa.me/?text=' + encodeURIComponent(txt);
+      if (navigator.share) { navigator.share({ text: txt }).catch(function () { window.open(url, '_blank'); }); } else window.open(url, '_blank');
+      return;
+    }
+    if (el.dataset.cwapp) {
+      var av = document.getElementById('idc-a-link');
+      window.open('https://wa.me/?text=' + encodeURIComponent('Download the EdumID app: ' + (av ? av.value : '')), '_blank');
+      return;
+    }
+    if (el.dataset.cparentedit) { snackbar('Parent edit access enabled via shared link'); return; }
+    if (el.dataset.cpvclose) { closePhoto(); return; }
+    if (el.dataset.ccall) { e.stopPropagation(); snackbar('Calling…'); return; }
+    if (el.dataset.cmsg) { e.stopPropagation(); snackbar('Message…'); return; }
+    if (el.dataset.cwa) { e.stopPropagation(); snackbar('WhatsApp to ' + el.dataset.cwa); return; }
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closePhoto(); closeShare(); closeEditor(); closeReceiver(); }
+  });
+
+  /* ---------- carousel init after render (hook the app&apos;s render) ---------- */
+  var _origRender = window.render;
+  if (typeof _origRender === 'function') {
+    window.render = function () {
+      var out = _origRender.apply(this, arguments);
+      if (state.screen === 'idcard') {
+        requestAnimationFrame(function () {
+          wireCarousel(); wireArrows(); updateCarousel();
+          var k = C().chip;
+          var t = document.getElementById('idc-tabs');
+          if (t) t.scrollLeft = 0;
+          setTimeout(function () { centerChip(k); updateCarousel(); }, 30);
+        });
+      }
+      if (state.screen === 'data' || state.screen === 'idcard') {
+        var cnt = document.getElementById('idc-count');
+        if (cnt) cnt.textContent = rosterAll().length;
+      }
+      return out;
+    };
+  }
+
+  /* expose for the screen router / test harness */
+  window.SPID_screenIdcard = screenIdcard;
+  window.SPID_liveChips = liveChips;
+  window.SPID_openEditor = openEditor;
+  window.SPID_openShare = openShare;
+  window.SPID_openReceiver = openReceiver;
+  window.SPID_openPhoto = openPhoto;
+  window.SPID_setChip = setChip;
+  window.SPID_cardAction = cardAction;
+  window.SPID_roster = rosterAll;
+  window.SPID_byId = S;
 })();
 
 </script>
