@@ -1309,6 +1309,59 @@ button { font-family: inherit; }
 .dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
 .dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
 .dh-card-chev{color:var(--md-primary);width:22px;height:22px}
+/* ---------- Per-student ID-card production (Readdy port · T_ prefixed) ----------
+   spec map: Complete=green, Incomplete=orange, Without Photo=red, In Printing=blue,
+   Delivered=purple, Received=teal, EDIT SENT=blue. */
+.T_rd-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;background:var(--rd-bg);color:var(--rd-fg);flex-shrink:0}
+.T_rd-chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.T_rd-chip.green{--rd-bg:#DCF2DE;--rd-fg:#1B5E20}
+.T_rd-chip.orange{--rd-bg:#FFE8CC;--rd-fg:#8A4B00}
+.T_rd-chip.red{--rd-bg:#FBDDDB;--rd-fg:#B3261E}
+.T_rd-chip.blue{--rd-bg:#D9E8FB;--rd-fg:#0B57D0}
+.T_rd-chip.purple{--rd-bg:#EADCF6;--rd-fg:#6A1B9A}
+.T_rd-chip.teal{--rd-bg:#CFF0EC;--rd-fg:#00695C}
+[data-theme="dark"] .T_rd-chip.green{--rd-bg:#1E3B22;--rd-fg:#9CD6A2}
+[data-theme="dark"] .T_rd-chip.orange{--rd-bg:#3D2A12;--rd-fg:#FFC97A}
+[data-theme="dark"] .T_rd-chip.red{--rd-bg:#43201D;--rd-fg:#FFB4AB}
+[data-theme="dark"] .T_rd-chip.blue{--rd-bg:#1B2E4A;--rd-fg:#AECBFA}
+[data-theme="dark"] .T_rd-chip.purple{--rd-bg:#33213F;--rd-fg:#D0A7EA}
+[data-theme="dark"] .T_rd-chip.teal{--rd-bg:#12322F;--rd-fg:#8FD9D2}
+.T_rd-comp{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--md-on-surface-variant);min-width:0}
+.T_rd-comp .bar{width:64px;height:5px;border-radius:3px;background:var(--md-surface-container-highest);overflow:hidden;flex-shrink:0}
+.T_rd-comp .bar i{display:block;height:100%;border-radius:3px;min-width:2px}
+.T_rd-comp .pc{font-weight:600;white-space:nowrap}
+.T_rd-meta{display:flex;flex-direction:column;gap:0;margin-top:10px;border-top:1px solid var(--md-outline-variant);padding-top:8px}
+.T_rd-meta-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;padding:3px 0;color:var(--md-on-surface-variant);min-width:0}
+.T_rd-meta-row b{font-weight:600;color:var(--md-on-surface);white-space:nowrap}
+.T_rd-note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);font-size:12px;line-height:17px;color:var(--md-on-surface-variant)}
+.T_rd-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.T_rd-acts .btn{flex:1;min-width:120px}
+.T_rd-timeline-hint{font-size:11.5px;color:var(--md-on-surface-variant);margin:6px 4px 0}
+/* Stage event timeline (reuses the app palette; scoped class names) */
+.T_timeline{position:relative;margin:6px 0 0 4px;padding-left:22px}
+.T_timeline::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;background:var(--md-outline-variant)}
+.T_timeline .tl-item{position:relative;padding:0 0 18px}
+.T_timeline .tl-item:last-child{padding-bottom:0}
+.T_timeline .tl-item::before{content:"";position:absolute;left:-21px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--md-primary);box-shadow:0 0 0 3px var(--md-primary-container)}
+.T_timeline .tl-item.done::before{background:var(--md-secondary-container);box-shadow:0 0 0 3px var(--md-surface-container-highest)}
+.T_timeline .tl-title{font-size:14px;font-weight:500}
+.T_timeline .tl-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px;line-height:1.5}
+.T_timeline .tl-time{font-size:11px;color:var(--md-on-surface-variant);margin-top:1px}
+/* 7-stage journey stepper */
+.T-steps{display:flex;align-items:flex-start;gap:0;margin-top:4px}
+.T-step{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative}
+.T-step::before{content:"";position:absolute;top:11px;left:calc(-50% + 13px);right:calc(50% + 13px);height:2px;background:var(--md-outline-variant)}
+.T-step:first-child::before{display:none}
+.T-step.done::before{background:var(--md-primary)}
+.T-step-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--md-surface-container-high);color:var(--md-on-surface-variant);border:2px solid var(--md-outline-variant);flex-shrink:0}
+.T-step.done .T-step-dot{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.T-step.cur .T-step-dot{background:var(--md-primary-container);border-color:var(--md-primary);color:var(--md-on-primary-container);box-shadow:0 0 0 4px var(--md-primary-container)}
+.T-step-lab{font-size:10px;line-height:1.2;color:var(--md-on-surface-variant)}
+.T-step.cur .T-step-lab{color:var(--md-on-surface);font-weight:600}
+.T-step.done .T-step-lab{color:var(--md-on-surface)}
+/* small utilities the journey markup relies on (absent in this app) */
+.sh-ic{width:20px;height:20px;color:var(--md-primary);flex-shrink:0}
+.sheet-body{padding:8px 20px 0;overflow-y:auto;flex:1;min-height:0}
 </style>
 </head>
 <body>
@@ -1448,6 +1501,9 @@ const T_students = [
   T_mk('st8','Sara Fernandes','10B','B','10B-15','ADM-2024-0840','16 Feb 2009','Female','B+','+91 90008 88888','12 Commercial St','Joseph Fernandes','+91 90008 88889','Maria Fernandes','+91 90008 88890','Joseph Fernandes','Father','+91 90008 88889','+91 90008 88899','Verified','Available','Approved','P'),
   T_mk('st9','Rohan Gupta','10B','B','10B-21','ADM-2024-0889','30 Jul 2009','Male','O+','+91 90009 99999','88 Koramangala','Manoj Gupta','+91 90009 99990','Anita Gupta','+91 90009 99991','Manoj Gupta','Father','+91 90009 99990','+91 90009 99999','Incomplete','Pending','Pending',''),
   T_mk('st10','Meera Iyer','10B','B','10B-08','ADM-2024-0573','11 Dec 2009','Female','AB-','+91 90010 10101','5 Jayanagar 4th Blk','Krishna Iyer','+91 90010 10102','Gita Iyer','+91 90010 10103','Krishna Iyer','Father','+91 90010 10102','+91 90010 10109','Verified','Available','Approved','P'),
+  T_mk('st11','Karan Singh','10A','A','10A-19','ADM-2024-0798','25 May 2009','Male','O+','+91 90011 11101','14 Lake View','Harpreet Singh','+91 90011 11102','Simran Kaur','+91 90011 11103','Harpreet Singh','Father','+91 90011 11102','+91 90011 11109','Verified','Available','Approved','P'),
+  T_mk('st12','Meera Nair','10B','B','10B-11','ADM-2024-0603','21 Feb 2010','Female','AB-','+91 90012 12101','7 Hill Rd','Rajeev Nair','+91 90012 12102','Lakshmi Nair','+91 90012 12103','Rajeev Nair','Father','+91 90012 12102','+91 90012 12109','Verified','Available','Approved','P'),
+  T_mk('st13','Arjun Mehta','10A','A','10A-21','ADM-2024-0742','18 Jul 2009','Male','B+','+91 90013 13101','22 Station Rd','Pankaj Mehta','+91 90013 13102','Rekha Mehta','+91 90013 13103','Pankaj Mehta','Father','+91 90013 13102','+91 90013 13109','Verified','Available','Approved','P'),
 ];
 function T_mk(id,name,cls,sec,roll,adm,dob,gender,blood,mob,addr,fg,fgm,mg,mgm,g,grel,gm,ec,data,photo,proof,att){
   return { id,name,cls,sec,roll,adm,dob,gender,blood,mob,addr,fg,fgm,mg,mgm,g,grel,gm,ec,
@@ -1867,7 +1923,8 @@ function T_screenStudents(){
   const item=(s)=>'<div class="roster-item" data-student="'+s.id+'" role="button" tabindex="0" aria-label="'+s.name+', '+s.cls+'-'+s.sec+'">'+
     '<label class="bulk-cb" onclick="event.stopPropagation()"><input type="checkbox" class="t-bulk" data-bulk-id="'+s.id+'" aria-label="Select '+s.name+'"></label>'+T_avatar(s.name)+
     '<div style="flex:1;min-width:0"><div class="r-name">'+s.name+'</div><div class="r-meta">Adm '+s.adm+' · '+s.cls+'-'+s.sec+' · Roll '+s.roll+'</div>'+
-    '<div class="r-dots" aria-hidden="true">'+dot(s.dataStatus)+dot(s.photoStatus)+dot(s.proofStatus)+'<span class="dl">Data · Photo · Proof</span></div></div>'+
+    '<div class="r-dots" aria-hidden="true">'+dot(s.dataStatus)+dot(s.photoStatus)+dot(s.proofStatus)+'<span class="dl">Data · Photo · Proof</span></div>'+
+    '<div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+T_rdChip(T_cardOf(s))+T_compBar(T_cardOf(s))+'</div></div>'+
     T_ic('chev')+'</div>';
   const searchBox='<div class="search-box">'+T_ic('search')+'<input id="t-search" type="search" placeholder="Search name / admission / roll" value="'+T_state.search+'" aria-label="Search students">'+
     (T_state.search?'<button class="clear-btn" data-act="clear-search" aria-label="Clear search">'+T_ic('close')+'</button>':'')+'</div>';
@@ -1919,7 +1976,8 @@ function T_screenStudent(){
     '<div class="row" style="align-items:flex-start;gap:16px"><div class="profile-photo">'+T_photoSvg()+'</div>'+
       '<div style="flex:1;min-width:0"><div class="title-large" style="margin:0">'+st.name+'</div>'+
       '<div class="body-medium t-muted" style="margin-top:2px">Adm '+st.adm+' · '+st.cls+'-'+st.sec+' · Roll '+st.roll+'</div>'+
-      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+T_pill(st.dataStatus)+T_pill('Photo '+st.photoStatus)+T_pill('Proof '+st.proofStatus)+'</div></div></div>'+
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+T_pill(st.dataStatus)+T_pill('Photo '+st.photoStatus)+T_pill('Proof '+st.proofStatus)+T_rdChip(T_cardOf(st))+'</div></div></div>'+
+    T_journeyBlock(st)+
     '<div class="conn-banner" style="margin-top:16px">'+T_ic('eye_off')+'<div><b>Privacy (C28 · BR-049):</b> National ID, income, fee balance and vendor margin are never shown on Teacher screens — the server DTO projection strips them.</div></div>'+
     T_section('Student details',personal)+T_section('Guardian details',guardian)+T_section('Academic details',academic)+
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Actions</h2></div>'+actions+
@@ -2702,6 +2760,242 @@ function T_dlgIdPreview(){
     '<div class="d-actions" style="margin-top:16px"><button class="btn text" data-act="close-dialog">Close</button><button class="btn filled" data-act="download-pdf">'+T_ic('pdf')+' PDF</button></div>');
 }
 
+/* ================================================================
+   Per-student ID-card production & delivery journey (Readdy port · T_ prefixed)
+   Ported from the Principal mobile prototype to the Teacher prefix.
+   PRS scope — Teacher is granted LESS than Principal, so Principal-only
+   actions are STRIPPED here:
+     · Edit profile (C24) — GRANTED for own classes -> Edit Profile -> EDIT SENT.
+     · Confirm card distribution (C26) — GRANTED for own classes. This is the
+       handover of delivered cards to the class, NOT "Mark Received" (the
+       receipt at school, C26) which is Principal-only -> NOT offered here.
+     · Approve a proof / reprint (C36 / C25) — NOT granted -> absent.
+     · Approve permanent delete (C6) — NOT granted -> absent.
+   The received / delivery stage still shows INFORMATIONALLY (7th stepper node).
+   All content is MOCK demo data (no real PII). Additive only.
+   ================================================================ */
+const T_STAGES = [
+  { id:'ready',     label:'Ready / Not Sent',    short:'Ready' },
+  { id:'sent',      label:'Sent for Print',      short:'Sent' },
+  { id:'printing',  label:'Printing Started',    short:'Printing' },
+  { id:'done',      label:'Printing Done',       short:'Done' },
+  { id:'transit',   label:'Packed &amp; In Transit', short:'Transit' },
+  { id:'delivered', label:'Delivered by Vendor', short:'Delivered' },
+  { id:'received',  label:'Received at School',  short:'Received' }
+];
+function T_mkCard(o) {
+  o = o || {};
+  return {
+    stage: o.stage || 1,
+    complete: o.complete == null ? 100 : o.complete,
+    missing: o.missing || [],
+    sentAt: o.sentAt || null, printingAt: o.printingAt || null, doneAt: o.doneAt || null,
+    transitAt: o.transitAt || null, deliveredAt: o.deliveredAt || null, receivedAt: o.receivedAt || null,
+    receivedBy: o.receivedBy || null, receivedMode: o.receivedMode || null,
+    editSentAt: o.editSentAt || null,
+    msg: o.msg || '',
+    events: o.events || []
+  };
+}
+/* Default card state derived from the teacher roster status (no explicit card seed).
+   Teacher students carry dataStatus / photoStatus, not a card, so derive from those. */
+function T_defaultCard(s) {
+  var data = s.dataStatus || 'Incomplete', photo = s.photoStatus || 'Pending';
+  if (data === 'Incomplete') {
+    var missing = ['Date of birth'];
+    if (photo !== 'Available') missing = ['Photo'].concat(missing);
+    return T_mkCard({
+      stage:1, complete:60, missing:missing,
+      msg:'Data incomplete — fill all fields before sending for print',
+      events:[{ label:'Profile created', when:'15-AUG-2025 09:00', by:'School', note:'Data incomplete' }]});
+  }
+  if (photo !== 'Available') {
+    return T_mkCard({
+      stage:1, complete:70, missing:['Photo'],
+      msg:'Needs photo before the card can go to print',
+      events:[{ label:'Profile created', when:'15-AUG-2025 09:00', by:'School', note:'Photo pending' }]});
+  }
+  return T_mkCard({
+    stage:1, complete:100, msg:'Profile complete — check and send for print',
+    events:[{ label:'Profile complete', when:'20-AUG-2025 11:30', by:'School', note:'All fields verified · ready for print' }]});
+}
+/* Stable per-student card: memoised so journey mutations (edit / print / distribute) persist. */
+function T_cardOf(s) {
+  if (!s.card) s.card = T_defaultCard(s);
+  return s.card;
+}
+function T_now() {
+  const d = new Date();
+  const mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  return p(d.getDate()) + '-' + mons[d.getMonth()] + '-' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* Readdy status chip: tone per seed spec (Complete=green, Incomplete=orange,
+   Without Photo=red, In Printing=blue, Delivered=purple, Received=teal, EDIT SENT=blue). */
+function T_rdChip(card) {
+  let label = 'Complete', tone = 'green';
+  if (card.editSentAt && card.stage < 2) { label = 'EDIT SENT'; tone = 'blue'; }
+  else if (card.stage <= 1) {
+    if (card.complete < 100) {
+      if ((card.missing || []).indexOf('Photo') > -1) { label = 'Without Photo'; tone = 'red'; }
+      else { label = 'Incomplete'; tone = 'orange'; }
+    } else { label = 'Complete'; tone = 'green'; }
+  }
+  else if (card.stage === 2) { label = 'Sent for Print'; tone = 'blue'; }
+  else if (card.stage === 3) { label = 'In Printing'; tone = 'blue'; }
+  else if (card.stage === 4) { label = 'Printing Done'; tone = 'blue'; }
+  else if (card.stage === 5) { label = 'In Transit'; tone = 'purple'; }
+  else if (card.stage === 6) { label = 'Delivered'; tone = 'purple'; }
+  else { label = 'Received'; tone = 'teal'; }
+  return '<span class="T_rd-chip ' + tone + '"><span class="dot"></span>' + label + '</span>';
+}
+/* Profile-completeness indicator (data fields) — separate from print-readiness. */
+function T_compBar(card) {
+  const c = Math.max(0, Math.min(100, card.complete));
+  const col = c >= 100 ? '#2E7D32' : c >= 70 ? '#EF6C00' : '#C62828';
+  return '<span class="T_rd-comp" title="Profile completeness ' + c + '%"><span class="bar"><i style="width:' + c + '%;background:' + col + '"></i></span><span class="pc">' + c + '%</span></span>';
+}
+/* Journey timestamps + edit-sent note (append-only, read from the card). */
+function T_cardMeta(card) {
+  let rows = '';
+  const add = (k, v) => { if (v) rows += '<div class="T_rd-meta-row"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  add('Sent for print', card.sentAt);
+  add('Printing started', card.printingAt);
+  add('Printing done', card.doneAt);
+  add('Packed &amp; in transit', card.transitAt);
+  add('Delivered', card.deliveredAt);
+  if (card.receivedAt) add('Received', card.receivedAt + (card.receivedBy ? ' · ' + card.receivedBy : '') + (card.receivedMode ? ' · ' + card.receivedMode + ' receipt' : ''));
+  if (card.editSentAt) add('Edit sent on', card.editSentAt);
+  return rows ? '<div class="T_rd-meta">' + rows + '</div>' : '';
+}
+/* Append-only event history, newest-first. Never overwritten. */
+function T_eventTimeline(card) {
+  const evs = (card.events || []).slice().reverse();
+  if (!evs.length) return '<div class="body-small t-muted">No activity yet.</div>';
+  return evs.map(ev =>
+    '<div class="tl-item done"><div class="tl-title">' + (ev.label || '') + '</div>' +
+    (ev.note ? '<div class="tl-sub">' + ev.note + '</div>' : '') +
+    '<div class="tl-time">' + (ev.when || '') + ' · ' + (ev.by || 'School') + '</div></div>'
+  ).join('');
+}
+/* Action buttons for the card journey — Teacher scope (C24 edit, C26 confirm
+   distribution). Teacher may NOT Mark Received (Principal-only receipt at
+   school), may NOT approve a proof / reprint (C36 / C25) and may NOT approve a
+   permanent delete (C6) — none of those are offered here. */
+function T_cardActions(st) {
+  const card = T_cardOf(st);
+  let a = '';
+  if (card.stage < 7) {
+    a += '<button class="btn outlined" data-act="T-edit-profile" data-student="' + st.id + '" title="Edit before Verify &amp; Lock (C24 · own classes)">' + T_ic('edit') + ' Edit Profile</button>';
+  }
+  if (card.stage === 1) {
+    a += '<button class="btn filled" data-act="T-send-print" data-student="' + st.id + '" title="Send to print — two separate events (Sent for Print · Printing Started)">' + T_ic('send') + ' Send Print</button>';
+  }
+  if (card.stage === 6) {
+    a += '<button class="btn tonal" data-act="T-confirm-dist" data-student="' + st.id + '" title="C26 · confirm card distribution to the class (own classes)">' + T_ic('task_alt') + ' Confirm distribution</button>';
+  }
+  return a ? '<div class="T_rd-acts">' + a + '</div>' : '';
+}
+/* Per-student journey: 7-stage stepper + meta + per-card message + actions. */
+function T_journeyBlock(st) {
+  const card = T_cardOf(st);
+  const steps = T_STAGES.map((s, i) => {
+    const idx = i + 1;
+    let state = 'todo';
+    if (card.stage > idx) state = 'done';
+    else if (card.stage === idx) state = 'cur';
+    return { label: s.short, state };
+  });
+  return '<div class="sec-head" style="margin-top:20px"><span class="sh-ic">' + T_ic('badge') + '</span><h2 class="headline-small sh-title" style="margin:0">ID-card production</h2>' +
+      '<span style="margin-left:auto">' + T_rdChip(card) + '</span></div>' +
+    '<div class="card outlined">' +
+      '<div class="row" style="align-items:flex-start;gap:10px"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + T_ic('assignment') + '</span>' +
+      '<div style="flex:1;min-width:0"><div class="title-small">' + (card.stage === 7 ? 'Journey complete — received at school' : 'Card journey') + '</div>' +
+      '<div class="body-small t-muted">' + T_STAGES[card.stage - 1].label + ' · Delivered &ne; complete — completes only at Received at School. Teacher confirms distribution (C26); the school receipt is recorded by the Principal.</div></div></div>' +
+      '<div style="margin-top:14px">' + T_stepIndicator(steps) + '</div>' +
+      T_cardMeta(card) +
+      (card.msg ? '<div class="T_rd-note">' + card.msg + '</div>' : '') +
+      T_cardActions(st) +
+    '</div>' +
+    '<div class="sec-head" style="margin-top:18px"><span class="sh-ic">' + T_ic('history') + '</span><h3 style="margin:0;font-size:16px">Activity</h3></div>' +
+    '<div class="card flat"><div class="T_timeline">' + T_eventTimeline(card) + '</div></div>' +
+    '<p class="T_rd-timeline-hint">Append-only event history · newest first · profile edits and photo changes are events, not stages.</p>';
+}
+/* 7-stage stepper rail (teacher-local; the app has no stepIndicator helper). */
+function T_stepIndicator(steps) {
+  return '<div class="T-steps">' + steps.map(function(s){
+    return '<div class="T-step ' + s.state + '"><span class="T-step-dot"></span><span class="T-step-lab">' + s.label + '</span></div>';
+  }).join('') + '</div>';
+}
+/* Edit Profile sheet (C24) — photo / name / class / section / DOB / guardian. */
+function T_openEditProfile(st) {
+  T_closeSheet();
+  const num = (st.cls || '10A').replace(/[^0-9]/g, '') || '10';
+  const sec = (st.sec || (st.cls || 'A').slice(String(num).length)) || 'A';
+  const body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Edit profile — ' + st.name.split(' ')[0] + '</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 14px">C24 · edit before Verify &amp; Lock (own classes). On save the status flips to EDIT SENT and the change is sent for verification.</div>' +
+    '<div class="row" style="justify-content:center;margin:2px 0 12px"><div class="profile-photo" style="width:92px;height:92px;border-radius:22px">' + T_photoSvg() + '</div></div>' +
+    '<button class="chip assist" data-act="T-ep-photo" data-student="' + st.id + '" style="margin:0 auto 16px;display:block">' + T_ic('camera', 'sm') + ' Change photo</button>' +
+    T_field('Student name', 'person', '<input id="T-ep-name" value="' + st.name + '">') +
+    T_field('Class', 'school', '<select id="T-ep-cls">' + ['6','7','8','9','10','11','12'].map(n => '<option' + (n === num ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>') +
+    T_field('Section', 'groups', '<select id="T-ep-sec">' + ['A','B','C','D','E','F'].map(n => '<option' + (n === sec ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>') +
+    T_field('Date of birth', 'calendar', '<input id="T-ep-dob" value="' + st.dob + '">') +
+    T_field('Guardian', 'person', '<input id="T-ep-father" value="' + st.fg + '">') +
+    '</div>';
+  const actions = '<button class="btn text" data-act="T-close-sheet">Cancel</button>' +
+    '<button class="btn filled" data-act="T-save-edit" data-student="' + st.id + '">' + T_ic('check', 'sm') + ' Save &amp; send for verification</button>';
+  T_openSheet('<div class="sheet-title">Edit profile</div>' + body + '<div class="d-actions" style="padding:12px 20px 20px">' + actions + '</div>');
+}
+/* Confirm card distribution (C26) — teacher hands the delivered cards to the class.
+   This is NOT the school receipt (Mark Received, Principal-only) — it records the
+   class distribution only; the 7th stage stays informationally the school receipt. */
+function T_openDistDialog(st) {
+  T_openDialog(
+    '<h2 class="d-title">Confirm distribution — ' + st.name.split(' ')[0] + '</h2>' +
+    '<div class="d-body">C26 · confirm card distribution to the class (own classes). The card was delivered by the vendor; confirm you have handed it to the student. The Received-at-School receipt is recorded by the Principal.</div>' +
+    '<div class="T_rd-note" style="margin:0 0 16px">Card handed to <b>' + st.name + '</b> · ' + st.cls + '-' + st.sec + ' · Roll ' + st.roll + '</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="T-dist-confirm" data-student="' + st.id + '">' + T_ic('check', 'sm') + ' Confirm distribution</button></div>'
+  );
+}
+
+/* Explicit card state for the appended demo students so several journey stages
+   have a representative in the class roster (Readdy seed spec). Ids not listed
+   derive their card from the roster data / photo status. Demo data only. */
+function T_cardSeed() {
+  var set = function(id, card) { var s = T_byId(id); if (s) s.card = card; };
+  set('st13', T_mkCard({ stage:5, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10',
+    msg:'Packed &amp; in transit · courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub',
+    events:[
+      { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
+      { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
+      { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
+      { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub' }
+    ]}));
+  set('st11', T_mkCard({ stage:6, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10', deliveredAt:'18-SEP-2025 11:25',
+    msg:'Delivered · Blue Dart BD-77120945 · signed at school gate · awaiting class distribution (C26)',
+    events:[
+      { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
+      { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
+      { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
+      { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841' },
+      { label:'Delivered by Vendor', when:'18-SEP-2025 11:25', by:'Vendor', note:'Blue Dart BD-77120945 · signed at school gate' }
+    ]}));
+  set('st12', T_mkCard({ stage:7, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10', deliveredAt:'17-SEP-2025 09:10', receivedAt:'17-SEP-2025 09:20',
+    receivedBy:'Mrs. Anita Verma', receivedMode:'full',
+    msg:'Received at school · full receipt · 17-SEP-2025 09:20 · distributed to the class',
+    events:[
+      { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
+      { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
+      { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
+      { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841' },
+      { label:'Delivered by Vendor', when:'17-SEP-2025 09:10', by:'Vendor', note:'Blue Dart BD-77120945' },
+      { label:'Received at School', when:'17-SEP-2025 09:20', by:'Mrs. Anita Verma', note:'Full receipt recorded by the Principal (C26)' }
+    ]}));
+}
+T_cardSeed();
+
 /* ---------- Actions ---------- */
 function T_handleAction(act,el){
   const d=(el&&el.dataset)||{};
@@ -2723,6 +3017,48 @@ function T_handleAction(act,el){
     case 'goto-verify': T_state.screen='verify'; T_render(); break;
     case 'goto-proof': T_state.screen='proof'; T_render(); break;
     case 'goto-students': T_state.screen='students'; T_render(); break;
+    /* --- Per-student ID-card workflow (T_ · C24 edit, C26 confirm distribution) --- */
+    case 'T-edit-profile': { var ts=T_byId(sid); if(ts) T_openEditProfile(ts); break; }
+    case 'T-ep-photo': T_closeSheet(); T_snackbar('Photo replaced — 1:1 crop (design stub)'); break;
+    case 'T-save-edit': {
+      var se=T_byId(sid);
+      if(se){
+        var nm=(document.getElementById('T-ep-name')||{}).value||se.name;
+        var clsN=(document.getElementById('T-ep-cls')||{}).value||'10';
+        var secE=(document.getElementById('T-ep-sec')||{}).value||'A';
+        var dobE=(document.getElementById('T-ep-dob')||{}).value||se.dob;
+        var fth=(document.getElementById('T-ep-father')||{}).value||se.fg;
+        se.name=nm; se.cls=clsN+secE; se.sec=secE; se.dob=dobE; se.fg=fth;
+        var cd=T_cardOf(se);
+        cd.editSentAt=T_now();
+        cd.msg='Edit sent to School Admin — awaiting verification (C24)';
+        cd.events.push({ label:'Profile Edited', when:cd.editSentAt, by:'Teacher', note:nm+' · '+(clsN+secE)+' · sent for verification (C24)' });
+      }
+      T_closeSheet(); T_render(); T_snackbar('Edit sent · '+(se?se.name:'')+' · awaiting verification (C24)'); break;
+    }
+    case 'T-send-print': {
+      var sp=T_byId(sid);
+      if(sp){
+        var cp=T_cardOf(sp); var ts2=T_now();
+        cp.stage=3; cp.printingAt=ts2;
+        cp.msg='In Printing · printing started '+ts2;
+        cp.events.push({ label:'Sent for Print', when:ts2, by:'School', note:'Batch released to production' });
+        cp.events.push({ label:'Printing Started', when:ts2, by:'Production Manager' });
+      }
+      T_render(); T_snackbar('Sent for print · printing started '+T_now()); break;
+    }
+    case 'T-confirm-dist': { var td=T_byId(sid); if(td) T_openDistDialog(td); break; }
+    case 'T-dist-confirm': {
+      var dc=T_byId(sid);
+      if(dc){
+        var cc=T_cardOf(dc); var ts3=T_now();
+        cc.stage=7; cc.receivedAt=ts3; cc.receivedMode='distributed'; cc.receivedBy='Teacher';
+        cc.msg='Card distributed to the class · confirmed by Teacher · '+ts3;
+        cc.events.push({ label:'Card distributed (C26)', when:ts3, by:'Teacher', note:'Confirmed card distribution to '+dc.cls+'-'+dc.sec+' · school receipt recorded by Principal' });
+      }
+      T_closeDialog(); T_render(); T_snackbar('Distribution confirmed · '+(dc?dc.name:'')+' · C26'); break;
+    }
+    case 'T-close-sheet': T_closeSheet(); break;
     case 'goto-reports': T_state.screen='reports'; T_render(); break;
     case 'report-export': T_snackbar('Class report exported (CSV)'); break;
     case 'ticket-raise': T_closeDialog(); T_snackbar('Ticket raised · routed to the school support desk'); break;
