@@ -38,5 +38,6 @@ __pycache__/
 *.bak
 02_DESIGN/Web_Console/_build/_*.js
 02_DESIGN/Web_Console/_build/stf_*.js
+02_DESIGN/Web_Console/_build/*.js.txt
 02_DESIGN/Web_Console/_stf_block.js
 02_DESIGN/Web_Console/_check_staff.sh
