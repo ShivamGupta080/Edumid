@@ -3708,7 +3708,7 @@ function reprintCard(r) {
     (withP
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="reject-reprint" data-id="' + r.id + '">Reject</button>' +
-          '<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>' +
+          SCR_gateBtn('<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('reprint.approve'), 'Reprint approval is Principal only (C25)') +
         '</div>'
       : (r.status === 'Pending Teacher' ? '<div class="req-note" style="margin-top:12px">Awaiting Teacher review (two-tier · C25)</div>' : '')) +
   '</div>';
@@ -3731,7 +3731,7 @@ function screenReprints() {
   const bar = withP > 0
     ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
         '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
-        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button></div>'
+        SCR_gateBtn('<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('reprint.approve'), 'Reprint approval is Principal only (C25)') + '</div>'
     : '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + ic('check_circle', 'sm') + ' No reprints awaiting your approval</span></div>';
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
@@ -5714,7 +5714,11 @@ document.addEventListener('click', (e) => {
   const bulk = e.target.closest('[data-bulk]');
   if (bulk) { toggleBulk(bulk.dataset.bulk); return; }
   const act = e.target.closest('[data-act]');
-  if (act) { handleAction(act.dataset.act, act); return; }
+  if (act) {
+    const denied = SCR_actionDenied(act.dataset.act, act);
+    if (denied) { snackbar(denied + ' — capability withheld (RBAC/ABAC)'); return; }
+    handleAction(act.dataset.act, act); return;
+  }
 });
 document.addEventListener('input', (e) => {
   /* Design & Proof Studio: route select/input change+input into the studio action handler */

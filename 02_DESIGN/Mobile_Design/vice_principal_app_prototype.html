@@ -304,6 +304,18 @@ button { font-family: inherit; }
   box-shadow:0 0 0 4px var(--md-primary-container);
 }
 
+/* ---------- RBAC / ABAC capability layer (C23 · C36 · C88) ---------- */
+.rbac-note{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 12px;border-radius:10px;background:var(--md-error-container);color:var(--md-on-error-container);font-size:12px;font-weight:500;line-height:1.35}
+.rbac-note svg{width:14px;height:14px;flex:none}
+.cap-lock{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--md-error);font-size:12px;font-weight:500;flex-basis:100%}
+.cap-lock svg{width:14px;height:14px;flex:none}
+.rbac-demo{margin:0 0 14px;padding:10px 14px;border:1px dashed var(--md-outline-variant);border-radius:12px;background:var(--md-surface-container-low)}
+.rbac-demo .rd-row{display:flex;align-items:center;gap:10px}
+.rbac-demo .rd-lbl{flex:1;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+.rbac-demo .rd-lbl svg{width:16px;height:16px;flex:none;color:var(--md-primary)}
+.rbac-demo .rd-sub{font-size:11px;color:var(--md-on-surface-variant);margin-top:4px}
+.rbac-demo .switch{margin-left:auto}
+
 /* ---------- FAB ---------- */
 .fab {
   position:absolute; z-index:15; right:20px; bottom:20px;
@@ -2565,6 +2577,72 @@ const principal = {
   delegation: 'Proof approval on behalf of Dr. Rajesh Khanna (Principal)',
 };
 
+/* ==============================================================================
+   RBAC / ABAC capability layer — client-side mirror of the backend NestJS seed.
+   VPR = Vice Principal (PRS §15.2 / §15.3 / C36 / C88). The role is scoped to a
+   SINGLE campus (ABAC rule 1) and exercises proof.approve (final proof sign-off)
+   ONLY while the Principal holds an ACTIVE delegation for this campus (C36/C88).
+   Permission keys mirror the seed EXACTLY — all 9 canonical keys below. The Vice
+   Principal does NOT hold student.soft_delete, proof.delegate, distribution.confirm,
+   reprint.approve, school_user.suspend, settings.manage or campus.report.view
+   (those are Principal / Super-Principal-only).
+   ============================================================================== */
+var VPR_RBAC = {
+  role: 'vice_principal',
+  campus: 'GVPS_1',                          /* single campus (base code GVPS) */
+  campuses: ['GVPS_1'],                      /* exactly one campus in scope */
+  permissions: [                             /* canonical NestJS seed keys */
+    'student.edit', 'proof.approve', 'proof.review', 'attendance.override',
+    'complaint.close', 'complaint.reopen', 'receipt.confirm',
+    'student.view', 'settings.view'
+  ],
+  /* Principal's ACTIVE proof-approval delegation for this campus (C36/C88).
+     When false, the VP loses final proof sign-off even though it holds the key. */
+  delegations: { 'proof.approve': true }
+};
+/* RBAC: true iff the role holds the permission key. */
+function VPR_can(key) { return VPR_RBAC.permissions.indexOf(key) !== -1; }
+/* ABAC campus scope: the Vice Principal is single-campus — only its own campus. */
+function VPR_canOnCampus(campus) { return campus === VPR_RBAC.campus; }
+/* ABAC final proof sign-off (C36): needs proof.approve AND an ACTIVE Principal
+   delegation for THIS campus AND campus scope. A delegation missing or off =
+   locked. */
+function VPR_canSignOff(campus) {
+  return VPR_can('proof.approve') &&
+         VPR_RBAC.delegations['proof.approve'] &&
+         VPR_canOnCampus(campus);
+}
+/* Render a <button> gated: when `allowed` is false, lock the control in place
+   (disabled) with a visible reason string — never silently hidden. */
+function VPR_gateBtn(html, allowed, reason) {
+  if (allowed) return html;
+  return html.replace(/>/, ' disabled aria-disabled="true" title="' + reason + '">') +
+    '<div class="cap-lock" role="status">' + ic('lock', 'xs') + '<span>' + reason + '</span></div>';
+}
+/* Visible lock note for a gated region (boundary stays visible). */
+function VPR_lockNote(reason) {
+  return reason ? '<div class="rbac-note" role="status">' + ic('lock', 'xs') + ' ' + reason + '</div>' : '';
+}
+/* Dispatch guard (defense in depth): returns a denial reason when `act` is
+   withheld, else null. Mirrors the render-time gates. */
+function VPR_actionDenied(act, el) {
+  var tgt = (el && el.dataset && el.dataset.campus) || VPR_RBAC.campus;
+  if (!VPR_canOnCampus(tgt)) return 'Outside your campus';
+  if (act === 'approve-proof' || act === 'bulk-approve') {
+    if (!VPR_can('proof.approve')) return 'Not permitted';
+    if (!VPR_RBAC.delegations['proof.approve']) return 'Principal delegation required (C36/C88)';
+    return null;
+  }
+  if (act === 'approve-all-reprints' || act === 'approve-reprint' || act === 'reject-reprint') return VPR_can('reprint.approve') ? null : 'Principal/Super-Principal only';
+  if (act === 'assign-approver' || act === 'delegate') return VPR_can('proof.delegate') ? null : 'Principal/Super-Principal only';
+  if (act === 'override-att' || act === 'save-override' || act === 'approve-correction' || act === 'reject-correction') return VPR_can('attendance.override') ? null : 'Not permitted';
+  if (act === 'delete-student' || act === 'confirm-delete') return VPR_can('student.soft_delete') ? null : 'Principal/Super-Principal only';
+  if (act === 'close-complaint') return VPR_can('complaint.close') ? null : 'Not permitted';
+  if (act === 'reopen-complaint') return VPR_can('complaint.reopen') ? null : 'Not permitted';
+  if (act === 'ack-delivery' || act === 'save-ack') return VPR_can('receipt.confirm') ? null : 'Not permitted';
+  return null;
+}
+
 /* School-wide classes with today's attendance (C16 · C34). present <= total always. */
 const classes = [
   { id:'6A',  name:'6A',  teacher:'Anita Desai',   total:42, present:40 },
@@ -3429,7 +3507,8 @@ function screenStudent() {
       '<button class="quick-card" data-act="view-id" data-student="' + st.id + '"><span class="qc-ic">' + ic('badge') + '</span><span class="qc-title">Digital ID</span><span class="qc-sub">Preview card</span></button>' +
       '<button class="quick-card" data-act="correct-for" data-student="' + st.id + '"><span class="qc-ic">' + ic('fact_check') + '</span><span class="qc-title">Correction</span><span class="qc-sub">Two-tier flow</span></button>' +
       '<button class="quick-card" data-act="edit-student" data-student="' + st.id + '"><span class="qc-ic">' + ic('edit') + '</span><span class="qc-title">Edit fields</span><span class="qc-sub">Authorized only</span></button>' +
-      '<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>' +
+      VPR_gateBtn('<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>',
+        VPR_can('student.soft_delete') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') +
     '</div>' +
 
     '<div class="card outlined" style="margin-top:16px"><div class="row">' +
@@ -3441,7 +3520,8 @@ function screenStudent() {
     '<div class="sticky-bar" role="group" aria-label="Student actions">' +
       '<span class="sb-note">' + ic('info', 'xs') + ' ' + st.name + ' · ' + st.status + '</span>' +
       '<button class="btn outlined" data-act="view-id" data-student="' + st.id + '" title="Preview the digital ID card">' + ic('badge') + ' ID</button>' +
-      '<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>' +
+      VPR_gateBtn('<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>',
+        VPR_can('student.soft_delete') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') +
     '</div>' +
   '</div></section>';
 }
@@ -3498,7 +3578,14 @@ function screenAttendance() {
           '<div class="req-meta" style="margin-top:4px"><b>' + c.student + '</b> · ' + c.cls + ' · ' + c.issue + '</div>' +
           '<div class="body-small t-muted" style="margin-top:2px">Raised by ' + c.by + ' · ' + c.ts + '</div></div></div>' +
           stepIndicator(steps) +
-          (pending ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="reject-correction" data-id="' + c.id + '">Reject</button><button class="btn filled" data-act="approve-correction" data-id="' + c.id + '">' + ic('check') + ' Authorize override</button></div>' : '') +
+          (pending ? '<div class="d-actions" style="margin-top:12px">' +
+            VPR_gateBtn('<button class="btn text" data-act="reject-correction" data-id="' + c.id + '">Reject</button>',
+              VPR_can('attendance.override') && VPR_canOnCampus(VPR_RBAC.campus),
+              (VPR_can('attendance.override') ? 'Outside your campus' : 'Not permitted')) +
+            VPR_gateBtn('<button class="btn filled" data-act="approve-correction" data-id="' + c.id + '">' + ic('check') + ' Authorize override</button>',
+              VPR_can('attendance.override') && VPR_canOnCampus(VPR_RBAC.campus),
+              (VPR_can('attendance.override') ? 'Outside your campus' : 'Not permitted')) +
+          '</div>' : '') +
           '</div>';
       }).join('') + '</div>' +
     '</div></section>';
@@ -3551,7 +3638,9 @@ function screenAttendance() {
             return '<div class="roster-item" style="cursor:default">' + avatarSvg(s.name) +
               '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div><div class="r-meta">Roll ' + s.roll + (v ? ' · Marked ' + (v === 'P' ? 'present' : 'absent') : ' · not marked') + '</div></div>' +
               (v ? '<span class="pill ' + (v === 'P' ? 'ok' : 'warn') + '">' + (v === 'P' ? 'Present' : 'Absent') + '</span>' : '<span class="pill">—</span>') +
-              '<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>' +
+              VPR_gateBtn('<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>',
+                VPR_can('attendance.override') && VPR_canOnCampus(VPR_RBAC.campus),
+                (VPR_can('attendance.override') ? 'Outside your campus' : 'Not permitted')) +
             '</div>';
           }).join('') + '</div>'
         : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>Sample roster not loaded</h3><p>This class has no student records in the design sample. Class summary above is school-wide.</p><button class="btn filled" style="margin-top:16px" data-act="add-student">' + ic('person_add', 'sm') + ' Add a student (C28)</button></div>') +
@@ -3575,6 +3664,12 @@ function proofCard(pr) {
   const p = byProject(pr.projectId);
   const pending = pr.status === 'Pending';
   const sel = !!state.proofSel[pr.id];
+  /* RBAC/ABAC gate for this record: final sign-off needs the delegation (C36/C88);
+     assigning an approver needs proof.delegate (Principal/Super-Principal only). */
+  const signOffOk = VPR_canSignOff(VPR_RBAC.campus);
+  const signOffReason = signOffOk ? '' : (VPR_can('proof.approve') && !VPR_RBAC.delegations['proof.approve'] ? 'Principal delegation required (C36/C88)' : 'Not permitted');
+  const delegateOk = VPR_can('proof.delegate') && VPR_canOnCampus(VPR_RBAC.campus);
+  const delegateReason = delegateOk ? '' : 'Principal/Super-Principal only';
   return '<div class="card proof-card' + (sel ? ' selected' : '') + '">' +
     '<div class="pc-top">' +
       (pending ? bulkCheck(pr.id, sel) : '') +
@@ -3592,12 +3687,12 @@ function proofCard(pr) {
       '<button class="chip assist" data-act="zoom-proof" data-id="' + pr.id + '">' + ic('zoom_in', 'sm') + ' Zoom</button>' +
       '<button class="chip assist" data-act="prev-proof" data-id="' + pr.id + '">' + ic('history', 'sm') + ' Previous version</button>' +
       '<button class="chip assist" data-act="proof-history" data-id="' + pr.id + '">' + ic('task', 'sm') + ' Approval history</button>' +
-      '<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>' +
+      VPR_gateBtn('<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>', delegateOk, delegateReason) +
     '</div>' +
     (pr.status === 'Pending'
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="proof-changes" data-id="' + pr.id + '">Request changes</button>' +
-          '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>' +
+          VPR_gateBtn('<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>', signOffOk, signOffReason) +
         '</div>'
       : '<div class="history-note" style="margin-top:12px">' + ic('verified_user') + '<div><b>Approved by Principal</b> · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div></div>') +
   '</div>';
@@ -3607,20 +3702,41 @@ function screenProofs() {
   const pending = proofs.filter(pr => pr.status === 'Pending').length;
   const chips = '<button class="chip filter' + (state.proofFilter === 'pending' ? ' selected' : '') + '" data-proof-filter="pending">Pending (' + pending + ')</button>' +
     '<button class="chip filter' + (state.proofFilter === 'all' ? ' selected' : '') + '" data-proof-filter="all">All</button>';
-  /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected. */
+  /* Bulk operation bar: live progress + disabled-with-reason until >=1 selected.
+     Final sign-off is further gated by the Principal delegation (C36/C88). */
   const sel = bulkSelected();
   const nSel = sel.length;
   const disabled = nSel === 0;
   const allOn = pending > 0 && nSel === pending;
+  const signOffOk = VPR_canSignOff(VPR_RBAC.campus);
+  const signOffReason = signOffOk ? '' : (VPR_can('proof.approve') && !VPR_RBAC.delegations['proof.approve'] ? 'Principal delegation required (C36/C88)' : 'Not permitted');
+  const bDisabled = disabled || !signOffOk;
   const bulkBar =
-    '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (disabled ? ' aria-disabled="true"' : '') + '>' +
+    '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (bDisabled ? ' aria-disabled="true"' : '') + '>' +
       '<button class="bulk-check" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" data-act="bulk-all" aria-label="Select all pending proofs">' + (allOn ? ic('check', 'sm') : '') + '</button>' +
       '<span class="sb-note">Approving <b>' + nSel + ' of ' + pending + '</b> pending proof' + (pending === 1 ? '' : 's') + '</span>' +
-      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+      '<button class="btn filled" data-act="bulk-approve"' + (bDisabled ? ' disabled aria-disabled="true" title="' + (disabled ? 'Select at least one pending proof to enable bulk approve' : signOffReason) + '"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+    '</div>';
+  /* RBAC/ABAC demo panel: flip the Principal delegation (C36/C88) and see the
+     sign-off gate react; the campus-scope row demonstrates ABAC rule 1. */
+  const demoCard =
+    '<div class="rbac-demo" role="group" aria-label="RBAC / ABAC demo controls">' +
+      '<div class="rd-row">' +
+        '<div style="flex:1;min-width:0"><div class="rd-lbl">' + ic('verified_user', 'sm') + ' Principal delegation (C36/C88)</div>' +
+          '<div class="rd-sub">' + (VPR_RBAC.delegations['proof.approve'] ? 'Active — final proof sign-off allowed' : 'Inactive — final sign-off locked for all pending proofs') + '</div></div>' +
+        '<button class="switch' + (VPR_RBAC.delegations['proof.approve'] ? ' on' : '') + '" role="switch" aria-checked="' + VPR_RBAC.delegations['proof.approve'] + '" aria-label="Toggle proof-approval delegation" data-act="vpr-rbac-deleg"><span class="track"></span><span class="thumb"></span></button>' +
+      '</div>' +
+      '<div class="rd-row" style="margin-top:10px">' +
+        '<div style="flex:1;min-width:0"><div class="rd-lbl">' + ic('school', 'sm') + ' Campus scope (ABAC)</div>' +
+          '<div class="rd-sub">' + VPR_RBAC.campus + ' only — any action on another campus is denied.</div></div>' +
+      '</div>' +
+      '<div style="margin-top:10px">' + VPR_gateBtn('<button class="chip assist" data-act="approve-proof" data-campus="GVPS_2">' + ic('block', 'sm') + ' Demo: approve on GVPS_2</button>', false, 'Outside your campus') + '</div>' +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">You are the default final approver (C36). Delegation active: ' + principal.delegation + '.</p>' +
+    demoCard +
+    (signOffOk ? '' : VPR_lockNote(signOffReason)) +
     '<div class="class-chips" style="margin-bottom:12px">' + chips + '</div>' +
     '<div class="stack gap-12">' + list.map(proofCard).join('') + '</div>' +
     (pending > 0 ? bulkBar : '<div class="empty-state"><div class="es-ic">' + ic('verified_user') + '</div><h3>Queue clear</h3><p>No proofs are waiting on your approval.</p><button class="btn filled" style="margin-top:14px" data-proof-filter="all">View approved proofs</button></div>') +
@@ -3646,7 +3762,9 @@ function deliveryCard(d) {
     (d.status !== 'Delivered' && d.qtySent > 0
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn outlined" data-act="raise-complaint" data-id="' + d.id + '">' + ic('report') + ' Report</button>' +
-          '<button class="btn filled" data-act="ack-delivery" data-id="' + d.id + '">' + ic('assignment_turned_in') + ' Confirm receipt</button>' +
+          VPR_gateBtn('<button class="btn filled" data-act="ack-delivery" data-id="' + d.id + '">' + ic('assignment_turned_in') + ' Confirm receipt</button>',
+            VPR_can('receipt.confirm') && VPR_canOnCampus(VPR_RBAC.campus),
+            (VPR_can('receipt.confirm') ? 'Outside your campus' : 'Not permitted')) +
         '</div>'
       : (d.status === 'Delivered' ? '' : '')) +
   '</div>';
@@ -3673,8 +3791,10 @@ function reprintCard(r) {
     '<div class="req-note" style="margin-top:10px">' + r.note + '</div>' +
     (withP
       ? '<div class="d-actions" style="margin-top:14px">' +
-          '<button class="btn text" data-act="reject-reprint" data-id="' + r.id + '">Reject</button>' +
-          '<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>' +
+          VPR_gateBtn('<button class="btn text" data-act="reject-reprint" data-id="' + r.id + '">Reject</button>',
+            VPR_can('reprint.approve') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') +
+          VPR_gateBtn('<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>',
+            VPR_can('reprint.approve') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') +
         '</div>'
       : (r.status === 'Pending Teacher' ? '<div class="req-note" style="margin-top:12px">Awaiting Teacher review (two-tier · C25)</div>' : '')) +
   '</div>';
@@ -3697,7 +3817,8 @@ function screenReprints() {
   const bar = withP > 0
     ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
         '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
-        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button></div>'
+        VPR_gateBtn('<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button>',
+          VPR_can('reprint.approve') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') + '</div>'
     : '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + ic('check_circle', 'sm') + ' No reprints awaiting your approval</span></div>';
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
@@ -3723,10 +3844,21 @@ function complaintCard(c) {
       '<div class="sla-label">SLA response window · due ' + c.slaDue + ' · ' + c.slaPct + '% elapsed</div>' +
     '</div>' +
     (c.status === 'Resolved'
-      ? '<div class="d-actions" style="margin-top:12px"><button class="btn outlined" data-act="reopen-complaint" data-id="' + c.id + '">' + ic('history') + ' Reopen (7-day)</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close (C37)</button></div>'
+      ? '<div class="d-actions" style="margin-top:12px">' +
+          VPR_gateBtn('<button class="btn outlined" data-act="reopen-complaint" data-id="' + c.id + '">' + ic('history') + ' Reopen (7-day)</button>',
+            VPR_can('complaint.reopen') && VPR_canOnCampus(VPR_RBAC.campus),
+            (VPR_can('complaint.reopen') ? 'Outside your campus' : 'Not permitted')) +
+          VPR_gateBtn('<button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close (C37)</button>',
+            VPR_can('complaint.close') && VPR_canOnCampus(VPR_RBAC.campus),
+            (VPR_can('complaint.close') ? 'Outside your campus' : 'Not permitted')) +
+        '</div>'
       : (open
-        ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="escalate-complaint" data-id="' + c.id + '">Escalate</button><button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close</button></div>'
-        : '')) +
+        ? '<div class="d-actions" style="margin-top:12px"><button class="btn text" data-act="escalate-complaint" data-id="' + c.id + '">Escalate</button>' +
+            VPR_gateBtn('<button class="btn filled" data-act="close-complaint" data-id="' + c.id + '">' + ic('check') + ' Close</button>',
+              VPR_can('complaint.close') && VPR_canOnCampus(VPR_RBAC.campus),
+              (VPR_can('complaint.close') ? 'Outside your campus' : 'Not permitted')) +
+          '</div>'
+        : ''))
   '</div>';
 }
 function screenComplaints() {
@@ -3790,7 +3922,8 @@ function screenSettings() {
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Approval delegation (C36)</div>' +
       '<div class="list-item" style="cursor:default"><span class="li-body"><span class="li-title">Default final approver</span><span class="li-sub">' + principal.delegation + '</span></span></div>' +
-      '<div class="d-actions" style="padding:0 16px 12px"><button class="btn tonal" data-act="delegate">' + ic('person_add') + ' Manage delegates</button></div>' +
+      '<div class="d-actions" style="padding:0 16px 12px">' + VPR_gateBtn('<button class="btn tonal" data-act="delegate">' + ic('person_add') + ' Manage delegates</button>',
+        VPR_can('proof.delegate') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') + '</div>' +
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Student data</div>' +
       '<div class="list-item" data-nav="formset"><span class="li-lead">' + ic('settings') + '</span><span class="li-body"><span class="li-title">ID card form settings</span><span class="li-sub">Fields shown &amp; mandatory · admission number mode</span></span>' + ic('chev') + '</div>' +
@@ -4956,7 +5089,11 @@ function openOverride(id) {
     field('New value', 'today', '<select id="ov-val"><option value="P">Present</option><option value="A"' + (prev === 'Absent' ? '' : '') + '>Absent</option></select>') +
     field('Reason (required)', 'info', '<input id="ov-reason" type="text" placeholder="e.g. correction by class teacher">') +
     '<div class="override-note" style="margin-bottom:16px">' + ic('verified_user') + '<div>Audit record: timestamp, previous value, new value, reason and actor (Principal) are stored.</div></div>' +
-    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="save-override" data-id="' + id + '">' + ic('check') + ' Apply override</button></div>'
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+      VPR_gateBtn('<button class="btn filled" data-act="save-override" data-id="' + id + '">' + ic('check') + ' Apply override</button>',
+        VPR_can('attendance.override') && VPR_canOnCampus(VPR_RBAC.campus),
+        (VPR_can('attendance.override') ? 'Outside your campus' : 'Not permitted')) +
+    '</div>'
   );
 }
 function openAckDelivery(id) {
@@ -4967,7 +5104,11 @@ function openAckDelivery(id) {
     '<div class="d-body">' + d.project + ' · ' + d.courier + ' AWB ' + d.awb + '. Sent ' + d.qtySent + ' cards. Multi-level ack (C26): confirm full or partial receipt and record discrepancies.</div>' +
     field('Received quantity', 'badge', '<input id="ack-qty" type="number" min="0" max="' + d.qtySent + '" value="' + d.qtyDelivered + '">') +
     field('Discrepancy note (optional)', 'info', '<textarea id="ack-note" placeholder="e.g. 2 cards misprinted / missing">' + (d.qtySent !== d.qtyDelivered ? d.by : '') + '</textarea>') +
-    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="save-ack" data-id="' + id + '">' + ic('assignment_turned_in') + ' Confirm</button></div>'
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+      VPR_gateBtn('<button class="btn filled" data-act="save-ack" data-id="' + id + '">' + ic('assignment_turned_in') + ' Confirm</button>',
+        VPR_can('receipt.confirm') && VPR_canOnCampus(VPR_RBAC.campus),
+        (VPR_can('receipt.confirm') ? 'Outside your campus' : 'Not permitted')) +
+    '</div>'
   );
 }
 function openIdPreview(id) {
@@ -5075,7 +5216,10 @@ function openDeleteStudent(id) {
   openDialog(
     '<h2 class="d-title">Remove ' + st.name.split(' ')[0] + '?</h2>' +
     '<div class="d-body">Soft delete keeps data, attendance and order history; the photo and derivatives are erased (C6 · C33). Any school student.</div>' +
-    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn error" data-act="confirm-delete" data-id="' + id + '">' + ic('delete') + ' Remove</button></div>'
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+      VPR_gateBtn('<button class="btn error" data-act="confirm-delete" data-id="' + id + '">' + ic('delete') + ' Remove</button>',
+        VPR_can('student.soft_delete') && VPR_canOnCampus(VPR_RBAC.campus), 'Principal/Super-Principal only') +
+    '</div>'
   );
 }
 function openPhotoUpload(id) {
@@ -5110,6 +5254,11 @@ function openNewNotice() {
 
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
+  /* RBAC / ABAC dispatch guard (defense in depth): deny withheld capabilities
+     before any action executes. Render-time gates disable the control; this is
+     the last line of defence against a crafted/non-DOM invocation. */
+  const deny = VPR_actionDenied(act, el);
+  if (deny) { snackbar('Locked: ' + deny); return; }
   if (act === 'open-quick') { VPR_openQuickSheet(); return; }
   if (act === 'qa') { VPR_quickAction(el.dataset.qa, el); return; }
   if (act && act.indexOf('PR-stu-') === 0) { if (VPR_studioAction(act, el)) return; }
@@ -5118,6 +5267,13 @@ function handleAction(act, el) {
   const v = (el && el.getAttribute && el.getAttribute('data-v')) || '';
   switch (act) {
     case 'theme': state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyScheme(); render(); break;
+    /* RBAC/ABAC demo: flip the Principal's proof-approval delegation (C36/C88)
+       and re-render so every sign-off gate react live. */
+    case 'vpr-rbac-deleg':
+      VPR_RBAC.delegations['proof.approve'] = !VPR_RBAC.delegations['proof.approve'];
+      render();
+      snackbar('Principal delegation for proof.approve ' + (VPR_RBAC.delegations['proof.approve'] ? 'ACTIVE — final sign-off allowed (C36/C88)' : 'REVOKED — final sign-off locked (C36/C88)'));
+      break;
     case 'PR-cws-filter': state.cwsFilter = (state.cwsFilter === (el.dataset.f)) ? 'all' : el.dataset.f; render();
       { const d = document.querySelector('[data-cws-panel]'); if (d) d.open = true; }
       break;

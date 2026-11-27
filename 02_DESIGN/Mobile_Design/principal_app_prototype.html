@@ -2690,6 +2690,56 @@ const principal = {
   delegation: 'Proof approval delegated to Ms. S. Iyer (Vice Principal)',
 };
 
+/* =====================================================================
+   RBAC / ABAC capability layer — canonical NestJS permission keys.
+   Principal: NATIVE final proof approver (C36), delegable to a VP; NO
+   permanent delete (Super Admin only). Campus-scoped to a SINGLE campus.
+   Delegations model mirrors the backend delegations table the VP app reads.
+   ===================================================================== */
+var PR_RBAC = {
+  role: 'school_admin',
+  campus: 'GVPS_1',
+  campuses: ['GVPS_1'],
+  permissions: ['proof.approve', 'proof.review', 'proof.delegate', 'attendance.override', 'student.soft_delete', 'student.edit', 'receipt.confirm', 'distribution.confirm', 'reprint.approve', 'complaint.close', 'complaint.reopen', 'school_user.suspend', 'settings.view', 'settings.manage', 'student.view', 'coordination.view', 'campus.report.view'],
+  delegations: {}
+};
+function PR_can(key) { return PR_RBAC.permissions.indexOf(key) > -1; }
+/* ABAC: an action is allowed only within the caller's own campus. */
+function PR_canOnCampus(campus) { return PR_RBAC.campuses.indexOf(campus || PR_RBAC.campus) > -1; }
+/* Principal is the NATIVE final approver — true on the own campus, no delegation needed. */
+function PR_canSignOff(campus) { return PR_can('proof.approve') && PR_canOnCampus(campus); }
+/* Grant proof.approve / attendance.override to a named VP for the campus (backend delegations table). */
+function PR_delegateTo(vpName, authority, campus) {
+  campus = campus || PR_RBAC.campus;
+  if (!PR_canOnCampus(campus)) return 'Outside your campus';
+  if (authority !== 'proof.approve' && authority !== 'attendance.override') return 'Principal only';
+  if (!PR_can(authority)) return 'Principal only';
+  PR_RBAC.delegations[vpName] = { authority: authority, campus: campus };
+  return null;
+}
+function PR_revokeDelegation(vpName, authority) {
+  var d = PR_RBAC.delegations[vpName];
+  if (d && d.authority === authority) { delete PR_RBAC.delegations[vpName]; }
+}
+/* Render helper: when `allowed` is false, render the control disabled/locked with a visible reason. */
+function PR_gateBtn(html, allowed, reason) {
+  if (allowed) return html;
+  return html.replace(/>/, ' disabled aria-disabled="true" title="' + reason + '">') +
+    '<div class="cap-lock" style="display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--md-error);font-size:12px;font-weight:500;flex-basis:100%">' +
+    ic('lock', 'xs') + '<span>' + reason + '</span></div>';
+}
+/* Dispatch guard (defense in depth): returns a denial reason if `act` is withheld, else null. */
+function PR_actionDenied(act, el) {
+  var tgt = (el && el.dataset && el.dataset.campus) || PR_RBAC.campus;
+  if (!PR_canOnCampus(tgt)) return 'Outside your campus';
+  if (act === 'approve-proof' || act === 'bulk-approve') return PR_canSignOff(tgt) ? null : 'Final sign-off is Principal/VP only (C89)';
+  if (act === 'assign-approver') return PR_can('proof.delegate') ? null : 'Principal only';
+  if (act === 'override-att' || act === 'save-override') return PR_can('attendance.override') ? null : 'Principal only';
+  if (act === 'delete-student' || act === 'confirm-delete') return PR_can('student.soft_delete') ? null : 'Principal only';
+  if (act === 'approve-reprint' || act === 'approve-all-reprints') return PR_can('reprint.approve') ? null : 'Principal only';
+  return null;
+}
+
 /* School-wide classes with today's attendance (C16 · C34). present <= total always. */
 const classes = [
   { id:'6A',  name:'6A',  teacher:'Anita Desai',   total:42, present:40 },
@@ -2721,54 +2771,75 @@ const mkStudent = (id, name, cls, roll, admission, dob, blood, father, status, c
   ({ id, name, cls, roll, admission, dob, blood, father, validTill: '31 Mar 2027', status, card });
 
 /* ================================================================
-   Per-student ID-card production & delivery journey (Readdy port)
+   Per-student ID-card production & delivery journey (CORRECTED 8-STAGE Readdy model)
    PRS C24 (edit before Verify & Lock) · C25 (reprint approve) · C26 (Mark Received).
-   This is the CANONICAL mobile port — Principal is the ONLY mobile role that may
-   Mark Received (C26) and approve a reprint (C25); both are granted here.
+   This is the CANONICAL mobile port — Principal is the ONLY current mobile role that
+   may Mark Received (C26) and approve a reprint (C25); both are granted here.
+   Stage 8 'Received at School' is RBAC-assignable (C26) — not hard-coded to one role.
+   The first THREE stages are PRE-PRINT DATA stages the old 7-step model omitted;
+   omitting them mis-stated every progress %. Progress reads 'X/8 · NN%'.
    All content is MOCK demo data (no real PII). Additive only.
    ================================================================ */
 const PR_STAGES = [
-  { id:'ready',     label:'Ready / Not Sent',    short:'Ready' },
-  { id:'sent',      label:'Sent for Print',      short:'Sent' },
-  { id:'printing',  label:'Printing Started',    short:'Printing' },
-  { id:'done',      label:'Printing Done',       short:'Done' },
-  { id:'transit',   label:'Packed &amp; In Transit', short:'Transit' },
-  { id:'delivered', label:'Delivered by Vendor', short:'Delivered' },
-  { id:'received',  label:'Received at School',  short:'Received' }
+  { id:'received',   label:'Data Received',        short:'Data',        desc:'Student data arrived in the system from admission records.', by:'School' },
+  { id:'edited',     label:'Profile Edited',       short:'Edited',      desc:'Student details were reviewed and updated.',                 by:'School' },
+  { id:'photo',      label:'Photo Added',          short:'Photo',       desc:'Student photograph uploaded to the profile.',                by:'School' },
+  { id:'sent',       label:'Sent for Print',       short:'Sent',        desc:'Print request was sent to the card printing vendor.',        by:'School' },
+  { id:'printing',   label:'Printing Started',     short:'Printing',    desc:'Assigned vendor started printing the ID card.',              by:'Vendor' },
+  { id:'dispatched', label:'Dispatched by Vendor', short:'Dispatched',  desc:'Cards were packed and handed over for delivery to the school.', by:'Vendor' },
+  { id:'delivered',  label:'Delivered by Vendor',  short:'Delivered',   desc:'Vendor marked the card as delivered at the school.',         by:'Vendor' },
+  { id:'school',     label:'Received at School',   short:'Received',    desc:'Verified and marked received by authorised teacher or school staff.', by:'Staff' }
 ];
+const PR_AT = ['receivedAt','editedAt','photoAt','sentAt','printingAt','dispatchedAt','deliveredAt','schoolAt'];
 function PR_mkCard(o) {
   o = o || {};
   return {
     stage: o.stage || 1,
     complete: o.complete == null ? 100 : o.complete,
     missing: o.missing || [],
-    sentAt: o.sentAt || null, printingAt: o.printingAt || null, doneAt: o.doneAt || null,
-    transitAt: o.transitAt || null, deliveredAt: o.deliveredAt || null, receivedAt: o.receivedAt || null,
+    receivedAt: o.receivedAt || null, editedAt: o.editedAt || null, photoAt: o.photoAt || null,
+    sentAt: o.sentAt || null, printingAt: o.printingAt || null, dispatchedAt: o.dispatchedAt || null,
+    deliveredAt: o.deliveredAt || null, schoolAt: o.schoolAt || null,
     receivedBy: o.receivedBy || null, receivedMode: o.receivedMode || null,
     editSentAt: o.editSentAt || null,
+    printVendor: o.printVendor || null, courier: o.courier || null, tracking: o.tracking || null,
+    dispatchedBy: o.dispatchedBy || null, deliveredBy: o.deliveredBy || null,
+    verifiedBy: o.verifiedBy || null,
     msg: o.msg || '',
     events: o.events || []
   };
 }
-/* Default card state derived from the legacy roster status (no explicit card seed). */
+/* Default card state derived from the legacy roster status (no explicit card seed).
+   Every stage carries a representative timestamp so the 8-node stepper reads done/cur/todo. */
 function PR_defaultCard(s) {
   if (s.status === 'In Printing') return PR_mkCard({
-    stage:3, complete:100, printingAt:'01-SEP-2025 08:08', msg:'In Printing · printing started 01-SEP-2025 08:08',
+    stage:5, complete:100,
+    receivedAt:'15-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05',
+    sentAt:'28-AUG-2025 10:12', printingAt:'01-SEP-2025 08:08',
+    msg:'In Printing · printing started 01-SEP-2025 08:08',
     events:[
+      { label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' },
+      { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+      { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
       { label:'Sent for Print', when:'28-AUG-2025 10:12', by:'School', note:'Batch B-26' },
       { label:'Printing Started', when:'01-SEP-2025 08:08', by:'Production Manager' }
     ]});
   if (s.status === 'Photo Pending') return PR_mkCard({
-    stage:1, complete:60, missing:['Photo','Date of birth'],
+    stage:1, complete:60, missing:['Photo','Date of birth'], receivedAt:'15-AUG-2025 09:00',
     msg:'Needs photo + date of birth before print',
-    events:[{ label:'Profile created', when:'15-AUG-2025 09:00', by:'School', note:'Photo pending · D.O.B. missing' }]});
+    events:[{ label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'Photo pending · D.O.B. missing' }]});
   if (s.status === 'Pending') return PR_mkCard({
-    stage:1, complete:40, missing:['Date of birth','Blood group'],
+    stage:1, complete:40, missing:['Date of birth','Blood group'], receivedAt:'15-AUG-2025 09:00',
     msg:'Data incomplete — fill all fields before sending for print',
-    events:[{ label:'Profile created', when:'15-AUG-2025 09:00', by:'School', note:'Data incomplete' }]});
+    events:[{ label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'Data incomplete' }]});
   return PR_mkCard({
-    stage:1, complete:100, msg:'Profile complete — ready to send for print',
-    events:[{ label:'Profile complete', when:'20-AUG-2025 11:30', by:'School', note:'All fields verified · ready for print' }]});
+    stage:3, complete:100, receivedAt:'15-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 11:30',
+    msg:'Profile complete — ready to send for print',
+    events:[
+      { label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' },
+      { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+      { label:'Photo Added', when:'20-AUG-2025 11:30', by:'School', note:'All fields verified · ready for print' }
+    ]});
 }
 /* Stable per-student card: memoised so journey mutations (edit / print / receive) persist. */
 function PR_cardOf(s) {
@@ -2794,33 +2865,51 @@ const students = [
   mkStudent('st15','Navya Reddy',    '6A',  '6A-05',  'ADM-2024-0409', '03 Dec 2010', 'AB+', 'Srinivas Reddy', 'Verified'),
   /* Readdy demo students (seed spec) — one representative per remaining journey stage. */
   mkStudent('st16','Arjun Mehta',    '9B',  '9B-14',  'ADM-2024-0742', '18 Jul 2009', 'B+',  'Pankaj Mehta',   'Verified',
-    PR_mkCard({ stage:5, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10',
-      msg:'Packed &amp; in transit · courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub',
+    PR_mkCard({ stage:6, complete:100,
+      receivedAt:'12-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05',
+      sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', dispatchedAt:'15-SEP-2025 14:10',
+      printVendor:'Shree Print Logistics', courier:'Shree Print Logistics', tracking:'SPL-2025-08841',
+      dispatchedBy:'Shree Print Logistics · Jaipur hub',
+      msg:'Dispatched by vendor · courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub',
       events:[
+        { label:'Data Received', when:'12-AUG-2025 09:00', by:'School', note:'From admission records' },
+        { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+        { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
         { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
         { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
-        { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
-        { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub' }
+        { label:'Dispatched by Vendor', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub' }
       ]})),
   mkStudent('st17','Karan Singh',    '10B', '10B-19', 'ADM-2024-0798', '25 May 2009', 'O+',  'Harpreet Singh', 'Verified',
-    PR_mkCard({ stage:6, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10', deliveredAt:'18-SEP-2025 11:25',
+    PR_mkCard({ stage:7, complete:100,
+      receivedAt:'12-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05',
+      sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', dispatchedAt:'15-SEP-2025 14:10', deliveredAt:'18-SEP-2025 11:25',
+      printVendor:'Shree Print Logistics', courier:'Blue Dart', tracking:'BD-77120945',
+      dispatchedBy:'Shree Print Logistics · Jaipur hub', deliveredBy:'Blue Dart · signed at school gate',
       msg:'Delivered · Blue Dart BD-77120945 · signed at school gate',
       events:[
+        { label:'Data Received', when:'12-AUG-2025 09:00', by:'School', note:'From admission records' },
+        { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+        { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
         { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
         { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
-        { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
-        { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841' },
+        { label:'Dispatched by Vendor', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier Blue Dart · BD-77120945' },
         { label:'Delivered by Vendor', when:'18-SEP-2025 11:25', by:'Vendor', note:'Blue Dart BD-77120945 · signed at school gate' }
       ]})),
   mkStudent('st18','Meera Nair',     '8A',  '8A-11',  'ADM-2024-0603', '21 Feb 2010', 'AB-', 'Rajeev Nair',    'Verified',
-    PR_mkCard({ stage:7, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40', transitAt:'15-SEP-2025 14:10', deliveredAt:'17-SEP-2025 09:10', receivedAt:'17-SEP-2025 09:20',
-      receivedBy:'Mrs. Anita Verma', receivedMode:'full',
+    PR_mkCard({ stage:8, complete:100,
+      receivedAt:'12-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05',
+      sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', dispatchedAt:'15-SEP-2025 14:10', deliveredAt:'17-SEP-2025 09:10', schoolAt:'17-SEP-2025 09:20',
+      printVendor:'Shree Print Logistics', courier:'Blue Dart', tracking:'BD-77120945',
+      dispatchedBy:'Shree Print Logistics · Jaipur hub', deliveredBy:'Blue Dart · signed at school gate',
+      receivedBy:'Mrs. Anita Verma', receivedMode:'full', verifiedBy:'Mrs. Anita Verma',
       msg:'Received at school · 8/8 · full receipt · 17-SEP-2025 09:20',
       events:[
+        { label:'Data Received', when:'12-AUG-2025 09:00', by:'School', note:'From admission records' },
+        { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+        { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
         { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School', note:'Batch B-27' },
         { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
-        { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' },
-        { label:'Packed &amp; In Transit', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier SPL-2025-08841' },
+        { label:'Dispatched by Vendor', when:'15-SEP-2025 14:10', by:'Production Manager', note:'Courier Blue Dart · BD-77120945' },
         { label:'Delivered by Vendor', when:'17-SEP-2025 09:10', by:'Vendor', note:'Blue Dart BD-77120945' },
         { label:'Received at School', when:'17-SEP-2025 09:20', by:'Mrs. Anita Verma', note:'8/8 · full receipt (C26)' }
       ]})),
@@ -2833,25 +2922,35 @@ const clsByName = (n) => classes.find(c => c.id === n);
    default derivation from the legacy status. Demo data only. */
 function PR_cardSeed() {
   const set = (id, card) => { const s = byId(id); if (s) s.card = card; };
-  set('st1', PR_mkCard({ stage:1, complete:100, msg:'Profile complete — check and send for print',
-    events:[{ label:'Profile complete', when:'20-AUG-2025 11:30', by:'School', note:'All fields verified · ready for print' }] }));
-  set('st4', PR_mkCard({ stage:2, complete:100, sentAt:'27-AUG-2025 09:20', msg:'Sent for print · batch B-26',
+  set('st1', PR_mkCard({ stage:1, complete:100, receivedAt:'15-AUG-2025 09:00',
+    msg:'Data received — check the profile and send for print',
+    events:[{ label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' }] }));
+  set('st4', PR_mkCard({ stage:4, complete:100,
+    receivedAt:'15-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05', sentAt:'27-AUG-2025 09:20',
+    msg:'Sent for print · batch B-26',
     events:[
-      { label:'Profile complete', when:'20-AUG-2025 11:30', by:'School' },
+      { label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' },
+      { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+      { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
       { label:'Sent for Print', when:'27-AUG-2025 09:20', by:'School', note:'Batch B-26 · awaiting printer' }
     ] }));
-  set('st5', PR_mkCard({ stage:1, complete:80, missing:['Date of birth'], editSentAt:'21-AUG-2025 15:45',
+  set('st5', PR_mkCard({ stage:2, complete:80, missing:['Date of birth'],
+    receivedAt:'15-AUG-2025 09:00', editedAt:'21-AUG-2025 15:45', editSentAt:'21-AUG-2025 15:45',
     msg:'Edit sent to School Admin — awaiting verification (C24)',
     events:[
-      { label:'Profile created', when:'15-AUG-2025 09:00', by:'School' },
+      { label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' },
       { label:'Profile Edited', when:'21-AUG-2025 15:45', by:'Principal', note:'D.O.B. correction sent for verification (C24)' }
     ] }));
-  set('st13', PR_mkCard({ stage:4, complete:100, sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', doneAt:'09-SEP-2025 16:40',
-    msg:'Printing done · QC passed · awaiting dispatch',
+  set('st13', PR_mkCard({ stage:5, complete:100,
+    receivedAt:'15-AUG-2025 09:00', editedAt:'18-AUG-2025 14:20', photoAt:'20-AUG-2025 10:05',
+    sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08',
+    msg:'Printing started · QC in progress · awaiting dispatch',
     events:[
+      { label:'Data Received', when:'15-AUG-2025 09:00', by:'School', note:'From admission records' },
+      { label:'Profile Edited', when:'18-AUG-2025 14:20', by:'School' },
+      { label:'Photo Added', when:'20-AUG-2025 10:05', by:'School' },
       { label:'Sent for Print', when:'01-SEP-2025 09:05', by:'School' },
-      { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager' },
-      { label:'Printing Done', when:'09-SEP-2025 16:40', by:'Production Manager', note:'QC passed · 1 card' }
+      { label:'Printing Started', when:'02-SEP-2025 08:08', by:'Production Manager', note:'QC in progress · 1 card' }
     ] }));
 }
 PR_cardSeed();
@@ -3682,7 +3781,7 @@ function screenStudent() {
       '<button class="quick-card" data-act="view-id" data-student="' + st.id + '"><span class="qc-ic">' + ic('badge') + '</span><span class="qc-title">Digital ID</span><span class="qc-sub">Preview card</span></button>' +
       '<button class="quick-card" data-act="correct-for" data-student="' + st.id + '"><span class="qc-ic">' + ic('fact_check') + '</span><span class="qc-title">Correction</span><span class="qc-sub">Two-tier flow</span></button>' +
       '<button class="quick-card" data-act="edit-student" data-student="' + st.id + '"><span class="qc-ic">' + ic('edit') + '</span><span class="qc-title">Edit fields</span><span class="qc-sub">Authorized only</span></button>' +
-      '<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>' +
+      PR_gateBtn('<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('student.soft_delete'), 'Principal only') +
     '</div>' +
 
     '<div class="card outlined" style="margin-top:16px"><div class="row">' +
@@ -3694,7 +3793,7 @@ function screenStudent() {
     '<div class="sticky-bar" role="group" aria-label="Student actions">' +
       '<span class="sb-note">' + ic('info', 'xs') + ' ' + st.name + ' · ' + st.status + '</span>' +
       '<button class="btn outlined" data-act="view-id" data-student="' + st.id + '" title="Preview the digital ID card">' + ic('badge') + ' ID</button>' +
-      '<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>' +
+      PR_gateBtn('<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('student.soft_delete'), 'Principal only') +
     '</div>' +
   '</div></section>';
 }
@@ -3713,20 +3812,27 @@ function PR_now() {
    Without Photo=red, In Printing=blue, Delivered=purple, Received=teal, EDIT SENT=blue). */
 function PR_rdChip(card) {
   let label = 'Complete', tone = 'green';
-  if (card.editSentAt && card.stage < 2) { label = 'EDIT SENT'; tone = 'blue'; }
-  else if (card.stage <= 1) {
-    if (card.complete < 100) {
-      if ((card.missing || []).indexOf('Photo') > -1) { label = 'Without Photo'; tone = 'red'; }
-      else { label = 'Incomplete'; tone = 'orange'; }
-    } else { label = 'Complete'; tone = 'green'; }
+  const miss = card.missing || [];
+  if (card.stage <= 3) {
+    if (card.stage === 1 && card.editSentAt) { label = 'EDIT SENT'; tone = 'blue'; }
+    else if (card.stage === 2) { label = 'EDIT SENT'; tone = 'blue'; }
+    else if (card.stage === 3) { label = 'Profile Complete'; tone = 'green'; }
+    else if (card.complete < 100) {
+      if (miss.indexOf('Photo') > -1) { label = 'WITHOUT PHOTO'; tone = 'red'; }
+      else { label = 'PROFILE INCOMPLETE'; tone = 'orange'; }
+    } else { label = 'Profile Complete'; tone = 'green'; }
   }
-  else if (card.stage === 2) { label = 'Sent for Print'; tone = 'blue'; }
-  else if (card.stage === 3) { label = 'In Printing'; tone = 'blue'; }
-  else if (card.stage === 4) { label = 'Printing Done'; tone = 'blue'; }
-  else if (card.stage === 5) { label = 'In Transit'; tone = 'purple'; }
-  else if (card.stage === 6) { label = 'Delivered'; tone = 'purple'; }
-  else { label = 'Received'; tone = 'teal'; }
+  else if (card.stage === 4) { label = 'Sent for Print'; tone = 'blue'; }
+  else if (card.stage === 5) { label = 'In Printing'; tone = 'blue'; }
+  else if (card.stage === 6) { label = 'Printing Done'; tone = 'blue'; }
+  else if (card.stage === 7) { label = card.deliveredAt ? 'Delivered' : 'In Transit'; tone = 'purple'; }
+  else { label = card.schoolAt ? 'Received' : (card.deliveredAt ? 'Delivered' : 'In Transit'); tone = card.schoolAt ? 'teal' : 'purple'; }
   return '<span class="PR_rd-chip ' + tone + '"><span class="dot"></span>' + label + '</span>';
+}
+/* "X/8 · NN%" stage-progress readout (Readdy roster + detail). */
+function PR_progLabel(card) {
+  const pct = Math.round((card.stage / PR_STAGES.length) * 100);
+  return card.stage + '/' + PR_STAGES.length + ' · ' + pct + '%';
 }
 /* Profile-completeness indicator (data fields) — separate from print-readiness. */
 function PR_compBar(card) {
@@ -3942,7 +4048,7 @@ function screenAttendance() {
             return '<div class="roster-item" style="cursor:default">' + avatarSvg(s.name) +
               '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div><div class="r-meta">Roll ' + s.roll + (v ? ' · Marked ' + (v === 'P' ? 'present' : 'absent') : ' · not marked') + '</div></div>' +
               (v ? '<span class="pill ' + (v === 'P' ? 'ok' : 'warn') + '">' + (v === 'P' ? 'Present' : 'Absent') + '</span>' : '<span class="pill">—</span>') +
-              '<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>' +
+              PR_gateBtn('<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('attendance.override'), 'Principal only') +
             '</div>';
           }).join('') + '</div>'
         : '<div class="empty-state"><div class="es-ic">' + ic('groups') + '</div><h3>Sample roster not loaded</h3><p>This class has no student records in the design sample. Class summary above is school-wide.</p><button class="btn filled" style="margin-top:16px" data-act="add-student">' + ic('person_add', 'sm') + ' Add a student (C28)</button></div>') +
@@ -3983,12 +4089,12 @@ function proofCard(pr) {
       '<button class="chip assist" data-act="zoom-proof" data-id="' + pr.id + '">' + ic('zoom_in', 'sm') + ' Zoom</button>' +
       '<button class="chip assist" data-act="prev-proof" data-id="' + pr.id + '">' + ic('history', 'sm') + ' Previous version</button>' +
       '<button class="chip assist" data-act="proof-history" data-id="' + pr.id + '">' + ic('task', 'sm') + ' Approval history</button>' +
-      '<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>' +
+      PR_gateBtn('<button class="chip assist" data-act="assign-approver" data-id="' + pr.id + '">' + ic('person_add', 'sm') + ' Assign approver</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('proof.delegate'), 'Principal only') +
     '</div>' +
     (pr.status === 'Pending'
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="proof-changes" data-id="' + pr.id + '">Request changes</button>' +
-          '<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>' +
+          PR_gateBtn('<button class="btn filled" data-act="approve-proof" data-id="' + pr.id + '">' + ic('thumb_up') + ' Approve</button>', PR_canSignOff(PR_RBAC.campus), 'Final sign-off is Principal/VP only (C89)') +
         '</div>'
       : '<div class="history-note" style="margin-top:12px">' + ic('verified_user') + '<div><b>Approved by Principal</b> · ' + (pr.remarks || '') + ' · audit: user, role, ts, version (C36)</div></div>') +
   '</div>';
@@ -4003,11 +4109,15 @@ function screenProofs() {
   const nSel = sel.length;
   const disabled = nSel === 0;
   const allOn = pending > 0 && nSel === pending;
+  const canApprove = PR_canSignOff(PR_RBAC.campus);
+  const approveBtn = canApprove
+    ? '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>'
+    : PR_gateBtn('<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true"' : '') + '>' + ic('thumb_up') + ' Approve selected</button>', false, 'Final sign-off is Principal/VP only (C89)');
   const bulkBar =
     '<div class="sticky-bar bulk-bar" role="group" aria-label="Bulk approve proofs"' + (disabled ? ' aria-disabled="true"' : '') + '>' +
       '<button class="bulk-check" role="checkbox" aria-checked="' + (allOn ? 'true' : 'false') + '" data-act="bulk-all" aria-label="Select all pending proofs">' + (allOn ? ic('check', 'sm') : '') + '</button>' +
       '<span class="sb-note">Approving <b>' + nSel + ' of ' + pending + '</b> pending proof' + (pending === 1 ? '' : 's') + '</span>' +
-      '<button class="btn filled" data-act="bulk-approve"' + (disabled ? ' disabled aria-disabled="true" title="Select at least one pending proof to enable bulk approve"' : ' title="Approve ' + nSel + ' selected proof' + (nSel === 1 ? '' : 's') + ' (C36 audit logged)"') + '>' + ic('thumb_up') + ' Approve selected</button>' +
+      approveBtn +
     '</div>';
   return '<section class="screen" data-screen="proofs"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Correction request pending</h2><span class="pill warn"><span class="dot"></span>' + pending + ' pending</span></div>' +
@@ -4065,7 +4175,7 @@ function reprintCard(r) {
     (withP
       ? '<div class="d-actions" style="margin-top:14px">' +
           '<button class="btn text" data-act="reject-reprint" data-id="' + r.id + '">Reject</button>' +
-          '<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>' +
+          PR_gateBtn('<button class="btn filled" data-act="approve-reprint" data-id="' + r.id + '">' + ic('check') + ' Approve</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('reprint.approve'), 'Principal only') +
         '</div>'
       : (r.status === 'Pending Teacher' ? '<div class="req-note" style="margin-top:12px">Awaiting Teacher review (two-tier · C25)</div>' : '')) +
   '</div>';
@@ -4088,7 +4198,7 @@ function screenReprints() {
   const bar = withP > 0
     ? '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + withP + ' awaiting your final approval (C25)</span>' +
         '<button class="btn outlined" data-act="proofs-nav" title="Open the Proofs queue">Proofs</button>' +
-        '<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button></div>'
+        PR_gateBtn('<button class="btn filled" data-act="approve-all-reprints" title="Approve all ' + withP + ' reprints awaiting you">' + ic('check') + ' Approve all</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('reprint.approve'), 'Principal only') + '</div>'
     : '<div class="sticky-bar" role="group" aria-label="Reprint approvals"><span class="sb-note">' + ic('check_circle', 'sm') + ' No reprints awaiting your approval</span></div>';
   return '<section class="screen" data-screen="reprints"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Reprint requests</h2><span class="pill ' + (withP ? 'warn' : 'ok') + '"><span class="dot"></span>' + withP + ' with you</span></div>' +
@@ -4181,7 +4291,7 @@ function screenSettings() {
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Approval delegation (C36)</div>' +
       '<div class="list-item" style="cursor:default"><span class="li-body"><span class="li-title">Default final approver</span><span class="li-sub">' + principal.delegation + '</span></span></div>' +
-      '<div class="d-actions" style="padding:0 16px 12px"><button class="btn tonal" data-act="delegate">' + ic('person_add') + ' Manage delegates</button></div>' +
+      '<div class="d-actions" style="padding:0 16px 12px">' + PR_gateBtn('<button class="btn tonal" data-act="delegate">' + ic('person_add') + ' Manage delegates</button>', PR_canOnCampus(PR_RBAC.campus) && PR_can('proof.delegate'), 'Principal only') + '</div>' +
     '</div>' +
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Student data</div>' +
       '<div class="list-item" data-nav="formset"><span class="li-lead">' + ic('settings') + '</span><span class="li-body"><span class="li-title">ID card form settings</span><span class="li-sub">Fields shown &amp; mandatory · admission number mode</span></span>' + ic('chev') + '</div>' +
@@ -5500,8 +5610,52 @@ function openNewNotice() {
 }
 
 /* ---------- Actions ---------- */
+/* ---------- Delegations control (C36): grant/revoke proof.approve / attendance.override to a VP ----------
+   Mirrors the backend delegations table the VP app consumes. Cross-campus grants are refused (ABAC). */
+function PR_openDelegations() {
+  var vps = ['Ms. S. Iyer (Vice Principal)', 'Mr. V. Nair (Vice Principal)'];
+  var rows = Object.keys(PR_RBAC.delegations).map(function (vp) {
+    var d = PR_RBAC.delegations[vp];
+    return '<div class="list-item" style="cursor:default">' +
+      '<span class="li-body"><span class="li-title">' + vp + '</span><span class="li-sub">' + d.authority + ' · ' + d.campus + '</span></span>' +
+      '<button class="chip assist" data-act="PR-revoke-delegation" data-vp="' + vp.replace(/"/g, '&quot;') + '" data-authority="' + d.authority + '">' + ic('close', 'xs') + ' Revoke</button></div>';
+  }).join('') || '<div class="body-small t-muted" style="margin:8px 0">No delegation granted — Principal remains the native final approver (C36).</div>';
+  openDialog(
+    '<h2 class="d-title">Delegations (C36)</h2>' +
+    '<div class="d-body"><p class="body-small t-muted" style="margin:0 0 4px">Grant <b>proof.approve</b> / <b>attendance.override</b> to a Vice Principal for <b>' + PR_RBAC.campus + '</b>. This mirrors the backend delegations table the VP app consumes.</p></div>' +
+    '<div class="card flat" style="margin:0 0 8px">' + rows + '</div>' +
+    '<div class="field"><label class="f-label">Vice Principal (own campus)</label><div class="f-box">' + ic('person_add', 'sm') +
+      '<select id="PR-deleg-vp">' + vps.map(function (v) { return '<option>' + v + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="field"><label class="f-label">Authority</label><div class="f-box">' + ic('key', 'sm') +
+      '<select id="PR-deleg-auth"><option value="proof.approve">proof.approve · final sign-off</option><option value="attendance.override">attendance.override</option></select></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>' +
+      '<button class="btn filled" data-act="PR-grant-delegation" data-campus="' + PR_RBAC.campus + '">' + ic('check') + ' Grant</button></div>' +
+    '<div class="override-note" style="margin-top:12px">' + ic('lock') + '<div><b>Boundaries (ABAC):</b> a grant for another campus is refused — <b>Outside your campus</b>. Permanent delete is <b>Super Admin only</b> and cannot be delegated.</div></div>'
+  );
+}
+
 function handleAction(act, el) {
   if (act === 'open-quick') { PR_openQuickSheet(); return; }
+  if (act === 'PR-grant-delegation') {
+    var PR_dvpSel = document.getElementById('PR-deleg-vp');
+    var PR_dauthSel = document.getElementById('PR-deleg-auth');
+    var PR_dvp = PR_dvpSel ? PR_dvpSel.value : '';
+    var PR_dauth = PR_dauthSel ? PR_dauthSel.value : 'proof.approve';
+    var PR_dtgt = (el && el.dataset && el.dataset.campus) || PR_RBAC.campus;
+    var PR_derr = PR_delegateTo(PR_dvp, PR_dauth, PR_dtgt);
+    if (PR_derr) { snackbar(PR_derr + ' — delegation refused (RBAC/ABAC)'); return; }
+    snackbar('Delegated ' + PR_dauth + ' to ' + PR_dvp + ' (' + PR_dtgt + ') — saved to delegations table');
+    PR_openDelegations();
+    return;
+  }
+  if (act === 'PR-revoke-delegation') {
+    var PR_drvp = (el && el.dataset && el.dataset.vp) || '';
+    var PR_drauth = (el && el.dataset && el.dataset.authority) || 'proof.approve';
+    PR_revokeDelegation(PR_drvp, PR_drauth);
+    snackbar('Revoked ' + PR_drauth + ' from ' + PR_drvp);
+    PR_openDelegations();
+    return;
+  }
   if (act === 'qa') { PR_quickAction(el.dataset.qa, el); return; }
   if (act && act.indexOf('PR-stu-') === 0) { if (PR_studioAction(act, el)) return; }
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
@@ -5596,7 +5750,7 @@ function handleAction(act, el) {
       const lbl = b.closest('.list-item') ? b.closest('.list-item').querySelector('.li-title').textContent : 'Preference';
       snackbar(lbl + ' updated · syncs via PUT /api/auth/profile'); break;
     }
-    case 'delegate': snackbar('C36: delegation managed via GET/POST /api/teacher-assignments (design stub)'); break;
+    case 'delegate': PR_openDelegations(); break;
     case 'override-att': openOverride(stid); break;
     case 'save-override': {
       const st = byId(stid);
@@ -6222,7 +6376,11 @@ document.addEventListener('click', (e) => {
   const bulk = e.target.closest('[data-bulk]');
   if (bulk) { toggleBulk(bulk.dataset.bulk); return; }
   const act = e.target.closest('[data-act]');
-  if (act) { handleAction(act.dataset.act, act); return; }
+  if (act) {
+    const denied = PR_actionDenied(act.dataset.act, act);
+    if (denied) { snackbar(denied + ' — capability withheld (RBAC/ABAC)'); return; }
+    handleAction(act.dataset.act, act); return;
+  }
 });
 document.addEventListener('input', (e) => {
   /* Design & Proof Studio: route select/input change+input into the studio action handler */
