@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID · Production Manager Console</title>
+<style>
+/*__CONSOLE_CSS__*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div class="brand-text">
+        <div class="brand-name">EdumID</div>
+        <div class="brand-sub">Production Manager</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="pm-nav"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar">RS</div>
+      <div class="sidebar-foot-text">
+        <div class="sidebar-foot-name">R. Shinde</div>
+        <div class="sidebar-foot-role">Production Manager · Shop Floor</div>
+      </div>
+    </div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" aria-label="Toggle navigation"></button>
+    <span class="chip primary" id="pm-badge">PM1</span>
+    <span class="page-title" id="pm-title">Dashboard</span>
+    <div class="topbar-search">
+      <input type="search" id="pm-search" placeholder="Search job cards, vendors, operators…" aria-label="Search">
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="open-notifs" aria-label="Notifications" style="position:relative">
+        <span class="dot-indicator"></span>
+      </button>
+      <div class="avatar">RS</div>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<!-- ===== Modal: notifications ===== -->
+<div class="modal-scrim" id="pmModalNotifs" role="dialog" aria-modal="true" aria-labelledby="pmNotifsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="pmNotifsTitle">Shop-floor alerts</div>
+        <div class="card-sub">Assigned vendors only · no finance data on this console</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pmNotifsBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-notifs">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: START PRINTING gate (BR-072 / BR-083) ===== -->
+<div class="modal-scrim" id="pmModalStart" role="dialog" aria-modal="true" aria-labelledby="pmStartTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="pmStartTitle">Start printing</div>
+        <div class="card-sub">Production Manager only (BR-083) · needs a confirmed, released order (BR-072)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pmStartBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-start">Cancel</button>
+      <button class="btn btn-danger pm-btn-lg" id="pmStartGo" data-act="confirm-start">Release to press</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: QC disposition (19.9 / C31 / BR-077) ===== -->
+<div class="modal-scrim" id="pmModalQc" role="dialog" aria-modal="true" aria-labelledby="pmQcTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="pmQcTitle">Record QC result</div>
+        <div class="card-sub">Pass / fail per stage · disposition Rework · Reprint · Scrap · Hold</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pmQcBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-qc">Cancel</button>
+      <button class="btn btn-primary pm-btn-lg" id="pmQcGo" data-act="save-qc">Save QC result</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Dispatch / delivery (C46 / BR-079 / BR-080) ===== -->
+<div class="modal-scrim" id="pmModalDispatch" role="dialog" aria-modal="true" aria-labelledby="pmDispTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="pmDispTitle">Record dispatch</div>
+        <div class="card-sub">QC-approved, packed quantity only · courier or direct handover</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pmDispBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-dispatch">Cancel</button>
+      <button class="btn btn-primary pm-btn-lg" id="pmDispGo" data-act="save-dispatch">Mark dispatched</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: release from hold (BR-077 hold flow) ===== -->
+<div class="modal-scrim" id="pmModalRelease" role="dialog" aria-modal="true" aria-labelledby="pmRelTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="pmRelTitle">Release from hold</div>
+        <div class="card-sub">Only when the blocker is resolved · audited</div>
+      </div>
+    </div>
+    <div class="modal-body" id="pmRelBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-release">Cancel</button>
+      <button class="btn btn-primary pm-btn-lg" data-act="confirm-release">Release job</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="pmToast"></div>
+
+<script>
+/*__CONSOLE_JS__*/
+</script>
+<script>
+/*__ROLE_JS__*/
+</script>
+</body>
+</html>

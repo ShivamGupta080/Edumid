@@ -1,0 +1,102 @@
+/* ---- Production Manager role-app local additions (layout + tablet-first touch, no token overrides) ---- */
+/* Horizontal-scroll prevention: grid/flex children default to min-width:auto, so a 640px
+   table.data would blow out a 390px phone. Force children to shrink and let
+   .table-wrap's overflow:auto do the internal scrolling. */
+.pm-stack > * { min-width: 0; }
+.grid-12 > * { min-width: 0; }
+.pm-2col > * { min-width: 0; }
+.pm-machine-grid > * { min-width: 0; }
+/* Topbar: search hides <=820px, so fixed items (hamburger + chip + actions) can exceed
+   a 390px viewport — truncate the long page title instead of overflowing. */
+.topbar .page-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { flex-shrink: 0; }
+
+.pm-stack { display: flex; flex-direction: column; gap: 20px; }
+
+/* ---- KPI strip (max 6) ---- */
+.pm-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gutter); margin-bottom: 4px; }
+@media (max-width: 1180px) { .pm-kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 820px) { .pm-kpis { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+
+/* ---- Tablet-first shop-floor feel: bigger touch targets, larger type, high contrast ---- */
+.pm-btn-lg { height: 56px; font-size: 17px; padding: 0 26px; }
+.pm-btn-lg svg { width: 22px; height: 22px; }
+.pm-chip-lg { height: 34px; font-size: 13.5px; padding: 0 14px; }
+.pm-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.pm-card-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.1px; }
+.pm-card-head .spacer { margin-left: auto; }
+.pm-table-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.pm-table-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.1px; }
+.pm-table-head .spacer { margin-left: auto; }
+
+/* ---- Confirm bar for big gated / destructive actions ---- */
+.pm-confirm { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--warn-container); color: var(--warn); font-size: 14px; flex-wrap: wrap; margin-top: 14px; }
+.pm-confirm.danger { background: var(--danger-container); color: var(--danger); }
+.pm-confirm.success { background: var(--success-container); color: var(--success); }
+.pm-confirm .grow { flex: 1 1 auto; min-width: 200px; }
+
+/* ---- Locked "operator cannot start" note (BR-083) ---- */
+.pm-lock { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-md);
+  border: 1px dashed var(--outline); background: var(--surface-container); }
+.pm-lock .pm-lock-ic { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--surface-container-high); color: var(--on-surface-variant); flex: 0 0 auto; }
+.pm-lock .pm-lock-ic svg { width: 22px; height: 22px; }
+.pm-lock .pm-lock-t { font-weight: 650; font-size: 14px; }
+.pm-lock .pm-lock-s { font-size: 12.5px; color: var(--on-surface-variant); }
+
+/* ---- PRODUCTION STATE-MACHINE stepper (PM uniqueness) ---- */
+.pm-stepper { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 6px 0 8px; }
+.pm-step { flex: 1 1 0; min-width: 138px; display: flex; flex-direction: column; align-items: center;
+  text-align: center; position: relative; padding: 0 6px; }
+.pm-step:not(:last-child)::after { content: ''; position: absolute; top: 19px; left: calc(50% + 21px);
+  right: calc(-50% + 21px); height: 3px; background: var(--outline-variant); }
+.pm-step.done:not(:last-child)::after, .pm-step.current:not(:last-child)::after { background: var(--primary); }
+.pm-step-dot { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  border: 3px solid var(--outline-variant); background: var(--surface-container-lowest);
+  font-size: 15px; font-weight: 750; color: var(--on-surface-variant); flex: 0 0 auto; z-index: 1; }
+.pm-step.done .pm-step-dot { border-color: var(--success); background: var(--success-container); color: var(--success); }
+.pm-step.current .pm-step-dot { border-color: var(--primary); background: var(--primary); color: var(--on-primary);
+  box-shadow: 0 0 0 5px var(--primary-container); }
+.pm-step.rework .pm-step-dot { border-color: var(--warn); background: var(--warn-container); color: var(--warn); }
+.pm-step.hold .pm-step-dot { border-color: var(--danger); background: var(--danger-container); color: var(--danger); }
+.pm-step-label { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: var(--on-surface-variant); line-height: 1.25; }
+.pm-step.current .pm-step-label { color: var(--on-surface); font-weight: 700; }
+.pm-step-sub { font-size: 11px; color: var(--on-surface-variant); margin-top: 3px; }
+
+/* ---- Job card (per-job stepper + big gated action) ---- */
+.pm-job { border: 1px solid var(--outline-variant); border-radius: var(--r-lg);
+  background: var(--surface-container-lowest); box-shadow: var(--elev-1); overflow: hidden; margin-bottom: 18px; }
+.pm-job-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px; flex-wrap: wrap; }
+.pm-job-head .pm-job-id { font-size: 18px; font-weight: 750; letter-spacing: -.2px; }
+.pm-job-body { border-top: 1px dashed var(--outline-variant); background: var(--surface-container-low); padding: 18px 20px; }
+
+/* ---- Stage cards (Stages & Operators) ---- */
+.pm-stage-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+@media (max-width: 1180px) { .pm-stage-grid { grid-template-columns: 1fr; } }
+.pm-stage { border: 1px solid var(--outline-variant); border-radius: var(--r-lg);
+  background: var(--surface-container-lowest); box-shadow: var(--elev-1); padding: 16px 18px; }
+.pm-stage-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pm-stage-name { font-size: 15px; font-weight: 650; }
+.pm-stage select, .pm-stage .pm-op-select { height: 48px; width: 100%; border-radius: var(--r-md);
+  border: 1px solid var(--outline); background: var(--surface-container-lowest); padding: 0 12px; font-size: 15px; }
+.pm-stage-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 12px; font-size: 12.5px; color: var(--on-surface-variant); }
+.pm-stage-meta b { display: block; color: var(--on-surface); font-weight: 600; font-size: 13px; }
+
+/* ---- Machine / status board ---- */
+.pm-machine-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 1180px) { .pm-machine-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 820px) { .pm-machine-grid { grid-template-columns: 1fr; } }
+.pm-machine { border: 1px solid var(--outline-variant); border-radius: var(--r-lg);
+  background: var(--surface-container-lowest); box-shadow: var(--elev-1); padding: 16px 18px; }
+.pm-machine .m-name { font-weight: 700; font-size: 15px; }
+.pm-machine .m-sub { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; }
+.pm-machine .m-job { font-size: 13px; margin-top: 10px; }
+.pm-machine .progress { margin-top: 10px; }
+
+/* ---- Vendor assignment gate (BR-009 / BR-010) ---- */
+.pm-vendor { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pm-vendor .chip.clickable { height: 34px; }
+.pm-field-err { color: var(--danger); font-size: 12.5px; margin-top: 6px; display: none; }
+.pm-field-err.show { display: block; }
+.pm-qty-note { font-size: 12.5px; color: var(--on-surface-variant); margin-top: 6px; }
