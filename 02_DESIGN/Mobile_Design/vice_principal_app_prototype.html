@@ -1706,6 +1706,266 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .dh-card-pill.blue{background:var(--md-primary-container);color:var(--md-on-primary-container)}
 .dh-card-pill.purple{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
 .dh-card-chev{color:var(--md-primary);width:22px;height:22px}
+
+/* ==============================================================================
+   Student ID-Card workflow (documented 8-stage spec) — Vice Principal module.
+   Every class is vp-/vprid- namespaced so nothing collides with the app's own
+   .card / .chip / .sheet / .dialog classes. Mirrors the converged reference
+   prototype (idcard_correction_prototype.html) exactly.
+   ============================================================================== */
+.vprid-root{
+  --vpbg:#f5f5f7; --vpsurface:#ffffff; --vpsurface2:#f9fafb; --vpborder:#e5e7eb;
+  --vpink:#1f2937; --vpink2:#4b5563; --vpink3:#6b7280;
+  --vppurple:#7c3aed; --vppurple-deep:#6d28d9; --vppurple-soft:#f3eefe; --vppurple-ink:#6d28d9; --vppurple-lt:#c4b5fd;
+  --vpgreen:#22c55e; --vpgreen-soft:#e8f8ee; --vpwa:#25d366;
+  --vpblue:#3b82f6; --vpblue-soft:#e8f0fe;
+  --vporange:#f97316; --vporange-deep:#ea580c; --vporange-soft:#fff7ed;
+  --vpamber-bg:#fef3c7; --vpamber-ink:#b45309;
+  --vpred:#ef4444; --vpred-soft:#fdecec;
+  --vpteal:#14b8a6; --vpteal-soft:#e0f7f4;
+  --vpradius:16px; --vpradius-sm:10px; --vpshadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+}
+.vprid-scr{max-width:390px;margin:0 auto;background:var(--vpbg);overflow-x:hidden}
+.vprid-bar{position:sticky;top:0;z-index:6;background:var(--vpsurface);border-bottom:1px solid var(--vpborder);
+  padding:12px 14px;display:flex;align-items:center;gap:10px}
+.vprid-bar h1{font-size:17px;margin:0;font-weight:700;flex:1;color:var(--vppurple-ink)}
+.vprid-icobtn{width:32px;height:32px;border-radius:50%;border:1px solid var(--vpborder);background:var(--vpsurface2);
+  display:grid;place-items:center;cursor:pointer;color:var(--vpink2);font-size:15px}
+.vprid-icobtn:hover{background:var(--vppurple-soft);color:var(--vppurple-ink)}
+.vprid-controls{padding:12px 14px 6px}
+.vprid-sortnote{font-size:12px;color:var(--vpink3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.vprid-needrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.vprid-needbadge{background:var(--vporange-soft);color:var(--vporange);border:1px solid #f6e2bd;
+  font-size:12px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px}
+.vprid-needbadge .vp-pulse{width:7px;height:7px;border-radius:50%;background:var(--vporange);animation:vp-pulse 1.4s infinite}
+.vprid-needbadge.ok{background:var(--vpgreen-soft);color:var(--vpgreen);border-color:#c6ead8;cursor:default}
+.vprid-needbadge.ok .vp-pulse{background:var(--vpgreen);animation:none}
+@keyframes vp-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.vprid-sfbtn{margin-left:auto;font-size:12.5px;color:var(--vppurple-ink);background:var(--vppurple-soft);
+  border:1px solid #e0d6f8;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer}
+.vprid-carousel{display:flex;align-items:center;gap:6px}
+.vprid-cfade{position:relative;flex:1;min-width:0}
+.vprid-cfade.vprid-dragging{cursor:grabbing}
+.vprid-cfade.vprid-dragging .vprid-tabs{scroll-behavior:auto}
+.vprid-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;cursor:grab}
+.vprid-tabs::-webkit-scrollbar{display:none}
+.vprid-tab{flex:0 0 auto;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;
+  background:var(--vpsurface);border:1px solid var(--vpborder);color:var(--vpink2);cursor:pointer;white-space:nowrap}
+.vprid-tab.vprid-on{background:var(--vppurple);border-color:var(--vppurple);color:#fff}
+.vprid-cfade::before,.vprid-cfade::after{content:'';position:absolute;top:0;bottom:8px;width:26px;pointer-events:none;
+  opacity:0;transition:opacity .2s;z-index:2}
+.vprid-cfade::before{left:0;background:linear-gradient(90deg,var(--vpbg),rgba(244,242,251,0))}
+.vprid-cfade::after{right:0;background:linear-gradient(270deg,var(--vpbg),rgba(244,242,251,0))}
+.vprid-cfade.vprid-fade-l::before,.vprid-cfade.vprid-fade-r::after{opacity:1}
+.vprid-carrow{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--vpborder);
+  background:var(--vpsurface);color:var(--vpink2);display:grid;place-items:center;cursor:pointer;font-size:13px;user-select:none}
+.vprid-carrow.vprid-hold{background:var(--vppurple);color:#fff;border-color:var(--vppurple)}
+.vprid-carrow[disabled]{opacity:.32;cursor:default;background:var(--vpsurface2);color:var(--vpink3)}
+.vprid-scind{height:4px;background:#e9e5f6;border-radius:999px;margin:0 2px 2px;position:relative;display:none}
+.vprid-scind.vprid-on{display:block}
+.vprid-scthumb{position:absolute;top:0;bottom:0;background:#b9b0dc;border-radius:999px}
+.vprid-scind.vprid-dragging .vprid-scthumb{background:var(--vppurple)}
+.vprid-sfmenu{background:var(--vpsurface);border:1px solid var(--vpborder);border-radius:var(--vpradius);
+  box-shadow:var(--vpshadow);padding:12px 14px;margin-top:6px}
+.vprid-sfmenu h4{margin:0 0 7px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--vpink3)}
+.vprid-sfmenu .vp-grp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.vprid-sfmenu .vp-grp:last-child{margin-bottom:0}
+.vprid-sfopt{font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;background:var(--vpsurface2);
+  border:1px solid var(--vpborder);color:var(--vpink2);cursor:pointer}
+.vprid-sfopt.vprid-on{background:var(--vppurple);border-color:var(--vppurple);color:#fff}
+.vprid-togglerow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;
+  border-top:1px dashed var(--vpborder);font-size:12.5px;font-weight:600;color:var(--vpink2)}
+.vprid-switch{width:40px;height:22px;border-radius:999px;background:#ddd7f0;border:none;cursor:pointer;
+  position:relative;transition:background .18s;flex:0 0 auto}
+.vprid-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.vprid-switch.vprid-on{background:var(--vppurple)}
+.vprid-switch.vprid-on::after{transform:translateX(18px)}
+.vprid-list{padding:4px 14px 0;display:flex;flex-direction:column;gap:12px}
+.vprid-card{background:var(--vpsurface);border:1px solid var(--vpborder);border-radius:var(--vpradius);
+  box-shadow:var(--vpshadow);padding:14px;cursor:pointer;position:relative}
+.vprid-card:active{border-color:#d3c7f4}
+.vprid-chead{display:flex;gap:11px;align-items:flex-start}
+.vprid-phwrap{position:relative;flex:0 0 auto;width:62px;text-align:center}
+.vprid-photo{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#e8e4f3;
+  display:grid;place-items:center;font-size:28px;cursor:zoom-in;border:2px solid #eae5f6}
+.vprid-photo.vprid-empty{color:var(--vpink3);font-size:11px;font-weight:700;border:2px solid var(--vporange)}
+.vprid-phwrap .vp-adm{font-size:10px;color:var(--vpink3);font-weight:700;margin-top:3px}
+.vprid-phwrap .vp-misspill{display:inline-block;margin-top:3px;font-size:10px;font-weight:800;color:var(--vporange);
+  background:var(--vporange-soft);border-radius:999px;padding:2px 7px}
+.vprid-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;margin-top:6px}
+.vprid-cmeta{flex:1;min-width:0}
+.vprid-cnameline{display:flex;align-items:flex-start;gap:8px}
+.vprid-cname{font-weight:800;font-size:15px;margin:0;flex:1;min-width:0}
+.vprid-crow{font-size:12px;color:var(--vpink3);margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.vprid-crow b{color:var(--vpink2);font-weight:600}
+.vprid-dobline{font-size:12.5px;color:var(--vpink2);margin-top:4px;font-weight:600}
+.vprid-dobline.vprid-warn{color:var(--vporange)}
+.vprid-dobline .vp-cal{color:var(--vporange);margin-right:3px}
+.vprid-iconrow{display:flex;gap:5px;margin-top:9px}
+.vprid-mini{width:29px;height:29px;border-radius:8px;border:1px solid var(--vpborder);background:var(--vpsurface2);
+  display:grid;place-items:center;cursor:pointer;font-size:13px;color:var(--vpink2)}
+.vprid-mini:hover{background:var(--vppurple-soft);color:var(--vppurple-ink)}
+.vprid-mini.vp-wa{color:var(--vpgreen)}
+.vprid-progress{margin-top:11px}
+.vprid-ptop{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--vpink2);margin-bottom:5px}
+.vprid-ptop .vp-frac{font-weight:700;color:var(--vpink)}
+.vprid-pbar{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden}
+.vprid-pfill{height:100%;border-radius:999px;background:var(--vppurple)}
+.vprid-sbox{margin-top:11px;border-radius:var(--vpradius-sm);padding:9px 11px;font-size:12.5px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vprid-sbox.vp-green{background:var(--vpgreen-soft);color:var(--vpgreen)}
+.vprid-sbox.vp-blue{background:var(--vpblue-soft);color:var(--vpblue)}
+.vprid-sbox.vp-orange{background:var(--vporange-soft);color:var(--vporange)}
+.vprid-sbox.vp-red{background:var(--vpred-soft);color:var(--vpred)}
+.vprid-sbox.vp-purple{background:var(--vppurple-soft);color:var(--vppurple-ink)}
+.vprid-sbox .vp-lbl{font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+.vprid-sbox .vp-when{font-size:11px;opacity:.85;text-align:right}
+.vprid-abtn{margin-top:11px;width:100%;border:none;border-radius:9px;padding:10px;font-size:13px;font-weight:800;
+  background:var(--vppurple);color:#fff;cursor:pointer;letter-spacing:.3px}
+.vprid-abtn.vp-green{background:var(--vpgreen)}.vprid-abtn.vp-blue{background:var(--vpblue)}
+.vprid-abtn.vp-orange{background:var(--vporange)}.vprid-abtn.vp-emerald{background:#0f9b6c}
+.vprid-abtn.vp-ghost{background:var(--vpsurface2);color:var(--vppurple-ink);border:1px solid #ddd2f6}
+.vprid-abtn:hover{filter:brightness(1.04)}
+.vprid-abtn[disabled]{opacity:.55;cursor:not-allowed;filter:none}
+.vprid-cmenu{position:absolute;top:44px;right:12px;background:var(--vpsurface);border:1px solid var(--vpborder);
+  border-radius:12px;box-shadow:0 10px 30px rgba(28,26,46,.18);min-width:188px;z-index:8;overflow:hidden}
+.vprid-cmenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:none;
+  padding:11px 14px;font-size:13px;font-weight:600;color:var(--vpink);cursor:pointer}
+.vprid-cmenu button:hover{background:var(--vppurple-soft)}
+.vprid-cmenu .vp-sep{height:1px;background:var(--vpborder)}
+.vprid-cmenu .vp-mh{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--vpink3);padding:8px 14px 2px}
+/* ---- Detail ---- */
+.vprid-dhead{background:var(--vpsurface);border-bottom:1px solid var(--vpborder);padding:16px 14px}
+.vprid-dtop{display:flex;gap:12px;align-items:flex-start}
+.vprid-dphoto{width:72px;height:72px;border-radius:50%;background:#e8e4f3;display:grid;place-items:center;
+  font-size:34px;cursor:zoom-in;border:2px solid #eae5f6;flex:0 0 auto}
+.vprid-dphoto-empty{width:72px;height:72px;border-radius:50%;background:#f3f4f6;display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:#9ca3af;border:3px solid var(--vporange);cursor:zoom-in;flex:0 0 auto}
+.vprid-dname{font-weight:800;font-size:18px;margin:0}
+.vprid-dsub{font-size:13px;color:var(--vpink3);margin-top:2px}
+.vprid-dadmline{font-size:12px;color:var(--vpink3);margin-top:1px}
+.vprid-dwarn{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.vprid-sect{padding:14px}
+.vprid-sect-t{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--vpink2);margin:0 0 12px;
+  display:flex;align-items:center;gap:7px}
+.vprid-panel{background:var(--vpsurface);border:1px solid var(--vpborder);border-radius:var(--vpradius);box-shadow:var(--vpshadow);padding:15px}
+.vprid-fracbig{display:flex;align-items:baseline;gap:7px;margin-bottom:10px}
+.vprid-fracbig .vp-n{font-size:26px;font-weight:800;color:var(--vppurple-ink)}
+.vprid-fracbig .vp-d{font-size:13px;color:var(--vpink3);font-weight:600}
+.vprid-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}
+.vprid-step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;font-size:10.5px;color:var(--vpink3);font-weight:600}
+.vprid-step .vp-node{width:24px;height:24px;border-radius:50%;border:2px solid #ded8f0;display:grid;place-items:center;
+  background:var(--vpsurface);font-size:11px;color:var(--vpink3)}
+.vprid-step.vprid-done .vp-node{background:var(--vppurple);border-color:var(--vppurple);color:#fff}
+.vprid-step.vprid-done{color:var(--vpink2)}
+.vprid-step.vprid-cur .vp-node{border-color:var(--vppurple);color:var(--vppurple-ink);box-shadow:0 0 0 4px var(--vppurple-soft)}
+.vprid-step.vprid-cur{color:var(--vppurple-ink);font-weight:700}
+.vprid-ptrack{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden;margin-top:14px}
+.vprid-pfillb{height:100%;background:var(--vppurple)}
+.vprid-kv{display:flex;flex-direction:column;gap:9px}
+.vprid-kv .vp-row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.vprid-kv .vp-row .vp-k{color:var(--vpink3)}
+.vprid-kv .vp-row .vp-v{font-weight:600;text-align:right;color:var(--vpink)}
+.vprid-kv .vp-row .vp-v.vprid-dim{color:var(--vpink3);font-weight:500}
+.vprid-curstage{margin-top:14px;padding-top:14px;border-top:1px dashed var(--vpborder)}
+.vprid-curstage .vp-lab{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--vpink3)}
+.vprid-curstage .vp-val{font-size:16px;font-weight:800;color:var(--vpink);margin-top:3px}
+.vprid-profkv{display:flex;flex-direction:column;gap:11px}
+.vprid-profkv .vp-row{display:flex;justify-content:space-between;gap:14px;font-size:13.5px}
+.vprid-profkv .vp-k{color:var(--vpink3)}
+.vprid-profkv .vp-v{font-weight:600;text-align:right}
+.vprid-warn{color:var(--vporange);font-weight:700}
+.vprid-timeline{display:flex;flex-direction:column}
+.vprid-tl-item{display:flex;gap:12px;position:relative;padding-bottom:18px}
+.vprid-tl-item:last-child{padding-bottom:2px}
+.vprid-tl-item::before{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:#e6e0f5}
+.vprid-tl-item:last-child::before{display:none}
+.vprid-tl-node{width:24px;height:24px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:12px;z-index:1}
+.vprid-tl-node.vprid-done{background:var(--vppurple);color:#fff}
+.vprid-tl-node.vprid-pending{background:var(--vpsurface2);border:2px solid #ded8f0;color:var(--vpink3)}
+.vprid-tl-body{flex:1;min-width:0}
+.vprid-tl-title{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vprid-tl-date{font-size:11.5px;color:var(--vpink3);margin-top:2px}
+.vprid-tl-desc{font-size:12.5px;color:var(--vpink2);margin-top:4px}
+.vprid-actions{display:flex;flex-wrap:wrap;gap:9px;padding:4px 14px 0}
+.vprid-actions .vprid-abtn{margin-top:0;flex:1 1 0;min-width:0}
+.vprid-actions .vp-close{flex:0 0 auto;background:var(--vpsurface2);color:var(--vpink2);border:1px solid var(--vpborder)}
+.vprid-toolbar-note{font-size:11.5px;color:var(--vpink3);text-align:center;padding:14px 14px 22px}
+/* ---- Overlays (body-level so they survive app re-render) ---- */
+.vprid-overlay{position:fixed;inset:0;background:rgba(28,26,46,.5);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.vprid-overlay.vprid-on{display:flex}
+.vprid-overlay.vprid-center{align-items:center}
+.vprid-sheet{background:var(--vpsurface);width:100%;max-width:390px;max-height:90vh;overflow-y:auto;
+  border-radius:18px 18px 0 0;padding:16px 16px 22px;position:relative}
+.vprid-sheet .vp-grab{width:42px;height:4px;border-radius:999px;background:#ddd7ee;margin:0 auto 12px}
+.vprid-sheet h3{margin:0 0 2px;font-size:17px;font-weight:800;color:var(--vpink)}
+.vprid-sheet .vp-sub{font-size:12.5px;color:var(--vpink3);margin-bottom:14px}
+.vprid-shx{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid var(--vpborder);
+  background:var(--vpsurface2);display:grid;place-items:center;cursor:pointer;color:var(--vpink2);font-size:14px}
+.vprid-ibanner{border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:12.5px}
+.vprid-ibanner.vp-bad{background:var(--vporange-soft);border:1px solid #f6e2bd}
+.vprid-ibanner.vp-good{background:var(--vpgreen-soft);border:1px solid #c6ead8}
+.vprid-ibanner .vp-t{font-weight:800;font-size:12.5px;margin-bottom:8px;color:var(--vporange)}
+.vprid-ibanner.vp-good .vp-t{color:var(--vpgreen)}
+.vprid-ibanner .vp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vprid-pform{display:flex;flex-direction:column;gap:12px}
+.vprid-photoup{display:flex;align-items:center;gap:13px}
+.vprid-upcircle{width:74px;height:74px;border-radius:50%;border:2px dashed #cfc6ec;background:var(--vpsurface2);
+  display:grid;place-items:center;cursor:pointer;font-size:11px;font-weight:700;color:var(--vppurple-ink);text-align:center;overflow:hidden}
+.vprid-upcircle.vprid-missing{border:2px solid var(--vporange);color:var(--vporange)}
+.vprid-fld{display:flex;flex-direction:column;gap:4px}
+.vprid-fld label{font-size:11.5px;font-weight:700;color:var(--vpink2)}
+.vprid-fld label .vp-req{color:var(--vporange)}
+.vprid-fld input,.vprid-fld textarea,.vprid-fld select{border:1px solid var(--vpborder);border-radius:9px;padding:9px 11px;font-size:13.5px;
+  color:var(--vpink);background:var(--vpsurface);font-family:inherit;width:100%;box-sizing:border-box}
+.vprid-fld input:focus,.vprid-fld textarea:focus{outline:none;border-color:var(--vppurple)}
+.vprid-fld input.vprid-invalid{border-color:var(--vporange);background:#fffdf7}
+.vprid-fld2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vprid-sheet-actions{display:flex;gap:9px;margin-top:16px}
+.vprid-sheet-actions .vprid-abtn{margin-top:0}
+.vprid-sheet-actions .vp-cancel{flex:0 0 auto;background:var(--vpsurface2);color:var(--vpink2);border:1px solid var(--vpborder);width:auto;padding:10px 18px}
+.vprid-summ{display:flex;align-items:center;gap:12px;background:var(--vppurple-soft);border-radius:12px;padding:12px}
+.vprid-enlarge{width:52px;height:52px;font-size:24px;cursor:default}
+.vprid-summ .vp-nm{font-weight:800;font-size:15px;color:var(--vpink)}
+.vprid-summ .vp-cs{font-size:12.5px;color:var(--vpink2);margin-top:2px}
+.vprid-linkbox{margin-top:14px}
+.vprid-linkbox .vp-lt{font-size:11.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--vpink3);margin-bottom:6px}
+.vprid-linkrow{display:flex;gap:7px;align-items:center}
+.vprid-linkrow input{flex:1;min-width:0;border:1px solid var(--vpborder);border-radius:9px;padding:9px 10px;font-size:12.5px;
+  color:var(--vpink);background:var(--vpsurface2)}
+.vprid-linkrow input[readonly]{background:var(--vpsurface)}
+.vprid-lbtn{border:1px solid var(--vpborder);background:var(--vpsurface2);border-radius:9px;padding:8px 11px;font-size:12px;
+  font-weight:700;cursor:pointer;color:var(--vpink2);white-space:nowrap}
+.vprid-lbtn:hover{background:var(--vppurple-soft);color:var(--vppurple-ink)}
+.vprid-lbtn.vp-wa{background:var(--vpgreen-soft);color:var(--vpgreen);border-color:#c6ead8}
+.vprid-linkacts{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.vprid-prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px dashed var(--vpborder)}
+.vprid-prow .vp-pl{font-weight:700;font-size:13px;color:var(--vpink)}
+.vprid-prow .vp-pd{font-size:11.5px;color:var(--vpink3);margin-top:2px}
+.vprid-pshist{margin-top:14px;border-top:1px dashed var(--vpborder);padding-top:12px}
+.vprid-minibar{height:6px;border-radius:999px;background:#edeaf7;overflow:hidden;margin:7px 0 4px}
+.vprid-minibar div{height:100%;background:var(--vppurple)}
+.vprid-pstep{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0}
+.vprid-pstep .vp-n{font-weight:600;color:var(--vpink2)}
+.vprid-pstep .vp-d{color:var(--vpink3);font-size:11px;text-align:right}
+.vprid-pstep.vprid-pend .vp-n{color:var(--vpink3);font-weight:500}
+.vprid-dlg{background:var(--vpsurface);width:100%;max-width:340px;border-radius:16px;padding:16px;margin:auto;max-height:86vh;overflow-y:auto}
+.vprid-dlg h3{margin:0 0 2px;font-size:16px;font-weight:800;color:var(--vpink)}
+.vprid-dlg .vp-who{font-size:12.5px;color:var(--vpink2);background:var(--vpsurface2);border-radius:9px;padding:8px 10px;margin:10px 0 12px}
+.vprid-dlg .vp-who b{color:var(--vpink)}
+/* ---- Photo enlarge viewer ---- */
+.vprid-pv{position:fixed;inset:0;background:rgba(15,12,30,.94);z-index:90;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:24px}
+.vprid-pv.vprid-on{display:flex}
+.vprid-pv .vp-big{width:min(76vw,320px);height:min(76vw,320px);border-radius:50%;background:#e8e4f3;
+  display:grid;place-items:center;font-size:min(38vw,150px);border:4px solid rgba(255,255,255,.25)}
+.vprid-pv .vp-bignm{color:#fff;font-weight:800;font-size:18px;text-transform:uppercase;text-align:center}
+.vprid-pv .vp-bigadm{color:#bdb5dd;font-size:13px;margin-top:-8px}
+.vprid-pv .vp-pvx{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;font-size:18px}
+
 </style>
 </head>
 <body>
@@ -3462,6 +3722,7 @@ function screenDataHome() {
       card('teachers', 'person', 'purple', 'Teachers', nTeachers) +
       card('data', 'school', 'purple', 'Students', nStudents) +
       card('staff', 'badge', 'blue', 'Staff', nStaff) +
+      card('idroster', 'badge', 'purple', 'ID cards', VPR_ID_STU.length) +
     '</div>' +
     '<p class="body-small t-muted" style="margin:16px 4px 0">Campus-scoped data (' + principal.role + ' · C88) · proof approval delegated by Principal · C28 privacy fields hidden · DELETE is soft only (C6).</p>' +
   '</div></section>';
@@ -3486,6 +3747,48 @@ function screenData() {
     '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + (state.VPR_dataLoading ? VPR_skeletonRows() : list.map(rosterItem).join('')) + '</div></div>' +
     (list.length === 0 && !state.VPR_dataLoading ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, class or status filter.</p><button class="btn filled" style="margin-top:16px" data-act="clear-roster-filters">' + ic('refresh', 'sm') + ' Clear filters & search</button></div>' : '') +
     '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">' + ic('person_add') + '</button>' +
+  '</div></section>';
+}
+/* ---------- Screen: ID-card roster (documented 8-stage workflow, VP school-side) ---------- */
+function VPR_screenIdRoster() {
+  return '<section class="screen" data-screen="idroster"><div class="vprid-scr vprid-root">' +
+    '<div class="vprid-bar">' +
+      '<div class="vprid-icobtn" title="Menu">≡</div>' +
+      '<h1>Students</h1>' +
+      '<div class="vprid-icobtn" title="Search">⌕</div>' +
+    '</div>' +
+    '<div class="vprid-controls">' +
+      '<div class="vprid-sortnote"><span>ⓘ</span><span id="vprid-sortnote"></span></div>' +
+      '<div class="vprid-needrow">' +
+        '<button class="vprid-needbadge" id="vprid-needbadge" onclick="VPR_ID_needAction()"></button>' +
+        '<button class="vprid-sfbtn" id="vprid-sfbtn" onclick="VPR_ID_toggleSF()">Sort &amp; filter ▾</button>' +
+      '</div>' +
+      '<div class="vprid-sfmenu" id="vprid-sfmenu" style="display:none">' +
+        '<h4>Sort by</h4><div class="vp-grp" id="vprid-sortgrp"></div>' +
+        '<h4>Filter by stage</h4><div class="vp-grp" id="vprid-filtergrp"></div>' +
+        '<div class="vprid-togglerow"><span>Show detail card view</span>' +
+          '<button class="vprid-switch" id="vprid-detailswitch" onclick="VPR_ID_toggleDetail()" aria-label="Toggle detail card view"></button></div>' +
+      '</div>' +
+      '<div class="vprid-carousel">' +
+        '<button class="vprid-carrow" id="vprid-cleft" aria-label="Scroll chips left">‹</button>' +
+        '<div class="vprid-cfade" id="vprid-cfade"><div class="vprid-tabs" id="vprid-tabs"></div></div>' +
+        '<button class="vprid-carrow" id="vprid-cright" aria-label="Scroll chips right">›</button>' +
+      '</div>' +
+      '<div class="vprid-scind" id="vprid-scind"><div class="vprid-scthumb" id="vprid-scthumb"></div></div>' +
+    '</div>' +
+    '<div class="vprid-list" id="vprid-roster"></div>' +
+    '<div class="vprid-toolbar-note">Tap a card to open its 8-stage journey · tap photo to enlarge</div>' +
+  '</div></section>';
+}
+/* ---------- Screen: ID-card student detail (8-node stepper · logistics · timeline) ---------- */
+function VPR_screenIdData() {
+  return '<section class="screen" data-screen="iddata"><div class="vprid-root">' +
+    '<div class="vprid-bar">' +
+      '<div class="vprid-icobtn" onclick="state.screen=\'idroster\';render()" title="Back">←</div>' +
+      '<h1>Student</h1>' +
+      '<div class="vprid-icobtn" title="Share" onclick="VPR_ID_openShare(state.VPR_idSel)">↗</div>' +
+    '</div>' +
+    '<div id="vprid-detail"></div>' +
   '</div></section>';
 }
 function rosterItem(s) {
@@ -4224,6 +4527,8 @@ function appbarFor(screen) {
     newteacher:  { title: 'New Teacher',      sub: 'Faculty onboarding form',       back: true, actions: '' },
     newstaff:    { title: 'New Staff',        sub: 'Staff onboarding form',         back: true, actions: '' },
     checkout:    { title: 'Checkout',          sub: 'Cart · address · bill · payment', back: true, actions: '' },
+    idroster:    { title: 'ID cards',           sub: 'Student ID-card workflow', back: true, actions: '' },
+    iddata:      { title: 'Student',            sub: '8-stage card journey', back: true, actions: '' },
   };
 /* review aid: screen number = role prefix + 1-based index in SCREENS */
 function VPR_scrBadge(screen){
@@ -4996,6 +5301,8 @@ function screenFor(screen) {
     case 'newteacher':  return VPR_screenNewMember('teacher');
     case 'newstaff':    return VPR_screenNewMember('staff');
     case 'checkout':    return VPR_screenCheckout();
+    case 'idroster':    return VPR_screenIdRoster();
+    case 'iddata':      return VPR_screenIdData();
     default:            return screenPrincipal();
   }
 }
@@ -5029,6 +5336,9 @@ function render() {
     '</div></div>' + controls();
   const nm = document.querySelector('.main');
   if (nm) nm.scrollTop = prevScroll;
+  /* ID-card workflow hooks — idempotent, no-op when the screen isn't mounted */
+  if (state.screen === 'idroster') VPR_ID_init();
+  if (state.screen === 'iddata') VPR_ID_renderDetail();
 }
 
 /* ---------- More sheet (grouped) ---------- */
@@ -5925,6 +6235,8 @@ function handleNav(id, el) {
     else if (state.screen === 'newteacher') state.screen = 'teachers';
     else if (state.screen === 'newstaff') state.screen = 'staff';
     else if (state.screen === 'checkout') { if (state.VPR_ecStep === 'cart') { state.screen = 'products'; } else { state.VPR_ecStep = 'cart'; } }
+    else if (state.screen === 'iddata') { state.screen = 'idroster'; }
+    else if (state.screen === 'idroster') { state.screen = 'datahome'; }
     else { state.screen = 'datahome'; }
     render(); return;
   }
@@ -5933,6 +6245,8 @@ function handleNav(id, el) {
   if (id === 'orders') { state.selProject = (el && el.dataset.project) || state.selProject || projects[0].id; }
   /* Design Studio — embedded M3 screen (PR3) */
   if (id === 'design-studio') { closeSheet(); state.screen = 'studio'; render(); return; }
+  /* ID-card workflow (documented 8-stage spec) — VP school-side module */
+  if (id === 'idroster' || id === 'iddata') { closeSheet(); state.screen = id; render(); return; }
   if (SCREENS.includes(id) && state.loggedIn) { closeSheet(); state.screen = id; render(); }
 }
 
@@ -7000,6 +7314,852 @@ render();
   try{ new MutationObserver(function(){ try{add()}catch(e){} }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   add();
 })();
+
+
+/* ==============================================================================
+   Student ID-Card workflow (documented 8-stage spec) — Vice Principal module.
+   Ported from the converged reference prototype (idcard_correction_prototype.html).
+   School-side role: VP MAY hold stage-8 mark-received via RBAC (user correction).
+   Stripped for VP: proof/reprint approval (C36) + permanent delete (C6).
+   All globals are VPR_ID_-prefixed (the inline MCU engine exposes nearly every
+   single letter as a global, so an unprefixed name would collide and blank the app).
+   ============================================================================== */
+const VPR_ID_STAGES = [
+  { name:'Data Received',       desc:'Student data arrived in the system from admission records.' },
+  { name:'Profile Edited',      desc:'Student details were reviewed and updated.' },
+  { name:'Photo Added',         desc:'Student photograph uploaded to the profile.' },
+  { name:'Sent for Print',      desc:'Print request was sent to the card printing vendor.' },
+  { name:'Printing Started',    desc:'Assigned vendor started printing the ID card.' },
+  { name:'Dispatched by Vendor',desc:'Cards were packed and handed over for delivery to the school.' },
+  { name:'Delivered by Vendor', desc:'Vendor marked the card as delivered at the school.' },
+  { name:'Received at School',  desc:'Verified and marked received by authorised teacher or school staff.' }
+];
+const VPR_ID_TOTAL = 8;
+const VPR_ID_PCT = function (i) { return Math.round((i / VPR_ID_TOTAL) * 100); };
+
+/* ---------- demo roster (design-only mock, per AGENTS.md §2) ---------- */
+const VPR_ID_STU = [
+  { id:'ADM10126', name:'ANANYA SHARMA', cls:'3-B', dob:null, missing:1, father:'Nilesh Sharma', mother:'Kavita Sharma',
+    phone:'87654 32109', addr:'45, Shanti Nagar, Airport Road, Jaipur - 302018', stage:3, photo:null, logistics:null, total:2,
+    times:['02-JUN-2025 10:30 AM','03-JUN-2025 11:15 AM','02-JUN-2025 10:34 AM'] },
+  { id:'ADM10127', name:'YASH SHARMA', cls:'1-C', dob:null, missing:2, father:'Suresh Sharma', mother:'Neha Sharma',
+    phone:'76543 21098', addr:'78, New Colony, Mansarovar, Jaipur - 302020', stage:1, photo:null, logistics:null, total:2,
+    times:['01-JUN-2025 09:00 AM'] },
+  { id:'ADM10129', name:'ARJUN MEHTA', cls:'6-B', dob:'10-11-2013', missing:0, father:'Rohit Mehta', mother:'Anita Mehta',
+    phone:'91234 56789', addr:'88, Lake View, Malviya Nagar, Jaipur - 302017', stage:6, photo:'🧑', total:2,
+    logistics:{ tracking:'SPL-2025-08841 · Shree Print Logistics', note:'In transit — Jaipur hub', dispBy:'Suresh Kumar (Delivery person)', delBy:null },
+    times:['05-AUG-2025 09:10 AM','05-AUG-2025 10:00 AM','06-AUG-2025 11:20 AM','08-AUG-2025 09:30 AM','29-AUG-2025 10:15 AM','30-AUG-2025 11:00 AM'] },
+  { id:'ADM10132', name:'KARAN SINGH', cls:'8-A', dob:'09-05-2011', missing:0, father:'Balbir Singh', mother:'Simran Kaur',
+    phone:'98123 45670', addr:'21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039', stage:7, photo:'🧒', total:2,
+    logistics:{ tracking:'BD-77120945 · Blue Dart Express', note:'Delivered — signed at school gate', dispBy:'Ramesh Yadav (Vendor staff)', delBy:'Mohan Lal (Delivery person)' },
+    times:['10-AUG-2025 08:40 AM','11-AUG-2025 09:00 AM','12-AUG-2025 10:10 AM','14-AUG-2025 09:20 AM','18-SEP-2025 10:00 AM','19-SEP-2025 11:30 AM','22-SEP-2025 11:45 AM'] },
+  { id:'ADM10133', name:'MEERA NAIR', cls:'5-B', dob:'27-02-2015', missing:0, father:'Suresh Nair', mother:'Latha Nair',
+    phone:'97011 22334', addr:'7, Palm Grove, Vaishali Nagar, Jaipur - 302021', stage:8, photo:'👧', total:2,
+    logistics:{ tracking:'BD-88231007 · Blue Dart Express', note:'Delivered — signed at school gate', dispBy:'Blue Dart Express (Courier company)', delBy:'Ravi Shankar (Delivery person)', recvBy:'Mrs. Anita Verma (Class Teacher)' },
+    times:['01-AUG-2025 08:15 AM','02-AUG-2025 09:00 AM','03-AUG-2025 10:05 AM','05-AUG-2025 09:40 AM','10-SEP-2025 09:00 AM','15-SEP-2025 10:30 AM','16-SEP-2025 11:10 AM','17-SEP-2025 09:20 AM'] },
+  { id:'ADM10130', name:'PRIYA GUPTA', cls:'2-A', dob:'05-01-2017', missing:0, father:'Amit Gupta', mother:'Priya Gupta',
+    phone:'93456 78901', addr:'55, Silver Street, Jhotwara, Jaipur - 302012', stage:5, photo:'👶', logistics:null, total:2,
+    times:['04-AUG-2025 08:00 AM','04-AUG-2025 09:15 AM','05-AUG-2025 10:00 AM','25-AUG-2025 09:30 AM','29-AUG-2025 10:15 AM'] },
+  { id:'ADM10125', name:'SHIVAM SHARMA', cls:'5-A', dob:'15-03-2015', missing:0, father:'Rajesh Sharma', mother:'Pooja Sharma',
+    phone:'98765 43210', addr:'123, Green Park, Sunrise Road, Jaipur - 302001', stage:4, photo:'👦', logistics:null, total:2,
+    times:['01-JUN-2025 07:50 AM','01-JUN-2025 08:00 AM','01-JUN-2025 08:08 AM','01-JUN-2025 08:08 AM'] },
+  { id:'ADM10131', name:'VIKRANT CHAUHAN', cls:'7-C', dob:'18-09-2012', missing:0, father:'Dinesh Chauhan', mother:'Meera Chauhan',
+    phone:'95678 90123', addr:'9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021', stage:4, photo:'🧑', logistics:null, total:2,
+    times:['28-AUG-2025 08:30 AM','29-AUG-2025 09:00 AM','30-AUG-2025 09:30 AM','31-AUG-2025 09:45 AM'] }
+];
+const VPR_ID_S = function (id) { for (var i = 0; i < VPR_ID_STU.length; i++) { if (VPR_ID_STU[i].id === id) return VPR_ID_STU[i]; } return null; };
+const VPR_ID_LABELS = { photo:'Student Photo', dob:'Date of Birth', phone:'Phone Number', name:'Full Name', cls:'Class / Section', addr:'Address' };
+
+/* ---------- module state (lives on the shared app state object) ---------- */
+state.VPR_idSort = 'float';
+state.VPR_idDetail = localStorage.getItem('edumid_detail') !== '0';
+state.VPR_idMenu = null;
+state.VPR_idChip = localStorage.getItem('edumid_stage') || 'all';
+state.VPR_idEditId = null;
+state.VPR_idShareId = null;
+state.VPR_idSel = null;
+
+/* ---------- helpers ---------- */
+function VPR_ID_esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function VPR_ID_dotColor(t) {
+  return ({ green:'var(--vpgreen)', orange:'var(--vporange)', red:'var(--vpred)', purple:'var(--vppurple)', blue:'var(--vpblue)' })[t] || 'var(--vpblue)';
+}
+function VPR_ID_missingKeys(s) {
+  var m = [];
+  if (!s.photo) m.push('photo');
+  if (!s.dob) m.push('dob');
+  if (!s.phone) m.push('phone');
+  if (!s.name) m.push('name');
+  if (!s.cls) m.push('cls');
+  if (!s.addr) m.push('addr');
+  return m;
+}
+function VPR_ID_nowStamp() {
+  var d = new Date(), M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  var p = function (n) { return String(n).padStart(2,'0'); };
+  var h = d.getHours(), ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
+  return p(d.getDate()) + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' ' + p(h) + ':' + p(d.getMinutes()) + ' ' + ap;
+}
+/* status tone + label + card action derived from stage + completeness */
+function VPR_ID_statusOf(s) {
+  if (s.stage < 3) {
+    if (s.stage === 1 && s.missing >= 2) return { tone:'red', label:'WITHOUT PHOTO', action:null };
+    if (s.missing > 0) return { tone:'orange', label:'INCOMPLETE', action:null };
+    return { tone:'green', label:'PROFILE COMPLETE', action:'SEND PRINT' };
+  }
+  if (s.stage === 3) return { tone:'green', label:'IN PRINTING', action:'MARK DONE', btn:'vp-green' };
+  if (s.stage === 4) return { tone:'blue', label:'PRINTING DONE', action:'SEND TRANSIT', btn:'vp-blue' };
+  if (s.stage === 5) return { tone:'orange', label:'PACKED AND IN TRANSIT', action:'MARK DELIVERED', btn:'vp-orange' };
+  if (s.stage === 6) {
+    if (s.partial) return { tone:'purple', label:'RECEIVED ' + s.partial.n + ' OF ' + (s.total || VPR_ID_TOTAL) + ' CARDS', action:'LOG REMAINING', btn:'vp-ghost' };
+    return { tone:'green', label:'DELIVERED', action:'MARK RECEIVED', btn:'vp-emerald' };
+  }
+  if (s.partial) return { tone:'purple', label:'RECEIVED ' + s.partial.n + ' OF ' + (s.total || VPR_ID_TOTAL) + ' CARDS', action:'LOG REMAINING', btn:'vp-ghost' };
+  return { tone:'purple', label:'RECEIVED', action:null };
+}
+
+/* ---------- chips ---------- */
+const VPR_ID_CHIPS = [['all','All'],['incomplete','Incomplete'],['notprinted','Not Printed'],['printing','Printing'],
+  ['printingdone','Printing Done'],['transit','In Transit'],['notreceived','Not Received'],['received','Received']];
+function VPR_ID_inChip(s, k) {
+  var st = s.stage;
+  switch (k) {
+    case 'incomplete': return s.missing > 0;
+    case 'notprinted': return st < 3;
+    case 'printing': return st === 3;
+    case 'printingdone': return st === 4;
+    case 'transit': return st === 5;
+    case 'notreceived': return st === 6;
+    case 'received': return st === 7;
+    default: return true;
+  }
+}
+function VPR_ID_chipCount(k) {
+  if (k === 'all') return VPR_ID_STU.length;
+  return VPR_ID_STU.filter(function (s) { return VPR_ID_inChip(s, k); }).length;
+}
+
+/* ---------- roster ---------- */
+function VPR_ID_renderRoster() {
+  var r = document.getElementById('vprid-roster'); if (!r) return;
+  var incomplete = VPR_ID_STU.filter(function (s) { return s.missing > 0; }).length;
+  var note = document.getElementById('vprid-sortnote');
+  if (note) note.textContent = incomplete
+    ? incomplete + ' incomplete card' + (incomplete > 1 ? 's' : '') + ' float to the top · fewest missing fields first, then A–Z'
+    : 'All profiles complete · cards sorted A–Z';
+  /* float sort: incomplete-on-top (fewest missing, then A–Z) · complete A–Z below */
+  var arr = VPR_ID_STU.slice();
+  arr.sort(function (a, b) {
+    var ga = a.missing > 0 ? 0 : 1, gb = b.missing > 0 ? 0 : 1;
+    if (ga !== gb) return ga - gb;
+    if (ga === 0 && a.missing !== b.missing) return a.missing - b.missing;
+    return a.name > b.name ? 1 : (a.name < b.name ? -1 : 0);
+  });
+  if (state.VPR_idSort === 'za') arr.sort(function (a, b) { return a.name < b.name ? 1 : (a.name > b.name ? -1 : 0); });
+  arr = arr.filter(function (s) { return VPR_ID_inChip(s, state.VPR_idChip); });
+  r.innerHTML = arr.length ? arr.map(VPR_ID_cardHTML).join('')
+    : '<div class="vprid-card" style="text-align:center;cursor:default">' +
+      '<p style="font-weight:700;margin:6px 0">No cards at this stage</p>' +
+      '<p style="font-size:12.5px;color:var(--vpink3);margin:0 0 12px">Nothing pending here right now.</p>' +
+      '<button class="vprid-abtn vp-ghost" onclick="VPR_ID_setChip(\'all\')">Show all cards</button></div>';
+  VPR_ID_renderNeedBadge();
+  VPR_ID_renderSF();
+}
+function VPR_ID_cardHTML(s) {
+  var pct = VPR_ID_PCT(s.stage);
+  var nextName = s.stage < 7 ? VPR_ID_STAGES[s.stage].name : 'Journey complete';
+  var st = VPR_ID_statusOf(s);
+  var logi = s.logistics;
+  var truck = s.stage === 5 ? '🚚 ' : '';
+  var last = s.times[s.times.length - 1] || '';
+  var admLine = '<div class="vp-adm">' + VPR_ID_esc(s.id) + '</div>';
+  var miss = s.missing ? '<span class="vp-misspill">' + s.missing + ' missing</span>' : '';
+  var photoBlock = s.photo
+    ? '<div class="vprid-photo" data-vprid-photo="' + s.id + '">' + s.photo + '</div>' + admLine + miss
+    : '<div class="vprid-photo vprid-empty" data-vprid-photo="' + s.id + '">No<br>photo</div>' + admLine + miss;
+  var detailExtra = '';
+  if (state.VPR_idDetail) {
+    detailExtra =
+      (logi ? '<div class="vprid-crow" style="margin-top:10px"><span>🚚 <b>' + VPR_ID_esc(logi.tracking) + '</b> · ' + VPR_ID_esc(logi.note) + '</span></div>' : '') +
+      (logi && logi.dispBy ? '<div class="vprid-crow"><span>Dispatched by ' + VPR_ID_esc(logi.dispBy) + '</span>' + (logi.delBy ? '<span>Delivered by ' + VPR_ID_esc(logi.delBy) + '</span>' : '') + '</div>' : '') +
+      (logi && logi.recvBy ? '<div class="vprid-crow"><span>Received by <b>' + VPR_ID_esc(logi.recvBy) + '</b></span></div>' : '') +
+      '<div class="vprid-progress">' +
+        '<div class="vprid-ptop"><span>' + s.stage + ' of 8 stages · Next: ' + VPR_ID_esc(nextName) + '</span><span class="vp-frac">' + pct + '%</span></div>' +
+        '<div class="vprid-pbar"><div class="vprid-pfill" style="width:' + pct + '%"></div></div>' +
+      '</div>' +
+      '<div class="vprid-sbox ' + st.tone + '"><span class="vp-lbl">' + truck + VPR_ID_esc(st.label) + '</span><span class="vp-when">' + VPR_ID_esc(last) + '</span></div>' +
+      (st.action
+        ? '<button class="vprid-abtn ' + (st.btn || '') + '" data-vprid-act="' + VPR_ID_esc(st.action) + '" data-vprid-id="' + s.id + '">' + VPR_ID_esc(st.action) + '</button>'
+        : (s.stage >= 7
+            ? '<button class="vprid-abtn vp-ghost" disabled>Journey complete</button>'
+            : '<button class="vprid-abtn vp-ghost" disabled>Complete profile to print</button>'));
+  }
+  return '<div class="vprid-card" data-vprid-card="' + s.id + '">' +
+    '<div class="vprid-chead">' +
+      '<div class="vprid-phwrap">' + photoBlock + '</div>' +
+      '<span class="vprid-dot" style="background:' + VPR_ID_dotColor(st.tone) + '"></span>' +
+      '<div class="vprid-cmeta">' +
+        '<div class="vprid-cnameline">' +
+          '<p class="vprid-cname">' + VPR_ID_esc(s.name) + '</p>' +
+          '<button class="vprid-mini" data-vprid-menu="' + s.id + '" title="More actions" style="flex:0 0 auto">⋮</button>' +
+        '</div>' +
+        '<div class="vprid-dobline ' + (s.dob ? '' : 'vprid-warn') + '"><span class="vp-cal">📅</span>D.O.B. ' + (s.dob ? VPR_ID_esc(s.dob) : 'Not set') + '</div>' +
+        '<div class="vprid-crow"><span><b>Class</b> ' + VPR_ID_esc(s.cls) + '</span></div>' +
+        '<div class="vprid-crow"><span><b>Father</b> ' + VPR_ID_esc(s.father) + '</span><span><b>Mother</b> ' + VPR_ID_esc(s.mother) + '</span></div>' +
+        '<div class="vprid-crow"><span><b>Ph</b> ' + VPR_ID_esc(s.phone) + '</span></div>' +
+        (state.VPR_idDetail ? '<div class="vprid-crow"><span>' + VPR_ID_esc(s.addr) + '</span></div>' : '') +
+        '<div class="vprid-iconrow">' +
+          '<button class="vprid-mini" data-vprid-call="' + VPR_ID_esc(s.phone) + '" title="Call">✆</button>' +
+          '<button class="vprid-mini" data-vprid-msg="' + VPR_ID_esc(s.phone) + '" title="Message">✉</button>' +
+          '<button class="vprid-mini vp-wa" data-vprid-wa="' + VPR_ID_esc(s.phone) + '" title="WhatsApp">◉</button>' +
+          '<button class="vprid-mini" data-vprid-share="' + s.id + '" title="Share with parent">↗</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    detailExtra +
+    (state.VPR_idMenu === s.id ? VPR_ID_menuHTML(s) : '') +
+  '</div>';
+}
+/* 3-dot contextual menu. VP: NO delete (C6) and NO proof/reprint approval (C36). */
+function VPR_ID_menuHTML(s) {
+  return s.stage < 3
+    ? '<div class="vprid-cmenu">' +
+        '<div class="vp-mh">Before print</div>' +
+        '<button data-vprid-edit="' + s.id + '">✎ Edit</button>' +
+        '<button data-vprid-revoke="' + s.id + '">⟲ Revoke for Correction</button>' +
+      '</div>'
+    : '<div class="vprid-cmenu">' +
+        '<div class="vp-mh">After print started</div>' +
+        '<button data-vprid-edit="' + s.id + '" data-vprid-mode="request">✎ Request Edit</button>' +
+        '<button data-vprid-edit="' + s.id + '" data-vprid-mode="lost">⟳ Lost &amp; Reprint</button>' +
+      '</div>';
+}
+function VPR_ID_renderNeedBadge() {
+  var n = VPR_ID_STU.filter(function (s) { return s.stage === 6; }).length;
+  var b = document.getElementById('vprid-needbadge'); if (!b) return;
+  if (n > 0) { b.classList.remove('ok'); b.innerHTML = '<span class="vp-pulse"></span>' + n + ' need action'; }
+  else { b.classList.add('ok'); b.innerHTML = '<span class="vp-pulse"></span>All caught up'; }
+}
+function VPR_ID_needAction() {
+  if (VPR_ID_STU.filter(function (s) { return s.stage === 6; }).length === 0) { snackbar('Nothing pending — all caught up'); return; }
+  VPR_ID_setChip('notreceived');
+  snackbar('Showing delivered cards not yet marked received');
+}
+
+/* ---------- sort & filter (single button) ---------- */
+const VPR_ID_SORTS = [['float','Default float'],['az','Name A–Z'],['za','Name Z–A']];
+function VPR_ID_renderSF() {
+  var sg = document.getElementById('vprid-sortgrp'), fg = document.getElementById('vprid-filtergrp'), ds = document.getElementById('vprid-detailswitch');
+  if (sg) sg.innerHTML = VPR_ID_SORTS.map(function (p) {
+    return '<button class="vprid-sfopt ' + (state.VPR_idSort === p[0] ? 'vprid-on' : '') + '" data-vprid-sort="' + p[0] + '">' + VPR_ID_esc(p[1]) + '</button>'; }).join('');
+  if (fg) fg.innerHTML = VPR_ID_CHIPS.map(function (p) {
+    return '<button class="vprid-sfopt ' + (state.VPR_idChip === p[0] ? 'vprid-on' : '') + '" data-vprid-fchip="' + p[0] + '">' + VPR_ID_esc(p[1]) + '</button>'; }).join('');
+  if (ds) ds.classList.toggle('vprid-on', state.VPR_idDetail);
+}
+function VPR_ID_toggleSF() {
+  var m = document.getElementById('vprid-sfmenu'); if (!m) return;
+  m.style.display = (m.style.display === 'none' || !m.style.display) ? '' : 'none';
+}
+function VPR_ID_toggleDetail() {
+  state.VPR_idDetail = !state.VPR_idDetail;
+  localStorage.setItem('edumid_detail', state.VPR_idDetail ? '1' : '0');
+  VPR_ID_renderSF(); VPR_ID_renderRoster();
+  snackbar(state.VPR_idDetail ? 'Detail card view shown' : 'Detail card view hidden');
+}
+function VPR_ID_setChip(k) {
+  state.VPR_idChip = k;
+  localStorage.setItem('edumid_stage', k);
+  VPR_ID_renderChips(); VPR_ID_renderRoster();
+}
+
+/* ---------- chips carousel ---------- */
+function VPR_ID_renderChips() {
+  var t = document.getElementById('vprid-tabs'); if (!t) return;
+  t.innerHTML = VPR_ID_CHIPS.map(function (p) {
+    return '<div class="vprid-tab ' + (p[0] === state.VPR_idChip ? 'vprid-on' : '') + '" data-vprid-tab="' + p[0] + '">' + VPR_ID_esc(p[1]) + ' (' + VPR_ID_chipCount(p[0]) + ')</div>'; }).join('');
+  setTimeout(function () { VPR_ID_centerChip(state.VPR_idChip, false); VPR_ID_updateCarousel(); }, 30);
+}
+function VPR_ID_updateCarousel() {
+  var t = document.getElementById('vprid-tabs'), f = document.getElementById('vprid-cfade');
+  if (!t || !f) return;
+  var max = t.scrollWidth - t.clientWidth;
+  var l = document.getElementById('vprid-cleft'), rr = document.getElementById('vprid-cright');
+  if (l) l.disabled = t.scrollLeft <= 2;
+  if (rr) rr.disabled = t.scrollLeft >= max - 2;
+  f.classList.toggle('vprid-fade-l', t.scrollLeft > 4);
+  f.classList.toggle('vprid-fade-r', t.scrollLeft < max - 4);
+  var ind = document.getElementById('vprid-scind');
+  if (!ind) return;
+  if (max <= 2) { ind.classList.remove('vprid-on'); }
+  else {
+    ind.classList.add('vprid-on');
+    var w = t.clientWidth / t.scrollWidth;
+    var th = document.getElementById('vprid-scthumb');
+    if (th) { th.style.width = (w * 100) + '%'; th.style.left = ((t.scrollLeft / t.scrollWidth) * 100) + '%'; }
+  }
+}
+function VPR_ID_centerChip(k, smooth) {
+  var t = document.getElementById('vprid-tabs'); if (!t) return;
+  var el = t.querySelector('.vprid-tab[data-vprid-tab="' + k + '"]'); if (!el) return;
+  var target = el.offsetLeft - (t.clientWidth - el.offsetWidth) / 2;
+  t.scrollTo({ left: Math.max(0, target), behavior: smooth === false ? 'auto' : 'smooth' });
+}
+function VPR_ID_initCarousel() {
+  var t = document.getElementById('vprid-tabs'); if (!t || t._vpridInit) return;
+  t._vpridInit = true;
+  var cfade = document.getElementById('vprid-cfade');
+  var down = false, moved = 0, startX = 0, startL = 0, lastX = 0, lastT = 0, v = 0;
+  t.addEventListener('pointerdown', function (e) {
+    down = true; moved = 0; startX = lastX = e.clientX; startL = t.scrollLeft; lastT = performance.now(); v = 0;
+    try { t.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  t.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    var dx = e.clientX - startX; moved = Math.max(moved, Math.abs(dx));
+    var now = performance.now(), dt = now - lastT || 16;
+    v = (e.clientX - lastX) / dt; lastX = e.clientX; lastT = now;
+    t.scrollLeft = startL - dx; VPR_ID_updateCarousel();
+  });
+  var end = function () {
+    if (!down) return; down = false;
+    var cur = t.scrollLeft;
+    var step = function () {
+      v *= 0.94; cur -= v * 16; t.scrollLeft = cur; VPR_ID_updateCarousel();
+      if (Math.abs(v) > 0.02) requestAnimationFrame(step);
+    };
+    if (Math.abs(v) > 0.05) step();
+  };
+  t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+  t.addEventListener('click', function (e) {
+    if (moved > 8) { e.stopPropagation(); e.preventDefault(); return; }
+    var el = e.target.closest('[data-vprid-tab]'); if (!el) return;
+    VPR_ID_setChip(el.getAttribute('data-vprid-tab'));
+  });
+  if (cfade) cfade.addEventListener('scroll', VPR_ID_updateCarousel, { passive: true });
+  t.addEventListener('scroll', VPR_ID_updateCarousel, { passive: true });
+  window.addEventListener('resize', VPR_ID_updateCarousel);
+  [['vprid-cleft', -1], ['vprid-cright', 1]].forEach(function (p) {
+    var b = document.getElementById(p[0]); if (!b) return;
+    var hold = null, speed = 6, dir = p[1];
+    var stop = function () { clearInterval(hold); hold = null; speed = 6; b.classList.remove('vprid-hold'); VPR_ID_updateCarousel(); };
+    var start = function () {
+      b.classList.add('vprid-hold');
+      hold = setInterval(function () { t.scrollLeft += dir * speed; speed = Math.min(24, speed + 1.4); VPR_ID_updateCarousel(); }, 16);
+    };
+    b.addEventListener('pointerdown', function (e) {
+      if (b.disabled) return; e.preventDefault();
+      try { if (t.hasPointerCapture && t.hasPointerCapture(e.pointerId)) t.releasePointerCapture(e.pointerId); } catch (err) {}
+      start();
+    });
+    b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+    b.addEventListener('click', function () { if (moved > 8) return; t.scrollBy({ left: dir * t.clientWidth * 0.5, behavior: 'smooth' }); });
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.scrollBy({ left: dir * t.clientWidth * 0.5, behavior: 'smooth' }); } });
+  });
+}
+
+/* ---------- detail ---------- */
+function VPR_ID_currentId() { return state.VPR_idSel; }
+function VPR_ID_openDetail(id) {
+  var s = VPR_ID_S(id); if (!s) return;
+  state.VPR_idSel = id; state.VPR_idMenu = null;
+  state.screen = 'iddata'; render();
+}
+function VPR_ID_renderDetail() {
+  var s = VPR_ID_S(state.VPR_idSel);
+  var host = document.getElementById('vprid-detail');
+  if (!host) return;
+  if (!s) { host.innerHTML = '<div class="vprid-panel">Student not found.</div>'; return; }
+  var pct = VPR_ID_PCT(Math.min(s.stage, VPR_ID_TOTAL));
+  var st = VPR_ID_statusOf(s);
+  var doneAll = s.stage >= 7;
+  var showPct = doneAll ? 100 : pct;
+  var miss = VPR_ID_missingKeys(s);
+  var logi = s.logistics;
+  var curName = doneAll ? 'Received at School' : VPR_ID_STAGES[s.stage].name;
+  var nodes = VPR_ID_STAGES.map(function (sg, i) {
+    var cls = i < s.stage ? 'vprid-done' : (i === s.stage ? 'vprid-cur' : '');
+    var mark = i < s.stage ? '✓' : (i + 1);
+    return '<div class="vprid-step ' + cls + '"><span class="vp-node">' + mark + '</span><span>' + VPR_ID_esc(sg.name) + '</span></div>';
+  }).join('');
+  var lg = [
+    ['Dispatched by', logi && logi.dispBy ? logi.dispBy : 'Not dispatched yet', !!(logi && logi.dispBy)],
+    ['Courier &amp; tracking', logi ? logi.tracking + ' · ' + logi.note : 'Tracking not added — captured when cards sent in transit', !!logi],
+    ['Delivered by', logi && logi.delBy ? logi.delBy : 'Not delivered yet', !!(logi && logi.delBy)],
+    ['Received at school', doneAll ? (logi && logi.recvBy ? logi.recvBy : 'School staff') : 'Awaiting school verification', doneAll]
+  ];
+  var prof = [
+    ['Date of birth', s.dob ? VPR_ID_esc(s.dob) : '<span class="vprid-warn">Not set ⚠</span>'],
+    ['Class / section', VPR_ID_esc(s.cls)],
+    ["Father's name", VPR_ID_esc(s.father)],
+    ["Mother's name", VPR_ID_esc(s.mother)],
+    ['Contact number', VPR_ID_esc(s.phone)],
+    ['Admission ID', VPR_ID_esc(s.id)],
+    ['Address', VPR_ID_esc(s.addr)]
+  ];
+  /* newest-first status timeline */
+  var tl = VPR_ID_STAGES.map(function (sg, i) {
+    var done = i < s.stage || s.stage >= 7;
+    return { done: done, sg: sg, date: done ? (s.times[i] || 'Just now') : '' };
+  }).reverse();
+  var tlHtml = tl.map(function (it) {
+    var extra = '';
+    if (it.done && it.sg.name === 'Received at School' && logi && logi.recvBy)
+      extra = '<div class="vprid-tl-desc" style="margin-top:2px">Verified and marked received by ' + VPR_ID_esc(logi.recvBy) + '</div>';
+    return '<div class="vprid-tl-item">' +
+      '<div class="vprid-tl-node ' + (it.done ? 'vprid-done' : 'vprid-pending') + '">' + (it.done ? '✓' : '·') + '</div>' +
+      '<div class="vprid-tl-body">' +
+        '<div class="vprid-tl-title">' + VPR_ID_esc(it.sg.name) + (it.done ? '' : ' <span class="chip grey">Pending</span>') + '</div>' +
+        '<div class="vprid-tl-date">' + VPR_ID_esc(it.done ? (it.date || 'Just now') : 'Pending') + '</div>' +
+        '<div class="vprid-tl-desc">' + VPR_ID_esc(it.sg.desc) + '</div>' + extra +
+      '</div></div>';
+  }).join('');
+  if (s.partial) {
+    tlHtml = '<div class="vprid-tl-item"><div class="vprid-tl-node vprid-done">✓</div><div class="vprid-tl-body">' +
+      '<div class="vprid-tl-title">Partial receipt logged <span class="chip purple">C26</span></div>' +
+      '<div class="vprid-tl-date">' + VPR_ID_esc(s.partial.ts || '') + '</div>' +
+      '<div class="vprid-tl-desc">' + s.partial.n + ' of ' + (s.total || VPR_ID_TOTAL) + ' cards received · ' + VPR_ID_esc(s.partial.by || '') +
+      (s.partial.note ? ' · ' + VPR_ID_esc(s.partial.note) : '') + '</div></div></div>' + tlHtml;
+  }
+  var actionBtns = '';
+  if (s.stage < 3) actionBtns += '<button class="vprid-abtn vp-ghost" data-vprid-edit="' + s.id + '">✎ Edit Profile</button>';
+  if (s.stage === 2) actionBtns += '<button class="vprid-abtn" data-vprid-act="SEND PRINT" data-vprid-id="' + s.id + '">Send Print</button>';
+  if (st.action && s.stage >= 3) actionBtns += '<button class="vprid-abtn ' + (st.btn || '') + '" data-vprid-act="' + VPR_ID_esc(st.action) + '" data-vprid-id="' + s.id + '">' + VPR_ID_esc(st.action) + '</button>';
+  if (s.stage >= 7) actionBtns += '<button class="vprid-abtn vp-ghost" disabled>Journey complete</button>';
+  host.innerHTML =
+    '<div class="vprid-dhead">' +
+      '<div class="vprid-dtop">' +
+        (s.photo ? '<div class="vprid-dphoto" data-vprid-photo="' + s.id + '">' + s.photo + '</div>'
+                 : '<div class="vprid-dphoto-empty" data-vprid-photo="' + s.id + '">No<br>photo</div>') +
+        '<div style="flex:1;min-width:0">' +
+          '<p class="vprid-dname">' + VPR_ID_esc(s.name) + '</p>' +
+          '<div class="vprid-dsub">' + VPR_ID_esc(s.cls) + '</div>' +
+          '<div class="vprid-dadmline">ADM ' + VPR_ID_esc(s.id) + '</div>' +
+          '<div class="vprid-dwarn">' +
+            (miss.length ? '<span class="chip orange">⚠ ' + miss.length + ' FIELD' + (miss.length > 1 ? 'S' : '') + ' INCOMPLETE</span>'
+                         : '<span class="chip green">PROFILE COMPLETE</span>') +
+            '<span class="chip ' + st.tone + '">' + VPR_ID_esc(st.label) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="vprid-sect" style="padding-top:14px"><div class="vprid-panel">' +
+      '<p class="vprid-sect-t">🧭 Card journey · ' + Math.min(s.stage, VPR_ID_TOTAL) + '/8 · ' + showPct + '%</p>' +
+      '<div class="vprid-fracbig"><span class="vp-n">' + Math.min(s.stage, VPR_ID_TOTAL) + '/8</span><span class="vp-d">· ' + showPct + '% complete</span></div>' +
+      '<div class="vprid-steps">' + nodes + '</div>' +
+      '<div class="vprid-ptrack"><div class="vprid-pfillb" style="width:' + showPct + '%"></div></div>' +
+      '<div class="vprid-curstage"><div class="vp-lab">Current stage</div><div class="vp-val">' + VPR_ID_esc(curName) + '</div></div>' +
+    '</div></div>' +
+    '<div class="vprid-sect" style="padding-top:0"><div class="vprid-panel">' +
+      '<p class="vprid-sect-t">🚚 Logistics &amp; handover</p>' +
+      '<div class="vprid-kv">' + lg.map(function (p) {
+        return '<div class="vp-row"><span class="vp-k">' + p[0] + '</span><span class="vp-v ' + (p[2] ? '' : 'vprid-dim') + '">' + p[1] + '</span></div>'; }).join('') +
+      '</div>' +
+    '</div></div>' +
+    '<div class="vprid-sect" style="padding-top:0"><div class="vprid-panel">' +
+      '<p class="vprid-sect-t">👤 Profile details</p>' +
+      '<div class="vprid-profkv">' + prof.map(function (p) {
+        return '<div class="vp-row"><span class="vp-k">' + VPR_ID_esc(p[0]) + '</span><span class="vp-v">' + p[1] + '</span></div>'; }).join('') +
+      '</div>' +
+    '</div></div>' +
+    '<div class="vprid-sect" style="padding-top:0"><div class="vprid-panel">' +
+      '<p class="vprid-sect-t">🕓 Status history · newest first</p>' +
+      '<div class="vprid-timeline">' + tlHtml + '</div>' +
+    '</div></div>' +
+    '<div class="vprid-actions">' + actionBtns +
+      '<button class="vprid-abtn vp-close" data-vprid-back="1">Close</button>' +
+    '</div>' +
+    '<div class="vprid-toolbar-note">8-stage model · logistics &amp; handover · prototype</div>';
+}
+
+/* ---------- card / detail actions ---------- */
+function VPR_ID_cardAction(id, act) {
+  var s = VPR_ID_S(id); if (!s) return;
+  if (act === 'MARK RECEIVED' || act === 'LOG REMAINING') { VPR_ID_openReceiver(id); return; }
+  if (act === 'SEND PRINT') { s.stage = 3; s.times.push(VPR_ID_nowStamp()); }
+  else if (act === 'MARK DONE') { s.stage = 4; s.times.push(VPR_ID_nowStamp()); }
+  else if (act === 'SEND TRANSIT') {
+    s.stage = 5; s.times.push(VPR_ID_nowStamp());
+    var num = 77000000 + parseInt(String(s.id).replace(/\D/g, ''), 10);
+    s.logistics = Object.assign(s.logistics || {}, { tracking:'BD-' + num + ' · Blue Dart Express', note:'In transit — Jaipur hub', dispBy:'Ramesh Yadav (Vendor staff)', delBy:null });
+  }
+  else if (act === 'MARK DELIVERED') { s.stage = 6; s.times.push(VPR_ID_nowStamp()); s.logistics = Object.assign(s.logistics || {}, { delBy:'Mohan Lal (Delivery person)' }); }
+  VPR_ID_closeMenu(); VPR_ID_renderRoster();
+  if (state.screen === 'iddata' && state.VPR_idSel === id) VPR_ID_renderDetail();
+  snackbar(act + ' — card updated');
+}
+function VPR_ID_toggleMenu(id) {
+  state.VPR_idMenu = (state.VPR_idMenu === id ? null : id);
+  VPR_ID_renderRoster();
+}
+function VPR_ID_closeMenu() { if (state.VPR_idMenu) { state.VPR_idMenu = null; VPR_ID_renderRoster(); } }
+function VPR_ID_miniAction(kind, val) {
+  if (kind === 'wa') snackbar('WhatsApp to ' + val);
+  else if (kind === 'call') snackbar('Calling ' + val + '…');
+  else snackbar('Message ' + val + '…');
+}
+/* Edit Profile (C24): marks EDIT SENT and opens the editor sheet. */
+function VPR_ID_openEditor(id, mode) {
+  var s = VPR_ID_S(id); if (!s) return;
+  state.VPR_idEditId = id;
+  state.VPR_idEditMode = mode || 'edit';
+  VPR_ID_closeMenu();
+  VPR_ID_renderEditor();
+}
+function VPR_ID_doEditSent(id) {
+  var s = VPR_ID_S(id); if (!s) return;
+  s.editSent = VPR_ID_nowStamp();
+  VPR_ID_renderRoster();
+  if (state.screen === 'iddata' && state.VPR_idSel === id) VPR_ID_renderDetail();
+  snackbar('Edit sent · ' + s.editSent);
+}
+function VPR_ID_revoke(id) {
+  VPR_ID_closeMenu();
+  snackbar('Revoke for correction — profile returned for correction (pre-print only)');
+}
+
+/* ---------- overlays (body-level so they survive app re-render) ---------- */
+function VPR_ID_openOverlay(id, cls, html) {
+  VPR_ID_closeOverlay(id);
+  var d = document.createElement('div');
+  d.className = 'vprid-root';
+  d.id = id; d.className = ('vprid-root ' + cls).trim();
+  d.innerHTML = html;
+  document.body.appendChild(d);
+  requestAnimationFrame(function () { d.classList.add('vprid-on'); });
+  return d;
+}
+function VPR_ID_closeOverlay(id) {
+  var d = document.getElementById(id);
+  if (d) d.remove();
+}
+function VPR_ID_overlay(id) { return document.getElementById(id); }
+function VPR_ID_closeAllOverlays() {
+  ['vprid-editor-wrap','vprid-share-wrap','vprid-recv-wrap'].forEach(function (i) { VPR_ID_closeOverlay(i); });
+  var pv = document.getElementById('vprid-pv'); if (pv) pv.classList.remove('vprid-on');
+  state.VPR_idEditId = null; state.VPR_idShareId = null;
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') VPR_ID_closeAllOverlays();
+});
+
+/* ---------- profile editor bottom sheet (live incomplete chips) ---------- */
+function VPR_ID_renderEditor() {
+  var s = VPR_ID_S(state.VPR_idEditId); if (!s) return;
+  var mode = state.VPR_idEditMode || 'edit';
+  var title = mode === 'request' ? 'Request Edit — profile' : mode === 'lost' ? 'Lost & Reprint — profile' : 'Edit profile';
+  var sec = s.cls.indexOf('-') >= 0 ? s.cls.split('-')[1] : '';
+  var clsOnly = s.cls.indexOf('-') >= 0 ? s.cls.split('-')[0] : s.cls;
+  var html =
+    '<div class="vprid-sheet">' +
+      '<div class="vp-grab"></div>' +
+      '<button class="vprid-shx" onclick="VPR_ID_closeEditor()">✕</button>' +
+      '<h3>' + VPR_ID_esc(title) + '</h3>' +
+      '<div class="vp-sub">' + VPR_ID_esc(s.name) + ' · ' + VPR_ID_esc(s.id) + '</div>' +
+      '<div id="vprid-ibanner"></div>' +
+      '<div class="vprid-pform">' +
+        '<div class="vprid-photoup">' +
+          '<div class="vprid-upcircle ' + (s.photo ? '' : 'vprid-missing') + '" id="vprid-upcircle" onclick="VPR_ID_cyclePhoto()" title="Upload / change photo">' +
+            (s.photo ? s.photo : 'Upload<br>photo') +
+          '</div>' +
+          '<div style="font-size:12px;color:var(--vpink3)"><b style="color:var(--vpink2)">Student Photo</b><br>Tap the circle to upload or change the photo.' +
+            (s.photo ? '' : '<br><span class="vprid-warn">Photo missing</span>') + '</div>' +
+        '</div>' +
+        '<div class="vprid-fld"><label>Full Name</label><input id="vprid-f-name" value="' + VPR_ID_esc(s.name) + '" oninput="VPR_ID_liveChips()"></div>' +
+        '<div class="vprid-fld2">' +
+          '<div class="vprid-fld"><label>Class</label><input id="vprid-f-cls" value="' + VPR_ID_esc(clsOnly) + '" oninput="VPR_ID_liveChips()"></div>' +
+          '<div class="vprid-fld"><label>Section</label><input id="vprid-f-sec" placeholder="e.g. A" value="' + VPR_ID_esc(sec) + '"></div>' +
+        '</div>' +
+        '<div class="vprid-fld"><label>Date of Birth <span class="vp-req" id="vprid-dobreq">' + (s.dob ? '' : '* required') + '</span></label>' +
+          '<input id="vprid-f-dob" placeholder="DD-MM-YYYY" value="' + VPR_ID_esc(s.dob || '') + '" oninput="VPR_ID_liveChips()"></div>' +
+        '<div class="vprid-fld2">' +
+          '<div class="vprid-fld"><label>Father&#39;s Name</label><input id="vprid-f-father" value="' + VPR_ID_esc(s.father) + '"></div>' +
+          '<div class="vprid-fld"><label>Mother&#39;s Name</label><input id="vprid-f-mother" value="' + VPR_ID_esc(s.mother) + '"></div>' +
+        '</div>' +
+        '<div class="vprid-fld"><label>Phone Number</label><input id="vprid-f-phone" value="' + VPR_ID_esc(s.phone) + '" oninput="VPR_ID_liveChips()"></div>' +
+        '<div class="vprid-fld"><label>Address</label><textarea id="vprid-f-addr" rows="2" oninput="VPR_ID_liveChips()">' + VPR_ID_esc(s.addr) + '</textarea></div>' +
+      '</div>' +
+      '<div class="vprid-sheet-actions">' +
+        '<button class="vprid-abtn" onclick="VPR_ID_saveEditor()">Save Changes</button>' +
+        '<button class="vprid-abtn vp-cancel" onclick="VPR_ID_closeEditor()">Cancel</button>' +
+      '</div>' +
+    '</div>';
+  VPR_ID_openOverlay('vprid-editor-wrap', 'vprid-overlay', html);
+  VPR_ID_liveChips();
+}
+function VPR_ID_liveChips() {
+  if (!state.VPR_idEditId) return;
+  var g = function (i) { return document.getElementById(i); };
+  var up = g('vprid-upcircle'), fdob = g('vprid-f-dob'), fph = g('vprid-f-phone'), fnm = g('vprid-f-name'),
+      fcls = g('vprid-f-cls'), faddr = g('vprid-f-addr'), ban = g('vprid-ibanner'), dobreq = g('vprid-dobreq');
+  if (!up || !ban) return;
+  var missing = [];
+  if (up.classList.contains('vprid-missing')) missing.push('photo');
+  if (fdob && !fdob.value.trim()) missing.push('dob');
+  if (fph && !fph.value.trim()) missing.push('phone');
+  if (fnm && !fnm.value.trim()) missing.push('name');
+  if (fcls && !fcls.value.trim()) missing.push('cls');
+  if (faddr && !faddr.value.trim()) missing.push('addr');
+  if (fdob) fdob.classList.toggle('vprid-invalid', !fdob.value.trim());
+  if (dobreq) dobreq.textContent = (fdob && fdob.value.trim()) ? '' : '* required';
+  if (missing.length) {
+    ban.className = 'vprid-ibanner vp-bad';
+    ban.innerHTML = '<div class="vp-t">⚠ Incomplete in profile</div><div class="vp-chips">' +
+      missing.map(function (k) { return '<span class="chip orange">' + VPR_ID_esc(VPR_ID_LABELS[k]) + '</span>'; }).join('') + '</div>';
+  } else {
+    ban.className = 'vprid-ibanner vp-good';
+    ban.innerHTML = '<div class="vp-t">✓ Profile complete</div><div style="font-size:12px;color:var(--vpgreen)">All required details are filled in.</div>';
+  }
+}
+function VPR_ID_cyclePhoto() {
+  var c = document.getElementById('vprid-upcircle'); if (!c) return;
+  if (c.classList.contains('vprid-missing')) { c.classList.remove('vprid-missing'); c.innerHTML = '👦'; }
+  else { c.classList.add('vprid-missing'); c.innerHTML = 'Upload<br>photo'; }
+  VPR_ID_liveChips();
+}
+function VPR_ID_saveEditor() {
+  var s = VPR_ID_S(state.VPR_idEditId); if (!s) { VPR_ID_closeEditor(); return; }
+  var g = function (i) { return document.getElementById(i); };
+  var nm = g('vprid-f-name').value.trim();
+  if (!nm) { snackbar('Full name is required'); return; }
+  var cls = g('vprid-f-cls').value.trim(), sec = g('vprid-f-sec').value.trim();
+  s.name = nm;
+  s.cls = sec ? (cls + '-' + sec) : cls;
+  s.dob = g('vprid-f-dob').value.trim() || null;
+  s.phone = g('vprid-f-phone').value.trim();
+  s.addr = g('vprid-f-addr').value.trim();
+  s.father = g('vprid-f-father').value.trim();
+  s.mother = g('vprid-f-mother').value.trim();
+  s.photo = g('vprid-upcircle').classList.contains('vprid-missing') ? null : '👦';
+  s.missing = VPR_ID_missingKeys(s).length;
+  VPR_ID_closeEditor();
+  VPR_ID_renderRoster();
+  if (state.screen === 'iddata' && state.VPR_idSel === s.id) VPR_ID_renderDetail();
+  snackbar('Profile changes saved · priority recalculated');
+}
+function VPR_ID_closeEditor() { VPR_ID_closeOverlay('vprid-editor-wrap'); state.VPR_idEditId = null; }
+
+/* ---------- parent share sheet (WhatsApp + Lock Profile + status history) ---------- */
+function VPR_ID_openShare(id) {
+  var s = VPR_ID_S(id); if (!s) return;
+  state.VPR_idShareId = id; VPR_ID_closeMenu();
+  var link = 'https://edumid.app/p/' + String(s.id).toLowerCase() + '?t=' + String(s.id).replace(/\D/g,'').slice(-4);
+  var appLink = 'https://edumid.app/download';
+  var done = s.stage;
+  var hist = VPR_ID_STAGES.map(function (sg, i) { return { n: sg.name, d: i < s.stage ? (s.times[i] || 'Just now') : '' }; }).reverse();
+  var lockTxt = s.locked ? 'Profile is locked — no further edits.' : 'Unlock to allow edits after parent verification.';
+  var html =
+    '<div class="vprid-sheet">' +
+      '<div class="vp-grab"></div>' +
+      '<button class="vprid-shx" onclick="VPR_ID_closeShare()">✕</button>' +
+      '<h3>Share student profile</h3>' +
+      '<div class="vp-sub">Send a parent profile link and let parents review &amp; track the card.</div>' +
+      '<div class="vprid-summ">' +
+        (s.photo ? '<div class="vprid-photo vprid-enlarge">' + s.photo + '</div>'
+                 : '<div class="vprid-photo vprid-enlarge" style="font-size:11px;font-weight:700;color:var(--vpink3)">No<br>photo</div>') +
+        '<div><div class="vp-nm">' + VPR_ID_esc(s.name) + '</div><div class="vp-cs">' + VPR_ID_esc(s.cls) + ' · ' + VPR_ID_esc(s.id) + '</div></div>' +
+      '</div>' +
+      '<div class="vprid-linkbox">' +
+        '<div class="vp-lt">Editable parent profile link</div>' +
+        '<div class="vprid-linkrow"><input id="vprid-p-link" value="' + VPR_ID_esc(link) + '" readonly>' +
+          '<button class="vprid-lbtn" onclick="VPR_ID_editLink()">Edit</button></div>' +
+        '<div class="vprid-linkacts">' +
+          '<button class="vprid-lbtn" onclick="VPR_ID_saveLink()">Save</button>' +
+          '<button class="vprid-lbtn" onclick="VPR_ID_cancelLink(\'' + VPR_ID_esc(link) + '\')">Cancel</button>' +
+          '<button class="vprid-lbtn" onclick="VPR_ID_copyText(\'vprid-p-link\',\'Profile link copied\')">Copy</button>' +
+          '<button class="vprid-lbtn vp-wa" onclick="VPR_ID_waShare()">WhatsApp</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vprid-linkbox">' +
+        '<div class="vp-lt">Mobile app link</div>' +
+        '<div class="vprid-linkrow"><input id="vprid-a-link" value="' + VPR_ID_esc(appLink) + '" readonly>' +
+          '<button class="vprid-lbtn" onclick="VPR_ID_copyText(\'vprid-a-link\',\'App link copied\')">Copy</button>' +
+          '<button class="vprid-lbtn vp-wa" onclick="VPR_ID_waApp()">WhatsApp</button></div>' +
+      '</div>' +
+      '<div class="vprid-prow">' +
+        '<div><div class="vp-pl">Edit profile (parent access)</div><div class="vp-pd">Let the parent edit the student&#39;s details from the shared link.</div></div>' +
+        '<button class="vprid-lbtn" onclick="snackbar(\'Parent edit access enabled via shared link\')">Open</button>' +
+      '</div>' +
+      '<div class="vprid-prow">' +
+        '<div><div class="vp-pl">Lock profile</div><div class="vp-pd" id="vprid-lockd">' + lockTxt + '</div></div>' +
+        '<button class="vprid-switch ' + (s.locked ? 'vprid-on' : '') + '" id="vprid-locksw" onclick="VPR_ID_toggleLock()" aria-label="Lock profile"></button>' +
+      '</div>' +
+      '<div class="vprid-pshist">' +
+        '<div class="vp-lt">Card status history</div>' +
+        '<div style="font-size:11.5px;color:var(--vppurple-ink);font-weight:700">' + done + ' of 8 done</div>' +
+        '<div class="vprid-minibar"><div style="width:' + VPR_ID_PCT(s.stage) + '%"></div></div>' +
+        hist.map(function (h) {
+          return '<div class="vprid-pstep ' + (h.d ? '' : 'vprid-pend') + '"><span class="vp-n">' + VPR_ID_esc(h.n) + '</span><span class="vp-d">' + VPR_ID_esc(h.d || 'Pending') + '</span></div>'; }).join('') +
+      '</div>' +
+    '</div>';
+  VPR_ID_openOverlay('vprid-share-wrap', 'vprid-overlay', html);
+}
+function VPR_ID_closeShare() { VPR_ID_closeOverlay('vprid-share-wrap'); state.VPR_idShareId = null; }
+function VPR_ID_editLink() { var i = document.getElementById('vprid-p-link'); if (!i) return; i.removeAttribute('readonly'); i.focus(); i.select(); }
+function VPR_ID_saveLink() { var i = document.getElementById('vprid-p-link'); if (i) i.setAttribute('readonly',''); snackbar('Parent profile link saved'); }
+function VPR_ID_cancelLink(v) { var i = document.getElementById('vprid-p-link'); if (i) { i.value = v; i.setAttribute('readonly',''); } }
+function VPR_ID_copyText(id, msg) {
+  var i = document.getElementById(id); if (!i) return;
+  i.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  snackbar(msg);
+}
+function VPR_ID_waShare() {
+  var txt = 'EdumID student profile: ' + document.getElementById('vprid-p-link').value;
+  var url = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  if (navigator.share) navigator.share({ text: txt }).catch(function () { window.open(url, '_blank'); });
+  else window.open(url, '_blank');
+}
+function VPR_ID_waApp() {
+  var txt = 'Download the EdumID app: ' + document.getElementById('vprid-a-link').value;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+function VPR_ID_toggleLock() {
+  var s = VPR_ID_S(state.VPR_idShareId); if (!s) return;
+  s.locked = !s.locked;
+  var sw = document.getElementById('vprid-locksw'), ld = document.getElementById('vprid-lockd');
+  if (sw) sw.classList.toggle('vprid-on', s.locked);
+  if (ld) ld.textContent = s.locked ? 'Profile is locked — no further edits.' : 'Unlock to allow edits after parent verification.';
+  snackbar(s.locked ? 'Profile locked — parents can no longer edit' : 'Profile unlocked — parents can edit');
+}
+
+/* ---------- receiver-name dialog (stage 8 · full / partial C26) ---------- */
+function VPR_ID_openReceiver(id) {
+  var s = VPR_ID_S(id); if (!s) return;
+  state.VPR_idRecvId = id;
+  VPR_ID_closeMenu();
+  var stageName = s.stage === 6 ? 'Delivered by Vendor' : 'Partially received';
+  var html =
+    '<div class="vprid-dlg">' +
+      '<h3>Confirm ID card receipt</h3>' +
+      '<div class="vp-who"><b>' + VPR_ID_esc(s.name) + '</b> · ' + VPR_ID_esc(s.cls) + '<br>' + VPR_ID_esc(s.id) + ' · Current: ' + stageName + '</div>' +
+      '<div class="vprid-pform">' +
+        '<div class="vprid-fld"><label>Received by (authorised person) <span class="vp-req">*</span></label>' +
+          '<input id="vprid-r-name" placeholder="Enter receiver&#39;s full name" value="' + VPR_ID_esc(principal.name) + '" oninput="var e=document.getElementById(\'vprid-r-err\'); if(e) e.style.display=\'none\'"></div>' +
+        '<div class="vprid-fld"><label>Role</label>' +
+          '<select id="vprid-r-role">' +
+            '<option>Class Teacher</option><option>Office Staff</option><option>Vice Principal</option>' +
+            '<option>Principal</option><option>Coordinator</option><option>Authorised School Staff</option>' +
+          '</select></div>' +
+        '<div class="vprid-fld"><label>Receipt type</label>' +
+          '<select id="vprid-r-type" onchange="VPR_ID_recvType()">' +
+            '<option value="full">Full receipt — all cards received</option>' +
+            '<option value="partial">Partial receipt (C26)</option>' +
+          '</select></div>' +
+        '<div id="vprid-r-partial" style="display:none" class="vprid-fld"><label>Cards received so far</label>' +
+          '<input id="vprid-r-count" type="number" min="1" max="' + (s.total || VPR_ID_TOTAL) + '" value="1"></div>' +
+        '<div class="vprid-fld"><label>Receipt remarks (optional)</label>' +
+          '<input id="vprid-r-note" placeholder="Enter remarks"></div>' +
+      '</div>' +
+      '<p id="vprid-r-err" style="display:none;color:var(--vpred);font-size:12px;font-weight:700;margin:8px 0 0">Receiver name is required.</p>' +
+      '<div class="vprid-sheet-actions">' +
+        '<button class="vprid-abtn" onclick="VPR_ID_confirmReceiver()">Confirm Received</button>' +
+        '<button class="vprid-abtn vp-cancel" onclick="VPR_ID_closeReceiver()">Cancel</button>' +
+      '</div>' +
+    '</div>';
+  VPR_ID_openOverlay('vprid-recv-wrap', 'vprid-overlay vprid-center', html);
+}
+function VPR_ID_recvType() {
+  var t = document.getElementById('vprid-r-type'), box = document.getElementById('vprid-r-partial');
+  if (t && box) box.style.display = (t.value === 'partial') ? '' : 'none';
+}
+function VPR_ID_closeReceiver() { VPR_ID_closeOverlay('vprid-recv-wrap'); }
+function VPR_ID_confirmReceiver() {
+  var g = function (i) { return document.getElementById(i); };
+  var nm = g('vprid-r-name').value.trim();
+  if (!nm) { g('vprid-r-err').style.display = ''; return; }
+  var role = g('vprid-r-role').value;
+  var type = g('vprid-r-type') ? g('vprid-r-type').value : 'full';
+  var s = VPR_ID_S(state.VPR_idRecvId); if (!s) { VPR_ID_closeReceiver(); return; }
+  var ts = VPR_ID_nowStamp();
+  s.logistics = Object.assign(s.logistics || {}, { recvBy: nm + ' (' + role + ')' });
+  if (type === 'partial') {
+    var n = parseInt(g('vprid-r-count').value, 10) || 1;
+    var note = g('vprid-r-note').value.trim();
+    s.partial = { n: n, by: nm + ' (' + role + ')', ts: ts, note: note };
+    snackbar('Partial receipt logged · ' + n + ' of ' + (s.total || VPR_ID_TOTAL) + ' cards (C26)');
+  } else {
+    s.stage = 7;
+    s.partial = null;
+    s.times.push(ts);
+    snackbar('Verified and marked received by ' + nm + ' (' + role + ')');
+  }
+  VPR_ID_closeReceiver();
+  VPR_ID_renderRoster();
+  if (state.screen === 'iddata' && state.VPR_idSel === s.id) VPR_ID_renderDetail();
+}
+/* ---------- photo enlarge viewer ---------- */
+function VPR_ID_openPhoto(id) {
+  var s = VPR_ID_S(id); if (!s) return;
+  var pv = document.getElementById('vprid-pv'); if (!pv) return;
+  pv.innerHTML =
+    '<button class="vp-pvx" onclick="VPR_ID_closePhoto()">✕</button>' +
+    (s.photo ? '<div class="vp-big">' + s.photo + '</div>' : '<div class="vp-big" style="font-size:60px">👤</div>') +
+    '<div class="vp-bignm">' + VPR_ID_esc(s.name) + '</div>' +
+    '<div class="vp-bigadm">' + VPR_ID_esc(s.id) + ' · ' + VPR_ID_esc(s.cls) + '</div>';
+  pv.classList.add('vprid-root');
+  pv.classList.add('vprid-on');
+}
+function VPR_ID_closePhoto() { var pv = document.getElementById('vprid-pv'); if (pv) pv.classList.remove('vprid-on'); }
+
+/* ---------- delegated clicks for the ID-card module ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  if (t.id === 'vprid-pv') { VPR_ID_closePhoto(); return; }
+  if (t.id === 'vprid-editor-wrap') { VPR_ID_closeEditor(); return; }
+  if (t.id === 'vprid-share-wrap') { VPR_ID_closeShare(); return; }
+  if (t.id === 'vprid-recv-wrap') { VPR_ID_closeReceiver(); return; }
+  var pv = t.closest('#vprid-pv'); if (pv && t.id === 'vprid-pv') { VPR_ID_closePhoto(); return; }
+  var menuBtn = t.closest('[data-vprid-menu]');
+  if (menuBtn) { e.stopPropagation(); VPR_ID_toggleMenu(menuBtn.getAttribute('data-vprid-menu')); return; }
+  /* menu items must be handled BEFORE the .vprid-cmenu guard below */
+  var ed = t.closest('[data-vprid-edit]');
+  if (ed) {
+    e.stopPropagation();
+    var eid = ed.getAttribute('data-vprid-edit');
+    var mode = ed.getAttribute('data-vprid-mode') || 'edit';
+    VPR_ID_doEditSent(eid);
+    VPR_ID_openEditor(eid, mode);
+    return;
+  }
+  var rv = t.closest('[data-vprid-revoke]');
+  if (rv) { e.stopPropagation(); VPR_ID_revoke(rv.getAttribute('data-vprid-revoke')); return; }
+  var wa = t.closest('[data-vprid-wa]');
+  if (wa) { e.stopPropagation(); VPR_ID_miniAction('wa', wa.getAttribute('data-vprid-wa')); return; }
+  var cl = t.closest('[data-vprid-call]');
+  if (cl) { e.stopPropagation(); VPR_ID_miniAction('call', cl.getAttribute('data-vprid-call')); return; }
+  var ms = t.closest('[data-vprid-msg]');
+  if (ms) { e.stopPropagation(); VPR_ID_miniAction('msg', ms.getAttribute('data-vprid-msg')); return; }
+  if (!t.closest('#vprid-sfmenu') && !t.closest('[data-vprid-fchip]') && !t.closest('#vprid-sfbtn'))
+    VPR_ID_closeMenu();
+  if (t.closest('[data-vprid-back]')) { state.screen = 'idroster'; render(); return; }
+  var card = t.closest('[data-vprid-card]');
+  if (card && !t.closest('button')) { VPR_ID_openDetail(card.getAttribute('data-vprid-card')); return; }
+  /* sort & filter menu options */
+  var so = t.closest('[data-vprid-sort]');
+  if (so) { state.VPR_idSort = so.getAttribute('data-vprid-sort'); VPR_ID_renderSF(); VPR_ID_renderRoster(); snackbar('Sorted: ' + so.textContent); return; }
+  var fc = t.closest('[data-vprid-fchip]');
+  if (fc) { VPR_ID_setChip(fc.getAttribute('data-vprid-fchip')); return; }
+});
+
+/* ---------- module init (idempotent; safe when the screen is not mounted) ---------- */
+function VPR_ID_init() {
+  if (!VPR_ID_CHIPS.some(function (c) { return c[0] === state.VPR_idChip; })) state.VPR_idChip = 'all';
+  /* photo-enlarge viewer is a body-level fixed layer (not part of the re-rendered
+     #root), so it survives app re-renders — create it once. */
+  if (!document.getElementById('vprid-pv')) {
+    var pv = document.createElement('div');
+    pv.id = 'vprid-pv';
+    pv.className = 'vprid-pv';
+    document.body.appendChild(pv);
+  }
+  VPR_ID_renderChips();
+  VPR_ID_renderRoster();
+  VPR_ID_initCarousel();
+}
+VPR_ID_init();
 
 </script>
 </body>
