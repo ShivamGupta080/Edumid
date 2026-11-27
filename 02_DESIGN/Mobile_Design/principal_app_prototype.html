@@ -6640,18 +6640,19 @@ const PR_RBAC_ROLES = ['teacher','staff','coordinator','viceprincipal','principa
 const PR_RBAC_ROLEL = { teacher:'Teacher', staff:'Staff', coordinator:'School Coordinator', viceprincipal:'Vice Principal', principal:'Principal' };
 const PR_RBAC_ROLEC = { teacher:'#00897b', staff:'#1d6fa5', coordinator:'#0f7b8a', viceprincipal:'#6a4fb3', principal:'#1b7a3e' };
 const PR_RBAC_PERMS = [
-  { id:'roster_view',   icon:'groups',      label:'View roster',        sub:'Assigned scope (C28)', base:['staff','coordinator','viceprincipal','principal'] },
-  { id:'roster_edit',   icon:'edit',        label:'Edit student fields',sub:'Authorized fields',    base:['viceprincipal','principal'] },
-  { id:'att_mark',      icon:'today',       label:'Mark attendance',    sub:'Own classes (C16)',    base:['teacher'] },
-  { id:'att_override',  icon:'calendar',    label:'Override attendance',sub:'Audited (C16)',        base:['viceprincipal','principal'] },
-  { id:'proof_approve', icon:'fact_check',  label:'Approve proofs',     sub:'C36',                  base:['coordinator','viceprincipal','principal'] },
-  { id:'order_place',   icon:'local_shipping', label:'Place orders',    sub:'School products',      base:['staff','principal'] },
-  { id:'complaint_tri', icon:'report',      label:'Triage complaints',  sub:'C37 / C44',            base:['viceprincipal','principal'] },
-  { id:'soft_delete',   icon:'delete',      label:'Soft-delete student',sub:'Photo erased (C6)',    base:['principal'] },
-  { id:'perm_delete',   icon:'block',       label:'Permanent delete',   sub:'Super Admin only',     base:[] },
-  { id:'manage_users',  icon:'manage_accounts', label:'Manage users',   sub:'Restrict / sign-out',  base:['principal'] },
-  { id:'reports',       icon:'bar_chart',   label:'View reports',       sub:'Reporting (K)',        base:['viceprincipal','principal'] },
-  { id:'rbac_edit',     icon:'security',    label:'Edit RBAC / ABAC',   sub:'Access policy',        base:['principal'] },
+  /* key = backend canonical permission (permissions table). key:null = role-implicit action with no permission key (C16 mark / C18 place / C37 triage) */
+  { id:'roster_view',   key:'student.view',   icon:'groups',      label:'View roster',        sub:'Assigned scope (C28)', base:['staff','coordinator','viceprincipal','principal'] },
+  { id:'roster_edit',   key:'student.edit',   icon:'edit',        label:'Edit student fields',sub:'Authorized fields',    base:['viceprincipal','principal'] },
+  { id:'att_mark',      key:null,             icon:'today',       label:'Mark attendance',    sub:'Own classes (C16)',    base:['teacher'] },
+  { id:'att_override',  key:'attendance.override', icon:'calendar', label:'Override attendance',sub:'Audited (C16)',        base:['viceprincipal','principal'] },
+  { id:'proof_approve', key:'proof.approve',  icon:'fact_check',  label:'Approve proofs',     sub:'C36',                  base:['coordinator','viceprincipal','principal'] },
+  { id:'order_place',   key:null,             icon:'local_shipping', label:'Place orders',    sub:'School products',      base:['staff','principal'] },
+  { id:'complaint_tri', key:null,             icon:'report',      label:'Triage complaints',  sub:'C37 / C44',            base:['viceprincipal','principal'] },
+  { id:'soft_delete',   key:'student.soft_delete', icon:'delete', label:'Soft-delete student',sub:'Photo erased (C6)',    base:['principal'] },
+  { id:'perm_delete',   key:'student.permanent_delete', icon:'block', label:'Permanent delete', sub:'Super Admin only',   base:[] },
+  { id:'manage_users',  key:'school_user.suspend', icon:'manage_accounts', label:'Manage users', sub:'Restrict / sign-out', base:['principal'] },
+  { id:'reports',       key:'campus.report.view', icon:'bar_chart', label:'View reports',     sub:'Reporting (K)',        base:['viceprincipal','principal'] },
+  { id:'rbac_edit',     key:'role.grant',    icon:'security',    label:'Edit RBAC / ABAC',   sub:'Access policy',        base:['principal'] },
 ];
 function PR_rbacOn(role, permId) {
   var o = state.PR_rbacOverrides[role];
@@ -6699,6 +6700,7 @@ const PR_ABAC_POLICIES = [
   { id:'hours',   icon:'schedule',       label:'Time-of-day window',  sub:'Access limited to school hours',                     on:false, note:'Off = access at any time' },
   { id:'session', icon:'lock',           label:'Session cap',         sub:'Max 3 concurrent sessions per user (C61)',           on:true,  note:'Excess sessions revoked on next sign-in' },
   { id:'stepup',  icon:'key',            label:'Step-up re-auth',     sub:'Re-auth for sensitive actions (C59)',                on:true,  note:'Restrict, deactivate, permanent delete' },
+  { id:'delegation', icon:'swap_horiz',  label:'Approval delegation', sub:'VP must hold active delegation (C88/C89)',            on:false, note:'Delegated proof.approve / attendance.override (Manage delegates)' },
   { id:'audit',   icon:'history',        label:'Audit all actions',   sub:'Every sensitive action logged (C59)',                on:true,  note:'Mandatory — cannot be disabled' },
 ];
 
@@ -6880,7 +6882,7 @@ function PR_screenRBAC() {
         var locked = p.id === 'perm_delete' || p.id === 'rbac_edit' && role !== 'principal';
         return '<div class="rbac-row' + (on ? ' on' : '') + '">' +
           '<span class="rb-ic">' + ic(p.icon, 'sm') + '</span>' +
-          '<div class="rb-body"><span>' + p.label + '</span><small>' + p.sub + '</small></div>' +
+          '<div class="rb-body"><span>' + p.label + (p.key ? ' <code style="font-size:10px;opacity:.75">' + p.key + '</code>' : '') + '</span><small>' + p.sub + '</small></div>' +
           '<button class="switch' + (on ? ' on' : '') + (locked && !on ? ' off-disabled' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + p.label + ' for ' + PR_RBAC_ROLEL[role] + '" data-act="PR-rbac-toggle" data-role="' + role + '" data-perm="' + p.id + '"' + (locked ? ' title="' + p.sub + '"' : '') + '><span class="track"></span><span class="thumb"></span></button>' +
         '</div>';
       }).join('') + '</div></div>';
