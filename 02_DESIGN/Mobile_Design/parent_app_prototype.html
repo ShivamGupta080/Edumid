@@ -1267,6 +1267,56 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
 .empty-state h3 { margin:0; font-size:16px; font-weight:600; color:var(--md-on-surface); }
 .empty-state p { margin:6px 0 0; font-size:12.5px; color:var(--md-on-surface-variant); }
 .empty-state .es-btn { margin-top:18px; }
+/* ================================================================
+   Readdy per-student ID-card workflow — PARENT (read-only, C28)
+   8-stage journey, logistics & handover, status-history timeline.
+   Namespaced PAR_idc- so it never collides with shared classes or
+   a sibling role app's ID-card styles.
+   ================================================================ */
+.PAR_idc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.PAR_idc-chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.PAR_idc-chip.green{background:#dcfce7;color:#166534}
+.PAR_idc-chip.orange{background:#fef3c7;color:#92400e}
+.PAR_idc-chip.red{background:#fee2e2;color:#991b1b}
+.PAR_idc-chip.blue{background:#dbeafe;color:#1d4ed8}
+.PAR_idc-chip.purple{background:#ede9fe;color:#5b21b6}
+.PAR_idc-chip.teal{background:#ccfbf1;color:#0f766e}
+[data-theme="dark"] .PAR_idc-chip.green{background:rgba(34,197,94,.18);color:#86efac}
+[data-theme="dark"] .PAR_idc-chip.orange{background:rgba(245,158,11,.18);color:#fcd34d}
+[data-theme="dark"] .PAR_idc-chip.red{background:rgba(239,68,68,.18);color:#fca5a5}
+[data-theme="dark"] .PAR_idc-chip.blue{background:rgba(59,130,246,.18);color:#93c5fd}
+[data-theme="dark"] .PAR_idc-chip.purple{background:rgba(139,92,246,.18);color:#c4b5fd}
+[data-theme="dark"] .PAR_idc-chip.teal{background:rgba(20,184,166,.18);color:#5eead4}
+.PAR_idc-comp{display:inline-flex;align-items:center;gap:6px}
+.PAR_idc-comp .bar{width:56px;height:6px;border-radius:999px;background:var(--md-surface-container-highest);overflow:hidden;display:inline-block}
+.PAR_idc-comp .bar i{display:block;height:100%;border-radius:999px}
+.PAR_idc-comp .pc{font-size:11px;font-weight:700;color:var(--md-on-surface-variant)}
+.PAR_idc-stepper{display:flex;flex-wrap:wrap;align-items:flex-start;margin-top:14px}
+.PAR_idc-stp{flex:0 0 25%;max-width:25%;text-align:center;position:relative;padding:0 2px 10px}
+.PAR_idc-node{width:26px;height:26px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;border:2px solid var(--md-outline);color:var(--md-on-surface-variant);background:var(--md-surface);position:relative;z-index:1}
+.PAR_idc-stp.done .PAR_idc-node{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.PAR_idc-stp.cur .PAR_idc-node{background:var(--md-primary-container);border-color:var(--md-primary);color:var(--md-on-primary-container);box-shadow:0 0 0 3px var(--md-primary-container)}
+.PAR_idc-lb{font-size:9px;line-height:1.15;margin-top:5px;color:var(--md-on-surface-variant);font-weight:600}
+.PAR_idc-stp.done .PAR_idc-lb{color:var(--md-on-surface)}
+.PAR_idc-stp.cur .PAR_idc-lb{color:var(--md-primary);font-weight:800}
+.PAR_idc-conn{position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 30px);height:2px;background:var(--md-outline-variant)}
+.PAR_idc-stp.done .PAR_idc-conn{background:var(--md-primary)}
+.PAR_idc-meta{display:flex;flex-direction:column;margin-top:12px}
+.PAR_idc-meta-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--md-outline-variant)}
+.PAR_idc-meta-row:last-child{border-bottom:none}
+.PAR_idc-meta-row span{font-size:12px;color:var(--md-on-surface-variant)}
+.PAR_idc-meta-row b{font-size:12.5px;text-align:right;font-weight:700}
+.PAR_idc-logi{margin-top:12px;padding:12px;border-radius:16px;background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant)}
+.PAR_idc-note{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-size:12.5px;font-weight:600}
+.PAR_idc-timeline{position:relative;padding-left:22px;display:flex;flex-direction:column;gap:14px}
+.PAR_idc-timeline::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--md-outline-variant)}
+.PAR_idc-tl{position:relative}
+.PAR_idc-tl::before{content:"";position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--md-primary);border:2px solid var(--md-surface)}
+.PAR_idc-tl-title{font-size:13px;font-weight:700}
+.PAR_idc-tl-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:1px}
+.PAR_idc-tl-time{font-size:10.5px;color:var(--md-on-surface-variant);margin-top:2px;font-weight:600}
+.PAR_dob-warn{color:var(--md-error);font-weight:700;white-space:nowrap}
+.PAR_idc-acts{margin-top:14px;display:flex;flex-direction:column;gap:10px}
 </style>
 </head>
 <body>
@@ -1987,6 +2037,268 @@ const idStatusFlow = [
 
 /* proof is a live binding set by setWard() — the active ward carries its own proof object. */
 
+/* ================================================================
+   Readdy per-student ID-card workflow — PARENT port (read-only, C28)
+   8-stage corrected journey: Data Received → Profile Edited →
+   Photo Added → Sent for Print → Printing Started →
+   Dispatched by Vendor → Delivered by Vendor → Received at School.
+   PARENT is READ-ONLY: views ONLY the selected child's record
+   (pick-a-child, no cross-child). NO Edit Profile (school-side C24),
+   NO Send Print, NO Mark Received (C26), NO proof/reprint buttons.
+   Only a contact-school nudge (C40 self-service update request) is
+   offered. Demo data only — no new business rules.
+   ================================================================ */
+var PAR_EXTRA_ICONS = {
+  local_shipping: "M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 12V9.5h2.5L17 12zM13 8H6v5h7V8z",
+  verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+  timeline: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C8.02 9.36 8 9.18 8 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z"
+};
+Object.assign(ICONS, PAR_EXTRA_ICONS);
+
+var PAR_STAGES = [
+  { id:'data',     label:'Data Received',        short:'Data' },
+  { id:'edited',   label:'Profile Edited',       short:'Edited' },
+  { id:'photo',    label:'Photo Added',          short:'Photo' },
+  { id:'sent',     label:'Sent for Print',       short:'Sent' },
+  { id:'printing', label:'Printing Started',     short:'Printing' },
+  { id:'dispatch', label:'Dispatched by Vendor', short:'Dispatch' },
+  { id:'delivered',label:'Delivered by Vendor',  short:'Delivered' },
+  { id:'received', label:'Received at School',   short:'Received' }
+];
+function PAR_mkCard(o) {
+  o = o || {};
+  return {
+    stage: o.stage || 1,
+    complete: o.complete == null ? 100 : o.complete,
+    missing: o.missing || [],
+    dataAt: o.dataAt || null, editedAt: o.editedAt || null, photoAt: o.photoAt || null,
+    sentAt: o.sentAt || null, printingAt: o.printingAt || null,
+    dispatchedAt: o.dispatchedAt || null, deliveredAt: o.deliveredAt || null, receivedAt: o.receivedAt || null,
+    dispatchedBy: o.dispatchedBy || null, courier: o.courier || null,
+    deliveredBy: o.deliveredBy || null, receivedAtSchool: o.receivedAtSchool || null,
+    receivedBy: o.receivedBy || null,
+    msg: o.msg || '',
+    events: o.events || []
+  };
+}
+/* Default card state derived from the ward's proof idStatus (no explicit card seed). */
+function PAR_defaultCard(w) {
+  var s = w.proof;
+  if (s.idStatus === 'Delivered') return PAR_mkCard({
+    stage:7, complete:100, deliveredAt:'17-SEP-2025 09:10', dispatchedAt:'15-SEP-2025 14:10',
+    dispatchedBy:'Shree Print Logistics · Jaipur hub', courier:'SPL-2025-08841 · Blue Dart BD-77120945',
+    deliveredBy:'Blue Dart courier · signed at the school gate',
+    msg:'Delivered by vendor · awaiting school receipt (C26)',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'17-AUG-2025 08:30', by:'School' },
+      { label:'Delivered by Vendor', desc:'Blue Dart BD-77120945 · signed at the school gate', when:'17-SEP-2025 09:10', by:'Vendor' }
+    ]});
+  if (s.idStatus === 'Photo Pending') return PAR_mkCard({
+    stage:2, complete:55, missing:['Date of birth'],
+    msg:'Profile incomplete — date of birth missing; photo not yet captured',
+    events:[{ label:'Data Received', desc:'Student record received from the school', when:'14-AUG-2025 10:12', by:'School' }]});
+  if (s.idStatus === 'Approved') return PAR_mkCard({
+    stage:5, complete:100, printingAt:'03-SEP-2025 08:08', sentAt:'02-SEP-2025 10:05',
+    msg:'Printing started · card at the production centre',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'16-AUG-2025 09:40', by:'School' },
+      { label:'Sent for Print', desc:'Batch B-27 released to the production centre', when:'02-SEP-2025 10:05', by:'School' },
+      { label:'Printing Started', desc:'Job 27B started by the Production Manager', when:'03-SEP-2025 08:08', by:'Production Manager' }
+    ]});
+  /* Proof Ready / Ready for Review */
+  return PAR_mkCard({
+    stage:3, complete:100, photoAt:'22-AUG-2025 11:20',
+    msg:'Profile &amp; photo complete · awaiting proof review before send-for-print',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'15-AUG-2025 09:00', by:'School' },
+      { label:'Photo Added', desc:'Square (1:1) photo captured at school', when:'22-AUG-2025 11:20', by:'School' }
+    ]});
+}
+/* Stable per-ward card: memoised so journey data persists across ward switches. */
+function PAR_cardOf(w) {
+  if (!w.card) w.card = PAR_defaultCard(w);
+  return w.card;
+}
+/* Explicit card state per ward so every journey stage has an example (Readdy demo).
+   Demo data only — each ward shows only its OWN child's record (C28). */
+function PAR_cardSeed() {
+  var set = function(id, card) {
+    var w = wards.find(function(x) { return x.id === id; });
+    if (w) w.card = card;
+  };
+  var w2 = wards.find(function(x) { return x.id === 'w2'; });
+  if (w2) w2.dob = '';   // demo: DOB not set on the card profile → ⚠ on w2 (Incomplete)
+  set('w1', PAR_mkCard({ stage:3, complete:100, dataAt:'15-AUG-2025 09:00', editedAt:'21-AUG-2025 15:45', photoAt:'22-AUG-2025 11:20',
+    msg:'Profile &amp; photo complete · awaiting proof review before send-for-print',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'15-AUG-2025 09:00', by:'School' },
+      { label:'Profile Edited', desc:'Guardian contact &amp; blood group updated', when:'21-AUG-2025 15:45', by:'School Admin' },
+      { label:'Photo Added', desc:'Square (1:1) photo captured at school', when:'22-AUG-2025 11:20', by:'School' }
+    ]}));
+  set('w2', PAR_mkCard({ stage:2, complete:55, missing:['Date of birth'], dataAt:'14-AUG-2025 10:12', editedAt:'19-AUG-2025 14:05',
+    msg:'Profile incomplete — date of birth missing; photo not yet captured',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'14-AUG-2025 10:12', by:'School' },
+      { label:'Profile Edited', desc:'Class &amp; section corrected — DOB still pending (C24)', when:'19-AUG-2025 14:05', by:'School Admin' }
+    ]}));
+  set('w3', PAR_mkCard({ stage:5, complete:100, dataAt:'16-AUG-2025 09:40', editedAt:'20-AUG-2025 12:30', photoAt:'21-AUG-2025 16:00', sentAt:'02-SEP-2025 10:05', printingAt:'03-SEP-2025 08:08',
+    msg:'Printing started · card at the production centre',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'16-AUG-2025 09:40', by:'School' },
+      { label:'Profile Edited', desc:'Guardian details verified (C24)', when:'20-AUG-2025 12:30', by:'School Admin' },
+      { label:'Photo Added', desc:'Square (1:1) photo captured &amp; proof v2 generated', when:'21-AUG-2025 16:00', by:'School' },
+      { label:'Sent for Print', desc:'Batch B-27 released to the production centre', when:'02-SEP-2025 10:05', by:'School' },
+      { label:'Printing Started', desc:'Job 27B started by the Production Manager', when:'03-SEP-2025 08:08', by:'Production Manager' }
+    ]}));
+  set('w4', PAR_mkCard({ stage:7, complete:100, dataAt:'17-AUG-2025 08:30', editedAt:'22-AUG-2025 10:15', photoAt:'23-AUG-2025 13:40', sentAt:'01-SEP-2025 09:05', printingAt:'02-SEP-2025 08:08', dispatchedAt:'15-SEP-2025 14:10', deliveredAt:'17-SEP-2025 09:10',
+    dispatchedBy:'Shree Print Logistics · Jaipur hub', courier:'SPL-2025-08841 · Blue Dart BD-77120945',
+    deliveredBy:'Blue Dart courier · signed at the school gate', receivedAtSchool:null,
+    msg:'Delivered by vendor · 7/8 · awaiting school receipt (C26) — Delivered &ne; complete',
+    events:[
+      { label:'Data Received', desc:'Student record received from the school', when:'17-AUG-2025 08:30', by:'School' },
+      { label:'Profile Edited', desc:'Guardian details verified (C24)', when:'22-AUG-2025 10:15', by:'School Admin' },
+      { label:'Photo Added', desc:'Square (1:1) photo captured &amp; proof v3 generated', when:'23-AUG-2025 13:40', by:'School' },
+      { label:'Sent for Print', desc:'Batch B-27 released to the production centre', when:'01-SEP-2025 09:05', by:'School' },
+      { label:'Printing Started', desc:'Job 27B started by the Production Manager', when:'02-SEP-2025 08:08', by:'Production Manager' },
+      { label:'Dispatched by Vendor', desc:'Courier SPL-2025-08841 · Shree Print Logistics · Jaipur hub', when:'15-SEP-2025 14:10', by:'Vendor' },
+      { label:'Delivered by Vendor', desc:'Blue Dart BD-77120945 · signed at the school gate', when:'17-SEP-2025 09:10', by:'Vendor' }
+    ]}));
+}
+PAR_cardSeed();
+
+/* Readdy status chip: tone per seed spec (Complete=green, Incomplete=orange,
+   Without Photo=red, In Printing=blue, Delivered=purple, Received=teal). */
+function PAR_rdChip(card) {
+  var label = 'Data Received', tone = 'green';
+  if (card.stage <= 2) {
+    if (card.complete < 100) {
+      if ((card.missing || []).indexOf('Date of birth') > -1) { label = 'Incomplete'; tone = 'orange'; }
+      else if ((card.missing || []).indexOf('Photo') > -1) { label = 'Without Photo'; tone = 'red'; }
+      else { label = 'Incomplete'; tone = 'orange'; }
+    } else { label = 'Complete'; tone = 'green'; }
+  }
+  else if (card.stage === 3) { label = 'Photo Added'; tone = 'green'; }
+  else if (card.stage === 4) { label = 'Sent for Print'; tone = 'blue'; }
+  else if (card.stage === 5) { label = 'Printing Started'; tone = 'blue'; }
+  else if (card.stage === 6) { label = 'Dispatched'; tone = 'purple'; }
+  else if (card.stage === 7) { label = 'Delivered'; tone = 'purple'; }
+  else { label = 'Received'; tone = 'teal'; }
+  return '<span class="PAR_idc-chip ' + tone + '"><span class="dot"></span>' + label + '</span>';
+}
+/* Profile-completeness indicator (data fields) — separate from print-readiness. */
+function PAR_compBar(card) {
+  var c = Math.max(0, Math.min(100, card.complete));
+  var col = c >= 100 ? '#2E7D32' : c >= 70 ? '#EF6C00' : '#C62828';
+  return '<span class="PAR_idc-comp" title="Profile completeness ' + c + '%"><span class="bar"><i style="width:' + c + '%;background:' + col + '"></i></span><span class="pc">' + c + '%</span></span>';
+}
+/* Journey timestamps (append-only, read from the card). */
+function PAR_cardMeta(card) {
+  var rows = '';
+  var add = function(k, v) { if (v) rows += '<div class="PAR_idc-meta-row"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  add('Data received', card.dataAt);
+  add('Profile edited', card.editedAt);
+  add('Photo added', card.photoAt);
+  add('Sent for print', card.sentAt);
+  add('Printing started', card.printingAt);
+  add('Dispatched', card.dispatchedAt);
+  add('Delivered', card.deliveredAt);
+  if (card.receivedAt) add('Received at school', card.receivedAt + (card.receivedBy ? ' · ' + card.receivedBy : ''));
+  return rows ? '<div class="PAR_idc-meta">' + rows + '</div>' : '';
+}
+/* Logistics & Handover block — only shown once the child's card is dispatched.
+   Parent sees courier/tracking ONLY for their own child's progress (C28). */
+function PAR_logistics(card) {
+  if (card.stage < 6 && !card.dispatchedAt) return '';
+  var rows = '';
+  var add = function(k, v) { if (v) rows += '<div class="PAR_idc-meta-row"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  add('Dispatched By', card.dispatchedBy);
+  add('Courier &amp; Tracking', card.courier);
+  add('Delivered By', card.deliveredBy);
+  add('Received At School', card.receivedAtSchool);
+  if (!rows) return '';
+  return '<div class="PAR_idc-logi">' +
+    '<div class="title-small" style="margin:0 0 2px;display:flex;align-items:center;gap:6px">' + ic('local_shipping', 'xs') + ' Logistics &amp; Handover</div>' +
+    rows + '</div>';
+}
+/* Append-only status history, newest-first. Never overwritten. */
+function PAR_eventTimeline(card) {
+  var evs = (card.events || []).slice().reverse();
+  if (!evs.length) return '<div class="body-small t-muted">No activity yet.</div>';
+  return evs.map(function(ev) {
+    return '<div class="PAR_idc-tl"><div class="PAR_idc-tl-title">' + (ev.label || '') + '</div>' +
+      (ev.desc ? '<div class="PAR_idc-tl-sub">' + ev.desc + '</div>' : '') +
+      '<div class="PAR_idc-tl-time">' + (ev.when || '') + ' · ' + (ev.by || 'School') + '</div></div>';
+  }).join('');
+}
+/* 8-stage horizontal stepper + 'X/8 · NN%' progress. */
+function PAR_stepIndicator(card) {
+  var st = PAR_STAGES.map(function(s, i) {
+    var idx = i + 1, state = 'todo';
+    if (card.stage > idx) state = 'done';
+    else if (card.stage === idx) state = 'cur';
+    return { short: s.short, state: state };
+  });
+  var nodes = st.map(function(x, i) {
+    return '<div class="PAR_idc-stp ' + x.state + '">' +
+      (i < st.length - 1 && (i + 1) % 4 !== 0 ? '<span class="PAR_idc-conn"></span>' : '') +
+      '<div class="PAR_idc-node">' + (x.state === 'done' ? ic('check', 'xs') : (i + 1)) + '</div>' +
+      '<div class="PAR_idc-lb">' + x.short + '</div></div>';
+  }).join('');
+  var pct = Math.round(card.stage / PAR_STAGES.length * 100);
+  return '<div class="PAR_idc-stepper">' + nodes + '</div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:10px">' +
+    '<span class="body-small t-muted">Progress</span>' +
+    '<span class="title-small" style="margin:0"><b>' + card.stage + '/' + PAR_STAGES.length + ' · ' + pct + '%</b></span></div>';
+}
+/* Card profile details — DOB ⚠ when unset (card-production completeness). */
+function PAR_cardProfile(w, card) {
+  var dobMissing = !w.dob || (card.missing || []).indexOf('Date of birth') > -1;
+  var dobCell = dobMissing ? '<span class="PAR_dob-warn">' + ic('warning', 'xs') + ' Not set</span>' : (w.dob || '—');
+  return '<div class="card outlined"><table class="kv-table">' +
+    kv('Student Name', w.name) +
+    kv('Date of Birth', dobCell) +
+    kv('Class / Section', w.className) +
+    kv('Father / Guardian', w.father) +
+    kv('Mother / Guardian', w.mother) +
+    kv('Contact', parent.phone + ' · ' + w.father) +
+    kv('Admission ID', w.admission) +
+    kv('Address', '12, Green Park, Pune — 411001') +
+    '</table></div>';
+}
+/* Action area — PARENT is READ-ONLY (C28): no Edit Profile / Send Print /
+   Mark Received / proof / reprint. Only a contact-school nudge (C40). */
+function PAR_cardActions(w) {
+  return '<div class="PAR_idc-acts">' +
+    '<div class="body-small t-muted">' + ic('info', 'xs') + ' View-only — profile edits, print dispatch and receipt confirmation are school-side actions (C24 · C26).</div>' +
+    '<button class="btn outlined" data-act="par-card-contact" data-ward="' + w.id + '" title="C40 · self-service update request">' + ic('report', 'sm') + ' Contact school / request update</button>' +
+    '</div>';
+}
+/* Per-ward ID-card journey: 8-stage stepper + meta + logistics + note +
+   status-history timeline + card profile details + read-only actions. */
+function PAR_journeyBlock(w) {
+  var card = PAR_cardOf(w);
+  var stageLabel = PAR_STAGES[card.stage - 1] ? PAR_STAGES[card.stage - 1].label : '';
+  var done = card.stage >= PAR_STAGES.length;
+  return '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">ID-card journey</h2>' +
+      '<span style="margin-left:auto">' + PAR_rdChip(card) + PAR_compBar(card) + '</span></div>' +
+    '<div class="card outlined">' +
+      '<div class="row" style="align-items:flex-start;gap:10px"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container);display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;flex-shrink:0">' + ic('badge') + '</span>' +
+      '<div style="flex:1;min-width:0"><div class="title-small">' + (done ? 'Journey complete — received at school' : 'Card journey') + '</div>' +
+      '<div class="body-small t-muted">' + stageLabel + ' · Delivered &ne; complete — completes only at Received at School.</div></div></div>' +
+      PAR_stepIndicator(card) +
+      PAR_cardMeta(card) +
+      (card.msg ? '<div class="PAR_idc-note">' + card.msg + '</div>' : '') +
+      PAR_logistics(card) +
+    '</div>' +
+    '<div class="screen-head" style="margin-top:18px"><h2 class="title-medium sh-title" style="margin:0">Status history</h2></div>' +
+    '<div class="card flat"><div class="PAR_idc-timeline">' + PAR_eventTimeline(card) + '</div></div>' +
+    '<p class="body-small t-muted" style="margin:6px 4px 0">Append-only status history · newest first · profile edits and photo changes are events, not stages.</p>' +
+    '<div class="screen-head" style="margin-top:18px"><h2 class="title-medium sh-title" style="margin:0">Card profile details</h2></div>' +
+    PAR_cardProfile(w, card) +
+    '<div class="screen-head" style="margin-top:18px"><h2 class="title-medium sh-title" style="margin:0">Actions</h2></div>' +
+    PAR_cardActions(w);
+}
+
 const parentNotifs = [
   { tag: 'proof',  cat: 'ID Card',   title: 'ID card proof ready for review', body: 'Front and back proof v' + proof.version + ' is ready. Review the details and confirm.', time: 'Today · 11:20' },
   { tag: 'photo',  cat: 'Photo',     title: 'Student photo captured', body: 'Square (1:1) photo captured by the school. Review it in Data & Proof Verification.', time: 'Yesterday · 15:40' },
@@ -2686,6 +2998,7 @@ function screenWardDash() {
       kv('Address', '12, Green Park, Pune — 411001') +
     '</table></div>' +
     '<div class="card outlined" style="margin-top:14px"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Details shown are the ones made available for review under the EdumID project (§4) — view-only; corrections go through the Correction Request flow.</div></div></div>' +
+    PAR_journeyBlock(w) +
   '</div></section>';
 }
 
@@ -2946,6 +3259,15 @@ function handleAction(act, el) {
       state.screen = dest;
       render();
       snackbar('Ward · ' + ward().name.split(' ')[0] + ' selected');
+      break;
+    }
+    /* --- Readdy ID-card workflow: contact-school nudge (C40 self-service update request) ---
+       PARENT is READ-ONLY (C28): no Edit Profile / Send Print / Mark Received here. */
+    case 'par-card-contact': {
+      const wc = wards.find(x => x.id === (el.dataset.ward || state.wardId)) || ward();
+      state.screen = 'correction';
+      render();
+      snackbar('Contact school · ' + wc.school + ' (' + wc.schoolCode + ') — update request goes to the class teacher (C40)');
       break;
     }
     case 'contact-driver': snackbar('Calling driver ' + student.bus.driver + ' · ' + student.bus.driverPhone + ' (permitted fields only, C28)'); break;
