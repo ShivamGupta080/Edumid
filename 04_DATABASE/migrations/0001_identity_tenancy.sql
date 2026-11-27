@@ -189,5 +189,7 @@ INSERT INTO roles (key, name, is_system) VALUES
   ('teacher',           'Teacher',           TRUE),
   ('student',           'Student',           TRUE),
   ('production_manager','Production Manager',TRUE),
-  ('staff',             'Staff',             TRUE)
-ON CONFLICT (key) DO NOTHING;
+  ('staff',             'Staff',             TRUE),
+    ('parent',            'Parent',            TRUE),
+    ('driver',            'Driver',            TRUE)
+  ON CONFLICT (key) DO NOTHING;

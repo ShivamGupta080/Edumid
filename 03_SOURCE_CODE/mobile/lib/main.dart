@@ -17,7 +17,7 @@ class EdumIdApp extends StatelessWidget {
     return MaterialApp(
       title: 'EdumID',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A237E)),
         useMaterial3: true,
       ),
       home: LoginScreen(api: Api()),

@@ -22,14 +22,20 @@ class Api {
   Future<http.Response> _get(String path) =>
       http.get(Uri.parse('$baseUrl$path'), headers: _auth);
 
-  /// Login. The backend resolves the role; this app never sends one.
-  Future<bool> login(String email, String password) async {
+  /// Login. The backend resolves the role; this app never sends one (§13.5).
+  /// Returns the parsed response ({accessToken, refreshToken, role, userId})
+  /// on success, or null on failure. The bearer token is stored internally and
+  /// the caller only reads [role] for UI routing — never the reverse.
+  Future<Map<String, dynamic>?> login(String email, String password) async {
     final r = await _post('/auth/login', {'email': email, 'password': password});
     if (r.statusCode == 200) {
-      _accessToken = (jsonDecode(r.body) as Map)['accessToken'] as String?;
-      return _accessToken != null;
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        _accessToken = body['accessToken'] as String?;
+        return Map<String, dynamic>.from(body);
+      }
     }
-    return false;
+    return null;
   }
 
   /// Fetch the student roster for a client (tenant-scoped server-side).

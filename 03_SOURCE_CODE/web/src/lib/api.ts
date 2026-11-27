@@ -51,4 +51,21 @@ export const api = {
       '/auth/signup/vendor',
       { method: 'POST', json: body },
     ),
+
+  /**
+   * Login. The backend resolves the role; we only display it. The access token
+   * is kept in memory/sessionStorage for the page session (refresh lives in an
+   * httpOnly cookie). Authorization is always re-checked server-side.
+   */
+  login: (body: { email: string; password: string }) =>
+    request<{ accessToken: string; refreshToken: string; role: string; userId: string }>(
+      '/auth/login',
+      { method: 'POST', json: body },
+    ),
+
+  /** List the caller's scoped clients (empty for non-vendor roles, never a leak). */
+  listClients: (token: string) =>
+    request<{ data: { id: string; school_code: string; name: string }[] }>('/clients', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };

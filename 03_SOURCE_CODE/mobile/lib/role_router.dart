@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+
+import 'api.dart';
+import 'dashboards/driver_dashboard.dart';
+import 'dashboards/parent_dashboard.dart';
+import 'dashboards/principal_dashboard.dart';
+import 'dashboards/staff_dashboard.dart';
+import 'dashboards/student_dashboard.dart';
+import 'dashboards/teacher_dashboard.dart';
+import 'pending_approval_screen.dart';
+import 'roster_screen.dart';
+
+/// Maps the server-resolved role string (from the login response) to the right
+/// dashboard widget. The app NEVER decides role itself — it only routes to UI
+/// for whatever role the backend returned (§9/§13.5).
+///
+/// Vendor roles (vendor_admin, main_vendor, production_manager) all route to
+/// the existing field-staff RosterScreen, since the field staff IS the vendor.
+class RoleRouter {
+  RoleRouter._();
+
+  /// Roles that use the offline vendor roster/capture/sync flow.
+  static const Set<String> vendorRoles = {
+    'vendor_admin',
+    'main_vendor',
+    'production_manager',
+  };
+
+  /// Returns the home widget for [role]. [api] and [clientId] are needed by the
+  /// teacher/principal rosters and the vendor roster.
+  static Widget homeFor(String? role, {required Api api, required String clientId}) {
+    final r = (role ?? '').trim().toLowerCase();
+    switch (r) {
+      case 'student':
+        return const StudentDashboard();
+      case 'parent':
+        return const ParentDashboard();
+      case 'teacher':
+        return TeacherDashboard(api: api, clientId: clientId);
+      case 'school_admin':
+      case 'principal':
+        return PrincipalDashboard(api: api, clientId: clientId);
+      case 'staff':
+        return const StaffDashboard();
+      case 'driver':
+        return const DriverDashboard();
+      case 'vendor_admin':
+      case 'main_vendor':
+      case 'production_manager':
+        return RosterScreen(api: api, clientId: clientId);
+      case 'pending_applicant':
+      default:
+        return PendingApprovalScreen(role: r.isEmpty ? null : r);
+    }
+  }
+}
