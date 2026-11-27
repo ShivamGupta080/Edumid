@@ -88,6 +88,7 @@
 }
 </script>
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site2.css">
 <!-- GA4 (gtag.js) placeholder — replace G-XXXXXXX; Facebook Pixel placeholder — replace PIXEL-ID. No external calls in this offline prototype. -->
 </head>
 <body>
@@ -209,6 +210,25 @@
 
       <div class="pdp-cta">
         <button type="button" class="btn btn-p" data-add-cart>Add to cart</button>
+        <script>
+        /* Bridge legacy data-add-cart button to the new ECART cart (app.js). */
+        document.addEventListener('DOMContentLoaded', function () {
+          var btn = document.querySelector('[data-add-cart]');
+          if (!btn || !window.ECART) return;
+          btn.addEventListener('click', function () {
+            var qtyEl = document.querySelector('[data-calc-qty]');
+            var unitEl = document.querySelector('[data-out="perunit"]') || document.querySelector('[data-out="unit"]');
+            var qty = qtyEl ? (parseInt(qtyEl.value, 10) || 100) : 100;
+            var unit = unitEl ? (parseFloat(String(unitEl.textContent).replace(/[^0-9.]/g, '')) || 0) : 0;
+            if (unit > 1000) unit = unit / qty; // perunit may be a total; normalise
+            var nameEl = document.querySelector('h1');
+            var name = (nameEl ? nameEl.textContent : 'Custom print order').trim();
+            window.ECART.add({ sku: 'CUSTOM-' + name.slice(0, 12).replace(/\s+/g, '-'), name: name + ' (custom)', price: Math.round(unit), qty: qty, attrs: 'Configured in calculator' });
+            var orig = btn.textContent; btn.textContent = '✓ Added to cart';
+            setTimeout(function () { btn.textContent = orig; }, 1400);
+          });
+        });
+        </script>
         <a class="btn btn-o" href="checkout.html">Checkout as guest</a>
       </div>
     </form>
@@ -357,5 +377,6 @@
 </div>
 
 <script src="assets/site.js" defer></script>
+<script src="assets/app.js" defer></script>
 </body>
 </html>

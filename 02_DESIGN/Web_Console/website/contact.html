@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Contact EdumID — Support, Bulk Quotes & Artwork Help</title>
-<meta name="description" content="Contact the EdumID team with a file attachment for support, bulk quotes or artwork help.">
-<meta name="robots" content="index,follow">
+<title>Contact EdumID — Email, WhatsApp & Enquiry Form</title>
+<meta name="description" content="Contact EdumID for orders, custom jobs and the school program. Email hello@edumid.example, WhatsApp (sample), or send an enquiry — replies within one business day.">
+
 <link rel="canonical" href="https://shop.edumid.example/contact.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Contact EdumID — Support, Bulk Quotes & Artwork Help">
-<meta property="og:description" content="Contact the EdumID team with a file attachment for support, bulk quotes or artwork help.">
+<meta property="og:title" content="Contact EdumID — Email, WhatsApp & Enquiry Form">
+<meta property="og:description" content="Contact EdumID for orders, custom jobs and the school program. Email hello@edumid.example, WhatsApp (sample), or send an enquiry — replies within one business day.">
 <meta property="og:url" content="https://shop.edumid.example/contact.html">
 <meta property="og:image" content="assets/og-placeholder.svg">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="stylesheet" href="assets/site.css">
-<!-- GA4 (gtag.js) placeholder — replace G-XXXXXXX; Facebook Pixel placeholder — replace PIXEL-ID. No external calls in this offline prototype. -->
+<link rel="stylesheet" href="assets/site2.css">
+<!-- GA4 gtag.js placeholder G-XXXXXXX · Facebook Pixel placeholder PIXEL-ID · consent-gated (spec ch.11/12). No external calls offline. -->
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,72 +31,187 @@
       <span class="brand-txt"><b>EdumID</b><span>Custom school printing</span></span>
     </a>
     <nav id="main-nav" class="main-nav" aria-label="Primary">
-      <a href="products.html">Shop</a>
-      <a href="about.html">About</a>
-      <a href="faq.html">FAQ</a>
-      <a href="contact.html" aria-current="page">Contact</a>
+      <div class="nav-drop">
+        <a href="products.html" class="has-mega" aria-haspopup="true" aria-expanded="false">Products</a>
+        <div class="mega" role="menu" aria-label="Product categories">
+          <div class="mega-in">
+            <div class="mega-col">
+              <h4>Shop by category</h4>
+            <a href="products-cat.html?cat=id-cards">ID Cards</a>
+            <a href="products-cat.html?cat=certificates">Certificates</a>
+            <a href="products-cat.html?cat=marksheets">Marksheets</a>
+            <a href="products-cat.html?cat=diaries">Diaries & Planners</a>
+            <a href="products-cat.html?cat=lanyards">Lanyards</a>
+            <a href="products-cat.html?cat=yearbooks">Yearbooks</a>
+            </div>
+            <div class="mega-col">
+              <h4>Popular</h4>
+              <a href="product.html">School ID Card — PVC</a>
+              <a href="product.html">Certificate — A4 Premium</a>
+              <a href="product.html">Yearbook — Hard Cover</a>
+              <a href="enquiry.html">Custom / bulk order</a>
+            </div>
+            <div class="mega-col mega-cta">
+              <h4>Managed project?</h4>
+              <p>Schools get managed data collection, verification and proof approval.</p>
+              <a class="btn btn-p btn-sm" href="schools.html">For schools</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a href="schools.html">For schools</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="partners.html">Partners</a>
+      <a href="help.html">Help</a>
+      <a href="track.html">Track order</a>
+      <div class="nav-auth-mobile">
+        <a href="login.html">Sign in</a>
+        <a href="account.html">My account</a>
+      </div>
     </nav>
     <div class="header-actions">
+      <button class="icon-btn lang-btn" aria-label="Change language" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        <span class="lang-code">EN</span>
+      </button>
       <button class="icon-btn theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
-      <a class="icon-btn cart-btn" href="checkout.html" aria-label="Cart and checkout">
+      <a class="icon-btn cart-btn" href="cart.html" aria-label="Cart">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11L21 7H6"/></svg>
-        <span class="cart-count" hidden>0</span>
+        <span class="cart-count" data-cart-count hidden>0</span>
       </a>
+      <a class="btn btn-p btn-s header-cta" href="schools.html">Apply as a school</a>
+      <a class="btn btn-o btn-s header-signin" href="login.html">Sign in</a>
     </div>
   </div>
 </header>
 <div class="scrim"></div>
-
+<div class="announce-strip" data-announce hidden>
+  <span data-announce-text></span>
+  <button type="button" data-announce-dismiss aria-label="Dismiss announcement">×</button>
+</div>
 <main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › Contact</nav>
+      <h1>Contact</h1>
+      <p>Questions about an order, a custom job, or the school program? Reach us here — we reply within one business day.</p>
+    </div>
+  </section>
 
-<section class="page-hero">
-  <div class="wrap">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › Contact</nav>
-    <h1>Contact us</h1>
-    <p>Questions, bulk quotes, artwork help or order issues — attach a file if it helps us help you faster.</p>
-  </div>
-</section>
-
-<div class="wrap contact-grid">
-  <form class="panel" data-validate data-success-msg="Message sent (mock — nothing is stored or transmitted in this prototype)." novalidate>
-    <h2>Send a message</h2>
-    <p class="hint">We usually reply within one working day.</p>
-    <div class="form-grid">
-      <div class="input" data-required><label for="cn">Name</label><input id="cn" autocomplete="name"><span class="err">Required</span></div>
-      <div class="input" data-required><label for="ce">Email</label><input id="ce" type="email" autocomplete="email"><span class="err">Valid email required</span></div>
-      <div class="input" data-required><label for="cp">Phone</label><input id="cp" data-phone type="tel" autocomplete="tel"><span class="err">Valid phone required</span></div>
-      <div class="input"><label for="cs">Subject</label>
-        <select id="cs"><option>General enquiry</option><option>Bulk / institutional quote</option><option>Order or tracking issue</option><option>Artwork help</option><option>Privacy request</option></select></div>
-      <div class="input full" data-required><label for="cm">Message</label><textarea id="cm" placeholder="Tell us what you need…"></textarea><span class="err">Required</span></div>
-      <div class="input full">
-        <span class="flabel" id="fl">Attach a file (artwork, spreadsheet, photo — optional)</span>
-        <div class="file-drop" data-file-drop tabindex="0" role="button" aria-labelledby="fl">
-          <b>Click to choose a file</b> or drag it here<br><span class="muted" style="font-size:12.5px">JPG, PNG, PDF, CSV, XLSX · up to 10 MB</span>
+  <div class="wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start;padding-bottom:64px">
+    <div style="display:grid;gap:16px">
+      <div class="panel">
+        <h2>Reach us directly</h2>
+        <p class="sub">Sample contact details for this prototype.</p>
+        <div style="display:grid;gap:14px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div class="aud-ico" style="width:42px;height:42px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+            <div><b>Email</b><br><a href="mailto:hello@edumid.example" style="color:var(--primary)">hello@edumid.example</a></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div class="aud-ico" style="width:42px;height:42px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div>
+            <div><b>Phone</b><br><span>+91 [ ]</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div class="aud-ico" style="width:42px;height:42px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2z"/><path d="M9 9c0 3 3 6 6 6" /></svg></div>
+            <div><b>WhatsApp (sample)</b><br><a href="https://wa.me/910000000000" target="_blank" rel="noopener" style="color:var(--primary)">+91 91000 00000</a></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div class="aud-ico" style="width:42px;height:42px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><b>Support hours</b><br><span>Mon–Sat, 9:30 am – 7:00 pm IST</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div class="aud-ico" style="width:42px;height:42px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+            <div><b>Registered address</b><br><span>[ Address placeholder ]</span></div>
+          </div>
         </div>
-        <input type="file" accept=".jpg,.jpeg,.png,.pdf,.csv,.xlsx" class="sr-only" aria-label="Choose file to attach">
-        <div class="file-name" data-file-name aria-live="polite"></div>
+      </div>
+      <div class="banner warn">
+        <span class="b-ico">!</span>
+        <div>
+          <h4>Looking for something else?</h4>
+          <p>For <b>custom or bulk orders</b> use the <a href="enquiry.html" style="color:var(--primary)">custom order enquiry</a> form. For <b>support issues</b> (failed payment, wrong item, refund) open a <a href="support.html" style="color:var(--primary)">support ticket</a>.</p>
+        </div>
       </div>
     </div>
-    <div class="badge badge-ok mt-16" data-form-success hidden></div>
-    <button type="submit" class="btn btn-p mt-16" style="width:100%;height:50px;font-size:16px">Send message</button>
-    <p class="muted" style="font-size:12px;margin-top:10px">Prototype form — submission is simulated and no data leaves your browser.</p>
-  </form>
 
-  <div class="contact-info">
-    <div class="ci-row"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
-      <span><b>Email</b><br><span class="muted">hello@edumid.example</span></span></div>
-    <div class="ci-row"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg></span>
-      <span><b>Phone / WhatsApp</b><br><span class="muted">+91 00000 00000 (sample)</span></span></div>
-    <div class="ci-row"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
-      <span><b>Office</b><br><span class="muted">Sample address — Prototype Lane, Bengaluru 560001</span></span></div>
-    <div class="ci-row"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-      <span><b>Hours</b><br><span class="muted">Mon–Sat, 9:30 am – 6:30 pm IST</span></span></div>
-    <div class="token-box"><b>Have an order token?</b><br>Paste it in your message and we’ll pull up your order instantly — no login required.</div>
+    <div class="panel">
+      <h2>Send an enquiry</h2>
+      <p class="sub">Fields marked <span class="req">*</span> are required. This is a prototype — nothing is sent over the network.</p>
+      <div class="banner ok form-ok" hidden style="margin-bottom:18px">
+        <span class="b-ico">✓</span>
+        <div><h4>Message ready</h4><p>Thanks! In the live product this enquiry would be routed to our team. Nothing was sent in this prototype.</p></div>
+      </div>
+      <form id="contact-form" class="form-grid" novalidate>
+        <div class="field">
+          <label for="c-name">Name <span class="req">*</span></label>
+          <input id="c-name" name="name" type="text" data-req autocomplete="name" placeholder="Your full name">
+          <span class="err-msg">Please enter your name.</span>
+        </div>
+        <div class="field">
+          <label for="c-email">Email <span class="req">*</span></label>
+          <input id="c-email" name="email" type="email" data-req autocomplete="email" placeholder="you@example.com">
+          <span class="err-msg">Please enter a valid email address.</span>
+        </div>
+        <div class="field">
+          <label for="c-phone">Phone</label>
+          <input id="c-phone" name="phone" type="tel" autocomplete="tel" placeholder="+91">
+          <span class="hint">Optional — include if you'd like a call back.</span>
+        </div>
+        <div class="field">
+          <label for="c-topic">Topic</label>
+          <select id="c-topic" name="topic">
+            <option value="general" selected>General</option>
+            <option value="order">Order</option>
+            <option value="custom">Custom order</option>
+            <option value="school">School program</option>
+            <option value="vendor">Vendor</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="c-msg">Message <span class="req">*</span></label>
+          <textarea id="c-msg" name="message" data-req placeholder="Tell us what you need — product, quantity, deadline…"></textarea>
+          <span class="err-msg">Please write a short message.</span>
+        </div>
+        <div class="form-actions full">
+          <button class="btn btn-p" type="submit">Send message</button>
+          <span class="muted" style="font-size:.88rem">We reply within 1 business day.</span>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
+  <script>
+  (function(){
+    var f = document.getElementById('contact-form');
+    if (!f) return;
+    var okEl = f.querySelector('.form-ok');
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var ok = true;
+      f.querySelectorAll('[data-req]').forEach(function(el){
+        var bad = !el.value.trim();
+        el.closest('.field').classList.toggle('invalid', bad);
+        if (bad) ok = false;
+      });
+      var em = f.querySelector('input[type=email]');
+      if (em && em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value)) {
+        em.closest('.field').classList.add('invalid');
+        ok = false;
+      }
+      if (ok) {
+        okEl.hidden = false;
+        f.reset();
+        okEl.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+    });
+    f.querySelectorAll('[data-req]').forEach(function(el){
+      el.addEventListener('input', function(){ el.closest('.field').classList.remove('invalid'); });
+    });
+  })();
+  </script>
 </main>
 
 <footer class="site-footer">
@@ -104,66 +220,57 @@
       <div class="foot-brand">
         <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span class="brand-txt"><b>EdumID</b><span>Custom school printing</span></span></a>
         <p>Design and order ID cards, certificates, marksheets, diaries, lanyards and yearbooks online — with live pricing and pan-India delivery.</p>
-        <div class="mock-note">Design prototype. All products, prices, reviews and offers are mock/sample data for demonstration only.</div>
+        <div class="mock-note">Design prototype. Products, prices, reviews and offers are mock/sample data for demonstration only.</div>
       </div>
       <div class="foot-col">
-        <h3>Shop</h3>
-        <a href="products.html">All products</a>
-        <a href="product.html">ID Cards</a>
-        <a href="product.html">Certificates</a>
-        <a href="product.html">Diaries &amp; Yearbooks</a>
-        <a href="checkout.html">Checkout</a>
+        <h3>Product</h3>
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="track.html">Track order</a>
       </div>
       <div class="foot-col">
-        <h3>Company</h3>
-        <a href="about.html">About us</a>
-        <a href="faq.html">FAQ</a>
+        <h3>For schools</h3>
+        <a href="schools.html">For schools</a>
+        <a href="schools-apply.html">Apply</a>
+        <a href="schools-status.html">Application status</a>
+        <a href="access.html">Parent / student access</a>
+      </div>
+      <div class="foot-col">
+        <h3>Partners</h3>
+        <a href="partners.html">For vendors</a>
+        <a href="partners-apply.html">Apply</a>
+        <a href="partners-status.html">Application status</a>
+      </div>
+      <div class="foot-col">
+        <h3>Support</h3>
+        <a href="help.html">Help centre</a>
         <a href="contact.html">Contact</a>
-        <a href="returns.html">Returns &amp; Refunds</a>
+        <a href="support.html">Support ticket</a>
+        <a href="updates.html">Announcements</a>
       </div>
       <div class="foot-col">
-        <h3>Legal</h3>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="terms.html">Terms &amp; Conditions</a>
-        <a href="returns.html">Shipping Policy</a>
-        <a href="contact.html">Report an issue</a>
+        <h3>Company &amp; legal</h3>
+        <a href="about.html">About</a>
+        <a href="legal-privacy.html">Privacy Policy</a>
+        <a href="legal-terms.html">Terms &amp; Conditions</a>
+        <a href="legal-refund.html">Refund &amp; Cancellation</a>
+        <a href="legal-cookies.html">Cookies &amp; preferences</a>
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2026 EdumID (retail subsidiary is seller of record). Prototype — not a live store.</span>
-      <span><a href="sitemap.xml">Sitemap</a> · GA4 &amp; Facebook Pixel placeholders</span>
+      <span>© 2026 EdumID. Company legal name [ ] · GSTIN [ ] · hello@edumid.example · +91 [ ]</span>
+      <span><a href="sitemap.xml">Sitemap</a> · <a href="#" data-cookie-prefs>Cookie preferences</a> · Language: EN</span>
     </div>
   </div>
 </footer>
 
 <div class="floaters">
-  <a class="fab fab-wa" href="https://wa.me/910000000000" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp (sample number)">
+  <a class="fab fab-wa" href="https://wa.me/910000000000" target="_blank" rel="noopener" aria-label="Chat on WhatsApp (sample number)">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1-.9-.3-3-1.2-4.6-3.3-1.2-1.6-1.4-2.6-1.5-3.1 0-.5.3-1.3.8-1.7.3-.2.6-.2.8-.2h.5c.2 0 .3.1.5.5l.7 1.6c.1.2 0 .4-.1.5l-.5.6c-.1.2-.1.3 0 .5.4.7 1.6 2 2.7 2.4.2.1.4.1.5-.1l.6-.7c.2-.2.3-.2.5-.1l1.6.8c.3.2.4.3.4.5s0 .8-.2 1z"/></svg>
   </a>
-  <button class="fab fab-chat" type="button" data-chat-toggle aria-label="Open live chat widget" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
-    <span class="ping" aria-hidden="true"></span>
-  </button>
-</div>
-<div class="chat-panel" data-chat-panel role="dialog" aria-label="Live chat (sample widget)">
-  <div class="chat-head">
-    <span class="avatar" style="background:rgba(255,255,255,.2);width:34px;height:34px;font-size:13px">E</span>
-    <span><b>EdumID Support</b><span>Typically replies in a few minutes</span></span>
-    <button class="x" type="button" data-chat-close aria-label="Close chat">×</button>
-  </div>
-  <div class="chat-body" data-chat-body>
-    <div class="msg bot">Hi there 👋 Need help choosing a product, checking bulk pricing, or tracking an order? Ask away — this is a sample chat widget.</div>
-  </div>
-  <form class="chat-foot" data-chat-form>
-    <label class="sr-only" for="chat-in">Type your message</label>
-    <input id="chat-in" data-chat-input type="text" placeholder="Type a message…" autocomplete="off">
-    <button type="submit" aria-label="Send message">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6z"/></svg>
-    </button>
-  </form>
-  <div class="chat-demo">Sample widget — no live agent connected</div>
 </div>
 
 <script src="assets/site.js" defer></script>
+<script src="assets/app.js" defer></script>
 </body>
 </html>
