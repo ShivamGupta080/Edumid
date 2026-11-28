@@ -126,3 +126,24 @@
 | Vendor FE + Driver chips were **40px** (touch target < 44dp) | `.chip, .chip.assist, .month-chip, .segmented button { min-height:44px }` + `.icon-btn { min-width:44px; min-height:44px }` appended before `</style>` | vendor_fe_app_prototype.html, driver_app_prototype.html | JS-gated 2/2 each; computed style `minHeight/height: 44px` |
 
 **Not gaps (already correct, re-audited this pass):** principal/VP/SP/SC dashboards — stat cards (`data-act="goto-*"`), snapshot tiles (`snap-drill` + filter), quick actions (`data-nav`) all tappable; SP routes via `data-nav` (not `goto-*`), so its stat/kpi tiles navigate correctly. Student/parent/teacher/staff/vendor/driver single-target `goto-social` is the share-sheet action, not a missing drill.
+
+## 7. Data-link chain: Super Admin web console ↔ mobile role apps (owner: "mobile ↔ web data link ho kar super admin tak, add→end-user, edit→super admin")
+
+**Before this pass:** the chain was **not wired** — all role apps are independent mockups with separate data arrays; admin `add-student`/`edit-student` were **stub toasts**; teacher edit emitted an in-app mock C24 event only; BR-011 restricts Admin/Super Admin to the web surface. No shared data layer, no cross-app navigation (role_hub linked mobile apps only).
+
+**What was built (prototype-level, mock data, verified):**
+
+| Piece | File | Verified |
+|---|---|---|
+| Real **Add-student form** (modal): name/school/class/roll/guardian/photo + **publish-to-apps** checkbox → creates `AD_students` record with `published` flag | admin_console.html | JS gate 2/2; browser: modal opens (schools populated), save → toast "Student added & published to mobile apps — STU-100309", record listed, modal closed |
+| **Publish to apps** action + **Published chip** (list/roster/grid/detail, `chip success`) + "Added by Admin" chip | admin_console.html | browser: publish-student → toast; Published chip on row; detail shows "Published to apps" + "Added by Admin" |
+| **C24 edit verification queue** (Students → "C24 edits · N" tab): incoming student-edit requests, Approve (applies) / Reject (returns) | admin_console.html | browser: tab "C24 edits · 2", 2 rows (Diya Patel guardian, Aarav Sharma blood group), approve C24-118 → "· 1", reject C24-117 → "· 0" + empty state "No pending C24 edits"; normal roster intact |
+| Teacher **edit → C24 handoff** text names destination: "Edit sent to School Admin — in the C24 verification queue (Super Admin → Students → C24 edits tab)" | teacher_app_prototype.html | JS gate 2/2; source + event note updated |
+| **role_hub → Web Console bridge** (6 cards: Super Admin, Staff, Accountant, Data clerk, Production Manager, Storefront) | role_hub.html | browser: 6 web cards, admin link `../Web_Console/admin_console.html`, 10 mobile role cards intact |
+| **Admin published-student detail → mobile app links** ("Open teacher app" / "Open student app") | admin_console.html | browser: banner renders on published-student detail with both links |
+
+**Commits:** `bd42827` (Super Admin side) + `a3b5e78` (navigation bridge + handoff). JS gates: admin 2/2, teacher 2/2.
+
+**Still prototype-level (not real backend):** the "chain" is a navigation + mock-data handoff — all apps remain self-contained mockups; a true shared data layer / live sync is backend scope. The flow is now visibly connected both directions (web→mobile, mobile→web) and the C24 handoff lands in a named, actionable queue.
+
+**G5 (Super Principal role) remains a PRS conflict** — flagged, not built (C23 roster omits SP; C22 dropped multi-campus).
