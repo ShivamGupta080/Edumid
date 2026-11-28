@@ -2259,6 +2259,7 @@ function S_screenGate(){
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Today’s log</h2><span class="chip assist">'+S_gateLog.length+' events</span></div>'+
     '<div class="card flat">'+S_gateLog.map(g=>'<div class="gate-log-item"><span class="gl-time">'+g.time+'</span><div style="flex:1;min-width:0"><div class="gl-name">'+g.name+'</div><div class="gl-time">'+g.adm+'</div></div><span class="gl-dir '+(g.dir==='in'?'in':'out')+'">'+(g.dir==='in'?'IN':'OUT')+'</span></div>').join('')+'</div>'+
     '<div class="perm-banner" style="margin-top:16px">'+S_ic('info')+'<div>§14.13: gate staff log timestamped entry / exit, showing photo, admission number, enrolment status and guardian details. Visitor and gate passes are issued from the same screen.</div></div>'+
+    '<p class="body-small t-muted" style="margin-top:10px">· POST /api/staff/gate-scan — timestamped entry / exit log</p>'+
   '</div></section>';
 }
 
@@ -2282,6 +2283,7 @@ function S_screenManifest(){
       '<button class="btn filled" data-act="manifest-close"'+(boarded===0?' disabled aria-disabled="true" title="Board at least one student before closing the manifest"':' title="Close the manifest · '+boarded+' of '+r.students+' boarded · sent to Principal"')+'>'+S_ic('check')+' Close manifest</button>'+
     '</div>'+
     '<div class="emergency-banner" style="margin-top:16px">'+S_ic('warning')+'<div><div class="eb-title">One-tap guardian call</div><div class="eb-sub">Tap the phone icon next to a student to call the guardian directly (assigned route only).</div></div></div>'+
+    '<p class="body-small t-muted" style="margin-top:10px">· GET /api/staff/bus-manifest/:routeId — live boarding manifest sync</p>'+
   '</div></section>';
 }
 

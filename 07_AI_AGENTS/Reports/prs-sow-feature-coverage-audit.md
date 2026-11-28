@@ -84,9 +84,9 @@
 
 | # | Role | Feature | Note |
 |---|---|---|---|
-| G6 | Student | id-card PDF share / vCard / verify-card | screens exist, zero `api/student`+`api/verify` refs |
-| G7 | Staff | gate-scan / bus-manifest | screens exist, zero `api/staff`+`api/bus` refs |
-| G8 | Principal | payments/initiate | checkout covers UI; endpoint string absent |
+| G6 | Student | id-card PDF share / vCard / verify-card | screens exist, zero `api/student`+`api/verify` refs — **closed this pass**: `GET /api/student/id-card`, `/api/student/id-card/pdf`, `/api/student/vcard`, `/api/verify-card/:token` now referenced inline on the idcard/qrverify/vcard screens |
+| G7 | Staff | gate-scan / bus-manifest | screens exist, zero `api/staff`+`api/bus` refs — **closed this pass**: `POST /api/staff/gate-scan`, `GET /api/staff/bus-manifest/:routeId` now referenced inline on the gate/manifest screens |
+| G8 | Principal | payments/initiate | checkout covers UI; endpoint string absent — **closed this pass**: `POST /api/client/payments/initiate` now on the invoice detail pay note |
 
 ### 4.4 Drill-down gaps (🔎)
 
@@ -109,6 +109,9 @@
 | Teacher `/reprint-requests` (`T_screenReprint`, class-scoped, approve/reject C25) | teacher_app_prototype.html | ✅ built + JS-gated (2/2) + browser verified (T10) |
 | Teacher `/corrections` (`T_screenCorrections`, two-tier endorse C36) | teacher_app_prototype.html | ✅ built + JS-gated (2/2) + browser verified (T11, endorse→snackbar) |
 | Principal `/invoices` (`PR_screenInvoices` list + `PR_screenInvoice` detail, GST 18%, pay-initiate C77/C79) | principal_app_prototype.html | ✅ built + JS-gated (3/3) + browser verified (PR29/PR30, back chain) |
+| Principal `/quotes` accept (`PR_screenQuotes` list + `PR_screenQuote` detail, Accept→PO + Decline, POST /api/client/quotes/:id/accept, C36) | principal_app_prototype.html | ✅ built + JS-gated (3/3) + browser verified (PR37/PR38, accept QT-105→PO-2046, decline QT-104, back chain) |
 
-**Remaining gap prototypes (G4 quote-accept, G5 SP-role, G6/G7 endpoint wiring):** not built this pass — G4 is a design decision (quote-accept screen), G5 is a PRS conflict (flag, don't build), G6/G7 are mock-only prototype norm (screens exist). Listed in §4 for follow-up.
+**Remaining gap prototypes (G5 SP-role):** not built this pass — G5 is a PRS conflict (flag, don't build; C23 role roster + C22 dropped multi-campus). G6/G7/G8 (endpoint wiring) are now closed as contract-string references on the existing screens. All buildable screen-level gaps (G1–G4) are prototyped.
+
+**Endpoint contract closures (§4.3):** G6 student (idcard/qrverify/vcard screens now cite `GET /api/student/id-card`, `GET /api/student/id-card/pdf`, `GET /api/verify-card/:token`, `GET /api/student/vcard`), G7 staff (gate/manifest cite `POST /api/staff/gate-scan`, `GET /api/staff/bus-manifest/:routeId`), G8 principal (invoice pay note cites `POST /api/client/payments/initiate`) — all JS-gated and browser-rendered.
 

@@ -1961,6 +1961,7 @@ function screenIdcard() {
   return '<section class="screen" data-screen="idcard"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Digital ID Card</h2></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Front and back of your identity card. The PDF is watermarked for verification; the QR is a signed, time-limited token.</p>' +
+    '<p class="body-small t-muted" style="margin:0 0 14px">· GET /api/student/id-card · GET /api/student/id-card/pdf (watermarked PDF share)</p>' +
     idCardBlock() +
     /* Per-student ID-card journey (STU_C_ · 8-stage model) — own card, view-only (C28). */
     STU_C_journeyBlock() +
@@ -2003,6 +2004,7 @@ function screenQrverify() {
       '<div class="row"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('info') + '</span>' +
       '<div style="flex:1"><div class="title-small">Public, read-only page</div><div class="body-small t-muted">Shows only approved fields. The token is HMAC-signed, expires after viewing and is rate-limited on the server.</div></div></div>' +
     '</div>' +
+    '<p class="body-small t-muted" style="margin-top:10px">· GET /api/verify-card/:token — signed, single-use verification token</p>' +
     '<div style="margin-top:16px;display:flex;gap:10px">' +
       '<button class="btn tonal" style="flex:1" data-act="copy-link">' + ic('link') + ' Copy link</button>' +
       '<button class="btn filled" style="flex:1" data-act="share-verify">' + ic('share') + ' Share</button>' +
@@ -2017,6 +2019,7 @@ function screenVcard() {
   return '<section class="screen" data-screen="vcard"><div class="content">' +
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">vCard Contact</h2></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 16px">Download your contact card (.vcf) to save the institution and emergency details to any phone.</p>' +
+    '<p class="body-small t-muted" style="margin:0 0 14px">· GET /api/student/vcard — .vcf contact card</p>' +
     '<div class="vcard-chip">' +
       '<span class="vc-ic">' + ic('vcard') + '</span>' +
       '<div style="flex:1;min-width:0"><div class="title-medium">' + student.name + '</div><div class="body-small t-muted">Student · ' + student.school + '</div></div>' +

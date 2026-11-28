@@ -2570,6 +2570,7 @@ const state = {
   attMonthOff: 0,        // monthly attendance detail month offset (0 = current)
   PR_aaaInvoice: null,   // selected invoice id (school-facing invoices)
   PR_aaaPayStep: 'list', // list | detail
+  PR_aaaQuote: null,     // selected quote id (supplier quote acceptance)
   proofFilter: 'pending',// pending | all
   complaintsFilter: 'open', // open | all
   selProject: null,
@@ -2622,7 +2623,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','studio','datahome','data','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','invoices','invoice','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
+const SCREENS = ['principal','projects','studio','datahome','data','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','invoices','invoice','requests','newrequest','newstudent','newteacher','newstaff','checkout','quotes','quote'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'datahome',    icon: 'groups',      label: 'Data' },
@@ -4651,6 +4652,8 @@ function appbarFor(screen) {
     purchase:    { title: 'Purchase Orders',  sub: 'School-side product orders', actions: '' },
     invoices:    { title: 'Invoices',          sub: 'School-facing · GST', actions: '' },
     invoice:     { title: 'Invoice',           sub: 'Detail & payment', back: true, actions: '' },
+    quotes:      { title: 'Quotes',            sub: 'Supplier quotes · acceptance', actions: '' },
+    quote:       { title: 'Quote',             sub: 'Review & accept', back: true, actions: '' },
     requests:    { title: 'Order Requests',   sub: 'Staff requests awaiting approval', actions: '' },
     newrequest:  { title: 'New Order Request', sub: 'Raise a request to the Principal', actions: '' },
     newstudent:  { title: 'New Student',      sub: 'School admission form',         back: true, actions: '' },
@@ -4665,7 +4668,7 @@ function PR_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const back = screen === 'student' || screen === 'attdetail' || screen === 'invoice' || screen === 'invoices' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
+  const back = screen === 'student' || screen === 'attdetail' || screen === 'invoice' || screen === 'invoices' || screen === 'quotes' || screen === 'quote' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
   return appbar({ title: m.title || '', sub: m.sub || '', back: back, actions: m.actions || '', scrNum: PR_scrBadge(screen) });
 }
 
@@ -5426,6 +5429,8 @@ function screenFor(screen) {
     case 'purchase':    return PR_screenPurchase();
     case 'invoices':    return PR_screenInvoices();
     case 'invoice':     return PR_screenInvoice();
+    case 'quotes':      return PR_screenQuotes();
+    case 'quote':       return PR_screenQuote();
     case 'requests':    return PR_screenRequests();
     case 'newrequest':  return PR_screenNewRequest();
     case 'newstudent':  return PR_screenNewStudent();
@@ -6413,6 +6418,25 @@ function handleAction(act, el) {
     case 'PR-ofilter': state.PR_aaaOFilter = v; render(); break;
     case 'PR-open-order': PR_AAA_openOrderSheet(id); break;
     case 'PR-pay-init': { var inv = PR_invById(state.PR_aaaInvoice); if (inv) { inv.paid = inv.total; inv.status = 'Paid'; } state.PR_aaaPayStep = 'list'; render(); snackbar('Payment initiated · ' + (inv ? PR_AAA_inr(inv.total) : '') + ' (C77 · C79)'); break; }
+    case 'PR-quote-accept': {
+      var qa = PR_AAA_quoteById(el.dataset.id); if (!qa || qa.status !== 'Open') break;
+      qa.status = 'Accepted';
+      var poId = 'PO-' + (2043 + PR_AAA_ORDERS.length);
+      qa.po = poId;
+      PR_AAA_ORDERS.unshift({ id: poId, items: qa.items.slice(), status: 'Requested', placed: 'Just now', by: principal.name, eta: '8–10 working days', progress: 10, note: 'Accepted from quote ' + qa.id + ' (C36)' });
+      PR_AAA_logEvent('order', 'Accepted quote ' + qa.id, qa.supplier + ' · ' + PR_AAA_inr(PR_AAA_quoteTotal(qa)) + ' → ' + poId);
+      state.PR_aaaQuote = null; state.screen = 'quotes'; render();
+      snackbar(qa.id + ' accepted · ' + poId + ' created (C36)');
+      break;
+    }
+    case 'PR-quote-decline': {
+      var qd = PR_AAA_quoteById(el.dataset.id); if (!qd || qd.status !== 'Open') break;
+      qd.status = 'Declined'; qd.by = principal.name;
+      PR_AAA_logEvent('order', 'Declined quote ' + qd.id, qd.supplier + ' · ' + PR_AAA_inr(PR_AAA_quoteTotal(qd)));
+      state.PR_aaaQuote = null; state.screen = 'quotes'; render();
+      snackbar(qd.id + ' declined');
+      break;
+    }
     case 'PR-submit-draft': {
       const d = PR_AAA_ORDERS.filter(function (x) { return x.id === id; })[0]; if (!d) break;
       d.status = 'In Production'; d.placed = 'Just now'; d.eta = '≈ 7 days'; d.progress = 40; d.note = 'Submitted by ' + principal.name;
@@ -6489,6 +6513,8 @@ function handleNav(id, el) {
     else if (state.screen === 'checkout') { if (state.PR_ecStep === 'cart') { state.screen = 'products'; } else { state.PR_ecStep = 'cart'; } }
     else if (state.screen === 'invoice') { state.screen = 'invoices'; state.PR_aaaInvoice = null; }
     else if (state.screen === 'invoices') { state.screen = 'purchase'; }
+    else if (state.screen === 'quote') { state.screen = 'quotes'; state.PR_aaaQuote = null; }
+    else if (state.screen === 'quotes') { state.screen = 'purchase'; }
     else if (state.screen === 'attdetail') { state.screen = 'attendance'; state.attMonthOff = 0; }
     else { state.screen = 'datahome'; }
     render(); return;
@@ -6527,6 +6553,8 @@ document.addEventListener('click', (e) => {
   if (aoff) { state.attMonthOff = parseInt(aoff.dataset.attOff, 10) || 0; render(); return; }
   const oinv = e.target.closest('[data-inv]');
   if (oinv) { state.PR_aaaInvoice = oinv.dataset.inv; state.screen = 'invoice'; render(); return; }
+  const oquote = e.target.closest('[data-quote]');
+  if (oquote) { state.PR_aaaQuote = oquote.dataset.quote; state.screen = 'quote'; render(); return; }
   const pfilter = e.target.closest('[data-proof-filter]');
   if (pfilter) { state.proofFilter = pfilter.dataset.proofFilter; render(); return; }
   const cfilter = e.target.closest('[data-complaints-filter]');
@@ -7245,7 +7273,7 @@ function PR_screenPurchase() {
     '</div>' +
     '<div class="chips" style="margin-top:14px">' + PR_AAA_O_FILTERS.map(function (f) {
         return '<button class="chip' + (state.PR_aaaOFilter === f.id ? ' selected' : '') + '" data-act="PR-ofilter" data-v="' + f.id + '">' + f.label + '</button>';
-      }).join('') + '<button class="chip" data-nav="invoices">' + ic('receipt_long', 'xs') + ' Invoices</button>' + '</div>';
+      }).join('') + '<button class="chip" data-nav="invoices">' + ic('receipt_long', 'xs') + ' Invoices</button>' + '<button class="chip" data-nav="quotes">' + ic('approval', 'xs') + ' Quotes' + (PR_AAA_QUOTES.filter(function(q){ return q.status === 'Open'; }).length ? ' · ' + PR_AAA_QUOTES.filter(function(q){ return q.status === 'Open'; }).length : '') + '</button>' + '</div>';
 
   if (!os.length) {
     h += '<div class="card flat" style="text-align:center;padding:26px 16px">' +
@@ -7390,7 +7418,74 @@ function PR_screenInvoice() {
     '<div class="row" style="justify-content:space-between;margin-top:6px"><span class="body-medium t-muted">Paid</span><span>' + PR_AAA_inr(i.paid) + '</span></div>' +
     '<div class="row" style="justify-content:space-between;margin-top:6px"><span class="body-medium t-muted">Balance</span><b style="color:var(--md-error)">' + PR_AAA_inr(i.balance) + '</b></div></div>' +
     (i.balance > 0 ? '<button class="btn filled" style="width:100%;margin-top:14px" data-act="PR-pay-init">' + ic('cart') + ' Pay ' + PR_AAA_inr(i.balance) + ' now</button>' : '') +
-    '<p class="body-small t-muted" style="margin-top:12px">Payment initiate posts to the seller of record (C77 · C79). Invoice is GST-compliant (18%) per the finance model.</p>' +
+    '<p class="body-small t-muted" style="margin-top:12px">Payment initiate posts POST /api/client/payments/initiate to the seller of record (C77 · C79). Invoice is GST-compliant (18%) per the finance model.</p>' +
+    '</div></section>';
+}
+
+/* ---------- Supplier quotes & acceptance (PRS §15.3 POST /api/client/quotes/:id/accept) ---------- */
+const PR_AAA_QUOTES = [
+  { id:'QT-105', supplier:'EdumID Production Hub', items:[{p:'p1',qty:300},{p:'p2',qty:300}], received:'27 Nov 2026', valid:'02 Dec 2026', status:'Open', source:'OR-118 · Class 6-A top-up', note:'Bulk 300 PVC cards + 300 premium lanyards · 8–10 working days' },
+  { id:'QT-104', supplier:'EdumID Production Hub', items:[{p:'p3',qty:25}], received:'25 Nov 2026', valid:'03 Dec 2026', status:'Open', source:'Annual staff ID refresh', note:'Staff ID Cards (RFID) refresh for new joiners' },
+  { id:'QT-103', supplier:'EdumID Production Hub', items:[{p:'p2',qty:60}], received:'23 Nov 2026', valid:'29 Nov 2026', status:'Accepted', source:'OR-117 · replacement lanyards', note:'Replacement lanyards, staff room stock', po:'PO-2043' },
+];
+function PR_AAA_quoteById(id) { for (var i = 0; i < PR_AAA_QUOTES.length; i++) { if (PR_AAA_QUOTES[i].id === id) return PR_AAA_QUOTES[i]; } return null; }
+function PR_AAA_quoteTotal(q) { return PR_AAA_orderTotal(q); }
+function PR_AAA_quoteOpen() { return PR_AAA_QUOTES.filter(function (q) { return q.status === 'Open'; }); }
+function PR_AAA_quoteCls(s) { return s === 'Open' ? 'warn' : s === 'Accepted' ? 'ok' : 'err'; }
+function PR_screenQuotes() {
+  var open = PR_AAA_quoteOpen();
+  var openVal = open.reduce(function (a, q) { return a + PR_AAA_quoteTotal(q); }, 0);
+  var rows = PR_AAA_QUOTES.map(function (q) {
+    return '<div class="card" data-quote="' + q.id + '" role="button" tabindex="0" aria-label="Quote ' + q.id + '">' +
+      '<div class="row" style="gap:12px"><div style="flex:1;min-width:0">' +
+      '<div class="row" style="justify-content:space-between"><span class="title-medium" style="margin:0">' + q.id + '</span><span class="pill ' + PR_AAA_quoteCls(q.status) + '">' + q.status + '</span></div>' +
+      '<div class="body-small t-muted">' + PR_AAA_esc(q.supplier) + ' · valid ' + PR_AAA_esc(q.valid) + '</div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:8px"><span class="body-small t-muted">' + PR_AAA_orderUnits(q) + ' units</span><b>' + PR_AAA_inr(PR_AAA_quoteTotal(q)) + '</b></div>' +
+      '</div>' + ic('chev') + '</div></div>';
+  }).join('');
+  return '<section class="screen" data-screen="quotes"><div class="content">' +
+    '<div class="kpi-row">' +
+      '<div class="kpi-tile"><div class="kn">' + open.length + '</div><div class="kl">Open quotes</div></div>' +
+      '<div class="kpi-tile"><div class="kn" style="font-size:17px">' + PR_AAA_inr(openVal) + '</div><div class="kl">Awaiting decision</div></div>' +
+      '<div class="kpi-tile"><div class="kn">' + PR_AAA_QUOTES.length + '</div><div class="kl">All quotes</div></div>' +
+    '</div>' +
+    '<p class="body-medium t-muted" style="margin:14px 0">Supplier quotes for school product orders · GET /api/client/quotes. Accepting converts the quote to a Purchase Order (C36).</p>' +
+    (rows || '<div class="card flat" style="text-align:center;padding:26px 16px"><div class="title-medium">No quotes</div><div class="body-small t-muted">Received supplier quotes appear here.</div></div>') +
+    '</div></section>';
+}
+function PR_screenQuote() {
+  var q = PR_AAA_quoteById(state.PR_aaaQuote);
+  if (!q) return '<section class="screen" data-screen="quote"><div class="content"><p class="body-medium">Quote not found.</p></div></section>';
+  var lines = q.items.map(function (it) {
+    var p = PR_AAA_prodById(it.p); if (!p) return '';
+    return '<div class="row" style="justify-content:space-between"><span class="body-medium">' + p.name + ' × ' + it.qty + '</span><b>' + PR_AAA_inr(p.price * it.qty) + '</b></div>';
+  }).join('');
+  var sub = PR_AAA_quoteTotal(q);
+  var gst = PR_invGst(sub);
+  var total = sub + gst;
+  var actions = '';
+  if (q.status === 'Open') {
+    actions = '<div style="display:flex;gap:10px;margin-top:14px">' +
+      '<button class="btn text" style="flex:1" data-act="PR-quote-decline" data-id="' + q.id + '">' + ic('close') + ' Decline</button>' +
+      '<button class="btn filled" style="flex:1.4" data-act="PR-quote-accept" data-id="' + q.id + '">' + ic('check') + ' Accept &amp; create PO</button></div>';
+  } else if (q.status === 'Accepted') {
+    actions = '<div class="conn-banner" style="margin-top:14px">' + ic('check_circle') + '<div><b>Accepted</b> · converted to ' + PR_AAA_esc(q.po || 'a purchase order') + '. Track it under Purchase Orders.</div></div>';
+  } else {
+    actions = '<div class="conn-banner" style="margin-top:14px">' + ic('info') + '<div><b>Declined</b> · ' + PR_AAA_esc(q.by || 'Principal') + ' declined this quote.</div></div>';
+  }
+  return '<section class="screen" data-screen="quote"><div class="content">' +
+    '<div class="card flat"><div class="row" style="justify-content:space-between"><span class="title-medium" style="margin:0">' + q.id + '</span><span class="pill ' + PR_AAA_quoteCls(q.status) + '">' + q.status + '</span></div>' +
+    '<div class="body-small t-muted" style="margin-top:4px">' + PR_AAA_esc(q.supplier) + ' · received ' + PR_AAA_esc(q.received) + '</div>' +
+    '<div class="divider" style="margin:12px 0"></div>' + lines +
+    '<div class="divider" style="margin:10px 0"></div>' +
+    '<div class="row" style="justify-content:space-between"><span class="body-medium t-muted">Subtotal</span><span>' + PR_AAA_inr(sub) + '</span></div>' +
+    '<div class="row" style="justify-content:space-between"><span class="body-medium t-muted">GST 18%</span><span>' + PR_AAA_inr(gst) + '</span></div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:6px"><b>Total</b><b>' + PR_AAA_inr(total) + '</b></div>' +
+    '<div class="divider" style="margin:10px 0"></div>' +
+    '<div class="body-small t-muted">' + PR_AAA_esc(q.note) + '</div>' +
+    '<div class="body-small t-muted" style="margin-top:4px">Source: ' + PR_AAA_esc(q.source) + ' · Valid until ' + PR_AAA_esc(q.valid) + '</div></div>' +
+    actions +
+    '<p class="body-small t-muted" style="margin-top:12px">Acceptance posts POST /api/client/quotes/:id/accept and converts the quote to a Purchase Order (C36).</p>' +
     '</div></section>';
 }
 
