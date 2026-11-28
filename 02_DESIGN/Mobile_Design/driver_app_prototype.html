@@ -1116,6 +1116,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
   display:flex; align-items:center; justify-content:center; line-height:0;
 }
 .search-box .sb-clear:active { background:var(--md-surface-container-high); }
+/* a11y: touch targets >= 44px (batch) */
+.chip, .chip.assist, .month-chip, .segmented button { min-height:44px; }
+.icon-btn { min-width:44px; min-height:44px; }
 </style>
 </head>
 <body>

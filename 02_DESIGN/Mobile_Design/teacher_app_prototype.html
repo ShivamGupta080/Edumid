@@ -1430,7 +1430,7 @@ const T_state = {
       { id:'cf4', label:'Allergies', type:'Multi-select', options:['Peanuts','Dairy','Pollen','None'], on:true, req:false },
       { id:'cf5', label:'Notes', type:'Text area', on:true, req:false }
     ] } },
-  screen: 'home', theme: 'light', seed: '#4F46E5', device: 'fill',
+  screen: 'home', theme: 'light', seed: '#4F46E5', device: 'fill', detailReq: '',
   ctlOpen: false, selStudent: null, selClass: 'all', selProof: null,
   search: '', attClass: '10A', attDate: '22 Nov 2026', attStatus: 'Pending', attMonthOff: 0,
   ttDay: 'Mon', drawerOpen: false,
@@ -1458,7 +1458,7 @@ const T_MORE = [
   { id: 'notifications', icon: 'notif', label: 'Notifications',   sub: 'Alerts & reminders' },
   { id: 'profile',  icon: 'person',     label: 'Profile',         sub: 'Personal & employment details' },
 ];
-const T_SCREENS = ['home','classes','datahome','students','student','attendance','attdetail','verify','proof','reprint','corrections','timetable','reports','support','notifications','profile','more','products','product','social','addstudent'];
+const T_SCREENS = ['home','classes','datahome','students','student','attendance','attdetail','verify','proof','reprint','corrections','reprintdetail','corrdetail','timetable','reports','support','notifications','profile','more','products','product','social','addstudent'];
 const T_SEEDS = ['#4F46E5','#1D4ED8','#0D9488','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
 
 /* ---------- Icons ---------- */
@@ -2149,10 +2149,11 @@ function T_screenReprint() {
   const pillCls = function (s) { return s === 'Approved' ? 'ok' : s === 'Rejected' ? 'warn' : ''; };
   const rows = T_reprintQueue.map(function (r) {
     const s = st(r.sid);
-    return '<div class="card req-card">' +
+    return '<div class="card req-card" role="button" tabindex="0" data-act="reprint-open" data-id="' + r.id + '">' +
       '<div class="req-top"><span class="li-lead" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + T_ic('refresh') + '</span>' +
       '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + r.id + ' · ' + s.cls + '-' + s.sec + '</span>' + T_pill(r.status) + '</div>' +
-      '<div class="req-meta"><b>' + s.name + '</b> · Adm ' + s.adm + '</div></div></div>' +
+      '<div class="req-meta"><b>' + s.name + '</b> · Adm ' + s.adm + '</div></div>' +
+      '<span class="li-trail">' + T_ic('chev', 'sm') + '</span></div>' +
       '<div class="row" style="margin-top:10px;justify-content:space-between"><span class="body-small t-muted">' + r.reason + ' · ' + r.copies + ' cop' + (r.copies > 1 ? 'ies' : 'y') + '</span><span class="body-small t-muted">' + r.req + '</span></div>' +
       (r.status === 'Pending' ? '<div class="proof-actions"><button class="btn filled" data-act="reprint-approve" data-id="' + r.id + '">' + T_ic('check') + ' Approve</button>' +
         '<button class="btn outlined" data-act="reprint-reject" data-id="' + r.id + '">Reject</button></div>' : '') +
@@ -2172,10 +2173,11 @@ function T_screenCorrections() {
   const rows = T_corrQueue.map(function (c) {
     const s = st(c.sid);
     const cl = c.status === 'Open' ? 'warn' : c.status === 'In Review' ? '' : 'ok';
-    return '<div class="card req-card">' +
+    return '<div class="card req-card" role="button" tabindex="0" data-act="corr-open" data-id="' + c.id + '">' +
       '<div class="req-top"><span class="li-lead" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + T_ic('assignment') + '</span>' +
       '<div style="flex:1;min-width:0"><div class="row"><span class="req-id">' + c.id + ' · ' + s.cls + '-' + s.sec + '</span><span class="pill ' + cl + '">' + c.status + '</span></div>' +
-      '<div class="req-meta"><b>' + s.name + '</b> · Adm ' + s.adm + ' · ' + c.field + '</div></div></div>' +
+      '<div class="req-meta"><b>' + s.name + '</b> · Adm ' + s.adm + ' · ' + c.field + '</div></div>' +
+      '<span class="li-trail">' + T_ic('chev', 'sm') + '</span></div>' +
       '<p class="body-medium" style="margin:10px 0 4px">' + c.detail + '</p>' +
       '<div class="row" style="justify-content:space-between"><span class="body-small t-muted">Raised ' + c.raised + '</span>' +
       (c.status === 'Open' ? '<span class="row" style="gap:8px"><button class="btn outlined" data-act="corr-approve" data-id="' + c.id + '">' + T_ic('check', 'sm') + ' Endorse</button><button class="chip assist" data-act="corr-reject" data-id="' + c.id + '">Reject</button></span>' : '') +
@@ -2186,6 +2188,60 @@ function T_screenCorrections() {
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Corrections</h2><span class="pill warn"><span class="dot"></span>' + open + ' open</span></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">Endorse corrections raised on student data (two-tier flow: Teacher endorse → Principal/approver sign-off · PRS §15.3 /api/corrections).</p>' +
     (rows || '<div class="empty-state"><div class="es-ic">' + T_ic('assignment') + '</div><h3>No corrections</h3><p>No correction requests on your classes right now.</p></div>') +
+    '</div></section>';
+}
+
+/* ---------- Flow step (detail timeline) — shared, T_ namespaced ---------- */
+function T_flowStep(icon, label, sub, state){
+  const lead = state==='cur' ? 'style="background:var(--md-primary-container);color:var(--md-on-primary-container)"'
+    : state==='done' ? 'style="background:var(--md-surface-container-high);color:var(--md-on-surface-variant)"' : '';
+  return '<div class="list-item"><span class="li-lead" '+lead+'>'+T_ic(icon)+'</span>'+
+    '<span class="li-body"><span class="li-title">'+label+'</span><span class="li-sub">'+sub+'</span></span></div>';
+}
+
+/* ---------- Reprint request detail (drill-down) — C25 ---------- */
+function T_screenReprintDetail(){
+  const r=T_reprintQueue.find(x=>x.id===T_state.detailReq)||T_reprintQueue[0];
+  if(!r) return '<section class="screen" data-screen="reprintdetail"><div class="content"><div class="empty-state"><div class="es-ic">'+T_ic('refresh')+'</div><h3>No reprint request</h3><p>Nothing to show.</p></div></div></section>';
+  const s=T_byId(r.sid)||T_students[0];
+  const done=r.status==='Approved'||r.status==='Rejected';
+  return '<section class="screen" data-screen="reprintdetail"><div class="content">'+
+    '<div class="card flat"><div class="row" style="gap:12px;align-items:center">'+T_avatar(s.name)+
+    '<div style="flex:1;min-width:0"><div class="title-medium" style="margin:0">'+s.name+'</div>'+
+    '<div class="body-small t-muted">Adm '+s.adm+' · '+s.cls+'-'+s.sec+'</div></div>'+T_pill(r.status)+'</div></div>'+
+    T_section('Request', T_kv('Request ID', r.id, true)+T_kv('Raised', r.req)+T_kv('Reason', r.reason)+T_kv('Copies', r.copies)+T_kv('Scope', s.cls+'-'+s.sec))+
+    '<div class="card outlined" style="margin-top:16px"><div class="vsec-title" style="margin-top:0">Status timeline</div>'+
+    T_flowStep('history','Request raised', r.req+' · '+s.name, 'done')+
+    T_flowStep('refresh','Teacher review', 'Class-scoped · C25', done?'done':'cur')+
+    T_flowStep('check','Decision', r.status+(done?'':' — awaiting decision'), done?'done':'')+
+    '</div>'+
+    '<div class="conn-banner" style="margin-top:16px">'+T_ic('info','xs')+' POST /api/teacher/reprint-requests/:id/decision · class-scoped (C25)</div>'+
+    (r.status==='Pending'
+      ?'<div class="proof-actions" style="margin-top:12px"><button class="btn filled" data-act="reprint-approve" data-id="'+r.id+'">'+T_ic('check')+' Approve</button><button class="btn outlined" data-act="reprint-reject" data-id="'+r.id+'">Reject</button></div>'
+      :'<div class="pill ok" style="margin-top:16px"><span class="dot"></span>'+r.status+' — no further action</div>')+
+    '</div></section>';
+}
+
+/* ---------- Correction detail (drill-down) — C36 endorse ---------- */
+function T_screenCorrectionDetail(){
+  const c=T_corrQueue.find(x=>x.id===T_state.detailReq)||T_corrQueue[0];
+  if(!c) return '<section class="screen" data-screen="corrdetail"><div class="content"><div class="empty-state"><div class="es-ic">'+T_ic('assignment')+'</div><h3>No correction</h3><p>Nothing to show.</p></div></div></section>';
+  const s=T_byId(c.sid)||T_students[0];
+  const end=c.status==='Endorsed'; const rej=c.status==='Rejected';
+  return '<section class="screen" data-screen="corrdetail"><div class="content">'+
+    '<div class="card flat"><div class="row" style="gap:12px;align-items:center">'+T_avatar(s.name)+
+    '<div style="flex:1;min-width:0"><div class="title-medium" style="margin:0">'+s.name+'</div>'+
+    '<div class="body-small t-muted">Adm '+s.adm+' · '+s.cls+'-'+s.sec+'</div></div>'+T_pill(c.status)+'</div></div>'+
+    T_section('Correction', T_kv('Request ID', c.id, true)+T_kv('Raised', c.raised)+T_kv('Field', c.field)+T_kv('Detail', c.detail)+T_kv('Scope', s.cls+'-'+s.sec))+
+    '<div class="card outlined" style="margin-top:16px"><div class="vsec-title" style="margin-top:0">Endorsement timeline</div>'+
+    T_flowStep('assignment','Correction raised', c.raised+' · '+s.name, 'done')+
+    T_flowStep('history','Teacher endorsement', 'Two-tier flow · C36', end||rej?'done':'cur')+
+    T_flowStep('check','Principal / approver sign-off', 'Final approval (C36)', end?'done':'')+
+    '</div>'+
+    '<div class="conn-banner" style="margin-top:16px">'+T_ic('info','xs')+' POST /api/teacher/corrections/:id/decision · endorse (C36)</div>'+
+    (c.status==='Open'
+      ?'<div class="proof-actions" style="margin-top:12px"><button class="btn outlined" data-act="corr-approve" data-id="'+c.id+'">'+T_ic('check','sm')+' Endorse</button><button class="chip assist" data-act="corr-reject" data-id="'+c.id+'">Reject</button></div>'
+      :'<div class="pill ok" style="margin-top:16px"><span class="dot"></span>'+c.status+' — routed for sign-off</div>')+
     '</div></section>';
 }
 
@@ -2678,6 +2734,8 @@ function T_screenFor(s){
     case 'proof': return T_screenProof();
     case 'reprint': return T_screenReprint();
     case 'corrections': return T_screenCorrections();
+    case 'reprintdetail': return T_screenReprintDetail();
+    case 'corrdetail': return T_screenCorrectionDetail();
     case 'timetable': return T_screenTimetable();
     case 'reports': return T_screenReports();
     case 'support': return T_screenSupport();
@@ -2702,6 +2760,8 @@ function T_metaFor(s){
     proof:{t:'Proof Review',s:'Assigned classes',a:''},
     reprint:{t:'Reprint Requests',s:'Class-scoped · C25',a:''},
     corrections:{t:'Corrections',s:'Endorse · two-tier',a:''},
+    reprintdetail:{t:'Reprint Request',s:'Detail & decision · C25',a:''},
+    corrdetail:{t:'Correction',s:'Detail & endorsement · C36',a:''},
     timetable:{t:'Timetable',s:T_state.ttDay+' · week',a:''},
     reports:{t:'Reports',s:'Class reports',a:''},
     support:{t:'Support',s:'Raise & track tickets',a:''},
@@ -2720,7 +2780,7 @@ function T_scrBadge(screen){
 }
 
   const x=m[s]||m.home;
-  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='attdetail'||s==='product'||s==='social'||s==='addstudent'),actions:x.a,scrNum:T_scrBadge(s)});
+  return T_appbar({title:x.t,sub:x.s,back:(s==='student'||s==='attdetail'||s==='product'||s==='social'||s==='addstudent'||s==='reprintdetail'||s==='corrdetail'),actions:x.a,scrNum:T_scrBadge(s)});
 }
 function T_render(){
   const root=document.getElementById('root');
@@ -3352,6 +3412,8 @@ function T_handleAction(act,el){
     case 'verify-next': { const f=T_verifyQueue.shift(); if(f)T_verifyQueue.push(f); T_render(); break; }
     case 'verify-prev': { const l=T_verifyQueue.pop(); if(l)T_verifyQueue.unshift(l); T_render(); break; }
     case 'proof-approve': { const p=T_proofQueue.shift(); T_render(); T_snackbar('Approved '+(p?p.version:'proof')+' · sent to Principal (C36)'); break; }
+    case 'reprint-open': { const ro=T_reprintQueue.find(x=>x.id===el.dataset.id); if(ro){ T_state.detailReq=ro.id; T_state.screen='reprintdetail'; T_render(); } break; }
+    case 'corr-open': { const co=T_corrQueue.find(x=>x.id===el.dataset.id); if(co){ T_state.detailReq=co.id; T_state.screen='corrdetail'; T_render(); } break; }
     case 'reprint-approve': { const r=T_reprintQueue.find(x=>x.id===el.dataset.id); if(r){ r.status='Approved'; } T_render(); T_snackbar('Reprint approved · queued for production (C25)'); break; }
     case 'reprint-reject': { const r=T_reprintQueue.find(x=>x.id===el.dataset.id); if(r){ r.status='Rejected'; } T_render(); T_snackbar('Reprint rejected'); break; }
     case 'corr-approve': { const c=T_corrQueue.find(x=>x.id===el.dataset.id); if(c){ c.status='Endorsed'; } T_render(); T_snackbar('Correction endorsed · sent to Principal/approver (C36)'); break; }
@@ -3502,6 +3564,8 @@ document.addEventListener('click',(e)=>{
     else if(T_state.screen==='products'){T_state.screen='more';}
     else if(T_state.screen==='social'){T_state.screen='more';}
     else if(T_state.screen==='attdetail'){T_state.screen='attendance';T_state.attMonthOff=0;}
+    else if(T_state.screen==='reprintdetail'){T_state.screen='reprint';}
+    else if(T_state.screen==='corrdetail'){T_state.screen='corrections';}
     else if(T_state.screen==='reprint'||T_state.screen==='corrections'){T_state.screen='more';}
     else {T_state.screen='students';}
     T_render(); } return; }

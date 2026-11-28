@@ -115,3 +115,14 @@
 
 **Endpoint contract closures (§4.3):** G6 student (idcard/qrverify/vcard screens now cite `GET /api/student/id-card`, `GET /api/student/id-card/pdf`, `GET /api/verify-card/:token`, `GET /api/student/vcard`), G7 staff (gate/manifest cite `POST /api/staff/gate-scan`, `GET /api/staff/bus-manifest/:routeId`), G8 principal (invoice pay note cites `POST /api/client/payments/initiate`) — all JS-gated and browser-rendered.
 
+
+## 6. UI-enhance + drill-down pass (owner request: "sabhi prototype ka UI enhance + proper drill down")
+
+**Audit result:** all 10 role apps were already substantially enriched + drilled — the dashboard snapshot/KPI grids carry tappable drill-downs (`data-nav`/`snap-drill`/`goto-*` + chevron + aria-label), undo snackbars, sticky CTAs, empty-state CTAs, `:focus-visible` rings, and (school apps) the KPI-grid `snap-drill` handler. The two genuine gaps found were closed this pass:
+
+| Gap | Fix | File | Verified |
+|---|---|---|---|
+| Teacher reprint/correction cards had **no drill-down** (only inline Approve/Reject) | Cards are now `role=button tabindex=0 data-act="reprint-open"/"corr-open"` + chevron → dedicated detail screens `T_screenReprintDetail`/`T_screenCorrectionDetail` (student identity + request kv-table + 3-step status/endorsement timeline + `POST /api/teacher/reprint-requests/:id/decision` / `POST /api/teacher/corrections/:id/decision` contract note + the same Approve/Reject or Endorse/Reject actions) | teacher_app_prototype.html | JS-gated 2/2; browser: reprint detail (5 kv rows, 3 steps, 2 actions, endpoint), Approve→Approved + "no further action", back→list, corrections detail (Diya Patel, Photo, 3 steps, Endorse→Endorsed + "routed for sign-off"); no horizontal overflow |
+| Vendor FE + Driver chips were **40px** (touch target < 44dp) | `.chip, .chip.assist, .month-chip, .segmented button { min-height:44px }` + `.icon-btn { min-width:44px; min-height:44px }` appended before `</style>` | vendor_fe_app_prototype.html, driver_app_prototype.html | JS-gated 2/2 each; computed style `minHeight/height: 44px` |
+
+**Not gaps (already correct, re-audited this pass):** principal/VP/SP/SC dashboards — stat cards (`data-act="goto-*"`), snapshot tiles (`snap-drill` + filter), quick actions (`data-nav`) all tappable; SP routes via `data-nav` (not `goto-*`), so its stat/kpi tiles navigate correctly. Student/parent/teacher/staff/vendor/driver single-target `goto-social` is the share-sheet action, not a missing drill.

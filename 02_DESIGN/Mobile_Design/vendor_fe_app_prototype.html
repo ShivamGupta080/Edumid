@@ -1271,6 +1271,9 @@ button { font-family: inherit; }
 .vid-act .ic { fill:var(--md-primary); }
 .vid-act-sub { display:block; font-size:12px; color:var(--md-on-surface-variant); }
 .vid-card .li-title { font-weight:600; }
+/* a11y: touch targets >= 44px (batch) */
+.chip, .chip.assist, .month-chip, .segmented button { min-height:44px; }
+.icon-btn { min-width:44px; min-height:44px; }
 </style>
 </head>
 <body>
