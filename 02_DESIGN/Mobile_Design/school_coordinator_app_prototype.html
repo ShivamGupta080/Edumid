@@ -1022,6 +1022,47 @@ details[open] > .acc-sum::after { transform:rotate(180deg); }
 .aw-lab { font-size:11px; color:var(--md-on-surface-variant); }
 .aw-val { font-size:11px; font-weight:600; color:var(--md-on-surface-variant); }
 
+/* ---------- Student monthly attendance + profile (attdetail, parent-P7 design) ---------- */
+.attd-summary { display:flex; align-items:center; gap:16px; background:var(--md-surface-container); border-radius:18px; padding:16px; }
+.attd-ring { position:relative; width:92px; height:92px; flex-shrink:0; }
+.attd-ring svg { width:92px; height:92px; transform:rotate(-90deg); }
+.attd-ring .ring-bg { fill:none; stroke:var(--md-surface-container-highest); stroke-width:9; }
+.attd-ring .ring-fg { fill:none; stroke:var(--md-primary); stroke-width:9; stroke-linecap:round; }
+.attd-ring .ring-label { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.attd-ring .ring-label b { font-size:19px; color:var(--md-on-surface); }
+.attd-ring .ring-label span { font-size:9px; color:var(--md-on-surface-variant); text-transform:uppercase; letter-spacing:.06em; }
+.attd-side { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.attd-side .attd-cell { text-align:left; padding:6px 8px; border-radius:12px; background:var(--md-surface-container-high); }
+.attd-side .attd-cell .v { font-size:17px; font-weight:800; }
+.attd-side .attd-cell .k { font-size:10px; color:var(--md-on-surface-variant); }
+.attd-month-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.attd-month-chip { flex-shrink:0; padding:7px 14px; border-radius:999px; border:1px solid var(--md-outline-variant); background:transparent; color:var(--md-on-surface-variant); font-size:13px; font-weight:600; cursor:pointer; transition:background .18s, color .18s; }
+.attd-month-chip.active { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
+.attd-cal-dow { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px; }
+.attd-cal-dow span { text-align:center; font-size:10px; font-weight:700; color:var(--md-on-surface-variant); }
+.attd-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.attd-cal-cell { aspect-ratio:1; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; background:var(--md-surface-container-high); color:var(--md-on-surface-variant); }
+.attd-cal-cell.present { background:var(--md-primary); color:var(--md-on-primary); }
+.attd-cal-cell.absent { background:var(--md-error-container); color:var(--md-on-error-container); }
+.attd-cal-cell.leave { background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); }
+.attd-cal-cell.late { background:var(--md-secondary); color:var(--md-on-secondary); }
+.attd-cal-cell.weekend { background:var(--md-surface-container-low); color:var(--md-outline); }
+.attd-cal-cell.blank { background:transparent; }
+.attd-cal-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+.attd-cal-legend .lg { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--md-on-surface-variant); }
+.attd-cal-legend .sw { width:12px; height:12px; border-radius:4px; }
+.attd-wk-wrap { display:flex; align-items:flex-end; gap:6px; height:56px; padding:10px 12px 8px; border-radius:14px; background:var(--md-surface-container); margin-top:10px; }
+.attd-wk-bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.attd-wk-bar .wv { width:100%; border-radius:6px 6px 2px 2px; background:var(--md-primary); opacity:.9; }
+.attd-wk-bar.miss .wv { background:var(--md-error-container); }
+.attd-wk-bar .wd { font-size:9.5px; color:var(--md-on-surface-variant); font-weight:600; }
+.attd-wk-bar .wp { font-size:9px; color:var(--md-on-surface-variant); }
+.attd-pfgrid { display:grid; grid-template-columns:1fr 1fr; gap:9px 16px; margin-top:14px; }
+.attd-pf { font-size:12.5px; }
+.attd-pf .k { color:var(--md-on-surface-variant); font-size:10.5px; display:block; font-weight:600; }
+.attd-pf .v { font-weight:700; }
+.attd-foot { margin-top:14px; }
+
 /* ---------- Attendance class summary rows ---------- */
 .att-class-row {
   display:flex; align-items:center; gap:12px; padding:12px 4px;
@@ -2794,6 +2835,7 @@ const state = {
   attClass: 'all',       // all | 6A ... 10B (attendance monitor class filter)
   attDate: '22 Nov 2026',
   attView: 'classes',    // classes | trend
+  attMonthOff: 0,        // monthly attendance detail month offset (0 = current)
   proofFilter: 'pending',// pending | all
   complaintsFilter: 'open', // open | all
   selProject: null,
@@ -2846,7 +2888,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','studio','datahome','data','student','attendance','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout','idcard'];
+const SCREENS = ['principal','projects','studio','datahome','data','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout','idcard'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'datahome',    icon: 'groups',      label: 'Data' },
@@ -3977,7 +4019,7 @@ function screenAttendance() {
       (inCls.length
         ? '<div class="card flat" style="margin-top:12px">' + inCls.map(s => {
             const v = state.att[s.id];
-            return '<div class="roster-item" style="cursor:default">' + avatarSvg(s.name) +
+            return '<div class="roster-item" role="button" tabindex="0" aria-label="Open ' + s.name + ', roll ' + s.roll + ' attendance record" data-student="' + s.id + '">' + avatarSvg(s.name) +
               '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div><div class="r-meta">Roll ' + s.roll + (v ? ' · Marked ' + (v === 'P' ? 'present' : 'absent') : ' · not marked') + '</div></div>' +
               (v ? '<span class="pill ' + (v === 'P' ? 'ok' : 'warn') + '">' + (v === 'P' ? 'Present' : 'Absent') + '</span>' : '<span class="pill">—</span>') +
               SCR_gateBtn('<button class="chip assist" data-act="override-att" data-student="' + s.id + '">' + ic('edit', 'xs') + ' Override</button>', SCR_canOnCampus(SCR_RBAC.campus) && SCR_can('attendance.override'), 'Attendance override is Principal/VP only (C16)') +
@@ -3995,6 +4037,81 @@ function screenAttendance() {
       '<div><b>Audit rule (C16 · C34):</b> every override records timestamp, previous value, new value and reason. Unassigned teachers have no roster or attendance access.</div>' +
     '</div>' +
   '</div></section>';
+}
+
+/* ---------- Student monthly attendance + profile (attdetail, parent-P7 design) ---------- */
+function SCR_monthLabel(off) {
+  const dt = new Date(new Date().getFullYear(), new Date().getMonth() + off, 1);
+  return dt.toLocaleString('en-IN', { month: 'short' }) + ' ' + dt.getFullYear();
+}
+function SCR_attMonthFor(s, off) {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth() + 1 + off;
+  const dim = new Date(y, m, 0).getDate();
+  const seed = s.id.split('').reduce(function (a, c) { return a + c.charCodeAt(0); }, 0);
+  const days = []; let present = 0, absent = 0, leave = 0, late = 0, working = 0;
+  const today = now.getDate();
+  for (let d = 1; d <= dim; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    if (dow === 0 || dow === 6) { days.push({ d: d, type: 'weekend' }); continue; }
+    const r = (seed * 31 + d * 7 + off * 13) % 100;
+    let type = r < 72 ? 'present' : r < 86 ? 'absent' : r < 94 ? 'leave' : 'late';
+    if (off === 0 && d === today) {
+      const live = state.att ? state.att[s.id] : null;
+      type = live === 'A' ? 'absent' : live === 'P' ? 'present' : 'present';
+    }
+    days.push({ d: d, type: type }); working++;
+    if (type === 'present') present++; else if (type === 'absent') absent++; else if (type === 'leave') leave++; else late++;
+  }
+  const pct = working ? Math.round((present + late * 0.5) / working * 100) : 0;
+  return { label: SCR_monthLabel(off), startWeekday: new Date(y, m - 1, 1).getDay(), days: days, present: present, absent: absent, leave: leave, late: late, working: working, pct: pct };
+}
+function SCR_screenAttDetail() {
+  const s = byId(state.selStudent);
+  if (!s) return '<section class="screen" data-screen="attdetail"><div class="content"><p>Student not found.</p></div></section>';
+  const off = state.attMonthOff || 0;
+  const a = SCR_attMonthFor(s, off);
+  const C = 2 * Math.PI * 40;
+  const ringOff = C * (1 - a.pct / 100);
+  const pf = function (k, v) { return '<div class="attd-pf"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; };
+  const mark = function (t, c, label) { return '<span class="lg"><span class="sw" style="background:' + c + '"></span>' + label + '</span>'; };
+  let cells = Array(a.startWeekday).fill('<div class="attd-cal-cell blank"></div>').join('');
+  a.days.forEach(function (d) { cells += '<div class="attd-cal-cell ' + d.type + '">' + d.d + '</div>'; });
+  const cellCount = function () { return (cells.match(/class="attd-cal-cell/g) || []).length; };
+  while (cellCount() % 7 !== 0) cells += '<div class="attd-cal-cell blank"></div>';
+  const wk = []; let curP = 0, curN = 0;
+  a.days.forEach(function (d) { if (d.type === 'weekend') return; curN++; if (d.type === 'present') curP++; if (curN === 5) { wk.push({ v: Math.round(curP / curN * 100), miss: curP === 0 }); curP = 0; curN = 0; } });
+  if (curN) wk.push({ v: Math.round(curP / curN * 100), miss: curP === 0 });
+  const maxW = Math.max.apply(null, wk.map(function (x) { return x.v; }).concat([1]));
+  const wkBars = wk.length ? '<div class="attd-wk-wrap">' + wk.map(function (d, i) {
+    return '<div class="attd-wk-bar' + (d.miss ? ' miss' : '') + '"><div class="wv" style="height:' + Math.max(10, Math.round(d.v / maxW * 36)) + 'px"></div><div class="wp">' + d.v + '%</div><div class="wd">W' + (i + 1) + '</div></div>';
+  }).join('') + '</div>' : '';
+  const chips = '<div class="attd-month-chips">' + [-4, -3, -2, -1, 0].map(function (o) {
+    return '<button class="attd-month-chip' + (o === off ? ' active' : '') + '" data-att-off="' + o + '">' + SCR_monthLabel(o) + '</button>';
+  }).join('') + '</div>';
+  return '<section class="screen" data-screen="attdetail"><div class="content">' +
+    '<div class="card flat"><div class="row" style="gap:12px;align-items:center">' + avatarSvg(s.name) +
+    '<div style="flex:1;min-width:0"><div class="title-medium" style="margin:0">' + s.name + '</div>' +
+    '<div class="body-small t-muted">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + '</div></div>' +
+    pill(s.status) + '</div>' +
+    '<div class="attd-pfgrid">' + pf('Date of Birth', s.dob) + pf('Blood', s.blood) + pf('Father', s.father) +
+    pf('Admission', s.admission) + pf('Class', s.cls) + pf('Roll', s.roll) + pf('Valid Till', s.validTill) + pf('Status', s.status) + '</div>' +
+    '</div>' +
+    chips +
+    '<div class="attd-summary" style="margin-top:14px">' +
+    '<div class="attd-ring"><svg viewBox="0 0 92 92"><circle class="ring-bg" cx="46" cy="46" r="40"/><circle class="ring-fg" cx="46" cy="46" r="40" stroke-dasharray="' + C + '" stroke-dashoffset="' + ringOff + '"/></svg><div class="ring-label"><b>' + a.pct + '%</b><span>present</span></div></div>' +
+    '<div class="attd-side">' +
+    '<div class="attd-cell"><div class="v" style="color:var(--md-primary)">' + a.present + '</div><div class="k">Present</div></div>' +
+    '<div class="attd-cell"><div class="v" style="color:var(--md-error)">' + a.absent + '</div><div class="k">Absent</div></div>' +
+    '<div class="attd-cell"><div class="v" style="color:var(--md-tertiary)">' + a.leave + '</div><div class="k">Leave</div></div>' +
+    '<div class="attd-cell"><div class="v" style="color:var(--md-secondary)">' + a.late + '</div><div class="k">Late</div></div>' +
+    '</div></div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:12px"><span class="body-medium t-muted">Total working days: <b>' + a.working + '</b></span><span class="title-small">Attendance <b style="color:var(--md-primary)">' + a.pct + '%</b></span></div>' +
+    wkBars +
+    '<div class="card flat" style="margin-top:14px"><div class="attd-cal-dow">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><div class="attd-cal-grid">' + cells + '</div>' +
+    '<div class="attd-cal-legend">' + mark('present', 'var(--md-primary)', 'Present') + mark('absent', 'var(--md-error-container)', 'Absent') + mark('leave', 'var(--md-tertiary-container)', 'Leave') + mark('late', 'var(--md-secondary)', 'Late') + mark('weekend', 'var(--md-surface-container-low)', 'Weekend') + '</div></div>' +
+    '<div class="card outlined attd-foot"><div class="row">' + ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">Monthly record for ' + s.name.split(' ')[0] + ' · today reflects the live class mark; corrections are raised as requests (C89 — no override).</div></div></div>' +
+    '</div></section>';
 }
 
 /* ---------- Screen: Proof approval (/proof-approval) ---------- */
@@ -4416,6 +4533,7 @@ function appbarFor(screen) {
     idcard:      { title: 'Student ID Cards', sub: '8-stage lifecycle & handover', actions: '' },
     student:     { title: 'Student',          sub: 'Connected detail',    actions: '' },
     attendance:  { title: 'Attendance',       sub: 'School-wide monitor', actions: '' },
+    attdetail:   { title: 'Attendance Record', sub: 'Monthly · student-wise', actions: '' },
     proofs:      { title: 'Correction request pending', sub: 'Coordination · sign-off by Principal/VP', actions: '' },
     orders:      { title: 'Order Progress',   sub: 'Coordination · track only',  actions: '' },
     delivery:    { title: 'Delivery',         sub: 'Coordination · no final sign-off', actions: '' },
@@ -4450,7 +4568,7 @@ function SCR_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const back = screen === 'student' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
+  const back = screen === 'student' || screen === 'attdetail' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
   return appbar({ title: m.title || '', sub: m.sub || '', back: back, actions: m.actions || '', scrNum: SCR_scrBadge(screen) });
 }
 
@@ -5188,6 +5306,7 @@ function screenFor(screen) {
     case 'data':        return screenData();
     case 'student':     return screenStudent();
     case 'attendance':  return screenAttendance();
+    case 'attdetail':   return SCR_screenAttDetail();
     case 'proofs':      return screenProofs();
     case 'orders':      return screenOrders();
     case 'delivery':    return screenDelivery();
@@ -6085,6 +6204,7 @@ function handleNav(id, el) {
     else if (state.screen === 'newteacher') state.screen = 'teachers';
     else if (state.screen === 'newstaff') state.screen = 'staff';
     else if (state.screen === 'checkout') { if (state.SCR_ecStep === 'cart') { state.screen = 'products'; } else { state.SCR_ecStep = 'cart'; } }
+    else if (state.screen === 'attdetail') { state.screen = 'attendance'; state.attMonthOff = 0; }
     else { state.screen = 'datahome'; }
     render(); return;
   }
@@ -6103,7 +6223,7 @@ document.addEventListener('click', (e) => {
   const sheetScrim = e.target.closest('.sheet-scrim');
   if (sheetScrim) { closeSheet(); return; }
   const student = e.target.closest('[data-student]');
-  if (student && !student.closest('[data-act]')) { state.selStudent = student.dataset.student; state.screen = 'student'; render(); return; }
+  if (student && !student.closest('[data-act]')) { state.selStudent = student.dataset.student; state.screen = (state.screen === 'attendance') ? 'attdetail' : 'student'; render(); return; }
   const project = e.target.closest('[data-project]');
   if (project && !project.closest('[data-act]') && !project.closest('.class-chips')) { state.selProject = project.dataset.project; state.screen = 'orders'; render(); return; }
   const rclass = e.target.closest('[data-roster-class]');
@@ -6118,6 +6238,8 @@ document.addEventListener('click', (e) => {
   if (aclass) { state.attClass = aclass.dataset.attClass; state.attView = 'classes'; render(); return; }
   const aview = e.target.closest('[data-att-view]');
   if (aview) { state.attView = aview.dataset.attView; render(); return; }
+  const aoff = e.target.closest('[data-att-off]');
+  if (aoff) { state.attMonthOff = parseInt(aoff.dataset.attOff, 10) || 0; render(); return; }
   const pfilter = e.target.closest('[data-proof-filter]');
   if (pfilter) { state.proofFilter = pfilter.dataset.proofFilter; render(); return; }
   const cfilter = e.target.closest('[data-complaints-filter]');

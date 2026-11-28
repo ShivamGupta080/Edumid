@@ -1,0 +1,114 @@
+# EdumID — PRS/SOW Feature Coverage Audit (Mobile + Web)
+
+**Date:** 29 Nov 2026 · **Auditor:** Hermes (sensenova-6.8-flash-lite) · **Scope:** all role apps + web consoles vs `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md` (+ `01_PRODUCT/Parent_Section_Requirements.md`, `09_DESIGN_STANDARDS.md`)
+
+## 0. Method
+
+1. Enumerated the **PRS mandate** per role from **§15.2 (Routes)**, **§15.3 (API contract)**, **§15.4 (student identity)** and **§14 (module requirements)**.
+2. Inventoried each prototype's **registered screens** (`SCREENS`/`T_SCREENS`/`S_SCREENS`/`V_SCREENS`/`D_SCREENS`), **screen functions** and **`api/…` endpoint strings** actually referenced.
+3. Diffed mandate vs implementation, classifying each gap: **❌ missing**, **⚠️ incomplete**, **🔌 no proper endpoint** (mock-only), **🔎 no drill-down**.
+4. Evidence = grep line references (not assertions). Confidence per finding is stated.
+
+## 1. Systemic finding (applies to every app, not a defect)
+
+> **All 10 role apps are UI mockups.** `api/…` strings are *documentation of the contract*, not live calls. Backend wiring is out of prototype scope by design (skill rule: mock data only, no real PII). Therefore **"🔌 no proper endpoint" is the prototype norm**, not a per-feature defect. Real endpoint-gaps are only worth flagging where the PRS endpoint is **completely absent from the prototype's contract list** *and* the feature has no screen.
+
+## 2. Mobile app audit
+
+### 2.1 Route (screen) coverage — PRS §15.2
+
+| Role | PRS §15.2 routes | Implemented | Status |
+|---|---|---|---|
+| **Principal** | /principal /projects /data /attendance /proof-approval /order-progress /delivery-ack /reprint-requests /complaints | principal, projects, datahome+data, attendance+attdetail, proofs, orders, delivery, reprints, complaints | ✅ all 9 |
+| **VP** (C88 delegated) | same as Principal | same 9 | ✅ all 9 |
+| **Super Principal** | same as Principal (cross-campus; **PRS conflict C22/C23 — not a C23 role**) | + campuses, campus, idcard | ✅ all 9 (role itself = ⚠️ PRS conflict) |
+| **School Coordinator** (C89) | same as Principal (**no override — edit-scope only**) | same 9 | ✅ all 9 (override correctly gated by `SCR_can('attendance.override')`) |
+| **Teacher** | /teacher /students /attendance /corrections /reprint-requests | home+classes, students, attendance+attdetail, verify (=corrections), **no reprint screen** | ⚠️ **/reprint-requests missing** · /corrections only nested in Verify |
+| **Student** | /student /id-card /qr-verify /vcard /reprint-requests | student, idcard, qrverify, vcard, reprint | ✅ all 5 |
+| **Parent** | (view-only demo; scope pending SOW) | home, wards, ward-dash, idcard, verify, bus, correction, attendance, notices, notifications | ✅ as-designed demo |
+| **Staff** | /staff /gate-scanner /bus-manifest | home+profile+staffid, gate, manifest+routes | ✅ all 3 |
+| **Vendor FE** (C35) | vendor-side, assigned schools only | home, schools, school, students, collect, capture, complete, printjobs | ✅ (vendor-side role) |
+| **Driver** | *(not a PRS §15 role)* | home, route, trip, students, incident, vehicle | ✅ prototype-only (⚠️ not in PRS §15.1) |
+
+### 2.2 Attendance drill-down (this session's build)
+
+| Role | Screen | Verified |
+|---|---|---|
+| Teacher | `attdetail` (T_screenStudentAtt + T_attMonthFor, `.att-*`) | ✅ T7, Aarav Sharma 86%, Nov/Dec 2026 |
+| Principal | `attdetail` (PR_screenAttDetail + PR_attMonthFor, `.attd-*`) | ✅ PR8, Navya Reddy 79%, ring+30 cells+5 chips+W1..W5, back→attendance |
+| VP | `attdetail` (VPR_*, `.attd-*`, clickable roster rows) | ✅ VP8 |
+| Super Principal | `attdetail` (SP_*, `.attd-*`, clickable roster rows) | ✅ SP10, back→SP9 |
+| School Coordinator | `attdetail` (SCR_*, `.attd-*`, clickable roster rows) | ✅ SC8, back→SC7 |
+
+*Attendance override audit log exists as a monitor tab (`data-att-view="audit"`, `attAudit[]`, principal line 4046/4074) — **not a gap**.*
+
+### 2.3 Endpoint-contract coverage — PRS §15.3 / §15.4
+
+| Role | PRS-mandated endpoints | Referenced in prototype | Gap |
+|---|---|---|---|
+| **Principal** | dashboard, members, classes, teacher-assignments, client/projects + production-summary, proofs/:projectId + review, attendance/bulk + summary, corrections, reprints, upload-profile-photo, notices, notifications, **client/quotes/:id/accept**, **client/invoices**, **client/payments/initiate**, client/delivery/acknowledge, client/complaints | all except **quotes/:id/accept**, **invoices**, **payments/initiate** | 🔌 **3 finance endpoints absent** (quotes accept, invoices, payments-initiate) + invoices UI is a design stub (`PR-download-po`, snackbar C78/C79) |
+| **Teacher** | teacher/dashboard, teacher/students, attendance/bulk+summary, corrections, reprints, upload-profile-photo, notices, notifications | only upload-profile-photo, teacher/verify | 🔌 dashboard/students/attendance/corrections/**reprints** not in contract list (mock) |
+| **Student** | id-card, id-card/pdf, vcard, verify-card/:token, corrections, reprints, notices, notifications | none of student/verify endpoints | 🔌 **all identity endpoints absent** (id-card, pdf, vcard, verify-card) — screens exist, mock-only |
+| **Staff** | gate-scan, bus-manifest/:routeId, notices, notifications | none | 🔌 **gate-scan + bus-manifest endpoints absent** — screens exist, mock-only |
+| Parent | view-only (scope pending SOW) | auth/profile only | — (as-designed) |
+
+## 3. Web console audit
+
+| Console | Views (case-ids) | PRS §14 module mapping |
+|---|---|---|
+| **admin_console** | audit, client, import, invoice, item, order, orders, photo, pm, product, project, staff, student, ticket, user, vendor, verif | §14.1–14.16 broad coverage |
+| **staff_console / accountant / dataclerk** | acct-invoice, acct-ledger, acct-refund, dc-batch, dc-photo, dc-photoitem, designer-correction, designer-job, designer-proof, designer-template, op-output, op-stage, staff-ticket, stf-student | §14.11 finance, §14.4 photos, §14.5 designer, §14.8 production, §14.10 complaints, §14.13 staff |
+| **production_manager_console** | full workflow: schedule, start, qc, dispatch, reprint, release, advance, assign-op, assign-task-op, cap-machine, tickets, locked-audit/payment/proof/rate/reprint-approve | §14.7–14.9, §14.12 tasks, §14.16 notifications |
+| **ecommerce_storefront** | home, detail, checkout, orders | §16 public eCommerce |
+
+*Web consoles show broad module coverage (task=218, finance=341, dispatch/delivery=187, QC=205 in PM). Deep per-field completeness was **not** exhaustively re-verified this pass — marked ⚠️ for a follow-up pass if required.*
+
+## 4. Consolidated GAP LIST (the deliverable)
+
+### 4.1 Missing screens (❌) — highest priority, zero representation
+
+| # | Role | Feature | PRS ref | Evidence |
+|---|---|---|---|---|
+| G1 | Teacher | `/reprint-requests` (class-scoped reprint requests) | §15.2 | only comments (line 19/557); no reprint screen or entry point |
+| G2 | Teacher | Standalone `/corrections` list + endorse (currently nested in Verify) | §15.2 | `T_screenVerify` only; no dedicated corrections screen |
+
+### 4.2 Incomplete / stubbed (⚠️)
+
+| # | Role | Feature | PRS ref | Evidence |
+|---|---|---|---|---|
+| G3 | Principal | Invoices list + `GET /api/client/invoices` (currently design stub) | §15.3 | `PR-download-po` stub, snackbar C78/C79; no invoices screen |
+| G4 | Principal | Quote acceptance `POST /api/client/quotes/:id/accept` | §15.3 | endpoint absent; no quote-accept screen |
+| G5 | Super Principal | Role itself | C22/C23 | SP not in C23; C22 dropped multi-campus/parent-org — prototype-only, **PRS conflict, flag not fix** |
+
+### 4.3 No proper endpoint (🔌 — systemic, prototype norm)
+
+| # | Role | Feature | Note |
+|---|---|---|---|
+| G6 | Student | id-card PDF share / vCard / verify-card | screens exist, zero `api/student`+`api/verify` refs |
+| G7 | Staff | gate-scan / bus-manifest | screens exist, zero `api/staff`+`api/bus` refs |
+| G8 | Principal | payments/initiate | checkout covers UI; endpoint string absent |
+
+### 4.4 Drill-down gaps (🔎)
+
+- **None remain** for attendance (all 5 school roles now have monthly+profile drill-down; parent has P7; student has monthly).
+- Not exhaustively swept for other domains — **G1/G2/G3 build will surface any**; marked for follow-up.
+
+### 4.5 Explicit non-gaps (documented so they are not re-reported)
+
+- Principal/VP/SP/SC all 9 §15.2 routes present; student all 5; staff all 3.
+- Attendance override **audit log** exists (attAudit, monitor tab) — C16/C34 satisfied in UI.
+- SC override correctly **absent** (C89) — gated by `SCR_can('attendance.override')`.
+- Staff/Driver/Vendor deliberately have **no attendance screen** (PRS line 1396: staff cannot call teacher roster/attendance).
+- Parent = view-only demo (outside approved Parent scope, pending SOW).
+
+## 5. Prototypes built this session
+
+| Screen | File | Status |
+|---|---|---|
+| Student monthly attendance + profile (`attdetail`) | teacher, principal, vice_principal, super_principal, school_coordinator | ✅ built + JS-gated + browser/vision verified |
+| Teacher `/reprint-requests` (`T_screenReprint`, class-scoped, approve/reject C25) | teacher_app_prototype.html | ✅ built + JS-gated (2/2) + browser verified (T10) |
+| Teacher `/corrections` (`T_screenCorrections`, two-tier endorse C36) | teacher_app_prototype.html | ✅ built + JS-gated (2/2) + browser verified (T11, endorse→snackbar) |
+| Principal `/invoices` (`PR_screenInvoices` list + `PR_screenInvoice` detail, GST 18%, pay-initiate C77/C79) | principal_app_prototype.html | ✅ built + JS-gated (3/3) + browser verified (PR29/PR30, back chain) |
+
+**Remaining gap prototypes (G4 quote-accept, G5 SP-role, G6/G7 endpoint wiring):** not built this pass — G4 is a design decision (quote-accept screen), G5 is a PRS conflict (flag, don't build), G6/G7 are mock-only prototype norm (screens exist). Listed in §4 for follow-up.
+
