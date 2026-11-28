@@ -3278,8 +3278,8 @@ function T_handleAction(act,el){
         se.name=nm; se.cls=clsN+secE; se.sec=secE; se.dob=dobE; se.fg=fth;
         var cd=T_cardOf(se); var ts1=T_now();
         cd.stage=2; cd.editedAt=ts1; cd.editSentAt=ts1;
-        cd.msg='Edit sent to School Admin — awaiting verification (C24)';
-        cd.events.push({ label:'Profile Edited', when:ts1, by:'Teacher', note:nm+' · '+(clsN+secE)+' · sent for verification (C24)' });
+        cd.msg='Edit sent to School Admin — in the C24 verification queue (Super Admin → Students → C24 edits tab)';
+        cd.events.push({ label:'Profile Edited', when:ts1, by:'Teacher', note:nm+' · '+(clsN+secE)+' · sent to School Admin — C24 verification queue' });
       }
       T_closeSheet(); T_render(); T_snackbar('Edit sent · '+(se?se.name:'')+' · awaiting verification (C24)'); break;
     }

@@ -3772,6 +3772,8 @@ function ic(name, cls) {
 
       AD_kvList([['School', AD_esc(s.school)], ['Class / roll', AD_esc(s.cls) + ' · ' + s.roll], ['Card stage', AD_cardStageChip(st)], ['Profile completeness', '<span class="num">' + s.complete + '%</span> <span class="cell-sub">data fields</span>']]) +
 
+      (s.published ? '<div class="banner success" style="margin:0 16px 14px">' + ic('send') + '<div><strong>Published to mobile apps</strong>This student is synced to the teacher roster and student app. <a href="../Mobile_Design/teacher_app_prototype.html" target="_blank" rel="noopener">Open teacher app</a> · <a href="../Mobile_Design/student_app_prototype.html" target="_blank" rel="noopener">Open student app</a></div></div>' : '') +
+
       AD_drillTabs(def, tab);
 
     var body;
