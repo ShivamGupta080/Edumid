@@ -1042,6 +1042,34 @@ tr.row-link:hover { background: var(--surface-container); }
   </div>
 </div>
 
+<!-- Add student modal — real form: Super Admin create + publish to mobile apps (C24 · BR-047) -->
+<div class="modal-scrim" id="AD_modalStudent">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="AD_stTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="AD_stTitle">Add student</div>
+        <div class="card-sub">Create + publish to mobile apps (C24 · BR-047)</div>
+      </div>
+      <button class="icon-btn" data-act="close-modal" data-modal="AD_modalStudent" aria-label="Close" style="margin-left:auto"></button>
+    </div>
+    <div class="modal-body" id="AD_stBody">
+      <div class="field"><label for="AD_stName">Student name *</label><input id="AD_stName" class="input" type="text" placeholder="Full name"></div>
+      <div class="field"><label for="AD_stSchool">School / client *</label><select id="AD_stSchool" class="input"></select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field"><label for="AD_stCls">Class *</label><input id="AD_stCls" class="input" type="text" placeholder="6-A"></div>
+        <div class="field"><label for="AD_stRoll">Roll *</label><input id="AD_stRoll" class="input" type="number" value="1"></div>
+      </div>
+      <div class="field"><label for="AD_stGuardian">Guardian</label><input id="AD_stGuardian" class="input" type="text" placeholder="Guardian name"></div>
+      <div class="field"><label for="AD_stPhoto">Photo</label><select id="AD_stPhoto" class="input"><option value="no">Not captured</option><option value="yes">Captured</option><option value="retake">Retake</option></select></div>
+      <label class="chk"><input type="checkbox" id="AD_stPublish" checked><span></span><span style="margin-left:8px;font-size:13px">Publish to mobile apps (teacher roster + student app)</span></label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-modal" data-modal="AD_modalStudent">Cancel</button>
+      <button class="btn btn-primary" data-act="save-student">Add &amp; publish</button>
+    </div>
+  </div>
+</div>
+
 <!-- Notifications modal -->
 <div class="modal-scrim" id="AD_modalNotifs">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="AD_ntTitle">
@@ -3583,6 +3611,29 @@ function ic(name, cls) {
 
   /* ------------------------------- Students ------------------------------- */
 
+  /* C24 edit queue — student-edit requests raised from the school/mobile apps, awaiting Super Admin decision */
+  var AD_c24Edits = [
+    { id: 'C24-118', sid: 'STU-20114', name: 'Diya Patel', cls: '6-B', field: 'Guardian name', from: 'Rohit Patel → Rakesh Patel', by: 'Teacher Priya Verma · 6-B', raised: '28 Nov 2026', status: 'open' },
+    { id: 'C24-117', sid: 'STU-20041', name: 'Aarav Sharma', cls: '5-A', field: 'Blood group', from: '— → B+', by: 'School Coordinator · 5-A', raised: '27 Nov 2026', status: 'open' },
+    { id: 'C24-115', sid: 'STU-20133', name: 'Sara Fernandes', cls: '7-C', field: 'Class section', from: '7-C → 7-B', by: 'Teacher Anil Kumar · 7-C', raised: '26 Nov 2026', status: 'approved' }
+  ];
+
+  function AD_c24Open() { return AD_c24Edits.filter(function (e) { return e.status === 'open'; }); }
+
+  function AD_c24QueueHtml() {
+    var open = AD_c24Open();
+    if (!open.length) return '<div class="empty">' + ic('check') + '<div class="empty-title">No pending C24 edits</div><div>All student-edit requests from the school apps have been decided.</div></div>';
+    return '<div class="banner info" style="margin-bottom:16px">' + ic('info') + '<div><strong>C24 — student edit requests from school apps</strong>Teacher / school raises a profile edit; Super Admin verifies and applies it here. Approve applies the change to the student record; Reject returns it to the school.</div></div>' +
+      '<div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Student</th><th>Field</th><th>Change</th><th>Raised by</th><th>Date</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
+      open.map(function (e) {
+        return '<tr><td><div class="cell-main">' + AD_esc(e.name) + '</div><div class="cell-sub">' + e.sid + ' · ' + AD_esc(e.cls) + '</div></td>' +
+          '<td><span class="chip info">' + AD_esc(e.field) + '</span></td><td><div class="cell-sub">' + AD_esc(e.from) + '</div></td>' +
+          '<td><div class="cell-sub">' + AD_esc(e.by) + '</div></td><td><div class="cell-sub">' + AD_esc(e.raised) + '</div></td>' +
+          '<td><div class="row-actions"><button class="btn btn-sm btn-primary" data-act="c24-approve" data-id="' + e.id + '">' + ic('check') + 'Approve</button>' +
+          '<button class="btn btn-sm btn-outline" data-act="c24-reject" data-id="' + e.id + '">' + ic('x') + 'Reject</button></div></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
   function AD_screenStudents() {
 
     var q = AD_state.search.toLowerCase();
@@ -3599,7 +3650,7 @@ function ic(name, cls) {
 
     });
 
-    var segs = [['all', 'All'], ['nophoto', 'Without photo'], ['incomplete', 'Incomplete'], ['pending', 'Verification pending'], ['returned', 'Returned']];
+    var segs = [['all', 'All'], ['nophoto', 'Without photo'], ['incomplete', 'Incomplete'], ['pending', 'Verification pending'], ['returned', 'Returned'], ['cedits', 'C24 edits · ' + AD_c24Open().length]];
 
     var actions = function (s) {
 
@@ -3607,13 +3658,21 @@ function ic(name, cls) {
 
         '<button class="btn btn-sm btn-text" data-act="request-recapture" data-id="' + s.id + '">' + ic('camera') + 'Recapture</button>' +
 
+        (s.published
+          ? '<span class="chip success" title="Published to mobile apps"><span class="dot"></span>Published</span>'
+          : '<button class="btn btn-sm btn-text" data-act="publish-student" data-id="' + s.id + '">' + ic('send') + 'Publish</button>') +
+
         '<button class="btn btn-sm btn-text" data-act="soft-delete-student" data-id="' + s.id + '">' + ic('trash') + 'Soft-delete</button>';
 
     };
 
     var body;
 
-    if (view === 'grid') {
+    if (f === 'cedits') {
+
+      body = AD_c24QueueHtml();
+
+    } else if (view === 'grid') {
 
       body = '<div class="ad-prod-grid">' + (list.length ? list.map(function (s) {
 
@@ -3623,7 +3682,7 @@ function ic(name, cls) {
 
           '<div class="ad-prod-top"><div class="ad-prod-thumb">' + ic('user') + '</div><div class="ad-prod-id"><div class="ad-prod-name">' + AD_esc(s.name) + '</div><div class="ad-prod-sku">' + s.id + '</div></div></div>' +
 
-          '<div class="ad-prod-cat">' + AD_cardStageChip(j.stage) + AD_photoChip(s.photo) + '</div>' +
+          '<div class="ad-prod-cat">' + AD_cardStageChip(j.stage) + AD_photoChip(s.photo) + (s.published ? '<span class="chip success"><span class="dot"></span>Published</span>' : '') + '</div>' +
 
           '<div class="ad-prod-foot"><span class="cell-sub">' + AD_esc(s.school) + '</span><span class="ad-prod-go">' + ic('chevronRight') + '</span></div>' +
 
@@ -3647,7 +3706,7 @@ function ic(name, cls) {
 
             var j = AD_stuJourney(s);
 
-            return '<tr class="row-link" data-drill="student" data-drill-id="' + s.id + '"><td class="num">' + s.roll + '</td><td><div class="cell-main">' + AD_esc(s.name) + '</div></td><td>' + AD_photoChip(s.photo) + '</td><td>' + AD_cardStageChip(j.stage) + '</td><td>' + AD_verifChip(s.verif) + '</td><td><div class="row-actions">' + actions(s) + '</div></td></tr>';
+            return '<tr class="row-link" data-drill="student" data-drill-id="' + s.id + '"><td class="num">' + s.roll + '</td><td><div class="cell-main">' + AD_esc(s.name) + '</div></td><td>' + AD_photoChip(s.photo) + '</td><td>' + AD_cardStageChip(j.stage) + '</td><td>' + AD_verifChip(s.verif) + (s.published ? ' <span class="chip success" title="Published to mobile apps">Pub</span>' : '') + '</td><td><div class="row-actions">' + actions(s) + '</div></td></tr>';
 
           }).join('') + '</tbody></table></div></div>';
 
@@ -3667,7 +3726,7 @@ function ic(name, cls) {
 
             '<td>' + AD_cardStageChip(j.stage) + '</td><td>' + AD_profHtml(s.complete) + '</td>' +
 
-            '<td class="num">' + s.complete + '%</td><td>' + AD_verifChip(s.verif) + '</td><td><div class="row-actions">' + actions(s) + '</div></td></tr>';
+            '<td class="num">' + s.complete + '%</td><td>' + AD_verifChip(s.verif) + (s.published ? ' <span class="chip success" title="Published to mobile apps">Pub</span>' : '') + '</td><td><div class="row-actions">' + actions(s) + '</div></td></tr>';
 
         }).join('') + '</tbody></table></div>' : '<div class="empty">' + ic('users') + '<div class="empty-title">No students match</div><div>Change the filter or search term.</div></div>' +
 
@@ -3705,7 +3764,7 @@ function ic(name, cls) {
 
     var tab = AD_tabIdx(def, d.tab);
 
-    var statusHtml = (s.deleted ? '<span class="chip danger"><span class="dot"></span>Soft-deleted</span>' : AD_chip(s.status || 'active')) + AD_cardStageChip(st) + AD_photoChip(s.photo);
+    var statusHtml = (s.deleted ? '<span class="chip danger"><span class="dot"></span>Soft-deleted</span>' : AD_chip(s.status || 'active')) + AD_cardStageChip(st) + AD_photoChip(s.photo) + (s.published ? '<span class="chip success"><span class="dot"></span>Published to apps</span>' : '') + (s.source === 'admin' ? '<span class="chip info">Added by Admin</span>' : '');
 
     var card = '<div class="card">' +
 
@@ -4134,11 +4193,55 @@ function ic(name, cls) {
 
     'reassign-fe': function (el) { W_toast('Reassignment requires a reason — task moved on ' + el.getAttribute('data-id') + ' (prototype)', 'success'); },
 
-    'add-student': function () { W_toast('Add student form (F4) opened — class, guardian, transport', 'info'); },
+    'add-student': function () {
+      var sel = document.getElementById('AD_stSchool');
+      if (sel && !sel.options.length) {
+        var seen = {}; var opts = '';
+        AD_students.forEach(function (s) { if (s.school && !seen[s.school]) { seen[s.school] = 1; opts += '<option value="' + AD_esc(s.school) + '">' + AD_esc(s.school) + '</option>'; } });
+        sel.innerHTML = opts;
+      }
+      W_openModal('AD_modalStudent');
+    },
 
     'import-students': function () { W_toast('Import wizard (4.5) opened — chunked, 50k+ rows supported', 'info'); },
 
     'edit-student': function (el) { W_toast('Editing ' + el.getAttribute('data-id') + ' — guardian / transport saved (prototype)', 'success'); },
+
+    'save-student': function () {
+      var nm = (document.getElementById('AD_stName') || {}).value || '';
+      var sch = (document.getElementById('AD_stSchool') || {}).value || '';
+      var cls = (document.getElementById('AD_stCls') || {}).value || '';
+      var roll = Number((document.getElementById('AD_stRoll') || {}).value) || 0;
+      var gd = (document.getElementById('AD_stGuardian') || {}).value || '—';
+      var ph = (document.getElementById('AD_stPhoto') || {}).value || 'no';
+      var pub = !!(document.getElementById('AD_stPublish') || {}).checked;
+      if (!nm || !sch || !cls || !roll) { W_toast('Name, school, class and roll are required', 'error'); return; }
+      var id = 'STU-' + (100300 + AD_students.length + 1);
+      AD_students.push({ id: id, name: nm, school: sch, cls: cls, roll: roll, photo: ph, complete: 20, verif: 'pending', guardian: gd, deleted: false, source: 'admin', addedAt: AD_now, published: pub });
+      W_closeModal('AD_modalStudent');
+      W_toast((pub ? 'Student added & published to mobile apps — ' : 'Student added — ') + nm + ' (' + id + ')', 'success');
+      AD_render();
+    },
+
+    'publish-student': function (el) {
+      AD_students.forEach(function (s) { if (s.id === el.getAttribute('data-id')) { s.published = true; s.publishedAt = AD_now; } });
+      W_toast('Published to mobile apps — teacher roster + student app sync', 'success');
+      AD_render();
+    },
+
+    'c24-approve': function (el) {
+      var e = AD_c24Edits.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (e) { e.status = 'approved'; e.decided = AD_now; }
+      W_toast((e ? e.sid : el.getAttribute('data-id')) + ' — edit approved, applied to student record', 'success');
+      AD_render();
+    },
+
+    'c24-reject': function (el) {
+      var e = AD_c24Edits.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (e) { e.status = 'rejected'; e.decided = AD_now; }
+      W_toast((e ? e.sid : el.getAttribute('data-id')) + ' — edit rejected, sent back to school', 'success');
+      AD_render();
+    },
 
     'request-recapture': function (el) { W_toast('Recapture requested for ' + el.getAttribute('data-id') + ' — sent to the assigned Field Executive', 'success'); },
 
