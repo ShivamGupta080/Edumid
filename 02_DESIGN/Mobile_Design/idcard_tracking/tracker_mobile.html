@@ -1645,6 +1645,13 @@ A.render();
   },
   getData:function(){ return E.ROSTER.slice(); }
  };
+ /* Cross-origin-safe setData: the parent posts {type:'edumid-tracker',action:'setData',data:[...]}
+    instead of touching contentWindow.EdumID_Tracker — direct contentWindow access is BLOCKED on
+    file:// (opaque origins) which left the roster empty. postMessage works on http:// and file://. */
+ window.addEventListener('message',function(e){
+  var m=e.data; if(!m||m.type!=='edumid-tracker'||m.action!=='setData') return;
+  if(window.EdumID_Tracker&&window.EdumID_Tracker.setData){ window.EdumID_Tracker.setData(m.data); }
+ });
  if(_dlId){ var _dlTries=0; (function _dlOpen(){ _dlTries++; var _A=window.EdumID_App, _O=window.EdumID_Over; if(_A&&_A.byId&&_O&&_O.openDetail&&_A.byId(_dlId)){ _O.openDetail(_dlId); return; } if(_dlTries<12) setTimeout(_dlOpen,200); })(); }
  try{ parent.postMessage({type:'edumid-tracker',action:'ready'},'*'); }catch(e){}
  })();

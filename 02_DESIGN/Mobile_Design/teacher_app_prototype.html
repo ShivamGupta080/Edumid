@@ -3548,7 +3548,9 @@ window.addEventListener('message',function(e){
   var m=e.data; if(!m||m.type!=='edumid-tracker') return;
   var w=e.source;
   if(m.action==='ready'){
-    if(w&&w.EdumID_Tracker){ try{ w.EdumID_Tracker.setData(T_toTrackerStudents()); }catch(_){} }
+    /* postMessage is cross-origin-safe (works on file:// opaque origins). Direct
+       contentWindow.EdumID_Tracker access is BLOCKED on file://, which left the roster empty. */
+    if(w){ try{ w.postMessage({type:'edumid-tracker',action:'setData',data:T_toTrackerStudents()},'*'); }catch(_){} }
   } else if(m.action==='open'){
     var id=m.id; if(!id) return;
     if(T_state.screen==='student'&&T_state.selStudent===id) return; /* already on this detail */

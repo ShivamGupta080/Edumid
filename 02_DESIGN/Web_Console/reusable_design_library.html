@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdumID · Reusable Design Library (Vendor Design Studio)</title>
+<meta name="theme-color" content="#4F5BD5">
+<!--
+  EdumID Web Console · Reusable Design Library + Project Design Instance + Compatibility Engine
+  DESIGN-REFERENCE PROTOTYPE for the missing layer (see RESEARCH_REUSABLE_DESIGN_LIBRARY.md).
+  Vendor context: My Design Library (vendor-owned) + Master Library (platform, read-only)
+  + "Use in project" -> Project Design Instance (snapshot) + Form-Settings Compatibility Engine
+  + Auto Data Builder + stable-ID field mapping. Mock data only. No real student data.
+  To be ported into vendor_console.html / staff_designer_console.html / principal_app_prototype.html.
+-->
+<style>
+/* ===== console.css (shared design system) — inlined verbatim per DESIGN_SPEC ===== */
+:root{--primary:#4F5BD5;--on-primary:#FFFFFF;--primary-container:#E2E7FF;--on-primary-container:#00105C;--secondary:#5B5D72;--on-secondary:#FFFFFF;--secondary-container:#E0E0F9;--on-secondary-container:#191A2C;--tertiary:#6B52B5;--tertiary-container:#E8DDFF;--on-tertiary-container:#22005D;--surface:#FBF8FF;--surface-container-lowest:#FFFFFF;--surface-container-low:#F5F2FA;--surface-container:#EFEDF5;--surface-container-high:#E9E7F0;--surface-container-highest:#E3E1EA;--on-surface:#1A1B21;--on-surface-variant:#45464F;--outline:#767780;--outline-variant:#C6C6D0;--inverse-surface:#2F3036;--inverse-on-surface:#F1F0F7;--scrim:rgba(0,0,0,.42);--success:#1E8E5A;--success-container:#CFF2E1;--warn:#9A6400;--warn-container:#FFE9C2;--danger:#B3261E;--danger-container:#FCD9D6;--info:#0B6BCB;--info-container:#D3E4FF;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:24px;--elev-1:0 1px 2px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);--elev-2:0 2px 6px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);--elev-3:0 8px 24px rgba(0,0,0,.12);--sidebar-w:256px;--rail-w:76px;--topbar-h:64px;--gutter:24px;--font:'Inter','Segoe UI',Roboto,system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono','Consolas',ui-monospace,monospace}
+[data-theme="dark"]{--primary:#BAC3FF;--on-primary:#232D6F;--primary-container:#36439C;--on-primary-container:#E2E7FF;--secondary:#C4C5DD;--on-secondary:#2C2D42;--secondary-container:#43465C;--on-secondary-container:#E0E0F9;--tertiary:#D1BCFF;--tertiary-container:#4F2E96;--on-tertiary-container:#E8DDFF;--surface:#121318;--surface-container-lowest:#0C0D11;--surface-container-low:#1A1B21;--surface-container:#1E1F26;--surface-container-high:#292A31;--surface-container-highest:#34353D;--on-surface:#E4E1EA;--on-surface-variant:#C6C6D0;--outline:#90909A;--outline-variant:#45464F;--inverse-surface:#E4E1EA;--inverse-on-surface:#2F3036;--scrim:rgba(0,0,0,.6);--success:#7FD6A8;--success-container:#0F4D31;--warn:#F0C173;--warn-container:#5C3D00;--danger:#F2B8B5;--danger-container:#5C1A16;--info:#A8C8FF;--info-container:#0B3D7A;--elev-1:0 1px 2px rgba(0,0,0,.4);--elev-2:0 2px 8px rgba(0,0,0,.5);--elev-3:0 8px 28px rgba(0,0,0,.6)}
+*,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}html{-webkit-text-size-adjust:100%}body{font-family:var(--font);background:var(--surface);color:var(--on-surface);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}img,svg{display:block;max-width:100%}button,input,select,textarea{font:inherit;color:inherit}a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}ul,ol{list-style:none}:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:4px}.num,td.num,.kpi-value,.metric,.amount{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:var(--topbar-h) minmax(0,1fr);min-height:100vh}.app.rail{grid-template-columns:var(--rail-w) minmax(0,1fr)}
+.sidebar{grid-column:1;grid-row:1/span 2;background:var(--surface-container-low);border-right:1px solid var(--outline-variant);display:flex;flex-direction:column;overflow:hidden;transition:width .22s cubic-bezier(.4,0,.2,1)}
+.brand{display:flex;align-items:center;gap:12px;padding:18px 20px;min-height:var(--topbar-h);border-bottom:1px solid var(--outline-variant);flex:0 0 auto}.brand-mark{width:36px;height:36px;border-radius:10px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;font-size:15px;flex:0 0 auto;letter-spacing:-.5px}.brand-text{min-width:0}.brand-name{font-weight:700;font-size:16px;letter-spacing:-.2px;white-space:nowrap}.brand-sub{font-size:11px;color:var(--on-surface-variant);white-space:nowrap}.app.rail .brand-text,.app.rail .nav-label,.app.rail .nav-group-title,.app.rail .nav-badge,.app.rail .sidebar-foot-text{display:none}.app.rail .nav-item{justify-content:center}.app.rail .brand{justify-content:center;padding:18px 0}
+.nav-scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:12px 12px 16px;min-height:0}.nav-group-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-variant);padding:16px 12px 6px}.nav-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;min-height:44px;border:0;border-radius:var(--r-md);background:transparent;color:var(--on-surface-variant);cursor:pointer;font-size:14px;font-weight:500;text-align:left;transition:background .15s,color .15s}.nav-item:hover{background:var(--surface-container-high);color:var(--on-surface)}.nav-item.active{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600}.nav-item svg{width:20px;height:20px;flex:0 0 auto}.nav-label{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav-badge{font-size:11px;font-weight:700;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--primary);color:var(--on-primary);display:inline-grid;place-items:center}
+.sidebar-foot{flex:0 0 auto;border-top:1px solid var(--outline-variant);padding:14px 16px;display:flex;align-items:center;gap:10px}.sidebar-foot .avatar{width:34px;height:34px}.sidebar-foot-text{min-width:0}.sidebar-foot-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sidebar-foot-role{font-size:11px;color:var(--on-surface-variant);white-space:nowrap}
+.topbar{grid-column:2;min-width:0;grid-row:1;height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--outline-variant);display:flex;align-items:center;gap:14px;padding:0 var(--gutter);position:sticky;top:0;z-index:30}.icon-btn{width:44px;height:44px;border-radius:var(--r-md);border:0;background:transparent;color:var(--on-surface-variant);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}.icon-btn:hover{background:var(--surface-container-high);color:var(--on-surface)}.icon-btn svg{width:22px;height:22px}.page-title{font-size:18px;font-weight:650;letter-spacing:-.2px;white-space:nowrap}.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.content{grid-column:2;min-width:0;grid-row:2;padding:var(--gutter);overflow-x:hidden}.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:20px}.page-head h1{font-size:26px;font-weight:700;letter-spacing:-.4px}.page-head p{color:var(--on-surface-variant);font-size:14px;margin-top:4px}.page-head .head-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.grid-12{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gutter)}
+.card{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:20px;box-shadow:var(--elev-1)}.card-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.card-title{font-size:15px;font-weight:650;letter-spacing:-.1px}.card-sub{font-size:12px;color:var(--on-surface-variant)}.card-head .card-action{margin-left:auto}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}.grid-12>.kpi:not([class*="span-"]){grid-column:span 2}
+.kpi{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--elev-1);display:flex;flex-direction:column;gap:8px;min-width:0}.kpi-top{display:flex;align-items:center;gap:10px;color:var(--on-surface-variant);font-size:13px;font-weight:500}.kpi-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;background:var(--primary-container);color:var(--on-primary-container)}.kpi-icon svg{width:19px;height:19px}.kpi-value{font-size:30px;font-weight:750;letter-spacing:-.8px;line-height:1.1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:999px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s,transform .06s;white-space:nowrap}.btn:active{transform:scale(.98)}.btn-primary{background:var(--primary);color:var(--on-primary)}.btn-primary:hover{box-shadow:var(--elev-2)}.btn-tonal{background:var(--secondary-container);color:var(--on-secondary-container)}.btn-outline{background:transparent;border-color:var(--outline);color:var(--on-surface)}.btn-outline:hover{background:var(--surface-container)}.btn-text{background:transparent;color:var(--primary);padding:0 12px}.btn-danger{background:var(--danger);color:#fff}.btn[disabled],.btn.disabled{background:var(--surface-container-high);color:var(--on-surface-variant);box-shadow:none;cursor:not-allowed;border-color:transparent}.btn svg{width:18px;height:18px}.btn-sm{height:34px;padding:0 14px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--surface-container-high);color:var(--on-surface-variant);border:0;cursor:default;white-space:nowrap}.chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}.chip.success{background:var(--success-container);color:var(--success)}.chip.warn{background:var(--warn-container);color:var(--warn)}.chip.danger{background:var(--danger-container);color:var(--danger)}.chip.info{background:var(--info-container);color:var(--info)}.chip.primary{background:var(--primary-container);color:var(--on-primary-container)}.filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.table-wrap{border:1px solid var(--outline-variant);border-radius:var(--r-lg);overflow:auto;background:var(--surface-container-lowest);box-shadow:var(--elev-1)}table.data{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}table.data th{text-align:left;font-size:12px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--on-surface-variant);padding:12px 16px;background:var(--surface-container);border-bottom:1px solid var(--outline-variant);white-space:nowrap;position:sticky;top:0;z-index:2}table.data td{padding:13px 16px;border-bottom:1px solid var(--outline-variant);vertical-align:middle}table.data tbody tr:last-child td{border-bottom:0}table.data tbody tr:hover{background:var(--surface-container-low)}table.data .cell-main{font-weight:600;color:var(--on-surface)}table.data .cell-sub{font-size:12px;color:var(--on-surface-variant)}table.data .row-actions{display:flex;gap:4px;justify-content:flex-end}.empty{padding:48px 24px;text-align:center;color:var(--on-surface-variant)}.empty svg{width:44px;height:44px;margin:0 auto 12px;opacity:.5}.empty-title{font-weight:650;color:var(--on-surface);margin-bottom:6px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 auto;overflow:hidden}.avatar.lg{width:52px;height:52px;font-size:16px}.avatar.sm{width:28px;height:28px;font-size:11px}
+.progress{height:8px;border-radius:999px;background:var(--surface-container-high);overflow:hidden}.progress>span{display:block;height:100%;border-radius:999px;background:var(--primary);transition:width .4s ease}.progress.success>span{background:var(--success)}.progress.warn>span{background:var(--warn)}
+.timeline{position:relative;padding-left:26px}.timeline::before{content:'';position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--outline-variant)}.tl-item{position:relative;padding-bottom:18px}.tl-item:last-child{padding-bottom:0}.tl-dot{position:absolute;left:-26px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--surface-container-lowest);border:3px solid var(--primary)}.tl-dot.success{border-color:var(--success)}.tl-dot.warn{border-color:var(--warn)}.tl-dot.danger{border-color:var(--danger)}.tl-title{font-size:14px;font-weight:600}.tl-meta{font-size:12px;color:var(--on-surface-variant)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;align-items:baseline}.kv dt{font-size:13px;color:var(--on-surface-variant)}.kv dd{font-size:14px;font-weight:550;text-align:right}
+.modal-scrim{position:fixed;inset:0;background:var(--scrim);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}.modal-scrim.open{display:flex}.modal{background:var(--surface-container-low);border-radius:var(--r-xl);box-shadow:var(--elev-3);width:100%;max-width:600px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;animation:modalIn .18s cubic-bezier(.2,0,0,1)}@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.98)}}.modal-head{padding:22px 24px 8px;display:flex;align-items:flex-start;gap:12px}.modal-title{font-size:19px;font-weight:700;letter-spacing:-.2px}.modal-body{padding:8px 24px 20px;overflow-y:auto}.modal-foot{padding:14px 24px;border-top:1px solid var(--outline-variant);display:flex;gap:10px;justify-content:flex-end;background:var(--surface-container-low)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}.field label{font-size:13px;font-weight:600;color:var(--on-surface-variant)}.field input,.field select,.field textarea{height:46px;border-radius:var(--r-md);border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 14px;font-size:14px;transition:border-color .15s}.field textarea{height:auto;min-height:90px;padding:12px 14px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-container)}.field .hint{font-size:12px;color:var(--on-surface-variant)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--inverse-surface);color:var(--inverse-on-surface);padding:14px 20px;border-radius:var(--r-md);font-size:14px;font-weight:500;box-shadow:var(--elev-3);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 48px)}.toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r-md);font-size:13.5px;border:1px solid transparent}.banner svg{width:20px;height:20px;flex:0 0 auto;margin-top:1px}.banner.info{background:var(--info-container);color:var(--info)}.banner.warn{background:var(--warn-container);color:var(--warn)}.banner.danger{background:var(--danger-container);color:var(--danger)}.banner.success{background:var(--success-container);color:var(--success)}.banner strong{display:block;margin-bottom:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--outline-variant);margin-bottom:20px;overflow-x:auto}.tab{padding:12px 16px;border:0;background:transparent;font-size:14px;font-weight:600;color:var(--on-surface-variant);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;margin-bottom:-1px}.tab:hover{color:var(--on-surface)}.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.segmented{display:inline-flex;background:var(--surface-container);border-radius:999px;padding:4px;gap:2px}.segmented button{border:0;background:transparent;height:34px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--on-surface-variant);cursor:pointer}.segmented button.active{background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:var(--elev-1)}
+@media (max-width:1180px){.app,.app.rail{grid-template-columns:var(--rail-w) minmax(0,1fr)}.app .brand-text,.app .nav-label,.app .nav-group-title,.app .nav-badge,.app .sidebar-foot-text{display:none}.app .nav-item{justify-content:center}.app .brand{justify-content:center;padding:18px 0}.span-3{grid-column:span 6}.span-4{grid-column:span 6}.grid-12>.kpi:not([class*="span-"]){grid-column:span 4}}
+@media (max-width:820px){.app,.app.rail{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);z-index:90;transform:translateX(-100%);transition:transform .24s cubic-bezier(.4,0,.2,1);box-shadow:none}.app.nav-open .sidebar{transform:translateX(0);box-shadow:var(--elev-3)}.app.nav-open::after{content:'';position:fixed;inset:0;background:var(--scrim);z-index:80}.app .brand-text,.app .nav-label,.app .nav-group-title,.app .nav-badge,.app .sidebar-foot-text{display:block}.app .nav-item{justify-content:flex-start}.app .brand{justify-content:flex-start;padding:18px 20px}.topbar{grid-column:1}.content{grid-column:1;padding:18px}.page-title{font-size:16px}.span-3,.span-4,.span-6,.span-8{grid-column:span 12}.grid-12>.kpi:not([class*="span-"]){grid-column:span 6}.form-row{grid-template-columns:1fr}.page-head h1{font-size:22px}.grid-12{gap:16px}}
+@media (max-width:480px){.content{padding:14px}.kpi-value{font-size:26px}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== RD_ feature styles (this prototype only) ===== */
+.rd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1180px){.rd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.rd-grid{grid-template-columns:1fr}}
+.rd-card{border:1px solid var(--outline-variant);border-radius:var(--r-lg);background:var(--surface-container-lowest);box-shadow:var(--elev-1);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.rd-thumb{height:120px;display:grid;place-items:center;border-bottom:1px solid var(--outline-variant);position:relative;background:var(--surface-container-low)}
+.rd-card-mock{width:150px;height:95px;border-radius:8px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;position:relative;font-size:6px;color:#1a1b21;text-align:left}
+.rd-mock-band{height:22px;color:#fff;display:flex;align-items:center;padding:0 6px;font-weight:800;font-size:6px;letter-spacing:.4px}
+.rd-mock-body{display:flex;gap:5px;padding:5px 6px}
+.rd-mock-photo{width:26px;height:32px;border-radius:3px;background:#cbd2e8;flex:0 0 auto}
+.rd-mock-lines{flex:1;display:flex;flex-direction:column;gap:3px}.rd-mock-lines i{display:block;height:4px;border-radius:2px;background:#d8dbe6}.rd-mock-lines i.b{background:#9aa2c4}
+.rd-mock-qr{position:absolute;right:6px;bottom:6px;width:18px;height:18px;background:repeating-linear-gradient(45deg,#333 0 2px,#fff 2px 4px)}
+.rd-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}.rd-name{font-weight:650;font-size:14.5px}.rd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rd-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 14px}.rd-actions .btn{height:32px;padding:0 10px;font-size:12px}
+.rd-stack{display:flex;flex-direction:column;gap:16px}
+.rd-instance{border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:16px;background:var(--surface-container-lowest)}
+.rd-chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+.rd-node{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-md);background:var(--surface-container);min-width:0}
+.rd-node b{font-size:13px}.rd-node span{font-size:11px;color:var(--on-surface-variant)}
+.rd-arrow{color:var(--on-surface-variant);display:grid;place-items:center}
+.rd-map{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--outline-variant)}
+.rd-map:last-child{border-bottom:0}.rd-map .m-src{font-weight:600;font-size:13px}.rd-map .m-dst{font-size:11px;color:var(--on-surface-variant)}
+.rd-rule{border:1px dashed var(--outline);border-radius:var(--r-md);padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rd-layout-row{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--outline-variant)}
+.rd-layout-row:last-child{border-bottom:0}.rd-zone{width:86px;flex:0 0 auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--on-surface-variant)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">E</div><div class="brand-text"><div class="brand-name">EdumID</div><div class="brand-sub">Vendor · Design Studio</div></div></div>
+    <nav class="nav-scroll" id="rdNav"></nav>
+    <div class="sidebar-foot"><div class="avatar">VR</div><div class="sidebar-foot-text"><div class="sidebar-foot-name">Rahul Verma</div><div class="sidebar-foot-role">Main Vendor · V-201</div></div></div>
+  </aside>
+  <header class="topbar">
+    <button class="icon-btn" data-act="toggle-nav" aria-label="Menu"></button>
+    <div class="page-title" id="rdPageTitle">Reusable Design Library</div>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
+      <button class="icon-btn" data-act="toggle-rail" aria-label="Collapse sidebar"></button>
+    </div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<div class="modal-scrim" id="rdModalCreate"><div class="modal"><div class="modal-head"><div><div class="modal-title">New reusable design</div><div class="card-sub">My Design Library · vendor-owned</div></div></div><div class="modal-body" id="rdCreateBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="create-save">Save draft</button></div></div></div>
+<div class="modal-scrim" id="rdModalUse"><div class="modal"><div class="modal-head"><div><div class="modal-title">Use design in project</div><div class="card-sub">Creates a Project Design Instance (snapshot)</div></div></div><div class="modal-body" id="rdUseBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="use-confirm">Create instance</button></div></div></div>
+<div class="modal-scrim" id="rdModalAuto"><div class="modal"><div class="modal-head"><div><div class="modal-title">Auto Data Builder</div><div class="card-sub">Suggest a layout from project fields</div></div></div><div class="modal-body" id="rdAutoBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="auto-apply">Send to designer</button></div></div></div>
+<div class="toast"></div>
+
+<script>
+/* ===== console.js (shared) — inlined verbatim ===== */
+const ICONS={dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',userPlus:'<path d="M15 19v-1a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',shieldCheck:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14h.01"/>',school:'<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 5-3-3-6 6 3 3"/><path d="m8 9 8 8"/><path d="M3 22h18"/><path d="M6 12 4 14v6"/>',factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',package:'<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',fileText:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',creditCard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',barChart:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',lineChart:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',pieChart:'<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',trendingUp:'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',trendingDown:'<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',bellOff:'<path d="M8.7 3A6 6 0 0 1 18 8c0 4.5 1.2 6.6 2.2 7.7"/><path d="M6.2 6.2A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',filter:'<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',minus:'<path d="M5 12h14"/>',edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',eyeOff:'<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 11s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',unlock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',check:'<path d="M20 6 9 17l-5-5"/>',checkCircle:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',xCircle:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',alertCircle:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',calendar:'<rect x="3" y="4" width="16" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',chevronRight:'<path d="m9 18 6-6-6-6"/>',chevronLeft:'<path d="m15 18-6-6 6-6"/>',chevronDown:'<path d="m6 9 6 6 6-6"/>',arrowRight:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',arrowLeft:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>',more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',qrCode:'<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><path d="M14 14h1v1"/><path d="M17 17h1v1"/>',printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',mapPin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',star:'<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',award:'<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',server:'<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',externalLink:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',slash:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',pause:'<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',play:'<path d="m6 3 14 9-14 9V3z"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.69 3L3 13"/>',history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',shoppingCart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',tag:'<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.414 2.414 0 0 0 3.414 0l6.586-6.586a2.414 2.414 0 0 0 0-3.414Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',percent:'<line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',messageSquare:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',menu:'<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',zap:'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',bookOpen:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',graduationCap:'<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',sliders:'<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'};
+function ic(name,cls){const body=Object.prototype.hasOwnProperty.call(ICONS,name)?ICONS[name]:'';return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';}
+(function(){var saved=null;try{saved=localStorage.getItem('edumid-theme');}catch(e){}var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',saved||(sysDark?'dark':'light'));
+window.W_toggleTheme=function(){var cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',cur);try{localStorage.setItem('edumid-theme',cur);}catch(e){}var btns=document.querySelectorAll('[data-act="toggle-theme"]');for(var i=0;i<btns.length;i++)btns[i].innerHTML=ic(cur==='dark'?'sun':'moon');window.W_toast(cur==='dark'?'Dark theme on':'Light theme on');};
+window.W_toggleRail=function(){document.querySelector('.app').classList.toggle('rail');};
+window.W_toggleNav=function(){document.querySelector('.app').classList.toggle('nav-open');};
+window.W_closeNav=function(){document.querySelector('.app').classList.remove('nav-open');};
+var _toastTimer=null;window.W_toast=function(msg){var t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}t.textContent=msg;t.classList.add('show');if(_toastTimer)clearTimeout(_toastTimer);_toastTimer=setTimeout(function(){t.classList.remove('show');},2600);};
+window.W_openModal=function(id){var all=document.querySelectorAll('.modal-scrim');for(var i=0;i<all.length;i++)all[i].classList.remove('open');var m=document.getElementById(id);if(m)m.classList.add('open');};
+window.W_closeModal=function(id){if(id){var m=document.getElementById(id);if(m)m.classList.remove('open');}else{var all=document.querySelectorAll('.modal-scrim.open');for(var j=0;j<all.length;j++)all[j].classList.remove('open');}};
+})();
+
+/* ============================================================================
+   RD_ — Reusable Design Library + Project Design Instance + Compatibility Engine
+   Vendor context (Main Vendor V-201). Mock data only. Namespaced per app.
+   ========================================================================== */
+var RD_state = { tab:'mydesigns', projectId:null, selDesignId:null, compatFilter:'', q:'' };
+
+/* ---------- Field registry (stable IDs + aliases) — M4 ---------- */
+var RD_ALIAS = {
+  full_name:['full_name','student_name','name'], father_name:['father_name','guardian_name','father'],
+  admission_no:['admission_no','adm_no','admission_number','roll_no'], class:['class','class_name'],
+  section:['section','section_name'], photo:['photo','student_photo','student_photo_url'],
+  blood_group:['blood_group','bloodgroup'], dob:['dob','date_of_birth'],
+  school_logo:['school_logo','logo'], qr_token:['qr_token','qr','qrcode']
+};
+function RD_keyMatch(tKey, pKey){ // exact, then alias (stable-ID based, not label)
+  if (tKey === pKey) return true;
+  var al = RD_ALIAS[tKey] || [];
+  return al.indexOf(pKey) >= 0;
+}
+
+/* ---------- Mock: projects + their Form Settings ---------- */
+var RD_projects = [
+  { id:'PRJ-2201', name:'Annual Student ID Cards 2026-27', school:'ABC Public School', product:'Student ID Card', students:1200, form:{ fields:[
+      { key:'full_name', label:'Student Name', type:'text', enabled:true, required:true },
+      { key:'father_name', label:"Father's Name", type:'text', enabled:true, required:true },
+      { key:'admission_no', label:'Admission No.', type:'text', enabled:true, required:true },
+      { key:'class', label:'Class', type:'dropdown', enabled:true, required:true },
+      { key:'section', label:'Section', type:'dropdown', enabled:true, required:false },
+      { key:'photo', label:'Student Photo', type:'image', enabled:true, required:true },
+      { key:'dob', label:'DOB', type:'date', enabled:true, required:false },
+      { key:'school_logo', label:'School Logo', type:'image', enabled:true, required:false },
+      { key:'qr_token', label:'QR Code', type:'system', enabled:true, required:true },
+      { key:'blood_group', label:'Blood Group', type:'text', enabled:false, required:false }
+  ] } },
+  { id:'PRJ-2202', name:'Staff + Transport Staff Cards', school:'ABC Public School', product:'Staff ID Card', students:640, form:{ fields:[
+      { key:'full_name', label:'Staff Name', type:'text', enabled:true, required:true },
+      { key:'photo', label:'Staff Photo', type:'image', enabled:true, required:true },
+      { key:'admission_no', label:'Staff ID No.', type:'text', enabled:true, required:true },
+      { key:'blood_group', label:'Blood Group', type:'text', enabled:true, required:false },
+      { key:'qr_token', label:'QR Code', type:'system', enabled:true, required:true }
+  ] } }
+];
+
+/* ---------- Mock: Reusable Design Library (Layer 1) ---------- */
+function RD_fd(k,label,type,required){ return { key:k, label:label, type:type, required:required }; }
+var RD_designs = [
+  { id:'TD-101', code:'EDUM-STD-01', name:'Modern Blue', owner:'platform', ownerName:'EdumID Platform', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#4F5BD5', status:'Published',
+    revisions:[
+      { v:4, status:'Published', created:'02 Nov 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('father_name',"Father's Name",'text',true), RD_fd('class','Class','dropdown',true), RD_fd('section','Section','dropdown',false), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:3, status:'Published', created:'18 Sep 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('class','Class','dropdown',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:2, status:'Archived', created:'22 Jul 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true) ] },
+      { v:1, status:'Archived', created:'01 Jun 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true) ] }
+    ] },
+  { id:'TD-102', code:'EDUM-STD-02', name:'Colorful School', owner:'platform', ownerName:'EdumID Platform', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#0B6BCB', status:'Published',
+    revisions:[
+      { v:2, status:'Published', created:'09 Oct 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('admission_no','Admission No.','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('blood_group','Blood Group','text',false), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:1, status:'Published', created:'12 Aug 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-103', code:'EDUM-STD-03', name:'Orange Identity', owner:'platform', ownerName:'EdumID Platform', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#B3261E', status:'Published',
+    revisions:[
+      { v:1, status:'Published', created:'20 Oct 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('father_name',"Father's Name",'text',true), RD_fd('admission_no','Admission No.','text',true), RD_fd('blood_group','Blood Group','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-201', code:'VND-STD-01', name:'Classic Blue', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#1E8E5A', status:'Published',
+    revisions:[
+      { v:3, status:'Published', created:'15 Nov 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('class','Class','dropdown',true), RD_fd('section','Section','dropdown',false), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:2, status:'Published', created:'01 Oct 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('class','Class','dropdown',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:1, status:'Archived', created:'10 Aug 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true) ] }
+    ] },
+  { id:'TD-202', code:'VND-STD-02', name:'Green Identity', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#9A6400', status:'Draft',
+    revisions:[
+      { v:1, status:'Draft', created:'28 Nov 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('blood_group','Blood Group','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] }
+];
+function RD_byId(id){ return RD_designs.filter(function(d){ return d.id===id; })[0]; }
+function RD_curRev(d){ // latest Published revision (highest v), else latest
+  var pub = d.revisions.filter(function(r){ return r.status==='Published'; });
+  var pool = pub.length ? pub : d.revisions;
+  if (!pool.length) return null;
+  return pool.reduce(function(a,b){ return (a.v>=b.v) ? a : b; });
+}
+
+/* ---------- Mock: Project Design Instances (Layer 2) ---------- */
+var RD_instances = [
+  { id:'PDI-01', projectId:'PRJ-2201', templateId:'TD-101', sourceRevision:4, instanceRev:1,
+    status:'Configured', created:'21 Nov 2026', mappings:[], rule:null }
+];
+function RD_projById(id){ return RD_projects.filter(function(p){ return p.id===id; })[0]; }
+function RD_instById(id){ return RD_instances.filter(function(i){ return i.id===id; })[0]; }
+
+/* ---------- Compatibility Engine (M3) ---------- */
+function RD_compat(d, rev, form){
+  var enabled = (form && form.fields) ? form.fields.filter(function(f){ return f.enabled; }) : [];
+  var missingReq=[], missingOpt=[], typeMis=[], matched=[];
+  rev.fieldDefs.forEach(function(fd){
+    var pf = enabled.filter(function(f){ return RD_keyMatch(fd.key, f.key); })[0];
+    if (!pf){ if (fd.required) missingReq.push(fd.key); else missingOpt.push(fd.key); return; }
+    if (fd.type!=='system' && pf.type!==fd.type){ typeMis.push(fd.key); if (fd.required) missingReq.push(fd.key); return; }
+    matched.push(fd.key);
+  });
+  var grade = missingReq.length ? 'incompatible' : ((missingOpt.length||typeMis.length) ? 'partial' : 'fully');
+  return { grade:grade, matched:matched, missingReq:missingReq, missingOpt:missingOpt, typeMis:typeMis };
+}
+var RD_GRADE_CHIP = { fully:'success', partial:'warn', incompatible:'danger' };
+var RD_GRADE_LBL  = { fully:'Fully compatible', partial:'Partially compatible', incompatible:'Incompatible' };
+function RD_gradeChip(c){ return '<span class="chip '+(RD_GRADE_CHIP[c.grade]||'')+'">'+RD_GRADE_LBL[c.grade]+'</span>'; }
+
+/* ---------- Field mapping suggestion (M4) ---------- */
+function RD_mappings(d, rev, form){
+  var enabled = (form && form.fields) ? form.fields.filter(function(f){ return f.enabled; }) : [];
+  return rev.fieldDefs.map(function(fd){
+    var pf = enabled.filter(function(f){ return RD_keyMatch(fd.key, f.key); })[0];
+    var st, pkey = pf ? pf.key : '—';
+    if (!pf) st = fd.required ? 'missing' : 'optional-missing';
+    else if (fd.type==='system') st = 'system';
+    else if (pf.type!==fd.type) st = 'incompatible';
+    else st = 'mapped';
+    return { t:fd, pkey:pkey, status:st };
+  });
+}
+var RD_MAP_CHIP = { mapped:'success', 'system':'info', 'optional-missing':'warn', missing:'danger', incompatible:'danger' };
+var RD_MAP_LBL  = { mapped:'Mapped', 'system':'System generated', 'optional-missing':'Optional unavailable', missing:'Missing (required)', incompatible:'Type mismatch' };
+
+/* ---------- Applicability rule builder ---------- */
+var RD_OPS = { text:['Equals','Not equals','Contains','Starts with','Ends with'], dropdown:['Is one of','Is not one of'], date:['Before','After','Between'], image:[], system:[] };
+function RD_opsFor(type){ return RD_OPS[type] || ['Is empty','Is not empty']; }
+function RD_ruleMatchCount(rule, project){
+  // mock: deterministic count so the UI shows a real number, illustrative only
+  if (!rule || !rule.field || !rule.values || !rule.values.length) return 0;
+  var n = project.students;
+  var base = Math.max(40, Math.round(n * 0.18));
+  return rule.field==='class' ? Math.min(n, base*3) : base;
+}
+function RD_ruleConflict(rule, ignoreId){
+  return RD_instances.some(function(i){ return i.id!==ignoreId && i.rule && i.rule.field===rule.field && i.rule.op===rule.op; });
+}
+
+/* ---------- Auto Data Builder (M5) ---------- */
+function RD_autoLayout(project, keys){
+  var sel = keys && keys.length ? keys : project.form.fields.filter(function(f){ return f.enabled; }).map(function(f){ return f.key; });
+  var has = function(k){ return sel.indexOf(k)>=0 || sel.indexOf('all')>=0; };
+  var rows = [];
+  rows.push({ zone:'Header', el: has('school_logo') ? 'School Logo + School Name' : 'School Name' });
+  rows.push({ zone:'Photo', el: has('photo') ? 'Student Photo (1:1 crop, square mask)' : '—' });
+  var idBits=[]; if(has('full_name'))idBits.push('Student Name'); if(has('admission_no'))idBits.push('Admission No.'); if(has('class'))idBits.push('Class/Section');
+  rows.push({ zone:'Identity', el: idBits.length ? idBits.join(' · ') : 'Student Name' });
+  if (has('father_name')) rows.push({ zone:'Guardian', el:"Father's Name" });
+  if (has('blood_group')) rows.push({ zone:'Meta', el:'Blood Group' });
+  rows.push({ zone:'Footer', el: has('qr_token') ? 'QR Code (verification token) + Valid Till' : 'Valid Till' });
+  return rows;
+}
+
+/* ---------- Render helpers ---------- */
+function RD_es(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function RD_chip(t,tone){ return '<span class="chip '+(tone||'')+'">'+RD_es(t)+'</span>'; }
+function RD_num(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function RD_mockCard(d){
+  return '<div class="rd-card-mock"><div class="rd-mock-band" style="background:'+RD_es(d.tint)+'">'+RD_es((d.name||'DESIGN').toUpperCase().slice(0,12))+'</div>'+
+    '<div class="rd-mock-body"><div class="rd-mock-photo"></div><div class="rd-mock-lines"><i class="b"></i><i></i><i></i><i></i></div></div>'+
+    '<div class="rd-mock-qr"></div></div>';
+}
+function RD_designCard(d, opts){
+  opts = opts || {};
+  var rev = RD_curRev(d), cur = rev ? ('v'+rev.v) : '—';
+  var ownerTone = d.owner==='platform' ? 'primary' : '';
+  var ownerLabel = d.owner==='platform' ? 'EdumID Master' : 'My Design';
+  var compat = '';
+  if (opts.project){
+    var c = RD_compat(d, rev, RD_projById(opts.project).form);
+    compat = '<div>'+RD_gradeChip(c)+(c.missingReq.length?' <span class="chip danger">'+RD_es(c.missingReq.join(', '))+' required</span>':'')+'</div>';
+  }
+  var actions = '';
+  if (d.owner==='vendor'){
+    actions = '<button class="btn btn-outline" data-act="rd-newrev" data-id="'+d.id+'">'+ic('plus')+'New revision</button>'+
+      (d.status==='Draft' ? '<button class="btn btn-primary" data-act="rd-publish" data-id="'+d.id+'">'+ic('check')+'Publish</button>' : '')+
+      (rev && rev.status==='Published' ? '<button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">'+ic('layers')+'Use in project</button>' : '');
+  } else {
+    actions = '<button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">'+ic('layers')+'Use in project</button>';
+  }
+  return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14">'+RD_mockCard(d)+'</div>'+
+    '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
+    '<div class="rd-meta">'+RD_chip(d.category,'primary')+RD_chip(ownerLabel,ownerTone)+RD_chip(cur)+RD_chip(d.status,d.status==='Published'?'success':(d.status==='Draft'?'info':''))+'</div>'+
+    '<div class="card-sub">'+RD_es(d.code)+' · '+RD_es(d.w)+'×'+RD_es(d.h)+' mm · '+RD_es(d.orient)+' · '+RD_es(d.frontBack)+'</div>'+
+    (compat?('<div style="margin-top:4px">'+compat+'</div>'):'')+
+    '</div><div class="rd-actions">'+actions+'</div></div>';
+}
+
+/* ---------- Screens ---------- */
+function RD_nav(){
+  var tabs = [ ['mydesigns','My Design Library','layers'], ['master','Master Library','bookOpen'], ['projects','Projects','briefcase'], ['instances','Project Instances','clipboard'], ['compat','Compatibility','target'], ['auto','Auto Data Builder','zap'] ];
+  var groups = [['DESIGN', tabs.slice(0,2)], ['PROJECT', tabs.slice(2)]];
+  return groups.map(function(g){
+    return '<div class="nav-group-title">'+g[0]+'</div>'+g[1].map(function(t){
+      var active = RD_state.tab===t[0] ? ' active' : '';
+      return '<button class="nav-item'+active+'" data-act="rd-nav" data-tab="'+t[0]+'">'+ic(t[2])+'<span class="nav-label">'+t[1]+'</span></button>';
+    }).join('');
+  }).join('');
+}
+function RD_pageHead(title, sub, actions){
+  return '<div class="page-head"><div><h1>'+RD_es(title)+'</h1><p>'+RD_es(sub)+'</p></div>'+(actions?'<div class="head-actions">'+actions+'</div>':'')+'</div>';
+}
+function RD_projectPicker(){
+  return '<div class="field"><label>Project</label><select data-rd="projectId">'+RD_projects.map(function(p){
+    return '<option value="'+p.id+'"'+(RD_state.projectId===p.id?' selected':'')+'>'+RD_es(p.name)+' · '+RD_es(p.school)+'</option>';
+  }).join('')+'</select><div class="hint">The project provides the Form Settings the compatibility engine reads.</div></div>';
+}
+function RD_formSettingsPanel(project){
+  var rows = project.form.fields.map(function(f){
+    var state = f.enabled ? (f.required?'<span class="chip danger">Required</span>':'<span class="chip">Optional</span>') : '<span class="chip warn">Disabled</span>';
+    return '<tr><td><div class="cell-main">'+RD_es(f.label)+'</div><div class="cell-sub">'+RD_es(f.key)+'</div></td><td>'+RD_chip(f.type)+'</td><td>'+state+'</td></tr>';
+  }).join('');
+  return '<div class="table-wrap"><table class="data"><thead><tr><th>Field</th><th>Type</th><th>State</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function RD_screenMyDesigns(){
+  var mine = RD_designs.filter(function(d){ return d.owner==='vendor'; });
+  return RD_pageHead('My Design Library','Vendor-owned reusable designs. Create once, reuse across projects. Published revisions are immutable (BR-073).',
+      '<button class="btn btn-primary" data-act="rd-create">'+ic('plus')+'New design</button>')+
+    '<div class="banner info" style="margin-bottom:20px">'+ic('info')+'<div><strong>Layer 1 · Reusable Master Design</strong>'+
+    'These are vendor-owned templates. Use them in any eligible project; each use creates an independent <b>Project Design Instance</b> (Layer 2) so master edits never change an existing project.</div></div>'+
+    '<div class="rd-grid">'+(mine.length?mine.map(function(d){ return RD_designCard(d); }).join(''):'<div class="empty" style="grid-column:1/-1">'+ic('layers')+'<div class="empty-title">No designs yet</div>Create your first reusable design.</div>')+'</div>';
+}
+function RD_screenMaster(){
+  var master = RD_designs.filter(function(d){ return d.owner==='platform'; });
+  return RD_pageHead('Master Library','EdumID platform templates. Read-only for vendors; use them in your eligible projects.')+
+    '<div class="banner info" style="margin-bottom:20px">'+ic('info')+'<div><strong>Platform-owned, vendor-usable</strong>'+
+    'Super Admin publishes these. A vendor cannot edit them, only reuse a published revision in an authorized project.</div></div>'+
+    '<div class="rd-grid">'+master.map(function(d){ return RD_designCard(d); }).join('')+'</div>';
+}
+function RD_screenProjects(){
+  var sel = RD_projById(RD_state.projectId) || RD_projects[0];
+  var rows = RD_projects.map(function(p){
+    var instances = RD_instances.filter(function(i){ return i.projectId===p.id; });
+    return '<tr><td><div class="cell-main">'+RD_es(p.name)+'</div><div class="cell-sub">'+RD_es(p.school)+'</div></td>'+
+      '<td>'+RD_chip(p.product)+'</td><td class="num">'+RD_num(p.students)+'</td>'+
+      '<td>'+RD_chip(instances.length+' instance(s)', instances.length?'success':'')+'</td>'+
+      '<td><div class="row-actions"><button class="btn btn-sm '+(RD_state.projectId===p.id?'btn-tonal':'btn-outline')+'" data-act="rd-pick-project" data-id="'+p.id+'">'+(RD_state.projectId===p.id?'Selected':'Select')+'</button></div></td></tr>';
+  }).join('');
+  return RD_pageHead('Projects','Select a project to read its Form Settings and see compatible designs.')+
+    '<div class="rd-stack"><div class="table-wrap"><table class="data"><thead><tr><th>Project</th><th>Product</th><th>Students</th><th>Instances</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="card"><div class="card-head"><div class="card-title">Form Settings · '+RD_es(sel.name)+'</div><span class="card-action chip info">'+sel.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+sel.form.fields.length+' fields</span></div>'+RD_formSettingsPanel(sel)+'</div></div>';
+}
+function RD_screenInstances(){
+  var list = RD_instances;
+  if (!list.length) return RD_pageHead('Project Instances','No project design instances yet. Use a design in a project to create one.')+'<div class="empty">'+ic('clipboard')+'<div class="empty-title">Nothing here</div>Use a design from a library.</div>';
+  var cards = list.map(function(i){
+    var d = RD_byId(i.templateId), p = RD_projById(i.projectId);
+    var srcRev = d.revisions.filter(function(r){ return r.v===i.sourceRevision; })[0] || RD_curRev(d);
+    var compat = RD_compat(d, srcRev, p.form);
+    var maps = RD_mappings(d, srcRev, p.form);
+    var mapRows = maps.map(function(m){
+      return '<div class="rd-map"><div><div class="m-src">'+RD_es(m.t.label)+'</div><div class="m-dst">template field · '+RD_es(m.t.key)+'</div></div>'+
+        '<div class="m-dst">→</div><div><div class="m-src">'+RD_es(m.pkey)+'</div><div class="m-dst">project field</div></div>'+RD_chip(RD_MAP_LBL[m.status], RD_MAP_CHIP[m.status])+'</div>';
+    }).join('');
+    var ruleHtml = i.rule ? ('<div class="rd-rule"><span class="card-sub">Rule</span>'+RD_chip(i.rule.field)+RD_chip(i.rule.op)+RD_chip(i.rule.values.join(', '))+'<span class="chip success">'+RD_num(RD_ruleMatchCount(i.rule,p))+' students</span></div>')
+      : '<button class="btn btn-sm btn-outline" data-act="rd-addrule" data-id="'+i.id+'">'+ic('plus')+'Add applicability rule</button>';
+    return '<div class="rd-instance"><div class="card-head"><div class="card-title">'+RD_es(i.id)+' · '+RD_es(d.name)+'</div>'+
+      '<span class="card-action">'+RD_chip(i.status, i.status==='Locked'?'success':'info')+'</span></div>'+
+      '<div class="rd-chain"><div class="rd-node"><b>Master '+RD_es(d.name)+'</b><span>'+RD_es(d.code)+' · rev '+i.sourceRevision+'</span></div>'+
+      '<div class="rd-arrow">'+ic('arrowRight')+'</div>'+
+      '<div class="rd-node"><b>Project Instance</b><span>'+RD_es(i.id)+' · own rev '+i.instanceRev+'</span></div>'+
+      '<div class="rd-arrow">'+ic('arrowRight')+'</div>'+
+      '<div class="rd-node"><b>Proof</b><span>'+RD_es(i.status)+'</span></div></div>'+
+      '<div class="kv" style="margin:12px 0 4px"><dt>Project</dt><dd>'+RD_es(p.name)+'</dd><dt>Source template</dt><dd>'+RD_es(d.name)+' · rev '+i.sourceRevision+'</dd><dt>Compatibility</dt><dd>'+RD_GRADE_LBL[compat.grade]+'</dd><dt>Field mappings</dt><dd>'+maps.length+'</dd></div>'+
+      '<div style="margin-top:8px">'+mapRows+'</div><div style="margin-top:12px">'+ruleHtml+'</div>'+
+      (i.status==='Configured'?'<div style="margin-top:12px"><button class="btn btn-sm btn-primary" data-act="rd-lock" data-id="'+i.id+'">'+ic('lock')+'Generate &amp; lock proof</button></div>':'')+
+      '</div>';
+  }).join('');
+  return RD_pageHead('Project Instances','Layer 2 · each instance is an independent snapshot of a master revision, with its own mappings, rule and revision.')+
+    '<div class="rd-stack">'+cards+'</div>';
+}
+function RD_screenCompat(){
+  var proj = RD_projById(RD_state.projectId) || RD_projects[0];
+  var counts = { fully:0, partial:0, incompatible:0 };
+  var graded = RD_designs.map(function(d){
+    var rev = RD_curRev(d);
+    var c = RD_compat(d, rev, proj.form);
+    counts[c.grade]++;
+    return { d:d, rev:rev, c:c };
+  });
+  var filter = RD_state.compatFilter;
+  var shown = graded.filter(function(g){ return !filter || g.c.grade===filter; });
+  var cards = shown.map(function(g){
+    var d=g.d, rev=g.rev, c=g.c;
+    var revs = d.revisions.map(function(r){ return RD_chip('v'+r.v, r.status==='Published'?'success':'')+' '+RD_chip(r.status==='Published'?'Published':r.status); }).join(' ');
+    return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14">'+RD_mockCard(d)+'</div>'+
+      '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
+      '<div class="rd-meta">'+RD_chip(d.owner==='platform'?'Master':'Mine', d.owner==='platform'?'primary':'')+RD_chip('rev '+rev.v)+RD_gradeChip(c)+'</div>'+
+      '<div class="card-sub" style="margin-top:4px">'+RD_es(c.matched.length)+' fields matched'+(c.missingReq.length?' · '+RD_es(c.missingReq.join(', '))+' required missing':'')+(c.missingOpt.length?' · '+RD_es(c.missingOpt.join(', '))+' optional':'')+'</div>'+
+      '<div style="margin-top:6px">'+revs+'</div></div>'+
+      '<div class="rd-actions"><button class="btn '+(c.grade==='incompatible'?'btn-outline disabled'+(c.grade==='incompatible'?'':'') :'btn-primary')+'" data-act="rd-use" data-id="'+d.id+'" '+(c.grade==='incompatible'?'disabled':'')+'>'+ic('layers')+'Use in project</button></div></div>';
+  }).join('');
+  return RD_pageHead('Compatibility Engine','Grades each published design revision against the selected project\u2019s Form Settings (Fully / Partially / Incompatible).',
+      '<select data-rd="compatFilter" aria-label="Filter by grade" style="height:42px;border-radius:999px;border:1px solid var(--outline);padding:0 14px;background:var(--surface-container-lowest)">'+
+      '<option value="">All grades</option><option value="fully"'+((filter==='fully')?' selected':'')+'>Fully compatible</option><option value="partial"'+((filter==='partial')?' selected':'')+'>Partially compatible</option><option value="incompatible"'+((filter==='incompatible')?' selected':'')+'>Incompatible</option></select>')+
+    '<div class="grid-12" style="margin-bottom:20px"><div class="kpi span-4"><div class="kpi-top">'+ic('checkCircle')+'Fully</div><div class="kpi-value num">'+counts.fully+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('alert')+'Partial</div><div class="kpi-value num">'+counts.partial+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('slash')+'Incompatible</div><div class="kpi-value num">'+counts.incompatible+'</div></div></div>'+
+    RD_projectPicker()+'<div class="rd-grid">'+cards+'</div>';
+}
+function RD_screenAuto(){
+  var proj = RD_projById(RD_state.projectId) || RD_projects[0];
+  var rows = RD_autoLayout(proj).map(function(r){
+    return '<div class="rd-layout-row"><span class="rd-zone">'+RD_es(r.zone)+'</span><div>'+RD_es(r.el)+'</div></div>';
+  }).join('');
+  return RD_pageHead('Auto Data Builder','Generates a suggested card layout from the project\u2019s Form Settings. The result opens in the inbuilt designer (vue-fabric-editor) as an editable draft.')+
+    '<div class="rd-stack">'+
+    '<div class="card"><div class="card-head"><div class="card-title">Suggested layout · '+RD_es(proj.name)+'</div><span class="card-action chip primary">Editable in designer</span></div>'+rows+
+    '<div style="margin-top:14px"><button class="btn btn-primary" data-act="rd-auto-open">'+ic('edit')+'Open in designer as draft</button></div></div>'+
+    '<div class="card"><div class="card-head"><div class="card-title">Layout rules applied</div></div><div class="banner success">'+ic('checkCircle')+'<div>School header · photo cropped 1:1 · long names auto-fit + wrap · QR from verification token · print-safe margins (3 mm bleed) · no element overlap.</div></div></div>'+
+    '</div>';
+}
+
+/* ---------- Render + routing ---------- */
+function RD_render(){
+  var nav = document.getElementById('rdNav'); if (nav) nav.innerHTML = RD_nav();
+  var view = document.getElementById('view');
+  var map = { mydesigns:RD_screenMyDesigns, master:RD_screenMaster, projects:RD_screenProjects, instances:RD_screenInstances, compat:RD_screenCompat, auto:RD_screenAuto };
+  view.innerHTML = (map[RD_state.tab]||RD_screenMyDesigns)();
+  var title = { mydesigns:'Reusable Design Library', master:'Master Library', projects:'Projects', instances:'Project Instances', compat:'Compatibility Engine', auto:'Auto Data Builder' }[RD_state.tab]||'Reusable Design Library';
+  document.getElementById('rdPageTitle').textContent = title;
+  // refresh theme icon buttons
+  var cur = document.documentElement.getAttribute('data-theme');
+  var tb = document.querySelector('[data-act="toggle-theme"]'); if (tb) tb.innerHTML = ic(cur==='dark'?'sun':'moon');
+  var nm = document.querySelector('[data-act="toggle-nav"]'); if (nm) nm.innerHTML = ic('menu');
+  var tr = document.querySelector('[data-act="toggle-rail"]'); if (tr) tr.innerHTML = ic('sliders');
+}
+
+/* ---------- Modals ---------- */
+function RD_openCreate(){
+  document.getElementById('rdCreateBody').innerHTML =
+    '<div class="form-row"><div class="field"><label>Design name</label><input data-rd="c-name" placeholder="e.g. Classic Blue"></div>'+
+    '<div class="field"><label>Design code</label><input data-rd="c-code" placeholder="VND-STD-03"></div></div>'+
+    '<div class="form-row"><div class="field"><label>Category</label><select data-rd="c-cat"><option>Student ID Card</option><option>Teacher ID Card</option><option>Staff ID Card</option><option>Driver ID Card</option></select></div>'+
+    '<div class="field"><label>Card size</label><select data-rd="c-size"><option>85.6 × 54 mm (CR80)</option><option>90 × 54 mm</option></select></div></div>'+
+    '<div class="field"><label>Owner</label><input value="V-201 · Rahul Verma (vendor)" disabled><div class="hint">Vendor-owned — only your library and your authorized projects can use it.</div></div>';
+  W_openModal('rdModalCreate');
+}
+function RD_openUse(designId){
+  var d = RD_byId(designId); if (!d) return;
+  var rev = RD_curRev(d);
+  var opts = RD_projects.map(function(p){
+    var c = RD_compat(d, rev, p.form);
+    return '<option value="'+p.id+'"'+(RD_state.projectId===p.id?' selected':'')+'>'+RD_es(p.name)+' · '+RD_GRADE_LBL[c.grade]+'</option>';
+  }).join('');
+  document.getElementById('rdUseBody').innerHTML =
+    '<div class="banner info" style="margin-bottom:16px">'+ic('layers')+'<div><strong>'+RD_es(d.name)+' · rev '+rev.v+'</strong>Using it in a project creates a <b>Project Design Instance</b> — an independent snapshot of this revision. Later master edits never change it.</div></div>'+
+    '<div class="field"><label>Use in project</label><select data-rd="use-project">'+opts+'</select></div>'+
+    '<div class="field"><label>Applicability (optional now, editable later)</label><select data-rd="use-app"><option>All students</option><option>Selected classes</option><option>Field-based rule</option></select></div>';
+  RD_state.selDesignId = designId;
+  W_openModal('rdModalUse');
+}
+function RD_openAuto(){
+  var proj = RD_projById(RD_state.projectId) || RD_projects[0];
+  document.getElementById('rdAutoBody').innerHTML =
+    '<div class="field"><label>Project</label><select data-rd="auto-project">'+RD_projects.map(function(p){return '<option value="'+p.id+'"'+(p.id===proj.id?' selected':'')+'>'+RD_es(p.name)+'</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label>Fields to include</label><div class="banner info" style="padding:10px 12px">'+ic('info')+'<div>Building from all enabled Form Settings fields. Customize the suggestion after it opens in the designer.</div></div></div>'+
+    RD_autoLayout(proj).map(function(r){ return '<div class="rd-layout-row"><span class="rd-zone">'+RD_es(r.zone)+'</span><div>'+RD_es(r.el)+'</div></div>'; }).join('');
+  W_openModal('rdModalAuto');
+}
+
+/* ---------- Actions ---------- */
+function RD_publish(id){
+  var d = RD_byId(id); if (!d) return;
+  d.status='Published';
+  var rev = RD_curRev(d); if (rev) rev.status='Published';
+  W_toast(d.name+' published — revision frozen (BR-073)'); RD_render();
+}
+function RD_createSave(){
+  var name = document.querySelector('[data-rd="c-name"]').value.trim();
+  var code = document.querySelector('[data-rd="c-code"]').value.trim();
+  if (!name){ W_toast('Enter a design name'); return; }
+  var id = 'TD-' + (300 + RD_designs.filter(function(d){return d.owner==='vendor';}).length);
+  RD_designs.push({ id:id, code:code||('VND-'+(200+RD_designs.length)), name:name, owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#4F5BD5', status:'Draft',
+    revisions:[ { v:1, status:'Draft', created:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] } ] });
+  W_closeModal(); W_toast('Draft saved to My Design Library'); RD_state.tab='mydesigns'; RD_render();
+}
+function RD_useConfirm(){
+  var pId = document.querySelector('[data-rd="use-project"]').value;
+  var d = RD_byId(RD_state.selDesignId); if (!d) return;
+  var rev = RD_curRev(d); var proj = RD_projById(pId);
+  var id = 'PDI-' + String(RD_instances.length+1).padStart(2,'0');
+  RD_instances.push({ id:id, projectId:pId, templateId:d.id, sourceRevision:rev.v, instanceRev:1, status:'Configured', created:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), mappings:[], rule:null });
+  W_closeModal(); W_toast('Instance '+id+' created — snapshot of '+d.name+' rev '+rev.v);
+  RD_state.projectId=pId; RD_state.tab='instances'; RD_render();
+}
+function RD_addRule(id){
+  var i = RD_instById(id); if (!i) return;
+  var proj = RD_projById(i.projectId);
+  var fields = proj.form.fields.filter(function(f){ return f.enabled; });
+  var fsel = fields.map(function(f){ return '<option value="'+f.key+'" data-type="'+f.type+'">'+RD_es(f.label)+' ('+RD_es(f.type)+')</option>'; }).join('');
+  var html = '<div class="field"><label>Field</label><select data-rd="r-field" id="rdRuleField">'+fsel+'</select></div>'+
+    '<div class="field"><label>Operator</label><select data-rd="r-op" id="rdRuleOp"></select></div>'+
+    '<div class="field"><label>Value(s)</label><input data-rd="r-val" placeholder="e.g. Class 1, 2, 3"></div>'+
+    '<div class="banner info" id="rdRulePreview">'+ic('info')+'<div>Pick a field to preview the matching count.</div></div>';
+  document.getElementById('rdUseBody').innerHTML = html;
+  document.getElementById('rdUseBody').parentNode.querySelector('.modal-title').textContent = 'Applicability rule · '+i.id;
+  document.getElementById('rdUseBody').parentNode.querySelector('.modal-foot').innerHTML =
+    '<button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="rd-rule-save" data-id="'+id+'">'+ic('check')+'Save rule</button>';
+  var field = document.getElementById('rdRuleField');
+  var setOps = function(){ var t = field.options[field.selectedIndex].getAttribute('data-type'); var op = document.getElementById('rdRuleOp'); op.innerHTML = RD_opsFor(t).map(function(o){ return '<option>'+o+'</option>'; }).join(''); };
+  setOps(); field.onchange = setOps;
+  field.onchange = function(){ setOps(); RD_rulePreview(id); };
+  document.getElementById('rdRuleOp').onchange = function(){ RD_rulePreview(id); };
+  document.getElementById('rdRuleOp'); document.querySelector('[data-rd="r-val"]').oninput = function(){ RD_rulePreview(id); };
+  document.getElementById('rdRuleOp'); // no-op
+  RD_rulePreview(id);
+  W_openModal('rdModalUse');
+}
+function RD_rulePreview(id){
+  var f = document.querySelector('[data-rd="r-field"]'), o = document.querySelector('[data-rd="r-op"]'), v = document.querySelector('[data-rd="r-val"]');
+  if (!f) return;
+  var rule = { field:f.value, op:o?o.value:'', values:(v&&v.value?v.value.split(',').map(function(s){return s.trim();}).filter(Boolean):[]) };
+  var proj = RD_projById(RD_instById(id).projectId);
+  var n = RD_ruleMatchCount(rule, proj);
+  var box = document.getElementById('rdRulePreview');
+  if (box) box.innerHTML = ic('info')+'<div>Matches <b>'+RD_num(n)+'</b> of '+RD_num(proj.students)+' students.'+(RD_ruleConflict(rule,id)?' <span style="color:var(--danger)">⚠ overlaps another design\u2019s rule.</span>':'')+'</div>';
+}
+function RD_ruleSave(id){
+  var f = document.querySelector('[data-rd="r-field"]'), o = document.querySelector('[data-rd="r-op"]'), v = document.querySelector('[data-rd="r-val"]');
+  if (!f || !v || !v.value.trim()){ W_toast('Pick a field and value'); return; }
+  var i = RD_instById(id);
+  i.rule = { field:f.value, op:o.value, values:v.value.split(',').map(function(s){return s.trim();}).filter(Boolean) };
+  W_closeModal(); W_toast('Applicability rule saved for '+i.id); RD_render();
+}
+function RD_lock(id){
+  var i = RD_instById(id); if (!i) return;
+  if (!i.rule){ W_toast('Add an applicability rule before locking proof'); return; }
+  i.status='Locked';
+  W_toast('Proof locked — '+i.id+' is now the authoritative print source'); RD_render();
+}
+function RD_newRev(id){
+  var d = RD_byId(id); if (!d) return;
+  var rev = RD_curRev(d);
+  var next = { v:rev.v+1, status:'Draft', created:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), fieldDefs:rev.fieldDefs.slice() };
+  d.revisions.push(next); d.status='Draft';
+  W_toast('Created v'+next.v+' draft — previous published revision stays frozen'); RD_render();
+}
+
+/* ---------- Event delegation ---------- */
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+  if (act==='toggle-theme'){ W_toggleTheme(); return; }
+  if (act==='toggle-rail'){ W_toggleRail(); return; }
+  if (act==='toggle-nav'){ W_toggleNav(); return; }
+  if (act==='close-modal'){ W_closeModal(); return; }
+  if (act==='rd-nav'){ RD_state.tab = el.getAttribute('data-tab'); RD_render(); return; }
+  if (act==='rd-pick-project'){ RD_state.projectId=id; RD_render(); return; }
+  if (act==='rd-create'){ RD_openCreate(); return; }
+  if (act==='create-save'){ RD_createSave(); return; }
+  if (act==='rd-publish'){ RD_publish(id); return; }
+  if (act==='rd-newrev'){ RD_newRev(id); return; }
+  if (act==='rd-use'){ RD_openUse(id); return; }
+  if (act==='use-confirm'){ RD_useConfirm(); return; }
+  if (act==='rd-addrule'){ RD_addRule(id); return; }
+  if (act==='rd-rule-save'){ RD_ruleSave(id); return; }
+  if (act==='rd-lock'){ RD_lock(id); return; }
+  if (act==='rd-auto-open'){ W_toast('Opened in inbuilt designer (vue-fabric-editor) as editable draft'); return; }
+  if (act==='rd-auto'){ RD_openAuto(); return; }
+});
+document.addEventListener('change', function(e){
+  var el = e.target.closest('[data-rd]');
+  if (!el) return;
+  var k = el.getAttribute('data-rd');
+  if (k==='projectId'){ RD_state.projectId = el.value; RD_render(); }
+  if (k==='compatFilter'){ RD_state.compatFilter = el.value; RD_render(); }
+  if (k==='auto-project'){ RD_state.projectId = el.value; RD_openAuto(); }
+});
+
+/* ---------- Init ---------- */
+RD_state.projectId = RD_projects[0].id;
+RD_render();
+</script>
+</body>
+</html>
