@@ -1390,6 +1390,13 @@ const student = {
     ] },
   qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdHVkZW50IjoiYWRtLTIwMjQtMDg3MSIsImV4cCI6MTc4MTYwMDAwMH0.Ks8dQ2fT1mR9aB4v',
 };
+/* School-configurable V-card extras (school sets once via settings store 'vcard_extras'). */
+const schoolExtras = {
+  upiId: 'gvps@upi', feeAmount: '2500', paymentLink: 'https://razorpay.me/greenvalley',
+  feeQr: '', heroVideo: '', youtube: 'https://youtube.com/@greenvalley',
+};
+function feeHas() { return !!(schoolExtras.upiId || schoolExtras.feeQr || schoolExtras.paymentLink || schoolExtras.feeAmount); }
+function feeUpilink() { var u = 'upi://pay?pa=' + encodeURIComponent(schoolExtras.upiId || '') + '&pn=' + encodeURIComponent(student.school || '') + '&cu=INR'; var a = String(schoolExtras.feeAmount || '').replace(/[^0-9.]/g, ''); if (a) u += '&am=' + a; return u; }
 const idStatusFlow = [
   { s: 'Photo Pending', ok: false }, { s: 'Proof Pending', ok: false },
   { s: 'Approved', ok: true }, { s: 'Printing', ok: false }, { s: 'Delivered', ok: false },
@@ -1828,6 +1835,27 @@ function idCardBlock() {
   '</div>';
 }
 
+/* ---------- School fee / payment block (from schoolConfig extras) ---------- */
+function feeBlock() {
+  if (!feeHas()) return '';
+  var ex = schoolExtras;
+  var amt = ex.feeAmount ? '<div class="title-small" style="font-weight:700;color:var(--md-primary);margin-bottom:6px">💰 Amount: ' + ex.feeAmount + '</div>' : '';
+  var img = ex.upiId
+    ? '<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=00696e&bgcolor=ffffff&margin=0&data=' + encodeURIComponent(feeUpilink()) + '" alt="Fee QR" style="width:150px;height:150px;display:block;margin:0 auto">'
+    : (ex.feeQr ? '<img src="' + ex.feeQr + '" alt="Fee QR" style="width:150px;height:150px;display:block;margin:0 auto;object-fit:contain">' : '');
+  var qrBlock = img
+    ? '<div style="text-align:center"><div style="background:#fff;border-radius:12px;padding:10px;display:inline-block">' + img + '</div><div class="body-small t-muted" style="margin-top:8px">' + (ex.upiId ? 'UPI ID: ' + ex.upiId : 'Apne UPI / bank app se scan karein') + '</div></div>'
+    : '';
+  var payBtn = ex.paymentLink
+    ? '<a class="btn filled" style="width:100%;margin-top:12px" href="' + ex.paymentLink + '" target="_blank" rel="noopener">' + ic('qr', 'sm') + ' Pay Online</a>'
+    : '';
+  return '<div class="card outlined" style="margin-top:16px">' +
+    '<div class="row" style="gap:10px"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('qr') + '</span>' +
+    '<div style="flex:1"><div class="title-small">Pay Fees Online</div><div class="body-small t-muted">Fees jama karne ke liye scan karein</div></div></div>' +
+    '<div style="margin-top:14px">' + amt + qrBlock + payBtn + '</div>' +
+  '</div>';
+}
+
 /* ---------- Screen: Student home ---------- */
 function screenStudent() {
   return '<section class="screen" data-screen="student"><div class="content">' +
@@ -1963,6 +1991,8 @@ function screenIdcard() {
     '<p class="body-medium t-muted" style="margin:0 0 16px">Front and back of your identity card. The PDF is watermarked for verification; the QR is a signed, time-limited token.</p>' +
     '<p class="body-small t-muted" style="margin:0 0 14px">· GET /api/student/id-card · GET /api/student/id-card/pdf (watermarked PDF share)</p>' +
     idCardBlock() +
+    /* School-configurable fee / payment block (UPI QR + amount + Pay Online). */
+    feeBlock() +
     /* Per-student ID-card journey (STU_C_ · 8-stage model) — own card, view-only (C28). */
     STU_C_journeyBlock() +
     STU_C_logistics(STU_C_cardOf()) +

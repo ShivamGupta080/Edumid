@@ -968,6 +968,7 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
       <input type="search" id="sv-search" placeholder="Search my clients, projects, orders…" aria-label="Search my clients, projects, orders" autocomplete="off">
     </div>
     <div class="topbar-actions">
+      <a class="chip primary" href="reusable_design_library.html" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
       <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
       <button class="btn btn-sm btn-tonal sv-ctx-btn" data-sv="ctx" aria-haspopup="true" aria-expanded="false" aria-label="Change scope: school, project, academic year" title="Change scope (my own schools only)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
@@ -2261,6 +2262,7 @@ function ic(name, cls) {
     { id: 'data', label: 'Data & Photos', icon: 'database', group: 'Operations', badge: 2, badgeTone: 'warn' },
     { id: 'students', label: 'Students & Photos', icon: 'graduationCap', group: 'Operations', badge: 3, badgeTone: 'warn' },
     { id: 'proof', label: 'Design & Proof', icon: 'image', group: 'Operations' },
+    { id: 'vcard-fee', label: 'V-card Fee / Payment', icon: 'qrCode', group: 'Operations' },
     { id: 'production', label: 'Production & Delivery', icon: 'truck', group: 'Operations' },
     { id: 'quotes', label: 'Quotes', icon: 'receipt', group: 'Commercial', badge: 1, badgeTone: '' },
     { id: 'orders', label: 'Print Orders', icon: 'printer', group: 'Commercial', badge: 1, badgeTone: 'warn' },
@@ -2273,7 +2275,7 @@ function ic(name, cls) {
     { id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' }
   ];
 
-  var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0, drill: null, listFilter: null, poFilter: { q: '', status: '', placedFor: '' }, poFocus: null, todayFilter: 'all', assignFor: null, recapFor: null };
+  var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0, drill: null, listFilter: null, poFilter: { q: '', status: '', placedFor: '' }, poFocus: null, todayFilter: 'all', assignFor: null, recapFor: null, svcfClient: (SV_clients[0] && SV_clients[0].id), vcardFee: (function () { try { return JSON.parse(localStorage.getItem('sv_vcard_fee') || '{}'); } catch (e) { return {}; } })() };
   var SV_STATE_ORDERS = { f: 'all' };
 
   /* Keep focus/scroll sane when a list re-renders from its own search/filter input. */
@@ -4165,6 +4167,54 @@ function ic(name, cls) {
       '</div>';
   }
 
+  /* V-card Fee / Payment — school-configurable extras (settings store → vcard_extras). */
+  function SV_screenVcardFee() {
+    var sel = SV_state.svcfClient || (SV_clients[0] && SV_clients[0].id);
+    var client = null; for (var i = 0; i < SV_clients.length; i++) if (SV_clients[i].id === sel) client = SV_clients[i];
+    var ex = SV_state.vcardFee[sel] || {};
+    var upiLink = 'upi://pay?pa=' + encodeURIComponent(ex.upiId || '') + '&pn=' + encodeURIComponent((client && client.name) || '') + '&cu=INR';
+    if (ex.feeAmount) upiLink += '&am=' + String(ex.feeAmount).replace(/[^0-9.]/g, '');
+    var qrImg = ex.upiId
+      ? '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&color=00696e&bgcolor=ffffff&margin=0&data=' + encodeURIComponent(upiLink) + '" alt="Fee QR" style="width:130px;height:130px">'
+      : (ex.feeQr ? '<img src="' + SV_es(ex.feeQr) + '" alt="Fee QR" style="width:130px;height:130px;object-fit:contain">' : '');
+    var opts = SV_clients.map(function (c) {
+      return '<option value="' + SV_es(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + SV_es(c.name) + '</option>';
+    }).join('');
+    return SV_pageHead('V-card Fee / Payment', 'School apne public V-card par fee/payment block khud set karta hai. Ye settings school ke student V-card par render hoti hain (settings store → vcard_extras).') +
+      '<div class="vn-stack">' +
+      '<div class="card"><div class="card-head"><div class="card-title">School ke liye configure karein</div></div>' +
+        '<div class="grid-12">' +
+        '<div class="span-6"><div class="field"><label>School / Client</label><select id="svcfClient">' + opts + '</select></div></div>' +
+        '<div class="span-6"><div class="field"><label>UPI ID (school@upi) — QR khud generate hoga</label><input id="svcfUpi" value="' + SV_es(ex.upiId || '') + '" placeholder="school@upi"></div></div>' +
+        '<div class="span-6"><div class="field"><label>Fee QR image link (ya upar UPI ID)</label><input id="svcfQr" value="' + SV_es(ex.feeQr || '') + '" placeholder="https://cdn/fee.png"></div></div>' +
+        '<div class="span-6"><div class="field"><label>Fee amount (₹)</label><input id="svcfAmt" value="' + SV_es(ex.feeAmount || '') + '" placeholder="1500"></div></div>' +
+        '<div class="span-6"><div class="field"><label>Payment link (Pay Online button)</label><input id="svcfPay" value="' + SV_es(ex.paymentLink || '') + '" placeholder="https://razorpay.me/..."></div></div>' +
+        '<div class="span-6"><div class="field"><label>Hero video (page ke sabse upar mp4)</label><input id="svcfHero" value="' + SV_es(ex.heroVideo || '') + '" placeholder="https://cdn/hero.mp4"></div></div>' +
+        '<div class="span-6"><div class="field"><label>YouTube channel URL</label><input id="svcfYt" value="' + SV_es(ex.youtube || '') + '" placeholder="https://youtube.com/@school"></div></div>' +
+        '</div>' +
+        '<div style="margin-top:14px"><button class="btn btn-primary" data-act="save-vcard-fee">' + ic('check') + ' Save Fee / Payment</button></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Preview — is school ka V-card fee block</div></div>' +
+        '<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">' +
+        (ex.feeAmount ? '<div><div class="kpi-value num">₹' + SV_es(ex.feeAmount) + '</div><div class="cell-sub">Fee amount</div></div>' : '') +
+        (qrImg ? '<div style="text-align:center"><div style="background:#fff;border:1px solid var(--outline-variant);border-radius:10px;padding:8px;display:inline-block">' + qrImg + '</div><div class="cell-sub" style="margin-top:6px">' + SV_es(ex.upiId || 'Fee QR') + '</div></div>' : '') +
+        (ex.paymentLink ? '<a class="btn btn-primary" href="' + SV_es(ex.paymentLink) + '" target="_blank" rel="noopener">Pay Online</a>' : '') +
+        '</div>' +
+        (!(ex.upiId || ex.feeQr || ex.feeAmount || ex.paymentLink) ? '<div class="cell-sub">Abhi kuch set nahi — upar fields bharo aur Save karo.</div>' : '') +
+      '</div>' +
+      '</div>';
+  }
+
+  function SV_saveVcardFee() {
+    var selEl = document.getElementById('svcfClient');
+    var sel = selEl ? selEl.value : SV_state.svcfClient;
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    SV_state.vcardFee[sel] = { upiId: g('svcfUpi'), feeQr: g('svcfQr'), feeAmount: g('svcfAmt'), paymentLink: g('svcfPay'), heroVideo: g('svcfHero'), youtube: g('svcfYt') };
+    try { localStorage.setItem('sv_vcard_fee', JSON.stringify(SV_state.vcardFee)); } catch (e) {}
+    window.W_toast('V-card fee/payment saved — school ke student V-card par render hoga');
+    SV_render();
+  }
+
   var SV_screens = {
     dashboard: SV_screenDashboard,
     today: SV_screenToday,
@@ -4172,6 +4222,7 @@ function ic(name, cls) {
     projects: SV_screenProjects,
     data: SV_screenData,
     proof: SV_screenProof,
+    'vcard-fee': SV_screenVcardFee,
     quotes: SV_screenQuotes,
     orders: SV_screenOrders,
     'my-orders': SV_screenMyOrders,
@@ -4562,6 +4613,7 @@ function ic(name, cls) {
       case 'close-quote': window.W_closeModal('svModalQuote'); break;
       case 'open-order': SV_openOrder(Number(i)); break;
       case 'confirm-order': SV_confirmOrder(); break;
+      case 'save-vcard-fee': SV_saveVcardFee(); break;
       case 'close-order': window.W_closeModal('svModalOrder'); break;
       case 'open-refund': SV_openRefund(); break;
       case 'submit-refund': SV_submitRefund(); break;
