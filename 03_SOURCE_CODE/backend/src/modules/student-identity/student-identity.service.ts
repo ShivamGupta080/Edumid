@@ -4,7 +4,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { CardsService } from '../cards/cards.service';
 import { buildIdCardPdf } from './id-card.pdf';
-import { mintCardToken, verifyCardToken } from './card-token';
+import { mintCardToken, tokenHash, verifyCardToken } from './card-token';
 
 /**
  * M-release — Student identity (PRS §15.3 "Student ID" + §15.4). Read-only.
@@ -133,6 +133,7 @@ export class StudentIdentityService {
   async verifyCard(token: string) {
     const payload = verifyCardToken(token);
     if (!payload) return null;
+    if (await this.isTokenRevoked(token)) return null;
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.full_name, s.status, s.profile, s.custom_fields,
               c.name AS client_name, pa.processed_url AS photo_url, pa.original_url AS photo_orig
@@ -172,14 +173,47 @@ export class StudentIdentityService {
   async getPublicVcard(token: string): Promise<Record<string, unknown> | null> {
     const payload = verifyCardToken(token);
     if (!payload) return null;
+    if (await this.isTokenRevoked(token)) return null;
     const kind = payload.kind ?? 'student';
     return kind === 'staff'
       ? this.getStaffVcard(payload.sid, payload.cid)
       : this.getStudentVcard(payload.sid, payload.cid, token);
   }
 
+  /** POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR token.
+   *  The caller must belong to the token's client (school) so a school can only
+   *  revoke its own cards. Idempotent: revoking an already-revoked token is a no-op.
+   *  Returns false when the token is invalid/expired OR belongs to another client. */
+  async revokeCardToken(user: AuthedUser, token: string): Promise<boolean> {
+    const payload = verifyCardToken(token);
+    if (!payload) return false;
+    if (user.client !== payload.cid) return false;
+    await this.pool.query(
+      `INSERT INTO card_token_revocations (token_hash, sid, cid, reason)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (token_hash) DO NOTHING`,
+      [tokenHash(token), payload.sid, payload.cid, 'explicit revoke'],
+    );
+    return true;
+  }
+
+  /** True when the token is blacklisted (lost/compromised printed card). */
+  private async isTokenRevoked(token: string): Promise<boolean> {
+    const r = await this.pool.query(
+      `SELECT 1 FROM card_token_revocations WHERE token_hash = $1`,
+      [tokenHash(token)],
+    );
+    return r.rowCount === 1;
+  }
+
   /** Student V-card: the render-ready card bundle (form-settings-allowed fields). */
   private async getStudentVcard(studentId: string, clientId: string, token: string): Promise<Record<string, unknown> | null> {
+    // Status gate: an inactive/left student's printed card stops working (revocation).
+    const st = await this.pool.query(
+      `SELECT 1 FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL AND status = 'active'`,
+      [studentId, clientId],
+    );
+    if (st.rowCount !== 1) return null;
     const bundle = await this.cards.getCardBundle(clientId, studentId);
     if (!bundle) return null;
     return {

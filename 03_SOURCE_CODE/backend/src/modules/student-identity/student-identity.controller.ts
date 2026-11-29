@@ -6,6 +6,7 @@ import {
   HttpStatus,
   NotFoundException,
   Param,
+  Post,
   Query,
   Req,
   StreamableFile,
@@ -106,5 +107,20 @@ export class StudentIdentityController {
     const result = await this.identity.getPublicVcard(token);
     if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Verification link is invalid or expired' });
     return result;
+  }
+
+  /**
+   * POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR link.
+   * Client-scoped: the caller may only revoke tokens belonging to their own
+   * school. A revoked link returns 401 on the public verify/vcard endpoints.
+   * Idempotent — revoking an already-revoked token is a no-op success.
+   */
+  @Post('identity/vcard/:token/revoke')
+  @RequireScope('client')
+  @HttpCode(HttpStatus.OK)
+  async revokeVcard(@Req() req: any, @Param('token') token: string) {
+    const ok = await this.identity.revokeCardToken(req.user, token);
+    if (!ok) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Token is invalid, expired, or belongs to another school' });
+    return { revoked: true };
   }
 }

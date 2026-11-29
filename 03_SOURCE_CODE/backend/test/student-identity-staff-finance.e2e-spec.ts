@@ -349,4 +349,74 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(res.body.data.person.role).toBe('staff');
     expect(res.body.data.person.staff_id).toBeTruthy();
   });
+
+  it('revoking a token blacklists it — the public vcard then returns 401 (lost-card revocation)', async () => {
+    const { clientId } = await seedSchool('rv1');
+    const studentId = await seedStudent(clientId, 'RV-1001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId);
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+
+    // Before revoke: public read works.
+    const before = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(before.status).toBe(200);
+
+    // A client-scoped user of the SAME school revokes it.
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const revoke = await request(app.getHttpServer())
+      .post(`/api/v1/identity/vcard/${vtoken}/revoke`)
+      .set('Authorization', `Bearer ${principal.token}`);
+    expect(revoke.status).toBe(200);
+    expect(revoke.body.revoked).toBe(true);
+
+    // Revoked → public verify + vcard both reject (lost/compromised card dead).
+    const after = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(after.status).toBe(401);
+    const verify = await request(app.getHttpServer()).get(`/api/v1/verify-card/${vtoken}`);
+    expect(verify.status).toBe(401);
+
+    // Idempotent: revoking again is a no-op success (still revoked).
+    const again = await request(app.getHttpServer())
+      .post(`/api/v1/identity/vcard/${vtoken}/revoke`)
+      .set('Authorization', `Bearer ${principal.token}`);
+    expect(again.status).toBe(200);
+  });
+
+  it('a school cannot revoke another school\'s card token (401) — no cross-client revocation', async () => {
+    const { clientId } = await seedSchool('rv2');
+    const studentId = await seedStudent(clientId, 'RV-2001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId);
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+
+    // Different school's principal tries to revoke → must fail.
+    const other = await seedSchool('rv2b');
+    const outsider = await seedSchoolUser(other.clientId, 'school_admin');
+    const res = await request(app.getHttpServer())
+      .post(`/api/v1/identity/vcard/${vtoken}/revoke`)
+      .set('Authorization', `Bearer ${outsider.token}`);
+    expect(res.status).toBe(401);
+
+    // Original token still live.
+    const stillLive = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(stillLive.status).toBe(200);
+  });
+
+  it('an inactive (left) student\'s vcard stops working — status-based revocation', async () => {
+    const { clientId } = await seedSchool('rv3');
+    const studentId = await seedStudent(clientId, 'RV-3001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId);
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+    expect((await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`)).status).toBe(200);
+
+    // Mark the student inactive (left school).
+    await pool.query(`UPDATE students SET status = 'inactive' WHERE id = $1`, [studentId]);
+    const res = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('INVALID_CARD_TOKEN');
+  });
 });

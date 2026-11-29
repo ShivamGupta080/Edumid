@@ -52,6 +52,11 @@ export function mintCardToken(sid: string, cid: string, ttlSeconds = CARD_TOKEN_
   return mintIdentityToken(sid, cid, 'student', ttlSeconds);
 }
 
+/** sha256 hex of a token — the blacklist key (token itself is never stored). */
+export function tokenHash(token: string): string {
+  return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
 /** Verify signature + expiry; returns the payload or null (never throws). */
 export function verifyCardToken(token: string | undefined | null): CardTokenPayload | null {
   if (!token || typeof token !== 'string') return null;
