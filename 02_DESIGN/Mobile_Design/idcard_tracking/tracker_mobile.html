@@ -1160,7 +1160,7 @@ function openDetail(id){
   return '<div class="'+cls+'"><span class="tdot">'+(t?ic('check'):(i+1))+'</span>'
    +'<div class="tmain"><div class="tl">'+esc(st.label)+'</div><div class="tt">'+esc(tt)+'</div></div></div>';
  }).join('');
- /* detail sheet body: tracking (Full Status Bar) first, then profile (original order) */
+ /* detail sheet body: profile (full student detail) FIRST, then tracking (Full Status Bar) */
  var trackBlock='<div class="sect">Full Status Bar</div>'
   +'<div class="rail'+(done?' done':'')+'"><div class="fill" style="width:'+pct+'%"></div></div>'
   +'<div class="rail-pct'+(done?' done':'')+'"><b>'+s.stage+' / 8</b> · '+pct+'%</div>'
@@ -1180,7 +1180,7 @@ function openDetail(id){
   + '<span class="k">Admission ID</span><span class="v">'+esc(s.id)+'</span>'
   + '<span class="k">Address</span><span class="v">'+esc(s.addr)+'</span>'
   +'</div>';
- var bodyHtml=trackBlock+profileBlock;
+ var bodyHtml=profileBlock+trackBlock;
  var html='<div class="sheet"><div class="sheet-head" style="border-bottom:none;padding-bottom:0">'
   +'<div class="d-head"><div class="d-av">'+(s.photo?'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3.6-6 8-6s8 2 8 6v1z"/></svg>':ic('user'))+'</div>'
   +'<div><h2 class="d-nm">'+esc(s.name)+'</h2><div class="d-sb">'+esc(s.cls)+' · '+esc(s.id)+'</div>'
