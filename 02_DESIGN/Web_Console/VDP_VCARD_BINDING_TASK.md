@@ -115,3 +115,25 @@ it swept in my card-token / student-identity / vdp_templates / task-spec / test
 files). I did not author that commit. The `cards.service.ts` QR work is committed
 separately and cleanly as `b316e26`. Parallel tasks should use separate worktrees
 (.hermes.md governance) — flagging so the bundled commit's message is understood.
+
+## School-configurable V-card extras — fee / payment (DONE 2026-11-29)
+
+Schools can now control their own **fee/payment block** (and hero video, YouTube
+link) on the public V-card **without code changes**, via the client-scoped
+settings store (`settings` table, `scope='client'`, key `vcard_extras`):
+
+- **Extras keys** (`student-identity.service.ts getSchoolExtras()`): `heroVideo`,
+  `feeQr`, `upiId`, `feeAmount`, `paymentLink`, `youtube` — returned in BOTH the
+  authenticated `GET /api/v1/student/id-card` payload and the public
+  `GET /api/v1/verify-card/:token` payload under `school.extras`.
+- **Fee section rendering** (both `edumid_vdp_templates.html` studio/preview and
+  `edumid_student_vdp.html`): if the school sets a `upiId`, the page **auto-generates
+  an `upi://pay?pa=…&am=…` deep-link QR** (qrserver) — no image upload needed; else it
+  uses an uploaded `feeQr` image. `feeAmount` shows a "💰 Amount" line; `paymentLink`
+  renders a "💳 Pay Online" button. Section hides when all are empty.
+- **UI inputs:** templates-page Studio "Fee / Payment" card (UPI ID / QR image /
+  amount / payment link) and student-vdp setup form both write the extras; the
+  live-token path (`vcardToSchool`) maps `d.school.extras` → SCHOOL.
+- **Verified:** backend extras round-trip e2e (19/19); browser DOM check on both
+  pages — fee section renders generated UPI QR + amount + Pay Online.
+- Committed `d2184b8`.
