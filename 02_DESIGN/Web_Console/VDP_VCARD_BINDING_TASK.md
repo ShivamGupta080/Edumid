@@ -74,3 +74,38 @@ Generate a custom digital V-card for **every student, teacher and staff** that:
   401 for invalid/expired, rate-limits after N requests.
 - `edumid_vdp_templates.html?token=...` renders a real student V-card.
 - A forged/modified token returns 401 (no cross-user detail leak).
+
+## Implementation status (2026-11-29)
+
+DONE + verified:
+- `card-token.ts`: added `kind` discriminator (`student` default | `staff`) +
+  `mintIdentityToken(pid, cid, kind, ttl)`. `mintCardToken` delegates (backward-compatible).
+- `student-identity.service.ts`: `getPublicVcard(token)` → student (card-bundle
+  fields = form-settings-allowed) or staff (`users` role-key projection) + school branding.
+- `student-identity.controller.ts`: `GET /api/v1/identity/vcard/:token` (public,
+  rate-limited, 401 on invalid/expired). `verify-card` contract untouched.
+- `edumid_vdp_templates.html`: `?token=` → fetch vcard endpoint → render real
+  person in the current 100-template design; page QR encodes the encrypted link.
+  Mock `STUDENTS`/`SCHOOL` remain the no-token fallback. Browser-verified both
+  student + staff tokens.
+- `cards.service.ts`: card bundle emits `qr.data` = encrypted V-card link
+  (long-lived token, `PUBLIC_VCARD_TTL_DAYS` default 1825d; `PUBLIC_VCARD_BASE`
+  points the QR at the V-card page). DEFAULT_DESIGN gains a `qr` box.
+
+BACKEND e2e: identity/vcard (student+staff+tampered 401) + cards/templates-proofs/
+mobile-sync suites green. One PRE-EXISTING failure `orders.e2e-spec.ts:143`
+(print-order release via Razorpay webhook) unrelated to this task.
+
+FOLLOW-UP (next task):
+- Web `CardPreview.tsx` does not yet RENDER the `qr.data` as a scannable QR image
+  (no QR lib in `03_SOURCE_CODE/web`). Backend emits the link; the renderer needs
+  a QR dependency (e.g. `qrcode`) — dependency decision + Next.js build verify.
+
+## Concurrency note
+
+My earlier V-card backend+frontend+tests were committed by a CONCURRENT worker
+bundled into their unrelated commit `4a17d51` (message describes roster work, but
+it swept in my card-token / student-identity / vdp_templates / task-spec / test
+files). I did not author that commit. The `cards.service.ts` QR work is committed
+separately and cleanly as `b316e26`. Parallel tasks should use separate worktrees
+(.hermes.md governance) — flagging so the bundled commit's message is understood.
