@@ -140,6 +140,11 @@ describe('M2/M4 cards (e2e)', () => {
     expect(card.background).toBe('#1A237E');
     expect(card.photo).toMatchObject({ x: 40, y: 120, w: 240, h: 300 });
     expect(card.photo.url).toMatch(/^uploads\//);
+    // QR encodes the encrypted V-card link (HMAC-signed token, never a raw id).
+    expect(card.qr).toBeTruthy();
+    expect(card.qr.data).toContain('/verify-card/');
+    expect(card.qr.data).toContain('.'); // token = body.signature
+    expect(card.qr).toMatchObject({ x: 880, y: 500, w: 130, h: 130 });
     const fields = card.fields as Array<{ key: string; text: string }>;
     const byKey = Object.fromEntries(fields.map((f) => [f.key, f]));
     expect(byKey.name.text).toBe('Ada Lovelace');

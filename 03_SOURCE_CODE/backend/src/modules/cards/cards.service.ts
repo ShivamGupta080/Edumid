@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundEx
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { mintCardToken } from '../student-identity/card-token';
 
 /**
  * M2/M4 — ID-card generation + template provisioning (OPTION A).
@@ -69,7 +70,7 @@ export class CardsService {
     const photoRow = photo.rows[0] ?? null;
     const photoUrl = photoRow ? (photoRow.processed_url || photoRow.original_url) : null;
 
-    const card = this.composeCard(design, student, photoUrl);
+    const card = this.composeCard(design, student, photoUrl, this.publicVcardLink(student.id, clientId));
 
     return {
       data: {
@@ -141,7 +142,7 @@ export class CardsService {
       },
       photo_url: photoUrl,
       template: { template_id: tpl.templateId, name: tpl.name, version: tpl.version },
-      card: this.composeCard(design, student, photoUrl),
+      card: this.composeCard(design, student, photoUrl, this.publicVcardLink(studentId, clientId)),
     };
   }
 
@@ -152,7 +153,7 @@ export class CardsService {
    * custom_fields). Photo box uses the design's photo field box; null when the
    * student has no approved photo.
    */
-  private composeCard(design: any, student: any, photoUrl: string | null) {
+  private composeCard(design: any, student: any, photoUrl: string | null, qrLink: string | null) {
     const fieldsMap = (design?.fields ?? {}) as Record<string, any>;
     const profile = (student.profile ?? {}) as Record<string, any>;
     const custom = (student.custom_fields ?? {}) as Record<string, any>;
@@ -168,7 +169,7 @@ export class CardsService {
 
     const fields: Array<{ key: string; x: number; y: number; size: number; text: string }> = [];
     for (const [key, cfg] of Object.entries(fieldsMap)) {
-      if (key === 'logo' || key === 'photo') continue; // image placements, not text fields
+      if (key === 'logo' || key === 'photo' || key === 'qr') continue; // image placements, not text fields
       const c = (cfg ?? {}) as any;
       fields.push({ key, x: c.x ?? 0, y: c.y ?? 0, size: c.size ?? 16, text: values[key] ?? '' });
     }
@@ -178,12 +179,19 @@ export class CardsService {
       ? { x: photoBox.x ?? 0, y: photoBox.y ?? 0, w: photoBox.w ?? 0, h: photoBox.h ?? 0, url: photoUrl }
       : null;
 
+    // QR encodes the encrypted V-card link (scannable → public digital V-card).
+    const qrBox = fieldsMap.qr as any;
+    const qr = qrLink && qrBox
+      ? { x: qrBox.x ?? 0, y: qrBox.y ?? 0, w: qrBox.w ?? 0, h: qrBox.h ?? 0, data: qrLink }
+      : null;
+
     return {
       width: design?.width ?? 1050,
       height: design?.height ?? 675,
       background: design?.background ?? '#1A237E',
       fields,
       photo,
+      qr,
     };
   }
 
@@ -225,6 +233,23 @@ export class CardsService {
     if (!user?.vendor) throw new ForbiddenException({ code: 'SCOPE', message: 'Vendor scope required' });
   }
 
+  /**
+   * Encrypted V-card link encoded in the card's QR (PRS §15.4). The token is
+   * HMAC-signed (never a raw DB id), so the link cannot be modified to read
+   * another user's detail. Printed QRs must outlive a share link, so they use a
+   * long-lived token (PUBLIC_VCARD_TTL_DAYS, default 1825 = 5y). Set
+   * PUBLIC_VCARD_BASE to the public V-card page URL to make the QR open the
+   * rich digital V-card; otherwise it falls back to the public verify endpoint.
+   */
+  private publicVcardLink(studentId: string, clientId: string): string {
+    const ttlDays = Number(process.env.PUBLIC_VCARD_TTL_DAYS || 1825);
+    const token = mintCardToken(studentId, clientId, ttlDays * 24 * 60 * 60);
+    const base = (process.env.PUBLIC_VCARD_BASE || '').trim();
+    if (!base) return `/api/verify-card/${token}`;
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}token=${token}`;
+  }
+
   private async assertClient(user: AuthedUser, clientId: string) {
     const res = await this.pool.query(
       `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
@@ -249,5 +274,7 @@ export const DEFAULT_DESIGN = {
     admission_no: { x: 320, y: 300, size: 20 },
     class: { x: 320, y: 340, size: 20 },
     valid_till: { x: 320, y: 400, size: 18 },
+    // QR encodes the encrypted V-card link (scannable → public digital V-card).
+    qr: { x: 880, y: 500, w: 130, h: 130 },
   },
 };
