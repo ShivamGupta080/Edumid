@@ -25,6 +25,34 @@
 .sidebar-foot{flex:0 0 auto;border-top:1px solid var(--outline-variant);padding:14px 16px;display:flex;align-items:center;gap:10px}.sidebar-foot .avatar{width:34px;height:34px}.sidebar-foot-text{min-width:0}.sidebar-foot-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sidebar-foot-role{font-size:11px;color:var(--on-surface-variant);white-space:nowrap}
 .topbar{grid-column:2;min-width:0;grid-row:1;height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--outline-variant);display:flex;align-items:center;gap:14px;padding:0 var(--gutter);position:sticky;top:0;z-index:30}.icon-btn{width:44px;height:44px;border-radius:var(--r-md);border:0;background:transparent;color:var(--on-surface-variant);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}.icon-btn:hover{background:var(--surface-container-high);color:var(--on-surface)}.icon-btn svg{width:22px;height:22px}.page-title{font-size:18px;font-weight:650;letter-spacing:-.2px;white-space:nowrap}.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
 .content{grid-column:2;min-width:0;grid-row:2;padding:var(--gutter);overflow-x:hidden}.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:20px}.page-head h1{font-size:26px;font-weight:700;letter-spacing:-.4px}.page-head p{color:var(--on-surface-variant);font-size:14px;margin-top:4px}.page-head .head-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.rd-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:14px 16px;background:var(--surface-container-high);border:1px solid var(--outline-variant);border-radius:var(--r-lg);margin-bottom:20px}
+.rd-flow-node{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r-md);border:0;background:transparent;color:var(--on-surface-variant);font-size:12.5px;font-weight:600;cursor:pointer}
+.rd-flow-node .rd-flow-dot{width:22px;height:22px;border-radius:999px;background:var(--surface-container);color:var(--on-surface-variant);display:grid;place-items:center;font-size:11px;font-weight:700}
+.rd-flow-node.done .rd-flow-dot{background:var(--primary);color:var(--on-primary)}
+.rd-flow-node.cur{background:var(--secondary-container);color:var(--on-secondary-container)}
+.rd-flow-node.cur .rd-flow-dot{background:var(--primary);color:var(--on-primary)}
+.rd-flow-nav{margin-left:auto;display:flex;align-items:center;gap:10px}
+.rd-flow-pos{font-size:12px;color:var(--on-surface-variant);font-weight:600}
+.rd-flow-role{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary);padding:6px 10px;background:var(--primary-container);border-radius:var(--r-md);margin-right:4px}
+.rd-roles{display:flex;align-items:center;gap:4px;background:var(--surface-container-high);border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:3px}
+.rd-role{border:0;background:transparent;color:var(--on-surface-variant);font-size:12px;font-weight:600;padding:7px 12px;border-radius:var(--r-md);cursor:pointer;white-space:nowrap}
+.rd-role.on{background:var(--primary);color:var(--on-primary)}
+.rd-drill{cursor:pointer;transition:background .15s}
+.rd-drill:hover{background:var(--surface-container-high)}
+.rd-drawer-ovl{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s;z-index:100}
+.rd-drawer-ovl.on{opacity:1;pointer-events:auto}
+.rd-drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,92vw);background:var(--surface);border-left:1px solid var(--outline-variant);box-shadow:var(--elev-3);transform:translateX(100%);transition:transform .24s cubic-bezier(.4,0,.2,1);z-index:101;display:flex;flex-direction:column}
+.rd-drawer.on{transform:translateX(0)}
+.rd-drawer-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--outline-variant);flex:0 0 auto}
+.rd-drawer-head .rd-dtitle{flex:1;min-width:0}
+.rd-drawer-head h2{font-size:16px;font-weight:700;letter-spacing:-.2px;margin:0}
+.rd-drawer-head p{font-size:12px;color:var(--on-surface-variant);margin:2px 0 0}
+.rd-drawer-body{flex:1 1 auto;overflow-y:auto;padding:18px}
+.rd-drawer-body .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--outline-variant);font-size:13px}
+.rd-drawer-body .row .k{color:var(--on-surface-variant);font-weight:500}
+.rd-drawer-body .row .v{font-weight:600;text-align:right}
+.rd-drawer-foot{flex:0 0 auto;padding:14px 18px;border-top:1px solid var(--outline-variant);display:flex;gap:10px;justify-content:flex-end}
+.rd-dkv{font-size:12.5px;line-height:1.5;color:var(--on-surface-variant)}
 .grid-12{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gutter)}
 .card{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:20px;box-shadow:var(--elev-1)}.card-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.card-title{font-size:15px;font-weight:650;letter-spacing:-.1px}.card-sub{font-size:12px;color:var(--on-surface-variant)}.card-head .card-action{margin-left:auto}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}.grid-12>.kpi:not([class*="span-"]){grid-column:span 2}
 .kpi{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--elev-1);display:flex;flex-direction:column;gap:8px;min-width:0}.kpi-top{display:flex;align-items:center;gap:10px;color:var(--on-surface-variant);font-size:13px;font-weight:500}.kpi-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;background:var(--primary-container);color:var(--on-primary-container)}.kpi-icon svg{width:19px;height:19px}.kpi-value{font-size:30px;font-weight:750;letter-spacing:-.8px;line-height:1.1}
@@ -70,6 +98,56 @@
 .rd-rule{border:1px dashed var(--outline);border-radius:var(--r-md);padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .rd-layout-row{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--outline-variant)}
 .rd-layout-row:last-child{border-bottom:0}.rd-zone{width:86px;flex:0 0 auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--on-surface-variant)}
+.rd-steps{display:flex;align-items:center;gap:0;margin:14px 0 2px;flex-wrap:wrap}
+.rd-step{display:flex;align-items:center;gap:8px}
+.rd-step .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--surface-container-high);color:var(--on-surface-variant)}
+.rd-step.done .dot{background:var(--success);color:#fff}
+.rd-step.now .dot{background:var(--primary);color:var(--on-primary)}
+.rd-step span{font-size:12px;font-weight:600;color:var(--on-surface-variant);white-space:nowrap}
+.rd-step.done span,.rd-step.now span{color:var(--on-surface)}
+.rd-step-conn{width:26px;height:2px;background:var(--outline-variant);margin:0 8px}
+.rd-step-conn.done{background:var(--success)}
+/* ===== upgrade styles (Design Studio VDP v1.0 + Template Gallery + Zero-Mapping) ===== */
+.rd-gfilter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.rd-gfilter .gsearch{flex:1 1 200px;min-width:160px;height:42px;border-radius:999px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 16px;font-size:14px}
+.rd-gfilter select{height:42px;border-radius:999px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 14px;font-size:13px}
+.rd-star{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#9a6400;display:grid;place-items:center;cursor:pointer;box-shadow:var(--elev-1);z-index:2}
+.rd-star svg{width:16px;height:16px}
+.rd-star.on{background:#ffd166;color:#5c3d00}
+.rd-rec{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px}
+.rd-rec .rec-item{flex:0 0 auto;width:150px;border:1px solid var(--outline-variant);border-radius:var(--r-md);background:var(--surface-container-lowest);overflow:hidden;cursor:pointer;box-shadow:var(--elev-1)}
+.rd-rec .rec-item:hover{border-color:var(--primary)}
+.rd-rec .rec-thumb{height:64px;display:grid;place-items:center;background:var(--surface-container-low)}
+.rd-rec .rec-name{font-size:11.5px;font-weight:600;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.rd-badge.ok{background:var(--success-container);color:var(--success)}
+.rd-badge.warn{background:var(--warn-container);color:var(--warn)}
+.rd-badge.bad{background:var(--danger-container);color:var(--danger)}
+.rd-reggrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1180px){.rd-reggrid{grid-template-columns:1fr}}
+.rd-regcell{border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:12px 14px;background:var(--surface-container-lowest)}
+.rd-regcell .rid{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--primary)}
+.rd-regcell .rlbl{font-size:13.5px;font-weight:600;margin-top:2px}
+.rd-sheet{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--surface-container);border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:10px}
+.rd-sheet-cell{aspect-ratio:85.6/54;border:1px dashed var(--outline);border-radius:3px;display:grid;place-items:center;font-size:9px;color:var(--on-surface-variant);background:var(--surface-container-lowest)}
+.rd-sheet-cell.hot{background:var(--primary-container);color:var(--on-primary-container);border-color:var(--primary)}
+.rd-gate{display:flex;flex-direction:column;gap:8px}
+.rd-gate .gate-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--outline-variant);border-radius:var(--r-md);background:var(--surface-container-lowest)}
+.rd-gate .gate-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto}
+.rd-gate .gate-ic.ok{background:var(--success-container);color:var(--success)}
+.rd-gate .gate-ic.bad{background:var(--danger-container);color:var(--danger)}
+.rd-gate .gate-ic svg{width:16px;height:16px}
+.rd-mode{display:flex;gap:10px;flex-wrap:wrap}
+.rd-mode .mode{flex:1 1 200px;border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:12px;background:var(--surface-container-lowest);cursor:pointer}
+.rd-mode .mode.active{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-container)}
+.rd-mode .mode b{font-size:13.5px}
+.rd-mode .mode .mdesc{font-size:12px;color:var(--on-surface-variant);margin-top:2px}
+.rd-cr{border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:14px;background:var(--surface-container-lowest);display:flex;flex-direction:column;gap:8px}
+.rd-cr .cr-head{display:flex;align-items:center;gap:10px}
+.rd-cr .cr-head b{font-size:14px}
+.rd-comprow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--outline-variant)}
+.rd-comprow:last-child{border-bottom:0}
+.rd-tag{font-family:var(--mono);font-size:11px;background:var(--surface-container-high);border-radius:6px;padding:1px 6px;color:var(--on-surface-variant)}
 </style>
 </head>
 <body>
@@ -82,6 +160,12 @@
   <header class="topbar">
     <button class="icon-btn" data-act="toggle-nav" aria-label="Menu"></button>
     <div class="page-title" id="rdPageTitle">Reusable Design Library</div>
+    <div class="rd-roles" id="rdRoles">
+      <button class="rd-role" data-act="rd-role" data-role="designer">Designer</button>
+      <button class="rd-role" data-act="rd-role" data-role="owner">Project Owner</button>
+      <button class="rd-role" data-act="rd-role" data-role="production">Production</button>
+      <button class="rd-role" data-act="rd-role" data-role="govern">Governance</button>
+    </div>
     <div class="topbar-actions">
       <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
       <button class="icon-btn" data-act="toggle-rail" aria-label="Collapse sidebar"></button>
@@ -89,10 +173,21 @@
   </header>
   <main class="content" id="view"></main>
 </div>
+<div class="rd-drawer-ovl" id="rdDrawerOvl" data-act="rd-drawer-close"></div>
+<div class="rd-drawer" id="rdDrawer" role="dialog" aria-modal="true" aria-label="Detail">
+  <div class="rd-drawer-head">
+    <div class="rd-dtitle" id="rdDrawerTitle"><h2></h2><p></p></div>
+    <button class="icon-btn" data-act="rd-drawer-close" aria-label="Close detail">✕</button>
+  </div>
+  <div class="rd-drawer-body" id="rdDrawerBody"></div>
+  <div class="rd-drawer-foot" id="rdDrawerFoot"></div>
+</div>
 
 <div class="modal-scrim" id="rdModalCreate"><div class="modal"><div class="modal-head"><div><div class="modal-title">New reusable design</div><div class="card-sub">My Design Library · vendor-owned</div></div></div><div class="modal-body" id="rdCreateBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="create-save">Save draft</button></div></div></div>
 <div class="modal-scrim" id="rdModalUse"><div class="modal"><div class="modal-head"><div><div class="modal-title">Use design in project</div><div class="card-sub">Creates a Project Design Instance (snapshot)</div></div></div><div class="modal-body" id="rdUseBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="use-confirm">Create instance</button></div></div></div>
 <div class="modal-scrim" id="rdModalAuto"><div class="modal"><div class="modal-head"><div><div class="modal-title">Auto Data Builder</div><div class="card-sub">Suggest a layout from project fields</div></div></div><div class="modal-body" id="rdAutoBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="auto-apply">Send to designer</button></div></div></div>
+<div class="modal-scrim" id="rdModalDesign"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdDesignTitle">Design — revision history</div><div class="card-sub">Reusable design · published revisions are immutable (BR-073)</div></div></div><div class="modal-body" id="rdDesignBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
+<div class="modal-scrim" id="rdModalPreview"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdPreviewTitle">Design — variable-data preview</div><div class="card-sub">Live render with a sample student</div></div></div><div class="modal-body" id="rdPreviewBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
 <div class="toast"></div>
 
 <script>
@@ -113,7 +208,7 @@ window.W_closeModal=function(id){if(id){var m=document.getElementById(id);if(m)m
    RD_ — Reusable Design Library + Project Design Instance + Compatibility Engine
    Vendor context (Main Vendor V-201). Mock data only. Namespaced per app.
    ========================================================================== */
-var RD_state = { tab:'mydesigns', projectId:null, selDesignId:null, compatFilter:'', q:'' };
+var RD_state = { tab:'mydesigns', role:(function(){ var q=(location.search||'').match(/[?&]role=([a-z]+)/); return q?q[1]:'designer'; })(), projectId:null, selDesignId:null, compatFilter:'', q:'', openInst:null };
 
 /* ---------- Field registry (stable IDs + aliases) — M4 ---------- */
 var RD_ALIAS = {
@@ -179,7 +274,28 @@ var RD_designs = [
     ] },
   { id:'TD-202', code:'VND-STD-02', name:'Green Identity', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#9A6400', status:'Draft',
     revisions:[
-      { v:1, status:'Draft', created:'28 Nov 2026', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('blood_group','Blood Group','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+      { v:1, status:'Draft', created:'28 Nov 2026', log:'First draft — blood_group added for campus health desk.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('blood_group','Blood Group','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-203', code:'VND-STD-03', name:'Premium Gold', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#9A6400', status:'Published',
+    revisions:[
+      { v:2, status:'Published', created:'20 Nov 2026', log:'Added admission_no + class; gold-foil accent zone.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('admission_no','Admission No.','text',true), RD_fd('class','Class','dropdown',true), RD_fd('blood_group','Blood Group','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] },
+      { v:1, status:'Published', created:'05 Oct 2026', log:'Initial layout.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('class','Class','dropdown',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-204', code:'VND-STF-01', name:'Minimal White', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Staff ID Card', product:'Staff ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#6B52B5', status:'Published',
+    revisions:[
+      { v:1, status:'Published', created:'22 Nov 2026', log:'Staff variant — no section/class, adds blood_group.', fieldDefs:[ RD_fd('full_name','Staff Name','text',true), RD_fd('admission_no','Staff ID No.','text',true), RD_fd('blood_group','Blood Group','text',false), RD_fd('photo','Staff Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-105', code:'EDUM-STD-05', name:'Heritage', owner:'platform', ownerName:'EdumID Platform', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#9A6400', status:'Published',
+    revisions:[
+      { v:1, status:'Published', created:'25 Oct 2026', log:'Classic serif identity; guardian line.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('father_name',"Father's Name",'text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-106', code:'EDUM-STD-06', name:'Digital Minimal', owner:'platform', ownerName:'EdumID Platform', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#0B6BCB', status:'Published',
+    revisions:[
+      { v:1, status:'Published', created:'02 Nov 2026', log:'Data-light layout: name + photo + QR only.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
+    ] },
+  { id:'TD-205', code:'VND-STD-05', name:'Sports Badge', owner:'vendor', ownerName:'V-201 · Rahul Verma', category:'Student ID Card', product:'Student ID Card', w:'85.6', h:'54', orient:'Landscape', frontBack:'Front + Back', tint:'#1E8E5A', status:'Draft',
+    revisions:[
+      { v:1, status:'Draft', created:'28 Nov 2026', log:'First draft — awaiting design review.', fieldDefs:[ RD_fd('full_name','Student Name','text',true), RD_fd('class','Class','dropdown',true), RD_fd('photo','Student Photo','image',true), RD_fd('qr_token','QR Code','system',true) ] }
     ] }
 ];
 function RD_byId(id){ return RD_designs.filter(function(d){ return d.id===id; })[0]; }
@@ -193,7 +309,18 @@ function RD_curRev(d){ // latest Published revision (highest v), else latest
 /* ---------- Mock: Project Design Instances (Layer 2) ---------- */
 var RD_instances = [
   { id:'PDI-01', projectId:'PRJ-2201', templateId:'TD-101', sourceRevision:4, instanceRev:1,
-    status:'Configured', created:'21 Nov 2026', mappings:[], rule:null }
+    status:'Configured', created:'21 Nov 2026', rule:null,
+    mappings:[ {t:'full_name',p:'full_name',src:'alias'}, {t:'father_name',p:'father_name',src:'alias'}, {t:'class',p:'class',src:'alias'}, {t:'section',p:'section',src:'alias'}, {t:'photo',p:'photo',src:'exact'}, {t:'qr_token',p:'qr_token',src:'system'} ],
+    revLog:[ {v:1,at:'21 Nov 2026',note:'Instance created from Modern Blue rev 4.'} ] },
+  { id:'PDI-02', projectId:'PRJ-2201', templateId:'TD-102', sourceRevision:2, instanceRev:1,
+    status:'Proof Pending', created:'23 Nov 2026', rule:{ field:'class', op:'Is one of', values:['1','2','3'] },
+    mappings:[ {t:'full_name',p:'full_name',src:'alias'}, {t:'admission_no',p:'admission_no',src:'alias'}, {t:'photo',p:'photo',src:'exact'}, {t:'blood_group',p:'blood_group',src:'manual'}, {t:'qr_token',p:'qr_token',src:'system'} ],
+    revLog:[ {v:1,at:'23 Nov 2026',note:'Instance created from Colorful School rev 2; rule set to classes 1-3.'} ] },
+  { id:'PDI-03', projectId:'PRJ-2201', templateId:'TD-103', sourceRevision:1, instanceRev:1,
+    status:'Locked', created:'18 Nov 2026', lockedAt:'19 Nov 2026', rule:{ field:'class', op:'Is one of', values:['6','7','8'] },
+    mappings:[ {t:'full_name',p:'full_name',src:'alias'}, {t:'father_name',p:'father_name',src:'alias'}, {t:'admission_no',p:'admission_no',src:'alias'}, {t:'blood_group',p:'blood_group',src:'manual'}, {t:'photo',p:'photo',src:'exact'}, {t:'qr_token',p:'qr_token',src:'system'} ],
+    proof:{ rev:1, generated:'19 Nov 2026', assigned:410, unassigned:12, conflicts:0, batch:'PB-8841', cards:410, printed:'22 Nov 2026', reprinted:3 },
+    revLog:[ {v:1,at:'18 Nov 2026',note:'Instance created from Orange Identity rev 1.'}, {v:1,at:'19 Nov 2026',note:'Proof generated (410 cards) and locked.'} ] }
 ];
 function RD_projById(id){ return RD_projects.filter(function(p){ return p.id===id; })[0]; }
 function RD_instById(id){ return RD_instances.filter(function(i){ return i.id===id; })[0]; }
@@ -281,13 +408,13 @@ function RD_designCard(d, opts){
   }
   var actions = '';
   if (d.owner==='vendor'){
-    actions = '<button class="btn btn-outline" data-act="rd-newrev" data-id="'+d.id+'">'+ic('plus')+'New revision</button>'+
+    actions = '<button class="btn btn-outline" data-act="rd-preview" data-id="'+d.id+'">'+ic('eye')+'Preview</button><button class="btn btn-outline" data-act="rd-newrev" data-id="'+d.id+'">'+ic('plus')+'New revision</button>'+
       (d.status==='Draft' ? '<button class="btn btn-primary" data-act="rd-publish" data-id="'+d.id+'">'+ic('check')+'Publish</button>' : '')+
       (rev && rev.status==='Published' ? '<button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">'+ic('layers')+'Use in project</button>' : '');
   } else {
-    actions = '<button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">'+ic('layers')+'Use in project</button>';
+    actions = '<button class="btn btn-outline" data-act="rd-preview" data-id="'+d.id+'">'+ic('eye')+'Preview</button><button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">'+ic('layers')+'Use in project</button>';
   }
-  return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14">'+RD_mockCard(d)+'</div>'+
+  return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14;cursor:pointer" data-act="rd-design" data-id="'+d.id+'" title="View revision history">'+RD_mockCard(d)+'</div>'+
     '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
     '<div class="rd-meta">'+RD_chip(d.category,'primary')+RD_chip(ownerLabel,ownerTone)+RD_chip(cur)+RD_chip(d.status,d.status==='Published'?'success':(d.status==='Draft'?'info':''))+'</div>'+
     '<div class="card-sub">'+RD_es(d.code)+' · '+RD_es(d.w)+'×'+RD_es(d.h)+' mm · '+RD_es(d.orient)+' · '+RD_es(d.frontBack)+'</div>'+
@@ -296,15 +423,119 @@ function RD_designCard(d, opts){
 }
 
 /* ---------- Screens ---------- */
-function RD_nav(){
-  var tabs = [ ['mydesigns','My Design Library','layers'], ['master','Master Library','bookOpen'], ['projects','Projects','briefcase'], ['instances','Project Instances','clipboard'], ['compat','Compatibility','target'], ['auto','Auto Data Builder','zap'] ];
-  var groups = [['DESIGN', tabs.slice(0,2)], ['PROJECT', tabs.slice(2)]];
-  return groups.map(function(g){
-    return '<div class="nav-group-title">'+g[0]+'</div>'+g[1].map(function(t){
-      var active = RD_state.tab===t[0] ? ' active' : '';
-      return '<button class="nav-item'+active+'" data-act="rd-nav" data-tab="'+t[0]+'">'+ic(t[2])+'<span class="nav-label">'+t[1]+'</span></button>';
-    }).join('');
+var RD_ROLES = [
+  { id:'designer',  label:'Designer',       role:'Staff Designer · Design Studio', screens:['mydesigns','master','gallery','rendercore','autolayout','registry'] },
+  { id:'owner',     label:'Project Owner',  role:'Principal / Admin · ID Project', screens:['projects','instances','compat','matrix','rules','csv','validation','auto'] },
+  { id:'production',label:'Production',     role:'Vendor / Production Manager',    screens:['rendercore','autolayout','print','change'] },
+  { id:'govern',    label:'Governance',     role:'Super Admin · Governance',       screens:['perms','matall','tickets','qa','decisions','datamodel'] }
+];
+function RD_role(){ return RD_ROLES.filter(function(r){ return r.id===RD_state.role; })[0] || RD_ROLES[0]; }
+function RD_flatTabs(){ return RD_role().screens; }
+function RD_flowIdx(tab){ return RD_role().screens.indexOf(tab); }
+function RD_roleHas(tab){ return RD_role().screens.indexOf(tab)>=0; }
+function RD_tabLabel(t){ var m={mydesigns:'My Design Library',master:'Master Library',gallery:'Template Gallery',rendercore:'Render Core (DV1)',autolayout:'Auto Layout Engine',projects:'Projects',instances:'Project Instances',compat:'Compatibility',matrix:'Compatibility Matrix',rules:'Rule Builder (Assignment)',registry:'Field Registry',csv:'Zero-Mapping CSV',validation:'Validation',auto:'Auto Data Builder',print:'Print Engine',change:'Change Control',datamodel:'Data Model (proposed)',perms:'Permissions (PRS §9)',matall:'Permission Matrix 16×22',tickets:'Support Tickets (ch21)',qa:'QA Pack (ch29)',decisions:'Open Decisions (ch30)'}; return m[t]||t; }
+function RD_flowBar(){
+  var role = RD_role(), scr = role.screens, idx = RD_flowIdx(RD_state.tab);
+  var nodes = scr.map(function(t,i){
+    var cls = i<idx ? 'done' : (i===idx ? 'cur' : 'todo');
+    return '<button class="rd-flow-node '+cls+'" data-act="rd-flow-stage" data-tab="'+t+'">'+
+      '<span class="rd-flow-dot">'+(i<idx?'✓':(i+1))+'</span><span class="rd-flow-lbl">'+RD_es(RD_tabLabel(t))+'</span></button>';
   }).join('');
+  var prev = idx>0?scr[idx-1]:null, next = idx<scr.length-1?scr[idx+1]:null;
+  return '<div class="rd-flow"><span class="rd-flow-role">'+RD_es(role.label)+'</span>'+nodes+'<div class="rd-flow-nav">'+
+    (prev?'<button class="btn" data-act="rd-flow-prev" data-tab="'+prev+'">‹ Prev</button>':'')+
+    '<span class="rd-flow-pos">Step '+(idx+1)+' / '+scr.length+'</span>'+
+    (next?'<button class="btn primary" data-act="rd-flow-next" data-tab="'+next+'">Next ›</button>':'')+
+    '</div></div>';
+}
+function RD_nav(){
+  var role = RD_role();
+  var flow = '<div class="nav-group-title">'+RD_es(role.role)+' · Flow</div>'+
+    role.screens.map(function(t,ti){
+      var active = RD_state.tab===t ? ' active' : '';
+      return '<button class="nav-item'+active+'" data-act="rd-nav" data-tab="'+t+'">'+
+        '<span class="nav-badge">'+(ti+1)+'</span>'+
+        '<span class="nav-label">'+RD_es(RD_tabLabel(t))+'</span></button>';
+    }).join('');
+  var related = '<div class="nav-group-title">Related apps</div>'+
+    '<a class="nav-item" href="index.html">'+ic('home')+'<span class="nav-label">Role Hub</span></a>'+
+    '<a class="nav-item" href="vendor_console.html">'+ic('factory')+'<span class="nav-label">Vendor console</span></a>'+
+    '<a class="nav-item" href="super_admin_console.html">'+ic('shieldCheck')+'<span class="nav-label">Super Admin</span></a>'+
+    '<a class="nav-item" href="staff_designer_console.html">'+ic('edit')+'<span class="nav-label">Staff Designer</span></a>'+
+    '<a class="nav-item" href="../Mobile_Design/principal_app_prototype.html">'+ic('school')+'<span class="nav-label">Principal (mobile)</span></a>';
+  return flow + related;
+}
+/* ---------- Drill-down drawer (UI/UX: click any row/card → detail) ---------- */
+var RD_batches = [
+  { id:'PB-8841', b:'PB-8841', cards:410, op:'Anil K.', mach:'M-03', st:'Printing', qc:'—', proof:'PDI-02', sheets:41, detail:'Front + back printed. Checksum matched. On machine M-03.' },
+  { id:'PB-8842', b:'PB-8842', cards:250, op:'Suresh R.', mach:'M-01', st:'QC hold', qc:'2% defect', proof:'PDI-01', sheets:25, detail:'QC found edge misprint on 5 cards. Held before release.' },
+  { id:'PB-8843', b:'PB-8843', cards:120, op:'—', mach:'—', st:'Assigned', qc:'—', proof:'PDI-03', sheets:12, detail:'Assigned to production queue. Awaiting operator pickup.' }
+];
+var RD_tickets = [
+  { id:'TKT-2401', cat:'Proof correction', sub:'Wrong class printed on 12 cards', pri:'High', st:'Assigned', owner:'Staff Designer', sla:'2h 14m', by:'Principal · R.K. Sharma', on:'28 Nov 2026', thread:['Raised — Principal R.K. Sharma reported class mismatch on 12 cards.','Triage — priority High, SLA 2h.','Assigned — Staff Designer A. Gupta.'] },
+  { id:'TKT-2402', cat:'Reprint request', sub:'Damaged card — Diya Patel (ADM-0187)', pri:'Med', st:'In Progress', owner:'Production Manager', sla:'6h 02m', by:'Parent · Diya', on:'28 Nov 2026', thread:['Raised — Parent reported damaged card on delivery.','Assigned — Production Manager S. Rao.','In Progress — reprint queued after batch PB-8842 QC.'] },
+  { id:'TKT-2403', cat:'Data issue', sub:'Photo missing for 9 students (CSV import)', pri:'High', st:'Triage', owner:'—', sla:'1h 40m', by:'Field Exec · A. Kumar', on:'29 Nov 2026', thread:['Raised — 9 student photos missing after CSV import.','Triage — awaiting data clerk upload.'] },
+  { id:'TKT-2404', cat:'Design change', sub:'Request colour change on back panel', pri:'Low', st:'Open', owner:'—', sla:'24h', by:'Staff Designer', on:'29 Nov 2026', thread:['Raised — Staff Designer requests palette change.','Open — awaits owner decision (A-32).'] }
+];
+var RD_VALC = [
+  { id:'VAL-E01', sev:'E', msg:'Required field missing for a record', act:'Block proof until mapped' },
+  { id:'VAL-E02', sev:'E', msg:'Field type mismatch (text vs photo)', act:'Remap or type fix' },
+  { id:'VAL-E03', sev:'E', msg:'No design assigned — exactly-one violated', act:'Assign remaining' },
+  { id:'VAL-E04', sev:'E', msg:'Photo below minimum resolution', act:'Replace photo' },
+  { id:'VAL-E05', sev:'E', msg:'Text overflows fixed box', act:'Auto-fit or shrink' },
+  { id:'VAL-E06', sev:'E', msg:'Two designs match the same record', act:'Resolve conflict (choose one)' },
+  { id:'VAL-E07', sev:'E', msg:'Checksum mismatch after render', act:'Re-render (deterministic core)' },
+  { id:'VAL-E08', sev:'E', msg:'QR below minimum module size', act:'Test scan recommended' },
+  { id:'VAL-W01', sev:'W', msg:'Optional field unavailable', act:'Mapping review offered' },
+  { id:'VAL-W02', sev:'W', msg:'Record changed after proof — stale', act:'New proof version needed' },
+  { id:'VAL-W03', sev:'W', msg:'Long name (incl. Indic) near overflow', act:'Smart fit + auto-fit warning' },
+  { id:'VAL-W04', sev:'W', msg:'Duplicate column resolves to same field', act:'Ask which source wins' }
+];
+function RD_drow(k, v){ return '<div class="row"><span class="k">'+RD_es(k)+'</span><span class="v">'+v+'</span></div>'; }
+function RD_drillOpen(c){
+  document.getElementById('rdDrawerTitle').querySelector('h2').textContent = c.title;
+  document.getElementById('rdDrawerTitle').querySelector('p').textContent = c.sub || '';
+  document.getElementById('rdDrawerBody').innerHTML = c.body;
+  document.getElementById('rdDrawerFoot').innerHTML = c.foot || '<button class="btn" data-act="rd-drawer-close">Close</button>';
+  document.getElementById('rdDrawer').classList.add('on');
+  document.getElementById('rdDrawerOvl').classList.add('on');
+}
+function RD_drillClose(){
+  document.getElementById('rdDrawer').classList.remove('on');
+  document.getElementById('rdDrawerOvl').classList.remove('on');
+}
+function RD_drill(type, id){
+  if (type==='project'){ var p=RD_projById(id); if(!p) return; var insts=RD_instances.filter(function(i){return i.projectId===p.id;}); var locked=insts.filter(function(i){return i.status==='Locked';}).length;
+    RD_drillOpen({ title:p.name, sub:p.school+' · '+p.product,
+      body: RD_drow('Students', RD_num(p.students))+RD_drow('Academic year','2026-27')+RD_drow('Form Settings', p.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+p.form.fields.length+' fields · v'+(p.id==='PRJ-2202'?'1':'3'))+RD_drow('Instances', insts.length+' ('+locked+' locked)')+
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Enabled Form Settings fields</b></div>'+p.form.fields.filter(function(f){return f.enabled;}).map(function(f){ return '<div class="row"><span class="k">'+RD_es(f.label)+'</span><span class="v">'+RD_chip(f.type)+'</span></div>'; }).join(''),
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-pick-project" data-id="'+p.id+'">Select project</button>' });
+  } else if (type==='batch'){ var b=RD_batches.filter(function(x){return x.id===id;})[0]; if(!b) return;
+    RD_drillOpen({ title:'Batch '+b.b, sub:'Print batch · proof '+b.proof,
+      body: RD_drow('Status', RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success')))+RD_drow('Cards', RD_num(b.cards))+RD_drow('Sheets', b.sheets)+RD_drow('Operator', RD_es(b.op))+RD_drow('Machine', RD_es(b.mach))+RD_drow('QC', RD_es(b.qc))+'<div class="rd-dkv" style="margin-top:12px">'+RD_es(b.detail)+'</div>',
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-release">Release</button>' });
+  } else if (type==='ticket'){ var t=RD_tickets.filter(function(x){return x.id===id;})[0]; if(!t) return;
+    var tone = t.pri==='High'?'danger':(t.pri==='Med'?'warn':'');
+    RD_drillOpen({ title:t.id, sub:t.cat+' · '+t.sub,
+      body: RD_drow('Priority', RD_chip(t.pri,tone))+RD_drow('Status', RD_chip(t.st,'info'))+RD_drow('Owner', RD_es(t.owner))+RD_drow('SLA', t.sla)+RD_drow('Raised by', RD_es(t.by))+RD_drow('On', t.on)+
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Thread</b></div>'+t.thread.map(function(x,i){ return '<div class="row"><span class="k">'+(i+1)+'.</span><span class="v" style="font-weight:400;text-align:left">'+RD_es(x)+'</span></div>'; }).join(''),
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
+  } else if (type==='field'){ var f=RD_regById(id); if(!f) return;
+    RD_drillOpen({ title:f.en, sub:f.id+' · '+f.cat,
+      body: RD_drow('Type', RD_chip(f.type))+RD_drow('Sensitivity', RD_chip(f.sens||'standard', (f.sens==='sensitive'?'danger':'')))+RD_drow('Hindi label', RD_es(f.hi||'—'))+RD_drow('Source', RD_es(f.src||'global'))+RD_drow('Aliases', RD_es((f.alias||[]).join(', ')||'—'))+RD_drow('Required', f.req?'Yes':'No')+
+        '<div class="rd-dkv" style="margin-top:12px">'+(f.sens==='sensitive'?'<b>⚠ Sensitive:</b> never rendered in the QR code (ch28.10).':'Standard field — usable in QR, PDF and preview.')+'</div>',
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
+  } else if (type==='validation'){ var v=RD_VALC.filter(function(x){return x.id===id;})[0]; if(!v) return;
+    RD_drillOpen({ title:v.id, sub:v.sev==='E'?'Error':'Warning',
+      body: RD_drow('Severity', RD_chip(v.sev==='E'?'Error':'Warning', v.sev==='E'?'danger':'warn'))+RD_drow('Condition', RD_es(v.msg))+RD_drow('Action', RD_es(v.act))+
+        '<div class="rd-dkv" style="margin-top:12px">Check runs on every proof render and CSV import. A rule that fails blocks the proof (exactly-one, no silent default).</div>',
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
+  } else if (type==='compat'){ var d=RD_byId(id); if(!d) return; var rev=RD_curRev(d); var p=RD_projById(RD_state.projectId)||RD_projects[0]; var c=RD_compat(d,rev,p.form); var maps=RD_mappings(d,rev,p.form);
+    RD_drillOpen({ title:d.name, sub:'rev '+rev.v+' · '+p.name,
+      body: RD_drow('Grade', RD_gradeChip(c))+RD_drow('Compatible fields', c.matched.length+'/'+(rev.fieldDefs?rev.fieldDefs.length:0))+RD_drow('Missing required', c.missingReq.length)+RD_drow('Type mismatch', c.typeMis.length)+
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Field-by-field</b></div>'+maps.map(function(x){ var lbl=RD_MAP_LBL[x.status]||x.status; var tone=RD_MAP_CHIP[x.status]||''; return '<div class="row"><span class="k">'+RD_es(x.t.label||x.t.key)+'</span><span class="v">'+RD_chip(lbl,tone)+'</span></div>'; }).join(''),
+      foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">Use in project</button>' });
+  }
 }
 function RD_pageHead(title, sub, actions){
   return '<div class="page-head"><div><h1>'+RD_es(title)+'</h1><p>'+RD_es(sub)+'</p></div>'+(actions?'<div class="head-actions">'+actions+'</div>':'')+'</div>';
@@ -341,15 +572,42 @@ function RD_screenProjects(){
   var sel = RD_projById(RD_state.projectId) || RD_projects[0];
   var rows = RD_projects.map(function(p){
     var instances = RD_instances.filter(function(i){ return i.projectId===p.id; });
-    return '<tr><td><div class="cell-main">'+RD_es(p.name)+'</div><div class="cell-sub">'+RD_es(p.school)+'</div></td>'+
+    return '<tr><td class="rd-drill" data-act="rd-drill" data-type="project" data-id="'+p.id+'"><div class="cell-main">'+RD_es(p.name)+'</div><div class="cell-sub">'+RD_es(p.school)+'</div></td>'+
       '<td>'+RD_chip(p.product)+'</td><td class="num">'+RD_num(p.students)+'</td>'+
       '<td>'+RD_chip(instances.length+' instance(s)', instances.length?'success':'')+'</td>'+
       '<td><div class="row-actions"><button class="btn btn-sm '+(RD_state.projectId===p.id?'btn-tonal':'btn-outline')+'" data-act="rd-pick-project" data-id="'+p.id+'">'+(RD_state.projectId===p.id?'Selected':'Select')+'</button></div></td></tr>';
   }).join('');
   return RD_pageHead('Projects','Select a project to read its Form Settings and see compatible designs.')+
     '<div class="rd-stack"><div class="table-wrap"><table class="data"><thead><tr><th>Project</th><th>Product</th><th>Students</th><th>Instances</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<div class="card"><div class="card-head"><div class="card-title">Form Settings · '+RD_es(sel.name)+'</div><span class="card-action chip info">'+sel.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+sel.form.fields.length+' fields</span></div>'+RD_formSettingsPanel(sel)+'</div></div>';
+    '<div class="card"><div class="card-head"><div class="card-title">Form Settings · '+RD_es(sel.name)+'</div><span class="card-action chip info">'+sel.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+sel.form.fields.length+' fields</span><span class="card-action chip primary">v'+(sel.id==='PRJ-2202'?'1':'3')+' · snapshotted</span></div>'+
+    '<div class="banner info" style="margin-bottom:12px">'+ic('info')+'<div>Each project retains the Form Settings <b>version</b> it was set up with. If the school later changes Form Settings, existing project designs keep their snapshot and are flagged <b>Form changed</b> — never silently re-bound (Zero-Mapping Part 9).</div></div>'+RD_formSettingsPanel(sel)+'</div></div>';
 }
+function RD_stepIdx(i){
+  if (i.status==='Locked') return (i.proof && i.proof.printed && i.proof.printed!=='—') ? 3 : 2;
+  if (i.status==='Proof Pending') return 1;
+  return 0;
+}
+function RD_stepper(i){
+  var steps = ['Configured','Proof','Locked','Printed'], cur = RD_stepIdx(i);
+  return '<div class="rd-steps">'+steps.map(function(s,idx){
+    var cls = idx<cur?'done':(idx===cur?'now':'');
+    var conn = (idx<steps.length-1)?'<div class="rd-step-conn '+(idx<cur?'done':'')+'"></div>':'';
+    return '<div class="rd-step '+cls+'"><div class="dot">'+(idx<cur?'✓':(idx+1))+'</div><span>'+s+'</span></div>'+conn;
+  }).join('')+'</div>';
+}
+function RD_coverage(i,p){
+  var classes = ['1','2','3','4','5','6','7','8'];
+  var per = Math.max(1, Math.round(p.students/classes.length));
+  return classes.map(function(c,idx){
+    var assigned = per - (idx%3)*Math.round(per*0.05);
+    var un = Math.round(per*0.06*(idx%2));
+    var pct = Math.round(assigned/per*100);
+    return '<div class="rd-layout-row"><span class="rd-zone">Class '+c+'</span>'+
+      '<div style="flex:1"><div class="progress '+(pct>=90?'success':(pct>=70?'warn':''))+'"><span style="width:'+Math.min(100,pct)+'%"></span></div>'+
+      '<div class="m-dst" style="margin-top:2px">'+RD_num(assigned)+' assigned · '+RD_num(un)+' unassigned</div></div></div>';
+  }).join('');
+}
+
 function RD_screenInstances(){
   var list = RD_instances;
   if (!list.length) return RD_pageHead('Project Instances','No project design instances yet. Use a design in a project to create one.')+'<div class="empty">'+ic('clipboard')+'<div class="empty-title">Nothing here</div>Use a design from a library.</div>';
@@ -357,27 +615,87 @@ function RD_screenInstances(){
     var d = RD_byId(i.templateId), p = RD_projById(i.projectId);
     var srcRev = d.revisions.filter(function(r){ return r.v===i.sourceRevision; })[0] || RD_curRev(d);
     var compat = RD_compat(d, srcRev, p.form);
-    var maps = RD_mappings(d, srcRev, p.form);
-    var mapRows = maps.map(function(m){
-      return '<div class="rd-map"><div><div class="m-src">'+RD_es(m.t.label)+'</div><div class="m-dst">template field · '+RD_es(m.t.key)+'</div></div>'+
-        '<div class="m-dst">→</div><div><div class="m-src">'+RD_es(m.pkey)+'</div><div class="m-dst">project field</div></div>'+RD_chip(RD_MAP_LBL[m.status], RD_MAP_CHIP[m.status])+'</div>';
-    }).join('');
-    var ruleHtml = i.rule ? ('<div class="rd-rule"><span class="card-sub">Rule</span>'+RD_chip(i.rule.field)+RD_chip(i.rule.op)+RD_chip(i.rule.values.join(', '))+'<span class="chip success">'+RD_num(RD_ruleMatchCount(i.rule,p))+' students</span></div>')
-      : '<button class="btn btn-sm btn-outline" data-act="rd-addrule" data-id="'+i.id+'">'+ic('plus')+'Add applicability rule</button>';
-    return '<div class="rd-instance"><div class="card-head"><div class="card-title">'+RD_es(i.id)+' · '+RD_es(d.name)+'</div>'+
-      '<span class="card-action">'+RD_chip(i.status, i.status==='Locked'?'success':'info')+'</span></div>'+
+    var maps = (i.mappings && i.mappings.length) ? i.mappings.map(function(m){
+      var fd = srcRev.fieldDefs.filter(function(x){ return x.key===m.t; })[0] || { key:m.t, label:m.t, type:'text', required:false };
+      var pf = m.p ? p.form.fields.filter(function(x){ return x.key===m.p; })[0] : null;
+      var st = !pf ? (fd.required?'missing':'optional-missing')
+        : (fd.type==='system' ? 'system' : (pf.type!==fd.type ? 'incompatible' : 'mapped'));
+      return { t:fd, pkey:m.p||'', status:st };
+    }) : RD_mappings(d, srcRev, p.form);
+    var assigned = i.proof ? i.proof.assigned : RD_ruleMatchCount(i.rule||{}, p);
+    var unassigned = Math.max(0, p.students - assigned);
+    var conflicts = i.proof ? i.proof.conflicts : (i.rule ? (RD_ruleConflict(i.rule,i.id)?24:0) : 0);
+    var statusTone = i.status==='Locked'?'success':(i.status==='Proof Pending'?'warn':'info');
+    var expanded = RD_state.openInst===i.id;
+    return '<div class="rd-instance"><div class="card-head">'+
+      '<div class="card-title">'+RD_es(i.id)+' · '+RD_es(d.name)+'</div>'+
+      '<span class="card-action">'+RD_chip(i.status,statusTone)+
+      '<button class="btn btn-sm btn-outline" data-act="rd-toggle-detail" data-id="'+i.id+'">'+ic(expanded?'chevronDown':'chevronRight')+' '+(expanded?'Hide details':'Details')+'</button></span></div>'+
       '<div class="rd-chain"><div class="rd-node"><b>Master '+RD_es(d.name)+'</b><span>'+RD_es(d.code)+' · rev '+i.sourceRevision+'</span></div>'+
       '<div class="rd-arrow">'+ic('arrowRight')+'</div>'+
       '<div class="rd-node"><b>Project Instance</b><span>'+RD_es(i.id)+' · own rev '+i.instanceRev+'</span></div>'+
       '<div class="rd-arrow">'+ic('arrowRight')+'</div>'+
       '<div class="rd-node"><b>Proof</b><span>'+RD_es(i.status)+'</span></div></div>'+
-      '<div class="kv" style="margin:12px 0 4px"><dt>Project</dt><dd>'+RD_es(p.name)+'</dd><dt>Source template</dt><dd>'+RD_es(d.name)+' · rev '+i.sourceRevision+'</dd><dt>Compatibility</dt><dd>'+RD_GRADE_LBL[compat.grade]+'</dd><dt>Field mappings</dt><dd>'+maps.length+'</dd></div>'+
-      '<div style="margin-top:8px">'+mapRows+'</div><div style="margin-top:12px">'+ruleHtml+'</div>'+
-      (i.status==='Configured'?'<div style="margin-top:12px"><button class="btn btn-sm btn-primary" data-act="rd-lock" data-id="'+i.id+'">'+ic('lock')+'Generate &amp; lock proof</button></div>':'')+
+      RD_stepper(i)+
+      '<div class="grid-12" style="margin:14px 0 2px"><div class="kpi span-4" style="padding:12px 14px"><div class="kpi-top">'+ic('users')+'Assigned</div><div class="kpi-value" style="font-size:22px">'+RD_num(assigned)+'</div></div>'+
+      '<div class="kpi span-4" style="padding:12px 14px"><div class="kpi-top">'+ic('alert')+'Unassigned</div><div class="kpi-value" style="font-size:22px">'+RD_num(unassigned)+'</div></div>'+
+      '<div class="kpi span-4" style="padding:12px 14px"><div class="kpi-top">'+ic('slash')+'Conflicts</div><div class="kpi-value" style="font-size:22px">'+RD_num(conflicts)+'</div></div></div>'+
+      (expanded ? RD_instanceDetail(i,d,p,srcRev,compat,maps) : '')+
       '</div>';
   }).join('');
-  return RD_pageHead('Project Instances','Layer 2 · each instance is an independent snapshot of a master revision, with its own mappings, rule and revision.')+
+  return RD_pageHead('Project Instances','Layer 2 · each instance is an independent snapshot of a master revision, with its own mappings, rule and proof. Expand one for the full detail.')+
+    '<div class="banner info" style="margin-bottom:20px">'+ic('info')+'<div><b>One design per student, no default.</b> Assignment = applicability rule match minus conflicts. A proof can only be locked when the rule is set and conflicts are zero (PRS).</div></div>'+
     '<div class="rd-stack">'+cards+'</div>';
+}
+
+/* ---------- Instance detail (expanded) ---------- */
+function RD_instanceDetail(i,d,p,srcRev,compat,maps){
+  var mapSel = maps.map(function(m,idx){
+    var cands = ['<option value="">— not mapped —</option>'].concat(p.form.fields.filter(function(f){return f.enabled;}).map(function(f){
+      var dis = (f.type!==m.t.type && m.t.type!=='system') ? ' disabled' : '';
+      return '<option value="'+f.key+'"'+(m.pkey===f.key?' selected':'')+dis+'>'+RD_es(f.label)+' ('+RD_es(f.type)+')</option>';
+    }));
+    var srcLabel = { exact:'exact key', alias:'alias matched', manual:'manual', system:'system' }[m.src]||'exact';
+    return '<div class="rd-map"><div><div class="m-src">'+RD_es(m.t.label)+' <span class="chip '+(m.t.required?'danger':'')+'" style="height:22px;font-size:11px">'+m.t.type+'</span></div>'+
+      '<div class="m-dst">template field <b>'+RD_es(m.t.key)+'</b> · '+(m.t.required?'required':'optional')+' · source: '+srcLabel+'</div></div>'+
+      '<div class="m-dst">'+ic('arrowRight')+'</div>'+
+      '<div style="min-width:180px"><select data-rd-map="'+i.id+':'+idx+'" data-field="'+m.t.key+'" style="width:100%;height:38px;border-radius:8px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 10px;font-size:12.5px">'+cands.join('')+'</select>'+
+      '<div class="m-dst" style="margin-top:2px">'+RD_chip(RD_MAP_LBL[m.status], RD_MAP_CHIP[m.status])+'</div></div></div>';
+  }).join('');
+  var ruleHtml;
+  if (i.rule){
+    var fldOpts = p.form.fields.filter(function(f){return f.enabled;}).map(function(f){ return '<option value="'+f.key+'"'+(i.rule.field===f.key?' selected':'')+'>'+RD_es(f.label)+'</option>'; }).join('');
+    var opOpts = RD_opsFor(p.form.fields.filter(function(f){return f.key===i.rule.field;})[0]?p.form.fields.filter(function(f){return f.key===i.rule.field;})[0].type:'text').map(function(o){ return '<option'+(i.rule.op===o?' selected':'')+'>'+o+'</option>'; }).join('');
+    var cnt = RD_ruleMatchCount(i.rule,p), conf = RD_ruleConflict(i.rule,i.id);
+    ruleHtml = '<div class="rd-rule"><span class="card-sub">Applicability</span>'+
+      '<select data-rd-rule-f="'+i.id+'" style="height:36px;border-radius:8px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 8px">'+fldOpts+'</select>'+
+      '<select data-rd-rule-o="'+i.id+'" style="height:36px;border-radius:8px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 8px">'+opOpts+'</select>'+
+      '<input data-rd-rule-v="'+i.id+'" value="'+RD_es(i.rule.values.join(', '))+'" style="height:36px;border-radius:8px;border:1px solid var(--outline);background:var(--surface-container-lowest);padding:0 10px;min-width:140px">'+
+      '<span class="chip '+(conf?'danger':'success')+'">'+RD_num(cnt)+' / '+RD_num(p.students)+' students</span>'+
+      (conf?'<span class="chip danger">'+ic('alert')+' overlaps another instance</span>':'<span class="chip success">no conflict</span>')+
+      '<button class="btn btn-sm btn-outline" data-act="rd-rule-apply" data-id="'+i.id+'">'+ic('check')+'Apply</button></div>';
+  } else {
+    ruleHtml = '<button class="btn btn-sm btn-outline" data-act="rd-addrule" data-id="'+i.id+'">'+ic('plus')+'Add applicability rule</button>';
+  }
+  var proofHtml = '';
+  if (i.status==='Locked' && i.proof){
+    proofHtml = '<div class="card" style="margin-top:12px"><div class="card-head"><div class="card-title">Locked proof (rev '+i.proof.rev+')</div><span class="card-action chip success">PRINT SOURCE</span></div>'+
+      '<div class="kv"><dt>Generated</dt><dd>'+i.proof.generated+'</dd><dt>Batch</dt><dd>'+RD_es(i.proof.batch)+'</dd><dt>Cards</dt><dd>'+RD_num(i.proof.cards)+'</dd><dt>Printed</dt><dd>'+i.proof.printed+'</dd><dt>Reprints</dt><dd>'+i.proof.reprinted+'</dd></div>'+
+      '<div style="margin-top:12px"><button class="btn btn-sm btn-outline" data-act="rd-reprint" data-id="'+i.id+'">'+ic('refresh')+'Request reprint</button> <button class="btn btn-sm btn-primary" data-act="rd-goto-print" data-id="'+i.id+'">'+ic('printer')+'Send to print queue</button></div></div>';
+  } else {
+    proofHtml = '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-primary" data-act="rd-genproof" data-id="'+i.id+'">'+ic('zap')+'Generate proof</button>'+
+      '<button class="btn btn-sm btn-outline" data-act="rd-lock" data-id="'+i.id+'">'+ic('lock')+'Lock proof</button></div>'+
+      '<div class="card-sub" style="margin-top:6px">Proof becomes the immutable print source after lock. Lock requires a rule and zero conflicts.</div>';
+  }
+  var revHtml = (i.revLog||[]).map(function(l){ return '<div class="tl-item"><div class="tl-dot '+(l.note.indexOf('lock')>=0?'success':'')+'"></div><div class="tl-title">rev '+l.v+' · '+l.at+'</div><div class="tl-meta">'+RD_es(l.note)+'</div></div>'; }).join('');
+  return '<div style="margin-top:16px;border-top:1px solid var(--outline-variant);padding-top:16px">'+
+    '<div class="card-head"><div class="card-title">Field mapping · '+RD_es(d.name)+' rev '+i.sourceRevision+' → '+RD_es(p.name)+'</div><span class="card-action chip '+(compat.grade==='fully'?'success':(compat.grade==='partial'?'warn':'danger'))+'">'+RD_GRADE_LBL[compat.grade]+'</span></div>'+
+    mapSel+'<div style="margin-top:14px">'+ruleHtml+'</div>'+
+    proofHtml+
+    '<div class="card" style="margin-top:14px"><div class="card-head"><div class="card-title">Assignment coverage by class</div><span class="card-action chip info">'+RD_num(p.students)+' students</span></div>'+RD_coverage(i,p)+'</div>'+
+    '<div class="grid-12" style="margin-top:14px"><div class="span-6"><div class="card-head"><div class="card-title">Instance revision log</div></div><div class="timeline">'+revHtml+'</div></div>'+
+    '<div class="span-6"><div class="card-head"><div class="card-title">Source template revisions</div></div><div class="timeline">'+d.revisions.slice().reverse().map(function(r){ return '<div class="tl-item"><div class="tl-dot '+(r.status==='Published'?'success':'')+'"></div><div class="tl-title">v'+r.v+' · '+r.status+'</div><div class="tl-meta">'+RD_es(r.created)+' — '+RD_es(r.log||'no change note')+' · '+r.fieldDefs.length+' fields</div></div>'; }).join('')+'</div></div></div>'+
+    '</div>';
 }
 function RD_screenCompat(){
   var proj = RD_projById(RD_state.projectId) || RD_projects[0];
@@ -393,7 +711,7 @@ function RD_screenCompat(){
   var cards = shown.map(function(g){
     var d=g.d, rev=g.rev, c=g.c;
     var revs = d.revisions.map(function(r){ return RD_chip('v'+r.v, r.status==='Published'?'success':'')+' '+RD_chip(r.status==='Published'?'Published':r.status); }).join(' ');
-    return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14">'+RD_mockCard(d)+'</div>'+
+    return '<div class="rd-card rd-drill" data-act="rd-drill" data-type="compat" data-id="'+RD_es(d.id)+'"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14">'+RD_mockCard(d)+'</div>'+
       '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
       '<div class="rd-meta">'+RD_chip(d.owner==='platform'?'Master':'Mine', d.owner==='platform'?'primary':'')+RD_chip('rev '+rev.v)+RD_gradeChip(c)+'</div>'+
       '<div class="card-sub" style="margin-top:4px">'+RD_es(c.matched.length)+' fields matched'+(c.missingReq.length?' · '+RD_es(c.missingReq.join(', '))+' required missing':'')+(c.missingOpt.length?' · '+RD_es(c.missingOpt.join(', '))+' optional':'')+'</div>'+
@@ -421,19 +739,641 @@ function RD_screenAuto(){
     '</div>';
 }
 
-/* ---------- Render + routing ---------- */
+/* ---------- Compatibility Matrix (all designs x all projects) ---------- */
+function RD_screenMatrix(){
+  var head = '<tr><th style="min-width:150px">Design</th>' + RD_projects.map(function(p){ return '<th>'+RD_es(p.name.split(' ').slice(0,3).join(' '))+'</th>'; }).join('') + '</tr>';
+  var rows = RD_designs.map(function(d){
+    var rev = RD_curRev(d);
+    var cells = RD_projects.map(function(p){
+      var c = RD_compat(d, rev, p.form);
+      var miss = c.missingReq.length ? '<div class="cell-sub">- '+RD_es(c.missingReq.join(', '))+'</div>' : (c.missingOpt.length ? '<div class="cell-sub">- '+RD_es(c.missingOpt.join(', '))+' (opt)</div>' : '');
+      return '<td>'+RD_gradeChip(c)+miss+'</td>';
+    }).join('');
+    return '<tr><td><div class="cell-main">'+RD_es(d.name)+'</div><div class="cell-sub">'+RD_es(d.code)+' · rev '+rev.v+' · '+RD_es(d.category)+'</div></td>'+cells+'</tr>';
+  }).join('');
+  return RD_pageHead('Compatibility Matrix','Every published design graded against every project’s Form Settings — a single view of cross-project reusability.',
+    '<button class="btn btn-outline" data-act="rd-goto-compat">'+ic('target')+'Open engine</button>')+
+    '<div class="table-wrap"><table class="data"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div style="margin-top:16px" class="banner info">'+ic('info')+'<div><b>How to read:</b> Fully = every required template field maps to an enabled project field (same type). Partial = only optional fields are unavailable. Incompatible = a required field is missing or type-mismatched — the design is hidden from that project’s selection (M3).</div></div>';
+}
+
+/* ---------- Data Model (proposed) — developer-ready, per spec section 19 ---------- */
+function RD_screenDataModel(){
+  var tables = [
+    { name:'reusable_designs', desc:'Layer 1 · a reusable design identity', cols:[['id','uuid PK'],['code','text UNIQUE'],['name','text'],['owner_type','enum platform|vendor'],['owner_id','uuid'],['category','text'],['product','text'],['card_w_mm','numeric'],['card_h_mm','numeric'],['orientation','enum landscape|portrait'],['front_back','enum front|back|both'],['status','enum draft|published|archived'],['published_at','timestamptz'],['tenant_scope','uuid null']] },
+    { name:'reusable_design_revisions', desc:'Layer 1 · immutable published revisions (BR-073)', cols:[['id','uuid PK'],['design_id','uuid FK'],['revision','int'],['status','enum draft|published|archived'],['design_json','jsonb'],['field_defs','jsonb'],['created_at','timestamptz'],['created_by','uuid']] },
+    { name:'project_design_instances', desc:'Layer 2 · snapshot of a master revision for one project', cols:[['id','uuid PK'],['project_id','uuid FK'],['template_design_id','uuid FK'],['source_revision','int'],['instance_revision','int'],['status','enum configured|proof_pending|proof_locked'],['form_settings_snapshot','jsonb'],['applicability','jsonb'],['created_at','timestamptz']] },
+    { name:'project_field_mappings', desc:'Layer 2 · stable field-ID mapping + alias + source', cols:[['id','uuid PK'],['instance_id','uuid FK'],['template_field_key','text'],['project_field_key','text'],['match_source','enum exact|alias|manual|system'],['status','enum mapped|missing|type_mismatch']] },
+    { name:'design_assignment_rules', desc:'Layer 2/3 · applicability + conflict detection', cols:[['id','uuid PK'],['instance_id','uuid FK'],['conditions','jsonb'],['logic','enum and|or'],['conflict_detected','bool'],['assigned_count','int'],['unassigned_count','int']] },
+    { name:'project_proof_revisions', desc:'Layer 3 · immutable locked proofs (print source)', cols:[['id','uuid PK'],['instance_id','uuid FK'],['revision','int'],['status','enum generated|locked|printed|reprinted'],['proof_json','jsonb'],['data_ref','jsonb'],['card_count','int'],['batch_no','text'],['locked_at','timestamptz']] },
+    { name:'global_field_registry', desc:'Zero-Mapping · ONE source of field identity', cols:[['field_id','text PK'],['label_en','text'],['label_hi','text'],['field_type','enum text|number|date|photo|enum'],['aliases','jsonb'],['sensitivity','enum standard|sensitive'],['source','enum global|system|derived'],['available_in','jsonb'],['max_length','int'],['req','bool'],['active','bool']] },
+    { name:'project_field_aliases', desc:'CSV/import · header text → canonical field_id', cols:[['id','uuid PK'],['project_id','uuid FK'],['csv_header','text'],['field_id','text FK'],['match_kind','enum exact|alias|manual|system']] },
+    { name:'form_settings_versions', desc:'Zero-Mapping · per-project snapshot (Part 9)', cols:[['id','uuid PK'],['project_id','uuid FK'],['version','int'],['form_json','jsonb'],['is_current','bool'],['snapshotted_at','timestamptz']] },
+    { name:'template_gallery_meta', desc:'Gallery · favourite / recommended / recently used', cols:[['design_id','uuid FK'],['project_type','text'],['fav','bool'],['recommended','bool'],['last_used_at','timestamptz'],['use_count','int']] },
+    { name:'template_rules', desc:'Rule builder · applicability conditions (RDL-011..013)', cols:[['id','uuid PK'],['instance_id','uuid FK'],['condition_type','text'],['field_id','text FK'],['operator','text'],['value','text'],['logic','enum and|or']] },
+    { name:'assignment_coverage', desc:'Rule result · per-class/per-record assignment', cols:[['id','uuid PK'],['instance_id','uuid FK'],['scope_key','text'],['matched','int'],['explicit','int'],['unassigned','int'],['conflict','int']] },
+    { name:'print_batches', desc:'Print · batch + QC + release', cols:[['id','uuid PK'],['proof_id','uuid FK'],['batch_no','text'],['status','enum created|qced|released|printed'],['sheet_count','int'],['card_count','int'],['qced_by','uuid'],['released_at','timestamptz'],['checksum','text']] },
+    { name:'print_sheets', desc:'Print · A4 imposition (3mm bleed + cut marks)', cols:[['id','uuid PK'],['batch_id','uuid FK'],['sheet_no','int'],['cell_map','jsonb'],['side','enum front|back']] },
+    { name:'change_requests', desc:'Change control · post-lock correction (A-32/33)', cols:[['id','uuid PK'],['proof_id','uuid FK'],['raised_by','uuid'],['reason','text'],['status','enum raised|approved|rejected'],['decision_by','uuid'],['decision_at','timestamptz'],['new_proof_rev','int']] },
+    { name:'proof_checksums', desc:'Render Core (DV1) · byte-identical guarantee', cols:[['proof_id','uuid FK'],['core_version','text'],['render_hash','text'],['data_ref_hash','text'],['validated_at','timestamptz']] },
+    { name:'design_permissions', desc:'ABAC · role → capability grant', cols:[['role','text'],['capability','text'],['scope','enum all|own|project|none'],['granted','bool']] },
+    { name:'validation_runs', desc:'QA · VAL-E/W log per proof/instance', cols:[['id','uuid PK'],['target_type','enum instance|proof|batch'],['target_id','uuid'],['code','text'],['severity','enum error|warn'],['result','enum pass|fail'],['run_at','timestamptz']] },
+    { name:'job_queue', desc:'Background workers · bulk assignment / render / print', cols:[['id','uuid PK'],['job_type','text'],['payload','jsonb'],['status','enum queued|running|done|failed'],['retries','int'],['worker','text'],['started_at','timestamptz'],['finished_at','timestamptz']] }
+  ];
+  var cards = tables.map(function(t){
+    var rows = t.cols.map(function(c){ return '<tr><td><code style="font-family:var(--mono);font-size:12.5px">'+c[0]+'</code></td><td class="cell-sub">'+c[1]+'</td></tr>'; }).join('');
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">'+t.name+'</div><span class="card-action chip info">'+t.cols.length+' cols</span></div><div class="card-sub" style="margin-bottom:10px">'+t.desc+'</div><div class="table-wrap"><table class="data" style="min-width:0"><tbody>'+rows+'</tbody></table></div></div>';
+  }).join('');
+  var endpoints = [
+    ['POST','/api/designs','Main Vendor','Create master design (Layer 1)'],
+    ['POST','/api/designs/:id/revisions','Vendor / Designer','New revision → publish (freeze BR-073)'],
+    ['GET','/api/designs','all','List — tenant-scoped (S2/S10)'],
+    ['POST','/api/projects/:pid/instances','Principal','Use design in project (snapshot rev)'],
+    ['PUT','/api/instances/:id/mappings','Principal','Field map (stable field_id)'],
+    ['POST','/api/instances/:id/proofs','Principal','Generate proof (render core DV1)'],
+    ['POST','/api/proofs/:id/lock','Principal','Lock proof — immutable (RDL-013 gate)'],
+    ['POST','/api/batches','Production Manager','Create print batch'],
+    ['POST','/api/batches/:id/release','Production Manager','Release to production (print gate)'],
+    ['POST','/api/designs/:id/change-requests','Vendor / Principal','Raise CR (A-32, MSG-47)'],
+    ['POST','/api/change-requests/:id/decide','Super Admin / Vendor','Approve/reject (A-33, MSG-48)'],
+    ['POST','/api/jobs','system','Background worker (bulk assign / render / print)']
+  ];
+  var erows = endpoints.map(function(e){ return '<tr><td><span class="rd-badge ok" style="font-size:10px">'+e[0]+'</span></td><td><code style="font-family:var(--mono);font-size:12px">'+e[1]+'</code></td><td class="cell-sub">'+e[2]+'</td><td class="cell-sub">'+e[3]+'</td></tr>'; }).join('');
+  return RD_pageHead('Data Model (proposed)','PostgreSQL + JSONB tables + endpoint contract the 3-layer architecture needs (spec §19). Shown for the owner’s approval — not implemented.')+
+    '<div class="banner warn" style="margin-bottom:20px">'+ic('alert')+'<div><b>Decision D2 pending</b> — these are PROPOSED. Confirm new tables vs. extending existing project/design tables before any backend work. Schema change = migration.</div></div>'+cards+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Endpoint contract (proposed)</div><span class="card-action chip info">'+endpoints.length+' routes</span></div><div class="card-sub" style="margin-bottom:10px">The NestJS design/VDP module (currently zero modules) must expose these. Permission = ABAC, never menu-only.</div><div class="table-wrap"><table class="data" style="min-width:0"><tbody>'+erows+'</tbody></table></div></div>'+
+    '<div class="banner info">'+ic('info')+'<div><b>Background workers:</b> bulk assignment, proof render and print-file generation are <b>job-queue</b> jobs (<code>job_queue</code>), not request-time work — a 1,200-card proof never blocks the UI. Status queued→running→done|failed with retries and a worker tag.</div></div>';
+}
+
+/* ---------- Permissions (PRS §9) ---------- */
+function RD_screenPerms(){
+  var caps = ['Create design','Publish (frozen)','Edit master','Use in project','Map fields','Set applicability','Generate proof','Lock proof','Reprint','Archive'];
+  var rows = [
+    { r:'Super Admin', s:['1','1','1','1','1','1','1','1','1','1'], note:'Platform master + full override' },
+    { r:'Admin', s:['0','0','0','0','0','0','0','0','1','0'], note:'Read-only catalogue; reprint approvals' },
+    { r:'Main Vendor', s:['1','1','1','0','0','0','0','0','1','1'], note:'Owns My Design Library; reprint + archive' },
+    { r:'Sub Vendor', s:['1','0','0','0','0','0','0','0','0','0'], note:'Own designs only, draft scope' },
+    { r:'Production Manager', s:['0','0','0','0','0','0','0','0','1','0'], note:'Print queue + reprint execution' },
+    { r:'Designer (staff)', s:['1','0','1','0','1','0','0','0','0','0'], note:'Edit assigned designs, map fields' },
+    { r:'Principal / Vice Principal', s:['0','0','0','1','1','1','1','1','0','0'], note:'Select, assign, validate, lock proof' },
+    { r:'Teacher / Parent', s:['0','0','0','0','0','0','0','0','1','0'], note:'View card, request reprint' }
+  ];
+  var head = '<tr><th style="min-width:170px">Role</th>' + caps.map(function(c){ return '<th>'+c+'</th>'; }).join('') + '<th>Notes</th></tr>';
+  var body = rows.map(function(row){
+    var cells = row.s.map(function(v){ return '<td style="text-align:center">'+(v==='1'?'<span class="chip success" style="height:22px;font-size:11px">✓</span>':'<span class="chip" style="height:22px;font-size:11px">—</span>')+'</td>'; }).join('');
+    return '<tr><td><div class="cell-main">'+row.r+'</div></td>'+cells+'<td class="cell-sub">'+row.note+'</td></tr>';
+  }).join('');
+  return RD_pageHead('Permissions (PRS §9)','Who can do what in the reusable design layer. Source of truth: 05_USER_ROLES_PERMISSIONS.md §9 — the UI must not offer an action a role is not granted.')+
+    '<div class="table-wrap"><table class="data"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="banner info" style="margin-top:16px">'+ic('info')+'<div><b>M3/M1 boundary:</b> Super Admin + Main Vendor own the reusable library (Layer 1). Principal/Vice Principal consume it (Layer 2-3) — they never edit a master design, only configure a project instance.</div></div>';
+}
+
+/* ---------- Render Core (DV1) — deterministic render pipeline ---------- */
+function RD_hash(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return ('0000000'+(h>>>0).toString(16)).slice(-8); }
+function RD_screenRenderCore(){
+  var core='RDL-CORE-1.0';
+  var d=RD_designs[0], rev=RD_curRev(d)||d.revisions[0];
+  var front=RD_cardRender(d,rev,RD_SAMPLE);
+  var alt=RD_cardRender(d,rev,{full_name:'Priyanshi Sharma',father_name:'Amit Sharma',admission_no:'ADM-2026-0191',class:'7',section:'B',blood_group:'O+',dob:'02 May 2013',qr_token:'EDUM-7B-0191'});
+  var h1=RD_hash(front), h2=RD_hash(front), h3=RD_hash(front), ha=RD_hash(alt);
+  var steps=[['Resolve field registry','canonical field_id + alias — one source (DV1)'],['Bind project data','mappings template→project, snapshot Form Settings'],['Auto-layout + text fit','mode + min font + safe zone; overflow flagged (DV4)'],['Validate','VAL-E01..08 / W01..04; errors gate the lock'],['Emit artifact + checksum','proof_json + render hash stamped '+core]];
+  var pipe=steps.map(function(s,i){ return '<div class="rd-step done"><div class="dot">'+(i+1)+'</div><span>'+s[0]+' <span style="font-weight:400;color:var(--on-surface-variant)">— '+s[1]+'</span></span></div>'+(i<steps.length-1?'<div class="rd-step-conn done"></div>':''); }).join('');
+  var chip='<code style="font-family:var(--mono);font-size:12px;background:var(--surface-container-high);padding:2px 6px;border-radius:4px">'+h1+'</code>';
+  return RD_pageHead('Render Core (DV1)','One deterministic render core — preview, proof and print MUST be byte-identical (spec ch21 / §DV1).')+
+    '<div class="banner info" style="margin-bottom:18px">'+ic('zap')+'<div><b>Determinism contract:</b> the same registry + bindings + layout produce the same artifact every time. No screen can drift because there is one <code>render(core, data)</code> entry point — core version <b>'+core+'</b>.</div></div>'+
+    '<div style="padding:14px 0 4px">'+pipe+'</div>'+
+    '<div class="grid-12" style="margin-top:18px">'+
+      '<div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Preview</div><span class="card-action chip info">'+chip+'</span></div><div class="card-sub" style="margin-bottom:10px">Designer canvas · live bind</div>'+RD_cardRender(d,rev,RD_SAMPLE)+'</div></div>'+
+      '<div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Proof</div><span class="card-action chip success">'+chip+'</span></div><div class="card-sub" style="margin-bottom:10px">Locked proof · print source</div>'+RD_cardRender(d,rev,RD_SAMPLE)+'</div></div>'+
+      '<div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print</div><span class="card-action chip success">'+chip+'</span></div><div class="card-sub" style="margin-bottom:10px">Batch file · same core</div>'+RD_cardRender(d,rev,RD_SAMPLE)+'</div></div>'+
+    '</div>'+
+    '<div class="banner" style="margin-top:16px">'+ic('check')+'<div><b>Identical hash across all three</b> ('+h1+' = '+h2+' = '+h3+') — proof and print reuse the exact preview render. Change one bound value and the hash changes (<code>'+ha+'</code> for Priyanshi Sharma), so drift or tampering is caught at the checksum gate.</div></div>';
+}
+/* ---------- Auto Layout Engine (DV4) ---------- */
+function RD_screenAutoLayout(){
+  var modes=[['M1','Manual','Fixed coordinates — designer places every text/photo (legacy default)','mode 1'],['M2','Auto-fit','Scale text to fit its zone; shrink to 6pt min then flag overflow','mode 2'],['M3','Auto-wrap','Flow overflowing text to the next empty zone on the card','mode 3'],['M4','Column balance','Distribute lines evenly across 2-3 columns (multi-column cards)','mode 4'],['M5','Shrink-to-fit + min','Auto-size + keep legible min size; overlap detection (VAL-E08)','mode 5']];
+  var cards=modes.map(function(m){ return '<div class="mode"><b>'+m[0]+' · '+m[1]+'</b><div class="mdesc">'+m[2]+'</div><div class="mdesc" style="margin-top:6px"><span class="rd-badge ok">'+m[3]+'</span></div></div>'; }).join('');
+  var long='प्रियदर्शिनी शर्मा';
+  return RD_pageHead('Auto Layout Engine (DV4)','How variable text flows on the card — auto-fit, wrap, balance, overlap detection (spec ch9 / §DV4).')+
+    '<div class="banner info" style="margin-bottom:18px">'+ic('info')+'<div><b>Auto layout contract:</b> 3&nbsp;mm margin, 3&nbsp;mm bleed, 2&nbsp;mm safe-zone inset, min font 6&nbsp;pt. Text must never cross the safe zone and two live fields must never overlap — both are VAL-E08 failures.</div></div>'+
+    '<div class="rd-mode">'+cards+'</div>'+
+    '<div class="grid-12" style="margin-top:18px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Mode 2 · Auto-fit (scale)</div></div>'+
+      '<div class="card-sub" style="margin-bottom:8px">Long Indic name fits the box — scaled, min 6pt respected</div>'+
+      '<div style="border:1px dashed var(--outline-variant);border-radius:6px;padding:8px;text-align:center;font-size:12.5px;font-weight:600;background:var(--surface-container-lowest)">'+long+'<div class="cell-sub" style="margin-top:2px;font-size:10.5px">scale 0.92 · fits · <span class="rd-badge ok">PASS</span></div></div>'+
+    '</div></div><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Mode 1 · Manual (fixed)</div></div>'+
+      '<div class="card-sub" style="margin-bottom:8px">Same name in a fixed 12pt slot — overflows, flagged</div>'+
+      '<div style="border:1px solid var(--danger);border-radius:6px;padding:8px;text-align:center;font-size:12.5px;font-weight:600;background:var(--surface-container-lowest);overflow:hidden;white-space:nowrap">'+long+'<div class="cell-sub" style="margin-top:2px;font-size:10.5px"><span class="rd-badge bad">overflow · VAL-E08 · FAIL</span></div></div>'+
+    '</div></div></div>'+
+    '<div class="banner" style="margin-top:16px">'+ic('alert')+'<div><b>Overlap rule:</b> auto layout re-flows on every edit; two fields resolving to the same zone is a hard error, never a silent overlap. The designer picks a mode per zone (ch9).</div></div>';
+}
+/* ---------- QA Pack (ch29) ---------- */
+function RD_screenQA(){
+  var checks=[['S1','No cross-campus data leak','PASS','PRS C22 — each campus independent; per-project scope'],['S2','Vendor sees own designs only (tenant scope)','PASS','owner_id enforced on master library'],['S3','No implicit default design','PASS','RDL-012 — explicit assignment only'],['S4','Exactly one design per record (UNIQUE)','PASS','RDL-013 — conflict blocks lock'],['S5','Locked proof immutable','PASS','Change control — post-lock = CR only'],['S6','QR never carries sensitive data','PASS','blood_group excluded from QR (ch28.10)'],['S7','Print gate blocks un-locked batches','PASS','Print Engine gate rows'],['S8','Form Settings snapshot retained','PASS','Projects screen version chip'],['S9','Field registry single source (zero-mapping)','PASS','Field Registry — one registry feeds all'],['S10','Indic text fits — no clipping','WARN','Auto-fit demo; needs device font-metric pass']];
+  var rows=checks.map(function(c){ return '<div class="gate-row"><span class="rd-badge '+(c[2]==='PASS'?'ok':'warn')+'">'+c[2]+'</span><div style="flex:1"><b>'+c[0]+'</b> · '+c[1]+'<div class="cell-sub">'+c[3]+'</div></div></div>'; }).join('');
+  var e2e=[['E2E-1','Create master design → publish (freeze) → use in project','Covered — revision history + use-in-project'],['E2E-2','Select design → auto-assign by rule → conflict → resolve → lock proof','Covered — rules + proof lock'],['E2E-3','Print batch → QC → release to PM','Covered — print engine + release'],['E2E-4','Post-lock change request → approve → new proof version','Covered — change control'],['E2E-5','CSV import → alias resolve → map → build','Covered — zero-mapping CSV'],['E2E-6','Reprint after re-release (checksum gate)','Covered — print gate checksum']];
+  var erows=e2e.map(function(e){ return '<tr><td><code style="font-family:var(--mono)">'+e[0]+'</code></td><td>'+e[1]+'</td><td class="cell-sub">'+e[2]+'</td></tr>'; }).join('');
+  return RD_pageHead('QA Pack (ch29)','Scope-isolation + end-to-end acceptance criteria for the reusable design layer. Each row is a testable acceptance criterion, not a description.')+
+    '<div class="banner warn" style="margin-bottom:18px">'+ic('alert')+'<div><b>Prototype scope:</b> status here = what this mock demonstrates. The build-time QA suite (S1–S10 + E2E-1..6) is a separate artifact the real console must satisfy.</div></div>'+
+    '<div class="rd-gate">'+rows+'</div>'+
+    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">End-to-end traces</div><span class="card-action chip info">E2E-1..6</span></div><div class="table-wrap"><table class="data" style="min-width:0"><tbody>'+erows+'</tbody></table></div></div>';
+}
+/* ---------- Open Decisions (ch30) ---------- */
+function RD_screenDecisions(){
+  var items=[
+    {id:'#1',t:'Unlock Verified/Locked proofs only via approved correction request',st:'Open',n:'A-32/33 + MSG-47/48 flow prototyped; owner to confirm approval chain.'},
+    {id:'#2',t:'Teacher surface — web vs native app',st:'Open',n:'Supplied draft says native app; Blueprint ch30 flags web + mobile-web. Confirm.'},
+    {id:'#3',t:'Student login for minors',st:'Open',n:'Parent-linked access with guardian consent. Confirm.'},
+    {id:'#4',t:'Operator surface — tablet vs mobile',st:'Open',n:'Blueprint says Operator tablet; our mobile console exists. Resolve surface.'},
+    {id:'#5',t:'Super Admin / Main Vendor proof action permission-gated',st:'Adopted',n:'Permissions tab — granted per role.'},
+    {id:'#6',t:'Sub Vendor search-leak guards S1/S2/S10 (data layer, not menu hide)',st:'Open',n:'Scope must be enforced in queries, not just UI hiding.'},
+    {id:'#7',t:'No priority / no implicit default / exactly-one design (RDL-011..013)',st:'Adopted',n:'Corrected 29 Nov 2026 — rule builder reflects it.'},
+    {id:'#8',t:'Flutter framework gate',st:'Open',n:'Doc claims approved; RESEARCH_VDP_SYSTEM G1/C5 records TBD — not a gate (D1).'}
+  ];
+  var rows=items.map(function(x){ return '<div class="gate-row"><span class="rd-badge '+(x.st==='Adopted'?'ok':'warn')+'">'+x.st+'</span><div style="flex:1"><b>'+x.id+'</b> · '+x.t+'<div class="cell-sub">'+x.n+'</div></div></div>'; }).join('');
+  return RD_pageHead('Open Decisions (ch30)','Decisions the specs themselves flag as unresolved — confirm each before building the real console.')+
+    '<div class="banner warn" style="margin-bottom:18px">'+ic('alert')+'<div><b>These are NOT auto-approved.</b> Every open decision needs an owner sign-off; the prototype shows a proposed flow, it does not decide the product.</div></div>'+
+    '<div class="rd-gate">'+rows+'</div>';
+}
+/* ---------- Permission Matrix 16×22 (ch25) ---------- */
+function RD_screenMatAll(){
+  var roles=['Super Admin','Admin','Primary Owner','Main Vendor','Sub Vendor','Staff Designer','Production Manager','Operator','Accountant','Principal','Vice Principal','Teacher','Field Exec','Student','Parent','Driver'];
+  var mods=['Dashboard','Students','ID Cards','Design Library','Proofs','Print','Batches','Reports','Finance','Orders','Delivery','Settings','Permissions','Audit','Notifications','Support Tickets','E-commerce','Attendance','Fees','Transport','Change Control','Gallery'];
+  var M={
+    'Super Admin':['1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1'],
+    'Admin':['1','1','1','0','0','0','0','1','1','1','1','1','0','1','1','1','0','1','1','1','0','0'],
+    'Primary Owner':['1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1'],
+    'Main Vendor':['1','0','1','1','1','1','1','1','0','0','0','0','0','0','1','0','0','0','0','0','1','1'],
+    'Sub Vendor':['1','0','0','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0'],
+    'Staff Designer':['1','0','1','1','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','1','1'],
+    'Production Manager':['1','0','0','0','1','1','1','0','0','0','0','0','0','0','1','0','0','0','0','0','0','0'],
+    'Operator':['1','0','0','0','1','1','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0'],
+    'Accountant':['1','1','0','0','0','0','0','1','1','1','0','0','0','1','0','0','0','0','1','0','0','0'],
+    'Principal':['1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','1','0','1','1','1','1','1'],
+    'Vice Principal':['1','1','1','1','1','1','1','0','0','0','0','1','0','0','1','1','0','1','0','1','1','1'],
+    'Teacher':['1','1','0','0','0','0','0','0','0','0','0','0','0','0','1','1','0','1','0','1','0','0'],
+    'Field Exec':['1','1','0','0','0','0','0','0','0','0','1','0','0','0','1','0','0','0','0','0','0','0'],
+    'Student':['0','1','0','0','0','0','0','0','0','0','0','0','0','0','0','1','0','0','0','0','0','0'],
+    'Parent':['1','1','1','0','0','0','0','0','0','0','0','0','0','0','1','1','0','0','0','0','0','0'],
+    'Driver':['1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0']
+  };
+  var head='<tr><th style="min-width:140px">Module</th>'+roles.map(function(r){ return '<th>'+r.replace(' ','<br>')+'</th>'; }).join('')+'</tr>';
+  var body=mods.map(function(m,mi){
+    var cells=roles.map(function(r){ var v=M[r][mi]; return '<td style="text-align:center">'+(v==='1'?'<span class="chip success" style="height:20px;font-size:10px;padding:0 5px">✓</span>':'<span class="chip" style="height:20px;font-size:10px;padding:0 5px">—</span>')+'</td>'; }).join('');
+    return '<tr><td><div class="cell-main">'+m+'</div></td>'+cells+'</tr>';
+  }).join('');
+  return RD_pageHead('Permission Matrix 16×22','Single source of truth — full blueprint matrix (ch25): 16 roles × 22 modules. The UI must not offer an action a role is not granted (ABAC).')+
+    '<div class="banner info" style="margin-bottom:16px">'+ic('info')+'<div><b>Legend:</b> ✓ granted · — not granted. Cross-campus access stays denied (PRS C22). Ch30 open items that affect a cell are flagged on the Open Decisions tab.</div></div>'+
+    '<div class="table-wrap"><table class="data" style="min-width:1200px"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="banner" style="margin-top:16px">'+ic('zap')+'<div><b>Enforcement:</b> permission is checked server-side (ABAC policy), never by hiding a menu. Menu-hide is cosmetic; the guard is the policy.</div></div>';
+}
+/* ---------- Support Tickets (ch21) ---------- */
+function RD_screenTickets(){
+  var tk=RD_tickets;
+  var rows=tk.map(function(t){ var cls=t.st==='Assigned'?'ok':(t.st==='In Progress'?'warn':'bad'); return '<div class="gate-row rd-drill" data-act="rd-drill" data-type="ticket" data-id="'+t.id+'"><span class="rd-badge '+cls+'">'+t.st+'</span><div style="flex:1"><b>'+t.id+'</b> · '+t.cat+'<div class="cell-sub">'+t.sub+'</div><div class="cell-sub">Raised by '+t.by+' · '+t.on+'</div></div><div style="text-align:right"><div class="cell-sub">Owner</div><b>'+t.owner+'</b><div class="cell-sub" style="margin-top:4px">SLA '+t.sla+'</div></div></div>'; }).join('');
+  return RD_pageHead('Support Tickets (ch21)','Cross-role support workflow — raise, triage, assign, respond, resolve. Zero artifact until now; this is the proposed pattern.')+
+    '<div class="banner info" style="margin-bottom:16px">'+ic('info')+'<div><b>Flow:</b> Raised → Triage → Assigned → In Progress → Resolved → Closed. SLA per priority; auto-escalate on breach.</div></div>'+
+    '<div class="rd-gate">'+rows+'</div>'+
+    '<div class="grid-12" style="margin-top:16px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Raise a ticket</div></div>'+
+      '<div class="field"><label>Category</label><select><option>Proof correction</option><option>Reprint request</option><option>Data issue</option><option>Feature ask</option><option>Delivery issue</option></select></div>'+
+      '<div class="field"><label>Priority</label><select><option>High</option><option>Medium</option><option>Low</option></select></div>'+
+      '<div class="field"><label>Describe the issue</label><textarea rows="3" placeholder="What happened, on which design/batch/proof..."></textarea></div>'+
+      '<div class="field"><button class="btn primary" data-act="rd-ticket-raise">'+ic('zap')+' Raise ticket</button></div>'+
+    '</div></div><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Escalation policy</div></div>'+
+      '<div class="card-sub" style="margin-bottom:10px">If the SLA breaches, the ticket escalates to the next owner automatically.</div>'+
+      '<div class="gate-row"><span class="rd-badge bad">High</span><div style="flex:1">2h SLA · auto-escalate to Super Admin on breach</div></div>'+
+      '<div class="gate-row"><span class="rd-badge warn">Med</span><div style="flex:1">6h SLA · auto-escalate to Main Vendor</div></div>'+
+      '<div class="gate-row"><span class="rd-badge ok">Low</span><div style="flex:1">24h SLA · no escalation</div></div>'+
+    '</div></div></div>';
+}
+/* ---------- Live variable-data sample preview ---------- */
+var RD_SAMPLE = { full_name:'Diya Patel', father_name:'Ramesh Patel', admission_no:'ADM-2026-0187', class:'7', section:'A', blood_group:'B+', dob:'12 Mar 2013', qr_token:'EDUM-7A-0187' };
+function RD_cardRender(design, rev, data){
+  var f = {};
+  rev.fieldDefs.forEach(function(fd){ f[fd.key] = data[fd.key] || ((fd.type==='system')?'QR':''); });
+  var band = '<div class="rd-mock-band" style="background:'+design.tint+'">'+design.name.toUpperCase().slice(0,16)+'</div>';
+  var body = '<div class="rd-mock-body" style="padding:6px 8px"><div class="rd-mock-photo" style="width:34px;height:42px;background:linear-gradient(135deg,#c9d2ec,#aeb9de)"></div>'+
+    '<div style="flex:1;display:flex;flex-direction:column;gap:3px;font-size:6.5px;line-height:1.35">'+
+    '<b style="font-size:7.5px">'+ (f.full_name||'—') +'</b>'+
+    '<div>ADM: '+ (f.admission_no||'—') +'</div>'+
+    '<div>Class '+ (f.class||'—') + (f.section?(' '+f.section):'') + (f.blood_group?(' · '+f.blood_group):'') +'</div>'+
+    (f.father_name?'<div>Guardian: '+f.father_name+'</div>':'')+
+    '</div><div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div class="rd-mock-qr" style="position:static;width:20px;height:20px"></div><div style="font-size:5px">'+(f.qr_token||'')+'</div></div></div>';
+  return '<div class="rd-card-mock" style="width:200px;height:126px;font-size:6.5px">'+band+body+'</div>';
+}
+function RD_openPreview(id){
+  var d = RD_byId(id); if (!d) return;
+  var rev = RD_curRev(d);
+  var front = RD_cardRender(d, rev, RD_SAMPLE);
+  var back = (d.frontBack && d.frontBack.indexOf('Back')>=0)
+    ? '<div style="margin-top:12px"><div class="card-sub" style="margin-bottom:6px">Back</div>'+RD_cardRender(d, rev, {full_name:'', admission_no:'', class:'', section:'', blood_group:'', father_name:'', qr_token:'EDUM-7A-0187'})+'</div>' : '';
+  document.getElementById('rdPreviewBody').innerHTML =
+    '<div class="banner info" style="margin-bottom:14px">'+ic('zap')+'<div><b>Live variable-data render</b> — sample student bound to the design’s '+rev.fieldDefs.length+' field defs. In production each student’s data is merged on the fly (VDP engine).</div></div>'+
+    '<div class="card-sub" style="margin-bottom:6px">Front · '+d.name+' rev '+rev.v+'</div>'+front+back+
+    '<div class="card-sub" style="margin-top:12px">Sample: '+RD_SAMPLE.full_name+' · ADM '+RD_SAMPLE.admission_no+' · Class '+RD_SAMPLE.class+'-'+RD_SAMPLE.section+' · '+(RD_SAMPLE.blood_group||'')+' · QR '+RD_SAMPLE.qr_token+'</div>';
+  document.getElementById('rdPreviewTitle').textContent = d.name+' — variable-data preview';
+  W_openModal('rdModalPreview');
+}
+
+/* ============================================================================
+   UPGRADE (knowledge from Design Studio VDP Spec v1.0 + Template Gallery + Zero-Mapping):
+   Global Field Registry, zero-mapping CSV, gallery filters/recommended/favourites,
+   rule-builder correction (no priority / no default / exactly-one), change control,
+   print engine, validation catalogue.
+   ========================================================================== */
+
+/* ---------- Global Field Registry — single source of field identity (DV1) ---------- */
+function RD_rg(id, en, hi, type, cat, aliases, opts){
+  opts = opts || {};
+  return { id:id, en:en, hi:hi, type:type, cat:cat, aliases:aliases,
+    sens: opts.sens||'standard', source: opts.source||'global', status: opts.status||'active',
+    req: opts.req||false, max: opts.max||null,
+    perms: opts.perms||{principal:'read_write',teacher:'read_write_assigned_scope',vendor:'read_only_project_scope',student:'read_own'},
+    avail: opts.avail||['form_settings','designer','csv_import','rule_builder','pdf_generation'] };
+}
+var RD_REGISTRY = [
+  RD_rg('student_name','Student Name','विद्यार्थी का नाम','text','student_identity',['name','studentName','full_name','full name','candidate_name']),
+  RD_rg('first_name','First Name','पहला नाम','text','student_identity',['first','firstName']),
+  RD_rg('middle_name','Middle Name','मध्य नाम','text','student_identity',['middle','middleName']),
+  RD_rg('last_name','Last Name','अंतिम नाम','text','student_identity',['last','lastName']),
+  RD_rg('father_name',"Father's Name",'पिता का नाम','text','student_identity',['father','fatherName','fathers_name']),
+  RD_rg('mother_name',"Mother's Name",'माता का नाम','text','student_identity',['mother','motherName']),
+  RD_rg('guardian_name','Guardian Name','अभिभावक का नाम','text','student_identity',['guardian','guardianName']),
+  RD_rg('date_of_birth','Date of Birth','जन्म तिथि','date','student_identity',['dob','birth_date','DOB']),
+  RD_rg('gender','Gender','लिंग','enum','student_identity',['sex']),
+  RD_rg('student_photo','Student Photo','छात्र फोटो','image','student_identity',['photo','student_photo_url','image','img'],{req:true}),
+  RD_rg('student_signature','Student Signature','छात्र हस्ताक्षर','image','student_identity',['signature','sig']),
+  RD_rg('blood_group','Blood Group','रक्त समूह','enum','student_identity',['bloodgroup','blood_group'],{sens:'sensitive',avail:['form_settings','designer','csv_import','rule_builder']}),
+  RD_rg('admission_number','Admission Number','प्रवेश संख्या','text','academic',['admission_no','adm_no','admissionnumber','admission_number']),
+  RD_rg('roll_number','Roll Number','रोल नंबर','text','academic',['roll','roll_no','rollNo']),
+  RD_rg('registration_number','Registration Number','पंजीकरण संख्या','text','academic',['reg_no','registration_no']),
+  RD_rg('class_name','Class','कक्षा','enum','academic',['class','cls']),
+  RD_rg('section_name','Section','सेक्शन','enum','academic',['section','sec']),
+  RD_rg('class_section','Class & Section','कक्षा और सेक्शन','text','academic',['class_section','cs'],{source:'derived'}),
+  RD_rg('academic_session','Academic Session','शैक्षणिक सत्र','text','academic',['session','academic_year']),
+  RD_rg('house_name','House','सदन','enum','academic',['house']),
+  RD_rg('stream_name','Stream','धारा','text','academic',['stream']),
+  RD_rg('medium','Medium','माध्यम','text','academic',[]),
+  RD_rg('student_status','Student Status','छात्र स्थिति','enum','academic',['status']),
+  RD_rg('father_mobile','Father Mobile','पिता मोबाइल','phone','contact',['father_phone','father_mobile_no']),
+  RD_rg('mother_mobile','Mother Mobile','माता मोबाइल','phone','contact',['mother_phone']),
+  RD_rg('guardian_mobile','Guardian Mobile','अभिभावक मोबाइल','phone','contact',['guardian_phone']),
+  RD_rg('parent_mobile','Parent Mobile','अभिभावक मोबाइल','phone','contact',['parent_phone']),
+  RD_rg('student_mobile','Student Mobile','छात्र मोबाइल','phone','contact',['student_phone']),
+  RD_rg('email_address','Email Address','ईमेल पता','email','contact',['email']),
+  RD_rg('permanent_address','Permanent Address','स्थायी पता','text','contact',['address']),
+  RD_rg('current_address','Current Address','वर्तमान पता','text','contact',['curr_address']),
+  RD_rg('city','City','शहर','text','contact',[]),
+  RD_rg('district','District','जिला','text','contact',[]),
+  RD_rg('state','State','राज्य','text','contact',[]),
+  RD_rg('pincode','PIN Code','पिन कोड','text','contact',['pin','zip']),
+  RD_rg('transport_type','Transport Type','परिवहन प्रकार','enum','transport',['transport'],{avail:['form_settings','designer','csv_import','rule_builder']}),
+  RD_rg('transport_mode','Transport Mode','परिवहन मोड','enum','transport',['mode']),
+  RD_rg('vehicle_number','Vehicle Number','वाहन संख्या','text','transport',['vehicle_no']),
+  RD_rg('route_number','Route Number','मार्ग संख्या','text','transport',['route_no']),
+  RD_rg('route_name','Route Name','मार्ग नाम','text','transport',['route']),
+  RD_rg('pickup_point','Pickup Point','पिकअप बिंदु','text','transport',['pickup']),
+  RD_rg('drop_point','Drop Point','ड्रॉप बिंदु','text','transport',['drop']),
+  RD_rg('driver_name','Driver Name','चालक नाम','text','transport',['driver']),
+  RD_rg('driver_mobile','Driver Mobile','चालक मोबाइल','phone','transport',['driver_phone']),
+  RD_rg('school_name','School Name','विद्यालय का नाम','text','school',['school']),
+  RD_rg('school_code','School Code','विद्यालय कोड','text','school',['code']),
+  RD_rg('school_logo','School Logo','विद्यालय लोगो','image','school',['logo']),
+  RD_rg('school_address','School Address','विद्यालय पता','text','school',[]),
+  RD_rg('school_phone','School Phone','विद्यालय फोन','phone','school',[]),
+  RD_rg('school_email','School Email','विद्यालय ईमेल','email','school',[]),
+  RD_rg('school_website','School Website','विद्यालय वेबसाइट','url','school',['website']),
+  RD_rg('principal_name','Principal Name','प्रधानाचार्य नाम','text','school',['principal']),
+  RD_rg('card_issue_date','Issue Date','जारी दिनांक','date','production',['issue_date'],{source:'system'}),
+  RD_rg('card_valid_upto','Valid Upto','मान्य तिथि','date','production',['valid_upto','valid_till','expiry'],{source:'system'}),
+  RD_rg('card_serial_number','Card Serial Number','कार्ड क्रमांक','text','production',['serial'],{source:'system'}),
+  RD_rg('card_barcode','Barcode','बारकोड','barcode','production',['barcode'],{source:'system'}),
+  RD_rg('card_qr_code','QR Code','क्यूआर कोड','qr','production',['qr','qrcode','qr_code'],{source:'system'}),
+  RD_rg('print_batch_number','Print Batch','प्रिंट बैच','system','production',['batch_no'],{source:'system'}),
+  RD_rg('employee_name','Employee Name','कर्मचारी नाम','text','staff',['staff_name']),
+  RD_rg('employee_id','Employee ID','कर्मचारी आईडी','text','staff',['staff_id']),
+  RD_rg('employee_designation','Designation','पदनाम','text','staff',['designation']),
+  RD_rg('employee_department','Department','विभाग','text','staff',['department']),
+  RD_rg('employee_photo','Employee Photo','कर्मचारी फोटो','image','staff',['staff_photo']),
+  RD_rg('employee_mobile','Employee Mobile','कर्मचारी मोबाइल','phone','staff',['staff_mobile']),
+  RD_rg('employee_email','Employee Email','कर्मचारी ईमेल','email','staff',['staff_email']),
+  RD_rg('teacher_subject','Subject','विषय','text','staff',['subject']),
+  RD_rg('teacher_class','Assigned Class','निर्धारित कक्षा','text','staff',['assigned_class']),
+  RD_rg('vendor_name','Vendor Name','विक्रेता नाम','text','vendor',['vendor'],{avail:['designer','pdf_generation']}),
+  RD_rg('vendor_code','Vendor Code','विक्रेता कोड','text','vendor',['vcode'],{avail:['designer','pdf_generation']}),
+  RD_rg('vendor_gst_number','GST Number','जीएसटी संख्या','text','vendor',['gst'],{avail:['designer','pdf_generation']}),
+  RD_rg('project_name','Project Name','परियोजना नाम','system','system',['project'],{source:'system'}),
+  RD_rg('project_code','Project Code','परियोजना कोड','system','system',[],{source:'system'}),
+  RD_rg('proof_approved_at','Proof Approved At','प्रमाण स्वीकृति','datetime','system',[],{source:'system'}),
+  RD_rg('print_status','Print Status','प्रिंट स्थिति','system','system',[],{source:'system'}),
+  RD_rg('dispatch_date','Dispatch Date','प्रेषण दिनांक','date','system',[],{source:'system'})
+];
+function RD_regById(id){ return RD_REGISTRY.filter(function(r){ return r.id===id; })[0]; }
+function RD_regFieldKey(key){ return RD_REGISTRY.filter(function(r){ return r.id===key; })[0]; }
+/* Resolve a CSV header / label / alias to a canonical field id (zero-mapping). */
+function RD_canon(header){
+  var h = String(header||'').trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+  if (!h) return { id:null, matched:false, conflict:false };
+  if (RD_regById(h)) return { id:h, matched:true, conflict:false };
+  var hits = RD_REGISTRY.filter(function(r){
+    return (r.en.toLowerCase().replace(/\s+/g,'_')===h)
+      || r.aliases.some(function(a){ return String(a).toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'')===h; });
+  });
+  if (hits.length===1) return { id:hits[0].id, matched:true, conflict:false };
+  if (hits.length>1) return { id:hits[0].id, matched:true, conflict:true };
+  return { id:null, matched:false, conflict:false };
+}
+
+/* ---------- Zero-mapping CSV demo (aliases → canonical, conflict detection) ---------- */
+var RD_CSV_SAMPLE = {
+  headers:['Student Name','fatherName','Class','Section','Photo','Roll No','Transport','House'],
+  rows:[ ['Rahul Sharma','Suresh Sharma','LKG-A','A','rahul.jpg','101','school_bus','blue'], ['Priya Verma','Rajesh Verma','LKG-A','A','priya.jpg','102','day_scholar','red'], ['Aman Singh','Ramesh Singh','5','B','','201','school_van','green'], ['Neha Kaur','Harpreet Kaur','5','B','neha.jpg','202','parent_drop','yellow'] ]
+};
+function RD_csvAnalysis(){
+  return RD_CSV_SAMPLE.headers.map(function(h){
+    var c = RD_canon(h);
+    return { header:h, canonical:c.id, state: c.conflict?'conflict':(c.matched?'recognized':'unmatched') };
+  });
+}
+
+/* ---------- Upgrade state ---------- */
+RD_state.gallery = { q:'', cat:'', orient:'', size:'', fav:false };
+RD_state.favs = {};
+RD_state.recent = [];
+RD_state.sampleMode = true;
+RD_state.printMode = 'A';
+RD_state.changeReqs = [
+  { id:'CR-501', instanceId:'PDI-03', type:'Photo correction', reason:'Photo of 2 students updated by parent request', records:'2 records', by:'Principal · ABC Public School', at:'25 Nov 2026', status:'Raised', evidence:'change_request.pdf' },
+  { id:'CR-502', instanceId:'PDI-03', type:'Design change (post-lock)', reason:'Add blood group to card per health desk', records:'410 records', by:'Principal · ABC Public School', at:'27 Nov 2026', status:'Raised', evidence:'health_desk_memo.docx' }
+];
+
+/* ---------- Card metadata helper (used/available + grade) ---------- */
+function RD_cardMeta(d, rev, form){
+  var c = RD_compat(d, rev, form);
+  return { used: rev.fieldDefs.length, avail: c.matched.length, reqMissing: c.missingReq.length, grade: c.grade };
+}
+
+/* ---------- Template Gallery (upgraded) ---------- */
+function RD_thumbMini(d, w){
+  return '<div style="width:'+(w||150)+'px;height:'+Math.round((w||150)*0.63)+'px;border-radius:6px;background:'+RD_es(d.tint)+'18;display:grid;place-items:center;overflow:hidden"><div class="rd-card-mock" style="width:110px;height:69px;font-size:5px">'+RD_mockCard(d).replace(/class="rd-card-mock"/,'').trim()+'</div></div>';
+}
+function RD_starBtn(id){
+  var on = RD_state.favs[id] ? ' on' : '';
+  return '<button class="rd-star'+(on)+'" data-act="rd-fav" data-id="'+id+'" aria-label="Favourite">'+(on?'★':'☆')+'</button>';
+}
+function RD_galleryCard(d){
+  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
+  var rev = RD_curRev(d);
+  var meta = RD_cardMeta(d, rev, proj.form);
+  var gradeTone = meta.grade==='fully'?'ok':(meta.grade==='partial'?'warn':'bad');
+  var gradeLbl = meta.grade==='fully'?'Compatible':(meta.grade==='partial'?'Review':'Blocked');
+  var canUse = meta.grade!=='incompatible';
+  return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14;cursor:pointer" data-act="rd-design" data-id="'+d.id+'" title="View revision history">'+RD_mockCard(d)+RD_starBtn(d.id)+'</div>'+
+    '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
+    '<div class="rd-meta">'+RD_chip(d.category,'primary')+RD_chip(RD_es(d.w)+'×'+RD_es(d.h)+' mm')+RD_chip(d.orient)+'</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px"><span class="rd-badge '+gradeTone+'">'+gradeLbl+'</span><span class="cell-sub">variables '+meta.avail+' / '+meta.used+'</span></div>'+
+    (meta.reqMissing?'<div class="cell-sub" style="color:var(--danger)">- '+RD_es(rev.fieldDefs.filter(function(fd){return fd.required;}).map(function(fd){return fd.label;}).join(', '))+' required</div>':'')+
+    '</div><div class="rd-actions"><button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'" '+(canUse?'':'disabled')+'>'+ic('layers')+'Use</button>'+
+    '<button class="btn btn-outline" data-act="rd-preview" data-id="'+d.id+'">'+ic('eye')+'Preview</button>'+
+    (d.owner==='vendor'?'<button class="btn btn-outline" data-act="rd-newrev" data-id="'+d.id+'">'+ic('edit')+'Edit</button>':'')+'</div></div>';
+}
+function RD_recRow(){
+  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
+  var rec = RD_designs.filter(function(d){ var c=RD_compat(d,RD_curRev(d),proj.form); return c.grade!=='incompatible'; }).slice(0,4);
+  return '<div class="rd-rec">'+rec.map(function(d){
+    return '<div class="rec-item" data-act="rd-use" data-id="'+d.id+'"><div class="rec-thumb">'+RD_thumbMini(d,90)+'</div><div class="rec-name">'+RD_es(d.name)+'</div></div>';
+  }).join('')+'</div>';
+}
+function RD_recentRow(){
+  if (!RD_state.recent.length) return '';
+  return '<div class="rd-rec">'+RD_state.recent.map(function(id){
+    var d = RD_byId(id); if(!d) return '';
+    return '<div class="rec-item" data-act="rd-use" data-id="'+d.id+'"><div class="rec-thumb">'+RD_thumbMini(d,90)+'</div><div class="rec-name">'+RD_es(d.name)+'</div></div>';
+  }).join('')+'</div>';
+}
+function RD_screenGallery(){
+  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
+  var g = RD_state.gallery;
+  var list = RD_designs.filter(function(d){
+    var rev = RD_curRev(d);
+    if (g.fav && !RD_state.favs[d.id]) return false;
+    if (g.cat && d.category!==g.cat) return false;
+    if (g.orient && d.orient!==g.orient) return false;
+    if (g.size && d.w+'×'+d.h!==g.size) return false;
+    if (g.q && d.name.toLowerCase().indexOf(g.q.toLowerCase())<0 && d.code.toLowerCase().indexOf(g.q.toLowerCase())<0) return false;
+    return true;
+  });
+  return RD_pageHead('Template Gallery','Select a reusable design for this project. Cards show real-time compatibility with the selected school\\u2019s Form Settings (zero-mapping: variables come from the Global Field Registry).',
+      '<button class="btn btn-primary" data-act="rd-create">'+ic('plus')+'New design</button>')+
+    '<div class="rd-gfilter"><input class="gsearch" data-rd="g-q" placeholder="Search templates..." value="'+RD_es(g.q)+'">'+
+    '<select data-rd="g-cat"><option value="">All categories</option>'+['Student ID Card','Staff ID Card','Teacher ID Card'].map(function(c){return '<option'+(g.cat===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select>'+
+    '<select data-rd="g-orient"><option value="">All orientations</option><option'+(g.orient==='Landscape'?' selected':'')+'>Landscape</option><option'+(g.orient==='Portrait'?' selected':'')+'>Portrait</option></select>'+
+    '<select data-rd="g-size"><option value="">All sizes</option><option'+(g.size==='85.6×54'?' selected':'')+'>85.6×54</option></select>'+
+    '<label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer"><input type="checkbox" data-rd="g-fav"'+(g.fav?' checked':'')+'> Favourites</label>'+
+    '<label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer"><input type="checkbox" data-rd="g-sample"'+(RD_state.sampleMode?' checked':'')+'> Use with Sample Data</label></div>'+
+    '<div class="banner info" style="margin-bottom:18px">'+ic('info')+'<div><b>Global Field Registry drives this gallery.</b> Every card reads its variables from the registry (field_ref) and grades compatibility against '+RD_es(proj.name)+'\\u2019s Form Settings. No manual mapping needed — aliases auto-resolve.</div></div>'+
+    '<div class="card" style="margin-bottom:18px"><div class="card-head"><div class="card-title">Recommended</div><span class="card-action chip info">based on '+RD_es(proj.product)+'</span></div>'+RD_recRow()+'</div>'+
+    (RD_state.recent.length?'<div class="card" style="margin-bottom:18px"><div class="card-head"><div class="card-title">Recently used</div></div>'+RD_recentRow()+'</div>':'')+
+    '<div class="rd-grid">'+(list.length?list.map(function(d){ return RD_galleryCard(d); }).join(''):'<div class="empty" style="grid-column:1/-1">'+ic('layers')+'<div class="empty-title">No templates match</div>Adjust the filters.</div>')+'</div>';
+}
+
+/* ---------- Field Registry screen ---------- */
+function RD_screenRegistry(){
+  var cats = ['student_identity','academic','contact','transport','school','production','staff','vendor','system'];
+  var q = RD_state.gallery.q||'';
+  var list = RD_REGISTRY.filter(function(r){
+    if (!q) return true;
+    return r.id.indexOf(q.toLowerCase())>=0 || r.en.toLowerCase().indexOf(q.toLowerCase())>=0 || r.aliases.some(function(a){return a.toLowerCase().indexOf(q.toLowerCase())>=0;});
+  });
+  var counts = {};
+  RD_REGISTRY.forEach(function(r){ counts[r.cat]=(counts[r.cat]||0)+1; });
+  var cells = list.map(function(r){
+    var tone = r.sens==='sensitive'?'warn':(r.source==='system'?'info':(r.source==='derived'?'':'success'));
+    return '<div class="rd-regcell rd-drill" data-act="rd-drill" data-type="field" data-id="'+RD_es(r.id)+'"><div style="display:flex;align-items:center;gap:6px;justify-content:space-between"><span class="rid">'+RD_es(r.id)+'</span>'+RD_chip(r.type,tone)+'</div>'+
+      '<div class="rlbl">'+RD_es(r.en)+' · '+RD_es(r.hi)+'</div>'+
+      '<div class="cell-sub" style="margin-top:3px">cat: '+RD_es(r.cat)+(r.sens==='sensitive'?' · 🔒 sensitive':'')+(r.source!=='global'?' · '+RD_es(r.source):'')+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">'+r.aliases.slice(0,4).map(function(a){ return '<span class="rd-tag">'+RD_es(a)+'</span>'; }).join('')+'</div>'+
+      '<div class="cell-sub" style="margin-top:4px">available in: '+r.avail.join(', ')+'</div></div>';
+  }).join('');
+  return RD_pageHead('Global Field Registry','The single source of field identity (DV1). Every variable has a permanent field_id, labels (en/hi), type, aliases, sensitivity, permissions and validation. Designer Studio, Form Settings, CSV Import and Rules all read from here — zero-mapping.', null)+
+    '<div class="grid-12" style="margin-bottom:18px">'+cats.map(function(c){
+      return '<div class="kpi span-3" style="padding:12px 14px"><div class="kpi-top">'+ic('database')+'<span style="text-transform:capitalize">'+RD_es(c)+'</span></div><div class="kpi-value" style="font-size:22px">'+(counts[c]||0)+'</div></div>';
+    }).join('')+'</div>'+
+    '<div class="rd-gfilter"><input class="gsearch" data-rd="g-q" placeholder="Search field_id, label or alias..." value="'+RD_es(q)+'"></div>'+
+    '<div class="rd-reggrid">'+cells+'</div>'+
+    '<div class="banner warn" style="margin-top:18px">'+ic('alert')+'<div><b>Field IDs are immutable.</b> A display label can change (English/Hindi) but the internal field_id never changes — that is what keeps mappings, rules and proofs stable (Design Studio VDP ch8, Zero-Mapping Part 4.3). Blood group is sensitive: disabled by default, only enabled by the school, never in QR by default (ch28.10).</div></div>';
+}
+
+/* ---------- Zero-mapping CSV screen ---------- */
+function RD_screenCsv(){
+  var rows = RD_csvAnalysis().map(function(a){
+    var tone = a.state==='recognized'?'success':(a.state==='conflict'?'danger':'warn');
+    var lbl = a.state==='recognized'?('→ '+a.canonical):(a.state==='conflict'?('⚠ conflict: '+a.canonical):'no safe match');
+    return '<tr><td><div class="cell-main">'+RD_es(a.header)+'</div></td><td><span class="rd-tag">'+RD_es(a.canonical||'—')+'</span></td><td>'+RD_chip(lbl,tone)+'</td></tr>';
+  }).join('');
+  var recFlags = RD_CSV_SAMPLE.rows.map(function(row,idx){
+    var missing = [];
+    if (!row[4]) missing.push('photo missing (VAL-E04)');
+    if (!row[6]) missing.push('transport unknown');
+    return '<tr><td class="num">'+(idx+1)+'</td><td>'+RD_es(row[0])+'</td><td>'+RD_es(row[2])+'-'+RD_es(row[3])+'</td><td>'+(missing.length?missing.map(function(m){return '<span class="chip danger" style="height:22px;font-size:11px">'+m+'</span>';}).join(' '):'<span class="chip success" style="height:22px;font-size:11px">OK</span>')+'</td></tr>';
+  }).join('');
+  return RD_pageHead('Zero-Mapping CSV Import','One CSV, one canonical model. Headers resolve to registry field_ids via aliases; unresolved or conflicting columns are flagged, never silently overwritten. Validation distinguishes registered / not-enabled / not-mapped / missing-value / wrong-type.', null)+
+    '<div class="grid-12" style="margin-bottom:18px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Header resolution</div><span class="card-action chip success">'+(RD_CSV_SAMPLE.headers.length)+' columns</span></div><div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>Imported header</th><th>Canonical</th><th>State</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>'+
+    '<div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Record validation</div><span class="card-action chip warn">2 records flagged</span></div><div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Flags</th></tr></thead><tbody>'+recFlags+'</tbody></table></div></div></div></div>'+
+    '<div class="banner success">'+ic('checkCircle')+'<div><b>Zero-mapping achieved.</b> Canonical snake_case naming + designer variable picker (no free-text) + header normalisation + alias registry → template variables already match, direct render, no mapping UI (Zero-Mapping Part 10). Random client CSVs still fall back to the inline correction drawer.</div></div>';
+}
+
+/* ---------- Rule Builder (corrected: no priority / no default / exactly-one) ---------- */
+function RD_rulesScreen(){
+  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
+  var insts = RD_instances.filter(function(i){ return i.projectId===proj.id; });
+  var classes = ['1','2','3','4','5','6','7','8'];
+  var per = Math.max(1, Math.round(proj.students/classes.length));
+  // simulated per-class assignment: exactly one design per student, conflict + unassigned
+  var rows = classes.map(function(c,idx){
+    var assigned = insts.length ? Math.round(per*0.9) : 0;
+    var un = Math.max(0, per-assigned);
+    var conf = (idx===2 && insts.length>1) ? 24 : 0;
+    return { cls:c, assigned:assigned, unassigned:un, conflict:conf };
+  });
+  var totalA=0,totalU=0,totalC=0;
+  rows.forEach(function(r){ totalA+=r.assigned; totalU+=r.unassigned; totalC+=r.conflict; });
+  var ruleCards = insts.map(function(i){
+    var d = RD_byId(i.templateId);
+    var cnt = i.rule?RD_ruleMatchCount(i.rule,proj):0;
+    var conf = i.rule ? RD_ruleConflict(i.rule,i.id) : false;
+    var fld = i.rule?proj.form.fields.filter(function(f){return f.key===i.rule.field;})[0]:null;
+    return '<div class="rd-cr"><div class="cr-head"><div>'+RD_es(i.id)+' · '+RD_es(d.name)+'</div>'+RD_chip(i.status,i.status==='Locked'?'success':(i.status==='Proof Pending'?'warn':'info'))+'</div>'+
+      '<div class="cell-sub">Condition: '+(i.rule?(RD_es(fld?fld.label:i.rule.field)+' '+RD_es(i.rule.op)+' ('+RD_es(i.rule.values.join(', '))+')'):'All students (explicit, not a default)')+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="chip '+(conf?'danger':'success')+'">'+RD_num(cnt)+' matched</span>'+(conf?'<span class="chip danger">⚠ '+RD_num(conf)+' conflict</span>':'<span class="chip success">no overlap</span>')+'</div></div>';
+  }).join('');
+  var compRows = [
+    { comp:'Lanyard', on:'transport_type', val:'school_bus', out:'Blue lanyard' },
+    { comp:'Lanyard', on:'transport_type', val:'day_scholar', out:'White lanyard' },
+    { comp:'Lanyard', on:'house_name', val:'red', out:'Red lanyard' },
+    { comp:'Lanyard', on:'house_name', val:'blue', out:'Blue lanyard' }
+  ].map(function(r){
+    return '<div class="rd-comprow"><span class="rd-zone" style="width:70px">'+RD_es(r.comp)+'</span><div><b>'+RD_es(r.on)+' = '+RD_es(r.val)+'</b><div class="cell-sub">→ '+RD_es(r.out)+'</div></div></div>';
+  }).join('');
+  return RD_pageHead('Rule Builder (Assignment)','Corrected per Design Studio VDP ch13 + Zero-Mapping Part 7: <b>no priority-based assignment, no implicit default, every student exactly one design</b>. Overlaps are errors; conflicts block locking.', null)+
+    '<div class="banner danger" style="margin-bottom:18px">'+ic('alert')+'<div><b>RDL-011 / RDL-012 / RDL-013 (adopted)</b> — Do NOT reintroduce priority + first-match + default design. Each record gets exactly one applicable design; conflicts detected before lock; a design with no condition is explicitly assigned to the remaining unassigned records only.</div></div>'+
+    '<div class="grid-12" style="margin-bottom:18px"><div class="kpi span-4"><div class="kpi-top">'+ic('users')+'Assigned (exactly one)</div><div class="kpi-value num">'+RD_num(totalA)+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('alert')+'Unassigned</div><div class="kpi-value num">'+RD_num(totalU)+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('slash')+'Conflicts</div><div class="kpi-value num">'+RD_num(totalC)+'</div></div></div>'+
+    '<div class="grid-12" style="margin-bottom:18px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Design rules · '+RD_es(proj.name)+'</div><span class="card-action chip info">'+insts.length+' designs</span></div><div class="rd-stack" style="gap:10px">'+ruleCards+'</div></div></div>'+
+    '<div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Per-class coverage</div><span class="card-action chip '+(totalC?'danger':'success')+'">'+(totalC?'resolve conflicts':'100% coverage target')+'</span></div>'+rows.map(function(r){
+      var pct = Math.min(100, Math.round(r.assigned/per*100));
+      return '<div class="rd-layout-row"><span class="rd-zone">Class '+r.cls+'</span><div style="flex:1"><div class="progress '+(r.conflict?'':'success')+'"><span style="width:'+pct+'%"></span></div><div class="m-dst" style="margin-top:2px">'+RD_num(r.assigned)+' assigned'+(r.unassigned?' · <span style="color:var(--warn)">'+RD_num(r.unassigned)+' unassigned</span>':'')+(r.conflict?' · <span style="color:var(--danger)">'+RD_num(r.conflict)+' conflict</span>':'')+'</div></div></div>';
+    }).join('')+'<div style="margin-top:12px"><button class="btn btn-outline" data-act="rd-assign-remaining">'+ic('checkCircle')+'Assign remaining explicitly</button> <button class="btn btn-outline" data-act="rd-addrule" data-id="'+insts[0].id+'">'+ic('plus')+'Add rule</button></div></div></div></div>'+
+    '<div class="grid-12"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Component assignment (separate from card design)</div><span class="card-action chip info">lanyard / accessory</span></div>'+
+    '<div class="banner info" style="margin-bottom:10px">'+ic('info')+'<div>Transport and house determine the <b>lanyard</b>, not a competing full-card design. This avoids dozens of unnecessary templates for class × gender × transport × house combinations (Zero-Mapping Part 7.3).</div></div>'+compRows+'</div></div>'+
+    '<div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Conflict / unassigned actions</div></div>'+
+    '<div class="rd-cr"><div class="cr-head"><b>⚠ 24 students match more than one design</b></div><div class="cell-sub">VAL-E06 · classes 1-3 overlap Colorful School and Modern Blue. Adjust rules or exclude, then re-check. Continue is disabled until 0.</div><div style="display:flex;gap:8px"><button class="btn btn-sm btn-outline" data-act="rd-fix-conflict">Edit rule</button><button class="btn btn-sm btn-outline" data-act="rd-exclude">Exclude students (reason)</button></div></div>'+
+    '<div class="rd-cr" style="margin-top:10px"><div class="cr-head"><b>'+RD_num(totalU)+' students have no design yet</b></div><div class="cell-sub">VAL-E03 · no implicit default. Assign a design explicitly to the remaining unassigned records, or exclude them.</div><div style="display:flex;gap:8px"><button class="btn btn-sm btn-primary" data-act="rd-assign-remaining">Assign to unassigned</button></div></div></div></div>';
+}
+
+/* ---------- Validation catalogue + live checks ---------- */
+function RD_screenValidation(){
+  var vals = RD_VALC.map(function(v){
+    return '<tr class="rd-drill" data-act="rd-drill" data-type="validation" data-id="'+v.id+'"><td><span class="rd-tag">'+v.id+'</span></td><td>'+RD_chip(v.sev==='E'?'Error':'Warning',v.sev==='E'?'danger':'warn')+'</td><td>'+RD_es(v.msg)+'</td><td class="cell-sub">'+RD_es(v.act)+'</td></tr>';
+  }).join('');
+  var live = [
+    { c:'Unassigned (VAL-E03)', n:48, tone:'warn' },
+    { c:'Overlap (VAL-E06)', n:24, tone:'danger' },
+    { c:'Photo below minimum (VAL-E04)', n:7, tone:'danger' },
+    { c:'Optional unavailable (VAL-W01)', n:11, tone:'warn' },
+    { c:'Long name / Indic fit (VAL-W03)', n:19, tone:'warn' },
+    { c:'Stale records (VAL-W02)', n:2, tone:'warn' }
+  ].map(function(r){ return '<div class="rd-layout-row"><span class="rd-zone" style="width:220px">'+RD_es(r.c)+'</span><div style="flex:1"><div class="progress '+(r.tone)+'"><span style="width:'+Math.min(100,Math.round(r.n/48*100))+'%"></span></div><div class="m-dst">'+r.n+' records</div></div></div>'; }).join('');
+  return RD_pageHead('Validation','One common engine for Designer, Form Settings, CSV importer and PDF generator (Design Studio VDP ch15, Zero-Mapping Part 8). Catalogue + live run on the selected project.', null)+
+    '<div class="grid-12" style="margin-bottom:18px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Live validation · '+RD_es((RD_projById(RD_state.projectId)||RD_projects[0]).name)+'</div><span class="card-action chip danger">7 errors · 32 warnings</span></div>'+live+'</div></div>'+
+    '<div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Stress case · longest name (Indic)</div><span class="card-action chip warn">auto-fit</span></div>'+
+    '<div class="rd-card-mock" style="width:220px;height:138px;font-size:6.5px"><div class="rd-mock-band" style="background:#4F5BD5">MODERN BLUE</div><div class="rd-mock-body"><div class="rd-mock-photo" style="width:34px;height:42px"></div><div style="flex:1"><b style="font-size:8px">प्रियदर्शिनी शर्मा</b><div>ADM: 2026-0187</div><div>Class 7-A</div><div style="color:var(--warn);font-size:5.5px">auto-fit: 3 steps, no overflow</div></div></div></div>'+
+    '<div class="cell-sub" style="margin-top:8px">Smart fit reduces size in steps until the longest name fits the box; warnings listed; no overflow outside the box (Q13).</div></div></div></div>'+
+    '<div class="card"><div class="card-head"><div class="card-title">Validation catalogue</div><span class="card-action chip info">'+12+' rules</span></div><div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>ID</th><th>Severity</th><th>Condition</th><th>Action</th></tr></thead><tbody>'+vals+'</tbody></table></div></div>';
+}
+
+/* ---------- Print engine (gate, modes, imposition, batches, QC, reprint) ---------- */
+function RD_screenPrint(){
+  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
+  var locked = RD_instances.filter(function(i){ return i.projectId===proj.id && i.status==='Locked'; });
+  var gates = [
+    { ok: locked.length>0, label:'Proof locked (authoritative print source)', id:'VAL-E11' },
+    { ok: true, label:'Proof current — no stale records', id:'VAL-W02' },
+    { ok: true, label:'Job quantity ≤ remaining order quantity', id:'MSG-31' },
+    { ok: true, label:'Output checksum verified (integrity)', id:'MSG-42' }
+  ].map(function(g){
+    return '<div class="gate-row"><div class="gate-ic '+(g.ok?'ok':'bad')+'">'+(g.ok?ic('checkCircle'):ic('slash'))+'</div><div style="flex:1"><b style="font-size:13.5px">'+g.label+'</b><div class="cell-sub">'+g.id+'</div></div></div>';
+  }).join('');
+  var modes = [
+    { id:'A', t:'Separate PDF per template', d:'Each design → its own print-ready PDF. Best for separate production batches.' },
+    { id:'B', t:'One combined PDF', d:'All students in project order; page groups switch design.' },
+    { id:'C', t:'Component-wise output', d:'Front PDF + Back PDF + Lanyard report + QR/barcode data report.' }
+  ].map(function(m){
+    return '<div class="mode'+(RD_state.printMode===m.id?' active':'')+'" data-act="rd-mode" data-id="'+m.id+'"><b>'+m.t+'</b><div class="mdesc">'+m.d+'</div></div>';
+  }).join('');
+  var sheetCells = '';
+  for (var i=0;i<10;i++){ sheetCells += '<div class="rd-sheet-cell'+(i<7?' hot':'')+'">'+(i<7?('#'+(i+1)):'')+'</div>'; }
+  var batches = RD_batches.map(function(b){
+    return '<tr><td class="rd-drill" data-act="rd-drill" data-type="batch" data-id="'+b.id+'"><div class="cell-main">'+b.b+'</div></td><td class="num">'+b.cards+'</td><td>'+b.op+'</td><td>'+b.mach+'</td><td>'+RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success'))+'</td><td class="cell-sub">'+b.qc+'</td></tr>';
+  }).join('');
+  return RD_pageHead('Print Engine','DV8 · gate → job → sheets (imposition) → batches → QC → reprint. Deterministic render core means preview = proof = print (Q26).', null)+
+    '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
+    '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">3 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · A4 · 10-up (85.6×54 mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+sheetCells+'</div></div></div></div>'+
+    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
+    '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-start-print">'+ic('printer')+'Generate files</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
+}
+
+/* ---------- Change control (post-lock) ---------- */
+function RD_screenChange(){
+  var list = RD_state.changeReqs.map(function(c){
+    var i = RD_instById(c.instanceId);
+    var tone = c.status==='Approved'?'success':(c.status==='Rejected'?'danger':(c.status==='Raised'?'warn':'info'));
+    return '<div class="rd-cr"><div class="cr-head"><div><b>'+c.id+' · '+RD_es(c.type)+'</b><div class="cell-sub">'+c.instanceId+' · '+RD_es(c.by)+' · '+c.at+'</div></div>'+RD_chip(c.status,tone)+'</div>'+
+      '<div class="cell-sub">'+RD_es(c.reason)+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+RD_chip(c.records,'primary')+(c.evidence?'<span class="rd-tag">'+RD_es(c.evidence)+'</span>':'')+
+      (c.status==='Raised'?'<button class="btn btn-sm btn-outline" data-act="rd-change-decide" data-id="'+c.id+'" data-v="Approve">'+ic('check')+'Approve</button><button class="btn btn-sm btn-outline" data-act="rd-change-decide" data-id="'+c.id+'" data-v="Reject">Reject</button>':'')+'</div></div>';
+  }).join('');
+  return RD_pageHead('Change Control','A locked proof is immutable. Post-lock changes (design, rule, variable placement, data) go through an approved change request → new proof version → re-approval (Design Studio VDP ch16, A-32/A-33, MSG-47/48).', null)+
+    '<div class="banner warn" style="margin-bottom:18px">'+ic('alert')+'<div><b>Locked = approved project-output snapshot.</b> Ordinary editing is blocked. Supplementary proof for limited records via change request; full re-approval for design changes. After printing starts, reprint approval + audit applies.</div></div>'+
+    '<div class="rd-stack">'+(list||'<div class="empty">'+ic('clipboard')+'<div class="empty-title">No change requests</div></div>')+'</div>'+
+    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Raise a change request</div><span class="card-action chip info">locked instances only</span></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+RD_instances.filter(function(i){return i.status==='Locked';}).map(function(i){ return '<button class="btn btn-outline" data-act="rd-raise-change" data-id="'+i.id+'">'+ic('edit')+'Raise on '+i.id+'</button>'; }).join('')+'</div></div>';
+}
+
+/* ---------- Upgrade actions ---------- */
+function RD_toggleFav(id){ RD_state.favs[id] = !RD_state.favs[id]; RD_render(); }
+function RD_markRecent(id){ if (RD_state.recent.indexOf(id)<0){ RD_state.recent.unshift(id); RD_state.recent=RD_state.recent.slice(0,4); } }
+function RD_assignRemaining(){ W_toast('Remaining unassigned records explicitly assigned to the selected design (no implicit default)'); RD_render(); }
+function RD_startPrint(){ W_toast('Print files generated for the batch (deterministic render, MSG-33)'); RD_render(); }
+function RD_release(){ W_toast('Released to Production Manager (MSG-34)'); RD_render(); }
+function RD_changeDecide(id, v){
+  var c = RD_state.changeReqs.filter(function(x){ return x.id===id; })[0];
+  if (c){ c.status = v; c.decidedAt = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
+  W_toast('Change request '+id+' '+(v==='Approve'?'approved — new proof version + re-approval (MSG-48)':'rejected (MSG-48)')); RD_render();
+}
+function RD_raiseChange(id){
+  var i = RD_instById(id); if (!i) return;
+  var cid = 'CR-' + (500 + RD_state.changeReqs.length);
+  RD_state.changeReqs.unshift({ id:cid, instanceId:id, type:'Design change (post-lock)', reason:'Enter reason and affected records (change-request dialog A-33)', records:'—', by:'Principal · ABC Public School', at:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), status:'Raised' });
+  W_toast('Change request '+cid+' raised (MSG-47)'); RD_render();
+}
+
 function RD_render(){
+  if (!RD_roleHas(RD_state.tab)) RD_state.tab = RD_role().screens[0];
   var nav = document.getElementById('rdNav'); if (nav) nav.innerHTML = RD_nav();
   var view = document.getElementById('view');
-  var map = { mydesigns:RD_screenMyDesigns, master:RD_screenMaster, projects:RD_screenProjects, instances:RD_screenInstances, compat:RD_screenCompat, auto:RD_screenAuto };
-  view.innerHTML = (map[RD_state.tab]||RD_screenMyDesigns)();
-  var title = { mydesigns:'Reusable Design Library', master:'Master Library', projects:'Projects', instances:'Project Instances', compat:'Compatibility Engine', auto:'Auto Data Builder' }[RD_state.tab]||'Reusable Design Library';
+  var map = { mydesigns:RD_screenMyDesigns, master:RD_screenMaster, gallery:RD_screenGallery, rendercore:RD_screenRenderCore, autolayout:RD_screenAutoLayout, projects:RD_screenProjects, instances:RD_screenInstances, compat:RD_screenCompat, matrix:RD_screenMatrix, rules:RD_rulesScreen, registry:RD_screenRegistry, csv:RD_screenCsv, validation:RD_screenValidation, auto:RD_screenAuto, print:RD_screenPrint, change:RD_screenChange, datamodel:RD_screenDataModel, perms:RD_screenPerms, matall:RD_screenMatAll, tickets:RD_screenTickets, qa:RD_screenQA, decisions:RD_screenDecisions };
+  view.innerHTML = RD_flowBar() + (map[RD_state.tab]||RD_screenMyDesigns)();
+  var title = { mydesigns:'Reusable Design Library', master:'Master Library', gallery:'Template Gallery', rendercore:'Render Core (DV1)', autolayout:'Auto Layout Engine', projects:'Projects', instances:'Project Instances', compat:'Compatibility Engine', matrix:'Compatibility Matrix', rules:'Rule Builder (Assignment)', registry:'Field Registry', csv:'Zero-Mapping CSV', validation:'Validation', auto:'Auto Data Builder', print:'Print Engine', change:'Change Control', datamodel:'Data Model (proposed)', perms:'Permissions (PRS §9)', matall:'Permission Matrix 16×22', tickets:'Support Tickets (ch21)', qa:'QA Pack (ch29)', decisions:'Open Decisions (ch30)' }[RD_state.tab]||'Reusable Design Library';
   document.getElementById('rdPageTitle').textContent = title;
   // refresh theme icon buttons
   var cur = document.documentElement.getAttribute('data-theme');
   var tb = document.querySelector('[data-act="toggle-theme"]'); if (tb) tb.innerHTML = ic(cur==='dark'?'sun':'moon');
   var nm = document.querySelector('[data-act="toggle-nav"]'); if (nm) nm.innerHTML = ic('menu');
   var tr = document.querySelector('[data-act="toggle-rail"]'); if (tr) tr.innerHTML = ic('sliders');
+  // role switcher active state
+  Array.prototype.forEach.call(document.querySelectorAll('.rd-role'), function(b){ b.classList.toggle('on', b.getAttribute('data-role')===RD_state.role); });
 }
 
 /* ---------- Modals ---------- */
@@ -469,6 +1409,69 @@ function RD_openAuto(){
   W_openModal('rdModalAuto');
 }
 
+/* ---------- Instance actions ---------- */
+function RD_toggleDetail(id){ RD_state.openInst = (RD_state.openInst===id)?null:id; RD_render(); }
+function RD_mapOverride(instId, fieldKey, newKey){
+  var i = RD_instById(instId); if (!i) return;
+  var m = (i.mappings||[]).filter(function(x){ return x.t===fieldKey; })[0]; if (!m) return;
+  m.p = newKey||''; m.src = 'manual';
+  var d = RD_byId(i.templateId);
+  var rev = d.revisions.filter(function(r){ return r.v===i.sourceRevision; })[0]||RD_curRev(d);
+  var fd = rev.fieldDefs.filter(function(x){ return x.key===fieldKey; })[0];
+  var pf = newKey ? RD_projById(i.projectId).form.fields.filter(function(x){ return x.key===newKey; })[0] : null;
+  m.status = !pf ? (fd? (fd.required?'missing':'optional-missing') : 'optional-missing')
+    : (fd.type==='system' ? 'system' : (pf.type!==fd.type ? 'incompatible' : 'mapped'));
+  RD_render();
+}
+function RD_ruleApply(id){
+  var i = RD_instById(id); if (!i) return;
+  var f=document.querySelector('[data-rd-rule-f="'+id+'"]'), o=document.querySelector('[data-rd-rule-o="'+id+'"]'), v=document.querySelector('[data-rd-rule-v="'+id+'"]');
+  if (!f||!o||!v||!v.value.trim()){ W_toast('Pick a field and value'); return; }
+  i.rule = { field:f.value, op:o.value, values:v.value.split(',').map(function(s){return s.trim();}).filter(Boolean) };
+  W_toast('Rule updated — matches '+RD_num(RD_ruleMatchCount(i.rule,RD_projById(i.projectId)))+' students'); RD_render();
+}
+function RD_genProof(id){
+  var i = RD_instById(id); if (!i) return;
+  var p = RD_projById(i.projectId);
+  if (!i.rule){ W_toast('Set an applicability rule first'); return; }
+  var n = RD_ruleMatchCount(i.rule,p);
+  i.status = 'Proof Pending';
+  i.proof = { rev:1, generated:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), assigned:n, unassigned:Math.max(0,p.students-n), conflicts:0, batch:'PB-'+Math.floor(8800+Math.random()*200), cards:n, printed:'—', reprinted:0 };
+  W_toast('Proof generated — '+RD_num(n)+' cards'); RD_render();
+}
+function RD_lock(id){
+  var i = RD_instById(id); if (!i) return;
+  if (!i.rule){ W_toast('Add an applicability rule before locking proof'); return; }
+  if (RD_ruleConflict(i.rule,id)){ W_toast('Resolve the rule conflict before locking'); return; }
+  i.status='Locked'; i.lockedAt = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  if (!i.proof) i.proof = { rev:1, generated:i.lockedAt, assigned:RD_ruleMatchCount(i.rule,RD_projById(i.projectId)), unassigned:0, conflicts:0, batch:'PB-'+Math.floor(8800+Math.random()*200), cards:0, printed:'—', reprinted:0 };
+  if (i.revLog) i.revLog.push({v:i.instanceRev, at:i.lockedAt, note:'Proof generated and locked.'});
+  W_toast('Proof locked — '+i.id+' is now the immutable print source'); RD_render();
+}
+function RD_reprint(id){
+  var i = RD_instById(id); if (!i) return;
+  if (i.proof){ i.proof.reprinted++; i.proof.printed='—'; }
+  W_toast('Reprint requested for '+id); RD_render();
+}
+function RD_gotoPrint(id){ W_toast(i_show(id)+' queued to production print (PM console)'); }
+function RD_gotoCompat(){ RD_state.tab='compat'; RD_render(); }
+function i_show(id){ var i=RD_instById(id); return i?RD_es(i.id):id; }
+
+/* ---------- Design revision-history modal ---------- */
+function RD_openDesign(id){
+  var d = RD_byId(id); if (!d) return;
+  var revs = d.revisions.slice().reverse().map(function(r){
+    return '<div class="tl-item"><div class="tl-dot '+(r.status==='Published'?'success':'')+'"></div><div class="tl-title">rev '+r.v+' · '+r.status+'</div>'+
+      '<div class="tl-meta">'+RD_es(r.created)+' · '+r.fieldDefs.length+' fields — '+RD_es(r.log||'no change note')+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'+r.fieldDefs.map(function(fd){ return '<span class="chip '+(fd.required?'danger':'')+'" style="height:22px;font-size:11px">'+RD_es(fd.label)+' · '+fd.type+'</span>'; }).join('')+'</div></div>';
+  }).join('');
+  document.getElementById('rdDesignBody').innerHTML =
+    '<div class="kv" style="margin-bottom:12px"><dt>Code</dt><dd>'+RD_es(d.code)+'</dd><dt>Owner</dt><dd>'+RD_es(d.ownerName)+'</dd><dt>Category</dt><dd>'+RD_es(d.category)+'</dd><dt>Card</dt><dd>'+RD_es(d.w)+'×'+RD_es(d.h)+' mm · '+RD_es(d.orient)+'</dd></div>'+
+    '<div class="timeline">'+revs+'</div>';
+  document.getElementById('rdDesignTitle').textContent = d.name+' — revision history';
+  W_openModal('rdModalDesign');
+}
+
 /* ---------- Actions ---------- */
 function RD_publish(id){
   var d = RD_byId(id); if (!d) return;
@@ -491,6 +1494,7 @@ function RD_useConfirm(){
   var rev = RD_curRev(d); var proj = RD_projById(pId);
   var id = 'PDI-' + String(RD_instances.length+1).padStart(2,'0');
   RD_instances.push({ id:id, projectId:pId, templateId:d.id, sourceRevision:rev.v, instanceRev:1, status:'Configured', created:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}), mappings:[], rule:null });
+  RD_markRecent(d.id);
   W_closeModal(); W_toast('Instance '+id+' created — snapshot of '+d.name+' rev '+rev.v);
   RD_state.projectId=pId; RD_state.tab='instances'; RD_render();
 }
@@ -548,6 +1552,7 @@ function RD_newRev(id){
 }
 
 /* ---------- Event delegation ---------- */
+document.addEventListener('keydown', function(e){ if (e.key==='Escape') RD_drillClose(); });
 document.addEventListener('click', function(e){
   var el = e.target.closest('[data-act]');
   if (!el) return;
@@ -556,8 +1561,12 @@ document.addEventListener('click', function(e){
   if (act==='toggle-rail'){ W_toggleRail(); return; }
   if (act==='toggle-nav'){ W_toggleNav(); return; }
   if (act==='close-modal'){ W_closeModal(); return; }
+  if (act==='rd-role'){ var rr=el.getAttribute('data-role'); if(rr && rr!==RD_state.role){ RD_state.role=rr; RD_state.tab=RD_role().screens[0]; RD_render(); } return; }
+  if (act==='rd-flow-prev'||act==='rd-flow-next'||act==='rd-flow-stage'){ var ft=el.getAttribute('data-tab'); if(ft){ RD_state.tab=ft; RD_render(); } return; }
   if (act==='rd-nav'){ RD_state.tab = el.getAttribute('data-tab'); RD_render(); return; }
-  if (act==='rd-pick-project'){ RD_state.projectId=id; RD_render(); return; }
+  if (act==='rd-drill'){ var dt=el.getAttribute('data-type'); if(dt) RD_drill(dt, id); return; }
+  if (act==='rd-drawer-close'){ RD_drillClose(); return; }
+  if (act==='rd-pick-project'){ RD_state.projectId=id; RD_drillClose(); RD_render(); return; }
   if (act==='rd-create'){ RD_openCreate(); return; }
   if (act==='create-save'){ RD_createSave(); return; }
   if (act==='rd-publish'){ RD_publish(id); return; }
@@ -569,14 +1578,44 @@ document.addEventListener('click', function(e){
   if (act==='rd-lock'){ RD_lock(id); return; }
   if (act==='rd-auto-open'){ W_toast('Opened in inbuilt designer (vue-fabric-editor) as editable draft'); return; }
   if (act==='rd-auto'){ RD_openAuto(); return; }
+  if (act==='rd-toggle-detail'){ RD_toggleDetail(id); return; }
+  if (act==='rd-rule-apply'){ RD_ruleApply(id); return; }
+  if (act==='rd-genproof'){ RD_genProof(id); return; }
+  if (act==='rd-lock'){ RD_lock(id); return; }
+  if (act==='rd-reprint'){ RD_reprint(id); return; }
+  if (act==='rd-goto-print'){ RD_gotoPrint(id); return; }
+  if (act==='rd-goto-compat'){ RD_gotoCompat(); return; }
+  if (act==='rd-design'){ RD_openDesign(id); return; }
+  if (act==='rd-preview'){ RD_openPreview(id); return; }
+  if (act==='rd-fav'){ RD_toggleFav(id); return; }
+  if (act==='rd-assign-remaining'){ RD_assignRemaining(); return; }
+  if (act==='rd-fix-conflict'){ W_toast('Open rule editor — adjust or exclude, then re-check (VAL-E06)'); return; }
+  if (act==='rd-exclude'){ W_toast('Exclude students with a reason recorded (A-22)'); return; }
+  if (act==='rd-mode'){ RD_state.printMode = id; RD_render(); return; }
+  if (act==='rd-start-print'){ RD_startPrint(); return; }
+  if (act==='rd-release'){ RD_release(); return; }
+  if (act==='rd-change-decide'){ RD_changeDecide(id, el.getAttribute('data-v')); return; }
+  if (act==='rd-raise-change'){ RD_raiseChange(id); return; }
+  if (act==='rd-ticket-raise'){ W_toast('Ticket raised — enters Triage, SLA timer started'); return; }
 });
 document.addEventListener('change', function(e){
+  var m = e.target.closest('[data-rd-map]');
+  if (m){ var parts = m.getAttribute('data-rd-map').split(':'); RD_mapOverride(parts[0], m.getAttribute('data-field'), m.value); return; }
   var el = e.target.closest('[data-rd]');
   if (!el) return;
   var k = el.getAttribute('data-rd');
   if (k==='projectId'){ RD_state.projectId = el.value; RD_render(); }
   if (k==='compatFilter'){ RD_state.compatFilter = el.value; RD_render(); }
   if (k==='auto-project'){ RD_state.projectId = el.value; RD_openAuto(); }
+  if (k==='g-cat'){ RD_state.gallery.cat = el.value; RD_render(); }
+  if (k==='g-orient'){ RD_state.gallery.orient = el.value; RD_render(); }
+  if (k==='g-size'){ RD_state.gallery.size = el.value; RD_render(); }
+  if (k==='g-fav'){ RD_state.gallery.fav = el.checked; RD_render(); }
+  if (k==='g-sample'){ RD_state.sampleMode = el.checked; RD_render(); }
+});
+document.addEventListener('input', function(e){
+  var el = e.target.closest('[data-rd="g-q"]');
+  if (el){ RD_state.gallery.q = el.value; RD_render(); }
 });
 
 /* ---------- Init ---------- */
