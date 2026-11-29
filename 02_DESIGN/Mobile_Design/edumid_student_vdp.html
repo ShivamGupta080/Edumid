@@ -300,6 +300,7 @@ var DEFAULT_SCHOOL={
   ],
   gallery:[["🏫","Campus",""],["📚","Library",""],["🔬","Labs",""],["🏆","Sports",""],["🎭","Cultural Fest",""],["🧪","Exhibition",""]],
   hours:[["Monday","07:00 AM - 02:00 PM"],["Tuesday","07:00 AM - 02:00 PM"],["Wednesday","07:00 AM - 02:00 PM"],["Thursday","07:00 AM - 02:00 PM"],["Friday","07:00 AM - 02:00 PM"],["Saturday","08:00 AM - 12:00 PM"],["Sunday",""]],
+  heroVideo:"", feeQr:"", youtube:"https://youtube.com/@darjeeschool",
   social:[
     ["yt","YouTube","https://youtube.com/@darjeeschool"],
     ["ig","Instagram","https://instagram.com/darjeeschool"],
@@ -364,7 +365,7 @@ var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
 function renderProfile(st){
   var s=SCHOOL, dayIdx=(new Date().getDay()+6)%7;
   var waLink="https://wa.me/"+String(st.gphone||"").replace(/[^\d]/g,"");
-  var html=
+  var html= heroTop(s) +
   '<header class="hero">'
     +'<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>'
     +'<div class="hero-school"><div class="logo">'+logoOrMono()+'</div>'
@@ -448,6 +449,7 @@ function renderProfile(st){
       +'</div>'
       +'<div class="btn-row"><button class="btn btn-filled" data-act="share">🔗 Share / Copy Link</button><button class="btn btn-tonal" data-act="print">🖨️ Print Profile</button></div>'
     +'</section>'
+    +(s.feeQr?'<section class="section reveal">'+secHead("💳","Pay Fees Online","Fees jama karne ke liye scan karein")+'<div class="qr-box"><div class="qr-img" style="padding:12px"><img src="'+esc(s.feeQr)+'" alt="Fee QR"></div><div style="font-size:12.5px;color:var(--on-variant)">Apne UPI / bank app se ye payment QR scan karein</div></div><a class="btn btn-tonal" href="'+esc(ensureHttp(s.feeQr))+'" target="_blank" style="width:100%;margin-top:12px">🔍 Open Fee QR</a></section>':'')
     + edumidFooter(st)
   +'</div>'
 
@@ -461,6 +463,13 @@ function renderProfile(st){
   return html;
 }
 
+/* Top-of-page school banner: hero video (autoplay muted loop) + YouTube channel button. */
+function heroTop(s){
+  var h="";
+  if(s.heroVideo){ h+='<div style="width:100%;background:#000;position:relative"><video src="'+esc(s.heroVideo)+'" autoplay muted loop playsinline controls style="display:block;width:100%;max-height:240px;object-fit:cover"></video></div>'; }
+  if(s.youtube){ h+='<div style="padding:12px 18px 0;text-align:center"><a class="btn btn-filled" href="'+esc(ensureHttp(s.youtube))+'" target="_blank">▶️ Watch on YouTube</a></div>'; }
+  return h;
+}
 function statsRow(){
   var arr=[["stStudents","Students","stStudentsSuf"],["stTeachers","Teachers",""],["stYears","Years",""],["stPass","Result","stPassSuf"]];
   return '<div class="stats">'+arr.map(function(a){
@@ -560,6 +569,11 @@ function tabContent(s){
     +s.hours.map(function(h,i){return '<div class="hrow-edit"><span class="dy">'+esc(h[0])+'</span><input data-hour="'+i+'" value="'+esc(h[1])+'" placeholder="Closed"></div>';}).join("")
     +'<div style="font-size:11.5px;color:var(--on-variant)">Timing blank = us din <b>Closed</b>.</div></section>'
   +'<section class="section"><div class="fieldset-t" style="margin-top:0">School Social Links</div><div class="form">'+socialInputs(s)+'</div></section>'
+  +'<section class="section"><div class="fieldset-t" style="margin-top:0">Hero Video / Fee QR / YouTube</div><div class="form">'
+    +extraInput("heroVideo","🎬 Hero Video — page ke sabse upar (mp4 URL)",s)
+    +extraInput("feeQr","💳 Fee QR — payment QR image ka link",s)
+    +extraInput("youtube","▶️ YouTube channel URL",s)
+  +'<div style="font-size:11.5px;color:var(--on-variant)">Teeno optional hain — jo field khali chhodoge woh page par hide rahega.</div></div></section>'
   +'<div class="btn-row"><button class="btn btn-filled" data-act="save">💾 Save Content</button><button class="btn btn-tonal" data-act="preview">👁️ Preview</button></div>';
 }
 function facEdit(x,i){return '<div class="rep-row"><input class="fi" data-fac="'+i+'" data-k="0" value="'+esc(x[0])+'" placeholder="📚"><div class="ft"><input data-fac="'+i+'" data-k="1" value="'+esc(x[1])+'" placeholder="Title"><input data-fac="'+i+'" data-k="2" value="'+esc(x[2])+'" placeholder="Description"></div><button class="rep-del" data-del="fac" data-i="'+i+'">✕</button></div>';}
@@ -569,6 +583,7 @@ function socialInputs(s){
   var have={}; s.social.forEach(function(x){have[x[0]]=x[2];});
   return Object.keys(map).map(function(k){return '<div class="full"><label>'+map[k]+'</label><input data-social="'+k+'" value="'+esc(have[k]||"")+'" placeholder="https://..."></div>';}).join("");
 }
+function extraInput(k,label,s){return '<div class="full"><label>'+esc(label)+'</label><input data-extra="'+k+'" value="'+esc(s[k]||"")+'" placeholder="https://..."></div>';}
 function tabLinks(){
   return '<div class="hint"><span class="ico">🔗</span><span>Har student ka <b>unique link</b> — yahi ID card par QR ban ke print hota hai. Scan karte hi full profile (student + school + EdumID branding) khulti hai.</span></div>'
   + STUDENTS.map(linkCard).join("")
@@ -717,6 +732,7 @@ function collectAndSave(silent){
   document.querySelectorAll("[data-hour]").forEach(function(i){SCHOOL.hours[+i.getAttribute("data-hour")][1]=i.value.trim();});
   var soc=[];document.querySelectorAll("[data-social]").forEach(function(i){var v=i.value.trim();if(v){var k=i.getAttribute("data-social");soc.push([k,k,v]);}});
   if(soc.length)SCHOOL.social=soc;
+  document.querySelectorAll("[data-extra]").forEach(function(i){SCHOOL[i.getAttribute("data-extra")]=i.value.trim();});
   saveSchool(SCHOOL);applyBrand();
   if(!silent)toast("✓ Saved · theme & content applied");
 }
