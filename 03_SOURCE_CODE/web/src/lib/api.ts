@@ -254,14 +254,25 @@ export interface FieldSpec {
   color?: string;
 }
 
+export interface QrSpec {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Encrypted V-card link (HMAC token) to encode in the QR. */
+  data?: string | null;
+}
+
 export interface TemplatePayload {
   background?: string;
   photo: { x: number; y: number; w: number; h: number };
   fields: FieldSpec[];
+  qr?: QrSpec | null;
   design?: {
     background?: string;
     photo?: { x: number; y: number; w: number; h: number };
     fields?: FieldSpec[];
+    qr?: QrSpec | null;
   };
 }
 

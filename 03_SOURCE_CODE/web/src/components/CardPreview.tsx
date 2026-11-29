@@ -1,5 +1,6 @@
 'use client';
 
+import QRCode from 'react-qr-code';
 import { CARD_H, CARD_W } from '@/lib/api';
 import type { CardPayload, FieldSpec, Student, TemplatePayload } from '@/lib/api';
 
@@ -14,6 +15,7 @@ interface NormalizedDesign {
   background: string;
   photo: { x: number; y: number; w: number; h: number };
   fields: FieldSpec[];
+  qr?: { x: number; y: number; w: number; h: number; data?: string | null } | null;
 }
 
 /** Flatten a (possibly wrapped) template/card payload into a safe design. */
@@ -21,6 +23,7 @@ export function normalizeDesign(payload: TemplatePayload | CardPayload | null | 
   const p = payload as any;
   const inner = p?.design ?? p ?? {};
   const photo = inner.photo ?? {};
+  const qr = inner.qr ?? null;
   const fields = Array.isArray(inner.fields) ? inner.fields : [];
   return {
     background: typeof inner.background === 'string' ? inner.background : '#ffffff',
@@ -30,6 +33,15 @@ export function normalizeDesign(payload: TemplatePayload | CardPayload | null | 
       w: Number(photo.w) || 220,
       h: Number(photo.h) || 280,
     },
+    qr: qr
+      ? {
+          x: Number(qr.x) || 0,
+          y: Number(qr.y) || 0,
+          w: Number(qr.w) || 120,
+          h: Number(qr.h) || 120,
+          data: typeof qr.data === 'string' && qr.data ? qr.data : null,
+        }
+      : null,
     fields: fields.map((f: any) => ({
       key: f.key,
       label: f.label,
@@ -107,6 +119,24 @@ export default function CardPreview({
           </div>
         )}
       </div>
+
+      {design.qr?.data && (
+        <div
+          className="absolute flex items-center justify-center"
+          style={{
+            left: design.qr.x * scale,
+            top: design.qr.y * scale,
+            width: design.qr.w * scale,
+            height: design.qr.h * scale,
+          }}
+        >
+          <QRCode
+            value={design.qr.data}
+            size={Math.max(16, Math.floor(Math.min(design.qr.w, design.qr.h) * scale))}
+            style={{ width: '100%', height: 'auto', maxHeight: '100%' }}
+          />
+        </div>
+      )}
 
       {design.fields.map((f, i) => (
         <div
