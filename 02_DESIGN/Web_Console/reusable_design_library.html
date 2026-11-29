@@ -339,7 +339,7 @@ function RD_compat(d, rev, form){
   return { grade:grade, matched:matched, missingReq:missingReq, missingOpt:missingOpt, typeMis:typeMis };
 }
 var RD_GRADE_CHIP = { fully:'success', partial:'warn', incompatible:'danger' };
-var RD_GRADE_LBL  = { fully:'Fully compatible', partial:'Partially compatible', incompatible:'Incompatible' };
+var RD_GRADE_LBL  = { fully:'Ready (fully compatible)', partial:'Review (partially compatible)', incompatible:'Blocked (incompatible)' };
 function RD_gradeChip(c){ return '<span class="chip '+(RD_GRADE_CHIP[c.grade]||'')+'">'+RD_GRADE_LBL[c.grade]+'</span>'; }
 
 /* ---------- Field mapping suggestion (M4) ---------- */
@@ -478,20 +478,35 @@ var RD_tickets = [
   { id:'TKT-2404', cat:'Design change', sub:'Request colour change on back panel', pri:'Low', st:'Open', owner:'—', sla:'24h', by:'Staff Designer', on:'29 Nov 2026', thread:['Raised — Staff Designer requests palette change.','Open — awaits owner decision (A-32).'] }
 ];
 var RD_VALC = [
-  { id:'VAL-E01', sev:'E', msg:'Required field missing for a record', act:'Block proof until mapped' },
-  { id:'VAL-E02', sev:'E', msg:'Field type mismatch (text vs photo)', act:'Remap or type fix' },
-  { id:'VAL-E03', sev:'E', msg:'No design assigned — exactly-one violated', act:'Assign remaining' },
-  { id:'VAL-E04', sev:'E', msg:'Photo below minimum resolution', act:'Replace photo' },
-  { id:'VAL-E05', sev:'E', msg:'Text overflows fixed box', act:'Auto-fit or shrink' },
-  { id:'VAL-E06', sev:'E', msg:'Two designs match the same record', act:'Resolve conflict (choose one)' },
-  { id:'VAL-E07', sev:'E', msg:'Checksum mismatch after render', act:'Re-render (deterministic core)' },
-  { id:'VAL-E08', sev:'E', msg:'QR below minimum module size', act:'Test scan recommended' },
-  { id:'VAL-W01', sev:'W', msg:'Optional field unavailable', act:'Mapping review offered' },
-  { id:'VAL-W02', sev:'W', msg:'Record changed after proof — stale', act:'New proof version needed' },
-  { id:'VAL-W03', sev:'W', msg:'Long name (incl. Indic) near overflow', act:'Smart fit + auto-fit warning' },
-  { id:'VAL-W04', sev:'W', msg:'Duplicate column resolves to same field', act:'Ask which source wins' }
+  /* Design Studio VDP Spec v1.0 ch15.1 — Error catalogue (exact codes/conditions) */
+  { id:'VAL-E01', sev:'E', msg:'Missing mandatory field value', blocks:'Proof and print', act:'Edit the student record' },
+  { id:'VAL-E02', sev:'E', msg:'Missing mandatory photo', blocks:'Proof and print', act:'Capture or upload photo' },
+  { id:'VAL-E03', sev:'E', msg:'Record has no design assignment', blocks:'Proof', act:'Add or extend a rule' },
+  { id:'VAL-E04', sev:'E', msg:'Photo below the hard minimum resolution', blocks:'Proof and print', act:'Replace the photo' },
+  { id:'VAL-E05', sev:'E', msg:'Design mapping unresolved', blocks:'Proof', act:'Resolve mapping (ch8)' },
+  { id:'VAL-E06', sev:'E', msg:'Assignment conflict (more than one design)', blocks:'Proof', act:'Edit rules' },
+  { id:'VAL-E07', sev:'E', msg:'QR or barcode data invalid or generation failure', blocks:'Proof and print', act:'Fix data or QR configuration' },
+  { id:'VAL-E08', sev:'E', msg:'Duplicate QR token, card serial or print identifier', blocks:'Print', act:'Regenerate identifier' },
+  { id:'VAL-E09', sev:'E', msg:'Font unavailable or not embeddable', blocks:'Publish, proof, print', act:'Replace font' },
+  { id:'VAL-E10', sev:'E', msg:'Element outside the printable area (trim)', blocks:'Publish, proof', act:'Move element' },
+  { id:'VAL-E11', sev:'E', msg:'Proof not approved or not locked', blocks:'Print', act:'Complete proof workflow' },
+  { id:'VAL-E12', sev:'E', msg:'Invalid or unpublished design revision referenced', blocks:'Proof and print', act:'Select a published revision' },
+  { id:'VAL-E13', sev:'E', msg:'Text overflow beyond fit rules', blocks:'Proof and print', act:'Adjust element or data' },
+  { id:'VAL-E14', sev:'E', msg:'Required asset missing or corrupt', blocks:'Publish, proof, print', act:'Upload asset' },
+  /* ch15.2 — Warning catalogue */
+  { id:'VAL-W01', sev:'W', msg:'Long student name abbreviated or shrunk to minimum', act:'Review rendered result; accept or edit data' },
+  { id:'VAL-W02', sev:'W', msg:'Optional field empty', act:'Accept (element hides or fallback shows)' },
+  { id:'VAL-W03', sev:'W', msg:'Low-resolution photo (below target, above hard minimum)', act:'Replace photo or accept' },
+  { id:'VAL-W04', sev:'W', msg:'Text near the safe margin', act:'Move element or accept' },
+  { id:'VAL-W05', sev:'W', msg:'QR code potentially too small or low contrast', act:'Enlarge or accept after test scan' },
+  { id:'VAL-W06', sev:'W', msg:'Glyph fallback font used for some characters', act:'Choose a font with full coverage' },
+  { id:'VAL-W07', sev:'W', msg:'Photo crop issue (face off-centre or cropped)', act:'Adjust photo crop in student record' },
+  { id:'VAL-W08', sev:'W', msg:'Data format warning (unusual date, number or case)', act:'Correct data' },
+  { id:'VAL-W09', sev:'W', msg:'Text truncated with ellipsis', act:'Edit data or element' },
+  { id:'VAL-W10', sev:'W', msg:'Colour outside printer gamut after CMYK conversion', act:'Adjust colour or accept' }
 ];
 function RD_drow(k, v){ return '<div class="row"><span class="k">'+RD_es(k)+'</span><span class="v">'+v+'</span></div>'; }
+function RD_traceRef(refs){ return '<div class="rd-dkv" style="margin-top:12px;padding:8px 10px;border-left:3px solid var(--primary);background:var(--surface-container-lowest);border-radius:0 6px 6px 0"><b style="font-size:11px;letter-spacing:.4px;color:var(--primary)">TRACE</b><div style="font-size:12px;margin-top:2px">'+refs.map(function(x){ return x.t+': '+x.d; }).join('<br>')+'</div></div>'; }
 function RD_drillOpen(c){
   document.getElementById('rdDrawerTitle').querySelector('h2').textContent = c.title;
   document.getElementById('rdDrawerTitle').querySelector('p').textContent = c.sub || '';
@@ -508,32 +523,38 @@ function RD_drill(type, id){
   if (type==='project'){ var p=RD_projById(id); if(!p) return; var insts=RD_instances.filter(function(i){return i.projectId===p.id;}); var locked=insts.filter(function(i){return i.status==='Locked';}).length;
     RD_drillOpen({ title:p.name, sub:p.school+' · '+p.product,
       body: RD_drow('Students', RD_num(p.students))+RD_drow('Academic year','2026-27')+RD_drow('Form Settings', p.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+p.form.fields.length+' fields · v'+(p.id==='PRJ-2202'?'1':'3'))+RD_drow('Instances', insts.length+' ('+locked+' locked)')+
-        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Enabled Form Settings fields</b></div>'+p.form.fields.filter(function(f){return f.enabled;}).map(function(f){ return '<div class="row"><span class="k">'+RD_es(f.label)+'</span><span class="v">'+RD_chip(f.type)+'</span></div>'; }).join(''),
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Enabled Form Settings fields</b></div>'+p.form.fields.filter(function(f){return f.enabled;}).map(function(f){ return '<div class="row"><span class="k">'+RD_es(f.label)+'</span><span class="v">'+RD_chip(f.type)+'</span></div>'; }).join('')+
+        RD_traceRef([{t:'DT-16', d:'M-01→M-05 select design → project design instance created'},{t:'DT-22', d:'M-12 save + submit → proof generation starts'},{t:'DT-8', d:'vendor Use in Project → instance + mapping screen'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-pick-project" data-id="'+p.id+'">Select project</button>' });
   } else if (type==='batch'){ var b=RD_batches.filter(function(x){return x.id===id;})[0]; if(!b) return;
     RD_drillOpen({ title:'Batch '+b.b, sub:'Print batch · proof '+b.proof,
-      body: RD_drow('Status', RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success')))+RD_drow('Cards', RD_num(b.cards))+RD_drow('Sheets', b.sheets)+RD_drow('Operator', RD_es(b.op))+RD_drow('Machine', RD_es(b.mach))+RD_drow('QC', RD_es(b.qc))+'<div class="rd-dkv" style="margin-top:12px">'+RD_es(b.detail)+'</div>',
+      body: RD_drow('Status', RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success')))+RD_drow('Cards', RD_num(b.cards))+RD_drow('Sheets', b.sheets)+RD_drow('Operator', RD_es(b.op))+RD_drow('Machine', RD_es(b.mach))+RD_drow('QC', RD_es(b.qc))+'<div class="rd-dkv" style="margin-top:12px">'+RD_es(b.detail)+'</div>'+
+        RD_traceRef([{t:'DT-26', d:'assign operator + machine → task created'},{t:'DT-27', d:'start printing (PM only) → hold-to-confirm'},{t:'DT-29', d:'QC fail → reprint prompt'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-release">Release</button>' });
   } else if (type==='ticket'){ var t=RD_tickets.filter(function(x){return x.id===id;})[0]; if(!t) return;
     var tone = t.pri==='High'?'danger':(t.pri==='Med'?'warn':'');
     RD_drillOpen({ title:t.id, sub:t.cat+' · '+t.sub,
       body: RD_drow('Priority', RD_chip(t.pri,tone))+RD_drow('Status', RD_chip(t.st,'info'))+RD_drow('Owner', RD_es(t.owner))+RD_drow('SLA', t.sla)+RD_drow('Raised by', RD_es(t.by))+RD_drow('On', t.on)+
-        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Thread</b></div>'+t.thread.map(function(x,i){ return '<div class="row"><span class="k">'+(i+1)+'.</span><span class="v" style="font-weight:400;text-align:left">'+RD_es(x)+'</span></div>'; }).join(''),
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Thread</b></div>'+t.thread.map(function(x,i){ return '<div class="row"><span class="k">'+(i+1)+'.</span><span class="v" style="font-weight:400;text-align:left">'+RD_es(x)+'</span></div>'; }).join('')+
+        RD_traceRef([{t:'Blueprint ch21', d:'support workflow — raise → triage → assign → respond → resolve'},{t:'A-32/A-33', d:'change request raise + decide (proof change control)'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='field'){ var f=RD_regById(id); if(!f) return;
     RD_drillOpen({ title:f.en, sub:f.id+' · '+f.cat,
       body: RD_drow('Type', RD_chip(f.type))+RD_drow('Sensitivity', RD_chip(f.sens||'standard', (f.sens==='sensitive'?'danger':'')))+RD_drow('Hindi label', RD_es(f.hi||'—'))+RD_drow('Source', RD_es(f.src||'global'))+RD_drow('Aliases', RD_es((f.alias||[]).join(', ')||'—'))+RD_drow('Required', f.req?'Yes':'No')+
-        '<div class="rd-dkv" style="margin-top:12px">'+(f.sens==='sensitive'?'<b>⚠ Sensitive:</b> never rendered in the QR code (ch28.10).':'Standard field — usable in QR, PDF and preview.')+'</div>',
+        '<div class="rd-dkv" style="margin-top:12px">'+(f.sens==='sensitive'?'<b>⚠ Sensitive:</b> never rendered in the QR code (ch28.10).':'Standard field — usable in QR, PDF and preview.')+'</div>'+
+        RD_traceRef([{t:'ch8', d:'field registry — stable identity, alias + type auto-map'},{t:'DT-12', d:'auto-map → confirm mapping → compatibility recomputed'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='validation'){ var v=RD_VALC.filter(function(x){return x.id===id;})[0]; if(!v) return;
-    RD_drillOpen({ title:v.id, sub:v.sev==='E'?'Error':'Warning',
-      body: RD_drow('Severity', RD_chip(v.sev==='E'?'Error':'Warning', v.sev==='E'?'danger':'warn'))+RD_drow('Condition', RD_es(v.msg))+RD_drow('Action', RD_es(v.act))+
-        '<div class="rd-dkv" style="margin-top:12px">Check runs on every proof render and CSV import. A rule that fails blocks the proof (exactly-one, no silent default).</div>',
+    RD_drillOpen({ title:v.id, sub:v.sev==='E'?'Error (spec ch15.1)':'Warning (spec ch15.2)',
+      body: RD_drow('Severity', RD_chip(v.sev==='E'?'Error':'Warning', v.sev==='E'?'danger':'warn'))+RD_drow('Condition', RD_es(v.msg))+(v.blocks?RD_drow('Blocks', RD_chip(v.blocks,'danger')):'')+RD_drow('Action', RD_es(v.act))+
+        '<div class="rd-dkv" style="margin-top:12px">Runs on every proof render, CSV import and print gate. An error blocks the listed gates until resolved (no silent default, exactly-one design).</div>'+
+        RD_traceRef([{t:'DT-13', d:'validation error → open student / replace photo → revalidate'},{t:'DT-21', d:'M-11 error record → replace photo → revalidate → counts update'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='compat'){ var d=RD_byId(id); if(!d) return; var rev=RD_curRev(d); var p=RD_projById(RD_state.projectId)||RD_projects[0]; var c=RD_compat(d,rev,p.form); var maps=RD_mappings(d,rev,p.form);
     RD_drillOpen({ title:d.name, sub:'rev '+rev.v+' · '+p.name,
       body: RD_drow('Grade', RD_gradeChip(c))+RD_drow('Compatible fields', c.matched.length+'/'+(rev.fieldDefs?rev.fieldDefs.length:0))+RD_drow('Missing required', c.missingReq.length)+RD_drow('Type mismatch', c.typeMis.length)+
-        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Field-by-field</b></div>'+maps.map(function(x){ var lbl=RD_MAP_LBL[x.status]||x.status; var tone=RD_MAP_CHIP[x.status]||''; return '<div class="row"><span class="k">'+RD_es(x.t.label||x.t.key)+'</span><span class="v">'+RD_chip(lbl,tone)+'</span></div>'; }).join(''),
+        '<div class="rd-dkv" style="margin:14px 0 4px"><b>Field-by-field</b></div>'+maps.map(function(x){ var lbl=RD_MAP_LBL[x.status]||x.status; var tone=RD_MAP_CHIP[x.status]||''; return '<div class="row"><span class="k">'+RD_es(x.t.label||x.t.key)+'</span><span class="v">'+RD_chip(lbl,tone)+'</span></div>'; }).join('')+
+        RD_traceRef([{t:'DT-6', d:'blocked design → mapping tab → choose field / request form change'},{t:'DT-12', d:'auto-map → fix Mapping required → confirm mapping'}]),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">Use in project</button>' });
   }
 }
@@ -718,12 +739,12 @@ function RD_screenCompat(){
       '<div style="margin-top:6px">'+revs+'</div></div>'+
       '<div class="rd-actions"><button class="btn '+(c.grade==='incompatible'?'btn-outline disabled'+(c.grade==='incompatible'?'':'') :'btn-primary')+'" data-act="rd-use" data-id="'+d.id+'" '+(c.grade==='incompatible'?'disabled':'')+'>'+ic('layers')+'Use in project</button></div></div>';
   }).join('');
-  return RD_pageHead('Compatibility Engine','Grades each published design revision against the selected project\u2019s Form Settings (Fully / Partially / Incompatible).',
+  return RD_pageHead('Compatibility Engine','Grades each published design revision against the selected project\u2019s Form Settings (Ready / Review / Blocked, VDP spec ch10).',
       '<select data-rd="compatFilter" aria-label="Filter by grade" style="height:42px;border-radius:999px;border:1px solid var(--outline);padding:0 14px;background:var(--surface-container-lowest)">'+
-      '<option value="">All grades</option><option value="fully"'+((filter==='fully')?' selected':'')+'>Fully compatible</option><option value="partial"'+((filter==='partial')?' selected':'')+'>Partially compatible</option><option value="incompatible"'+((filter==='incompatible')?' selected':'')+'>Incompatible</option></select>')+
-    '<div class="grid-12" style="margin-bottom:20px"><div class="kpi span-4"><div class="kpi-top">'+ic('checkCircle')+'Fully</div><div class="kpi-value num">'+counts.fully+'</div></div>'+
-    '<div class="kpi span-4"><div class="kpi-top">'+ic('alert')+'Partial</div><div class="kpi-value num">'+counts.partial+'</div></div>'+
-    '<div class="kpi span-4"><div class="kpi-top">'+ic('slash')+'Incompatible</div><div class="kpi-value num">'+counts.incompatible+'</div></div></div>'+
+      '<option value="">All states</option><option value="fully"'+((filter==='fully')?' selected':'')+'>Ready (fully compatible)</option><option value="partial"'+((filter==='partial')?' selected':'')+'>Review (partially compatible)</option><option value="incompatible"'+((filter==='incompatible')?' selected':'')+'>Blocked (incompatible)</option></select>')+
+    '<div class="grid-12" style="margin-bottom:20px"><div class="kpi span-4"><div class="kpi-top">'+ic('checkCircle')+'Ready</div><div class="kpi-value num">'+counts.fully+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('alert')+'Review</div><div class="kpi-value num">'+counts.partial+'</div></div>'+
+    '<div class="kpi span-4"><div class="kpi-top">'+ic('slash')+'Blocked</div><div class="kpi-value num">'+counts.incompatible+'</div></div></div>'+
     RD_projectPicker()+'<div class="rd-grid">'+cards+'</div>';
 }
 function RD_screenAuto(){
@@ -1212,8 +1233,8 @@ function RD_screenCsv(){
   }).join('');
   var recFlags = RD_CSV_SAMPLE.rows.map(function(row,idx){
     var missing = [];
-    if (!row[4]) missing.push('photo missing (VAL-E04)');
-    if (!row[6]) missing.push('transport unknown');
+    if (!row[4]) missing.push('photo missing (VAL-E02)');
+    if (!row[6]) missing.push('transport empty (VAL-W02)');
     return '<tr><td class="num">'+(idx+1)+'</td><td>'+RD_es(row[0])+'</td><td>'+RD_es(row[2])+'-'+RD_es(row[3])+'</td><td>'+(missing.length?missing.map(function(m){return '<span class="chip danger" style="height:22px;font-size:11px">'+m+'</span>';}).join(' '):'<span class="chip success" style="height:22px;font-size:11px">OK</span>')+'</td></tr>';
   }).join('');
   return RD_pageHead('Zero-Mapping CSV Import','One CSV, one canonical model. Headers resolve to registry field_ids via aliases; unresolved or conflicting columns are flagged, never silently overwritten. Validation distinguishes registered / not-enabled / not-mapped / missing-value / wrong-type.', null)+
@@ -1280,16 +1301,16 @@ function RD_screenValidation(){
     { c:'Unassigned (VAL-E03)', n:48, tone:'warn' },
     { c:'Overlap (VAL-E06)', n:24, tone:'danger' },
     { c:'Photo below minimum (VAL-E04)', n:7, tone:'danger' },
-    { c:'Optional unavailable (VAL-W01)', n:11, tone:'warn' },
-    { c:'Long name / Indic fit (VAL-W03)', n:19, tone:'warn' },
-    { c:'Stale records (VAL-W02)', n:2, tone:'warn' }
-  ].map(function(r){ return '<div class="rd-layout-row"><span class="rd-zone" style="width:220px">'+RD_es(r.c)+'</span><div style="flex:1"><div class="progress '+(r.tone)+'"><span style="width:'+Math.min(100,Math.round(r.n/48*100))+'%"></span></div><div class="m-dst">'+r.n+' records</div></div></div>'; }).join('');
+    { c:'Optional field empty (VAL-W02)', n:11, tone:'warn' },
+    { c:'Long name / Indic fit (VAL-W01)', n:19, tone:'warn' },
+    { c:'Stale records (MSG-30)', n:2, tone:'warn' }
+  ].map(function(r){ return '<div class="rd-layout-row"><span class="rd-zone" style="width:230px">'+RD_es(r.c)+'</span><div style="flex:1"><div class="progress '+(r.tone)+'"><span style="width:'+Math.min(100,Math.round(r.n/48*100))+'%"></span></div><div class="m-dst">'+r.n+' records</div></div></div>'; }).join('');
   return RD_pageHead('Validation','One common engine for Designer, Form Settings, CSV importer and PDF generator (Design Studio VDP ch15, Zero-Mapping Part 8). Catalogue + live run on the selected project.', null)+
     '<div class="grid-12" style="margin-bottom:18px"><div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Live validation · '+RD_es((RD_projById(RD_state.projectId)||RD_projects[0]).name)+'</div><span class="card-action chip danger">7 errors · 32 warnings</span></div>'+live+'</div></div>'+
     '<div class="span-6"><div class="card"><div class="card-head"><div class="card-title">Stress case · longest name (Indic)</div><span class="card-action chip warn">auto-fit</span></div>'+
     '<div class="rd-card-mock" style="width:220px;height:138px;font-size:6.5px"><div class="rd-mock-band" style="background:#4F5BD5">MODERN BLUE</div><div class="rd-mock-body"><div class="rd-mock-photo" style="width:34px;height:42px"></div><div style="flex:1"><b style="font-size:8px">प्रियदर्शिनी शर्मा</b><div>ADM: 2026-0187</div><div>Class 7-A</div><div style="color:var(--warn);font-size:5.5px">auto-fit: 3 steps, no overflow</div></div></div></div>'+
     '<div class="cell-sub" style="margin-top:8px">Smart fit reduces size in steps until the longest name fits the box; warnings listed; no overflow outside the box (Q13).</div></div></div></div>'+
-    '<div class="card"><div class="card-head"><div class="card-title">Validation catalogue</div><span class="card-action chip info">'+12+' rules</span></div><div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>ID</th><th>Severity</th><th>Condition</th><th>Action</th></tr></thead><tbody>'+vals+'</tbody></table></div></div>';
+    '<div class="card"><div class="card-head"><div class="card-title">Validation catalogue</div><span class="card-action chip info">'+RD_VALC.length+' rules (VDP spec ch15)</span></div><div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>ID</th><th>Severity</th><th>Condition</th><th>Action</th></tr></thead><tbody>'+vals+'</tbody></table></div></div>';
 }
 
 /* ---------- Print engine (gate, modes, imposition, batches, QC, reprint) ---------- */
@@ -1298,7 +1319,7 @@ function RD_screenPrint(){
   var locked = RD_instances.filter(function(i){ return i.projectId===proj.id && i.status==='Locked'; });
   var gates = [
     { ok: locked.length>0, label:'Proof locked (authoritative print source)', id:'VAL-E11' },
-    { ok: true, label:'Proof current — no stale records', id:'VAL-W02' },
+    { ok: true, label:'Proof current — no stale records', id:'MSG-30' },
     { ok: true, label:'Job quantity ≤ remaining order quantity', id:'MSG-31' },
     { ok: true, label:'Output checksum verified (integrity)', id:'MSG-42' }
   ].map(function(g){
