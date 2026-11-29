@@ -743,6 +743,11 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
 .pm-lock .pm-lock-ic svg { width: 22px; height: 22px; }
 .pm-lock .pm-lock-t { font-weight: 650; font-size: 14px; }
 .pm-lock .pm-lock-s { font-size: 12.5px; color: var(--on-surface-variant); }
+.pm-trace { border: 1px solid var(--outline-variant); border-left: 3px solid var(--primary); border-radius: var(--r-sm); padding: 12px 14px; background: var(--surface-container-low); font-family: monospace; font-size: 12px; line-height: 1.5; }
+.pm-trace .pm-trace-t { font-weight: 700; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin-bottom: 6px; }
+.pm-trace .pm-trace-row { display: flex; gap: 10px; padding: 2px 0; }
+.pm-trace .pm-trace-id { color: var(--primary); font-weight: 650; flex: 0 0 auto; min-width: 46px; }
+.pm-trace .pm-trace-d { color: var(--on-surface-variant); }
 
 /* ---- PRODUCTION STATE-MACHINE stepper (PM uniqueness) ---- */
 .pm-stepper { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 6px 0 8px; }
@@ -1180,6 +1185,7 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
       <div class="pm-search-panel" id="pm-search-panel" role="listbox" aria-label="Search results"></div>
     </div>
     <div class="topbar-actions">
+      <a class="chip primary" href="reusable_design_library.html?role=production" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
       <button class="icon-btn" data-act="pm-scope" id="pm-scope-btn" aria-label="Change production scope" aria-expanded="false" title="Production scope">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
         <span class="pm-scope-btn-label" style="display:none">Scope</span>
@@ -1696,6 +1702,11 @@ function ic(name, cls) {
   function PM_lockNote(title, sub) {
     return '<div class="pm-lock"><span class="pm-lock-ic">' + ic('lock') + '</span><div>' +
       '<div class="pm-lock-t">' + PM_es(title) + '</div><div class="pm-lock-s">' + PM_es(sub) + '</div></div></div>';
+  }
+  function PM_traceRef(refs) {
+    return '<div class="pm-trace"><div class="pm-trace-t">Trace · VDP spec</div>' +
+      refs.map(function (r) { return '<div class="pm-trace-row"><span class="pm-trace-id">' + PM_es(r.t) + '</span><span class="pm-trace-d">' + PM_es(r.d) + '</span></div>'; }).join('') +
+      '</div>';
   }
 
   /* ------------------------------ who am I ------------------------------ */
@@ -2606,7 +2617,8 @@ function ic(name, cls) {
       (label ? '<div>' + PM_filterChip('Filtered: ' + label) + '</div>' : '') +
       PM_queueFilterBar() +
       body +
-      PM_banner('warn', 'Gate before production (BR-072)', 'A job card can only be queued from a confirmed, released Print Order. If release is missing, the row stays locked and cannot be queued.') +
+      PM_banner('warn', 'Gate before production (VDP ch17.1 · VAL-E11, A-35)', 'A job can only be queued from a confirmed, released Print Order whose proof is Locked. Missing release or an unlocked proof keeps the row locked — the print gate blocks job creation (MSG-32).') +
+      PM_traceRef([{ t: 'DT-25', d: 'Print job generator · job created from a Confirmed order' }, { t: 'A-34', d: 'Create job — order must be Confirmed and proof Locked (else MSG-32)' }, { t: 'A-35', d: 'Validate print gate — VAL-E11 proof locked, E08 tokens unique, E12 revision, E07 QR, E14 assets' }, { t: 'A-36', d: 'Generate files (background job) — output checksum verified (MSG-42)' }, { t: 'A-37', d: 'Release to production — PRINT_JOB_RELEASED' }]) +
       PM_lockNote('Vendor priority is read-only · operators cannot queue orders', 'Priority is set by the vendor and shown with a lock — you plan within it. Verifying and queuing a Print Order is a Production Manager action (C45, BR-083).') +
       '</div>';
   }
@@ -2626,7 +2638,7 @@ function ic(name, cls) {
       : (PM_scopeActive()
         ? PM_scopeEmpty('No job cards match the active scope and the current filter.')
         : PM_empty('package', 'No jobs in this view', 'Switch the filter above, or queue a released Print Order from the Job Queue.', '<button class="btn btn-primary" data-nav="queue">Open Job Queue</button>'));
-    return PM_pageHead('Active Jobs', 'Per-job production state machine — stages a product does not need are skipped automatically. Rework / Reprint / Scrap / Hold come from QC (19.9).',
+    return PM_pageHead('Active Jobs', 'Per-job production state machine — stages a product does not need are skipped automatically. Rework / Reprint / Scrap / Hold come from QC (VDP ch17.6 · 19.9). Only the Production Manager starts printing (A-39).',
       '<div class="segmented">' +
       ['active', 'hold', 'reprint', 'delivered'].map(function (k) {
         var l = k === 'active' ? 'In production' : k === 'hold' ? 'On hold' : k === 'reprint' ? 'Reprint / rework' : 'Delivered';
@@ -2659,7 +2671,8 @@ function ic(name, cls) {
     return PM_pageHead('Quality Control', 'Record pass / fail per stage (19.9, C31). Failed cards form a linked Reprint Sub-Batch; passing cards continue (BR-077). Attempt count rises on repeated failure.',
       qcJobs.length ? '<button class="btn btn-primary" data-act="open-qc" data-id="' + qcJobs[0].id + '">' + ic('checkCircle') + 'Record QC result</button>' : '') +
       '<div class="pm-stack">' + PM_scopeBanner() + table +
-      PM_banner('danger', 'Data issues set a HOLD — you cannot change approved data (BR-082)', 'A design or data problem found during QC sets a HOLD flag and notifies the vendor. The Production Manager cannot edit approved student or template data; the vendor corrects it.') +
+      PM_banner('danger', 'Data issues set a HOLD — you cannot change approved data (VDP ch17.9 · A-43, MSG-38)', 'A design or data problem found during QC sets a HOLD flag and notifies the vendor. The Production Manager cannot edit approved student or template data; the vendor corrects it. A failed batch prompts a linked Reprint Sub-Batch (BR-077).') +
+      PM_traceRef([{ t: 'DT-29', d: 'Batch QC tab · record QC checklist + defects + photos (A-43) → QC_PASSED / QC_FAILED (MSG-38); fail prompts reprint' }]) +
       '</div>';
   }
 
@@ -2733,8 +2746,9 @@ function ic(name, cls) {
       ? '<div class="table-wrap"><table class="data">' + PM_th('Job', 'Vendor', 'Mode', 'Courier / tracking', 'Pkgs', 'Qty', 'State', '') +
         '<tbody>' + drows + '</tbody></table></div>'
       : PM_scopeEmpty('No dispatch records in this scope.');
-    return PM_pageHead('Dispatch', 'Mark Ready for Dispatch only for QC-approved, packed quantities (C46). Partial dispatch is tracked separately; Delivered requires an earlier Dispatched (BR-079).') +
+    return PM_pageHead('Dispatch', 'Mark Ready for Dispatch only for QC-approved, packed quantities (VDP ch17 dispatch · A-46, C46). Partial dispatch is tracked separately; Delivered requires an earlier Dispatched (A-47, BR-079).') +
       '<div class="pm-stack">' + PM_scopeBanner() +
+      PM_traceRef([{ t: 'DT-31', d: 'Dispatch · Ready for Dispatch only when QC-approved and fully packed (A-46); Deliver requires a prior Dispatched (A-47); partial balance stays tracked on the job' }]) +
       '<div><div class="pm-table-head"><h2>Ready for dispatch</h2></div>' + readyTable +
       PM_lockNote('Dispatch quantity = QC-approved, packed only', 'You cannot dispatch more than the packed quantity. The balance after a partial dispatch stays tracked on the job (C46).') +
       '</div>' +
@@ -2884,9 +2898,9 @@ function ic(name, cls) {
       };
       return '<div class="card"><div class="pm-card-head"><div class="card-title">' + PM_es(j.id) + ' · job setup checklist</div>' +
         '<span class="spacer" style="margin-left:auto"></span>' + PM_pri(j.priority) + PM_chip(j.vendor, 'primary') + '</div>' +
-        '<div class="pm-pre">' + tick('order', 'Order Confirmed and locked') + tick('proof', 'Proof Approved / Locked') +
-        tick('files', 'Production-ready files handed off and validated') + tick('checklist', 'Material / spec check complete') +
-        tick('operator', 'Machine Operator task assigned') + '</div>' +
+        '<div class="pm-pre">' + tick('order', 'Order Confirmed and locked (MSG-32)') + tick('proof', 'Proof Approved / Locked (VAL-E11)') +
+        tick('files', 'Production files generated &amp; verified (A-36 · MSG-42)') + tick('checklist', 'Material / spec / imposition check (ch17.3)') +
+        tick('operator', 'Machine Operator task assigned (A-38)') + '</div>' +
         '<div style="margin-top:14px" class="row-actions">' +
         (PM_readyGate(j)
           ? '<button class="btn btn-primary pm-btn-lg" data-act="open-start" data-id="' + j.id + '">' + ic('play') + 'Start printing</button>'
@@ -2912,8 +2926,9 @@ function ic(name, cls) {
         '<div class="pm-sched-sub">' + PM_es(j.product) + ' · sample size, checklist, pass / fail, defect reasons &amp; photos</div></div>' +
         '<div class="row-actions"><button class="btn btn-primary" data-act="open-qc" data-id="' + j.id + '">Record QC</button></div></div>';
     }).join('') : PM_empty('checkCircle', 'Nothing awaiting QC', 'Jobs appear here when they reach the QC stage.');
-    return PM_pageHead('Print Execution', 'Job setup checklist must be completed before Start printing. Counters, waste / defect record, then quality inspection and completion (Ch15.2).') +
+    return PM_pageHead('Print Execution', 'Job setup checklist must be completed before Start printing. Counters, waste / defect record, then quality inspection and completion (VDP ch17.6-17.7 · Ch15.2).') +
       '<div class="pm-stack">' + PM_scopeBanner() +
+      PM_traceRef([{ t: 'DT-26', d: 'Batch list · assign operator + machine (A-38)' }, { t: 'DT-27', d: 'Batch detail precondition panel · Start printing (A-39, PM only, hold-to-confirm)' }, { t: 'DT-28', d: 'Operator My Tasks · task — record qty / damage / issue (A-41), complete (A-42, MSG-37 on variance)' }]) +
       '<div><div class="pm-table-head"><h2>Job setup checklist · gates Start printing</h2><span class="spacer"></span><span class="chip warn">' + PM_num(queued.length) + ' to set up</span></div>' +
       (setupRows || PM_scopeEmpty('No jobs awaiting setup in this scope.')) + '</div>' +
       '<div><div class="pm-table-head"><h2>Printing · counters &amp; defects</h2></div>' +
@@ -2948,7 +2963,8 @@ function ic(name, cls) {
     return PM_pageHead('Reprints', 'You create reprint requests with reason and evidence (F9); the vendor / admin approves or rejects. An approved reprint becomes a linked job at the vendor-set priority (Ch15.5).',
       '<button class="btn btn-primary" data-act="create-reprint" data-id="' + (PM_jobsScoped()[0] ? PM_jobsScoped()[0].id : '') + '">' + ic('refresh') + 'New reprint request</button>') +
       '<div class="pm-stack">' + PM_scopeBanner() + table +
-      PM_lockNote('You cannot approve your own reprint requests', 'Approval sits with the vendor / admin. The request stays “Pending approval” until they decide (Ch15.6).') +
+      PM_lockNote('You cannot approve your own reprint requests', 'Approval sits with the vendor / admin. The request stays “Pending approval” until they decide (VDP ch17.9 · Ch15.6).') +
+      PM_traceRef([{ t: 'DT-30', d: 'Reprint request (F9) · create with cards + reason + evidence (A-44) → REPRINT_REQUESTED; vendor/admin approve/reject (A-45) → REPRINT_APPROVED (MSG-40) → linked job from the SAME locked proof at vendor-set priority' }]) +
       '</div>';
   }
 
@@ -3103,6 +3119,7 @@ function ic(name, cls) {
         return '<button class="tab' + (t.id === tab ? ' active' : '') + '" data-drill-tab="' + t.id + '">' + PM_es(t.label) + '</button>';
       }).join('') + '</div>' +
       content +
+      PM_traceRef([{ t: 'DT-25', d: 'Job generator — job created from Confirmed order (A-34)' }, { t: 'DT-26', d: 'Batch list — assign operator + machine (A-38)' }, { t: 'DT-27', d: 'Batch detail precondition panel — Start printing (A-39, PM only)' }, { t: 'DT-28', d: 'Operator task — qty / damage / issue (A-41), complete (A-42)' }, { t: 'DT-29', d: 'QC tab — pass / fail (A-43, MSG-38)' }, { t: 'DT-30', d: 'Reprint — request (A-44), approve (A-45, MSG-40)' }, { t: 'DT-31', d: 'Dispatch — ready (A-46), deliver (A-47)' }]) +
       '</div>';
   }
 
@@ -3111,9 +3128,10 @@ function ic(name, cls) {
     var order = null; PM_orders.forEach(function (o) { if (o.id === job.po) order = o; });
     var filesOk = order ? order.filesReady !== false : true;
     var readiness = [
-      { ok: filesOk, t: 'Print files handed off', s: filesOk ? 'Validated production-ready files are on the press.' : 'Designer has not handed off the production-ready files.' },
-      { ok: !!(order && order.released), t: 'Order confirmed & released', s: order ? (order.released ? 'Confirmed and released (BR-072).' : 'Not released — cannot be queued or started.') : 'No linked Print Order.' },
-      { ok: !!job.operator, t: 'Operator task assigned', s: job.operator ? job.operator + ' is assigned.' : 'No operator assigned yet.' }
+      { ok: filesOk, t: 'Print files handed off (A-36 generate)', s: filesOk ? 'Validated production-ready files are on the press (MSG-42 checksum verified).' : 'Designer has not handed off the production-ready files.' },
+      { ok: !!(order && order.released), t: 'Order confirmed &amp; released (A-37 · MSG-32)', s: order ? (order.released ? 'Confirmed and released (BR-072).' : 'Not released — cannot be queued or started.') : 'No linked Print Order.' },
+      { ok: !!(PM_setup[job.id] ? PM_setup[job.id].proof : true), t: 'Proof Locked (VAL-E11)', s: 'The approved proof must be locked before job creation; an unlocked proof blocks the print gate (MSG-32).' },
+      { ok: !!job.operator, t: 'Operator task assigned (A-38)', s: job.operator ? job.operator + ' is assigned.' : 'No operator assigned yet.' }
     ];
     return '<div class="grid-12">' +
       '<div class="card span-6"><div class="pm-card-head"><div class="card-title">Locked order specification</div>' +
@@ -3139,6 +3157,24 @@ function ic(name, cls) {
           ? '<button class="btn btn-primary pm-btn-lg" data-act="open-start" data-id="' + job.id + '">' + ic('play') + 'Start printing</button>'
           : '<button class="btn btn-outline pm-btn-lg" data-act="open-start" data-id="' + job.id + '">' + ic('lock') + 'Review preconditions</button>')
         : '') + '</div>' +
+      '</div>' +
+      '<div class="card span-12"><div class="pm-card-head"><div class="card-title">Sheet imposition (VDP ch17.3)</div>' +
+      '<span class="spacer" style="margin-left:auto"></span>' + PM_chip('A4 · 10-up', 'info') + '</div>' +
+      '<div class="grid-12">' +
+      '<div class="span-4" style="min-width:0"><div class="pm-impo" style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:10px;border:1px solid var(--outline-variant);border-radius:var(--r-sm);background:var(--surface-container-low);max-width:260px">' +
+        [0,1,2,3,4,5,6,7,8,9].map(function(){return '<div style="aspect-ratio:85.6/54;border:1px dashed var(--outline);border-radius:2px;display:grid;place-items:center"><span style="font-size:9px;color:var(--on-surface-variant)">card</span></div>';}).join('') +
+      '</div></div>' +
+      '<div class="span-8" style="min-width:0"><dl class="kv">' +
+      '<dt>Sheet</dt><dd>A4 portrait · 210 × 297 mm (SRA3 optional)</dd>' +
+      '<dt>Up</dt><dd>10-up · 2 × 5 grid</dd>' +
+      '<dt>Card size</dt><dd>CR80 · 85.6 × 54 mm</dd>' +
+      '<dt>Bleed</dt><dd>3 mm all sides</dd>' +
+      '<dt>Marks</dt><dd>Crop marks + trim marks + registration</dd>' +
+      '<dt>Gutter</dt><dd>2 mm between cards</dd>' +
+      '<dt>Slug</dt><dd>batch ID · sheet # · design ID · revision · proof ID (footer)</dd>' +
+      '</dl>' +
+      PM_traceRef([{ t: 'ch17.3', d: 'Imposition built into the generated sheet PDF; per-card images for the variable layer. Slug carries batch/sheet/design/rev/proof for traceability.' }]) +
+      '</div></div>' +
       '</div></div>';
   }
 
