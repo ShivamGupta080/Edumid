@@ -979,7 +979,9 @@ function headerHTML(){
   +'</div></div>'
   +'<div class="search-wrap open"><div class="search-in">'+ic('search')
   + '<input id="q" type="search" placeholder="Search by name, admission ID or class…" value="'+esc(S.query)+'">'
-  +'</div></div></header>';
+  +'</div></div>'
+  +'<div style="margin:8px 2px 0;font-size:11px;color:var(--text-soft)">Roster source: <code style="font-family:monospace">GET /api/teacher/students</code> · returns [] when unassigned (PRS §15.3)</div>'
+  +'</header>';
 }
 
 /* ============ FILTER BAR ============ */
@@ -1186,6 +1188,7 @@ function openDetail(id){
   +'</div></div><button class="sheet-x" data-act="close">'+ic('close')+'</button></div>'
   +'<div class="sheet-body">'+bodyHtml
   +(s.track?'<div class="sect">Logistics &amp; Handover</div>'+V.handoverHTML(s):'')
+  +'<div style="margin:14px 0 4px;font-size:11px;color:var(--text-soft)">Card: <code style="font-family:monospace">GET /api/student/id-card</code> · Edit (C24): <code style="font-family:monospace">PATCH /students/:id</code> · Verify: <code style="font-family:monospace">POST /students/:id/verify</code> · <code style="font-family:monospace">GET /api/verify-card/:signedToken</code></div>'
   +'</div>'
   +'<div class="sheet-foot" id="dfoot">'+V.cardAction(s).replace(/data-act/g,'data-act')+'<button class="btn btn-soft" style="flex:0 0 auto;width:auto" data-act="close">'+ic('close')+'</button></div></div>';
  var sc=openOverlay(html);
