@@ -3714,7 +3714,7 @@ function ic(name, cls) {
 
     } else {
 
-      body = list.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Student</th><th>School</th><th>Class</th><th>Photo</th><th>Card stage</th><th>Profile</th><th>Complete</th><th>Verification</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
+      body = (list.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Student</th><th>School</th><th>Class</th><th>Photo</th><th>Card stage</th><th>Profile</th><th>Complete</th><th>Verification</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
 
         list.map(function (s) {
 
@@ -3728,9 +3728,11 @@ function ic(name, cls) {
 
             '<td class="num">' + s.complete + '%</td><td>' + AD_verifChip(s.verif) + (s.published ? ' <span class="chip success" title="Published to mobile apps">Pub</span>' : '') + '</td><td><div class="row-actions">' + actions(s) + '</div></td></tr>';
 
-        }).join('') + '</tbody></table></div>' : '<div class="empty">' + ic('users') + '<div class="empty-title">No students match</div><div>Change the filter or search term.</div></div>' +
+        }).join('') + '</tbody></table></div>' : '<div class="empty">' + ic('users') + '<div class="empty-title">No students match</div><div>Change the filter or search term.</div></div>') +
 
-        '<div class="cell-sub" style="margin-top:10px">' + ic('info') + ' Card stage = current 7-stage physical journey. Profile completeness (%) counts data fields only; print-readiness additionally requires proof approved. Both shown as separate indicators.</div>';
+        '<div class="cell-sub" style="margin-top:10px">' + ic('info') + ' Card stage = current 7-stage physical journey. Profile completeness (%) counts data fields only; print-readiness additionally requires proof approved. Both shown as separate indicators.</div>' +
+
+        '<div class="cell-sub" style="margin-top:6px">' + ic('link') + ' · GET /students — Super Admin-scoped roster · PATCH /students/:id — edit (C24) · POST /students/:id/deactivate + /reactivate — soft-delete / restore with reason · permanent delete = C6 (Super Admin only)</div>';
 
     }
 
@@ -3955,7 +3957,9 @@ function ic(name, cls) {
 
       '<button class="btn btn-outline" data-act="request-recapture" data-id="' + s.id + '">' + ic('camera') + 'Request recapture</button>';
 
-    return AD_detailWrap(trail, AD_chainBack(chain, meta), card, acts);
+    var contract = '<div class="cell-sub" style="margin-top:8px">' + ic('link') + ' · GET /students/:id — scoped record (Parent phone / address / DOB withheld from Admin per PRS §4) · PATCH /students/:id — edit (C24) · POST /students/:id/verify — school-side only (Teacher / Principal, Ch30) · POST /students/:id/request-recapture — photo recapture</div>';
+
+    return AD_detailWrap(trail, AD_chainBack(chain, meta), card + contract, acts);
 
   }
 

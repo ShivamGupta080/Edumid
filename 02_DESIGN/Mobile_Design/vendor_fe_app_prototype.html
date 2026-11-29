@@ -2253,6 +2253,7 @@ function V_screenStudents() {
     '<div class="vf-actions">' +
       '<button class="btn tonal" data-act="sync-all">' + V_ic('sync') + ' Sync offline records</button>' +
     '</div>' +
+    '<p class="body-small t-muted" style="margin-top:10px">· GET /students — assigned-school roster · POST /api/students/upload-profile-photo — C43 offline capture (unique ID, no silent overwrite) · sync flags Pending / Syncing / Synced / Failed</p>' +
   '</div></section>';
 }
 
@@ -2331,6 +2332,7 @@ function V_screenCollect() {
       '<button class="btn text" data-act="next-student">Next' + V_ic('next') + '</button>' +
       '<button class="btn text" data-act="reset-collect">' + V_ic('refresh') + ' Reset</button>' +
     '</div>' +
+    '<p class="body-small t-muted" style="margin-top:10px">· PATCH /students/:id — collect permitted fields (C43 template) · POST /api/students/upload-profile-photo — 1:1 cropped photo · POST /students/:id/verify — mark data received</p>' +
   '</div></section>';
 }
 

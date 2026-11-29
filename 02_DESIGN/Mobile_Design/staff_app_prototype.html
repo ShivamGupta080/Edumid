@@ -2226,6 +2226,7 @@ function S_screenStudents(){
       (shown.length===0?'<div class="empty-state"><div class="es-ic">'+S_ic('search')+'</div><h3>No students found</h3><p>Try a name, admission number or roll number.</p><button class="btn filled" style="margin-top:16px" data-act="clear-student-search">'+S_ic('refresh','sm')+' Clear search</button></div>':'')+
     '</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>C28: this view is limited to identification and emergency fields. National ID, income and fee balances are removed server-side. Parent contact is visible only when the Principal grants it.</div></div>'+
+    '<p class="body-small t-muted" style="margin-top:10px">· GET /students — staff-scoped roster · POST /api/students/:id/verify — staff verifies card receipt · POST /api/students/upload-profile-photo — 1:1 cropped photo (C28-masked)</p>'+
   '</div></section>';
 }
 function S_screenStudent(){
@@ -2245,6 +2246,7 @@ function S_screenStudent(){
       '<button class="btn tonal" style="flex:1" data-act="correction-req" data-student="'+s.id+'">'+S_ic('edit')+' Correction</button>'+
     '</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>Admission record and parent contact require Principal-granted permission (C28). Correction requests go through the two-tier workflow (PRS §15.3). Staff verifies receipt of the physical card for the records it handles; proof/reprint approval (C36) and permanent delete (C6) are not granted to Staff.</div></div>'+
+    '<p class="body-small t-muted" style="margin-top:10px">· GET /students/:id — full record (C28-masked) · PATCH /students/:id — correction via two-tier workflow · POST /api/students/:id/verify — receipt verification</p>'+
   '</div></section>';
 }
 

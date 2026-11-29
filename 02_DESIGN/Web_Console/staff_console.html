@@ -3248,7 +3248,8 @@ function ic(name, cls) {
         '<div class="kpi"><div class="kpi-top"><div class="kpi-icon">' + ic('truck') + '</div><span>Delivered / received</span></div><div class="kpi-value">' + deliv + '</div></div></div>';
     }
     return STF_pageHead('Students', subs[per]) + STF_scopeBanner() + banners[per] + kpi +
-      STF_table(cols, rows, ['No students in scope', 'Apne own-scope students yahan dikhenge.'], 'users');
+      STF_table(cols, rows, ['No students in scope', 'Apne own-scope students yahan dikhenge.'], 'users') +
+      '<div class="cell-sub" style="margin-top:10px">' + ic('link') + ' · GET /students — role-scoped roster · PATCH /students/:id — data capture / correct (dataclerk, C73) · POST /api/students/:id/verify — school-side only (C26) · POST /api/students/upload-profile-photo — 1:1 cropped photo</div>';
   }
 
   /* ------------------- STUDENT detail (drill-down, scoped) ------------------- */
@@ -3326,6 +3327,7 @@ function ic(name, cls) {
       actionCard +
       '<div class="card"><div class="card-head"><div><div class="card-title">Event history</div></div>' +
         '<span class="card-action chip">' + events.length + ' events · newest first</span></div>' + timeline + '</div>' +
+      '<div class="cell-sub" style="margin-top:8px">' + ic('link') + ' · GET /students/:id — scoped record · PATCH /students/:id — data capture / correct (dataclerk, C73) · POST /students/:id/verify — school-side (C26) · POST /students/upload-profile-photo — 1:1 cropped photo (C28: parent / DOB withheld from accountant)</div>' +
     '</div>';
   }
 

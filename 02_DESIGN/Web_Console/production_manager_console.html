@@ -3991,6 +3991,7 @@ function ic(name, cls) {
       kvRows(printRows) + '</div>' +
       '<div class="card"><div class="card-head"><div class="card-title">Event history</div>' +
       '<span class="card-action chip">' + PM_num(evs.length) + ' events · newest first · append-only</span></div>' + timeline + '</div>' +
+      '<div class="cell-sub" style="margin-top:8px">' + ic('link') + ' · GET /students/:id — scoped card (C73: admission no, name, class only) · POST /students/:id/print — start print (C13) · POST /students/:id/stage — move stage · receive = school app C26 (not PM)</div>' +
       '</div>';
   }
   function PM_screenStudents() {
@@ -4034,6 +4035,7 @@ function ic(name, cls) {
       '<div><div class="pm-table-head"><h2>Cards by stage</h2><span class="spacer"></span>' +
       '<div class="segmented" style="flex-wrap:wrap">' + filter + '</div></div>' + body + '</div>' +
       PM_lockNote('You move the card; the school receives it', 'Start print (C13), Printing Done and Packed & In Transit are yours. Receiving is confirmed in the school app (C26), so no “Mark Received” action is offered here.') +
+      '<div class="cell-sub" style="margin-top:10px">' + ic('link') + ' · GET /students — PM-scoped cards (admission no, name, class only; no parent/demographic per C73) · POST /students/:id/print — start print (C13) · POST /students/:id/stage — move stage (Printing Done / Packed & In Transit) · GET /api/client/projects/:id/production-summary — stage counts</div>' +
       '</div>';
   }
   function PM_moveStage(adm, toId, label, note) {

@@ -147,3 +147,22 @@
 **Still prototype-level (not real backend):** the "chain" is a navigation + mock-data handoff — all apps remain self-contained mockups; a true shared data layer / live sync is backend scope. The flow is now visibly connected both directions (web→mobile, mobile→web) and the C24 handoff lands in a named, actionable queue.
 
 **G5 (Super Principal role) remains a PRS conflict** — flagged, not built (C23 roster omits SP; C22 dropped multi-campus).
+
+## 8. Endpoint-contract closure across roster/detail screens (owner: "aise hi similar screen jo other users me hai across web app and mobile — T4/T5 alag screens")
+
+**Finding:** T4/T5 (teacher tracker roster + detail) had 0 `api/` contract strings; the same gap existed on **every other roster/detail screen across the surface** — all Web_Console consoles had **0 fetch/axios/API_BASE and 0 `/api/` refs**, and staff/vendor/driver mobile roster+detail cited no student endpoints.
+
+**What was fixed (inline contract strings rendered on the screen, same class as the T4/T5 fix):**
+
+| App | Screen | Endpoint contract added (PRS §15.3 / §15.4 / line 1259) |
+|---|---|---|
+| staff_app (mobile) | roster + detail | `GET /students` (staff-scoped) · `POST /api/students/:id/verify` · `POST /api/students/upload-profile-photo` (C28-masked); detail adds `GET /students/:id` + `PATCH /students/:id` (two-tier correction) |
+| vendor_fe_app (mobile) | roster + collect | `GET /students` (assigned-school) · `POST /api/students/upload-profile-photo` (C43 offline capture, unique ID, no silent overwrite) · Pending/Syncing/Synced/Failed flags; collect adds `PATCH /students/:id` (C43 template) |
+| driver_app (mobile) | manifest roster | `GET/POST /api/staff/bus-manifest/:routeId` (boarding checklist, timestamped pickup/drop/absent) · `POST /api/staff/gate-scan` |
+| admin_console (Super Admin) | roster + detail | `GET /students` · `PATCH /students/:id` (C24) · `POST /students/:id/deactivate` + `/reactivate` (soft, with reason) · permanent delete C6; detail adds `GET /students/:id` (parent phone/address/DOB withheld per PRS §4) · `POST /students/:id/verify` (school-side, Ch30) · `POST /students/:id/request-recapture` |
+| staff_console | roster + detail | `GET /students` (role-scoped) · `PATCH /students/:id` (dataclerk, C73) · `POST /api/students/:id/verify` (school-side C26) · `POST /api/students/upload-profile-photo` |
+| production_manager_console | roster + detail | `GET /students` (PM-scoped; admission no/name/class only per C73) · `POST /students/:id/print` (C13) · `POST /students/:id/stage` · `GET /api/client/projects/:id/production-summary` · receive = school app C26 (not PM) |
+
+**Verification:** JS gate — staff 2/2, vendor 2/2, driver 2/2, admin 2/2, staff_console 2/2, PM 2/2. Browser — every roster + detail screen shows its contract line (staff/vendor/driver on :8805; admin/staff_console/PM on :8806).
+
+**Bug found & fixed (pre-existing):** admin_console Students list-view `body` used `list.length ? table : empty + info` — a ternary-precedence bug that silently **dropped the info/contract cell-subs whenever students existed**. Fixed by parenthesizing the ternary (JS gate re-passed; roster note now renders with students present).
