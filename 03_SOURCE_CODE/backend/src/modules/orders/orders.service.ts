@@ -44,6 +44,24 @@ export class OrdersService {
     return { data: { quote_id: quoteId, status: 'accepted' } };
   }
 
+  /**
+   * Principal-side quote acceptance (PRS §15.3 "POST /api/client/quotes/:id/
+   * accept"). Scoped to the caller's OWN school via the verified token's client
+   * claim. Locks pricing (draft/sent → accepted, accepted_at set) exactly like
+   * the vendor action, and is audited the same way (§3.7).
+   */
+  async acceptQuoteForClient(user: AuthedUser, quoteId: string, req: any) {
+    if (!user?.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const quote = await this.getClientQuote(user.client, quoteId);
+    if (!quote) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
+    if (!['draft', 'sent'].includes(quote.status)) {
+      throw new BadRequestException({ code: 'BAD_STATE', message: `Cannot accept a ${quote.status} quote` });
+    }
+    await this.pool.query(`UPDATE quotes SET status='accepted', accepted_at=now(), updated_at=now() WHERE id=$1`, [quoteId]);
+    await this.audit(req, user, 'quote.accepted', `quote:${quoteId}`, quote.project_id);
+    return { data: { quote_id: quoteId, status: 'accepted' } };
+  }
+
   /** Action 2 of 4 (§3.7): print-order-confirm — requires an ACCEPTED quote. */
   async confirmPrintOrder(user: AuthedUser, projectId: string, quoteId: string, req: any) {
     if (!user?.vendor) throw new ForbiddenException();
@@ -175,6 +193,15 @@ export class OrdersService {
        WHERE q.id = $1 AND p.client_id IN
          (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
       [quoteId, user.vendor],
+    );
+    return res.rows[0] ?? null;
+  }
+  /** Principal scope: the quote's project must belong to the caller's school. */
+  private async getClientQuote(clientId: string, quoteId: string) {
+    const res = await this.pool.query(
+      `SELECT q.* FROM quotes q JOIN projects p ON p.id = q.project_id
+       WHERE q.id = $1 AND p.client_id = $2`,
+      [quoteId, clientId],
     );
     return res.rows[0] ?? null;
   }

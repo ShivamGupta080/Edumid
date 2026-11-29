@@ -1,0 +1,91 @@
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Query,
+  Req,
+  StreamableFile,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { StudentIdentityService } from './student-identity.service';
+import { Public, RequireScope } from '../../common/guards/permissions.decorator';
+
+/** Light in-memory rate limit for the PUBLIC verification endpoint (§15.4). */
+const VERIFY_WINDOW_MS = 60_000;
+const VERIFY_MAX_PER_WINDOW = 60;
+const verifyHits = new Map<string, { count: number; windowStart: number }>();
+
+function rateLimited(key: string): boolean {
+  const now = Date.now();
+  const e = verifyHits.get(key);
+  if (!e || now - e.windowStart > VERIFY_WINDOW_MS) {
+    verifyHits.set(key, { count: 1, windowStart: now });
+    return false;
+  }
+  e.count += 1;
+  return e.count > VERIFY_MAX_PER_WINDOW;
+}
+
+/**
+ * Student identity (PRS §15.3/§15.4) — read-only digital ID + public verify.
+ * Authenticated routes are client-scoped (ScopeGuard) and resolve the student
+ * strictly within the caller's own school. /verify-card/:token is PUBLIC.
+ */
+@Controller()
+export class StudentIdentityController {
+  constructor(private readonly identity: StudentIdentityService) {}
+
+  /** GET /api/student/id-card — render-ready digital ID + verification token. */
+  @Get('student/id-card')
+  @RequireScope('client')
+  async idCard(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.identity.getIdCard(req.user, studentId);
+  }
+
+  /** GET /api/student/id-card/pdf — watermarked "Digital Copy" PDF. */
+  @Get('student/id-card/pdf')
+  @RequireScope('client')
+  @Header('Content-Type', 'application/pdf')
+  async idCardPdf(@Req() req: any, @Query('student_id') studentId?: string): Promise<StreamableFile> {
+    const { pdf, filename } = await this.identity.getIdCardPdf(req.user, studentId);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}"`,
+    });
+  }
+
+  /** GET /api/student/vcard — .vcf download (C28: no parent phone/address/DOB). */
+  @Get('student/vcard')
+  @RequireScope('client')
+  @Header('Content-Type', 'text/vcard; charset=utf-8')
+  async vcard(@Req() req: any, @Query('student_id') studentId?: string): Promise<StreamableFile> {
+    const { vcard, filename } = await this.identity.getVcard(req.user, studentId);
+    return new StreamableFile(Buffer.from(vcard, 'utf8'), {
+      type: 'text/vcard; charset=utf-8',
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
+  /**
+   * GET /api/verify-card/:token — PUBLIC, read-only QR/share verification.
+   * Rate-limited; returns only the approved public projection. Invalid or
+   * expired token → 401.
+   */
+  @Get('verify-card/:token')
+  @Public() // called by the gateway/QR scanner, not a logged-in user (§15.4)
+  @HttpCode(HttpStatus.OK)
+  async verifyCard(@Req() req: any, @Param('token') token: string) {
+    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
+      || req.ip || 'unknown';
+    if (rateLimited(`${ip}`)) {
+      throw new NotFoundException({ code: 'RATE_LIMITED', message: 'Too many verification requests' });
+    }
+    const result = await this.identity.verifyCard(token);
+    if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Verification link is invalid or expired' });
+    return result;
+  }
+}

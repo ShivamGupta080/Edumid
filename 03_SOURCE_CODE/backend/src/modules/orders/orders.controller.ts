@@ -20,6 +20,16 @@ export class OrdersController {
     return this.orders.acceptQuote(req.user, quoteId, req);
   }
 
+  /**
+   * PRS §15.3 (Principal) — POST /api/client/quotes/:id/accept. The school
+   * accepts a quote (locks pricing), scoped to the caller's own school.
+   */
+  @Post('client/quotes/:quoteId/accept')
+  @RequireScope('client')
+  async acceptQuoteForClient(@Req() req: any, @Param('quoteId') quoteId: string) {
+    return this.orders.acceptQuoteForClient(req.user, quoteId, req);
+  }
+
   @Post('projects/:projectId/print-orders')
   @RequireScope('vendor')
   async confirmOrder(@Req() req: any, @Param('projectId') projectId: string, @Body() body: { quote_id: string }) {

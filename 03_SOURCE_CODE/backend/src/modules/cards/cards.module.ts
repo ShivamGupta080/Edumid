@@ -10,5 +10,6 @@ import { ApprovalsService } from './approvals.service';
   imports: [DbModule],
   controllers: [CardsController, ApprovalsController],
   providers: [CardsService, ApprovalsService],
+  exports: [CardsService], // reused by the student-identity endpoints
 })
 export class CardsModule {}

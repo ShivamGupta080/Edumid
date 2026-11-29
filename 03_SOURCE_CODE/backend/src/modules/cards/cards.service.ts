@@ -101,6 +101,51 @@ export class CardsService {
   }
 
   /**
+   * Client-scoped render-ready card bundle, reusable by the student-facing
+   * identity endpoints (GET /api/student/id-card, /id-card/pdf). Unlike
+   * buildCard() this performs NO vendor assertion — the caller (student
+   * identity service) enforces same-client scoping instead. Returns null when
+   * the student does not exist in the given client (empty-not-leak).
+   */
+  async getCardBundle(clientId: string, studentId: string) {
+    const st = await this.pool.query(
+      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
+       FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    if (!st.rows.length) return null;
+    const student = st.rows[0];
+
+    const tpl = await this.ensureDefaultTemplate(clientId);
+    const v = await this.pool.query(
+      `SELECT design_json FROM template_versions WHERE template_id = $1 AND version = $2`,
+      [tpl.templateId, tpl.version],
+    );
+    const design = v.rows[0]?.design_json ?? null;
+
+    const photo = await this.pool.query(
+      `SELECT id, original_url, processed_url FROM photo_assets
+       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
+       ORDER BY created_at DESC LIMIT 1`,
+      [clientId, studentId],
+    );
+    const photoRow = photo.rows[0] ?? null;
+    const photoUrl = photoRow ? (photoRow.processed_url || photoRow.original_url) : null;
+
+    return {
+      student: {
+        id: student.id,
+        admission_no: student.admission_no,
+        roll_no: student.roll_no,
+        full_name: student.full_name,
+      },
+      photo_url: photoUrl,
+      template: { template_id: tpl.templateId, name: tpl.name, version: tpl.version },
+      card: this.composeCard(design, student, photoUrl),
+    };
+  }
+
+  /**
    * Compose the render-ready card from a template design + student row.
    * Fields are positioned from the design's fields map, text resolved from the
    * student's own data (full_name, roll_no, admission_no, class from profile/

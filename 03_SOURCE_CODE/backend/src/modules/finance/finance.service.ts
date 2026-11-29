@@ -56,6 +56,17 @@ export class FinanceService {
     if (!user?.vendor) throw new ForbiddenException();
     const inv = await this.getScopedInvoice(user, invoiceId);
     if (!inv) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
+    return this.recordPaymentIntent(invoiceId, inv, dto);
+  }
+
+  /**
+   * Shared payment-INTENT core (C87). Records a 'pending' payment after
+   * amount/due checks and idempotency on gateway_ref. NEVER marks successful —
+   * only the verified webhook does (BR-090). Used by BOTH the vendor path and
+   * the principal (client) path; the caller has already resolved a scoped
+   * invoice. The caller enforces role/tenant; this only enforces money rules.
+   */
+  private async recordPaymentIntent(invoiceId: string, inv: any, dto: InitiatePaymentDto) {
     if (!dto.gateway_ref || !dto.amount || dto.amount <= 0) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'gateway_ref and amount > 0 required' });
     }
@@ -239,6 +250,41 @@ export class FinanceService {
     return { data: res.rows };
   }
 
+  /**
+   * Principal-facing invoice list (PRS §15.3 "GET /api/client/invoices").
+   * Scoped to the caller's OWN school via the verified token's client claim —
+   * never a body/query-supplied id. Empty when the caller has no client scope.
+   */
+  async listForClient(user: AuthedUser) {
+    if (!user?.client) return { data: [] };
+    const res = await this.pool.query(
+      `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at
+         FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
+      [user.client],
+    );
+    return { data: res.rows };
+  }
+
+  /**
+   * Principal-facing payment INTENT (PRS §15.3 "POST /api/client/payments/
+   * initiate"). Same server-verified rules as initiatePayment: records a
+   * 'pending' payment against the caller's OWN school's invoice and NEVER
+   * marks it successful (only the verified webhook does — C87/BR-090).
+   */
+  async initiatePaymentForClient(user: AuthedUser, dto: ClientInitiatePaymentDto) {
+    if (!user?.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.invoice_id) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'invoice_id required' });
+    }
+    // Server-side tenant check: the invoice MUST belong to the caller's school.
+    const inv = await this.pool.query(
+      `SELECT * FROM invoices WHERE id = $1 AND client_id = $2`,
+      [dto.invoice_id, user.client],
+    );
+    if (!inv.rows.length) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
+    return this.recordPaymentIntent(dto.invoice_id, inv.rows[0], dto);
+  }
+
   private async nextInvoiceNo(): Promise<string> {
     // Atomic sequence — avoids the count(*)+1 duplicate race under concurrency.
     const res = await this.pool.query(`SELECT nextval('invoice_no_seq') AS n`);
@@ -272,4 +318,8 @@ export interface InitiatePaymentDto {
   currency?: string;
   gateway?: string;
   gateway_ref?: string;
+}
+/** Principal-facing payment intent — the invoice is supplied in the body. */
+export interface ClientInitiatePaymentDto extends InitiatePaymentDto {
+  invoice_id?: string;
 }

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
-import { FinanceService, IssueInvoiceDto, InitiatePaymentDto } from './finance.service';
+import { FinanceService, IssueInvoiceDto, InitiatePaymentDto, ClientInitiatePaymentDto } from './finance.service';
 import { Public, RequireScope } from '../../common/guards/permissions.decorator';
 
 /** M6 — invoices + server-verified payments (C8/C81/C87). Tenant-scoped. */
@@ -29,6 +29,28 @@ export class FinanceController {
   @RequireScope('vendor')
   async initiatePayment(@Req() req: any, @Param('invoiceId') invoiceId: string, @Body() dto: InitiatePaymentDto) {
     return this.finance.initiatePayment(req.user, invoiceId, dto);
+  }
+
+  /**
+   * PRS §15.3 (Principal) — GET /api/client/invoices. The caller's OWN school
+   * invoices, scoped by the verified token's client claim.
+   */
+  @Get('client/invoices')
+  @RequireScope('client')
+  async listForClient(@Req() req: any) {
+    return this.finance.listForClient(req.user);
+  }
+
+  /**
+   * PRS §15.3 (Principal) — POST /api/client/payments/initiate. Records a
+   * 'pending' payment against the caller's OWN school's invoice; the verified
+   * gateway webhook remains the ONLY path to 'successful' (C87/BR-090).
+   */
+  @Post('client/payments/initiate')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async initiatePaymentForClient(@Req() req: any, @Body() dto: ClientInitiatePaymentDto) {
+    return this.finance.initiatePaymentForClient(req.user, dto);
   }
 
   /**
