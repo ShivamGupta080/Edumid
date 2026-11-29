@@ -41,3 +41,15 @@ __pycache__/
 02_DESIGN/Web_Console/_build/*.js.txt
 02_DESIGN/Web_Console/_stf_block.js
 02_DESIGN/Web_Console/_check_staff.sh
+
+# Scratch exploration / build scripts (transient, Nov 2026 ID-card workflow sessions)
+/_explore*.py
+/_idc_css.css
+/_idc_js.js
+/_wf_extract.txt
+/spec_v20.txt
+/workflow_spec.txt
+02_DESIGN/Mobile_Design/idcard_tracking/_build_*.js
+02_DESIGN/Mobile_Design/idcard_tracking/_*_extract.js
+02_DESIGN/Mobile_Design/*.bak_idc
+02_DESIGN/Mobile_Design/idcard_tracking_prototype.html

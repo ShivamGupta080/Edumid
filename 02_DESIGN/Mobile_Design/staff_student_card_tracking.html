@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdumID · Student Card Tracking (Staff)</title>
+<!-- Lightweight no-engine M3 variant. Fixed seed palette (EdumID staff tone).
+     Data model reverse-engineered from the Readdy reference (readdy.cc preview 16324091),
+     reconciled to PRS via _STUDENT_WORKFLOW_REF.md + student-id-card-tracking-workflow.md.
+     Mobile-first single column; container queries expand to a card grid >=840px. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.5.0/remixicon.min.css">
+<style>
+:root{
+  --md-primary:#4f378b;--md-on-primary:#ffffff;
+  --md-primary-container:#e9ddff;--md-on-primary-container:#22005d;
+  --md-secondary-container:#e4e1f9;--md-on-secondary-container:#1b1b2f;
+  --md-surface:#fcf8ff;--md-on-surface:#1c1b1f;
+  --md-surface-container-low:#f7f2fc;--md-surface-container:#f2ecf7;
+  --md-surface-container-high:#ece6f2;--md-surface-container-highest:#e6e0ec;
+  --md-on-surface-variant:#47464f;--md-outline:#78777f;--md-outline-variant:#c8c5d0;
+  --md-inverse-surface:#313034;--md-inverse-on-surface:#f4eff7;
+  --md-error:#ba1a1a;--md-error-container:#ffdad6;--md-on-error-container:#410002;
+  --ok:#1d7a46;--ok-container:#c9f2d6;
+  --warn:#9a5b00;--warn-container:#ffe3c2;
+  --info:#0b57a4;--info-container:#cfe3ff;
+  --rec:#00696e;--rec-container:#9cf1f6;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:24px;
+  --elev-1:0 1px 2px rgba(0,0,0,.12),0 1px 3px 1px rgba(0,0,0,.08);
+  --elev-2:0 2px 6px 2px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.14);
+  --font:'Roboto Flex','Roboto',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--font);background:var(--md-surface);color:var(--md-on-surface);
+  -webkit-font-smoothing:antialiased;
+}
+#root{display:flex;flex-direction:column;height:100%;overflow:hidden;max-width:1280px;margin:0 auto}
+/* ---------- App bar ---------- */
+.appbar{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:var(--md-surface);position:sticky;top:0;z-index:20;
+  border-bottom:1px solid var(--md-outline-variant);min-width:0;
+}
+.appbar .icon-btn{
+  width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--md-on-surface-variant);
+  display:inline-flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;flex-shrink:0;
+}
+.appbar .icon-btn:hover{background:var(--md-surface-container-high)}
+.appbar .titles{min-width:0;flex:1}
+.appbar .bar-title{font-size:20px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:8px;min-width:0}
+.appbar .bar-title span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .bar-sub{font-size:12px;color:var(--md-on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-num{
+  font-size:11px;font-weight:600;background:var(--md-secondary-container);color:var(--md-on-secondary-container);
+  padding:2px 7px;border-radius:20px;flex-shrink:0;
+}
+/* ---------- Main ---------- */
+.main{flex:1;overflow-y:auto;min-height:0;scroll-behavior:auto}
+.main-inner{padding:12px 12px 24px}
+/* ---------- Roster header (hint + filters) ---------- */
+.hint{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--md-on-surface-variant);margin:2px 2px 12px}
+.hint i{color:var(--warn);font-size:14px}
+.hint b{color:var(--md-on-surface);font-weight:600}
+.chip-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.fchip{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;
+  border:1px solid var(--md-outline-variant);background:var(--md-surface-container-low);
+  color:var(--md-on-surface-variant);font:500 13px/1 var(--font);
+  padding:9px 12px;border-radius:var(--radius-lg);
+}
+.fchip i{font-size:15px}
+.fchip .cnt{
+  font-size:11px;font-weight:600;min-width:18px;text-align:center;padding:2px 5px;border-radius:20px;
+  background:var(--md-surface-container-highest);color:var(--md-on-surface-variant);
+}
+.fchip[aria-pressed="true"]{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.fchip[aria-pressed="true"] .cnt{background:rgba(255,255,255,.25);color:var(--md-on-primary)}
+/* ---------- Student cards ---------- */
+.roster{display:grid;grid-template-columns:1fr;gap:12px}
+.scard{
+  background:var(--md-surface);border:1px solid var(--md-outline-variant);
+  border-radius:var(--radius-md);box-shadow:var(--elev-1);cursor:pointer;overflow:hidden;
+  transition:border-color .15s,box-shadow .15s;
+}
+.scard:hover{border-color:var(--md-outline);box-shadow:var(--elev-2)}
+.scard:active{transform:scale(.995)}
+/* section 1: photo + fields + action rail */
+.sc-top{
+  display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;
+  padding:12px;min-width:0;
+}
+.sc-photo{
+  width:96px;height:96px;border-radius:50%;flex-shrink:0;object-fit:cover;
+  background:var(--md-surface-container-high);display:block;
+}
+.sc-ph-empty{
+  width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--md-surface-container-high);color:var(--md-outline);font-size:40px;
+}
+.sc-id{min-width:0;display:flex;flex-direction:column}
+.sc-adm{font-size:10px;font-weight:500;color:var(--md-on-surface-variant);letter-spacing:.2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sc-name{font-size:14px;font-weight:700;color:var(--md-on-surface);margin-top:2px;text-align:center}
+.sc-fields{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+/* inline status pill (badge) — tone classes */
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.3px;padding:4px 9px;border-radius:20px;margin-top:6px}
+.pill i{font-size:13px}
+.pill.ok{background:var(--ok-container);color:var(--ok)}
+.pill.warn{background:var(--warn-container);color:var(--warn)}
+.pill.err{background:var(--md-error-container);color:var(--md-on-error-container)}
+.pill.info{background:var(--info-container);color:var(--info)}
+.pill.rec{background:var(--rec-container);color:var(--rec)}
+/* need-action ping */
+.need{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-container);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);padding:4px 9px;border-radius:20px;margin-top:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warn);position:relative;flex-shrink:0}
+.dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--warn);opacity:.35;animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.6}80%,100%{transform:scale(1.6);opacity:0}}
+.sc-meta{font-size:12px;color:var(--md-on-surface-variant);font-weight:500;line-height:1.35}
+.sc-addr{font-size:12px;color:var(--md-on-surface-variant);line-height:1.35}
+/* right action rail */
+.sc-rail{display:flex;flex-direction:column;gap:8px}
+.sc-rail .rail-btn{
+  width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--md-outline-variant);
+  background:var(--md-surface);color:var(--md-on-surface-variant);display:flex;align-items:center;justify-content:center;
+  font-size:15px;cursor:pointer;padding:0;
+}
+.sc-rail .rail-btn:hover{background:var(--md-surface-container-high);color:var(--md-primary)}
+.sc-rail .rail-btn.primary{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.sc-rail .rail-btn.primary:hover{background:color-mix(in srgb,var(--md-primary) 88%,black)}
+/* section 2: progress (bordered top) */
+.sc-progress{border-top:1px solid var(--md-outline-variant);padding:8px 12px 9px}
+.sc-progress .segs{display:flex;gap:4px}
+.sc-progress .seg{flex:1;height:6px;border-radius:9999px;background:var(--md-surface-container-highest);min-width:0;transition:background .25s}
+.sc-progress .seg.done{background:var(--md-primary)}
+.sc-progress .seg.cur{background:var(--md-primary-container);box-shadow:inset 0 0 0 1.5px var(--md-primary);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.sc-progress .plabels{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+.sc-progress .of{font-size:9px;font-weight:600;letter-spacing:.4px;color:var(--md-on-surface-variant);text-transform:uppercase}
+.sc-progress .next{font-size:9px;font-weight:600;color:var(--md-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* section 3: status bar (bordered top) */
+.sc-status{border-top:1px solid var(--md-outline-variant);display:flex;align-items:stretch;min-height:44px}
+.sc-status .badge{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;font-size:11px;font-weight:700;
+  letter-spacing:.3px;flex-shrink:0;min-height:44px;
+}
+.sc-status .badge i{font-size:18px}
+.sc-status .badge.idle{background:var(--md-outline)}
+.sc-status .badge.in_printing{background:var(--info)}
+.sc-status .badge.printing_done{background:var(--info)}
+.sc-status .badge.packed_in_transit{background:var(--warn)}
+.sc-status .badge.delivered{background:var(--ok)}
+.sc-status .badge.received{background:var(--md-primary)}
+.sc-status .badge.warn{background:var(--warn)}
+.sc-status .badge.err{background:var(--md-error)}
+.sc-status .msg{flex:1;display:flex;align-items:center;padding:8px 12px;font-size:11px;color:var(--md-on-surface-variant);min-width:0;line-height:1.35}
+.sc-status .go{
+  display:flex;align-items:center;gap:6px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;
+  border:0;border-left:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-primary);
+  white-space:nowrap;
+}
+.sc-status .go:hover{background:var(--md-primary-container)}
+.sc-status .go.primary{background:var(--md-primary);color:var(--md-on-primary);border-left-color:var(--md-primary)}
+.sc-status .go.primary:hover{background:color-mix(in srgb,var(--md-primary) 88%,black)}
+.sc-status .go[disabled]{opacity:.5;cursor:default;background:var(--md-surface);color:var(--md-outline)}
+/* actions (detail) */
+.sc-actions{display:flex;gap:8px;padding:0 12px 12px}
+/* ---------- Detail screen ---------- */
+.d-hero{
+  display:flex;gap:14px;align-items:center;padding:16px;border-radius:var(--radius-lg);
+  background:linear-gradient(135deg,var(--md-primary),#6d4fb0);color:var(--md-on-primary);box-shadow:var(--elev-2);
+}
+.d-hero .sc-photo{width:72px;height:72px;border-color:rgba(255,255,255,.5)}
+.d-hero .sc-ph-empty{background:rgba(255,255,255,.18);color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.4)}
+.d-hero .sc-name{color:#fff}
+.d-hero .sc-adm{color:rgba(255,255,255,.85)}
+.d-hero .sc-meta{color:rgba(255,255,255,.9)}
+.d-prog{margin:14px 0 6px}
+.d-prog .ph{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
+.d-prog .ph .pct{color:var(--md-primary)}
+.d-prog .track{height:8px;border-radius:20px;background:var(--md-surface-container-highest);overflow:hidden}
+.d-prog .track > div{height:100%;background:var(--md-primary);border-radius:20px;transition:width .3s}
+.sect{margin-top:18px}
+.sect h3{font-size:14px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:7px}
+.sect h3 i{color:var(--md-primary);font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{
+  display:flex;gap:10px;align-items:center;padding:10px;border-radius:var(--radius-md);
+  background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);min-width:0;
+}
+.tile .ring{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;border:2px solid var(--md-outline-variant);color:var(--md-outline);
+}
+.tile.done{background:var(--md-primary-container);border-color:transparent}
+.tile.done .ring{background:var(--md-primary);border-color:var(--md-primary);color:var(--md-on-primary)}
+.tile.cur{border-color:var(--md-primary);box-shadow:0 0 0 3px var(--md-primary-container)}
+.tile.cur .ring{border-color:var(--md-primary);color:var(--md-primary)}
+.tile .tx{min-width:0}
+.tile .tn{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tt{font-size:11px;color:var(--md-on-surface-variant);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{display:grid;grid-template-columns:1fr;gap:2px;background:var(--md-surface-container-low);border-radius:var(--radius-md);padding:6px 14px;border:1px solid var(--md-outline-variant)}
+.kv .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--md-outline-variant);min-width:0}
+.kv .row:last-child{border-bottom:0}
+.kv .k{font-size:13px;color:var(--md-on-surface-variant);flex-shrink:0}
+.kv .v{font-size:13px;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.kv .v.flag{color:var(--md-error);font-weight:700}
+.timeline{position:relative;padding-left:30px}
+.timeline::before{content:"";position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--md-outline-variant)}
+.tl-ev{position:relative;padding:0 0 16px}
+.tl-ev .ico{
+  position:absolute;left:-30px;top:0;width:28px;height:28px;border-radius:50%;
+  background:var(--md-surface);border:2px solid var(--md-primary);color:var(--md-primary);
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.tl-ev.pend .ico{border-color:var(--md-outline-variant);color:var(--md-outline)}
+.tl-ev .l{font-size:14px;font-weight:600}
+.tl-ev.pend .l{color:var(--md-outline);font-weight:500}
+.tl-ev .w{font-size:12px;color:var(--md-on-surface-variant);margin-top:2px}
+.tl-ev .desc{font-size:12px;color:var(--md-on-surface-variant);margin-top:3px;line-height:1.4}
+.d-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.d-actions .btn{flex:1 1 140px}
+/* ---------- Bottom nav ---------- */
+.navbar{
+  display:flex;background:var(--md-surface-container);border-top:1px solid var(--md-outline-variant);
+  padding:6px 4px 10px;flex-shrink:0;
+}
+.navbar .item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:var(--radius-md);
+  color:var(--md-on-surface-variant);font-size:11px;font-weight:600;cursor:pointer;border:0;background:transparent;
+}
+.navbar .item i{font-size:22px}
+.navbar .item[aria-current="true"]{color:var(--md-primary)}
+.navbar .item[aria-current="true"] i{font-variation-settings:"FILL" 1}
+/* ---------- Snackbar ---------- */
+.snk{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);font-size:13px;font-weight:500;
+  padding:12px 18px;border-radius:var(--radius-md);box-shadow:var(--elev-2);z-index:99;
+  transition:opacity .2s,transform .2s;max-width:90vw;
+}
+.snk.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ---------- Responsive (container queries on #root) ---------- */
+#root{container-type:inline-size}
+@container (min-width:720px){
+  .roster{grid-template-columns:repeat(2,1fr)}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+}
+@container (min-width:1000px){
+  .roster{grid-template-columns:repeat(3,1fr)}
+  .main-inner{padding:20px 24px 32px}
+  .kv{grid-template-columns:repeat(2,1fr);gap:0 24px}
+}
+@container (min-width:1200px){
+  .roster{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="snk" id="snk" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+// ── Data model (reverse-engineered from Readdy reference, reconciled to PRS) ──
+var STAGES=[
+ {key:"data_received",   label:"Data Received",        icon:"ri-database-2-line",   desc:"Student data arrived in the system from admission records."},
+ {key:"edited",          label:"Profile Edited",       icon:"ri-edit-line",         desc:"Student details were reviewed and updated."},
+ {key:"photo_added",     label:"Photo Added",          icon:"ri-image-add-line",    desc:"Student photograph uploaded to the profile."},
+ {key:"print_sent",      label:"Sent for Print",       icon:"ri-send-plane-line",   desc:"Print request was sent to the card printing vendor."},
+ {key:"printing_started",label:"Printing Started",     icon:"ri-printer-line",      desc:"Vendor started printing the ID card."},
+ {key:"dispatched",      label:"Dispatched by Vendor", icon:"ri-truck-line",        desc:"Card packed and handed to the delivery partner."},
+ {key:"delivered",       label:"Delivered by Vendor",  icon:"ri-check-double-line", desc:"Card delivered — signature captured at school gate."},
+ {key:"received",        label:"Received at School",   icon:"ri-shield-check-line", desc:"Verified and marked received by authorised school staff."}
+];
+var FIELD={data_received:"dataReceivedOn",edited:"editedOn",photo_added:"photoAddedOn",print_sent:"printSentOn",printing_started:"printingStartedOn",dispatched:"dispatchedOn",delivered:"deliveredOn",received:"receivedOn"};
+// Status machine (Readdy status → tone / next action). Mark Received is SCHOOL-app;
+// this Staff console renders it as an actionable receipt-verification (office clerk, C26).
+var STATUS={
+ idle:              {label:"",                   icon:"ri-printer-line",     pill:"",                   btn:"SEND PRINT",    btnCls:"primary", next:"Sent for Print"},
+ in_printing:       {label:"IN PRINTING",        icon:"ri-printer-fill",     pill:"in_printing",        btn:"MARK DONE",     btnCls:"",        next:"Printing Done"},
+ printing_done:     {label:"PRINTING DONE",      icon:"ri-check-double-line",pill:"printing_done",      btn:"SEND TRANSIT",  btnCls:"",        next:"Dispatched by Vendor"},
+ packed_in_transit: {label:"PACKED AND IN TRANSIT",icon:"ri-truck-line",     pill:"packed_in_transit",  btn:"MARK DELIVERED",btnCls:"",        next:"Delivered by Vendor"},
+ delivered:         {label:"DELIVERED",          icon:"ri-check-double-line",pill:"delivered",          btn:"MARK RECEIVED", btnCls:"primary", next:"Received at School"},
+ received:          {label:"RECEIVED",           icon:"ri-shield-check-line",pill:"received",           btn:"",              btnCls:"",        next:"Journey complete"}
+};
+// The next stage a given printStatus advances to (for MARK buttons).
+// idle is handled specially (SEND PRINT starts the print: stamps print_sent + printing_started)
+var ADVANCE={idle:"in_printing",in_printing:"printing_done",printing_done:"packed_in_transit",packed_in_transit:"delivered",delivered:"received"};
+// ── Seed students (Indian demo data, no real PII) ──
+var STUDENTS=[
+ {id:"1",name:"SHIVAM SHARMA",cls:"5",sec:"A",fatherName:"Rajesh Sharma",motherName:"Pooja Sharma",phone:"98765 43210",address:"123, Green Park, Sunrise Road, Jaipur - 302001",admissionId:"ADM10125",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"15-03-2015",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20boy%20around%2011%20years%20old%20wearing%20a%20crisp%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-shivam-1&orientation=squarish&nocache=true",gender:"boy",dataReceivedOn:"28-MAY-2025 09:12 AM",photoAddedOn:"28-MAY-2025 09:26 AM",editedOn:"29-MAY-2025 04:40 PM",printSentOn:"01-JUN-2025 08:05 AM",printingStartedOn:"01-JUN-2025 08:08 AM",vendorName:"Shree Print Solutions",printVendorStaff:"Ramesh Yadav (Press Operator)",printStatus:"in_printing"},
+ {id:"2",name:"ANANYA SHARMA",cls:"3",sec:"B",fatherName:"Nilesh Sharma",motherName:"Kavita Sharma",phone:"87654 32109",address:"45, Shanti Nagar, Airport Road, Jaipur - 302018",admissionId:"ADM10126",status:"incomplete",statusMessage:"PROFILE INCOMPLETE",dob:"",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20girl%20around%209%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-ananya-1&orientation=squarish&nocache=true",gender:"girl",actionRequired:"PLEASE FILL D.O.B.",dataReceivedOn:"02-JUN-2025 10:30 AM",photoAddedOn:"02-JUN-2025 10:34 AM",editedOn:"03-JUN-2025 11:15 AM",printStatus:"idle"},
+ {id:"3",name:"YASH SHARMA",cls:"1",sec:"C",fatherName:"Suresh Sharma",motherName:"Neha Sharma",phone:"76543 21098",address:"78, New Colony, Mansarovar, Jaipur - 302020",admissionId:"ADM10127",status:"without_photo",statusMessage:"WITHOUT PHOTO",dob:"",photo:null,gender:"boy",actionRequired:"Please upload student photo. Add D.O.B.",dataReceivedOn:"04-JUN-2025 12:05 PM",printStatus:"idle"},
+ {id:"4",name:"RIYA PATEL",cls:"4",sec:"A",fatherName:"Mahesh Patel",motherName:"Sunita Patel",phone:"99887 76655",address:"12, Rose Garden, Civil Lines, Jaipur - 302006",admissionId:"ADM10128",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"22-07-2014",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20girl%20around%2010%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-riya-1&orientation=squarish",gender:"girl",dataReceivedOn:"20-AUG-2025 09:00 AM",photoAddedOn:"20-AUG-2025 09:10 AM",editedOn:"22-AUG-2025 03:25 PM",printSentOn:"29-AUG-2025 10:10 AM",printingStartedOn:"29-AUG-2025 10:15 AM",vendorName:"Shree Print Solutions",printStatus:"printing_done"},
+ {id:"5",name:"ARJUN MEHTA",cls:"6",sec:"B",fatherName:"Rohit Mehta",motherName:"Anita Mehta",phone:"91234 56789",address:"88, Lake View, Malviya Nagar, Jaipur - 302017",admissionId:"ADM10129",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"10-11-2013",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20boy%20around%2012%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-arjun-1&orientation=squarish",gender:"boy",dataReceivedOn:"24-AUG-2025 11:40 AM",photoAddedOn:"24-AUG-2025 11:52 AM",editedOn:"25-AUG-2025 02:00 PM",printSentOn:"27-AUG-2025 09:30 AM",printingStartedOn:"27-AUG-2025 09:35 AM",dispatchedOn:"30-AUG-2025 11:00 AM",vendorName:"Shree Print Solutions",printVendorStaff:"Ramesh Yadav (Press Operator)",dispatchedBy:"Suresh Kumar",dispatchCompany:"Shree Print Solutions",trackingCarrier:"Shree Print Logistics",trackingId:"SPL-2025-08841",trackingLiveStatus:"In transit \u2014 Jaipur hub",printStatus:"packed_in_transit"},
+ {id:"6",name:"PRIYA GUPTA",cls:"2",sec:"A",fatherName:"Amit Gupta",motherName:"Priya Gupta",phone:"93456 78901",address:"55, Silver Street, Jhotwara, Jaipur - 302012",admissionId:"ADM10130",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"05-01-2017",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20girl%20around%208%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-priya-1&orientation=squarish",gender:"girl",dataReceivedOn:"06-SEP-2025 10:05 AM",photoAddedOn:"06-SEP-2025 10:18 AM",editedOn:"08-SEP-2025 03:10 PM",printSentOn:"10-SEP-2025 08:40 AM",printingStartedOn:"10-SEP-2025 08:45 AM",vendorName:"Shree Print Solutions",printStatus:"idle"},
+ {id:"7",name:"VIKRANT CHAUHAN",cls:"7",sec:"C",fatherName:"Dinesh Chauhan",motherName:"Meera Chauhan",phone:"95678 90123",address:"9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021",admissionId:"ADM10131",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"18-09-2012",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20boy%20around%2013%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-vikrant-1&orientation=squarish",gender:"boy",dataReceivedOn:"19-AUG-2025 08:50 AM",photoAddedOn:"19-AUG-2025 09:05 AM",editedOn:"20-AUG-2025 10:00 AM",printSentOn:"31-AUG-2025 09:40 AM",printingStartedOn:"31-AUG-2025 09:45 AM",vendorName:"Shree Print Solutions",printStatus:"in_printing"},
+ {id:"8",name:"KARAN SINGH",cls:"8",sec:"A",fatherName:"Balbir Singh",motherName:"Simran Kaur",phone:"98123 45670",address:"21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039",admissionId:"ADM10132",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"09-05-2011",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20boy%20around%2014%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-karan-1&orientation=squarish",gender:"boy",dataReceivedOn:"10-SEP-2025 09:15 AM",photoAddedOn:"10-SEP-2025 09:22 AM",editedOn:"12-SEP-2025 10:20 AM",printSentOn:"15-SEP-2025 09:00 AM",printingStartedOn:"15-SEP-2025 09:05 AM",dispatchedOn:"18-SEP-2025 10:30 AM",deliveredOn:"22-SEP-2025 11:45 AM",vendorName:"Shree Print Solutions",dispatchedBy:"Ramesh Yadav",deliveryCompany:"Blue Dart Express",trackingCarrier:"Blue Dart Express",trackingId:"BD-77120945",deliveredBy:"Mohan Lal (Delivery person)",printStatus:"delivered"},
+ {id:"9",name:"MEERA NAIR",cls:"5",sec:"B",fatherName:"Suresh Nair",motherName:"Latha Nair",phone:"97011 22334",address:"7, Palm Grove, Vaishali Nagar, Jaipur - 302021",admissionId:"ADM10133",status:"complete",statusMessage:"PROFILE COMPLETE!",dob:"27-02-2015",photo:"https://readdy.ai/api/search-image?query=Professional%20headshot%20portrait%20of%20a%20young%20Indian%20school%20girl%20around%2011%20years%20old%20wearing%20a%20white%20school%20uniform%20shirt%20with%20dark%20blue%20tie%2C%20gentle%20smile%2C%20clean%20neutral%20beige%20background%2C%20circular%20crop%20style%2C%20warm%20studio%20lighting%2C%20high%20quality%20editorial%20photography%2C%20soft%20focus&width=200&height=200&seq=student-meera-1&orientation=squarish",gender:"girl",dataReceivedOn:"06-SEP-2025 10:05 AM",photoAddedOn:"06-SEP-2025 10:18 AM",editedOn:"08-SEP-2025 03:10 PM",printSentOn:"10-SEP-2025 08:40 AM",printingStartedOn:"10-SEP-2025 08:45 AM",dispatchedOn:"13-SEP-2025 11:15 AM",deliveredOn:"16-SEP-2025 12:30 PM",receivedOn:"17-SEP-2025 09:20 AM",vendorName:"Shree Print Solutions",dispatchedBy:"Ravi Shankar",deliveryCompany:"Blue Dart Express",trackingCarrier:"Blue Dart Express",trackingId:"BD-88231007",deliveredBy:"Ravi Shankar (Delivery person)",receivedBy:"Mrs. Anita Verma",receivedByRole:"Class Teacher",printStatus:"received"}
+];
+
+// ── State ──
+var STU_state={screen:"roster",filter:"all",sel:null,students:STUDENTS};
+// avatar placeholder (SVG data-uri) — no external images, gender-tinted
+function STU_avatar(g){
+  var c = g==="girl" ? "#e9ddff" : "#d7e3ff";
+  var on= g==="girl" ? "#4f378b" : "#283593";
+  return "data:image/svg+xml,"+encodeURIComponent(
+   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="'+c+'"/>'+
+   '<circle cx="60" cy="46" r="21" fill="'+on+'"/><path d="M20 120c0-24 18-38 40-38s40 14 40 38z" fill="'+on+'"/></svg>');
+}
+
+// ── Helpers ──
+function STU_times(s){ return STAGES.map(function(st){ return s[FIELD[st.key]]||""; }); }
+function STU_done(s){ return STU_times(s).filter(function(t){return t;}).length; }
+function STU_curIdx(s){
+  if(s.printStatus==="received") return 8;
+  var i=STU_times(s).findIndex(function(t){return !t;});
+  return i<0?8:i;
+}
+function STU_missing(s){ // profile-completeness (data fields), separate from print-readiness
+  var m=[]; if(!s.dob)m.push("D.O.B."); if(s.status==="without_photo")m.push("photo"); return m;
+}
+function STU_needAction(s){ // Delivered AND receipt NOT confirmed
+  return s.printStatus==="delivered";
+}
+function STU_pill(s){
+  var cfg=STATUS[s.printStatus];
+  if(s.printStatus==="idle"){
+    if(s.status==="incomplete")   return {cls:"warn",icon:"ri-error-warning-line",text:"PROFILE INCOMPLETE",tone:"warn"};
+    if(s.status==="without_photo")return {cls:"err",icon:"ri-user-unfollow-line",text:"WITHOUT PHOTO",tone:"err"};
+    return {cls:"received",icon:"ri-checkbox-circle-line",text:"PROFILE COMPLETE!",tone:"ok"};
+  }
+  var tone={in_printing:"info",printing_done:"info",packed_in_transit:"warn",delivered:"ok",received:"rec"}[s.printStatus];
+  return {cls:cfg.pill,icon:cfg.icon,text:cfg.label,tone:tone};
+}
+// bottom status-bar message (mirrors Readdy copy)
+function STU_msg(s){
+  switch(s.printStatus){
+    case "idle":            return s.actionRequired || (s.status==="without_photo"?"Photo pending":"Data received \u2014 ready to send for print");
+    case "in_printing":     return "Printing in progress since "+STU_times(s)[4];
+    case "printing_done":   return "Printing completed on "+STU_times(s)[4];
+    case "packed_in_transit":return "Packed and sent on "+STU_times(s)[5]+(s.trackingLiveStatus?" \u00b7 "+s.trackingLiveStatus:"");
+    case "delivered":       return "Delivered on "+STU_times(s)[6];
+    case "received":        return "Received at school on "+STU_times(s)[7]+(s.receivedBy?" \u00b7 "+s.receivedBy:"");
+  }
+  return "";
+}
+function STU_pct(s){ return Math.round(STU_done(s)/8*100); }
+function STU_byId(id){ return STU_state.students.filter(function(x){return x.id===id;})[0]; }
+function STU_sort(list){ // incomplete-cards-on-top: fewest missing fields, then A–Z
+  return list.slice().sort(function(a,b){
+    var ga=STU_missing(a).length?0:1, gb=STU_missing(b).length?0:1;
+    if(ga!==gb) return ga-gb;
+    if(ga===0 && STU_missing(a).length!==STU_missing(b).length) return STU_missing(a).length-STU_missing(b).length;
+    return a.name<b.name?-1:a.name>b.name?1:0;
+  });
+}
+function STU_filtered(){
+  var f=STU_state.filter;
+  return STU_sort(STU_state.students.filter(function(s){
+    if(f==="all")return true;
+    if(f==="incomplete")return STU_missing(s).length>0;
+    if(f==="needaction")return STU_needAction(s);
+    return s.printStatus===f;
+  }));
+}
+function STU_counts(){
+  var c={all:STU_state.students.length,incomplete:0,notprinted:0,printing:0,printingdone:0,intransit:0,notreceived:0,received:0,needaction:0};
+  STU_state.students.forEach(function(s){
+    if(STU_missing(s).length)c.incomplete++;
+    if(s.printStatus==="idle")c.notprinted++;
+    if(s.printStatus==="in_printing")c.printing++;
+    if(s.printStatus==="printing_done")c.printingdone++;
+    if(s.printStatus==="packed_in_transit")c.intransit++;
+    if(s.printStatus==="delivered")c.notreceived++;
+    if(s.printStatus==="received")c.received++;
+    if(STU_needAction(s))c.needaction++;
+  });
+  return c;
+}
+function STU_esc(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ── Components ──
+function STU_appbar(){
+  var detail=STU_state.screen==="detail";
+  var s=detail?STU_byId(STU_state.sel):null;
+  var title=detail?"Card Journey":"Students";
+  var sub=detail?(s?s.admissionId+" \u00b7 Class "+s.cls+"-"+s.sec:""):"Student ID-card production & delivery";
+  return '<header class="appbar">'+
+    (detail?'<button class="icon-btn" data-act="back" aria-label="Back"><i class="ri-arrow-left-line"></i></button>'
+           :'<button class="icon-btn" aria-label="Menu"><i class="ri-menu-4-line"></i></button>')+
+    '<div class="titles"><div class="bar-title"><span class="scr-num">ST'+(detail?2:1)+'</span><span class="t">'+title+'</span></div>'+
+    '<div class="bar-sub">'+sub+'</div></div>'+
+    '<button class="icon-btn" aria-label="Search"><i class="ri-search-line"></i></button>'+
+    (detail?'':'<button class="icon-btn" aria-label="Filter"><i class="ri-filter-3-line"></i></button>')+
+    '</header>';
+}
+function STU_stepper(s){
+  var cur=STU_curIdx(s);
+  var segs=STAGES.map(function(st,i){
+    var c = i<cur?"done" : (i===cur && s.printStatus!=="received")?"cur":"";
+    return '<span class="seg '+c+'" title="'+STU_esc(st.label)+'"></span>';
+  }).join("");
+  return '<div class="sc-progress"><div class="segs">'+segs+'</div>'+
+    '<div class="plabels"><span class="of">'+STU_done(s)+' of 8 stages</span>'+
+    '<span class="next">'+(s.printStatus==="received"?"Journey complete":(STU_needAction(s)?"Next: confirm receipt":"Next: "+STAGES[STU_curIdx(s)].label))+'</span></div></div>';
+}
+function STU_card(s){
+  var done=STU_done(s), cur=STU_curIdx(s), cfg=STATUS[s.printStatus], pill=STU_pill(s);
+  var miss=STU_missing(s), need=STU_needAction(s);
+  var photo = s.photo
+    ? '<img class="sc-photo" src="'+s.photo+'" alt="">'
+    : '<div class="sc-ph-empty"><i class="ri-user-3-line"></i></div>';
+  var badge = need
+    ? '<span class="need"><span class="dot"></span>Need action \u00b7 confirm receipt</span>'
+    : '<span class="pill '+pill.tone+'"><i class="'+pill.icon+'"></i>'+STU_esc(pill.text)+'</span>';
+  return '<article class="scard" data-act="open" data-id="'+s.id+'" role="button" tabindex="0" aria-label="Open '+STU_esc(s.name)+'">'+
+    '<div class="sc-top">'+photo+
+      '<div class="sc-id">'+
+        '<div class="sc-adm">'+STU_esc(s.admissionId)+
+          (miss.length?'<span class="pill incomplete" style="margin:0;padding:2px 7px;font-size:10px">'+miss.length+' missing</span>':'')+
+        '</div>'+
+        '<div class="sc-name">'+STU_esc(s.name)+'</div>'+
+        '<div class="sc-fields">'+
+          '<div class="sc-meta">'+STU_esc(s.dob||"Not set")+'</div>'+
+          '<div class="sc-meta">'+STU_esc(s.cls)+" - "+STU_esc(s.sec)+'</div>'+
+          '<div class="sc-meta">'+STU_esc(s.fatherName)+'</div>'+
+          '<div class="sc-meta">'+STU_esc(s.motherName)+'</div>'+
+          '<div class="sc-meta">'+STU_esc(s.phone)+'</div>'+
+          '<div class="sc-addr">'+STU_esc(s.address).replace(/\n/g,'<br>')+'</div>'+
+        '</div>'+
+        badge+
+      '</div>'+
+      '<div class="sc-rail">'+
+        '<button class="rail-btn" data-act="call" data-id="'+s.id+'" aria-label="Call parent" title="Call parent"><i class="ri-phone-line"></i></button>'+
+        '<button class="rail-btn" data-act="open" data-id="'+s.id+'" aria-label="Details" title="Details"><i class="ri-file-list-3-line"></i></button>'+
+        '<button class="rail-btn" data-act="edit" data-id="'+s.id+'" aria-label="Edit profile" title="Edit profile"><i class="ri-edit-2-line"></i></button>'+
+        '<button class="rail-btn" data-act="more" data-id="'+s.id+'" aria-label="More" title="More"><i class="ri-more-2-fill"></i></button>'+
+      '</div>'+
+    '</div>'+
+    STU_stepper(s)+
+    '<div class="sc-status">'+
+      '<div class="badge '+pill.tone+'"><i class="'+pill.icon+'"></i><span>'+STU_esc(pill.text)+'</span></div>'+
+      '<div class="msg">'+STU_esc(STU_msg(s))+'</div>'+
+      (cfg.btn
+        ? '<button class="go '+(need?"primary":"")+'" data-act="advance" data-id="'+s.id+'">'+cfg.btn+'</button>'
+        : '<span class="go" disabled style="opacity:.5;color:var(--md-outline)"><i class="ri-shield-check-line"></i> Done</span>')+
+    '</div>'+
+    '</article>';
+}
+function STU_roster(){
+  var c=STU_counts(), list=STU_filtered();
+  var filters=[
+    {k:"all",t:"All",i:"ri-layout-grid-line",n:c.all},
+    {k:"incomplete",t:"Incomplete",i:"ri-error-warning-line",n:c.incomplete},
+    {k:"notprinted",t:"Not Printed",i:"ri-printer-line",n:c.notprinted},
+    {k:"printing",t:"Printing",i:"ri-printer-fill",n:c.printing},
+    {k:"printingdone",t:"Printing Done",i:"ri-check-double-line",n:c.printingdone},
+    {k:"intransit",t:"In Transit",i:"ri-truck-line",n:c.intransit},
+    {k:"notreceived",t:"Not Received",i:"ri-map-pin-time-line",n:c.notreceived},
+    {k:"received",t:"Received",i:"ri-shield-check-line",n:c.received}
+  ];
+  var chips=filters.map(function(f){
+    return '<button class="fchip" data-act="filter" data-f="'+f.k+'" aria-pressed="'+(STU_state.filter===f.k)+'">'+
+      '<i class="'+f.i+'"></i><span>'+f.t+'</span><span class="cnt">'+f.n+'</span></button>';
+  }).join("");
+  var incompl=c.incomplete;
+  var cards=list.map(STU_card).join("");
+  return '<div class="main-inner">'+
+    '<div class="hint"><i class="ri-arrow-up-circle-line"></i><span><b>'+incompl+'</b> incomplete card'+(incompl===1?"":"s")+' on top \u00b7 fewest missing fields first, then A\u2013Z</span></div>'+
+    (c.needaction?'<div class="hint" style="color:var(--warn)"><i class="ri-error-warning-fill"></i><span><b>'+c.needaction+'</b> delivered card'+(c.needaction===1?"":"s")+' awaiting school receipt confirmation</span></div>':'')+
+    '<div class="chip-row">'+chips+'</div>'+
+    '<div class="roster">'+(cards||'<div class="hint">No cards match this filter.</div>')+'</div>'+
+    '</div>';
+}
+function STU_tile(s,i){
+  var cur=STU_curIdx(s), t=STU_times(s)[i], st=STAGES[i];
+  var state = t?"done" : (i===cur && s.printStatus!=="received")?"cur":"";
+  var ring = t?'<i class="ri-check-line"></i>' : (i+1);
+  var when = t?STU_esc(t) : (i===cur && s.printStatus!=="received")?"In progress":"Pending";
+  return '<div class="tile '+state+'"><div class="ring">'+ring+'</div><div class="tx">'+
+    '<div class="tn">'+STU_esc(st.label)+'</div><div class="tt">'+when+'</div></div></div>';
+}
+function STU_detail(){
+  var s=STU_byId(STU_state.sel); if(!s) return '<div class="main-inner">Student not found</div>';
+  var done=STU_done(s), pct=STU_pct(s), cfg=STATUS[s.printStatus], pill=STU_pill(s);
+  var miss=STU_missing(s), need=STU_needAction(s);
+  var photo = s.photo?'<img class="sc-photo" src="'+s.photo+'" alt="">':'<div class="sc-ph-empty"><i class="ri-user-3-line"></i></div>';
+  var times=STU_times(s);
+  var tiles=STAGES.map(function(st,i){return STU_tile(s,i);}).join("");
+  // append-only event timeline (newest-first), pending stages shown muted at bottom
+  var evs=[];
+  STAGES.forEach(function(st,i){
+    if(times[i]) evs.push({label:st.label,icon:st.icon,when:times[i],desc:st.desc,pend:false});
+  });
+  evs.reverse();
+  var pendEv = STAGES.map(function(st,i){return {st:st,i:i};}).filter(function(o){return !times[o.i];});
+  var tl = evs.map(function(e){
+    return '<div class="tl-ev"><div class="ico"><i class="'+e.icon+'"></i></div>'+
+      '<div class="l">'+STU_esc(e.label)+'</div><div class="w">'+STU_esc(e.when)+'</div>'+
+      '<div class="desc">'+STU_esc(e.desc)+'</div></div>';
+  }).join("");
+  var pendTl = pendEv.map(function(o){
+    return '<div class="tl-ev pend"><div class="ico"><i class="'+o.st.icon+'"></i></div>'+
+      '<div class="l">'+STU_esc(o.st.label)+'</div><div class="w">Pending</div></div>';
+  }).join("");
+  var action = cfg.btn
+    ? '<button class="btn '+(need?cfg.btnCls:"primary")+'" data-act="advance" data-id="'+s.id+'"><i class="'+cfg.icon+'"></i>'+cfg.btn+'</button>'
+    : '<button class="btn" disabled style="opacity:.5"><i class="ri-shield-check-line"></i>Journey complete</button>';
+  // Logistics & handover (only when dispatched+)
+  var logistics="";
+  if(times[5]){
+    logistics='<div class="sect"><h3><i class="ri-truck-line"></i>Logistics &amp; Handover</h3><div class="kv">'+
+      (s.trackingId?'<div class="row"><span class="k">Courier &amp; Tracking</span><span class="v">'+STU_esc(s.trackingCarrier)+' \u00b7 '+STU_esc(s.trackingId)+'</span></div>':"")+
+      (s.trackingLiveStatus?'<div class="row"><span class="k">Live status</span><span class="v">'+STU_esc(s.trackingLiveStatus)+'</span></div>':"")+
+      (s.dispatchedBy?'<div class="row"><span class="k">Dispatched by</span><span class="v">'+STU_esc(s.dispatchedBy)+'</span></div>':"")+
+      (s.deliveredBy?'<div class="row"><span class="k">Delivered by</span><span class="v">'+STU_esc(s.deliveredBy)+'</span></div>':"")+
+      (s.receivedBy?'<div class="row"><span class="k">Received at school by</span><span class="v">'+STU_esc(s.receivedBy)+' ('+STU_esc(s.receivedByRole)+')</span></div>':"")+
+      '</div></div>';
+  }
+  return '<div class="main-inner">'+
+    '<div class="d-hero">'+photo+'<div>'+
+      '<div class="sc-name">'+STU_esc(s.name)+'</div>'+
+      '<div class="sc-adm">'+STU_esc(s.admissionId)+' \u00b7 Class '+STU_esc(s.cls)+"-"+STU_esc(s.sec)+'</div>'+
+      '<div class="sc-meta"><i class="ri-id-card-line"></i> '+STU_esc(s.vendorName||"Vendor not assigned")+'</div>'+
+      '<span class="pill '+pill.cls+'" style="margin-top:8px"><i class="'+pill.icon+'"></i>'+STU_esc(pill.text)+'</span>'+
+    '</div></div>'+
+    '<div class="d-prog"><div class="ph"><span>'+done+' / 8 stages</span><span class="pct">'+pct+'%</span></div>'+
+      '<div class="track"><div style="width:'+pct+'%"></div></div></div>'+
+    (miss.length?'<div class="hint" style="color:var(--warn);margin-top:8px"><i class="ri-error-warning-fill"></i><span>Profile incomplete \u2014 '+STU_esc(miss.join(" + "))+' missing (separate from print-readiness)</span></div>':"")+
+    (need?'<div class="hint" style="color:var(--warn);margin-top:8px"><i class="ri-error-warning-fill"></i><span>Delivered \u2260 complete. Confirm receipt at school to finish the journey.</span></div>':"")+
+    '<div class="sect"><h3><i class="ri-route-line"></i>Stage breakdown</h3><div class="tiles">'+tiles+'</div></div>'+
+    logistics+
+    '<div class="sect"><h3><i class="ri-user-line"></i>Profile details</h3><div class="kv">'+
+      '<div class="row"><span class="k">D.O.B.</span><span class="v'+(s.dob?"":" flag")+'">'+STU_esc(s.dob||"Not set")+'</span></div>'+
+      '<div class="row"><span class="k">Class / Section</span><span class="v">'+STU_esc(s.cls)+" - "+STU_esc(s.sec)+'</span></div>'+
+      '<div class="row"><span class="k">Father</span><span class="v">'+STU_esc(s.fatherName)+'</span></div>'+
+      '<div class="row"><span class="k">Mother</span><span class="v">'+STU_esc(s.motherName)+'</span></div>'+
+      '<div class="row"><span class="k">Contact</span><span class="v">'+STU_esc(s.phone)+'</span></div>'+
+      '<div class="row"><span class="k">Admission ID</span><span class="v">'+STU_esc(s.admissionId)+'</span></div>'+
+      '<div class="row"><span class="k">Address</span><span class="v">'+STU_esc(s.address)+'</span></div>'+
+      (s.printVendorStaff?'<div class="row"><span class="k">Print vendor</span><span class="v">'+STU_esc(s.vendorName)+' \u00b7 '+STU_esc(s.printVendorStaff)+'</span></div>':"")+
+    '</div></div>'+
+    '<div class="sect"><h3><i class="ri-history-line"></i>Status history <span style="font-weight:500;color:var(--md-outline);font-size:11px">(newest first)</span></h3>'+
+      '<div class="timeline">'+tl+pendTl+'</div></div>'+
+    '<div class="d-actions">'+action+'</div>'+
+    '</div>';
+}
+function STU_nav(){
+  var items=[
+    {k:"roster",t:"Students",i:"ri-group-line"},
+    {k:"print", t:"Print Queue",i:"ri-printer-line"},
+    {k:"dispatch",t:"Dispatch",i:"ri-truck-line"},
+    {k:"received",t:"Received",i:"ri-shield-check-line"}
+  ];
+  return '<nav class="navbar">'+items.map(function(it){
+    var cur = it.k==="roster" ? (STU_state.screen==="roster") : (STU_state.screen==="detail" && STU_state.filter===it.k);
+    return '<button class="item" data-act="tab" data-t="'+it.k+'" aria-current="'+cur+'"><i class="'+it.i+'"></i>'+it.t+'</button>';
+  }).join("")+'</nav>';
+}
+function STU_render(){
+  var root=document.getElementById("root");
+  root.innerHTML = STU_appbar() + '<main class="main">'+(STU_state.screen==="detail"?STU_detail():STU_roster())+'</main>' + STU_nav();
+  var m=root.querySelector(".main"); if(m) m.scrollTop=0;
+}
+function STU_snack(msg){
+  var el=document.getElementById("snk"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(STU_snack._t); STU_snack._t=setTimeout(function(){el.classList.remove("show");},2600);
+}
+// advance a card to its next print stage (append-only: stamps the new stage time)
+function STU_advance(id){
+  var s=STU_byId(id); if(!s) return;
+  var to=ADVANCE[s.printStatus]; if(!to){ STU_snack("Journey already complete"); return; }
+  var stamp=new Date();
+  var dd=String(stamp.getDate()).padStart(2,"0");
+  var mon=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][stamp.getMonth()];
+  var hh=stamp.getHours(), mm=String(stamp.getMinutes()).padStart(2,"0");
+  var ampm=hh>=12?"PM":"AM"; hh=hh%12||12;
+  var ts=dd+"-"+mon+"-"+stamp.getFullYear()+" "+String(hh).padStart(2,"0")+":"+mm+" "+ampm;
+  s[FIELD[to]]=ts;
+  if(to==="in_printing"){
+    // SEND PRINT = school submits: stamps BOTH print_sent and printing_started (two events)
+    s.printStatus="in_printing";
+    if(!s.printingStartedOn) s.printingStartedOn=ts;
+    if(!s.vendorName) s.vendorName="Shree Print Solutions";
+  }
+  else if(to==="printing_done"){ s.printStatus="printing_done"; if(!s.printingStartedOn) s.printingStartedOn=ts; }
+  else if(to==="packed_in_transit"){ s.printStatus="packed_in_transit"; if(!s.trackingId){s.trackingCarrier="Shree Print Logistics";s.trackingId="SPL-2025-"+String(88900+Number(id));s.trackingLiveStatus="Packed \u2014 awaiting pickup";} }
+  else s.printStatus=to;
+  STU_snack(s.name+" \u2192 "+STATUS[s.printStatus].label+" \u00b7 "+ts);
+}
+// one delegated listener on the never-replaced #root
+document.getElementById("root").addEventListener("click",function(e){
+  var el=e.target.closest("[data-act]"); if(!el) return;
+  var a=el.getAttribute("data-act"), id=el.getAttribute("data-id");
+  if(a==="open"){ STU_state.sel=id; STU_state.screen="detail"; STU_render(); }
+  else if(a==="back"){ STU_state.screen="roster"; STU_render(); }
+  else if(a==="filter"){ STU_state.filter=el.getAttribute("data-f"); STU_state.screen="roster"; STU_render(); }
+  else if(a==="tab"){ STU_state.screen="roster"; STU_render(); }
+  else if(a==="advance"){ e.stopPropagation(); STU_advance(id); STU_render(); }
+  else if(a==="call"){ e.stopPropagation(); var s=STU_byId(id); STU_snack("Calling "+(s?s.fatherName:"parent")+" \u2026"); }
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && STU_state.screen==="detail"){ STU_state.screen="roster"; STU_render(); }
+  if((e.key==="Enter"||e.key===" ") && e.target.getAttribute && e.target.getAttribute("data-act")==="open"){
+    e.preventDefault(); e.target.click();
+  }
+});
+STU_render();
+window.__STU={state:STU_state,STAGES:STAGES,STATUS:STATUS,STU_done:STU_done,STU_curIdx:STU_curIdx,STU_byId:STU_byId,STU_advance:STU_advance};
+})();
+
+</script>
+</body>
+</html>

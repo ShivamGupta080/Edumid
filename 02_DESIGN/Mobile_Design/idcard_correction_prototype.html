@@ -6,15 +6,18 @@
 <title>EdumID · Student ID-Card Prototype (Full Spec)</title>
 <style>
 :root{
-  --bg:#f4f2fb; --surface:#ffffff; --surface-2:#f7f6fd; --border:#e7e2f5;
-  --ink:#1c1a2e; --ink-2:#56527a; --ink-3:#8a86a8;
-  --purple:#6c4fd6; --purple-soft:#efeafd; --purple-ink:#4b31a8;
-  --green:#1f9d6b; --green-soft:#e3f6ee;
-  --blue:#2f7fd1; --blue-soft:#e5f0fb;
-  --orange:#e08a1e; --orange-soft:#fdf1df;
-  --red:#d9473f; --red-soft:#fce7e6;
-  --teal:#0f9b8e; --teal-soft:#d9f2ef;
-  --radius:14px; --radius-sm:10px; --shadow:0 1px 3px rgba(28,26,46,.07),0 4px 14px rgba(28,26,46,.05);
+  --bg:#f5f5f7; --surface:#ffffff; --surface-2:#f9fafb; --border:#e5e7eb;
+  --ink:#1f2937; --ink-2:#4b5563; --ink-3:#6b7280;
+  --purple:#7c3aed; --purple-deep:#6d28d9; --purple-soft:#f3eefe; --purple-ink:#6d28d9; --purple-lt:#c4b5fd;
+  --green:#22c55e; --green-soft:#e8f8ee; --wa:#25d366;
+  --blue:#3b82f6; --blue-soft:#e8f0fe;
+  --orange:#f97316; --orange-deep:#ea580c; --orange-soft:#fff7ed; --orange-bd:#fdba74;
+  --amber-bg:#fef3c7; --amber-ink:#b45309;
+  --pink:#ec4899;
+  --red:#ef4444; --red-soft:#fdecec;
+  --teal:#14b8a6; --teal-soft:#e0f7f4;
+  --gray-seg:#e5e7eb;
+  --radius:16px; --radius-sm:10px; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
   --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -53,6 +56,10 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
 .sfbtn{margin-left:auto;font-size:12.5px;color:var(--purple-ink);background:var(--purple-soft);
   border:1px solid #e0d6f8;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer}
 .sfbtn:hover{filter:brightness(1.03)}
+.jumpmenu{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px;margin-bottom:10px;box-shadow:0 4px 14px rgba(28,26,46,.10)}
+.jumpmenu h4{margin:0 0 7px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3)}
+.jumpmenu .grp{display:flex;flex-wrap:wrap;gap:6px}
 .carousel{display:flex;align-items:center;gap:6px}
 .cfade{position:relative;flex:1;min-width:0}
 .cfade.dragging{cursor:grabbing}
@@ -151,15 +158,58 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
 .cmenu .sep{height:1px;background:var(--border)}
 .cmenu .mh{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3);padding:8px 14px 2px}
 .dhead{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 16px}
-.dtop{display:flex;gap:13px;align-items:flex-start}
-.dphoto{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#e8e4f3;
-  display:grid;place-items:center;font-size:28px;cursor:zoom-in;border:2px solid #eae5f6}
-.dphoto-empty{width:62px;height:62px;border-radius:50%;background:#ecebf2;display:grid;place-items:center;
-  color:var(--ink-3);font-size:12px;font-weight:600;border:2px solid var(--orange);cursor:zoom-in}
-.dname{font-size:18px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin:0}
-.dsub{font-size:13px;color:var(--ink-2);margin-top:3px}
-.dadmline{font-size:12px;color:var(--ink-3);margin-top:2px}
-.dwarn{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+/* ---------- Readdy-matched profile card ---------- */
+.readdy{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);margin:14px 12px 0;overflow:hidden}
+.r-profile{display:flex;gap:10px;padding:16px 14px;align-items:flex-start}
+.r-left{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px}
+.r-avatar{width:96px;height:96px;border-radius:50%;background:#f5d5b5;object-fit:cover;position:relative;
+  display:grid;place-items:center;font-size:40px;border:none;cursor:zoom-in}
+.r-avatar.empty{background:#f3f4f6;color:#9ca3af;border:3px solid var(--orange);font-size:11px;font-weight:700}
+.r-avatar.empty::after{content:'';position:absolute}
+.r-avatar .rdot{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;
+  background:var(--orange);border:3px solid var(--surface)}
+.r-avatar .rph{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.r-adm{font-size:13px;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:4px;margin-top:3px}
+.r-adm svg{color:var(--purple)}
+.r-misspill{background:var(--amber-bg);color:var(--amber-ink);font-size:11.5px;font-weight:700;
+  border-radius:999px;padding:3px 9px;display:inline-flex;align-items:center;gap:4px}
+.r-misspill svg{color:var(--orange)}
+.r-center{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.r-namebox{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:10px;
+  padding:8px 10px;background:var(--surface)}
+.r-namebox .nm{flex:1;min-width:0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:.2px;text-transform:uppercase}
+.r-namebox .kebab{border:none;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;padding:0 2px;line-height:1}
+.r-rows{display:flex;flex-direction:column;gap:8px}
+.r-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink)}
+.r-row svg{flex:0 0 auto}
+.r-row .v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-row .v.warn{color:var(--orange);font-style:italic}
+.r-actions{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:2px}
+.r-actions .akebab{border:none;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;line-height:1}
+.r-actbtn{border:none;background:none;cursor:pointer;padding:0;display:grid;place-items:center}
+/* pill stepper */
+.r-stepper{padding:4px 16px 16px}
+.r-segs{display:flex;gap:5px}
+.r-seg{flex:1;height:9px;border-radius:9999px;background:var(--gray-seg)}
+.r-seg.done{background:var(--purple)}
+.r-seg.cur{background:#ddd6fe}
+.r-steplabels{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px}
+.r-steplabels .of{color:var(--ink-3);font-weight:500;letter-spacing:.4px;text-transform:uppercase}
+.r-steplabels .next{color:var(--purple);font-weight:500}
+/* bottom action bar */
+.r-bar{display:flex;align-items:stretch;border-top:1px solid var(--border);padding:12px 12px;gap:8px}
+.r-status{display:flex;align-items:center;gap:8px;background:var(--orange);color:#fff;
+  border-radius:9px;padding:8px 10px;font-size:10.5px;font-weight:800;line-height:1.25;
+  text-transform:uppercase;letter-spacing:.3px;flex:0 0 auto}
+.r-status svg{flex:0 0 auto}
+.r-status .st2{font-weight:900}
+.r-filldob{display:flex;align-items:center;color:var(--orange-deep);font-weight:700;font-size:13px;
+  padding:0 4px;flex:1;min-width:0}
+.r-vdiv{width:1px;background:var(--border);flex:0 0 auto}
+.r-barbtn{border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;
+  color:var(--ink-2);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;padding:0 6px;white-space:nowrap}
+.r-barbtn svg{color:var(--purple)}
+.r-barbtn:hover{color:var(--purple)}
 .sect{padding:16px}
 .sect-t{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2);margin:0 0 12px;
   display:flex;align-items:center;gap:7px}
@@ -238,6 +288,61 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
 .sheet-actions{display:flex;gap:9px;margin-top:16px}
 .sheet-actions .abtn{margin-top:0}
 .sheet-actions .cancel{flex:0 0 auto;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border);width:auto;padding:10px 18px}
+/* ---------- Readdy-matched Edit Profile full-page form ---------- */
+.rform{background:var(--surface);position:fixed;inset:0;z-index:45;display:none;flex-direction:column;max-width:390px;margin:0 auto}
+.rform.on{display:flex}
+.rf-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex:0 0 auto}
+.rf-head .back{border:none;background:none;font-size:22px;color:var(--ink);cursor:pointer;line-height:1;padding:0 4px}
+.rf-head .ttl{flex:1;text-align:center;font-size:18px;font-weight:700;color:#111827;margin-right:30px}
+.rf-body{flex:1;overflow-y:auto;padding:16px 16px 24px;background:var(--surface)}
+.rf-banner{background:#fff7ed;border:1px solid var(--orange-bd);border-radius:12px;padding:13px 14px;margin-bottom:18px}
+.rf-banner .bt{display:flex;align-items:center;gap:8px;color:var(--orange-deep);font-weight:800;font-size:13px;
+  letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
+.rf-banner .tags{display:flex;flex-wrap:wrap;gap:7px}
+.rf-tag{display:inline-flex;align-items:center;gap:5px;background:#ffedd5;color:var(--orange-deep);
+  font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.rf-tag .x{font-size:13px;line-height:1}
+.rf-photo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:20px}
+.rf-avwrap{position:relative}
+.rf-avatar{width:108px;height:108px;border-radius:50%;background:#f3f4f6;border:3px solid var(--orange);
+  display:grid;place-items:center;color:#9ca3af;font-size:44px;cursor:pointer;overflow:hidden}
+.rf-avatar img{width:100%;height:100%;object-fit:cover}
+.rf-missing{color:var(--orange);font-weight:600;font-size:14px}
+.rf-upload{display:flex;align-items:center;gap:6px;color:var(--purple);font-weight:600;font-size:14px;cursor:pointer;
+  border:none;background:none;padding:2px}
+.rf-fields{display:flex;flex-direction:column;gap:15px}
+.rf-f{display:flex;flex-direction:column;gap:6px}
+.rf-f label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.rf-f label .req{color:var(--orange-deep);font-weight:600}
+.rf-f input{border:1px solid #d1d5db;border-radius:8px;padding:11px 12px;font-size:15px;font-family:var(--font);color:var(--ink);background:var(--surface)}
+.rf-f input:focus{outline:none;border-color:var(--purple)}
+.rf-f input.invalid{border-color:var(--orange)}
+.rf-f input::placeholder{color:#9ca3af}
+.rf-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rf-actions{display:flex;gap:12px;padding:14px 16px;border-top:1px solid var(--border);background:var(--surface);flex:0 0 auto}
+.rf-btn{flex:1;border-radius:9px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.rf-btn.cancel{background:var(--surface);border:1px solid #d1d5db;color:var(--ink)}
+.rf-btn.save{background:var(--purple);border:none;color:#fff}
+/* ---------- Full Status Bar: 8 status tiles (2-col grid) ---------- */
+.fsb-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.fsb-head .frac{font-size:15px;font-weight:800;color:var(--purple-ink)}
+.fsb-head .frac .d{font-size:12.5px;color:var(--ink-3);font-weight:600}
+.fsb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fsb-tile{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--border);border-radius:10px;
+  padding:9px 10px;background:var(--surface-2);min-width:0}
+.fsb-tile .ic{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:800;background:#e5e7eb;color:#9ca3af;margin-top:1px}
+.fsb-tile .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.fsb-tile .nm{font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.25;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.fsb-tile .ts{font-size:10.5px;color:var(--ink-3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsb-tile.done{background:var(--purple-soft);border-color:#ddd0f7}
+.fsb-tile.done .ic{background:var(--purple);color:#fff}
+.fsb-tile.done .ts{color:var(--purple)}
+.fsb-tile.cur{border:1.5px solid var(--purple);background:#faf7ff;box-shadow:0 0 0 3px rgba(124,58,237,.08)}
+.fsb-tile.cur .ic{background:#ede9fe;color:var(--purple);border:1.5px solid var(--purple)}
+.fsb-tile.cur .nm{color:var(--purple-ink)}
+.fsb-tile.cur .ts{color:var(--purple);font-weight:700}
 .summ{display:flex;align-items:center;gap:12px;background:var(--purple-soft);border-radius:12px;padding:12px}
 .summ .photo{width:52px;height:52px;font-size:24px;cursor:default}
 .summ .nm{font-weight:800;font-size:15px}
@@ -299,7 +404,12 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
       <div class="sortnote"><span>ⓘ</span><span id="sortnote"></span></div>
       <div class="needrow">
         <button class="needbadge" id="needbadge" onclick="needAction()"></button>
+        <button class="sfbtn" id="jumptobtn" onclick="toggleJump(event)">Jump to stage ▾</button>
         <button class="sfbtn" id="sfbtn" onclick="toggleSF()">Sort &amp; filter ▾</button>
+      </div>
+      <div class="jumpmenu" id="jumpmenu" style="display:none">
+        <h4>Jump to stage</h4>
+        <div class="grp" id="jumpgrp"></div>
       </div>
       <div class="sfmenu" id="sfmenu" style="display:none">
         <h4>Sort by</h4>
@@ -333,13 +443,16 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
       <div class="acts"><div class="icobtn" title="Share" onclick="openShare(currentId())">↗</div></div>
     </div>
 
-    <div class="dhead" id="dhead"></div>
-    <div class="sect">
+    <!-- Readdy-matched profile card: header + pill stepper + action bar -->
+    <div class="readdy" id="readdy-card"></div>
+
+    <div class="sect" style="padding-top:14px">
       <div class="panel">
-        <p class="sect-t">📌 Stage progress</p>
-        <div id="dprogress"></div>
+        <p class="sect-t">📊 Full status bar</p>
+        <div id="dfsbar"></div>
       </div>
     </div>
+
     <div class="sect" style="padding-top:0">
       <div class="panel">
         <p class="sect-t">🧭 Current stage &amp; handover</p>
@@ -354,20 +467,9 @@ body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
     </div>
     <div class="sect" style="padding-top:0">
       <div class="panel">
-        <p class="sect-t">👤 Profile details</p>
-        <div class="profkv" id="dprofile"></div>
-      </div>
-    </div>
-    <div class="sect" style="padding-top:0">
-      <div class="panel">
         <p class="sect-t">🕓 Status history</p>
         <div class="timeline" id="dtimeline"></div>
       </div>
-    </div>
-    <div class="actions">
-      <button class="abtn ghost" id="btn-edit" onclick="openEditor(currentId(),'edit')">✎ Edit profile</button>
-      <button class="abtn" id="btn-print" onclick="doSend()">Send print</button>
-      <button class="abtn close" onclick="show('roster')">✕</button>
     </div>
     <div class="toolbar-note">8-stage model · logistics &amp; handover · prototype</div>
   </section>
@@ -620,84 +722,129 @@ function setChip(k){
   localStorage.setItem('edumid_stage',k);
   renderChips();renderRoster();renderSF();
 }
+/* ---------- jump to stage ---------- */
+const JUMPS=[['all','All'],['notprinted','Not Printed'],['printing','Printing'],['printingdone','Printing Done'],
+  ['transit','In Transit'],['notreceived','Not Received'],['received','Received']];
+function renderJump(){
+  $('jumpgrp').innerHTML=JUMPS.map(([k,l])=>
+    `<button class="sfopt ${currentChip===k?'on':''}" data-jump="${k}">${esc(l)} (${chipCount(k)})</button>`).join('');
+}
+function toggleJump(ev){
+  if(ev)ev.stopPropagation();
+  const m=$('jumpmenu');
+  const open=m.style.display==='none';
+  m.style.display=open?'':'none';
+  $('sfmenu').style.display='none';
+  if(open)renderJump();
+}
+function doJump(k){
+  setChip(k);
+  $('jumpmenu').style.display='none';
+  const labels={notprinted:'Not Printed',printing:'Printing',printingdone:'Printing Done',transit:'In Transit',
+    notreceived:'Not Received',received:'Received'};
+  flash(k==='all'?'Showing all cards':'Jumped to '+labels[k]+' · '+chipCount(k)+' card'+(chipCount(k)!==1?'s':''));
+}
 
 /* ---------- detail ---------- */
-function currentId(){return document.querySelector('#dhead').dataset.id;}
+const RI={
+ cal:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+ cap:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.5 3 6 3s6-2 6-3v-5"/></svg>',
+ person:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+ smiley:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+ phone:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3-8.7A2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 10a16 16 0 006 6l1.4-1.3a2 2 0 012.1-.5c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg>',
+ pin:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+ chat:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 11.5a8.4 8.4 0 01-8.5 8.5 8.6 8.6 0 01-3.9-.9L3 21l1.9-5.6a8.4 8.4 0 01-.9-3.9A8.4 8.4 0 0112.5 3 8.4 8.4 0 0121 11.5z"/></svg>',
+ wa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.3-.7.1a8 8 0 01-2.4-1.5 9 9 0 01-1.6-2c-.2-.4 0-.6.1-.8l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.6 3.6 0 00-1.1 2.7c0 1.6 1.1 3.1 1.3 3.3a12 12 0 004.6 4c1.9.8 2.3.7 2.8.6a2.5 2.5 0 001.7-1.2c.2-.4.2-.8.1-.9l-.1-.3z"/><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8 8 0 1112 20z"/></svg>',
+ share:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>',
+ warn:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L14.7 3.9a2 2 0 00-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+ pencil:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+ printer:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+ cam:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>'
+};
+function currentId(){return document.querySelector('#readdy-card').dataset.id;}
 function openDetail(id){
   const s=S(id);if(!s)return;
-  document.querySelector('#dhead').dataset.id=id;
+  document.querySelector('#readdy-card').dataset.id=id;
   renderDetail(s);show('detail');
 }
+function rrow(icon,color,val,warn){
+  return `<div class="r-row"><span style="color:${color};display:inline-flex">${RI[icon]}</span><span class="v ${warn?'warn':''}">${val}</span></div>`;
+}
 function renderDetail(s){
-  const pct=PCT(Math.min(s.stage,8));
   const st=statusOf(s);
-  $('dhead').innerHTML=`
-    <div class="dtop">
-      ${s.photo?`<div class="dphoto" data-photo="${s.id}">${s.photo}</div>`
-               :`<div class="dphoto-empty" data-photo="${s.id}">No<br>photo</div>`}
-      <div style="flex:1;min-width:0">
-        <p class="dname">${esc(s.name)}</p>
-        <div class="dsub">${esc(s.cls)}</div>
-        <div class="dadmline">ADM ${esc(s.id)}</div>
-        <div class="dwarn">
-          ${s.missing?`<span class="chip orange">⚠ PROFILE INCOMPLETE</span>`:`<span class="chip green">PROFILE COMPLETE</span>`}
-          <span class="chip ${st.tone==='emerald'?'green':st.tone}">${esc(st.label)}</span>
-        </div>
-      </div>
-    </div>`;
-  const nodes=STAGES.map((sg,i)=>{
-    const cls=i<s.stage?'done':(i===s.stage?'cur':'');
-    const mark=i<s.stage?'✓':(i+1);
-    return `<div class="step ${cls}"><span class="node">${mark}</span><span>${esc(sg.name)}</span></div>`;
-  }).join('');
-  const doneAll=s.stage>=7;
-  $('dprogress').innerHTML=`
-    <div class="frac-big"><span class="n">${Math.min(s.stage,8)}/8</span><span class="d">· ${doneAll?100:pct}% complete</span></div>
-    <div class="steps">${nodes}</div>
-    <div class="ptrack"><div class="pfill-b" style="width:${doneAll?100:pct}%"></div></div>`;
   const logi=s.logistics;
-  const curName=doneAll?'Received at School':STAGES[s.stage].name;
-  $('dcurstage').innerHTML=`
-    <div class="kv">
-      <div class="row"><span class="k">Print vendor</span><span class="v ${logi?'':'dim'}">${esc(logi?(logi.tracking.split('·')[0].trim()):'Not assigned')}</span></div>
-      <div class="row"><span class="k">Received by</span><span class="v ${doneAll?'':'dim'}">${esc(doneAll?(logi&&logi.recvBy?logi.recvBy:'School staff'):'Awaiting')}</span></div>
-    </div>
-    <div class="curstage"><div class="lab">Current stage</div><div class="val">${esc(curName)}</div></div>`;
-  const lg=[
-    ['Dispatched by',logi&&logi.dispBy?logi.dispBy:'Not dispatched yet',!!(logi&&logi.dispBy)],
-    ['Courier & tracking',logi?logi.tracking+' · '+logi.note:'Tracking not added — captured when cards sent in transit',!!logi],
-    ['Delivered by',logi&&logi.delBy?logi.delBy:'Not delivered yet',!!(logi&&logi.delBy)],
-    ['Received at school',doneAll?(logi&&logi.recvBy?logi.recvBy:'School staff'):'Awaiting school verification',doneAll]
-  ];
-  $('dlogistics').innerHTML=lg.map(([k,v,strong])=>
-    `<div class="row"><span class="k">${esc(k)}</span><span class="v ${strong?'':'dim'}">${esc(v)}</span></div>`).join('');
-  $('dprofile').innerHTML=[
-    ['Date of birth',s.dob?esc(s.dob):'<span class="warn">Not set ⚠</span>'],
-    ['Class / section',esc(s.cls)],
-    ["Father's name",esc(s.father)],
-    ["Mother's name",esc(s.mother)],
-    ['Contact number',esc(s.phone)],
-    ['Admission ID',esc(s.id)],
-    ['Address',esc(s.addr)]
-  ].map(([k,v])=>`<div class="row"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`).join('');
-  const tl=STAGES.map((sg,i)=>({done:i<s.stage||s.stage>=7,sg,date:(i<s.stage||s.stage>=7)?(s.times[i]||'Just now'):''})).reverse();
-  $('dtimeline').innerHTML=tl.map(({done,sg,date})=>{
-    let extra='';
-    if(done&&sg.name==='Received at School'&&logi&&logi.recvBy)
-      extra=`<div class="tl-desc" style="margin-top:2px">Verified and marked received by ${esc(logi.recvBy)}</div>`;
-    return `<div class="tl-item">
-      <div class="tl-node ${done?'done':'pending'}">${done?'✓':'·'}</div>
-      <div class="tl-body">
-        <div class="tl-title">${esc(sg.name)} ${done?'':`<span class="chip grey">Pending</span>`}</div>
-        <div class="tl-date">${esc(done?(date||'Just now'):'Pending')}</div>
-        <div class="tl-desc">${esc(sg.desc)}</div>
-        ${extra}
-      </div></div>`;
+  const doneAll=s.stage>=7;
+  const avatar=s.photo
+    ?`<div class="r-avatar" data-photo="${s.id}"><span class="rdot"></span><span class="rph" style="display:grid;place-items:center;font-size:40px">${s.photo}</span></div>`
+    :`<div class="r-avatar empty" data-photo="${s.id}"><span class="rdot"></span>No<br>photo</div>`;
+  const rows=
+    rrow('cal','#f97316',s.dob?esc(s.dob):'Not set',!s.dob)+
+    rrow('cap','#7c3aed',esc(s.cls))+
+    rrow('person','#3b82f6',esc(s.father))+
+    rrow('smiley','#ec4899',esc(s.mother))+
+    rrow('phone','#7c3aed',esc(s.phone))+
+    rrow('pin','#7c3aed',esc(s.addr));
+  const segs=STAGES.map((sg,i)=>{
+    const cls=i<s.stage?'done':(i===s.stage?'cur':'');
+    return `<div class="r-seg ${cls}"></div>`;
   }).join('');
+  const nextName=doneAll?'All stages done':'Next: '+esc(STAGES[s.stage].name);
+  const missingTxt=s.missing?`<span class="r-misspill">${RI.warn} ${s.missing} missing</span>`:'';
+  const fsbTiles=STAGES.map((sg,i)=>{
+    const isDone=i<s.stage||doneAll;
+    const isCur=(i===s.stage&&!doneAll);
+    const cls=isDone?'done':(isCur?'cur':'');
+    const ts=isDone?(s.times[i]||'Done'):(isCur?'In progress':'Pending');
+    const icon=isDone?'✓':(i+1);
+    return `<div class="fsb-tile ${cls}">
+      <span class="ic">${icon}</span>
+      <span class="tx"><span class="nm">${esc(sg.name)}</span><span class="ts">${esc(ts)}</span></span>
+    </div>`;
+  }).join('');
+  const fsbPct=doneAll?100:Math.round((s.stage/8)*100);
+  $('dfsbar').innerHTML=`
+    <div class="fsb-head"><span class="frac">${Math.min(s.stage,8)} / 8 <span class="d">· ${fsbPct}%</span></span></div>
+    <div class="fsb-grid">${fsbTiles}</div>`;
+  const statusBlk=s.missing
+    ?`<div class="r-status">${RI.warn}<span>Status<br><span class="st2">Profile Incomplete</span></span></div>`
+    :`<div class="r-status" style="background:var(--green)"><span>Status<br><span class="st2">Profile Complete</span></span></div>`;
+  const fillDob=(!s.dob&&s.missing)
+    ?`<div class="r-filldob">Please fill D.O.B.</div>`
+    :`<div class="r-filldob" style="color:var(--ink-3);font-weight:600;font-size:12px">${esc(nextName.replace('Next: ',''))}</div>`;
+  $('readdy-card').innerHTML=`
+    <div class="r-profile">
+      <div class="r-left">
+        ${avatar}
+        <div class="r-adm">${RI.cal} ${esc(s.id)}</div>
+        ${missingTxt}
+      </div>
+      <div class="r-center">
+        <div class="r-namebox"><span class="nm">${esc(s.name)}</span><button class="kebab" data-menu="${s.id}" title="More">⋮</button></div>
+        <div class="r-rows">${rows}</div>
+      </div>
+      <div class="r-actions">
+        <button class="akebab" data-menu="${s.id}" title="More">⋮</button>
+        <button class="r-actbtn" style="color:var(--purple)" title="Call">${RI.phone.replace('width="16" height="16"','width="20" height="20"')}</button>
+        <button class="r-actbtn" style="color:var(--green)" title="Chat">${RI.chat}</button>
+        <button class="r-actbtn" style="color:var(--wa)" title="WhatsApp">${RI.wa}</button>
+        <button class="r-actbtn" data-share="${s.id}" style="color:var(--blue)" title="Share">${RI.share}</button>
+      </div>
+    </div>
+    <div class="r-stepper">
+      <div class="r-segs">${segs}</div>
+      <div class="r-steplabels"><span class="of">${Math.min(s.stage,8)} OF 8 STAGES</span><span class="next">${esc(nextName)}</span></div>
+    </div>
+    <div class="r-bar">
+      ${statusBlk}
+      ${fillDob}
+      <div class="r-vdiv"></div>
+      <button class="r-barbtn" id="btn-edit" onclick="openEditor(currentId(),'edit')">${RI.pencil} Edit Profile</button>
+      <div class="r-vdiv"></div>
+      <button class="r-barbtn" id="btn-print" onclick="doSend()">${RI.printer} Send Print</button>
+    </div>`;
   const be=$('btn-edit'),bp=$('btn-print');
-  be.style.display=s.stage<3?'':'none';
-  bp.style.display=(s.stage===2)?'':'none';
-  bp.textContent=st.action||'Send print';
+  be.style.display='';
+  bp.style.display='';
 }
 
 /* ---------- interactions ---------- */
@@ -757,6 +904,8 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-msg]')){e.stopPropagation();flash('Message…');return;}
   if(!t.closest('.sfmenu')&&!t.closest('[data-fchip]')&&!t.closest('#sfbtn')&&!t.closest('[title="Filter"]'))
     closeMenu();
+  if(!t.closest('.jumpmenu')&&!t.closest('#jumptobtn'))
+    $('jumpmenu').style.display='none';
   const card=t.closest('[data-card]');
   if(card&&!t.closest('button')){openDetail(card.dataset.card);return;}
 });
@@ -788,74 +937,107 @@ function openEditor(id,mode){
   const s=S(id);if(!s)return;
   editId=id;editMode=mode||'edit';
   closeMenu();
-  const title=editMode==='request'?'Request Edit — profile':editMode==='lost'?'Lost & Reprint — profile':'Edit profile';
+  const title=editMode==='request'?'Request Edit':editMode==='lost'?'Lost & Reprint':'Edit Profile';
+  const clsParts=s.cls?s.cls.split('-'):['',''];
+  const tags=[];
+  if(!s.photo)tags.push('Student Photo');
+  if(!s.dob)tags.push('Date of Birth');
+  if(!s.phone)tags.push('Phone Number');
+  if(!s.name)tags.push('Full Name');
+  if(!s.father)tags.push("Father's Name");
+  if(!s.mother)tags.push("Mother's Name");
+  const banner = tags.length
+    ? `<div class="rf-banner"><div class="bt">${RI.warn} Incomplete in profile</div><div class="tags">${tags.map(t=>`<span class="rf-tag">${esc(t)} <span class="x">×</span></span>`).join('')}</div></div>`
+    : `<div class="rf-banner" style="background:#ecfdf5;border-color:#a7f3d0"><div class="bt" style="color:var(--green)">✓ Profile complete</div></div>`;
   $('editor').innerHTML=`
-    <div class="grab"></div>
-    <button class="shx" onclick="closeEditor()">✕</button>
-    <h3>${esc(title)}</h3>
-    <div class="sub">${esc(s.name)} · ${esc(s.id)}</div>
-    <div id="ibanner"></div>
-    <div class="pform">
-      <div class="photoup">
-        <div class="upcircle ${s.photo?'':'missing'}" id="upcircle" onclick="cyclePhoto()" title="Upload / change photo">
-          ${s.photo?s.photo:'Upload<br>photo'}
-        </div>
-        <div style="font-size:12px;color:var(--ink-3)">
-          <b style="color:var(--ink-2)">Student Photo</b><br>Tap the circle to upload or change the photo.
-          ${s.photo?'':'<br><span class="warn">Photo missing</span>'}
-        </div>
-      </div>
-      <div class="fld"><label>Full Name</label><input id="f-name" value="${esc(s.name)}" oninput="liveChips()"></div>
-      <div class="fld2">
-        <div class="fld"><label>Class</label><input id="f-cls" value="${esc(s.cls)}" oninput="liveChips()"></div>
-        <div class="fld"><label>Section</label><input id="f-sec" placeholder="e.g. A" value=""></div>
-      </div>
-      <div class="fld"><label>Date of Birth <span class="req" id="dobreq">${s.dob?'':'* required'}</span></label>
-        <input id="f-dob" placeholder="DD-MM-YYYY" value="${esc(s.dob||'')}" oninput="liveChips()"></div>
-      <div class="fld2">
-        <div class="fld"><label>Father's Name</label><input id="f-father" value="${esc(s.father)}"></div>
-        <div class="fld"><label>Mother's Name</label><input id="f-mother" value="${esc(s.mother)}"></div>
-      </div>
-      <div class="fld"><label>Phone Number</label><input id="f-phone" value="${esc(s.phone)}" oninput="liveChips()"></div>
-      <div class="fld"><label>Address</label><textarea id="f-addr" rows="2" oninput="liveChips()">${esc(s.addr)}</textarea></div>
+    <div class="rf-head">
+      <button class="back" onclick="closeEditor()" title="Back">←</button>
+      <p class="ttl">${esc(title)}</p>
     </div>
-    <div class="sheet-actions">
-      <button class="abtn" onclick="saveEditor()">Save Changes</button>
-      <button class="abtn cancel" onclick="closeEditor()">Cancel</button>
+    <div class="rf-body">
+      ${banner}
+      <div class="rf-photo">
+        <div class="rf-avwrap">
+          <div class="rf-avatar ${s.photo?'':'empty'}" id="rf-avatar" onclick="cyclePhoto()" title="Upload / change photo">${s.photo?s.photo:'👤'}</div>
+        </div>
+        <p class="rf-missing" id="rf-missing" style="${s.photo?'color:var(--ink-3);font-weight:600':''}">${s.photo?'Photo added':'Photo missing'}</p>
+        <button class="rf-upload" onclick="cyclePhoto()">📷 Upload Photo</button>
+      </div>
+      <div class="rf-fields">
+        <div class="rf-f">
+          <label>Full Name</label>
+          <input id="f-name" type="text" value="${esc(s.name)}" placeholder="Enter full name" oninput="liveChips()">
+        </div>
+        <div class="rf-2">
+          <div class="rf-f">
+            <label>Class</label>
+            <input id="f-cls" type="text" value="${esc(clsParts[0])}" placeholder="Class" oninput="liveChips()">
+          </div>
+          <div class="rf-f">
+            <label>Section</label>
+            <input id="f-sec" type="text" value="${esc(clsParts[1]||'')}" placeholder="Section">
+          </div>
+        </div>
+        <div class="rf-f">
+          <label>Date of Birth <span class="req" id="dobreq">${s.dob?'':'*'}</span></label>
+          <input id="f-dob" type="${s.dob?'text':'text'}" value="${esc(s.dob||'')}" placeholder="DD/MM/YYYY" onfocus="if(this.type!=='date')this.type='date'" oninput="liveChips()">
+        </div>
+        <div class="rf-2">
+          <div class="rf-f">
+            <label>Father's Name</label>
+            <input id="f-father" type="text" value="${esc(s.father)}" placeholder="Father's name">
+          </div>
+          <div class="rf-f">
+            <label>Mother's Name</label>
+            <input id="f-mother" type="text" value="${esc(s.mother)}" placeholder="Mother's name">
+          </div>
+        </div>
+        <div class="rf-f">
+          <label>Phone Number</label>
+          <input id="f-phone" type="tel" value="${esc(s.phone)}" placeholder="Contact number" oninput="liveChips()">
+        </div>
+        <div class="rf-f">
+          <label>Address</label>
+          <input id="f-addr" type="text" value="${esc(s.addr)}" placeholder="Address" oninput="liveChips()">
+        </div>
+      </div>
+    </div>
+    <div class="rf-actions">
+      <button class="rf-btn cancel" onclick="closeEditor()">Cancel</button>
+      <button class="rf-btn save" id="rf-save" onclick="saveEditor()">Save Changes</button>
     </div>`;
+  const ed=$('editor');
+  ed.className='rform on';
+  ed.id='editor';
   liveChips();
   $('editor-wrap').classList.add('on');
+  $('editor-wrap').classList.add('rform-wrap');
 }
 function liveChips(){
   if(!editId)return;
   const missing=[];
-  if($('upcircle').classList.contains('missing'))missing.push('photo');
+  if($('rf-avatar').classList.contains('empty'))missing.push('photo');
   if(!$('f-dob').value.trim())missing.push('dob');
   if(!$('f-phone').value.trim())missing.push('phone');
   if(!$('f-name').value.trim())missing.push('name');
   if(!$('f-cls').value.trim())missing.push('cls');
   if(!$('f-addr').value.trim())missing.push('addr');
   $('f-dob').classList.toggle('invalid',!$('f-dob').value.trim());
-  $('dobreq').textContent=$('f-dob').value.trim()?'':'* required';
-  $('upcircle').classList.toggle('missing',$('upcircle').classList.contains('missing'));
-  const b=$('ibanner');
-  if(missing.length){
-    b.className='ibanner bad';
-    b.innerHTML=`<div class="t">⚠ Incomplete in profile</div><div class="chips">${
-      missing.map(k=>`<span class="chip orange">${esc(LABELS[k])}</span>`).join('')}</div>`;
-  }else{
-    b.className='ibanner good';
-    b.innerHTML=`<div class="t">✓ Profile complete</div><div style="font-size:12px;color:var(--green)">All required details are filled in.</div>`;
-  }
+  $('dobreq').textContent=$('f-dob').value.trim()?'':'*';
+  const missingNames={photo:'Student Photo',dob:'Date of Birth',phone:'Phone Number',name:'Full Name',cls:'Class',addr:'Address'};
+  const keys=Object.keys(missingNames).filter(k=>missing.includes(k));
+  $('f-dob').closest('.rf-f').querySelector('label').innerHTML = 'Date of Birth <span class="req">'+($('f-dob').value.trim()?'':'*')+'</span>';
 }
 function cyclePhoto(){
-  const c=$('upcircle');
-  if(c.classList.contains('missing')){
-    c.classList.remove('missing');c.dataset.empty='0';c.innerHTML='👦';
+  const a=$('rf-avatar');
+  const hadPhoto=!a.classList.contains('empty');
+  if(hadPhoto){
+    a.classList.add('empty');a.dataset.empty='1';a.innerHTML='👤';
+    $('rf-missing').textContent='Photo missing';$('rf-missing').style.color='';
   }else{
-    c.classList.add('missing');c.dataset.empty='1';c.innerHTML='Upload<br>photo';
+    a.classList.remove('empty');a.dataset.empty='0';a.innerHTML='👦';
+    $('rf-missing').textContent='Photo added';$('rf-missing').style.color='var(--ink-3);font-weight:600';
   }
-  liveChips();
 }
 function saveEditor(){
   const s=S(editId);if(!s)return closeEditor();
@@ -868,13 +1050,17 @@ function saveEditor(){
   if(!nm){flash('Full name is required');return;}
   s.name=nm;s.cls=sec?cls+'-'+sec:cls;s.dob=dob||null;s.phone=phone;s.addr=addr;
   s.father=$('f-father').value.trim();s.mother=$('f-mother').value.trim();
-  s.photo=$('upcircle').classList.contains('missing')?null:'👦';
+  s.photo=$('rf-avatar').classList.contains('empty')?null:'👦';
   s.missing=missingKeys(s).length;
+  const savedId=editId;
   closeEditor();renderRoster();
-  if($('scr-detail').classList.contains('on')&&currentId()===editId)renderDetail(s);
+  if($('scr-detail').classList.contains('on')&&currentId()===savedId)renderDetail(s);
   flash('Profile changes saved');
 }
-function closeEditor(){$('editor-wrap').classList.remove('on');editId=null;}
+function closeEditor(){
+  $('editor-wrap').classList.remove('on');$('editor-wrap').classList.remove('rform-wrap');
+  const ed=$('editor');ed.className='rform';ed.id='editor';editId=null;
+}
 
 /* ---------- (C) parent share sheet ---------- */
 let shareId=null;
@@ -1013,7 +1199,7 @@ function openPhoto(id){
 function closePhoto(){$('pv').classList.remove('on');}
 $('pv').addEventListener('click',e=>{if(e.target.id==='pv')closePhoto();});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closePhoto();$('share-wrap').classList.remove('on');$('editor-wrap').classList.remove('on');$('recv-wrap').classList.remove('on');closeMenu();}
+  if(e.key==='Escape'){closePhoto();$('share-wrap').classList.remove('on');$('editor-wrap').classList.remove('on');$('recv-wrap').classList.remove('on');closeMenu();$('jumpmenu').style.display='none';}
 });
 
 /* ---------- carousel: drag momentum + hold arrows ---------- */
@@ -1071,6 +1257,11 @@ $('sfmenu').addEventListener('click',e=>{
   if(s){sortMode=s.dataset.sort;renderSF();renderRoster();flash('Sorted: '+s.textContent);return;}
   const f=e.target.closest('[data-fchip]');
   if(f){setChip(f.dataset.fchip);}
+});
+
+$('jumpmenu').addEventListener('click',e=>{
+  const j=e.target.closest('[data-jump]');
+  if(j){doJump(j.dataset.jump);}
 });
 
 /* ---------- init ---------- */
