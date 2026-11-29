@@ -137,3 +137,21 @@ settings store (`settings` table, `scope='client'`, key `vcard_extras`):
 - **Verified:** backend extras round-trip e2e (19/19); browser DOM check on both
   pages — fee section renders generated UPI QR + amount + Pay Online.
 - Committed `d2184b8`.
+
+## Integration into mobile app + vendor / sub-vendor UI (DONE 2026-11-29)
+
+The school-configurable fee/payment extras are now surfaced across the product:
+
+- **Student mobile app** (`Mobile_Design/student_app_prototype.html`): `schoolExtras`
+  config + `feeBlock()` renders a "Pay Fees Online" card on the **student ID-card
+  screen** — generated UPI QR (`upi://pay` deep-link via qrserver), fee amount,
+  Pay Online button; hides when all extras empty.
+- **Vendor console** (`Web_Console/vendor_console.html`) + **Sub-vendor console**
+  (`Web_Console/sub_vendor_console.html`): new **"V-card Fee / Payment"** nav route
+  with a per-school config form (UPI ID, fee-QR image, fee amount, payment link,
+  hero video, YouTube) + a live fee-block preview; saves per-school
+  (localStorage `vn_vcard_fee` / `sv_vcard_fee`) with a save handler + toast.
+- **Verified:** browser on all three — student id-card shows fee block
+  (₹2500 + UPI QR + Pay Online); vendor + sub-vendor forms save per-school and
+  preview ₹ + QR + Pay Online.
+- Committed `5d82192`.
