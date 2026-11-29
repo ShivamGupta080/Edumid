@@ -239,6 +239,10 @@ function ecMoney(n){return '₹'+Number(n).toLocaleString('en-IN');}
 function ecToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(ecToast._t);ecToast._t=setTimeout(function(){t.classList.remove('show')},2600);}
 function ecCartCount(){return EC.cart.reduce(function(a,i){return a+i.qty},0);}
 function ecCartTotal(){return EC.cart.reduce(function(a,i){return a+i.qty*i.price},0);}
+/* Catalog prices are GST-exclusive; GST @ 18% is charged on top (see _shared/catalog.js). */
+var EC_GST_RATE=0.18;
+function ecGstAmount(){return Math.round(ecCartTotal()*EC_GST_RATE);}
+function ecGrandTotal(){return ecCartTotal()+ecGstAmount();}
 function ecBadge(){var c=ecCartCount(),b=document.getElementById('cartBdg');b.textContent=c;b.style.display=c?'grid':'none';}
 
 /* ---------- Views ---------- */
@@ -314,7 +318,8 @@ function v_cart(){
     '<div class="summary"><h3 style="margin-bottom:8px">Summary</h3>'+
     '<div class="row"><span>Items ('+ecCartCount()+')</span><span>'+ecMoney(ecCartTotal())+'</span></div>'+
     '<div class="row"><span>Delivery</span><span>Calculated at checkout</span></div>'+
-    '<div class="row total"><span>Total</span><span>'+ecMoney(ecCartTotal())+'</span></div>'+
+    '<div class="row"><span>GST @ 18%</span><span>'+ecMoney(ecGstAmount())+'</span></div>'+
+    '<div class="row total"><span>Total</span><span>'+ecMoney(ecGrandTotal())+'</span></div>'+
     '<button class="btn primary" style="width:100%;margin-top:14px" data-act="checkout">Proceed to checkout</button>'+
     '<div class="banner info" style="margin-top:12px">🛡 <div><b>Session cart for guests</b> — signs-in users ke liye persisted; guests ke liye session-based (v2.1 #14).</div></div></div></div>';
 }
@@ -329,8 +334,8 @@ function v_checkout(){
     '<div class="field"><label>GSTIN (optional)</label><input id="co-gstin" maxlength="15" placeholder="15-char GSTIN" '+gst+'><span class="err" id="gst-err"></span></div></div>'+
     '<div class="field"><label>Delivery address *</label><textarea id="co-addr" rows="3" placeholder="School / delivery address">'+(EC.customer?EC.customer.addr:'Sunrise International School, Indore, MP')+'</textarea></div>'+
     '<div class="field"><label>Payment</label><div class="pay-opt">'+
-    '<label class="sel" id="pay-adv"><input type="radio" name="pay" value="advance" checked> <span>Advance (50%)<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(Math.round(ecCartTotal()/2))+' now</small></span></label>'+
-    '<label id="pay-full"><input type="radio" name="pay" value="full"> <span>Full payment<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(ecCartTotal())+' now</small></span></label></div></div>'+
+    '<label class="sel" id="pay-adv"><input type="radio" name="pay" value="advance" checked> <span>Advance (50%)<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(Math.round(ecGrandTotal()/2))+' now</small></span></label>'+
+    '<label id="pay-full"><input type="radio" name="pay" value="full"> <span>Full payment<small style="display:block;font-weight:400;color:var(--md-on-surface-variant)">'+ecMoney(ecGrandTotal())+' now</small></span></label></div></div>'+
     '<div class="field" id="gateway-row"><label>Payment mode</label><div class="pay-opt">'+
     '<label class="sel" id="gate-gw"><input type="radio" name="gw" value="gateway" checked><span>Online gateway (demo)</span></label>'+
     '<label id="gate-off"><input type="radio" name="gw" value="offline"><span>Offline + proof upload</span></label></div></div>'+
@@ -340,7 +345,9 @@ function v_checkout(){
     '<div class="banner warn">⚠ <div><b>Demo only</b> — no real gateway charge. Order is created as <i>Order received</i>; payment verification follows (v2.1 #18).</div></div></div>'+
     '<div class="summary"><h3 style="margin-bottom:8px">Order summary</h3>'+
     EC.cart.map(function(i){return '<div class="row"><span>'+i.name+' × '+i.qty+'</span><span>'+ecMoney(i.qty*i.price)+'</span></div>'}).join('')+
-    '<div class="row total"><span>Total</span><span>'+ecMoney(ecCartTotal())+'</span></div></div></div>';
+    '<div class="row"><span>Subtotal</span><span>'+ecMoney(ecCartTotal())+'</span></div>'+
+    '<div class="row"><span>GST @ 18%</span><span>'+ecMoney(ecGstAmount())+'</span></div>'+
+    '<div class="row total"><span>Total</span><span>'+ecMoney(ecGrandTotal())+'</span></div></div></div>';
 }
 function v_confirm(){
   var o=EC.order;
@@ -434,7 +441,7 @@ document.addEventListener('click',function(e){
   else if(act==='place-order'){
     var gst=document.getElementById('co-gstin').value.trim(),ge=document.getElementById('gst-err');
     if(gst&&gst.length!==15){ge.textContent='GSTIN must be exactly 15 characters (F2 / F4 validation).';return;}ge.textContent='';
-    var total=ecCartTotal(),pay=document.querySelector('input[name=pay]:checked').value,gw=document.querySelector('input[name=gw]:checked').value;
+    var total=ecGrandTotal(),pay=document.querySelector('input[name=pay]:checked').value,gw=document.querySelector('input[name=gw]:checked').value;
     var oid='ORD-'+(1005+EC.orders.length);
     var paid=pay==='full'?total:Math.round(total/2);
     var o={id:oid,date:'27 Nov 2026',customer:'Rahul Verma',items:EC.cart.map(function(i){return{name:i.name,qty:i.qty,price:i.price}}),total:total,paid:paid,method:pay==='full'?'full':(gw==='gateway'?'advance':'advance-offline'),status:0,progress:['received'],mismatch:false};

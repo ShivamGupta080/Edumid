@@ -1564,7 +1564,9 @@ function ic(name, cls) {
     return '<span class="chip ' + (tone || '') + '"><span class="dot"></span>' + SA_es(text) + '</span>';
   }
   function SA_spark(vals, tone) {
+    if (!vals || !vals.length) return '';
     var w = 120, h = 34, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    if (vals.length === 1) return '';
     var pts = vals.map(function (v, i) {
       var x = (i / (vals.length - 1)) * w;
       var y = h - ((v - mn) / ((mx - mn) || 1)) * (h - 6) - 3;
