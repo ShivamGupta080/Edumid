@@ -101,6 +101,12 @@ FOLLOW-UP (next task):
   (no QR lib in `03_SOURCE_CODE/web`). Backend emits the link; the renderer needs
   a QR dependency (e.g. `qrcode`) — dependency decision + Next.js build verify.
 
+DONE 2026-11-29 (follow-up): `react-qr-code@2.2.0` added; `CardPreview.tsx` renders
+the card's `qr.data` as a scannable QR at the design's qr box; `api.ts` adds
+`QrSpec`. `next build` green (all routes incl. /design-studio), page loads without
+hydration error. Committed `e199371`. pnpm-workspace.yaml gained `packages: ['.']`
+(the web pkg is the single workspace root — required for `pnpm add` to resolve).
+
 ## Concurrency note
 
 My earlier V-card backend+frontend+tests were committed by a CONCURRENT worker
