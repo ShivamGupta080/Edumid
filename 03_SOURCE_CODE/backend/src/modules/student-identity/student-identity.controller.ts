@@ -88,4 +88,23 @@ export class StudentIdentityController {
     if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Verification link is invalid or expired' });
     return result;
   }
+
+  /**
+   * GET /api/identity/vcard/:token — PUBLIC, read-only V-card for a scanned QR.
+   * Returns the form-settings-allowed fields (same as the printed card) +
+   * school branding for the person the token identifies. Rate-limited.
+   */
+  @Get('identity/vcard/:token')
+  @Public() // scanned QR page, not a logged-in user (§15.4)
+  @HttpCode(HttpStatus.OK)
+  async identityVcard(@Req() req: any, @Param('token') token: string) {
+    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
+      || req.ip || 'unknown';
+    if (rateLimited(`vcard:${ip}`)) {
+      throw new NotFoundException({ code: 'RATE_LIMITED', message: 'Too many verification requests' });
+    }
+    const result = await this.identity.getPublicVcard(token);
+    if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Verification link is invalid or expired' });
+    return result;
+  }
 }

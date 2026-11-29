@@ -346,6 +346,69 @@ var CFG=loadCfg();
 function loadCfg(){try{var c=JSON.parse(localStorage.getItem("edumid_cfg")||"{}");for(var k in DEF_CFG)if(!(k in c))c[k]=DEF_CFG[k];return c;}catch(e){return JSON.parse(JSON.stringify(DEF_CFG));}}
 function saveCfg(){localStorage.setItem("edumid_cfg",JSON.stringify(CFG));}
 
+/* =============== LIVE SYSTEM BINDING (QR → encrypted token → vcard) =============== */
+/* Bind the page to the EdumID backend (PRS §15.4). When `?token=` is present the
+   page fetches GET /api/v1/identity/vcard/:token (public) and renders the real
+   person's form-settings-allowed detail. Mock STUDENTS/SCHOOL are only the
+   no-token fallback (design/dev). */
+var API_BASE=(typeof window.EDUMID_API_BASE==="string"&&window.EDUMID_API_BASE)
+  ?window.EDUMID_API_BASE
+  :(location.protocol.indexOf("http")===0?location.origin+"/api/v1":null);
+var LIVE_TOKEN=null;   // encrypted token when bound (the scanned link)
+var LIVE_KIND=null;    // 'student' | 'staff'
+
+/* Map the vcard endpoint response to the page's student shape (allowed fields only). */
+function vcardToStudent(d){
+  var st={sid:"",name:"",cls:"",sec:"",roll:"",dob:"",gender:"",blood:"",guardian:"",gphone:"",address:"",validTill:"",photo:"",kind:LIVE_KIND};
+  if(!d)return st;
+  var byKey={};(d.fields||[]).forEach(function(f){byKey[f.key]=f.text;});
+  var p=d.person||{};
+  if(d.kind==="staff"){
+    st.sid=p.staff_id||p.id||"";
+    st.name=p.name||"";
+    st.cls=p.role||byKey.role||"";
+    st.sec="";st.roll="";
+    st.photo=p.photo_url||"";
+    return st;
+  }
+  st.sid=p.admission_no||p.id||"";
+  st.name=p.name||"";
+  st.cls=byKey["class"]||"";
+  st.sec=byKey["section"]||byKey["sec"]||"";
+  st.roll=byKey["roll_no"]||p.roll_no||"";
+  st.validTill=byKey["valid_till"]||"";
+  st.photo=p.photo_url||"";
+  /* Only present when the school's form settings allow them (never leaked). */
+  st.dob=byKey["dob"]||"";st.blood=byKey["blood_group"]||"";st.gender=byKey["gender"]||"";
+  st.guardian=byKey["guardian"]||"";st.gphone=byKey["guardian_phone"]||"";
+  st.address=byKey["address"]||"";
+  return st;
+}
+/* Merge school branding from the endpoint onto the page's SCHOOL object. */
+function vcardToSchool(d){
+  var s=JSON.parse(JSON.stringify(SCHOOL));
+  if(d&&d.school){
+    if(d.school.name)s.name=d.school.name;
+    if(d.school.logo_url)s.logoData=d.school.logo_url;
+    if(d.school.primary_color)s.brandColor=d.school.primary_color;
+  }
+  return s;
+}
+/* Fetch + render the live V-card from an encrypted token (public endpoint). */
+function loadToken(p,app){
+  if(!API_BASE){toast("No API base — showing demo");draw(getStudent(p.get("sid"))||STUDENTS[0],p);return;}
+  app.className="wrap";app.innerHTML='<div class="ldr">Loading digital V-Card…</div>';
+  fetch(API_BASE+"/identity/vcard/"+encodeURIComponent(p.get("token")))
+    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+    .then(function(j){
+      var d=j&&j.data;if(!d)throw new Error("empty");
+      LIVE_TOKEN=p.get("token");LIVE_KIND=d.kind||"student";
+      var st=vcardToStudent(d);if(d.school)SCHOOL=vcardToSchool(d);
+      draw(st,p);
+    })
+    .catch(function(){toast("Link invalid or expired");draw(getStudent(p.get("sid"))||STUDENTS[0],p);});
+}
+
 /* =============== SECTION REGISTRY =============== */
 function statsRow(){var a=[["stStudents","Students","stStudentsSuf"],["stTeachers","Teachers",""],["stYears","Years",""],["stPass","Result","stPassSuf"]];
  return '<div class="stats">'+a.map(function(x){var suf=SCHOOL[x[2]]||"";return '<div class="stat"><div class="v" data-count="'+esc(SCHOOL[x[0]])+'" data-suf="'+esc(suf)+'">0'+esc(suf)+'</div><div class="l">'+x[1]+'</div></div>';}).join("")+'</div>';}
@@ -354,7 +417,7 @@ function fd(d){if(!d)return "—";var p=String(d).split("-");return p.length===3
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank">$1</a>').replace(/\n/g,"<br>");}
 function sh(i,t,s){return '<div class="sec-head"><div class="sec-ico">'+i+'</div><div style="flex:1"><div class="sec-title">'+esc(t)+'</div>'+(s?'<div class="sec-sub">'+esc(s)+'</div>':'')+'</div></div>';}
 function baseUrl(){return location.origin+location.pathname;}
-function stuLink(st){return baseUrl()+"?tpl="+currentTpl+"&sid="+encodeURIComponent(st.sid);}
+function stuLink(st){ if(LIVE_TOKEN) return baseUrl()+"?token="+encodeURIComponent(LIVE_TOKEN); return baseUrl()+"?tpl="+currentTpl+"&sid="+encodeURIComponent(st.sid);}
 function qrSrc(u){var c=(getTpl(currentTpl).pal.brand||"#00696e").replace("#","");return "https://api.qrserver.com/v1/create-qr-code/?size=240x240&color="+c+"&bgcolor=ffffff&margin=0&data="+encodeURIComponent(u);}
 
 var SEC={
@@ -524,8 +587,14 @@ function render(){
   var p=new URLSearchParams(location.search),app=$("app");
   if(p.has("pick")){applyTheme(TPLS[0]);app.className="wrap wide";app.innerHTML=galleryHTML();bindGallery();document.title="EdumID · 100 Templates";return;}
   if(p.has("admin")){applyTheme(TPLS[0]);app.className="wrap";app.innerHTML=studioHTML();bindStudio();document.title="EdumID · Studio";return;}
+  if(p.get("token")){loadToken(p,app);return;}   // live V-card via encrypted token (public)
   var t=getTpl(p.get("tpl")||currentTpl);currentTpl=t.id;
   var st=getStudent(p.get("sid"))||STUDENTS[0];
+  draw(st,p);
+}
+function draw(st,p){
+  var app=$("app");
+  var t=getTpl(p.get("tpl")||currentTpl);currentTpl=t.id;
   bumpViews(st.sid);
   if(CFG.password&&!sessionStorage.getItem("edumid_unlock")){
     document.body.style.background="#cfd8db";

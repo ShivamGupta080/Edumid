@@ -3720,7 +3720,7 @@ function ic(name, cls) {
 
           var j = AD_stuJourney(s);
 
-          return '<tr class="row-link" data-drill="student" data-drill-id="' + s.id + '"><td><div class="cell-main">' + AD_esc(s.name) + '</div><div class="cell-sub">' + s.id + '</div></td>' +
+          return '<tr class="row-link" data-drill="student" data-drill-id="' + s.id + '"><td><div class="cell-main">' + AD_esc(s.name) + '</div><div class="cell-sub">Guardian: ' + AD_esc(s.guardian || '—') + ' · ' + s.id + '</div></td>' +
 
             '<td><div class="cell-sub">' + AD_esc(s.school) + '</div></td><td><span class="chip info">' + AD_esc(s.cls) + '</span></td><td>' + AD_photoChip(s.photo) + '</td>' +
 

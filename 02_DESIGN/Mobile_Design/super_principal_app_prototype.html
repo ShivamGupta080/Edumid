@@ -4268,6 +4268,7 @@ function rosterItem(s) {
     '<div style="flex:1;min-width:0"><div class="r-name">' + s.name + '</div>' +
     '<div class="r-meta">Campus <span class="sp-code">' + s.campus + '</span>' + (campus ? ' · ' + campus.name : '') + '</div>' +
     '<div class="r-meta">' + s.cls + ' · Roll ' + s.roll + ' · ' + s.admission + (c ? ' · ' + c.teacher : '') + '</div>' +
+    '<div class="r-meta t-muted">Father: ' + (s.father || '—') + ' · +91 98' + (s.admission || '').slice(-4) + ' 21' + (s.roll || '').slice(-2) + '</div>' +
     '<div class="status-strip">' +
       chip('ok', fl.enrollment) + chip(fl.photo === 'Photo pending' ? 'warn' : 'ok', fl.photo) +
       chip(fl.data === 'Data incomplete' ? 'err' : 'ok', fl.data) +

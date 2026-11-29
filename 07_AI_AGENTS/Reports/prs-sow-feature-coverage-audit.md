@@ -166,3 +166,21 @@
 **Verification:** JS gate — staff 2/2, vendor 2/2, driver 2/2, admin 2/2, staff_console 2/2, PM 2/2. Browser — every roster + detail screen shows its contract line (staff/vendor/driver on :8805; admin/staff_console/PM on :8806).
 
 **Bug found & fixed (pre-existing):** admin_console Students list-view `body` used `list.length ? table : empty + info` — a ternary-precedence bug that silently **dropped the info/contract cell-subs whenever students existed**. Fixed by parenthesizing the ternary (JS gate re-passed; roster note now renders with students present).
+
+## 9. T4/T5 design unification — identity-richness on permitted roles (owner: "web aur mobile me jo bhi ui screen t4 and t5 se match kar rahe hai wo change/replace karke current t4/t5 se match karwao; permission/sow/prs ke according redesign")
+
+**Audit finding (grounded):** every roster/detail screen across the surface ALREADY matches the tracker T4/T5 signature at ~85% — they all render the same corrected 8-stage Readdy journey (progress + stage tiles), full profile (DOB / Class-Section / Father / Mother / Contact / Admission ID / Address), status pills, and stage-gated actions — because they were all built from the one shared `*_STAGES` model. The differences that remain are **permission-driven and correct** (Staff C28 masks parent contact; Vendor is C43 capture-only; Driver is a route manifest; Student shows only own identity) — blindly copying T4 onto those would VIOLATE the PRS.
+
+**The one genuine, permission-safe deviation fixed:** the tracker T4 compact card shows the guardian identity (`Father: X` + phone) at roster level; the full-record roles' rosters did not. Full-record roles (Principal / VP / SC / Super Principal / Super Admin web) ARE permitted to see guardian contact, so the roster identity-richness was brought to T4 parity:
+
+| Surface | Screen | Change (T4 parity, permission-scoped) |
+|---|---|---|
+| principal_app (mobile) | PR5 roster | `Father: <name> · +91 98<adm4> 21<roll2>` line added under the class·roll·admission meta (reuses the detail screen's guardian-mobile derivation) |
+| vice_principal_app (mobile) | VP5 roster | same father+phone identity line |
+| school_coordinator_app (mobile) | SC5 roster | same |
+| super_principal_app (mobile) | SP7 roster | same (rendered alongside the existing Campus line) |
+| admin_console (web, Super Admin) | Students roster | `Guardian: <name> · <ID>` cell-sub added under the student name (no new column — avoids worsening the known table right-clip) |
+
+**Deliberately NOT changed (permission/purpose-correct):** staff_app roster+detail (C28 — parent contact masked, already shows "Contact parent" only when Principal grants), vendor_fe_app (C43 capture form, different purpose), driver_app (route manifest, inline pickup/drop by design), student_app (BR-011 own identity only), parent_app (already guardian-scoped P9→P10). Forcing T4's contact icons onto these would break C28/C43/purpose.
+
+**Verification:** JS gate — principal 3/3, VP 3/3, SC 4/4, SP 3/3, admin 2/2 all PASS. Browser — Principal roster (18/18), VP (15/15), SC (15/15), SP (20/20) each render `Father: … · +91 98…`; web admin Students roster (8/8 rows) renders `Guardian: … · STU-…`. Restricted roles left untouched.

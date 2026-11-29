@@ -162,4 +162,93 @@ export class StudentIdentityService {
       },
     };
   }
+
+  /**
+   * GET /api/identity/vcard/:token — PUBLIC, read-only V-card for a scanned QR.
+   * Verifies the HMAC token, resolves the person (student or staff), and returns
+   * the form-settings-allowed fields (the same set the printed card carries) +
+   * school branding. Invalid/expired token → null (controller maps to 401).
+   */
+  async getPublicVcard(token: string): Promise<Record<string, unknown> | null> {
+    const payload = verifyCardToken(token);
+    if (!payload) return null;
+    const kind = payload.kind ?? 'student';
+    return kind === 'staff'
+      ? this.getStaffVcard(payload.sid, payload.cid)
+      : this.getStudentVcard(payload.sid, payload.cid, token);
+  }
+
+  /** Student V-card: the render-ready card bundle (form-settings-allowed fields). */
+  private async getStudentVcard(studentId: string, clientId: string, token: string): Promise<Record<string, unknown> | null> {
+    const bundle = await this.cards.getCardBundle(clientId, studentId);
+    if (!bundle) return null;
+    return {
+      data: {
+        kind: 'student',
+        person: {
+          id: bundle.student.id,
+          name: bundle.student.full_name,
+          admission_no: bundle.student.admission_no,
+          roll_no: bundle.student.roll_no,
+          photo_url: bundle.photo_url,
+        },
+        // Same fields as the printed card (template design's field set = form-settings allowed).
+        fields: (bundle.card?.fields ?? []).map((f: { key: string; text: string }) => ({ key: f.key, text: f.text })),
+        card_meta: {
+          width: bundle.card?.width ?? 1050,
+          height: bundle.card?.height ?? 675,
+          background: bundle.card?.background ?? null,
+          photo: bundle.card?.photo ?? null,
+        },
+        template: bundle.template,
+        school: await this.schoolBranding(clientId),
+        verification_url: `/api/verify-card/${token}`,
+      },
+    };
+  }
+
+  /** Staff/teacher V-card: identification projection (role/designation + photo). */
+  private async getStaffVcard(userId: string, clientId: string): Promise<Record<string, unknown> | null> {
+    const u = await this.pool.query(
+      `SELECT u.id, u.full_name, u.email, u.status,
+              (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                WHERE ur.user_id = u.id LIMIT 1) AS role_key
+         FROM users u
+        WHERE u.id = $1 AND u.client_id = $2 AND u.status = 'active'`,
+      [userId, clientId],
+    );
+    const row = u.rows[0];
+    if (!row) return null;
+    return {
+      data: {
+        kind: 'staff',
+        person: {
+          id: row.id,
+          name: row.full_name,
+          role: row.role_key ?? null,
+          staff_id: row.id,
+          photo_url: null,
+          email: row.email,
+        },
+        fields: [
+          { key: 'name', text: row.full_name ?? '' },
+          { key: 'role', text: row.role_key ?? '' },
+          { key: 'staff_id', text: row.id },
+        ],
+        school: await this.schoolBranding(clientId),
+      },
+    };
+  }
+
+  /** School branding for the V-card (name + theme/logo when present). */
+  private async schoolBranding(clientId: string): Promise<Record<string, unknown>> {
+    const r = await this.pool.query(`SELECT * FROM clients WHERE id = $1`, [clientId]);
+    const c = r.rows[0];
+    if (!c) return { name: 'Institution' };
+    return {
+      name: c.name ?? 'Institution',
+      logo_url: c.logo_url ?? c.logo ?? null,
+      primary_color: c.primary_color ?? c.theme_color ?? null,
+    };
+  }
 }

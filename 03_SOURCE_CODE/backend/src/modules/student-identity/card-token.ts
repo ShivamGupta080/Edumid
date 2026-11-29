@@ -8,10 +8,13 @@ import * as crypto from 'crypto';
  * (CARD_VERIFY_SECRET, falling back to JWT_ACCESS_SECRET) and never leaves
  * the server. Tokens are verified with a constant-time compare.
  */
+export type CardTokenKind = 'student' | 'staff';
+
 export interface CardTokenPayload {
-  sid: string; // student id
+  sid: string; // person id (student id, or user id when kind === 'staff')
   cid: string; // client (school) id
   exp: number; // epoch seconds
+  kind?: CardTokenKind; // 'student' (default) | 'staff' — backward-compatible
 }
 
 function b64url(buf: Buffer): string {
@@ -33,10 +36,20 @@ function sign(data: string): string {
 /** Default validity: 7 days (share links are time-limited, §15.4). */
 export const CARD_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-export function mintCardToken(sid: string, cid: string, ttlSeconds = CARD_TOKEN_TTL_SECONDS): string {
-  const payload: CardTokenPayload = { sid, cid, exp: Math.floor(Date.now() / 1000) + ttlSeconds };
+/** Mint a token for any person kind (student or staff). */
+export function mintIdentityToken(
+  pid: string,
+  cid: string,
+  kind: CardTokenKind,
+  ttlSeconds = CARD_TOKEN_TTL_SECONDS,
+): string {
+  const payload: CardTokenPayload = { sid: pid, cid, kind, exp: Math.floor(Date.now() / 1000) + ttlSeconds };
   const body = b64url(Buffer.from(JSON.stringify(payload), 'utf8'));
   return `${body}.${sign(body)}`;
+}
+
+export function mintCardToken(sid: string, cid: string, ttlSeconds = CARD_TOKEN_TTL_SECONDS): string {
+  return mintIdentityToken(sid, cid, 'student', ttlSeconds);
 }
 
 /** Verify signature + expiry; returns the payload or null (never throws). */

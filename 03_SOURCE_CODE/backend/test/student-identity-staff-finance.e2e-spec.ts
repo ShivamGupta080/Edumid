@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { createApp } from '../src/main';
 import { uniqueEmail, uniquePhone } from './helpers/unique';
+import { mintIdentityToken } from '../src/modules/student-identity/card-token';
 
 /**
  * PRS §15.3/§15.4 — student identity (read-only), staff operations and the
@@ -291,5 +292,61 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(r2.status).toBe(401);
     const r3 = await request(app.getHttpServer()).post('/api/v1/staff/gate-scan').send({});
     expect(r3.status).toBe(401);
+  });
+
+  it('public identity/vcard returns the form-settings-allowed fields for a signed token', async () => {
+    const { clientId, clientName } = await seedSchool('vc1');
+    const studentId = await seedStudent(clientId, 'VC-1001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId);
+
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+
+    // PUBLIC — no Authorization header.
+    const res = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.kind).toBe('student');
+    expect(res.body.data.person.name).toBe('Ada Lovelace');
+    expect(res.body.data.person.admission_no).toBe('VC-1001');
+    // form-settings-allowed fields (same set as the printed card).
+    const keys = (res.body.data.fields as Array<{ key: string }>).map((f) => f.key);
+    expect(keys).toContain('name');
+    expect(keys).toContain('admission_no');
+    expect(res.body.data.school.name).toBe(clientName);
+    expect(res.body.data.verification_url).toContain('/api/verify-card/');
+    // C28: the public V-card never leaks DOB / parent contact / address.
+    expect(JSON.stringify(res.body)).not.toContain('1999-01-01');
+    expect(JSON.stringify(res.body)).not.toContain(PARENT_PHONE);
+    expect(JSON.stringify(res.body)).not.toContain(PARENT_ADDRESS);
+  });
+
+  it('identity/vcard rejects a tampered token (401) — no cross-user detail leak', async () => {
+    const { clientId } = await seedSchool('vc2');
+    const studentId = await seedStudent(clientId, 'VC-2001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId);
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+
+    // Flip a char in the payload part → HMAC mismatch → must reject.
+    const [body, mac] = vtoken.split('.');
+    const tampered = `${body.slice(0, -1)}${body.endsWith('A') ? 'B' : 'A'}.${mac}`;
+    const res = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${tampered}`);
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('INVALID_CARD_TOKEN');
+  });
+
+  it('identity/vcard resolves a staff member via a signed staff token (role + staff id)', async () => {
+    const { clientId } = await seedSchool('vc3');
+    const staff = await seedSchoolUser(clientId, 'staff');
+    const vtoken = mintIdentityToken(staff.userId, clientId, 'staff');
+
+    const res = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.kind).toBe('staff');
+    expect(res.body.data.person.name).toBe('staff');
+    expect(res.body.data.person.role).toBe('staff');
+    expect(res.body.data.person.staff_id).toBeTruthy();
   });
 });
