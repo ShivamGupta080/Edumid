@@ -265,7 +265,7 @@ var SCHOOL={name:"The Darjee School",tagline:"A Joyful Start To A Lifelong Journ
  stStudents:1200,stStudentsSuf:"+",stTeachers:68,stYears:38,stPass:98,stPassSuf:"%",
  facilities:[["📚","Smart Classrooms","Digital boards & interactive learning in every class."],["🔬","Science & Computer Labs","Hands-on labs for physics, chemistry, biology & coding."],["🏆","Sports & Playground","Large ground for cricket, football, athletics & indoor games."],["🎨","Arts & Music Studio","Dedicated space for painting, craft, music and dance."],["🚌","Safe Transport","GPS-tracked buses with trained attendants on every route."],["🏥","Medical & Counselling","On-campus infirmary and student wellness counsellor."]],
  gallery:[["🏫","Campus",""],["📚","Library",""],["🔬","Labs",""],["🏆","Sports",""],["🎭","Cultural Fest",""],["🧪","Exhibition",""]],
-coverVideo:"",heroVideo:"",feeQr:"",youtube:"https://youtube.com/@darjeeschool",
+coverVideo:"",heroVideo:"",feeQr:"",upiId:"",feeAmount:"",paymentLink:"",youtube:"https://youtube.com/@darjeeschool",
  hours:[["Monday","07:00 AM - 02:00 PM"],["Tuesday","07:00 AM - 02:00 PM"],["Wednesday","07:00 AM - 02:00 PM"],["Thursday","07:00 AM - 02:00 PM"],["Friday","07:00 AM - 02:00 PM"],["Saturday","08:00 AM - 12:00 PM"],["Sunday",""]],
  social:[["yt","YouTube","https://youtube.com/@darjeeschool"],["ig","Instagram","https://instagram.com/darjeeschool"],["fb","Facebook","https://facebook.com/darjeeschool"],["wa","WhatsApp","https://wa.me/919820000000"],["web","Website","https://darjeeschool.edu.in"]]};
 var STUDENTS=[
@@ -346,7 +346,7 @@ var CFG=loadCfg();
 function loadCfg(){try{var c=JSON.parse(localStorage.getItem("edumid_cfg")||"{}");for(var k in DEF_CFG)if(!(k in c))c[k]=DEF_CFG[k];if(c.order&&c.order.indexOf("feeqr")<0)c.order.push("feeqr");if(c.enabled&&!("feeqr" in c.enabled))c.enabled.feeqr=1;return c;}catch(e){return JSON.parse(JSON.stringify(DEF_CFG));}}
 function saveCfg(){localStorage.setItem("edumid_cfg",JSON.stringify(CFG));}
 /* School-level extras (fee QR, hero video, YouTube) — persist across reloads. */
-var SCHOOL_EXTRAS=["heroVideo","feeQr","youtube"];
+var SCHOOL_EXTRAS=["heroVideo","feeQr","upiId","feeAmount","paymentLink","youtube"];
 function loadSchool(){try{var s=JSON.parse(localStorage.getItem("edumid_school")||"{}");SCHOOL_EXTRAS.forEach(function(k){if(typeof s[k]==="string")SCHOOL[k]=s[k];});}catch(e){}}
 function saveSchool(){var s={};SCHOOL_EXTRAS.forEach(function(k){s[k]=SCHOOL[k]||"";});localStorage.setItem("edumid_school",JSON.stringify(s));}
 /* Keep the YouTube social icon in sync with SCHOOL.youtube. */
@@ -397,6 +397,10 @@ function vcardToSchool(d){
     if(d.school.name)s.name=d.school.name;
     if(d.school.logo_url)s.logoData=d.school.logo_url;
     if(d.school.primary_color)s.brandColor=d.school.primary_color;
+    var ex=d.school.extras; // school-configurable V-card extras (persisted via settings)
+    if(ex){
+      ["upiId","feeQr","feeAmount","paymentLink","heroVideo","youtube"].forEach(function(k){ if(typeof ex[k]==="string") s[k]=ex[k]; });
+    }
   }
   return s;
 }
@@ -425,6 +429,9 @@ function sh(i,t,s){return '<div class="sec-head"><div class="sec-ico">'+i+'</div
 function baseUrl(){return location.origin+location.pathname;}
 function stuLink(st){ if(LIVE_TOKEN) return baseUrl()+"?token="+encodeURIComponent(LIVE_TOKEN); return baseUrl()+"?tpl="+currentTpl+"&sid="+encodeURIComponent(st.sid);}
 function qrSrc(u){var c=(getTpl(currentTpl).pal.brand||"#00696e").replace("#","");return "https://api.qrserver.com/v1/create-qr-code/?size=240x240&color="+c+"&bgcolor=ffffff&margin=0&data="+encodeURIComponent(u);}
+/* Fee section helpers: UPI deep-link QR (generated) vs uploaded QR image. */
+function upiLink(){var u="upi://pay?pa="+encodeURIComponent(SCHOOL.upiId||"")+"&pn="+encodeURIComponent(SCHOOL.name||"")+"&cu=INR";var a=String(SCHOOL.feeAmount||"").replace(/[^0-9.]/g,"");if(a)u+="&am="+a;return u;}
+function feeQrHas(){return !!(SCHOOL.feeQr||SCHOOL.upiId||SCHOOL.paymentLink||SCHOOL.feeAmount);}
 
 var SEC={
  stats:function(st){return statsRow();},
@@ -438,7 +445,7 @@ var SEC={
  social:function(st){return '<section class="section reveal">'+sh("🌐","Connect With School")+'<div class="social">'+SCHOOL.social.map(function(x){return '<a class="sbtn" href="'+ensureHttp(x[2])+'" target="_blank" title="'+esc(x[1])+'"><svg viewBox="0 0 24 24"><path d="'+(SP[x[0]]||SP.web)+'"/></svg></a>';}).join("")+'</div></section>';},
  enquiry:function(st){return '<section class="section reveal">'+sh("📝","Admission Enquiry","School से contact करने के लिए form भरें")+'<div style="display:flex;flex-direction:column;gap:10px"><input class="st-in" id="eq_name" placeholder="Parent / Student Name" style="color:var(--on)"><input class="st-in" id="eq_phone" placeholder="Mobile Number" style="color:var(--on)"><textarea class="st-in" id="eq_msg" rows="3" placeholder="Message / Class interested in..." style="color:var(--on)"></textarea><button class="btn btn-filled" data-act="enquiry">✉️ Send Enquiry</button></div></section>';},
  qr:function(st){return '<section class="section reveal">'+sh("🔗","Digital ID · Scan to Verify")+'<div class="qr-box"><div class="qr-img"><img src="'+qrSrc(stuLink(st))+'" alt="QR"></div><div class="qr-link">'+esc(stuLink(st))+'</div><div style="font-size:12.5px;color:var(--on2)">Yahi QR / link NFC ID card par bhi hota hai.</div></div><div class="btn-row"><button class="btn btn-filled" data-act="share">🔗 Share</button><button class="btn btn-tonal" data-act="vcf">📇 Save Contact</button><button class="btn btn-tonal" data-act="print">🖨️ Print</button><button class="btn btn-out" data-act="gallery">🎨 Templates</button><button class="btn btn-out" data-act="studio">⚙️ Studio</button></div></section>';}
-,feeqr:function(st){ if(!SCHOOL.feeQr) return ""; return '<section class="section reveal">'+sh("💳","Pay Fees Online","Fees jama karne ke liye scan karein")+'<div class="qr-box"><div class="qr-img" style="padding:12px"><img src="'+esc(SCHOOL.feeQr)+'" alt="Fee QR"></div><div style="font-size:12.5px;color:var(--on2)">Apne UPI / bank app se ye payment QR scan karein</div></div><a class="btn btn-tonal" href="'+esc(ensureHttp(SCHOOL.feeQr))+'" target="_blank" style="width:100%;margin-top:12px">🔍 Open Fee QR</a></section>';}
+,feeqr:function(st){ if(!feeQrHas()) return ""; var amt=SCHOOL.feeAmount?'<div style="font-size:15px;font-weight:800;color:var(--brand);margin-bottom:10px">💰 Amount: '+esc(SCHOOL.feeAmount)+'</div>':""; var qrImg=SCHOOL.upiId?'<img src="'+qrSrc(upiLink())+'" alt="Fee QR">':(SCHOOL.feeQr?'<img src="'+esc(SCHOOL.feeQr)+'" alt="Fee QR">':""); var qrBlock=qrImg?'<div class="qr-box"><div class="qr-img" style="padding:12px">'+qrImg+'</div><div style="font-size:12.5px;color:var(--on2)">'+(SCHOOL.upiId?'UPI ID: '+esc(SCHOOL.upiId):'Apne UPI / bank app se ye payment QR scan karein')+'</div></div>':""; var payBtn=SCHOOL.paymentLink?'<a class="btn btn-filled" href="'+esc(ensureHttp(SCHOOL.paymentLink))+'" target="_blank" style="width:100%;margin-top:12px">💳 Pay Online</a>':""; var openBtn=(SCHOOL.feeQr&&!SCHOOL.upiId)?'<a class="btn btn-tonal" href="'+esc(ensureHttp(SCHOOL.feeQr))+'" target="_blank" style="width:100%;margin-top:12px">🔍 Open Fee QR</a>':""; return '<section class="section reveal">'+sh("💳","Pay Fees Online","Fees jama karne ke liye scan karein")+amt+qrBlock+payBtn+openBtn+'</section>';}
 };
 function customSections(){return CFG.custom.map(function(c,i){return '<section class="section reveal">'+sh(c.icon||"📌",c.title||"Custom")+'<div class="about-txt">'+linkify(c.body||"")+'</div></section>';}).join("");}
 function orderedBody(st){
@@ -670,7 +677,12 @@ function studioHTML(){
   +'<div class="st-card"><h2>🔒 Password Protection</h2><div class="st-row"><span class="st-lbl">Set password <small>Blank = no lock</small></span><input class="st-in" id="pwSet" value="'+esc(CFG.password||"")+'" placeholder="password" style="width:150px"></div><button class="st-btn" id="pwSave">Save Password</button></div>'
   +'<div class="st-card"><h2>🎥 Cover Video</h2><input class="st-in" id="cvUrl" placeholder="Video URL (mp4)" value="'+esc(SCHOOL.coverVideo||"")+'"><button class="st-btn" id="cvSave" style="margin-top:10px">Save Video</button></div>'
   +'<div class="st-card"><h2>🎬 Hero Video (top banner)</h2><input class="st-in" id="hvUrl" placeholder="Video URL (mp4) — page ke sabse upar" value="'+esc(SCHOOL.heroVideo||"")+'"><button class="st-btn" id="hvSave" style="margin-top:10px">Save Hero Video</button><div style="font-size:11px;color:#7d8fa3;margin-top:8px">Khali rakhein toh top banner hide rahega.</div></div>'
-  +'<div class="st-card"><h2>💳 Fee QR</h2><input class="st-in" id="fqUrl" placeholder="Fee payment QR image ka link (https://...)" value="'+esc(SCHOOL.feeQr||"")+'"><button class="st-btn" id="fqSave" style="margin-top:10px">Save Fee QR</button><div style="font-size:11px;color:#7d8fa3;margin-top:8px">School apna UPI/bank QR ka image link paste karein. Khali = section hide.</div></div>'
+  +'<div class="st-card"><h2>💳 Fee / Payment</h2>'
+  +'<input class="st-in" id="fqUpi" placeholder="UPI ID (school@upi) — QR khud generate ho jayega" value="'+esc(SCHOOL.upiId||"")+'" style="margin-bottom:8px">'
+  +'<input class="st-in" id="fqUrl" placeholder="Ya Fee QR image ka link (https://...)" value="'+esc(SCHOOL.feeQr||"")+'" style="margin-bottom:8px">'
+  +'<input class="st-in" id="fqAmt" placeholder="Fee amount (₹1500)" value="'+esc(SCHOOL.feeAmount||"")+'" style="margin-bottom:8px">'
+  +'<input class="st-in" id="fqPay" placeholder="Payment link (https://pay/...)" value="'+esc(SCHOOL.paymentLink||"")+'">'
+  +'<button class="st-btn" id="fqSave" style="margin-top:10px">Save Fee</button><div style="font-size:11px;color:#7d8fa3;margin-top:8px">UPI ID doge toh QR khud ban jayega; warna QR image link. Teeno optional — jo khali woh hide.</div></div>'
   +'<div class="st-card"><h2>▶️ YouTube Channel</h2><input class="st-in" id="ytUrl" placeholder="https://youtube.com/@yourchannel" value="'+esc(SCHOOL.youtube||"")+'"><button class="st-btn" id="ytSave" style="margin-top:10px">Save YouTube</button></div>'
   +'<div class="st-card"><h2>📊 View Counter</h2><div class="st-row"><span class="st-lbl">EDU-1024 views</span><b>'+getViews("EDU-1024")+'</b></div><button class="st-btn ghost" id="resetViews">Reset counters</button></div>'
   +'<div class="st-card"><h2>📲 NFC / PWA</h2><div class="st-row"><span class="st-lbl">NFC-ready <small>Same URL NFC tag par likha ja sakta hai</small></span><span class="chip" style="background:var(--brand);color:#fff">✓ Ready</span></div><div class="st-row"><span class="st-lbl">PWA offline <small>Add to Home Screen supported</small></span><span class="chip" style="background:var(--brand);color:#fff">✓ On</span></div></div>'
@@ -692,7 +704,7 @@ function bindStudio(){
   var pw=$("pwSave");if(pw)pw.onclick=function(){CFG.password=$("pwSet").value;saveCfg();sessionStorage.removeItem("edumid_unlock");toast("Password saved");};
   var cv=$("cvSave");if(cv)cv.onclick=function(){SCHOOL.coverVideo=$("cvUrl").value;toast("Video saved (session)");};
   var hv=$("hvSave");if(hv)hv.onclick=function(){SCHOOL.heroVideo=$("hvUrl").value.trim();saveSchool();toast("Hero video saved");};
-  var fq=$("fqSave");if(fq)fq.onclick=function(){SCHOOL.feeQr=$("fqUrl").value.trim();saveSchool();toast("Fee QR saved");};
+  var fq=$("fqSave");if(fq)fq.onclick=function(){SCHOOL.upiId=$("fqUpi").value.trim();SCHOOL.feeQr=$("fqUrl").value.trim();SCHOOL.feeAmount=$("fqAmt").value.trim();SCHOOL.paymentLink=$("fqPay").value.trim();saveSchool();toast("Fee details saved");};
   var yt=$("ytSave");if(yt)yt.onclick=function(){SCHOOL.youtube=$("ytUrl").value.trim();syncYouTubeSocial();saveSchool();toast("YouTube saved");};
   var rv=$("resetViews");if(rv)rv.onclick=function(){CFG.views={};saveCfg();render();};
   var bt=$("bgType");if(bt)bt.value=CFG.bg.type||"none";

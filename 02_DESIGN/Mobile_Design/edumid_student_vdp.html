@@ -300,7 +300,7 @@ var DEFAULT_SCHOOL={
   ],
   gallery:[["🏫","Campus",""],["📚","Library",""],["🔬","Labs",""],["🏆","Sports",""],["🎭","Cultural Fest",""],["🧪","Exhibition",""]],
   hours:[["Monday","07:00 AM - 02:00 PM"],["Tuesday","07:00 AM - 02:00 PM"],["Wednesday","07:00 AM - 02:00 PM"],["Thursday","07:00 AM - 02:00 PM"],["Friday","07:00 AM - 02:00 PM"],["Saturday","08:00 AM - 12:00 PM"],["Sunday",""]],
-  heroVideo:"", feeQr:"", youtube:"https://youtube.com/@darjeeschool",
+  heroVideo:"", feeQr:"", upiId:"", feeAmount:"", paymentLink:"", youtube:"https://youtube.com/@darjeeschool",
   social:[
     ["yt","YouTube","https://youtube.com/@darjeeschool"],
     ["ig","Instagram","https://instagram.com/darjeeschool"],
@@ -362,6 +362,9 @@ var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
 /* =====================================================================
    PUBLIC STUDENT PROFILE
 ===================================================================== */
+/* Fee helpers: UPI deep-link QR (generated) vs uploaded QR image. */
+function upiLink(){var u="upi://pay?pa="+encodeURIComponent(SCHOOL.upiId||"")+"&pn="+encodeURIComponent(SCHOOL.name||"")+"&cu=INR";var a=String(SCHOOL.feeAmount||"").replace(/[^0-9.]/g,"");if(a)u+="&am="+a;return u;}
+function feeQrHas(){return !!(SCHOOL.feeQr||SCHOOL.upiId||SCHOOL.paymentLink||SCHOOL.feeAmount);}
 function renderProfile(st){
   var s=SCHOOL, dayIdx=(new Date().getDay()+6)%7;
   var waLink="https://wa.me/"+String(st.gphone||"").replace(/[^\d]/g,"");
@@ -449,7 +452,7 @@ function renderProfile(st){
       +'</div>'
       +'<div class="btn-row"><button class="btn btn-filled" data-act="share">🔗 Share / Copy Link</button><button class="btn btn-tonal" data-act="print">🖨️ Print Profile</button></div>'
     +'</section>'
-    +(s.feeQr?'<section class="section reveal">'+secHead("💳","Pay Fees Online","Fees jama karne ke liye scan karein")+'<div class="qr-box"><div class="qr-img" style="padding:12px"><img src="'+esc(s.feeQr)+'" alt="Fee QR"></div><div style="font-size:12.5px;color:var(--on-variant)">Apne UPI / bank app se ye payment QR scan karein</div></div><a class="btn btn-tonal" href="'+esc(ensureHttp(s.feeQr))+'" target="_blank" style="width:100%;margin-top:12px">🔍 Open Fee QR</a></section>':'')
+    +(feeQrHas()?'<section class="section reveal">'+secHead("💳","Pay Fees Online","Fees jama karne ke liye scan karein")+(s.feeAmount?'<div style="font-size:15px;font-weight:800;color:var(--brand);margin-bottom:10px">💰 Amount: '+esc(s.feeAmount)+'</div>':'')+(()=>{var img=s.upiId?'<img src="'+qrSrc(upiLink(),240)+'" alt="Fee QR">':(s.feeQr?'<img src="'+esc(s.feeQr)+'" alt="Fee QR">':'');return img?'<div class="qr-box"><div class="qr-img" style="padding:12px">'+img+'</div><div style="font-size:12.5px;color:var(--on-variant)">'+(s.upiId?'UPI ID: '+esc(s.upiId):'Apne UPI / bank app se ye payment QR scan karein')+'</div></div>':''})()+(s.paymentLink?'<a class="btn btn-filled" href="'+esc(ensureHttp(s.paymentLink))+'" target="_blank" style="width:100%;margin-top:12px">💳 Pay Online</a>':'')+((s.feeQr&&!s.upiId)?'<a class="btn btn-tonal" href="'+esc(ensureHttp(s.feeQr))+'" target="_blank" style="width:100%;margin-top:12px">🔍 Open Fee QR</a>':'')+'</section>':'')
     + edumidFooter(st)
   +'</div>'
 
@@ -571,9 +574,12 @@ function tabContent(s){
   +'<section class="section"><div class="fieldset-t" style="margin-top:0">School Social Links</div><div class="form">'+socialInputs(s)+'</div></section>'
   +'<section class="section"><div class="fieldset-t" style="margin-top:0">Hero Video / Fee QR / YouTube</div><div class="form">'
     +extraInput("heroVideo","🎬 Hero Video — page ke sabse upar (mp4 URL)",s)
-    +extraInput("feeQr","💳 Fee QR — payment QR image ka link",s)
+    +extraInput("upiId","💳 UPI ID (school@upi) — QR khud generate ho jayega",s)
+    +extraInput("feeQr","💳 Ya Fee QR image ka link",s)
+    +extraInput("feeAmount","💰 Fee amount (₹1500)",s)
+    +extraInput("paymentLink","🔗 Payment link (https://pay/...)",s)
     +extraInput("youtube","▶️ YouTube channel URL",s)
-  +'<div style="font-size:11.5px;color:var(--on-variant)">Teeno optional hain — jo field khali chhodoge woh page par hide rahega.</div></div></section>'
+  +'<div style="font-size:11.5px;color:var(--on-variant)">Sabhi optional hain — jo field khali chhodoge woh page par hide rahega. UPI ID doge toh QR khud ban jayega, warna QR image link.</div></div></section>'
   +'<div class="btn-row"><button class="btn btn-filled" data-act="save">💾 Save Content</button><button class="btn btn-tonal" data-act="preview">👁️ Preview</button></div>';
 }
 function facEdit(x,i){return '<div class="rep-row"><input class="fi" data-fac="'+i+'" data-k="0" value="'+esc(x[0])+'" placeholder="📚"><div class="ft"><input data-fac="'+i+'" data-k="1" value="'+esc(x[1])+'" placeholder="Title"><input data-fac="'+i+'" data-k="2" value="'+esc(x[2])+'" placeholder="Description"></div><button class="rep-del" data-del="fac" data-i="'+i+'">✕</button></div>';}

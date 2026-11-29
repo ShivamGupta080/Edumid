@@ -278,11 +278,22 @@ export class StudentIdentityService {
   private async schoolBranding(clientId: string): Promise<Record<string, unknown>> {
     const r = await this.pool.query(`SELECT * FROM clients WHERE id = $1`, [clientId]);
     const c = r.rows[0];
-    if (!c) return { name: 'Institution' };
-    return {
-      name: c.name ?? 'Institution',
-      logo_url: c.logo_url ?? c.logo ?? null,
-      primary_color: c.primary_color ?? c.theme_color ?? null,
-    };
+    const base: Record<string, unknown> = c
+      ? {
+          name: c.name ?? 'Institution',
+          logo_url: c.logo_url ?? c.logo ?? null,
+          primary_color: c.primary_color ?? c.theme_color ?? null,
+        }
+      : { name: 'Institution' };
+    // School-configurable V-card extras (fee QR / UPI ID / fee amount / payment link / hero video / YouTube),
+    // persisted by the school via PUT /settings/client { key: 'vcard_extras', value: {...} }.
+    const extras = await this.pool.query(
+      `SELECT value FROM settings
+        WHERE scope = 'client'
+          AND scope_id IS NOT DISTINCT FROM $1::uuid
+          AND key = 'vcard_extras'`,
+      [clientId],
+    );
+    return { ...base, extras: extras.rows[0]?.value ?? null };
   }
 }

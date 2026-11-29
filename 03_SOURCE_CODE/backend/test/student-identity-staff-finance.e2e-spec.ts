@@ -419,4 +419,42 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('INVALID_CARD_TOKEN');
   });
+
+  it('public vcard includes the school\'s persisted vcard_extras (fee QR / UPI / hero video / YouTube)', async () => {
+    const { clientId } = await seedSchool('vcx');
+    const studentId = await seedStudent(clientId, 'VCX-1001');
+    const { token, userId } = await seedSchoolUser(clientId, 'student', studentId);
+    const card = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${token}`);
+    const vtoken = card.body.data.verification_token as string;
+
+    // School persists V-card extras via the client-scoped settings store.
+    await pool.query(
+      `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+       VALUES ('client', $1, '', 'vcard_extras', $2, $3)
+       ON CONFLICT (scope, COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid), COALESCE(role_key,''), key)
+       DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [clientId, JSON.stringify({ upiId: 'school@upi', feeAmount: '1500', feeQr: 'https://cdn/fee.png', paymentLink: 'https://pay/abc', heroVideo: 'https://cdn/hero.mp4', youtube: 'https://youtube.com/@darjeeschool' }), userId],
+    );
+
+    const res = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${vtoken}`);
+    expect(res.status).toBe(200);
+    const ex = res.body.data.school.extras;
+    expect(ex.upiId).toBe('school@upi');
+    expect(ex.feeAmount).toBe('1500');
+    expect(ex.feeQr).toBe('https://cdn/fee.png');
+    expect(ex.paymentLink).toBe('https://pay/abc');
+    expect(ex.heroVideo).toBe('https://cdn/hero.mp4');
+    expect(ex.youtube).toBe('https://youtube.com/@darjeeschool');
+
+    // A different school with no extras -> extras null.
+    const { clientId: cid2 } = await seedSchool('vcx2');
+    const st2 = await seedStudent(cid2, 'VCX-2001');
+    const { token: tok2 } = await seedSchoolUser(cid2, 'student', st2);
+    const card2 = await request(app.getHttpServer())
+      .get('/api/v1/student/id-card').set('Authorization', `Bearer ${tok2}`);
+    const res2 = await request(app.getHttpServer()).get(`/api/v1/identity/vcard/${card2.body.data.verification_token}`);
+    expect(res2.status).toBe(200);
+    expect(res2.body.data.school.extras).toBeNull();
+  });
 });
