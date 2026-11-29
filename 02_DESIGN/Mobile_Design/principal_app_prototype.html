@@ -3764,6 +3764,10 @@ function screenStudent() {
       '<div><b>C28 visibility:</b> Principal sees the full school record. National ID, income, fee balance and vendor margins remain stripped server-side (DTO projection).</div>' +
     '</div>' +
 
+    /* T5 parity: tracking/journey leads the detail (Full Status Bar first in T5).
+       Permission-safe — the PRS tables below (guardian/academic/transport/permissions) stay. */
+    PR_journeyBlock(st) +
+
     '<div class="card outlined" style="margin-top:16px"><table class="kv-table">' +
       kv('Student name', st.name) + kv('Class & section', st.cls) + kv('Roll number', st.roll) +
       '<tr><td>Admission number</td><td><b>' + st.admission + '</b> <span class="label-small t-muted">(protected · C24)</span></td></tr>' +
@@ -3825,8 +3829,6 @@ function screenStudent() {
       perm('calendar', 'View attendance', 'C16', true) +
       perm('bar_chart', 'View school reports', 'K · reporting', true) +
     '</div>' +
-
-    PR_journeyBlock(st) +
 
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Actions</h2></div>' +
     '<div class="quick-row">' +

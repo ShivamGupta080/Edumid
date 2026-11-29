@@ -4278,6 +4278,35 @@ function rosterItem(s) {
 }
 
 /* ---------- Screen: Connected student detail (/data/:id) ---------- */
+/* T5 parity: 8-stage journey in the student detail (T5 leads with the Full Status Bar).
+   Self-contained — derives from the student's own .stage/.logistics; no closure deps. */
+function SP_studentJourney(st){
+  var LBL=['Data Received','Profile Edited','Photo Added','Sent for Print','Printing Started','Dispatched by Vendor','Delivered by Vendor','Received at School'];
+  var stage = Math.min(Math.max((st.stage || 0), 0), 8);
+  var done = stage === 8;
+  var pct = Math.round(stage / 8 * 100);
+  var cur = LBL[Math.min(stage, 7)];
+  var steps = LBL.map(function(l, i){
+    var idx = i + 1;
+    return { label: l, state: (idx < stage || done) ? 'done' : (idx === stage ? 'cur' : 'todo') };
+  });
+  var logi = st.logistics;
+  var lg = '';
+  if (logi){
+    lg = '<div class="conn-banner" style="margin-top:12px">' + ic('local_shipping') +
+      '<div><b>Logistics &amp; handover:</b> ' + (logi.tracking || '') + (logi.note ? ' · ' + logi.note : '') +
+      (logi.dispBy ? ' · dispatched by ' + logi.dispBy : '') + (logi.delBy ? ' · delivered by ' + logi.delBy : '') + '</div></div>';
+  }
+  return '<div class="sec-head"><span class="sh-ic">' + ic('badge') + '</span><h3>ID-card production</h3>' +
+      '<span style="margin-left:auto">' + pill(st.status) + '</span></div>' +
+    '<div class="card outlined">' +
+      '<div class="row" style="align-items:flex-start;gap:10px"><span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('local_shipping') + '</span>' +
+      '<div style="flex:1;min-width:0"><div class="title-small">' + (done ? 'Journey complete — received at school' : 'Card journey') + '</div>' +
+      '<div class="body-small t-muted">Current stage · ' + cur + ' · ' + stage + ' / 8 · ' + pct + '% · Delivered &ne; complete — completes only at Received at School (C26).</div></div></div>' +
+      '<div style="margin-top:14px">' + stepIndicator(steps) + '</div>' +
+      lg +
+    '</div>';
+}
 function screenStudent() {
   const st = byId(state.selStudent);
   if (!st) return screenData();
@@ -4302,6 +4331,9 @@ function screenStudent() {
     '<div class="conn-banner" style="margin-top:16px">' + ic('shield') +
       '<div><b>C28 visibility:</b> Principal sees the full school record. National ID, income, fee balance and vendor margins remain stripped server-side (DTO projection).</div>' +
     '</div>' +
+
+    /* T5 parity: tracking/journey leads the detail (Full Status Bar first in T5). */
+    SP_studentJourney(st) +
 
     '<div class="card outlined" style="margin-top:16px"><table class="kv-table">' +
       kv('Student name', st.name) + kv('Class & section', st.cls) + kv('Roll number', st.roll) +
