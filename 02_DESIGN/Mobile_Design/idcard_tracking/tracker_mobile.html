@@ -1147,6 +1147,19 @@ function openPhoto(id){
  lb.addEventListener('click',close); document.addEventListener('keydown',k);
 }
 
+/* Full-record roles (Principal/VP/SC/SP) post s.record = [{title,rows:[[k,v],...]}] via setData.
+   Renders the role's PRS tables (guardian/academic/transport/permissions) in the popup, so
+   replacing the role detail with the tracker does NOT drop PRS content. */
+function recordBlock(s){
+  if(!s.record||!s.record.length) return '';
+  return s.record.map(function(sec){
+    return '<div class="sect">'+esc(sec.title)+'</div>'
+      +'<div class="kv">'+sec.rows.map(function(r){
+        return '<span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span>';
+      }).join('')+'</div>';
+  }).join('');
+}
+
 /* ============ DETAIL POPUP (tap card) ============ */
 function openDetail(id){
  var s=byId(id); if(!s) return;
@@ -1180,7 +1193,7 @@ function openDetail(id){
   + '<span class="k">Admission ID</span><span class="v">'+esc(s.id)+'</span>'
   + '<span class="k">Address</span><span class="v">'+esc(s.addr)+'</span>'
   +'</div>';
- var bodyHtml=profileBlock+trackBlock;
+ var bodyHtml=profileBlock+recordBlock(s)+trackBlock;
  var html='<div class="sheet"><div class="sheet-head" style="border-bottom:none;padding-bottom:0">'
   +'<div class="d-head"><div class="d-av">'+(s.photo?'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3.6-6 8-6s8 2 8 6v1z"/></svg>':ic('user'))+'</div>'
   +'<div><h2 class="d-nm">'+esc(s.name)+'</h2><div class="d-sb">'+esc(s.cls)+' · '+esc(s.id)+'</div>'
@@ -1623,6 +1636,8 @@ A.render();
     in sync (ready / open / close / data) so it can drive its own detail screen (T5 back-nav). */
  var _dlM=/[?&]student=([^&]+)/.exec(location.search);
  var _dlId=_dlM?decodeURIComponent(_dlM[1]):null;
+ var _dlOpened=false, _setDataDone=false;
+ function _dlTry(){ if(_dlOpened||!_dlId) return; var _A=window.EdumID_App,_O=window.EdumID_Over; if(_A&&_A.byId&&_O&&_O.openDetail&&_A.byId(_dlId)){ _dlOpened=true; _O.openDetail(_dlId);} }
  var _SO={NOPHOTO:1,INCOMPLETE:3,COMPLETE:3,EDITSENT:4,PRINTING:5,PRINTDONE:5,TRANSIT:6,DELIVERED:7,RECEIVED:8};
  function _normT(s,i){
   s=s||{};
@@ -1630,7 +1645,8 @@ A.render();
   var st=s.status||(sg>=8?'RECEIVED':sg>=7?'DELIVERED':sg>=6?'TRANSIT':sg>=5?'PRINTING':(s.photo?'COMPLETE':(s.dob?'INCOMPLETE':'NOPHOTO')));
   return { id:s.id||('X'+(i+1)), name:s.name||('Student '+(i+1)), cls:s.cls||'Class '+(i+1),
    father:s.father||'', mother:s.mother||'', ph:s.ph||'', addr:s.addr||'', dob:s.dob||'',
-   photo:!!s.photo, stage:sg, status:st, history:s.history||{}, vendor:s.vendor||'', track:s.track||'' };
+   photo:!!s.photo, stage:sg, status:st, history:s.history||{}, vendor:s.vendor||'', track:s.track||'',
+   record:s.record||null };
  }
  window.EdumID_Tracker={
   setData:function(list){
@@ -1641,6 +1657,7 @@ A.render();
    if(V.S.cls!=='All Classes' && !E.ROSTER.some(function(s){return s.cls===V.S.cls;})) V.S.cls='All Classes';
    if(window.EdumID_App&&window.EdumID_App.render) window.EdumID_App.render();
    try{ parent.postMessage({type:'edumid-tracker',action:'data',count:E.ROSTER.length},'*'); }catch(e){}
+   _setDataDone=true; if(_dlId) _dlTry(); /* deep-link opens on REAL data */
    return {ok:true,count:E.ROSTER.length};
   },
   getData:function(){ return E.ROSTER.slice(); }
@@ -1652,7 +1669,10 @@ A.render();
   var m=e.data; if(!m||m.type!=='edumid-tracker'||m.action!=='setData') return;
   if(window.EdumID_Tracker&&window.EdumID_Tracker.setData){ window.EdumID_Tracker.setData(m.data); }
  });
- if(_dlId){ var _dlTries=0; (function _dlOpen(){ _dlTries++; var _A=window.EdumID_App, _O=window.EdumID_Over; if(_A&&_A.byId&&_O&&_O.openDetail&&_A.byId(_dlId)){ _O.openDetail(_dlId); return; } if(_dlTries<12) setTimeout(_dlOpen,200); })(); }
+ if(_dlId){ var _dlTries=0; (function _dlPoll(){ _dlTries++;
+   if(_setDataDone){ _dlTry(); return; }            /* real data arrived → open on it */
+   if(_dlTries>=12){ _dlTry(); return; }            /* standalone (no parent setData) fallback */
+   setTimeout(_dlPoll,200); })(); }
  try{ parent.postMessage({type:'edumid-tracker',action:'ready'},'*'); }catch(e){}
  })();
 </script>
