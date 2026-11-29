@@ -82,6 +82,18 @@ button { font-family: inherit; }
 }
 .main::-webkit-scrollbar { display:none; }
 .main > .screen { padding-bottom:12px; }
+.trk-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#17171d}
+.trk-frame + .trk-back, .trk-back{position:absolute;top:14px;left:14px;z-index:6}
+.class-tiles { display:grid; grid-template-columns:1fr; gap:12px; }
+.class-tile { background:var(--md-surface-container-low,#fff); border:1px solid var(--md-outline-variant,#e2e3e5); border-radius:16px; padding:14px 16px; }
+.class-tile .ct-head { display:flex; align-items:center; gap:12px; }
+.class-tile .ct-name { font-size:18px; font-weight:600; }
+.class-tile .ct-sub { font-size:13px; color:var(--md-on-surface-variant,#444); margin-top:2px; }
+.class-tile .ct-meta { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-top:14px; }
+.class-tile .ct-meta .m { font-size:12px; color:var(--md-on-surface-variant,#444); }
+.class-tile .ct-meta .m b { display:block; font-size:14px; color:var(--md-on-surface,#111); font-weight:500; }
+.class-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.class-actions .chip { cursor:pointer; }
 
 /* Bottom NavigationBar (Material 3) */
 .navbar {
@@ -3022,7 +3034,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','campuses','campus','projects','studio','datahome','data','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout','idcard'];
+const SCREENS = ['principal','campuses','campus','projects','studio','datahome','data','classes','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','checkout','idcard'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'campuses',    icon: 'apartment',   label: 'Campuses' },
@@ -3816,7 +3828,7 @@ function screenPrincipal() {
     '<div class="snap-grid">' +
       sn('supervisor_account', sc.teachers, 'Teachers', { screen:'teachers' }) +
       sn('work', sc.staff, 'School staff', { screen:'staff' }) +
-      sn('school', sc.classes, 'Classes', { screen:'data' }) +
+      sn('school', sc.classes, 'Classes', { screen:'classes' }) +
       sn('fact_check', sc.proofsPending, 'Correction request pending', { screen:'proofs', filterKey:'proof', filter:'pending' }) +
       sn('report', sc.complaintsOpen, 'Open complaints', { screen:'complaints' }) +
       sn('local_shipping', sc.deliveriesPending, 'Deliveries to confirm', { screen:'delivery' }) +
@@ -4220,7 +4232,7 @@ function screenDataHome() {
     '</div>' +
     '<div class="dh-sec-head"><span class="dh-sec-bar"></span><span class="dh-sec-title">Data Sections</span></div>' +
     '<div class="dh-list">' +
-      card('data', 'menu_book', 'blue', 'Classes', st.classes) +
+      card('classes', 'menu_book', 'blue', 'Classes', st.classes) +
       card('teachers', 'person', 'purple', 'Teachers', st.teachers) +
       card('data', 'school', 'purple', 'Students', st.students) +
       card('staff', 'badge', 'blue', 'Staff', st.staff) +
@@ -4229,34 +4241,92 @@ function screenDataHome() {
   '</div></section>';
 }
 function screenData() {
-  const list = rosterFiltered();
-  const scopeName = SP_scopeName();
-  const chips = '<button class="chip filter' + (state.rosterClass === 'all' ? ' selected' : '') + '" data-roster-class="all">All</button>' +
-    classes.map(c => '<button class="chip filter' + (state.rosterClass === c.id ? ' selected' : '') + '" data-roster-class="' + c.id + '">' + c.id + '</button>').join('');
-  const fchips = ROSTER_FILTERS.map(f =>
-    '<button class="chip filter' + (state.rosterFilter === f.id ? ' selected' : '') + '" data-roster-filter="' + f.id + '">' + f.label + '</button>').join('');
-  const sortSeg = '<div class="sort-seg" role="group" aria-label="Sort">' +
-    ['name','roll','class'].map(s => '<button class="' + (state.rosterSort === s ? 'active' : '') + '" data-roster-sort="' + s + '">' +
-      (s === 'name' ? 'Name' : s === 'roll' ? 'Roll' : 'Class') + '</button>').join('') + '</div>';
-  return '<section class="screen" data-screen="data"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Student roster</h2><span class="pill ok"><span class="dot"></span>' + list.length + ' in ' + scopeName + '</span></div>' +
-    '<p class="body-medium t-muted" style="margin:0 0 14px">Cross-campus roster (Super Principal, base code ' + SP_ID.baseCode + ') · every row shows its campus. ' +
-      'C28 privacy: national ID, income, fee and vendor-margin fields are not shown. GET /api/principal/members — DELETE is soft only (C6).</p>' +
-    '<div class="search-box">' + ic('search') + '<input id="roster-search" type="search" placeholder="Search by name, roll, admission no. or campus" value="' + state.search + '" aria-label="Search students"></div>' +
-    '<div class="filters-label">Campus</div>' +
-    '<div class="sp-switcher" style="margin-bottom:8px">' +
-      '<button class="chip filter' + (state.SP_campus === 'ALL' ? ' selected' : '') + '" data-sp-scope="ALL">All campuses</button>' +
-      SP_CAMPUSES.map(function (c) {
-        return '<button class="chip filter' + (state.SP_campus === c.code ? ' selected' : '') + '" data-sp-scope="' + c.code + '">' + c.code + '</button>';
-      }).join('') +
-    '</div>' +
-    '<div class="filters-row"><div class="class-chips" style="margin:0">' + chips + '</div>' + sortSeg + '</div>' +
-    '<div class="filters-label">Status filters</div>' +
-    '<div class="class-chips">' + fchips + '</div>' +
-    '<div class="card flat" style="margin-top:12px"><div class="roster-two-col">' + list.map(rosterItem).join('') + '</div></div>' +
-    (list.length === 0 ? '<div class="empty-state"><div class="es-ic">' + ic('search') + '</div><h3>No students found</h3><p>Try a different search, campus, class or status filter.</p><button class="btn filled" style="margin-top:16px" data-act="clear-roster-filters">' + ic('refresh', 'sm') + ' Clear filters & search</button></div>' : '') +
-    '<button class="fab icon-only" data-act="add-student" aria-label="Add student" style="position:fixed;right:20px;bottom:100px">' + ic('person_add') + '</button>' +
-  '</div></section>';
+  /* Tracker embed (T4/T5 parity): compact list + same filters, PRS-gated by ?role=super_principal. */
+  return '<section class="screen" data-screen="data" style="position:absolute;inset:0">'
+    + '<iframe class="trk-frame" src="idcard_tracking/tracker_mobile.html'+SP_trackerQuery('')+'" title="Student ID-card tracker" aria-label="Student ID-card tracker"></iframe>'
+    + '</section>';
+}
+/* ---------- Tracker bridge (T4/T5 parity) ---------- */
+function SP_trackerQuery(sid){
+  var sc=(state.rosterClass&&state.rosterClass!=='all')?state.rosterClass:classes.map(function(c){return c.id;}).join(',');
+  var q='?role=super_principal&scope='+encodeURIComponent(sc);
+  if(sid) q+='&student='+encodeURIComponent(sid);
+  return q;
+}
+function SP_cardStage(s){
+  var st=s.status||'';
+  if(st==='Verified') return 3;
+  if(st==='In Printing') return 4;
+  if(st==='Photo Pending') return 1;
+  return 1;
+}
+function SP_toTrackerStudents(){
+  return students.map(function(s){
+    var st=SP_cardStage(s);
+    var status = st>=8?'RECEIVED':st>=7?'DELIVERED':st>=6?'TRANSIT':st>=5?'PRINTDONE':st>=4?'PRINTING':st>=3?'COMPLETE'
+      :((s.status==='Photo Pending')?'NOPHOTO':'INCOMPLETE');
+    return {id:s.id,name:s.name,cls:s.cls,father:s.father,
+      mother:'Mrs. '+s.name.split(' ').slice(-1)[0],
+      ph:'+91 98'+String(s.admission).slice(-4)+' 21'+String(s.roll).slice(-2),
+      addr:(SP_byCode(s.campus)?SP_byCode(s.campus).name:'Main Campus'), dob:s.dob, photo:st>=2, stage:st, status:status,
+      history:{}, vendor:null, track:null, record:SP_studentRecord(s)};
+  });
+}
+function SP_studentRecord(s){
+  var pf=proofs.find(function(p){return p.studentId===s.id;});
+  var kv=function(k,v){ return [k,v]; };
+  return [
+    {title:'Guardian Details', rows:[
+      kv('Father / guardian', s.father),
+      kv('Father mobile', '+91 98'+String(s.admission).slice(-4)+' 21'+String(s.roll).slice(-2)),
+      kv('Mother / guardian', 'Mrs. '+s.name.split(' ').slice(-1)[0]),
+      kv('Mother mobile', '+91 98'+String(s.admission).slice(-4)+' 42'),
+      kv('Guardian email', 'parent@'+s.name.split(' ')[0].toLowerCase()+'.family'),
+      kv('Emergency contact', s.father+' · +91 98'+String(s.admission).slice(-4)+' 21')
+    ]},
+    {title:'Academic Details', rows:[
+      kv('Class & section', s.cls), kv('Roll number', s.roll),
+      kv('Class teacher', (clsByName(s.cls)||{}).teacher||'—'),
+      kv('Academic session', '2026-27'), kv('Enrollment', 'Admitted '+String(s.admission).slice(0,8))
+    ]},
+    {title:'Transport Details', rows:[
+      kv('Transport status', 'Availing'), kv('Route', '—'), kv('Bus', '—'),
+      kv('Stop', '—'), kv('Pickup time', '07:05'), kv('Drop time', '14:30')
+    ]},
+    {title:'ID-card Details', rows:[
+      kv('Card status', s.status), kv('Blood group', s.blood),
+      kv('Proof status', (pf||{}).status||'Pending'),
+      kv('Valid till', s.validTill||'31 Mar 2027'),
+      kv('Print vendor', 'Not assigned')
+    ]}
+  ];
+}
+/* ---------- Classes screen (T4/T5 entry) ---------- */
+function SP_screenClasses() {
+  const tile = (c) => {
+    const stu = students.filter(s => s.cls === c.id);
+    const stg = (s) => SP_cardStage(s);
+    const recv = stu.filter(s => stg(s) >= 8).length;
+    const prod = stu.filter(s => { const x = stg(s); return x >= 3 && x < 8; }).length;
+    const pend = stu.length - recv - prod;
+    const pct = c.total ? Math.round(c.present / c.total * 100) : 0;
+    return '<div class="class-tile"><div class="ct-head">' + ic('school') +
+      '<div style="flex:1;min-width:0"><div class="ct-name">Class ' + c.id + '</div><div class="ct-sub">Section ' + (c.id.slice(-1)) + ' · ' + stu.length + ' students · Class Teacher ' + (c.teacher||'—') + '</div></div>' +
+      pill(pct >= 100 ? 'Full' : 'Partial') + '</div>' +
+      '<div class="ct-meta">' +
+        '<div class="m">Cards Received<b>' + recv + '</b></div>' +
+        '<div class="m">In Production<b>' + prod + '</b></div>' +
+        '<div class="m">Pending<b>' + pend + '</b></div>' +
+        '<div class="m">Attendance<b>' + pct + '%</b></div>' +
+      '</div>' +
+      '<div class="class-actions">' +
+        '<button class="chip assist" data-open-class="' + c.id + '">' + ic('list','sm') + ' Student List</button>' +
+      '</div></div>';
+  };
+  return '<section class="screen" data-screen="classes"><div class="content">' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Classes</h2><span class="pill ok"><span class="dot"></span>' + classes.length + ' classes</span></div>' +
+    '<p class="body-medium t-muted" style="margin:0 0 14px">ID-card workflow by class (T4/T5) · tap Student List to open that class roster in the tracker.</p>' +
+    '<div class="class-tiles">' + classes.map(tile).join('') + '</div></div></section>';
 }
 function rosterItem(s) {
   const c = clsByName(s.cls);
@@ -4308,117 +4378,11 @@ function SP_studentJourney(st){
     '</div>';
 }
 function screenStudent() {
-  const st = byId(state.selStudent);
-  if (!st) return screenData();
-  /* ABAC gates on the student action cards: soft delete (C6) and edit are
-     single-campus-only destructive/override ops — gated by campus scope. */
-  const stCampus = state.SP_campus || 'ALL';
-  const stEditOk = SP_can('student.edit') && SP_canOnCampus(stCampus);
-  const stDelOk = SP_can('student.soft_delete') && SP_canOnCampus(stCampus);
-  const stEditReason = stEditOk ? '' : (SP_can('student.edit') ? 'Outside your campus' : 'Not permitted');
-  const stDelReason = stDelOk ? '' : (SP_can('student.soft_delete') ? 'Outside your campus' : 'Not permitted');
-  return '<section class="screen" data-screen="student"><div class="content">' +
-    '<div class="row" style="align-items:flex-start;gap:16px">' +
-      '<div class="profile-photo">' + photoSvg() + '</div>' +
-      '<div style="flex:1;min-width:0">' +
-        '<div class="title-large" style="margin:0">' + st.name + '</div>' +
-        '<div class="body-medium t-muted" style="margin-top:2px">' + st.cls + ' · Roll ' + st.roll + ' · ' + (clsByName(st.cls) || {}).teacher + '</div>' +
-        '<div style="margin-top:10px">' + pill(st.status) + '</div>' +
-        '<button class="chip assist" style="margin-top:10px" data-act="upload-photo" data-student="' + st.id + '">' + ic('camera', 'sm') + ' Update photo</button>' +
-      '</div>' +
-    '</div>' +
-
-    '<div class="conn-banner" style="margin-top:16px">' + ic('shield') +
-      '<div><b>C28 visibility:</b> Principal sees the full school record. National ID, income, fee balance and vendor margins remain stripped server-side (DTO projection).</div>' +
-    '</div>' +
-
-    /* T5 parity: tracking/journey leads the detail (Full Status Bar first in T5). */
-    SP_studentJourney(st) +
-
-    '<div class="card outlined" style="margin-top:16px"><table class="kv-table">' +
-      kv('Student name', st.name) + kv('Class & section', st.cls) + kv('Roll number', st.roll) +
-      '<tr><td>Admission number</td><td><b>' + st.admission + '</b> <span class="label-small t-muted">(protected · C24)</span></td></tr>' +
-      kv('Date of birth', st.dob) + kv('Blood group', st.blood) + kv('Father / guardian', st.father) +
-      kv('Valid till', st.validTill) + kv('Status', st.status) +
-    '</table></div>' +
-
-    '<div class="sec-head"><span class="sh-ic">' + ic('supervisor_account') + '</span><h3>Guardian details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' +
-      kv('Father / guardian name', st.father) + kv('Father / guardian mobile', '+91 98' + (st.admission.slice(-4)) + ' 21' + st.roll.slice(-2)) +
-      kv('Mother / guardian name', 'Mrs. ' + st.name.split(' ').slice(-1)[0]) + kv('Mother / guardian mobile', '+91 98' + (st.admission.slice(-4)) + ' 42') +
-      kv('Other guardian', '—') + kv('Relationship', '—') +
-      kv('Guardian email', 'parent@' + st.name.split(' ')[0].toLowerCase() + '.family') +
-      kv('Emergency contact', st.father + ' · ' + '+91 98' + (st.admission.slice(-4)) + ' 21') +
-    '</table></div>' +
-
-    '<div class="sec-head"><span class="sh-ic">' + ic('school') + '</span><h3>Academic details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' +
-      kv('Class & section', st.cls) + kv('Roll number', st.roll) +
-      kv('Class teacher', (clsByName(st.cls) || {}).teacher || '—') +
-      kv('Subjects', byTeacher('t9') ? (byTeacher('t9').subjects.join(', ')) : '—') +
-      kv('Academic session', principal.academicYear) +
-      kv('Enrollment history', 'Admitted ' + st.admission.slice(0,8) + ' · no prior breaks') +
-    '</table></div>' +
-
-    '<div class="sec-head"><span class="sh-ic">' + ic('directions_bus') + '</span><h3>Transport details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' +
-      kv('Transport status', (st.id === 'st2' || st.id === 'st7' ? 'Not availing' : 'Availing')) +
-      kv('Route', byRoute('r1') ? byRoute('r1').name : '—') +
-      kv('Bus', byRoute('r1') ? byRoute('r1').bus : '—') +
-      kv('Stop', byRoute('r1') ? byRoute('r1').stop : '—') +
-      kv('Driver', byId('d1') ? drivers[0].name : '—') +
-      kv('Pickup time', '07:05') + kv('Drop time', '14:30') +
-    '</table></div>' +
-
-    '<div class="sec-head"><span class="sh-ic">' + ic('badge') + '</span><h3>Student ID-card details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' +
-      kv('Card status', st.status) +
-      kv('Photo status', st.status === 'Photo Pending' ? 'Pending' : 'Uploaded') +
-      kv('Proof status', (proofs.find(p => p.studentId === st.id) || {}).status || 'Pending') +
-      kv('Proof version', (proofs.find(p => p.studentId === st.id) || {}).version || 'v1') +
-      kv('Approval status', (proofs.find(p => p.studentId === st.id) || {}).status === 'Approved' ? 'Approved by Principal' : 'Awaiting approval') +
-      kv('Print order', 'PO-33' + (st.roll.slice(-2))) + kv('Production status', st.status === 'In Printing' ? 'In production' : 'Not started') +
-      kv('Dispatch status', st.status === 'In Printing' ? 'Awaiting QC' : '—') + kv('Delivery status', st.status === 'Verified' ? 'Delivered to student' : '—') +
-    '</table></div>' +
-
-    '<div class="sec-head"><span class="sh-ic">' + ic('verified_user') + '</span><h3>Permissions — Principal on this record (E)</h3></div>' +
-    '<div class="perm-grid">' +
-      perm('visibility', 'View any student', 'Authorized school', true) +
-      perm('edit', 'Edit permitted fields', 'Authorized only', true) +
-      perm('badge', 'Change admission no.', 'Platform policy (C24)', false) +
-      perm('school', 'Change class / section', 'Subject to workflow', true) +
-      perm('assignment_ind', 'Assign student class', 'Allowed', true) +
-      perm('task', 'Verify student records', 'Allowed', true) +
-      perm('fact_check', 'Approve school proofs', 'C36 final approver', true) +
-      perm('person_add', 'Delegate proof approval', 'To selected users', true) +
-      perm('delete', 'Soft-delete student', 'Photo erased (C6)', true) +
-      perm('block', 'Permanent delete', 'Super Admin only', false) +
-      perm('calendar', 'View attendance', 'C16', true) +
-      perm('bar_chart', 'View school reports', 'K · reporting', true) +
-    '</div>' +
-
-    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Actions</h2></div>' +
-    '<div class="quick-row">' +
-      '<button class="quick-card" data-act="view-id" data-student="' + st.id + '"><span class="qc-ic">' + ic('badge') + '</span><span class="qc-title">Digital ID</span><span class="qc-sub">Preview card</span></button>' +
-      '<button class="quick-card" data-act="correct-for" data-student="' + st.id + '"><span class="qc-ic">' + ic('fact_check') + '</span><span class="qc-title">Correction</span><span class="qc-sub">Two-tier flow</span></button>' +
-      '<button class="quick-card" data-act="edit-student" data-student="' + st.id + '"><span class="qc-ic">' + ic('edit') + '</span><span class="qc-title">Edit fields</span><span class="qc-sub">Authorized only</span></button>' +
-      '<button class="quick-card" data-act="delete-student" data-student="' + st.id + '"><span class="qc-ic" style="background:var(--md-error-container);color:var(--md-on-error-container)">' + ic('delete') + '</span><span class="qc-title">Soft delete</span><span class="qc-sub">Any student (C6)</span></button>' +
-    '</div>' +
-
-    '<div class="card outlined" style="margin-top:16px"><div class="row">' +
-      '<span class="li-lead" style="background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('assignment_turned_in') + '</span>' +
-      '<div style="flex:1"><div class="title-small">Proof &amp; print status</div><div class="body-small t-muted">' + st.status + ' · GET /api/proofs/:projectId</div></div>' +
-      '<button class="chip assist" data-act="view-proof" data-student="' + st.id + '">' + ic('visibility', 'sm') + ' View</button>' +
-    '</div></div>' +
-
-    '<div class="sticky-bar" role="group" aria-label="Student actions">' +
-      '<span class="sb-note">' + ic('info', 'xs') + ' ' + st.name + ' · ' + st.status + '</span>' +
-      '<button class="btn outlined" data-act="view-id" data-student="' + st.id + '" title="Preview the digital ID card">' + ic('badge') + ' ID</button>' +
-      '<button class="btn error" data-act="delete-student" data-student="' + st.id + '" title="Soft delete — photo erased, admission no. retained (C6)">' + ic('delete') + ' Remove</button>' +
-    '</div>' +
-  '</div></section>';
+  if (!state.selStudent) return screenData();
+  return '<section class="screen" data-screen="student" style="position:absolute;inset:0">'
+    + '<iframe class="trk-frame" src="idcard_tracking/tracker_mobile.html'+SP_trackerQuery(state.selStudent)+'" title="Student ID-card tracker detail" aria-label="Student ID-card tracker detail"></iframe>'
+    + '</section>';
 }
-/* ---------- Screen: Attendance monitor (/attendance) ---------- */
 function screenAttendance() {
   const view = state.attView;
   /* Campus scope: the 6-day trend is stored per-campus (base GVPS_1 figure). Under a single
@@ -5809,6 +5773,7 @@ function screenFor(screen) {
     case 'studio':      return SP_screenStudio();
     case 'datahome':    return screenDataHome();
     case 'data':        return screenData();
+    case 'classes':     return SP_screenClasses();
     case 'student':     return screenStudent();
     case 'attendance':  return screenAttendance();
     case 'attdetail':   return SP_screenAttDetail();
@@ -6927,13 +6892,27 @@ function handleNav(id, el) {
     render(); return;
   }
   if (id === 'notifications') { state.screen = 'pupdates'; render(); return; }
-  if (id === 'student') { state.screen = 'data'; render(); return; }
+  if (id === 'student') { state.rosterClass = 'all'; state.screen = 'data'; render(); return; }
+  if (id === 'data') { state.rosterClass = 'all'; state.screen = 'data'; render(); return; }
   if (id === 'reports' && el && el.dataset.repBack) { state.repGroup = null; state.screen = 'reports'; render(); return; }
   if (id === 'orders') { state.selProject = (el && el.dataset.project) || state.selProject || projects[0].id; }
   /* Design Studio — embedded M3 screen (SP5); campus-scoped per PRS C22 */
   if (id === 'design-studio') { closeSheet(); state.screen = 'studio'; render(); return; }
   if (SCREENS.includes(id) && state.loggedIn) { closeSheet(); state.screen = id; render(); }
 }
+
+/* ---------- Tracker bridge: real-roster inject + T4->T5 deep-link nav ---------- */
+window.addEventListener('message', function (e) {
+  var m = e.data; if (!m || m.type !== 'edumid-tracker') return;
+  var w = e.source;
+  if (m.action === 'ready') {
+    if (w) { try { w.postMessage({ type: 'edumid-tracker', action: 'setData', data: SP_toTrackerStudents() }, '*'); } catch (_) {} }
+  } else if (m.action === 'open') {
+    var id = m.id; if (!id) return;
+    if (state.screen === 'student' && state.selStudent === id) return;
+    state.selStudent = id; state.screen = 'student'; render();
+  }
+});
 
 /* ---------- Event delegation ---------- */
 document.addEventListener('click', (e) => {
@@ -6950,6 +6929,8 @@ document.addEventListener('click', (e) => {
   if (project && !project.closest('[data-act]') && !project.closest('.class-chips')) { state.selProject = project.dataset.project; state.screen = 'orders'; render(); return; }
   const rclass = e.target.closest('[data-roster-class]');
   if (rclass) { state.rosterClass = rclass.dataset.rosterClass; render(); return; }
+  const oclass = e.target.closest('[data-open-class]');
+  if (oclass) { state.rosterClass = oclass.dataset.openClass; state.screen = 'data'; render(); return; }
   const rfilter = e.target.closest('[data-roster-filter]');
   if (rfilter) { state.rosterFilter = rfilter.dataset.rosterFilter; render(); return; }
   const rsort = e.target.closest('[data-roster-sort]');
