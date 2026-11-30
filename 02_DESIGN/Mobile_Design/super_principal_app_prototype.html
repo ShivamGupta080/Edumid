@@ -2258,7 +2258,7 @@ function SP_studioAllocAll(){ return SP_stuStudents().map(function(s){ return { 
 function SP_stuStat(val,label,icon){ return '<div class="stat-card"><div class="st-ic">'+ic(icon||'groups')+'</div><div class="st-val">'+val+'</div><div class="st-label">'+label+'</div></div>'; }
 function SP_stuPill(text,kind){ return '<span class="pill '+(kind||'')+'"><span class="dot"></span>'+text+'</span>'; }
 function SP_stuSteps(){
-  var steps=[['projects','Project'],['designs','Designs'],['rules','Assign'],['allocation','Allocate'],['validation','Validate'],['proofs','Proofs'],['approval','Approve']];
+  var steps=[['projects','Project'],['designs','Designs'],['instances','Instances'],['rules','Assign'],['allocation','Allocate'],['validation','Validate'],['proofs','Proofs'],['approval','Approve']];
   var cur=SP_st().step, idx=steps.map(function(s){return s[0];}).indexOf(cur);
   return '<div class="step-ind" role="list" aria-label="Studio progress">'+steps.map(function(s,i){
     var st= i<idx?'done':(i===idx?'cur':'todo');
@@ -2266,7 +2266,7 @@ function SP_stuSteps(){
   }).join('')+'</div>';
 }
 function SP_stuSubNav(){
-  var items=[['projects','Project'],['designs','Design library'],['rules','Assignments'],['allocation','Allocation'],['validation','Validation'],
+  var items=[['projects','Project'],['designs','Design library'],['instances','Instances (W-06)'],['rules','Assignments'],['allocation','Allocation'],['validation','Validation'],
              ['proofs','Proofs'],['approval','Approve &amp; lock'],['changes','Change requests'],['history','Version history']];
   var cur=SP_st().step;
   return '<div class="stack horiz wrap gap-8" style="margin:0 0 14px">'+items.map(function(it){
@@ -2315,6 +2315,7 @@ function SP_screenStudio(){
   switch(S.step){
     case 'projects': body=SP_stuScreenProjects(); break;
     case 'designs': body=SP_stuScreenDesigns(); break;
+    case 'instances': body=SP_stuScreenInstances(); break;
     case 'rules':   body=SP_stuScreenRules();   break;
     case 'allocation': body=SP_stuScreenAllocation(); break;
     case 'validation': body=SP_stuScreenValidation(); break;
@@ -2394,7 +2395,48 @@ function SP_stuScreenDesigns(){
     '<div class="studio-grid">'+grid+'</div>'+
     '<div class="stack horiz gap-8" style="margin-top:14px">'+
       '<button class="btn tonal" data-act="SP-stu-step" data-step="projects">← Projects</button>'+
-      '<button class="btn filled" data-act="SP-stu-step" data-step="rules">Continue to assignments →</button></div>';
+      '<button class="btn filled" data-act="SP-stu-step" data-step="instances">Continue to instances →</button></div>';
+}
+
+/* ---- W-06 Project Instances (Layer 2) — same model as the Reusable Design Library (single source) ---- */
+function SP_stuInstances(){
+  var S=SP_st(), alloc=SP_studioAllocAll(), sel=SP_selectedDesigns();
+  return sel.map(function(d,idx){
+    var assigned=alloc.filter(function(x){ return x.a.design===d.id; }).length;
+    var conflicts=alloc.filter(function(x){ return x.a.conflict; }).length;
+    var unassigned=alloc.filter(function(x){ return !x.a.conflict && !x.a.design; }).length;
+    var rulesFor=S.rules.filter(function(r){ return r.design===d.id; }).length;
+    var status = S.locked ? 'Locked' : (rulesFor>0 ? 'Proof Pending' : 'Draft');
+    return { id:'INST-0'+(idx+1), design:d, sourceRev:'rev '+(idx+1), instanceRev:'r'+(idx+1),
+      mappings:4+idx, rules:rulesFor, assigned:assigned, unassigned:unassigned, conflicts:conflicts, status:status };
+  });
+}
+function SP_stuScreenInstances(){
+  var S=SP_st(), list=SP_stuInstances();
+  if(!list.length) return '<div class="card flat"><div class="empty">'+ic('clipboard')+'<div class="empty-title">No instances yet</div>Select designs in the library to create W-06 project instances.</div></div>';
+  var cards=list.map(function(ins){
+    var tone = ins.status==='Locked'?'ok':(ins.status==='Proof Pending'?'warn':'');
+    var chain='<div class="stack horiz wrap gap-8" style="margin:8px 0">'
+      +'<span class="chip">Master · '+ins.design.name+' · '+ins.sourceRev+'</span>'
+      +'<span class="chip">→ Instance '+ins.id+' · '+ins.instanceRev+'</span>'
+      +'<span class="chip">→ '+ins.status+'</span></div>';
+    var kpi='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'
+      +SP_stuStat(ins.assigned,'Assigned','groups')+SP_stuStat(ins.unassigned,'Unassigned','help')+SP_stuStat(ins.conflicts,'Conflicts','report')+'</div>';
+    return '<div class="card flat">'
+      +'<div class="stack horiz wrap gap-8" style="margin-bottom:4px"><span class="title-medium">'+ins.id+' · '+ins.design.name+'</span>'+SP_stuPill(ins.status,tone)+'</div>'
+      +chain
+      +'<div class="stack horiz wrap gap-8" style="margin:8px 0">'
+      +'<span class="chip">'+ins.mappings+' mappings</span><span class="chip">'+ins.rules+' rules</span>'
+      +'<span class="chip">source '+ins.sourceRev+'</span><span class="chip">own '+ins.instanceRev+'</span></div>'
+      +kpi
+      +'<p class="body-small t-muted" style="margin:10px 0 0">Independent snapshot — master edits never change this instance. Proof locks only when rule set + zero conflicts (PRS).</p>'
+      +'</div>';
+  }).join('');
+  return '<div class="banner info" style="margin-bottom:14px">'+ic('info')+'<div><b>W-06 · Project Instances (Layer 2)</b> — same model as the Reusable Design Library. Each instance = independent snapshot of a master revision, with own mappings, rule and proof. One design per student, no default.</div></div>'
+    +'<div class="stack gap-12">'+cards+'</div>'
+    +'<div class="stack horiz gap-8" style="margin-top:14px">'
+      +'<button class="btn tonal" data-act="SP-stu-step" data-step="designs">← Designs</button>'
+      +'<button class="btn filled" data-act="SP-stu-step" data-step="rules">Continue to assignments →</button></div>';
 }
 
 /* ---- Stage: Assignments (rule builder = primary surface) ---- */
@@ -3860,6 +3902,11 @@ function screenPrincipal() {
       '<button class="kpi-tile" data-nav="design-studio"><span class="kt-ic">' + ic('palette') + '</span><span class="kt-title">Design Studio</span><span class="kt-sub">View assignments</span></button>' +
     '</div>' +
 
+    '<a href="../Web_Console/reusable_design_library.html?role=owner" style="margin-top:12px;display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit" class="card flat">' +
+      '<span class="li-lead" style="width:44px;height:44px;background:var(--md-primary-container);color:var(--md-on-primary-container)">' + ic('palette') + '</span>' +
+      '<span style="flex:1;min-width:0"><b>Reusable Design Library</b><div class="body-small t-muted">Master + Vendor designs · Compatibility grading · Project instances · proof lock</div></span>' +
+      '<span class="li-trail">→</span></a>' +
+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Attendance this week</h2>' +
       '<button class="chip assist" data-nav="attendance">' + ic('bar_chart', 'sm') + ' Monitor</button></div>' +
     '<div class="card flat">' +
@@ -4861,6 +4908,38 @@ function screenNotices() {
 }
 
 /* ---------- Screen: Settings (/settings) ---------- */
+/* V-card Fee / Payment — school-configurable extras (settings store → vcard_extras). */
+function VCF_esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function VCF_load() {
+  try { var r = JSON.parse(localStorage.getItem('sp_vcard_fee') || '{}'); if (r.upiId || r.feeQr || r.feeAmount || r.paymentLink || r.heroVideo || r.youtube) return r; } catch (e) {}
+  try { var s = JSON.parse(localStorage.getItem('edumid_vdp_school_v2') || '{}'); return { upiId: s.upiId || '', feeQr: s.feeQr || '', feeAmount: s.feeAmount || '', paymentLink: s.paymentLink || '', heroVideo: s.heroVideo || '', youtube: s.youtube || '' }; } catch (e) { return {}; }
+}
+function VCF_input(id, label, val) {
+  return '<div style="margin-bottom:6px"><label style="font-size:11.5px;color:var(--md-on-surface-variant);display:block;margin-bottom:3px">' + label + '</label><input id="' + id + '" value="' + VCF_esc(val || '') + '" placeholder="https://..." style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--md-outline);background:var(--md-surface);color:var(--md-on-surface);font-size:13.5px;box-sizing:border-box"></div>';
+}
+function VCF_settingsCard() {
+  var ex = VCF_load();
+  var upi = 'upi://pay?pa=' + encodeURIComponent(ex.upiId || '') + '&pn=' + encodeURIComponent(principal.school || '') + '&cu=INR';
+  if (ex.feeAmount) upi += '&am=' + String(ex.feeAmount).replace(/[^0-9.]/g, '');
+  var qrImg = ex.upiId
+    ? '<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=00696e&bgcolor=ffffff&margin=0&data=' + encodeURIComponent(upi) + '" style="width:110px;height:110px;border-radius:8px;display:block">'
+    : (ex.feeQr ? '<img src="' + VCF_esc(ex.feeQr) + '" style="width:110px;height:110px;object-fit:contain;border-radius:8px;display:block">' : '');
+  return '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">V-card Fee / Payment</div>' +
+    '<div style="padding:0 16px 6px">' +
+    VCF_input('vcfUpi', 'UPI ID (school@upi) — QR auto-generate', ex.upiId) +
+    VCF_input('vcfQr', 'Fee QR image link (ya upar UPI ID)', ex.feeQr) +
+    VCF_input('vcfAmt', 'Fee amount (₹)', ex.feeAmount) +
+    VCF_input('vcfPay', 'Payment link (Pay Online)', ex.paymentLink) +
+    VCF_input('vcfHero', 'Hero video (page ke upar mp4)', ex.heroVideo) +
+    VCF_input('vcfYt', 'YouTube channel URL', ex.youtube) +
+    '</div>' +
+    '<div style="padding:0 16px 10px">' + (ex.feeAmount ? '<div style="font-weight:700;color:var(--md-primary);margin-bottom:6px;font-size:14px">💰 Amount: ' + VCF_esc(ex.feeAmount) + '</div>' : '') +
+    (qrImg ? '<div style="background:#fff;border:1px solid var(--md-outline-variant);border-radius:10px;padding:8px;display:inline-block">' + qrImg + '</div>' : '') +
+    (ex.paymentLink ? '<a class="btn tonal" style="margin-left:10px;vertical-align:top" href="' + VCF_esc(ex.paymentLink) + '" target="_blank" rel="noopener">' + ic('arrow_forward', 'sm') + ' Pay Online</a>' : '') +
+    '</div>' +
+    '<div style="padding:0 16px 12px"><button class="btn filled" style="width:100%" data-act="save-vcard-fee">Save Fee / Payment</button></div>' +
+    '</div>';
+}
 function screenSettings() {
   const row = (title, sub, inner) => '<div class="list-item" style="cursor:default">' +
     '<span class="li-body"><span class="li-title">' + title + '</span><span class="li-sub">' + sub + '</span></span>' + inner + '</div>';
@@ -4885,6 +4964,7 @@ function screenSettings() {
     '<div class="card flat" style="margin-top:12px"><div class="more-group-title" style="margin:16px 16px 4px">Student data</div>' +
       '<div class="list-item" data-nav="formset"><span class="li-lead">' + ic('settings') + '</span><span class="li-body"><span class="li-title">ID card form settings</span><span class="li-sub">Fields shown &amp; mandatory · admission number mode</span></span>' + ic('chev') + '</div>' +
     '</div>' +
+    VCF_settingsCard() +
 
     '<button class="btn error block" style="margin-top:16px" data-act="logout">' + ic('logout') + ' Sign out</button>' +
   '</div></section>';
@@ -6234,6 +6314,15 @@ function openNewNotice() {
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
   if (act === 'open-quick') { SP_openQuickSheet(); return; }
+  if (act === 'save-vcard-fee') {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    var cfg = { upiId: g('vcfUpi'), feeQr: g('vcfQr'), feeAmount: g('vcfAmt'), paymentLink: g('vcfPay'), heroVideo: g('vcfHero'), youtube: g('vcfYt') };
+    try { localStorage.setItem('sp_vcard_fee', JSON.stringify(cfg)); } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem('edumid_vdp_school_v2') || '{}'); if (!s || typeof s !== 'object') s = {}; s.upiId = cfg.upiId; s.feeQr = cfg.feeQr; s.feeAmount = cfg.feeAmount; s.paymentLink = cfg.paymentLink; s.heroVideo = cfg.heroVideo; s.youtube = cfg.youtube; localStorage.setItem('edumid_vdp_school_v2', JSON.stringify(s)); } catch (e) {}
+    snackbar('V-card fee/payment saved — school ke student V-card par render hoga');
+    render();
+    return;
+  }
   if (act === 'qa') { SP_quickAction(el.dataset.qa, el); return; }
   if (act && act.indexOf('SP-stu-') === 0) { if (SP_studioAction(act, el)) return; }
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
@@ -9021,5 +9110,7 @@ render();
 })();
 
 </script>
+<script src="vcard_designs.js"></script>
+<script src="school_vcard_builder.js"></script>
 </body>
 </html>
