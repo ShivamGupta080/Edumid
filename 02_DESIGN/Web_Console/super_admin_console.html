@@ -1085,6 +1085,7 @@ tr[data-drill] td:last-child { width: 36px; }
     <div class="sa-pop sa-pop-search" id="saPopSearch" hidden><div class="sa-pop-list" id="saSearchList"></div></div>
     </div>
     <div class="topbar-actions">
+      <a class="chip primary" href="reusable_design_library.html?role=govern" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
       <span class="chip primary sa-scope-chip" id="saScopeChip" data-act="sa-pop-ctx" role="button" tabindex="0" aria-label="Active context scope. Open context switcher.">All scopes</span>
       <div class="sa-popwrap">
         <button class="btn btn-sm btn-outline sa-ctx-btn" id="saCtxBtn" data-act="sa-pop-ctx" aria-haspopup="true" aria-expanded="false" aria-label="Context switcher. Filter by Vendor, School, Project, Academic Year."></button>
@@ -6344,6 +6345,31 @@ function ic(name, cls) {
   SA_renderNav();
   SA_render();
   SA_initCross();
+})();
+</script>
+<script>
+(function(){
+  var ROLE='govern', TITLE='Governance Design Studio';
+  var btn=document.createElement('button');
+  btn.id='ed_ds_launch'; btn.textContent='🎨 '+TITLE;
+  btn.style.cssText='position:fixed;right:18px;bottom:18px;z-index:999999;padding:11px 16px;border:0;border-radius:999px;background:var(--primary,#7c4dff);color:var(--on-primary,#fff);font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.28)';
+  var ovl=document.createElement('div');
+  ovl.id='ed_ds_ovl';
+  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
+  var head=document.createElement('div');
+  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
+  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE+' — '+ROLE.charAt(0).toUpperCase()+ROLE.slice(1);
+  htitle.style.cssText='font-weight:700;font-size:14px';
+  var close=document.createElement('button'); close.textContent='✕ Close';
+  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
+  var frame=document.createElement('iframe');
+  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
+  frame.src='reusable_design_library.html?role='+ROLE+'&embed=1';
+  head.appendChild(htitle); head.appendChild(close);
+  ovl.appendChild(head); ovl.appendChild(frame);
+  document.body.appendChild(btn); document.body.appendChild(ovl);
+  btn.addEventListener('click',function(){ ovl.style.display='flex'; frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; });
+  close.addEventListener('click',function(){ ovl.style.display='none'; });
 })();
 </script>
 </body>

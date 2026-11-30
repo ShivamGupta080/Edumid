@@ -229,6 +229,11 @@
   #rdBulkPrintArea .rd-gang:last-child{page-break-after:auto}
   .rd-gcell{border:0.3mm solid #999}
 }
+/* embed mode: hide standalone chrome (sidebar + role switcher) so the studio sits cleanly inside a console */
+.rd-embed .sidebar,.rd-embed #rdRoles,.rd-embed .sidebar-foot{display:none}
+.rd-embed .app{display:block}
+.rd-embed .content{max-width:none;padding:16px 20px 40px}
+.rd-embed .topbar{position:sticky}
 </style>
 </head>
 <body>
@@ -290,7 +295,8 @@ window.W_closeModal=function(id){if(id){var m=document.getElementById(id);if(m)m
    RD_ — Reusable Design Library + Project Design Instance + Compatibility Engine
    Vendor context (Main Vendor V-201). Mock data only. Namespaced per app.
    ========================================================================== */
-var RD_state = { tab:'mydesigns', role:(function(){ var q=(location.search||'').match(/[?&]role=([a-z]+)/); return q?q[1]:'designer'; })(), projectId:null, selDesignId:null, compatFilter:'', q:'', openInst:null };
+var RD_state = { tab:'mydesigns', role:(function(){ var q=(location.search||'').match(/[?&]role=([a-z]+)/); return q?q[1]:'designer'; })(), embed:(function(){ return /[?&]embed=1/.test(location.search); })(), projectId:null, selDesignId:null, compatFilter:'', q:'', openInst:null };
+if(RD_state.embed){ document.body.className=(document.body.className+' rd-embed').trim(); }
 /* System-settings approval chain: print reaches PM only when data locked + design approved + payment/credit (user-specified rule) */
 var RD_job = { dataLocked:true, designApproved:true, payment:'received', credit:false, note:'Teacher data lock → Principal design select+approve → Payment received ya vendor credit → phir print PM tak.' };
 /* VDP Spec v2.0 ch30.1 — official screen IDs (W-01..W-18) + source chapter for governance screens */

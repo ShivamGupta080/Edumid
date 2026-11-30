@@ -968,7 +968,7 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
       <input type="search" id="sv-search" placeholder="Search my clients, projects, orders…" aria-label="Search my clients, projects, orders" autocomplete="off">
     </div>
     <div class="topbar-actions">
-      <a class="chip primary" href="reusable_design_library.html" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
+      <a class="chip primary" href="reusable_design_library.html?role=production" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
       <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
       <button class="btn btn-sm btn-tonal sv-ctx-btn" data-sv="ctx" aria-haspopup="true" aria-expanded="false" aria-label="Change scope: school, project, academic year" title="Change scope (my own schools only)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
@@ -4879,6 +4879,33 @@ function ic(name, cls) {
   SV_shellInit();
   SV_renderNav();
   SV_render();
+})();
+</script>
+<script src="vcard_designs.js"></script>
+<script src="school_vcard_builder.js"></script>
+<script>
+(function(){
+  var ROLE='production', TITLE='Design Studio';
+  var btn=document.createElement('button');
+  btn.id='ed_ds_launch'; btn.textContent='🎨 '+TITLE;
+  btn.style.cssText='position:fixed;right:18px;bottom:18px;z-index:999999;padding:11px 16px;border:0;border-radius:999px;background:var(--primary,#7c4dff);color:var(--on-primary,#fff);font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.28)';
+  var ovl=document.createElement('div');
+  ovl.id='ed_ds_ovl';
+  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
+  var head=document.createElement('div');
+  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
+  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE+' — '+ROLE.charAt(0).toUpperCase()+ROLE.slice(1);
+  htitle.style.cssText='font-weight:700;font-size:14px';
+  var close=document.createElement('button'); close.textContent='✕ Close';
+  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
+  var frame=document.createElement('iframe');
+  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
+  frame.src='reusable_design_library.html?role='+ROLE+'&embed=1';
+  head.appendChild(htitle); head.appendChild(close);
+  ovl.appendChild(head); ovl.appendChild(frame);
+  document.body.appendChild(btn); document.body.appendChild(ovl);
+  btn.addEventListener('click',function(){ ovl.style.display='flex'; frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; });
+  close.addEventListener('click',function(){ ovl.style.display='none'; });
 })();
 </script>
 </body>
