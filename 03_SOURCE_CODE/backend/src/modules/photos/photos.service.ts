@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { PHOTO_QUEUE_PORT, PhotoQueuePort } from '../queue/photo-queue.port';
 
 /**
  * M4 — photo assets + async AI queue (PRS §17, C20/C29/C33/C3).
@@ -15,7 +16,10 @@ import { AuthedUser } from '../../common/guards/auth.guard';
  */
 @Injectable()
 export class PhotosService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    @Inject(PHOTO_QUEUE_PORT) private readonly queue: PhotoQueuePort,
+  ) {}
 
   /** Register an uploaded/captured photo (original URL stored, never modified). */
   async register(user: AuthedUser, clientId: string, dto: RegisterPhotoDto) {
@@ -162,6 +166,47 @@ export class PhotosService {
       [clientId],
     );
     return { data: { matched: res.rowCount } };
+  }
+
+  /**
+   * Bulk register (vendor/sub-vendor mass upload, C20). Creates a batch_id,
+   * registers each photo into the INSTANT lane (photo-bulk), and returns the
+   * batch summary for progress polling. One photo never blocks the batch.
+   */
+  async registerBulk(user: AuthedUser, clientId: string, dto: { items: RegisterPhotoDto[]; batchId?: string }) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    if (!dto.items?.length) throw new BadRequestException({ code: 'VALIDATION', message: 'items required' });
+
+    const batchId = dto.batchId ?? randomUUID();
+    const photoIds: string[] = [];
+    for (const item of dto.items) {
+      const reg = await this.register(user, clientId, item);
+      photoIds.push(reg.data.id as string);
+    }
+    // fan out into the INSTANT lane (bulk priority HIGH); the background worker
+    // records each attempt into photo_jobs with this batch_id for progress.
+    await this.queue.enqueueBulk(photoIds, batchId);
+    return { data: { batchId, enqueued: photoIds.length } };
+  }
+
+  /** Per-batch progress aggregation from the 24×7 job record (C20/C29). */
+  async bulkStatus(user: AuthedUser, clientId: string, batchId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    const res = await this.pool.query(
+      `SELECT
+         count(*)::int                                                AS total,
+         count(*) FILTER (WHERE status = 'success')::int              AS success,
+         count(*) FILTER (WHERE status = 'failed')::int               AS failed,
+         count(*) FILTER (WHERE status = 'processing')::int           AS processing,
+         count(*) FILTER (WHERE status = 'queued')::int               AS queued,
+         avg(duration_ms) FILTER (WHERE status = 'success')::float    AS avg_duration_ms
+       FROM photo_jobs WHERE batch_id = $1`,
+      [batchId],
+    );
+    const row = res.rows[0] ?? { total: 0, success: 0, failed: 0, processing: 0, queued: 0, avg_duration_ms: null };
+    return { data: { batchId, ...row } };
   }
 
   private async getScoped(user: AuthedUser, photoId: string) {

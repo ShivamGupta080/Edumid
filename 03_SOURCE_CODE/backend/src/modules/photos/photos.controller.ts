@@ -44,6 +44,19 @@ export class PhotosController {
     return this.photos.assignToStudent(req.user, clientId, photoId, studentId);
   }
 
+  @Post('bulk')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('vendor')
+  async bulk(@Req() req: any, @Param('clientId') clientId: string, @Body() dto: { items: RegisterPhotoDto[]; batchId?: string }) {
+    return this.photos.registerBulk(req.user, clientId, dto);
+  }
+
+  @Get('bulk/:batchId/status')
+  @RequireScope('vendor')
+  async bulkStatus(@Req() req: any, @Param('clientId') clientId: string, @Param('batchId') batchId: string) {
+    return this.photos.bulkStatus(req.user, clientId, batchId);
+  }
+
   @Post('bulk-match')
   @RequireScope('vendor')
   async bulkMatch(@Req() req: any, @Param('clientId') clientId: string) {
