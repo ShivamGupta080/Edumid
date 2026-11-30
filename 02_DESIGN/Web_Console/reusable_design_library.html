@@ -187,6 +187,11 @@
 .rd-sheetcfg .cfg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .rd-sheetcfg .cfg-label{font-size:12px;font-weight:600;color:var(--on-surface-variant);min-width:110px}
 .rd-sheetcfg .seg{display:flex;gap:6px}
+/* type selector segmented control (rd-psetup ke andar) */
+.rd-psetup .seg{display:inline-flex;background:var(--surface-container);border-radius:var(--r-pill,999px);padding:3px;gap:2px}
+.rd-psetup .segbtn{font-size:12.5px;font-weight:500;color:var(--on-surface-variant);padding:5px 14px;border-radius:var(--r-pill,999px);cursor:pointer;user-select:none;transition:background .15s,color .15s}
+.rd-psetup .segbtn:hover{background:var(--surface-container-high)}
+.rd-psetup .segbtn.on{background:var(--primary);color:var(--on-primary);font-weight:600}
 .rd-sheetcfg .togs{display:flex;gap:14px;flex-wrap:wrap}
 .rd-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;color:var(--on-surface);user-select:none}
 .rd-toggle input{accent-color:var(--primary);width:14px;height:14px}
@@ -349,25 +354,89 @@ var RD_CARDSIZES = [
   { id:'89x58',  label:'89 × 58', w:89,  h:58,  orient:'Landscape' }
 ];
 var RD_PRODUCTS = [
-  { id:'idcard',    name:'ID Card',        w:86, h:54, note:'card size selectable', qty:500 },
-  { id:'badge',     name:'Badge',          w:55, h:90, note:'55 × 90 mm',  qty:120 },
-  { id:'sticker',   name:'Sticker',        w:50, h:50, note:'50 × 50 mm',  qty:350 },
-  { id:'trophy',    name:'Trophy / Award', w:80, h:120, note:'80 × 120 mm', qty:45 },
-  { id:'outpass',   name:'Out Pass',       w:85, h:55, note:'85 × 55 mm',  qty:210 },
-  { id:'nameplate', name:'Name Plate',     w:150, h:40, note:'150 × 40 mm', qty:60 },
-  { id:'lanyard',   name:'Lanyard',        w:25, h:460, note:'25 × 460 mm strip', qty:180 },
-  { id:'mug',       name:'Mug',            w:200, h:90, note:'200 × 90 mm wrap', qty:90 },
-  { id:'tshirt',    name:'T-Shirt',        w:300, h:420, note:'300 × 420 mm', qty:75 },
-  { id:'logo',      name:'Logo',           w:60, h:60, note:'60 × 60 mm',  qty:240 },
-  { id:'keychain',  name:'Keychain',       w:40, h:60, note:'40 × 60 mm',  qty:130 },
-  { id:'sublim',    name:'Sublimation',    w:200, h:280, note:'200 × 280 mm blank', qty:110 },
-  { id:'other',     name:'Other',          w:100, h:100, note:'custom', qty:25 }
+  { id:'idcard',    name:'ID Card',        w:86, h:54, note:'card size selectable', qty:500, duplexDesign:true,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['54x86','54 × 86 mm · Portrait'],['58x89','58 × 89 mm · Portrait'],['86x54','86 × 54 mm · Landscape'],['89x58','89 × 58 mm · Landscape']]},
+      {k:'type',   label:'Type',         kind:'seg',    opts:[['single','Single side'],['duplex','Duplex (front+back)']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1'],['v2','V2'],['v3','V3']]},
+      {k:'finish', label:'Finish',       kind:'select', opts:[['matte','Matte lamination'],['gloss','Gloss lamination']]}
+    ] },
+  { id:'badge',     name:'Badge',          w:55, h:90, note:'55 × 90 mm',  qty:120,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['55x90','55 × 90 mm'],['60x90','60 × 90 mm']]},
+      {k:'type',   label:'Type',         kind:'seg',    opts:[['single','Single side']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1'],['v2','V2']]}
+    ] },
+  { id:'sticker',   name:'Sticker',        w:50, h:50, note:'50 × 50 mm',  qty:350,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['50x50','50 × 50 mm'],['60x60','60 × 60 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'trophy',    name:'Trophy / Award', w:80, h:120, note:'80 × 120 mm', qty:45,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['80x120','80 × 120 mm'],['100x150','100 × 150 mm']]},
+      {k:'type',   label:'Type',         kind:'seg',    opts:[['single','Single side'],['duplex','Duplex (front+back)']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1'],['v2','V2']]}
+    ] },
+  { id:'outpass',   name:'Out Pass',       w:85, h:55, note:'85 × 55 mm',  qty:210, duplexDesign:true,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['85x55','85 × 55 mm'],['90x60','90 × 60 mm']]},
+      {k:'type',   label:'Type',         kind:'seg',    opts:[['single','Single side'],['duplex','Duplex (front+back)']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1'],['v2','V2']]}
+    ] },
+  { id:'nameplate', name:'Name Plate',     w:150, h:40, note:'150 × 40 mm', qty:60,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['150x40','150 × 40 mm'],['200x50','200 × 50 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'lanyard',   name:'Lanyard',        w:25, h:460, note:'25 × 460 mm strip', qty:180,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['25x460','25 × 460 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'mug',       name:'Mug',            w:200, h:90, note:'200 × 90 mm wrap', qty:90,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['200x90','200 × 90 mm'],['250x90','250 × 90 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'tshirt',    name:'T-Shirt',        w:300, h:420, note:'300 × 420 mm', qty:75,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['300x420','300 × 420 mm'],['250x350','250 × 350 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'logo',      name:'Logo',           w:60, h:60, note:'60 × 60 mm',  qty:240,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['60x60','60 × 60 mm'],['90x90','90 × 90 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'keychain',  name:'Keychain',       w:40, h:60, note:'40 × 60 mm',  qty:130,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['40x60','40 × 60 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'sublim',    name:'Sublimation',    w:200, h:280, note:'200 × 280 mm blank', qty:110,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['200x280','200 × 280 mm'],['250x350','250 × 350 mm']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] },
+  { id:'other',     name:'Other',          w:100, h:100, note:'custom', qty:25,
+    gallery:[
+      {k:'size',   label:'Size variant', kind:'select', opts:[['100x100','100 × 100 mm'],['custom','Custom size']]},
+      {k:'version',label:'Version',      kind:'select', opts:[['v1','V1']]}
+    ] }
 ];
 var RD_SHEETS = [
   { id:'a4',     name:'A4',            w:210,   h:297,   note:'210 × 297 mm · 10 card single side' },
   { id:'a3',     name:'A3',            w:297,   h:420,   note:'297 × 420 mm' },
+  { id:'a2',     name:'A2',            w:420,   h:594,   note:'420 × 594 mm' },
+  { id:'a5',     name:'A5',            w:148,   h:210,   note:'148 × 210 mm' },
+  { id:'b5',     name:'B5',            w:176,   h:250,   note:'176 × 250 mm' },
+  { id:'sra3',   name:'SRA3',          w:320,   h:450,   note:'320 × 450 mm · ID card' },
   { id:'12x18',  name:'12 × 18 in',    w:304.8, h:457.2, note:'304.8 × 457.2 mm · ID card' },
   { id:'13x19',  name:'13 × 19 in',    w:330.2, h:482.6, note:'330.2 × 482.6 mm · ID card' },
+  { id:'11x17',  name:'11 × 17 in',    w:279.4, h:431.8, note:'279.4 × 431.8 mm · Tabloid' },
+  { id:'letter', name:'Letter',        w:215.9, h:279.4, note:'215.9 × 279.4 mm' },
+  { id:'legal',  name:'Legal',         w:215.9, h:355.6, note:'215.9 × 355.6 mm' },
   { id:'24x36',  name:'24 × 36 in',    w:609.6, h:914.4, note:'609.6 × 914.4 mm · wide / duplex' }
 ];
 function RD_prodById(id){ var p=RD_PRODUCTS.filter(function(x){return x.id===id;})[0]; return p||RD_PRODUCTS[0]; }
@@ -1515,14 +1584,19 @@ function RD_gangSheets(sel, opts, maxSheets){
   });
   var sheets = [], cardCount = 0;
   sel.forEach(function(sc){ cardCount += sc.cards; });
-  function pack(cards){
-    for(var i=0;i<cards.length;i+=up){ sheets.push({type:'cards', items:cards.slice(i, i+up)}); }
+  /* duplex: front-back product (duplexDesign) ya manual Duplex toggle ON → front sheets + back sheets ALAG */
+  /* correction: TYPE selection is user-chosen (Step 1.3). gang locks to selected type. */
+  var duplexOn = (opts.type != null) ? (opts.type === 'duplex') : !!(duplex || RD_prodById(opts.product||'idcard').duplexDesign);
+  function side(c, sd){ return {s:c.s, cn:c.cn, side:sd}; }
+  function pack(cards, sd){
+    for(var i=0;i<cards.length;i+=up){ sheets.push({type:'cards', side:sd||'front', items:cards.slice(i, i+up)}); }
   }
   if(group){
     blocks.forEach(function(b){
       if(cover) sheets.push({type:'cover', s:b.s});
       if(secHeader) sheets.push({type:'header', s:b.s});
-      pack(b.cards);
+      if(duplexOn){ pack(b.cards.map(function(c){return side(c,'front');}),'front'); pack(b.cards.map(function(c){return side(c,'back');}),'back'); }
+      else pack(b.cards);
     });
   } else {
     var pool = [];
@@ -1530,7 +1604,8 @@ function RD_gangSheets(sel, opts, maxSheets){
       if(secHeader) pool.push({header:true, s:b.s});
       b.cards.forEach(function(c){ pool.push(c); });
     });
-    pack(pool);
+    if(duplexOn){ pack(pool.map(function(c){return side(c,'front');}),'front'); pack(pool.map(function(c){return side(c,'back');}),'back'); }
+    else pack(pool);
   }
   /* --- page-setup render helpers (Windows-app + web-preview settings) --- */
   var ps = opts, hCfg = ps.header, fCfg = ps.footer; /* hCfg/fCfg booleans */
@@ -1595,7 +1670,9 @@ function RD_gangSheets(sel, opts, maxSheets){
       var body = '<div class="gb" style="background:'+s.tint+'">'+RD_es(s.short)+'</div><div class="gn">'+RD_es(s.school.slice(0,20))+'</div><div class="gbn">'+s.id.slice(4)+'·'+c.cn+'</div>';
       /* rotate90: card cell ko 90deg ghuma do (aspect-ratio swap + transform) */
       var rotStyle = rot90 ? 'aspect-ratio:'+(imp.ph/imp.pw).toFixed(3)+';transform:rotate(90deg)' : 'aspect-ratio:'+ar;
-      if(duplex) return '<div class="rd-gcell rd-duplex" style="'+rotStyle+'"><div class="rd-side rd-front"><div class="rd-slabel">FRONT</div>'+body+'</div><div class="rd-side rd-back"><div class="rd-slabel">BACK</div>'+body+'</div></div>';
+      /* duplex: front sheet pe FRONT, back sheet pe BACK (alag-alag pages) */
+      if(c.side === 'back') return '<div class="rd-gcell" style="'+rotStyle+'"><div class="rd-slabel" style="background:#7b1fa2">BACK</div>'+body+'</div>';
+      if(c.side === 'front') return '<div class="rd-gcell" style="'+rotStyle+'"><div class="rd-slabel">FRONT</div>'+body+'</div>';
       return '<div class="rd-gcell" style="'+rotStyle+'">'+body+'</div>';
     }).join('') + '</div>' + footerStrip(cardSheetIndex[k]) + '</div>';
   }
@@ -1638,6 +1715,7 @@ function RD_pageSetup(){
     '<span class="in"><span class="sub">Width</span><input type="number" step="0.01" value="'+(s.customW!=null?s.customW:'')+'" data-ps-key="customW"'+(customOn?'':' disabled')+'></span>'+
     '<span class="in"><span class="sub">Height</span><input type="number" step="0.01" value="'+(s.customH!=null?s.customH:'')+'" data-ps-key="customH"'+(customOn?'':' disabled')+'></span>'+
     '<button class="btn btn-sm btn-outline" data-act="rd-ps-apply"'+(customOn?'':' disabled')+'>Apply</button>'+
+    '<button class="btn btn-sm btn-tonal" data-act="rd-ps-save"'+(customOn?'':' disabled')+' title="Is custom size ko page-size dropdown mein save karo">Save</button>'+
     '<span class="sub">'+(customOn?('Custom '+uLabel+' — imposition is customW × customH'):'Customize OFF — preset sheet size')+'</span></div>';
   /* product Step 1 mein dropdown se select hua — yahan sirf readonly line */
   var prod = RD_prodById(s.product);
@@ -1648,9 +1726,14 @@ function RD_pageSetup(){
     return '<select data-ps-key="'+key+'">'+opts+'</select>';
   }
   var tmplSel = '<div class="cfg-row"><span class="cfg-label">Product</span><div class="togs"><span class="chip info">'+prod.name+'</span><span class="chip info">'+prod.qty+' ready to print</span><span class="cell-sub">step 1 mein select kiya — wapas jao to badlo</span></div></div>';
-  var cardSel = (s.product==='idcard')
-    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+rawSel('cardSize', RD_CARDSIZES.map(function(c){ return [c.id, c.label+' mm · '+c.orient]; }))+'</div></div>'
-    : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+prod.note+' (fixed)</span></div></div>';
+  /* correction: product select -> size VARIANT -> TYPE(single/duplex). size variants predefined per product */
+  var prodSizes = (prod.id==='idcard') ? RD_CARDSIZES
+    : [{ id:prod.id, label:prod.w+' × '+prod.h, w:prod.w, h:prod.h, orient:(prod.w>prod.h?'Landscape':'Portrait') }];
+  var cardSel = '<div class="cfg-row"><span class="cfg-label">Size variant</span><div class="togs">'+rawSel('cardSize', prodSizes.map(function(c){ return [c.id, c.label+' mm · '+c.orient]; }))+'</div></div>';
+  var typeSel = '<div class="cfg-row"><span class="cfg-label">Type</span><div class="togs">'
+    + '<span class="seg"><span class="segbtn'+(s.type!=='duplex'?' on':'')+'" data-act="rd-type" data-v="single" tabindex="-1">Single side</span>'
+    + '<span class="segbtn'+(s.type==='duplex'?' on':'')+'" data-act="rd-type" data-v="duplex" tabindex="-1">Duplex (front+back)</span></span>'
+    + '<span class="sub">'+(s.type==='duplex'?'front sheet + back sheet alag-alag pages pe':'single side — sab designs ek hi page pe')+'</span></div></div>';
   var sheetSel = '<div class="cfg-row"><span class="cfg-label">Page size</span><div class="togs">'+rawSel('sheet', RD_SHEETS.map(function(sh){ return [sh.id, sh.name+' — '+sh.note]; }))+'</div></div>';
   /* single live imposition summary */
   var imp = RD_impose(), u2 = (s.unit==='in')?'in':'mm';
@@ -1665,13 +1748,13 @@ function RD_pageSetup(){
       sel('orientation','Orientation',[['landscape','Landscape'],['portrait','Portrait']])+
       sel('isSample','Is sample',[['No','No'],['Yes','Yes']])+
       '<span class="sub">Preview LIVE update hota hai — koi Apply nahi chahiye.</span></div>'+
+    tmplSel + sheetSel +
     '<div class="cfg-label">Custom paper size</div>'+customBox+
-    tmplSel + cardSel + sheetSel +
     '<div class="cfg-label">Margins &amp; spacing ('+uLabel+')</div>'+
     '<div class="row">'+num('marginL','Left')+num('marginR','Right')+num('marginT','Top')+num('marginB','Bottom')+num('hSpacing','H Spacing')+num('vSpacing','V Spacing')+
     '<button class="btn btn-sm btn-outline" data-act="rd-ps-auto" title="Template size se auto-center margins">Auto</button></div>'+
     '<div class="cfg-row" style="margin-bottom:6px"><span class="cfg-label">Options</span><div class="togs">'+
-      tog('duplex','Duplex')+togOn('alignCenter','Align center')+
+      togOn('alignCenter','Align center')+
       tog('secHeader','Section header')+tog('cover','Cover page')+tog('group','Group by school')+
       tog('cutStack','Cut and stack')+num('stackSize','Stack size',1)+
       togOn('alignDots','Alignment dots')+togOn('pageNumbers','Page numbers')+tog('rotate90','Rotate 90°')+
@@ -1768,8 +1851,22 @@ function RD_screenPrint(){
   }
   var stepLabels = ['1 Product','2 Clients','3 Output mode','4 Print gate','5 Setup + preview'];
   /* Step 1 — product dropdown (name · ready-to-print qty) */
-  var prodSel = '<div class="form-row"><div class="field"><label>Product type — product page se (name · ready qty)</label>'+
+  var prodSel = '<div class="form-row"><div class="field"><label>Step 1.1 · Product type — product page se (name · ready qty)</label>'+
     '<select data-ps-key="product">'+RD_PRODUCTS.map(function(x){ return '<option value="'+x.id+'"'+(RD_state.sheet.product===x.id?' selected':'')+'>'+x.name+' — '+x.qty+' ready to print</option>'; }).join('')+'</select></div></div>';
+  /* Step 1.2-1.5 — DYNAMIC sub-steps from Product Gallery (count per product varies; can increase/decrease) */
+  var gprod = RD_prodById(RD_state.sheet.product);
+  var subSteps = (gprod.gallery || []).map(function(g, gi){
+    var subNo = '1.' + (gi + 2);
+    var cur = RD_state.sheet['g_' + g.k];
+    if(g.kind === 'seg'){
+      if(!cur && g.opts.length) cur = g.opts[0][0];
+      var seg = '<span class="seg">'+g.opts.map(function(o){ return '<span class="segbtn'+(cur===o[0]?' on':'')+'" data-act="rd-gallery" data-k="'+g.k+'" data-v="'+o[0]+'" tabindex="-1">'+o[1]+'</span>'; }).join('')+'</span>';
+      return '<div class="cfg-row"><span class="cfg-label" style="min-width:130px">'+subNo+' · '+g.label+'</span><div class="togs">'+seg+'</div></div>';
+    }
+    var selOpts = g.opts.map(function(o){ return '<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('');
+    if(!cur && g.opts.length) cur = g.opts[0][0];
+    return '<div class="cfg-row"><span class="cfg-label" style="min-width:130px">'+subNo+' · '+g.label+'</span><div class="togs"><select data-gallery="'+g.k+'">'+selOpts+'</select></div></div>';
+  }).join('') || '<div class="cell-sub">No additional attributes for this product.</div>';
   /* setup-page live preview (gang engine, independent of printMode) */
   var pvGAll = RD_gangSheets(sel, RD_state.sheet, 0);
   if(RD_state.sheet.printPage < 1) RD_state.sheet.printPage = 1; if(RD_state.sheet.printPage > (pvGAll.cardSheets||1)) RD_state.sheet.printPage = pvGAll.cardSheets || 1;
@@ -1779,11 +1876,10 @@ function RD_screenPrint(){
   var batchCard = '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div></div>';
   /* selection page (steps 1-4) */
   var selection = stepbar(Math.min(ps-1,4), stepLabels)+
-    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 1 · Product type</div><span class="card-action chip info">dropdown — name + qty</span></div>'+prodSel+'</div>'+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 1 · Product type</div><span class="card-action chip info">dynamic sub-steps (1.2+) Product Gallery se</span></div>'+prodSel+'<div class="rd-sheetcfg" style="margin-top:12px">'+subSteps+'</div></div>'+
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 2 · Clients (schools) — jinhone order bheja</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 3 · Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div></div>'+
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 4 · Print gate</div><span class="card-action chip '+(gateOk?'success':'danger')+'">'+(gateOk?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div>'+
-    batchCard+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><button class="btn btn-primary" data-act="rd-step-goto" data-id="5">'+ic('printer')+'Next → Setup page (step 5)</button><span class="cell-sub">Print / Release actions setup page (step 5) pe hi hain — wahan gate status ke sath.</span></div>';
   /* setup page (step 5) — config left + live preview right (side screen) */
   var setupPage = stepbar(4, stepLabels)+
@@ -2069,15 +2165,21 @@ document.addEventListener('click', function(e){
   if (act==='rd-fix-conflict'){ W_toast('Open rule editor — adjust or exclude, then re-check (VAL-E06)'); return; }
   if (act==='rd-exclude'){ W_toast('Exclude students with a reason recorded (A-22)'); return; }
   if (act==='rd-step-goto'){ RD_state.printStep = (+id)||1; if(RD_state.sheet) RD_state.sheet.printPage = 1; RD_render(); return; }
-  if (act==='rd-ps-auto'){ var s=RD_state.sheet; if(s){ var im=RD_impose();
-    var ax=Math.max(0,(im.sheetW - im.cols*im.effW - (im.cols-1)*im.hSp)/2)/im.toMM;
-    var ay=Math.max(0,(im.sheetH - im.rows*im.effH - (im.rows-1)*im.vSp)/2)/im.toMM;
-    ax=Math.round(ax*1000)/1000; ay=Math.round(ay*1000)/1000;
-    s.marginL=ax; s.marginR=ax; s.marginT=ay; s.marginB=ay; s.printPage=1; }
-    W_toast('Auto margins — sheet pe grid center set kiya'); RD_render(); return; }
+  if (act==='rd-ps-auto'){ var s=RD_state.sheet; if(s){
+    s.marginL=0; s.marginR=0; s.marginT=0; s.marginB=0; s.hSpacing=0; s.vSpacing=0; s.printPage=1; }
+    W_toast('Auto — margins 0,0 + spacing 0 → max templates per sheet'); RD_render(); return; }
   if (act==='rd-mode'){ RD_state.printMode = id; RD_render(); return; }
   if (act==='rd-prod'){ if(RD_state.sheet){ RD_state.sheet.product = id; } RD_render(); return; }
   if (act==='rd-card-size'){ if(RD_state.sheet){ RD_state.sheet.cardSize = id; } RD_render(); return; }
+  /* correction: TYPE selector — single side / duplex (front+back). gang locks to selected type */
+  if (act==='rd-type'){ if(RD_state.sheet){ var tv=el.getAttribute('data-v'); RD_state.sheet.type = tv; RD_state.sheet.duplex = (tv==='duplex'); RD_state.sheet.printPage=1; } RD_render(); return; }
+  /* gallery sub-step (Step 1.2-1.5) — store g_<k>, map special keys */
+  if (act==='rd-gallery'){ if(RD_state.sheet){ var gk=el.getAttribute('data-k'), gv=el.getAttribute('data-v');
+    RD_state.sheet['g_'+gk] = gv;
+    if(gk==='type'){ RD_state.sheet.type = gv; RD_state.sheet.duplex = (gv==='duplex'); }
+    if(gk==='size'){ RD_state.sheet.cardSize = gv; }
+    RD_state.sheet.printPage=1;
+  } RD_render(); return; }
   if (act==='rd-sheet-size'){ if(RD_state.sheet){ RD_state.sheet.sheet = id; } RD_render(); return; }
   if (act==='rd-sheet-up'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } RD_state.sheet.up = +id; RD_render(); return; }
   if (act==='rd-sheet-toggle'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } var k=el.getAttribute('data-k'); if(k){ RD_state.sheet[k] = !RD_state.sheet[k]; } RD_render(); return; }
@@ -2088,6 +2190,16 @@ document.addEventListener('click', function(e){
       if(box && box.value!=='' ) RD_state.sheet.customW = parseFloat(box.value); if(boxH && boxH.value!=='') RD_state.sheet.customH = parseFloat(boxH.value);
       RD_state.sheet.printPage = 1; }
     W_toast('Custom paper size applied'); RD_render(); return; }
+  if (act==='rd-ps-save'){ /* custom paper size Save — dropdown mein add + select */
+    if(RD_state.sheet){ var box=document.querySelector('[data-ps-key="customW"]'), boxH=document.querySelector('[data-ps-key="customH"]');
+      var w=box && box.value!=='' ? parseFloat(box.value) : RD_state.sheet.customW;
+      var h=boxH && boxH.value!=='' ? parseFloat(boxH.value) : RD_state.sheet.customH;
+      if(w>0 && h>0){ var sid='custom-'+w+'x'+h;
+        if(!RD_SHEETS.filter(function(x){return x.id===sid;})[0]){ RD_SHEETS.push({ id:sid, name:'Custom '+w+'×'+h, w:w, h:h, note:'saved custom size' }); }
+        RD_state.sheet.sheet=sid; RD_state.sheet.custom=true; RD_state.sheet.customW=w; RD_state.sheet.customH=h; RD_state.sheet.printPage=1;
+        W_toast('Custom size '+w+'×'+h+' saved to dropdown'); }
+      else W_toast('Custom W/H set karo (positive numbers)'); }
+    RD_render(); return; }
   if (act==='rd-start-print'){ RD_startPrint(); return; }
   if (act==='rd-release'){ RD_release(); return; }
   if (act==='rd-change-decide'){ RD_changeDecide(id, el.getAttribute('data-v')); return; }
@@ -2120,6 +2232,25 @@ document.addEventListener('change', function(e){
   var key = el.getAttribute('data-ps-key'), v = el.value;
   if (el.type === 'number'){ var n = parseFloat(v); RD_state.sheet[key] = isFinite(n) ? n : 0; }
   else { RD_state.sheet[key] = v; }
+  /* product change -> seed gallery sub-step defaults so gang locks to a size + type */
+  if(key==='product'){
+    var gp = RD_prodById(v);
+    (gp.gallery || []).forEach(function(g){ if(RD_state.sheet['g_'+g.k]==null && g.opts && g.opts.length){ RD_state.sheet['g_'+g.k] = g.opts[0][0];
+      if(g.k==='type'){ RD_state.sheet.type = g.opts[0][0]; RD_state.sheet.duplex = (g.opts[0][0]==='duplex'); }
+      if(g.k==='size'){ RD_state.sheet.cardSize = g.opts[0][0]; }
+    } });
+  }
+  RD_state.sheet.printPage = 1;
+  RD_render();
+});
+/* Step 1 gallery sub-step selects (data-gallery) */
+document.addEventListener('change', function(e){
+  var el = e.target.closest('[data-gallery]');
+  if (!el || !RD_state.sheet) return;
+  var gk = el.getAttribute('data-gallery'), gv = el.value;
+  RD_state.sheet['g_' + gk] = gv;
+  if(gk==='type'){ RD_state.sheet.type = gv; RD_state.sheet.duplex = (gv==='duplex'); }
+  if(gk==='size'){ RD_state.sheet.cardSize = gv; }
   RD_state.sheet.printPage = 1;
   RD_render();
 });
