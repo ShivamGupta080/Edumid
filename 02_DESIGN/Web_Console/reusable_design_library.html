@@ -148,6 +148,28 @@
 .rd-comprow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--outline-variant)}
 .rd-comprow:last-child{border-bottom:0}
 .rd-tag{font-family:var(--mono);font-size:11px;background:var(--surface-container-high);border-radius:6px;padding:1px 6px;color:var(--on-surface-variant)}
+
+/* Multi-client gang / bulk print */
+.rd-sch-picker{display:flex;flex-wrap:wrap;gap:8px}
+.rd-sch{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--outline-variant);border-radius:999px;padding:6px 12px;background:var(--surface-container-lowest);cursor:pointer;font-size:12.5px;user-select:none}
+.rd-sch input{accent-color:var(--primary);margin:0}
+.rd-sch.on{border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container)}
+.rd-schbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.rd-gang{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--surface-container);border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:10px;margin-bottom:10px}
+.rd-gcell{aspect-ratio:85.6/54;border:1px solid var(--outline-variant);border-radius:3px;overflow:hidden;background:var(--surface-container-lowest);position:relative}
+.rd-gcell .gb{height:34%;color:#fff;font-size:7px;font-weight:700;display:flex;align-items:center;padding:0 3px;overflow:hidden;white-space:nowrap;letter-spacing:.2px}
+.rd-gcell .gn{font-size:6.5px;padding:1px 3px;color:var(--on-surface-variant);overflow:hidden;white-space:nowrap}
+.rd-gcell .gbn{position:absolute;right:2px;bottom:1px;font-size:6px;font-family:var(--mono);color:var(--on-surface-variant)}
+.rd-bulk-head{font-size:11px;color:var(--on-surface-variant);margin:0 0 8px;font-weight:600}
+#rdBulkPrintArea{display:none}
+@media print{
+  body>*:not(#rdBulkPrintArea){display:none!important}
+  #rdBulkPrintArea{display:block!important}
+  #rdBulkPrintArea .rd-bulk-head{font-size:9px;color:#333}
+  #rdBulkPrintArea .rd-gang{gap:4mm;page-break-after:always;border:0;padding:0}
+  #rdBulkPrintArea .rd-gang:last-child{page-break-after:auto}
+  .rd-gcell{border:0.3mm solid #999}
+}
 </style>
 </head>
 <body>
@@ -188,6 +210,7 @@
 <div class="modal-scrim" id="rdModalAuto"><div class="modal"><div class="modal-head"><div><div class="modal-title">Auto Data Builder</div><div class="card-sub">Suggest a layout from project fields · <span class="chip info">W-17 Auto Data Builder</span></div></div></div><div class="modal-body" id="rdAutoBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="auto-apply">Send to designer</button></div></div></div>
 <div class="modal-scrim" id="rdModalDesign"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdDesignTitle">Design — revision history</div><div class="card-sub">Reusable design · published revisions are immutable (BR-073) · <span class="chip info">DL-01 Publish revision</span></div></div></div><div class="modal-body" id="rdDesignBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
 <div class="modal-scrim" id="rdModalPreview"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdPreviewTitle">Design — variable-data preview</div><div class="card-sub">Live render with a sample student · <span class="chip info">W-18 Variable preview</span></div></div></div><div class="modal-body" id="rdPreviewBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
+<div id="rdBulkPrintArea"><div class="rd-bulk-head" id="rdBulkHead"></div><div id="rdBulkSheets"></div></div>
 <div class="toast"></div>
 
 <script>
@@ -248,6 +271,31 @@ var RD_projects = [
       { key:'qr_token', label:'QR Code', type:'system', enabled:true, required:true }
   ] } }
 ];
+
+/* Mock: 20 client schools (Layer: multi-client bulk print demo) */
+var RD_SCHOOLS = [
+  { id:'SCH-01', school:'Green Valley Academy', short:'GVA', designId:'TD-102', design:'Design 1', cards:25, tint:'#4F5BD5' },
+  { id:'SCH-02', school:'Sunrise Public School', short:'SPS', designId:'TD-103', design:'Design 2', cards:25, tint:'#00897B' },
+  { id:'SCH-03', school:'Little Angels Convent', short:'LAC', designId:'TD-104', design:'Design 3', cards:25, tint:'#7C4DFF' },
+  { id:'SCH-04', school:'St. Xavier High School', short:'SXH', designId:'TD-105', design:'Design 4', cards:25, tint:'#E91E63' },
+  { id:'SCH-05', school:'Modern Public School', short:'MPS', designId:'TD-106', design:'Design 5', cards:25, tint:'#FF6F00' },
+  { id:'SCH-06', school:'Bal Bharati Vidyalaya', short:'BBV', designId:'TD-107', design:'Design 6', cards:25, tint:'#00838F' },
+  { id:'SCH-07', school:'Delhi Public Academy', short:'DPA', designId:'TD-108', design:'Design 7', cards:25, tint:'#6D4C41' },
+  { id:'SCH-08', school:'Mount Carmel School', short:'MCS', designId:'TD-109', design:'Design 8', cards:25, tint:'#C62828' },
+  { id:'SCH-09', school:'Holy Cross Convent', short:'HCC', designId:'TD-110', design:'Design 9', cards:25, tint:'#AD1457' },
+  { id:'SCH-10', school:'New Era English School', short:'NES', designId:'TD-111', design:'Design 10', cards:25, tint:'#1565C0' },
+  { id:'SCH-11', school:'Kendriya Vidyalaya', short:'KVY', designId:'TD-112', design:'Design 11', cards:25, tint:'#2E7D32' },
+  { id:'SCH-12', school:'Ryan International', short:'RYN', designId:'TD-113', design:'Design 12', cards:25, tint:'#5E35B1' },
+  { id:'SCH-13', school:'DAV Public School', short:'DAV', designId:'TD-114', design:'Design 13', cards:25, tint:'#EF6C00' },
+  { id:'SCH-14', school:'Army Public School', short:'APS', designId:'TD-115', design:'Design 14', cards:25, tint:'#00695C' },
+  { id:'SCH-15', school:'Sacred Heart Convent', short:'SHC', designId:'TD-116', design:'Design 15', cards:25, tint:'#283593' },
+  { id:'SCH-16', school:'Cambridge International', short:'CBI', designId:'TD-117', design:'Design 16', cards:25, tint:'#B71C1C' },
+  { id:'SCH-17', school:'Sanskriti School', short:'SNS', designId:'TD-118', design:'Design 17', cards:25, tint:'#4527A0' },
+  { id:'SCH-18', school:'The Heritage School', short:'THS', designId:'TD-119', design:'Design 18', cards:25, tint:'#0277BD' },
+  { id:'SCH-19', school:'Oakridge International', short:'ORI', designId:'TD-120', design:'Design 19', cards:25, tint:'#33691E' },
+  { id:'SCH-20', school:'Vidya Bharti School', short:'VBS', designId:'TD-121', design:'Design 20', cards:25, tint:'#880E4F' }
+];
+function RD_schById(id){ return RD_SCHOOLS.filter(function(x){return x.id===id;})[0]; }
 
 /* ---------- Mock: Reusable Design Library (Layer 1) ---------- */
 function RD_fd(k,label,type,required){ return { key:k, label:label, type:type, required:required }; }
@@ -1349,11 +1397,40 @@ function RD_screenValidation(){
 }
 
 /* ---------- Print engine (gate, modes, imposition, batches, QC, reprint) ---------- */
+function RD_gangSheets(sel, maxSheets){
+  var cells = [];
+  sel.forEach(function(sc){ for(var i=0;i<sc.cards;i++){ cells.push({s:sc, cn:i+1}); } });
+  var per = 10, sheets = [];
+  for(var i=0;i<cells.length;i+=per){ sheets.push(cells.slice(i, i+per)); }
+  var total = sheets.length, show = maxSheets ? Math.min(maxSheets, total) : total, html = '';
+  for(var k=0;k<show;k++){
+    var sh = sheets[k];
+    html += '<div class="rd-gang">' + sh.map(function(c, j){
+      var s = c.s;
+      return '<div class="rd-gcell"><div class="gb" style="background:'+s.tint+'">'+RD_es(s.short)+'</div>'+
+        '<div class="gn">'+RD_es(s.school.slice(0,20))+'</div>'+
+        '<div class="gbn">'+s.id.slice(4)+'·'+c.cn+'</div></div>';
+    }).join('') + '</div>';
+  }
+  return { html: html, total: total, cells: cells.length };
+}
+function RD_printGang(ids){
+  var sel = RD_SCHOOLS.filter(function(x){ return ids.indexOf(x.id) >= 0; });
+  if(!sel.length){ RD_toast('Koi client select nahi hai — pehle schools choose karo.', 'warn'); return; }
+  var g = RD_gangSheets(sel, 0);
+  var cards = g.cells, sheets = g.total;
+  document.getElementById('rdBulkSheets').innerHTML = g.html;
+  document.getElementById('rdBulkHead').textContent = 'Daily bulk print — ' + sel.length + ' clients · ' + cards + ' cards · ' + sheets + ' A4 sheets (10-up) · ' + new Date().toLocaleDateString();
+  window.print();
+}
 function RD_screenPrint(){
-  var proj = RD_projById(RD_state.projectId)||RD_projects[0];
-  var locked = RD_instances.filter(function(i){ return i.projectId===proj.id && i.status==='Locked'; });
+  var locked = RD_instances.filter(function(i){ return i.proof && i.proof.locked; });
+  if(!RD_state.printSchools){ RD_state.printSchools = RD_SCHOOLS.slice(0,3).map(function(x){return x.id;}); }
+  var sel = RD_SCHOOLS.filter(function(x){ return RD_state.printSchools.indexOf(x.id) >= 0; });
+  var totalCards = sel.reduce(function(n,x){ return n + x.cards; }, 0);
   var gates = [
     { ok: locked.length>0, label:'Proof locked (authoritative print source)', id:'VAL-E11' },
+    { ok: sel.length>0, label:'At least one client selected', id:'W-13 scope' },
     { ok: true, label:'Proof current — no stale records', id:'MSG-30' },
     { ok: true, label:'Job quantity ≤ remaining order quantity', id:'MSG-31' },
     { ok: true, label:'Output checksum verified (integrity)', id:'MSG-42' }
@@ -1363,23 +1440,39 @@ function RD_screenPrint(){
   var modes = [
     { id:'A', t:'Separate PDF per template', d:'Each design → its own print-ready PDF. Best for separate production batches.' },
     { id:'B', t:'One combined PDF', d:'All students in project order; page groups switch design.' },
-    { id:'C', t:'Component-wise output', d:'Front PDF + Back PDF + Lanyard report + QR/barcode data report.' }
+    { id:'C', t:'Component-wise output', d:'Front PDF + Back PDF + Lanyard report + QR/barcode data report.' },
+    { id:'G', t:'Gang / mixed sheet (bulk)', d:'Multi-client mixed imposition — 20 schools, 25 cards each, all different designs packed on shared A4 10-up sheets.' }
   ].map(function(m){
     return '<div class="mode'+(RD_state.printMode===m.id?' active':'')+'" data-act="rd-mode" data-id="'+m.id+'"><b>'+m.t+'</b><div class="mdesc">'+m.d+'</div></div>';
   }).join('');
-  var sheetCells = '';
-  for (var i=0;i<10;i++){ sheetCells += '<div class="rd-sheet-cell'+(i<7?' hot':'')+'">'+(i<7?('#'+(i+1)):'')+'</div>'; }
+  var schChips = RD_SCHOOLS.map(function(x){
+    var on = RD_state.printSchools.indexOf(x.id) >= 0;
+    return '<label class="rd-sch'+(on?' on':'')+'" data-act="rd-sch" data-id="'+x.id+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> <b>'+RD_es(x.short)+'</b> '+RD_es(x.school)+' <span style="opacity:.7">·'+x.cards+'</span></label>';
+  }).join('');
+  var schbar = '<div class="rd-schbar"><button class="btn btn-sm btn-outline" data-act="rd-sch-all">Select all 20</button><button class="btn btn-sm btn-outline" data-act="rd-sch-none">Clear</button><span class="chip info">'+sel.length+' selected · '+totalCards+' cards</span></div>';
+  var perSchool = sel.map(function(x){
+    return '<tr><td><b>'+RD_es(x.short)+'</b> '+RD_es(x.school)+'</td><td>'+RD_es(x.design)+'</td><td class="num">'+x.cards+'</td><td><button class="btn btn-sm btn-outline" data-act="rd-print-sch" data-id="'+x.id+'">'+ic('printer')+'Print / Save PDF</button></td></tr>';
+  }).join('');
+  var outBlock;
+  if(RD_state.printMode === 'G'){
+    var g = RD_gangSheets(sel, 3);
+    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Gang sheet preview — mixed clients</div><span class="card-action chip info">'+(g.cells/g.total).toFixed(0)+'-up · showing 3 of '+g.total+' sheets</span></div>'+
+      '<div style="margin-bottom:8px;font-size:12.5px;color:var(--on-surface-variant)"><b>'+sel.length+' clients</b> · <b>'+g.cells+' cards</b> · <b>'+g.total+' A4 sheets</b> (10-up). Alag-alag designs ek hi sheet pe — gang imposition. Print dialog se <b>Save as PDF</b> ya direct printer.</div>'+ g.html +'</div>';
+  } else {
+    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Client-wise output (Mode A)</div><span class="card-action chip info">'+sel.length+' PDFs</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Client / School</th><th>Design</th><th>Cards</th><th>Action</th></tr></thead><tbody>'+(perSchool||'<tr><td colspan="4" class="cell-sub">Select clients above</td></tr>')+'</tbody></table></div></div>';
+  }
   var batches = RD_batches.map(function(b){
     return '<tr><td class="rd-drill" data-act="rd-drill" data-type="batch" data-id="'+b.id+'"><div class="cell-main">'+b.b+'</div></td><td class="num">'+b.cards+'</td><td>'+b.op+'</td><td>'+b.mach+'</td><td>'+RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success'))+'</td><td class="cell-sub">'+b.qc+'</td></tr>';
   }).join('');
-  return RD_pageHead('Print Engine','DV8 · gate → job → sheets (imposition) → batches → QC → reprint. Deterministic render core means preview = proof = print (Q26).', null)+
-    '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
-    '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">3 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · A4 · 10-up (85.6×54 mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+sheetCells+'</div></div></div></div>'+
+  return RD_pageHead('Print Engine · Multi-client','W-13 — select clients (schools), validate gate → job → imposition → print. Mode G packs <b>alag-alag designs</b> onto shared sheets for daily bulk printing.')+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Clients (schools) — aaj ke print ke liye select karo</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
+    '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length&&sel.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
+    '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · A4 · 10-up (85.6×54 mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+(function(){var h='';for(var i=0;i<10;i++){h+='<div class="rd-sheet-cell'+(i<7?' hot':'')+'">'+(i<7?('#'+(i+1)):'')+'</div>';}return h;})()+'</div></div></div></div>'+
+    outBlock+
     '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
-    '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-start-print">'+ic('printer')+'Generate files</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
+    '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Daily bulk print (mixed gang)</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
 }
-
 /* ---------- Change control (post-lock) ---------- */
 function RD_screenChange(){
   var list = RD_state.changeReqs.map(function(c){
@@ -1618,6 +1711,11 @@ document.addEventListener('click', function(e){
   if (act==='toggle-rail'){ W_toggleRail(); return; }
   if (act==='toggle-nav'){ W_toggleNav(); return; }
   if (act==='close-modal'){ W_closeModal(); return; }
+  if (act==='rd-sch'){ var sid=id; var arr=RD_state.printSchools||[]; var i=arr.indexOf(sid); if(i>=0) arr.splice(i,1); else arr.push(sid); RD_state.printSchools=arr; RD_render(); return; }
+  if (act==='rd-sch-all'){ RD_state.printSchools = RD_SCHOOLS.map(function(x){return x.id;}); RD_render(); return; }
+  if (act==='rd-sch-none'){ RD_state.printSchools = []; RD_render(); return; }
+  if (act==='rd-bulk'){ RD_printGang(RD_state.printSchools||[]); return; }
+  if (act==='rd-print-sch'){ RD_printGang([id]); return; }
   if (act==='rd-role'){ var rr=el.getAttribute('data-role'); if(rr && rr!==RD_state.role){ RD_state.role=rr; RD_state.tab=RD_role().screens[0]; RD_render(); } return; }
   if (act==='rd-flow-prev'||act==='rd-flow-next'||act==='rd-flow-stage'){ var ft=el.getAttribute('data-tab'); if(ft){ RD_state.tab=ft; RD_render(); } return; }
   if (act==='rd-nav'){ RD_state.tab = el.getAttribute('data-tab'); RD_render(); return; }
