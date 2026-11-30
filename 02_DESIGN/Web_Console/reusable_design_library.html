@@ -161,6 +161,28 @@
 .rd-gcell .gn{font-size:6.5px;padding:1px 3px;color:var(--on-surface-variant);overflow:hidden;white-space:nowrap}
 .rd-gcell .gbn{position:absolute;right:2px;bottom:1px;font-size:6px;font-family:var(--mono);color:var(--on-surface-variant)}
 .rd-bulk-head{font-size:11px;color:var(--on-surface-variant);margin:0 0 8px;font-weight:600}
+.rd-sheetcfg{border:1px dashed var(--outline-variant);border-radius:var(--r-md);padding:12px;margin-top:2px}
+.rd-sheetcfg .cfg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rd-sheetcfg .cfg-label{font-size:12px;font-weight:600;color:var(--on-surface-variant);min-width:110px}
+.rd-sheetcfg .seg{display:flex;gap:6px}
+.rd-sheetcfg .togs{display:flex;gap:14px;flex-wrap:wrap}
+.rd-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;color:var(--on-surface);user-select:none}
+.rd-toggle input{accent-color:var(--primary);width:14px;height:14px}
+.rd-toggle.on{color:var(--primary);font-weight:600}
+.rd-cover{border:2px solid var(--outline-variant);display:flex;align-items:center;justify-content:center;min-height:200px;padding:20px}
+.rd-cover-in{text-align:center}
+.rd-cover .rc-school{font-size:22px;font-weight:800}
+.rd-cover .rc-sub{font-size:12px;color:var(--on-surface-variant);margin-top:8px}
+.rd-cover .rc-brand{font-size:10px;color:var(--on-surface-variant);margin-top:24px;letter-spacing:.4px}
+.rd-hrow{display:block;border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:0;margin-bottom:10px;overflow:hidden;background:var(--surface-container-lowest)}
+.rd-hcell{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:13px;background:var(--surface-container)}
+.rd-hcell span{font-size:11px;color:var(--on-surface-variant)}
+.rd-hcell2{display:flex;align-items:center;gap:5px;font-size:6.5px;color:var(--on-surface-variant);padding:0 3px;background:var(--surface-container);border-left:4px solid var(--primary)}
+.rd-duplex{display:flex;flex-direction:column}
+.rd-duplex .rd-side{position:relative;flex:1;border:1px solid var(--outline-variant);overflow:hidden}
+.rd-duplex .rd-side .gb{height:34%}
+.rd-duplex .rd-slabel{position:absolute;top:0;right:0;font-size:5px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:0 2px;z-index:2}
+.rd-duplex .rd-back{background:#eee;border-top:1px dashed var(--outline)}
 #rdBulkPrintArea{display:none}
 @media print{
   body>*:not(#rdBulkPrintArea){display:none!important}
@@ -1397,31 +1419,79 @@ function RD_screenValidation(){
 }
 
 /* ---------- Print engine (gate, modes, imposition, batches, QC, reprint) ---------- */
-function RD_gangSheets(sel, maxSheets){
-  var cells = [];
-  sel.forEach(function(sc){ for(var i=0;i<sc.cards;i++){ cells.push({s:sc, cn:i+1}); } });
-  var per = 10, sheets = [];
-  for(var i=0;i<cells.length;i+=per){ sheets.push(cells.slice(i, i+per)); }
+function RD_gangSheets(sel, opts, maxSheets){
+  opts = opts || RD_state.sheet || {};
+  var up = opts.up || 10, cols = {8:4,10:5,12:6}[up] || 5;
+  var duplex = !!opts.duplex, header = !!opts.header, cover = !!opts.cover, group = !!opts.group;
+  if(cover) group = true; /* cover page only makes sense per client block */
+  var blocks = sel.map(function(sc){
+    var cards = []; for(var i=0;i<sc.cards;i++){ cards.push({s:sc, cn:i+1}); }
+    return { s:sc, cards:cards };
+  });
+  var sheets = [], cardCount = 0;
+  sel.forEach(function(sc){ cardCount += sc.cards; });
+  function pack(cards){
+    for(var i=0;i<cards.length;i+=up){ sheets.push({type:'cards', items:cards.slice(i, i+up)}); }
+  }
+  if(group){
+    blocks.forEach(function(b){
+      if(cover) sheets.push({type:'cover', s:b.s});
+      if(header) sheets.push({type:'header', s:b.s});
+      pack(b.cards);
+    });
+  } else {
+    var pool = [];
+    blocks.forEach(function(b){
+      if(header) pool.push({header:true, s:b.s});
+      b.cards.forEach(function(c){ pool.push(c); });
+    });
+    pack(pool);
+  }
   var total = sheets.length, show = maxSheets ? Math.min(maxSheets, total) : total, html = '';
   for(var k=0;k<show;k++){
     var sh = sheets[k];
-    html += '<div class="rd-gang">' + sh.map(function(c, j){
+    if(sh.type === 'cover'){
+      html += '<div class="rd-gang rd-cover"><div class="rd-cover-in"><div class="rc-school" style="color:'+sh.s.tint+'">'+RD_es(sh.s.school)+'</div><div class="rc-sub">'+RD_es(sh.s.design)+' · '+sh.s.cards+' cards · '+new Date().toLocaleDateString()+'</div><div class="rc-brand">EdumID · Design Studio VDP</div></div></div>';
+      continue;
+    }
+    if(sh.type === 'header'){
+      html += '<div class="rd-gang rd-hrow"><div class="rd-hcell" style="border-left:4px solid '+sh.s.tint+'"><b>'+RD_es(sh.s.school)+'</b><span>'+RD_es(sh.s.short)+' · '+sh.s.cards+' cards</span></div></div>';
+      continue;
+    }
+    html += '<div class="rd-gang" style="grid-template-columns:repeat('+cols+',1fr)">' + sh.items.map(function(c){
       var s = c.s;
-      return '<div class="rd-gcell"><div class="gb" style="background:'+s.tint+'">'+RD_es(s.short)+'</div>'+
-        '<div class="gn">'+RD_es(s.school.slice(0,20))+'</div>'+
-        '<div class="gbn">'+s.id.slice(4)+'·'+c.cn+'</div></div>';
+      if(c.header) return '<div class="rd-gcell rd-hcell2" style="border-left:4px solid '+s.tint+'"><b>'+RD_es(s.short)+'</b> '+RD_es(s.school)+'</div>';
+      var body = '<div class="gb" style="background:'+s.tint+'">'+RD_es(s.short)+'</div><div class="gn">'+RD_es(s.school.slice(0,20))+'</div><div class="gbn">'+s.id.slice(4)+'·'+c.cn+'</div>';
+      if(duplex) return '<div class="rd-gcell rd-duplex"><div class="rd-side rd-front"><div class="rd-slabel">FRONT</div>'+body+'</div><div class="rd-side rd-back"><div class="rd-slabel">BACK</div>'+body+'</div></div>';
+      return '<div class="rd-gcell">'+body+'</div>';
     }).join('') + '</div>';
   }
-  return { html: html, total: total, cells: cells.length };
+  return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, header: header, duplex: duplex, cards: cardCount };
 }
 function RD_printGang(ids){
   var sel = RD_SCHOOLS.filter(function(x){ return ids.indexOf(x.id) >= 0; });
   if(!sel.length){ RD_toast('Koi client select nahi hai — pehle schools choose karo.', 'warn'); return; }
-  var g = RD_gangSheets(sel, 0);
-  var cards = g.cells, sheets = g.total;
+  var o = RD_state.sheet || {}, g = RD_gangSheets(sel, o, 0);
+  var lay = (g.group ? 'per-client sheets' : 'mixed gang') + ' · ' + g.up + '-up';
+  if(g.duplex) lay += ' · front+back';
+  if(g.header) lay += ' · section headers';
+  if(g.cover) lay += ' · cover pages';
   document.getElementById('rdBulkSheets').innerHTML = g.html;
-  document.getElementById('rdBulkHead').textContent = 'Daily bulk print — ' + sel.length + ' clients · ' + cards + ' cards · ' + sheets + ' A4 sheets (10-up) · ' + new Date().toLocaleDateString();
+  document.getElementById('rdBulkHead').textContent = 'Daily bulk print — ' + sel.length + ' clients · ' + g.cards + ' cards · ' + g.total + ' A4 sheets (' + lay + ') · ' + new Date().toLocaleDateString();
   window.print();
+}
+function RD_sheetVisual(){
+  var up = RD_state.sheet.up || 10, cols = {8:4,10:5,12:6}[up] || 5, hot = Math.min(7, up), h = '';
+  for(var i=0;i<up;i++){ h += '<div class="rd-sheet-cell'+(i<hot?' hot':'')+'">'+(i<hot?('#'+(i+1)):'')+'</div>'; }
+  return '<div class="rd-sheet" style="grid-template-columns:repeat('+cols+',1fr)">'+h+'</div>';
+}
+function RD_sheetCfg(){
+  var s = RD_state.sheet || {};
+  function seg(id,label){ var on = s.up===id; return '<button class="btn btn-sm '+(on?'btn-primary':'btn-outline')+'" data-act="rd-sheet-up" data-id="'+id+'">'+label+'</button>'; }
+  function tog(k,label){ var on = !!s[k]; return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
+  return '<div class="cfg-row"><span class="cfg-label">Cards per sheet</span><div class="seg">'+seg(8,'8-up')+seg(10,'10-up')+seg(12,'12-up')+'</div></div>'+
+    '<div class="cfg-row"><span class="cfg-label">Print content</span><div class="togs">'+tog('duplex','Front + Back (both sides)')+tog('header','School section header')+tog('cover','Client cover page')+tog('group','Group by school (separate sheets)')+'</div></div>'+
+    '<div class="cell-sub" style="margin-top:6px">Cover page + Group by school → har client ke apne sheets (cover + cards). Gang mixed → Group OFF rakho. Section header har school ke block pe strip daalta hai.</div>';
 }
 function RD_screenPrint(){
   var locked = RD_instances.filter(function(i){ return i.proof && i.proof.locked; });
@@ -1453,11 +1523,13 @@ function RD_screenPrint(){
   var perSchool = sel.map(function(x){
     return '<tr><td><b>'+RD_es(x.short)+'</b> '+RD_es(x.school)+'</td><td>'+RD_es(x.design)+'</td><td class="num">'+x.cards+'</td><td><button class="btn btn-sm btn-outline" data-act="rd-print-sch" data-id="'+x.id+'">'+ic('printer')+'Print / Save PDF</button></td></tr>';
   }).join('');
+  if(!RD_state.sheet){ RD_state.sheet = { up:10, duplex:false, header:false, cover:false, group:false }; }
   var outBlock;
   if(RD_state.printMode === 'G'){
-    var g = RD_gangSheets(sel, 3);
-    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Gang sheet preview — mixed clients</div><span class="card-action chip info">'+(g.cells/g.total).toFixed(0)+'-up · showing 3 of '+g.total+' sheets</span></div>'+
-      '<div style="margin-bottom:8px;font-size:12.5px;color:var(--on-surface-variant)"><b>'+sel.length+' clients</b> · <b>'+g.cells+' cards</b> · <b>'+g.total+' A4 sheets</b> (10-up). Alag-alag designs ek hi sheet pe — gang imposition. Print dialog se <b>Save as PDF</b> ya direct printer.</div>'+ g.html +'</div>';
+    var g = RD_gangSheets(sel, RD_state.sheet, 3);
+    var lay = (g.group?'per-client sheets':'mixed gang')+' · '+g.up+'-up';
+    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Gang sheet preview — mixed clients</div><span class="card-action chip info">'+g.up+'-up · showing '+Math.min(3,g.total)+' of '+g.total+' sheets</span></div>'+
+      '<div style="margin-bottom:8px;font-size:12.5px;color:var(--on-surface-variant)"><b>'+sel.length+' clients</b> · <b>'+g.cards+' cards</b> · <b>'+g.total+' A4 sheets</b> ('+lay+'). Alag-alag designs ek hi sheet pe — gang imposition. Print dialog se <b>Save as PDF</b> ya direct printer.</div>'+ g.html +'</div>';
   } else {
     outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Client-wise output (Mode A)</div><span class="card-action chip info">'+sel.length+' PDFs</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Client / School</th><th>Design</th><th>Cards</th><th>Action</th></tr></thead><tbody>'+(perSchool||'<tr><td colspan="4" class="cell-sub">Select clients above</td></tr>')+'</tbody></table></div></div>';
   }
@@ -1468,7 +1540,8 @@ function RD_screenPrint(){
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Clients (schools) — aaj ke print ke liye select karo</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
     '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length&&sel.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
     '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · A4 · 10-up (85.6×54 mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+(function(){var h='';for(var i=0;i<10;i++){h+='<div class="rd-sheet-cell'+(i<7?' hot':'')+'">'+(i<7?('#'+(i+1)):'')+'</div>';}return h;})()+'</div></div></div></div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · A4 · '+RD_state.sheet.up+'-up (85.6×54 mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+RD_sheetVisual()+'</div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet layout</div><span class="card-action chip info">customise imposition</span></div><div class="rd-sheetcfg">'+RD_sheetCfg()+'</div></div></div></div>'+
     outBlock+
     '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Daily bulk print (mixed gang)</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
@@ -1747,6 +1820,8 @@ document.addEventListener('click', function(e){
   if (act==='rd-fix-conflict'){ W_toast('Open rule editor — adjust or exclude, then re-check (VAL-E06)'); return; }
   if (act==='rd-exclude'){ W_toast('Exclude students with a reason recorded (A-22)'); return; }
   if (act==='rd-mode'){ RD_state.printMode = id; RD_render(); return; }
+  if (act==='rd-sheet-up'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } RD_state.sheet.up = +id; RD_render(); return; }
+  if (act==='rd-sheet-toggle'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } var k=el.getAttribute('data-k'); if(k){ RD_state.sheet[k] = !RD_state.sheet[k]; } RD_render(); return; }
   if (act==='rd-start-print'){ RD_startPrint(); return; }
   if (act==='rd-release'){ RD_release(); return; }
   if (act==='rd-change-decide'){ RD_changeDecide(id, el.getAttribute('data-v')); return; }
