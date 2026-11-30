@@ -673,6 +673,25 @@ function RD_flowBar(){
     (next?'<button class="btn primary" data-act="rd-flow-next" data-tab="'+next+'">Next ›</button>':'')+
     '</div></div>';
 }
+/* Production flow: Render Core + Auto Layout as READ-ONLY reference cards (collapsed hash+status, expandable) */
+function RD_productionRef(tab){
+  if(RD_state.refExpand === tab){
+    /* expanded full view (read-only reference) */
+    var full = (tab==='rendercore') ? RD_screenRenderCore() : RD_screenAutoLayout();
+    return '<div class="card"><div class="card-head"><div class="card-title">'+(tab==='rendercore'?'Render Core (DV1)':'Auto Layout Engine (DV4)')+' <span class="chip info">read-only reference</span></div><span class="card-action"><button class="btn btn-sm btn-outline" data-act="rd-ref-toggle" data-tab="'+tab+'">Collapse</button></span></div><div>'+full+'</div></div>';
+  }
+  if(tab==='rendercore'){
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Render Core (DV1)</div><span class="card-action"><button class="btn btn-sm btn-outline" data-act="rd-ref-toggle" data-tab="rendercore">Expand</button></span></div>'+
+      '<div class="rd-sch-picker" style="margin-bottom:8px"><span class="chip success">hash 4a8aaeb4</span><span class="chip info">RDL-CORE-1.0</span><span class="chip success">PASS · locked</span></div>'+
+      '<div class="cell-sub">Read-only · Designer stage. Preview = proof = print (byte-identical) — checksum gate pe verify. Full render detail dekhne ke liye Expand.</div></div>';
+  }
+  if(tab==='autolayout'){
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Auto Layout Engine (DV4)</div><span class="card-action"><button class="btn btn-sm btn-outline" data-act="rd-ref-toggle" data-tab="autolayout">Expand</button></span></div>'+
+      '<div class="rd-sch-picker" style="margin-bottom:8px"><span class="chip success">mode 2 · Auto-fit</span><span class="chip success">PASS</span><span class="chip info">min font 6pt</span></div>'+
+      '<div class="cell-sub">Read-only · Designer stage. Text auto-fit/wrap/balance; overflow/overlap VAL-E08 flagged. Full layout detail ke liye Expand.</div></div>';
+  }
+  return '';
+}
 function RD_nav(){
   var role = RD_role();
   var flow = '<div class="nav-group-title">'+RD_es(role.role)+' · Flow</div>'+
@@ -1932,7 +1951,9 @@ function RD_render(){
   var view = document.getElementById('view');
   var map = { mydesigns:RD_screenMyDesigns, master:RD_screenMaster, gallery:RD_screenGallery, rendercore:RD_screenRenderCore, autolayout:RD_screenAutoLayout, projects:RD_screenProjects, instances:RD_screenInstances, compat:RD_screenCompat, matrix:RD_screenMatrix, rules:RD_rulesScreen, registry:RD_screenRegistry, csv:RD_screenCsv, validation:RD_screenValidation, auto:RD_screenAuto, print:RD_screenPrint, change:RD_screenChange, datamodel:RD_screenDataModel, perms:RD_screenPerms, matall:RD_screenMatAll, tickets:RD_screenTickets, qa:RD_screenQA, decisions:RD_screenDecisions };
   RD_state.wid = RD_WID[RD_state.tab]||'';
-  view.innerHTML = RD_flowBar() + (map[RD_state.tab]||RD_screenMyDesigns)();
+  /* Production role: Render Core + Auto Layout = read-only reference cards (Print Manager operate nahi karta) */
+  var body = (RD_state.role==='production' && (RD_state.tab==='rendercore'||RD_state.tab==='autolayout')) ? RD_productionRef(RD_state.tab) : (map[RD_state.tab]||RD_screenMyDesigns)();
+  view.innerHTML = RD_flowBar() + body;
   var title = { mydesigns:'Reusable Design Library', master:'Master Library', gallery:'Template Gallery', rendercore:'Render Core (DV1)', autolayout:'Auto Layout Engine', projects:'Projects', instances:'Project Instances', compat:'Compatibility Engine', matrix:'Compatibility Matrix', rules:'Rule Builder (Assignment)', registry:'Field Registry', csv:'Zero-Mapping CSV', validation:'Validation', auto:'Auto Data Builder', print:'Print Engine', change:'Change Control', datamodel:'Data Model (proposed)', perms:'Permissions (PRS §9)', matall:'Permission Matrix 16×22', tickets:'Support Tickets (ch21)', qa:'QA Pack (ch29)', decisions:'Open Decisions (ch30)' }[RD_state.tab]||'Reusable Design Library';
   document.getElementById('rdPageTitle').textContent = title;
   // refresh theme icon buttons
@@ -2136,6 +2157,7 @@ document.addEventListener('click', function(e){
   if (act==='rd-print-sch'){ RD_printGang([id]); return; }
   if (act==='rd-role'){ var rr=el.getAttribute('data-role'); if(rr && rr!==RD_state.role){ RD_state.role=rr; RD_state.tab=RD_role().screens[0]; RD_render(); } return; }
   if (act==='rd-flow-prev'||act==='rd-flow-next'||act==='rd-flow-stage'){ var ft=el.getAttribute('data-tab'); if(ft){ RD_state.tab=ft; RD_render(); } return; }
+  if (act==='rd-ref-toggle'){ var rt=el.getAttribute('data-tab'); RD_state.refExpand = (RD_state.refExpand===rt?'':rt); RD_render(); return; }
   if (act==='rd-nav'){ RD_state.tab = el.getAttribute('data-tab'); RD_render(); return; }
   if (act==='rd-drill'){ var dt=el.getAttribute('data-type'); if(dt) RD_drill(dt, id); return; }
   if (act==='rd-drawer-close'){ RD_drillClose(); return; }
