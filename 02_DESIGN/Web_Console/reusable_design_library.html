@@ -180,6 +180,13 @@
 .rd-pstrip.top{border-bottom:1px dashed var(--outline-variant);padding-bottom:2px}
 .rd-pstrip.detail{display:flex;justify-content:space-between;gap:6px;font-size:7px;font-weight:600}
 .rd-pstrip.bot{border-top:1px dashed var(--outline-variant);padding-top:2px}
+/* long side: portrait sheet = vertical edge → strips left/right (writing-mode vertical) */
+.rd-psheet.rd-pt{flex-direction:row;align-items:stretch}
+.rd-psheet.rd-pt .rd-pstrip{writing-mode:vertical-rl;transform:rotate(180deg);max-width:16px;white-space:normal;overflow:visible}
+.rd-psheet.rd-pt .rd-pstrip.top{border-bottom:0;border-right:1px dashed var(--outline-variant);padding-bottom:0;padding-right:3px;display:flex;flex-direction:column;justify-content:space-between}
+.rd-psheet.rd-pt .rd-pstrip.bot{border-top:0;border-left:1px dashed var(--outline-variant);padding-top:0;padding-left:3px;display:flex;flex-direction:column;justify-content:center}
+.rd-psheet.rd-pt .rd-pstrip.detail{font-size:6px}
+.rd-psheet.rd-pt .rd-pgrid{flex:1 1 auto;min-width:0}
 .rd-pmark{position:absolute;width:10px;height:10px;border:0 solid var(--on-surface-variant);pointer-events:none}
 .rd-pmark.tl{top:0;left:0;border-top-width:2px;border-left-width:2px}
 .rd-pmark.tr{top:0;right:0;border-top-width:2px;border-right-width:2px}
@@ -1643,27 +1650,40 @@ function RD_gangSheets(sel, opts, maxSheets){
   var cardSheetIndex = {}; var csno = 0;
   for(var q=0;q<total;q++){ if(sheets[q].type === 'cards'){ csno++; cardSheetIndex[q] = csno; } }
   var cardSheetsTotal = csno;
-  /* header strip: batch details — client name (ek side) + page number (doosri side), chhote font mein (operator verification) */
-  function headerStrip(sheetNum){
-    if(!hCfg) return '';
-    var left = RD_es(ps.headerText || '');
-    if(!left){ left = sel.slice(0,4).map(function(x){ return x.short; }).join(' · '); if(sel.length>4) left += ' +'+(sel.length-4)+' more'; }
-    if(isSample) left += ' · SAMPLE';
-    var right = 'Page '+sheetNum+' of '+total;
-    var l = (ps.headerAlign==='right') ? right : left;
-    var r = (ps.headerAlign==='right') ? left : right;
-    return '<div class="rd-pstrip top detail"><span>'+l+'</span><span>'+r+'</span></div>';
+  /* --- header/footer: client_name_date_time_totalsheet_totalcards (— ke baad dusra client), long side pe --- */
+  var nowD = new Date();
+  var hdrDate = nowD.toLocaleDateString();
+  var hdrTime = nowD.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  function pageClients(sh){
+    var seen = {}, out = [];
+    (sh.items || []).forEach(function(c){ if(c && c.s && !seen[c.s.id]){ seen[c.s.id] = 1; out.push(c.s); } });
+    if(!out.length) out = sel.slice();
+    return out;
   }
-  /* footer strip: footer text (## = sheet no) wins; warna showPageNumbers -> 'Page n of N' */
-  function footerStrip(sheetNum){
-    if(fCfg){
-      var ft = (ps.footerText || 'Page ##').replace(/##/g, sheetNum);
-      if(isSample) ft += ' · SAMPLE';
-      var fa = ps.footerAlign || 'right';
-      return '<div class="rd-pstrip bot" style="text-align:'+fa+'">'+RD_es(ft)+'</div>';
-    }
-    if(showPN) return '<div class="rd-pstrip bot" style="text-align:right">Page '+sheetNum+' of '+total+'</div>';
-    return '';
+  function hdrLine(sh, sheetNum){
+    var totSheets = total, totCards = cardCount;
+    return pageClients(sh).map(function(sc){
+      return [ (sc.short || sc.name || sc.school || ''), hdrDate, hdrTime, totSheets, totCards ].join('_');
+    }).join(' - ');
+  }
+  function headerStrip(sh, sheetNum){
+    if(!hCfg) return '';
+    var line = hdrLine(sh, sheetNum);
+    if(isSample) line += ' · SAMPLE';
+    var right = 'Page '+sheetNum+' of '+total;
+    var l = (ps.headerAlign === 'right') ? right : line;
+    var r = (ps.headerAlign === 'right') ? line : right;
+    return '<div class="rd-pstrip top detail"><span>'+RD_es(l)+'</span><span>'+RD_es(r)+'</span></div>';
+  }
+  /* footer strip: client details (same long-side format) + page number */
+  function footerStrip(sh, sheetNum){
+    if(!fCfg) return '';
+    var line = hdrLine(sh, sheetNum);
+    if(isSample) line += ' · SAMPLE';
+    var ft = (ps.footerText || '').replace(/##/g, sheetNum);
+    var fa = ps.footerAlign || 'right';
+    var body = (ft ? (ft + ' · ') : '') + line;
+    return '<div class="rd-pstrip bot" style="text-align:'+fa+'">'+RD_es(body)+'</div>';
   }
   function markDivs(){
     if(cutMarks !== 'trim3') return '';
@@ -1687,7 +1707,7 @@ function RD_gangSheets(sel, opts, maxSheets){
       html += '<div class="rd-gang rd-hrow"><div class="rd-hcell" style="border-left:4px solid '+sh.s.tint+'"><b>'+RD_es(sh.s.school)+'</b><span>'+RD_es(sh.s.short)+' · '+sh.s.cards+' cards</span></div></div>';
       continue;
     }
-    html += '<div class="rd-gang rd-psheet" style="grid-template-columns:repeat('+cols+',1fr)">' + markDivs() + dotDivs() + headerStrip(cardSheetIndex[k]) +
+    html += '<div class="rd-gang rd-psheet'+(imp.landscape ? ' rd-ls' : ' rd-pt')+'" style="grid-template-columns:repeat('+cols+',1fr)">' + markDivs() + dotDivs() + headerStrip(sh, cardSheetIndex[k]) +
       '<div class="rd-pgrid" style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:6px;width:100%">' + sh.items.map(function(c){
       var s = c.s;
       if(c.header) return '<div class="rd-gcell rd-hcell2" style="border-left:4px solid '+s.tint+'"><b>'+RD_es(s.short)+'</b> '+RD_es(s.school)+'</div>';
@@ -1698,7 +1718,7 @@ function RD_gangSheets(sel, opts, maxSheets){
       if(c.side === 'back') return '<div class="rd-gcell" style="'+rotStyle+'"><div class="rd-slabel" style="background:#7b1fa2">BACK</div>'+body+'</div>';
       if(c.side === 'front') return '<div class="rd-gcell" style="'+rotStyle+'"><div class="rd-slabel">FRONT</div>'+body+'</div>';
       return '<div class="rd-gcell" style="'+rotStyle+'">'+body+'</div>';
-    }).join('') + '</div>' + footerStrip(cardSheetIndex[k]) + '</div>';
+    }).join('') + '</div>' + footerStrip(sh, cardSheetIndex[k]) + '</div>';
   }
   return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, secHeader: secHeader, duplex: duplex, cards: cardCount, cardSheets: cardSheetsTotal, pageOnly: pageOnly };
 }
@@ -1786,7 +1806,7 @@ function RD_pageSetup(){
     '<div class="cfg-label">Cut marks</div>'+
     '<div class="row">'+sel('cutMarks','Marks',[['none','None'],['trim3','Trim marks - 3']])+num('markLen','Mark length')+num('markWpx','Mark width (px)',1)+'<span class="sub">Trim corner marks sheet ke 4 kono pe</span></div>'+
     '<div class="cfg-label">Header — batch details (operator verification)</div>'+
-    '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'<span class="sub">Client name (left) · page # (right) · chhote font mein — operator verification ke liye</span></div>'+
+    '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'<span class="sub">Auto: client_name_date_time_totalsheet_totalcards (_ seperator, - se client alag) · page-to-page auto change · long side pe</span></div>'+
     '<div class="cfg-label">Footer</div>'+
     '<div class="row">'+togOn('footer','Show footer')+num('footerFromBottom','From bottom')+txt('footerText','Text')+'<span class="sub">## = sheet number</span>'+sel('footerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
   '</div>';
