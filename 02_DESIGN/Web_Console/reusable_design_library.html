@@ -183,11 +183,11 @@
   <div class="rd-drawer-foot" id="rdDrawerFoot"></div>
 </div>
 
-<div class="modal-scrim" id="rdModalCreate"><div class="modal"><div class="modal-head"><div><div class="modal-title">New reusable design</div><div class="card-sub">My Design Library · vendor-owned</div></div></div><div class="modal-body" id="rdCreateBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="create-save">Save draft</button></div></div></div>
-<div class="modal-scrim" id="rdModalUse"><div class="modal"><div class="modal-head"><div><div class="modal-title">Use design in project</div><div class="card-sub">Creates a Project Design Instance (snapshot)</div></div></div><div class="modal-body" id="rdUseBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="use-confirm">Create instance</button></div></div></div>
-<div class="modal-scrim" id="rdModalAuto"><div class="modal"><div class="modal-head"><div><div class="modal-title">Auto Data Builder</div><div class="card-sub">Suggest a layout from project fields</div></div></div><div class="modal-body" id="rdAutoBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="auto-apply">Send to designer</button></div></div></div>
-<div class="modal-scrim" id="rdModalDesign"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdDesignTitle">Design — revision history</div><div class="card-sub">Reusable design · published revisions are immutable (BR-073)</div></div></div><div class="modal-body" id="rdDesignBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
-<div class="modal-scrim" id="rdModalPreview"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdPreviewTitle">Design — variable-data preview</div><div class="card-sub">Live render with a sample student</div></div></div><div class="modal-body" id="rdPreviewBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
+<div class="modal-scrim" id="rdModalCreate"><div class="modal"><div class="modal-head"><div><div class="modal-title">New reusable design</div><div class="card-sub">My Design Library · vendor-owned · <span class="chip info">W-04 Create wizard</span></div></div></div><div class="modal-body" id="rdCreateBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="create-save">Save draft</button></div></div></div>
+<div class="modal-scrim" id="rdModalUse"><div class="modal"><div class="modal-head"><div><div class="modal-title">Use design in project</div><div class="card-sub">Creates a Project Design Instance (snapshot) · <span class="chip info">DL-05 Use in project</span></div></div></div><div class="modal-body" id="rdUseBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="use-confirm">Create instance</button></div></div></div>
+<div class="modal-scrim" id="rdModalAuto"><div class="modal"><div class="modal-head"><div><div class="modal-title">Auto Data Builder</div><div class="card-sub">Suggest a layout from project fields · <span class="chip info">W-17 Auto Data Builder</span></div></div></div><div class="modal-body" id="rdAutoBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="auto-apply">Send to designer</button></div></div></div>
+<div class="modal-scrim" id="rdModalDesign"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdDesignTitle">Design — revision history</div><div class="card-sub">Reusable design · published revisions are immutable (BR-073) · <span class="chip info">DL-01 Publish revision</span></div></div></div><div class="modal-body" id="rdDesignBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
+<div class="modal-scrim" id="rdModalPreview"><div class="modal"><div class="modal-head"><div><div class="modal-title" id="rdPreviewTitle">Design — variable-data preview</div><div class="card-sub">Live render with a sample student · <span class="chip info">W-18 Variable preview</span></div></div></div><div class="modal-body" id="rdPreviewBody"></div><div class="modal-foot"><button class="btn btn-outline" data-act="close-modal">Close</button></div></div></div>
 <div class="toast"></div>
 
 <script>
@@ -209,6 +209,8 @@ window.W_closeModal=function(id){if(id){var m=document.getElementById(id);if(m)m
    Vendor context (Main Vendor V-201). Mock data only. Namespaced per app.
    ========================================================================== */
 var RD_state = { tab:'mydesigns', role:(function(){ var q=(location.search||'').match(/[?&]role=([a-z]+)/); return q?q[1]:'designer'; })(), projectId:null, selDesignId:null, compatFilter:'', q:'', openInst:null };
+/* VDP Spec v2.0 ch30.1 — official screen IDs (W-01..W-18) + source chapter for governance screens */
+var RD_WID = { mydesigns:'W-04 · Create wizard', master:'W-02 · Library', gallery:'W-03 · Template preview', rendercore:'W-05 · Designer workspace', autolayout:'W-17 · Auto Data Builder', registry:'W-11 · Field mapping', projects:'W-01 · Design dashboard', instances:'W-06 · Project instances', compat:'W-06 · Compatibility (ch10)', matrix:'W-06 · Compatibility matrix', rules:'W-12 · Assignment', csv:'W-17 · Zero-mapping CSV', validation:'W-08 · Validation results', auto:'W-17 · Auto Data Builder', print:'W-13 · Print job generator', change:'W-10 · Change request', datamodel:'ch19 · Data model', perms:'ch3 · Permissions', matall:'ch3 · Permission matrix', tickets:'ch22 · Notifications', qa:'ch26 · QA', decisions:'ch28 · Open decisions' };
 
 /* ---------- Field registry (stable IDs + aliases) — M4 ---------- */
 var RD_ALIAS = {
@@ -507,6 +509,22 @@ var RD_VALC = [
 ];
 function RD_drow(k, v){ return '<div class="row"><span class="k">'+RD_es(k)+'</span><span class="v">'+v+'</span></div>'; }
 function RD_traceRef(refs){ return '<div class="rd-dkv" style="margin-top:12px;padding:8px 10px;border-left:3px solid var(--primary);background:var(--surface-container-lowest);border-radius:0 6px 6px 0"><b style="font-size:11px;letter-spacing:.4px;color:var(--primary)">TRACE</b><div style="font-size:12px;margin-top:2px">'+refs.map(function(x){ return x.t+': '+x.d; }).join('<br>')+'</div></div>'; }
+/* VDP Spec v2.0 ch29.2 — the nine drill levels (L0..L8) as a chain */
+function RD_levelChain(levels){ return '<div class="rd-dkv" style="margin:0 0 12px"><b style="font-size:11px;letter-spacing:.4px;color:var(--on-surface-variant)">DRILL LEVELS · v2.0 ch29.2</b><div style="margin-top:4px">'+levels.map(function(l){ return '<span class="chip" style="margin:2px 4px 2px 0">L'+l[0]+' '+RD_es(l[1])+'</span>'; }).join('')+'</div></div>'; }
+/* VDP Spec v2.0 annotation — drill-down layer marker */
+function RD_v2Note(){ return '<div class="rd-dkv" style="margin-top:12px;padding:8px 10px;border-left:3px solid var(--tertiary);background:var(--surface-container-lowest);border-radius:0 6px 6px 0"><b style="font-size:11px;letter-spacing:.4px;color:var(--tertiary)">V2.0</b><div style="font-size:12px;margin-top:2px">Drill-down layer · VDP Spec v2.0 ch29-36 (ch1-27 unchanged). W-ID + L-levels + step traces DT-n.s + state machines ST-n + dialogs DL-nn.</div></div>'; }
+/* VDP Spec v2.0 ch35.1 — compatibility decision table (Ready / Review / Blocked) */
+function RD_decisionTable(){
+  var rows = [
+    ['All required fields matched AND no type mismatch','Ready','fully'],
+    ['Required missing but replaceable via alias / type-cast OR optional missing','Review','partial'],
+    ['Required missing & not replaceable OR type mismatch on a required field','Blocked','incompatible'],
+    ['Zero designs Ready for a project','Blocked — no silent default, exactly-one rule (ch10.3)','incompatible'],
+    ['More than one design Ready for a project','Review — resolver must pick one (A-19)','partial']
+  ];
+  return '<div class="card" style="margin-top:20px"><div class="card-head"><div class="card-title">Compatibility decision table · v2.0 ch35.1</div><span class="card-action chip">ST-5</span></div><table class="rd-table"><thead><tr><th>Rule</th><th>Grade</th></tr></thead><tbody>'+
+    rows.map(function(r){ return '<tr><td>'+RD_es(r[0])+'</td><td>'+RD_gradeChip({grade:r[2]})+'</td></tr>'; }).join('')+'</tbody></table></div>';
+}
 function RD_drillOpen(c){
   document.getElementById('rdDrawerTitle').querySelector('h2').textContent = c.title;
   document.getElementById('rdDrawerTitle').querySelector('p').textContent = c.sub || '';
@@ -522,44 +540,45 @@ function RD_drillClose(){
 function RD_drill(type, id){
   if (type==='project'){ var p=RD_projById(id); if(!p) return; var insts=RD_instances.filter(function(i){return i.projectId===p.id;}); var locked=insts.filter(function(i){return i.status==='Locked';}).length;
     RD_drillOpen({ title:p.name, sub:p.school+' · '+p.product,
-      body: RD_drow('Students', RD_num(p.students))+RD_drow('Academic year','2026-27')+RD_drow('Form Settings', p.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+p.form.fields.length+' fields · v'+(p.id==='PRJ-2202'?'1':'3'))+RD_drow('Instances', insts.length+' ('+locked+' locked)')+
+      body: RD_levelChain([[2,'Tile · projects'],[3,'Record · project'],[5,'Control · select design']])+RD_drow('Students', RD_num(p.students))+RD_drow('Academic year','2026-27')+RD_drow('Form Settings', p.form.fields.filter(function(f){return f.enabled;}).length+' enabled / '+p.form.fields.length+' fields · v'+(p.id==='PRJ-2202'?'1':'3'))+RD_drow('Instances', insts.length+' ('+locked+' locked)')+
         '<div class="rd-dkv" style="margin:14px 0 4px"><b>Enabled Form Settings fields</b></div>'+p.form.fields.filter(function(f){return f.enabled;}).map(function(f){ return '<div class="row"><span class="k">'+RD_es(f.label)+'</span><span class="v">'+RD_chip(f.type)+'</span></div>'; }).join('')+
-        RD_traceRef([{t:'DT-16', d:'M-01→M-05 select design → project design instance created'},{t:'DT-22', d:'M-12 save + submit → proof generation starts'},{t:'DT-8', d:'vendor Use in Project → instance + mapping screen'}]),
+        RD_traceRef([{t:'DT-16.1→16.8', d:'M-01 product → M-02 project → M-03 11 fields → M-04 browse/thumbnails → M-05 preview → A-12 select design → M-06 confirm mapping (A-15)'},{t:'DT-22', d:'M-12 save + submit → proof generation starts'},{t:'DT-8', d:'vendor Use in Project → instance + mapping screen'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-pick-project" data-id="'+p.id+'">Select project</button>' });
   } else if (type==='batch'){ var b=RD_batches.filter(function(x){return x.id===id;})[0]; if(!b) return;
     RD_drillOpen({ title:'Batch '+b.b, sub:'Print batch · proof '+b.proof,
-      body: RD_drow('Status', RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success')))+RD_drow('Cards', RD_num(b.cards))+RD_drow('Sheets', b.sheets)+RD_drow('Operator', RD_es(b.op))+RD_drow('Machine', RD_es(b.mach))+RD_drow('QC', RD_es(b.qc))+'<div class="rd-dkv" style="margin-top:12px">'+RD_es(b.detail)+'</div>'+
-        RD_traceRef([{t:'DT-26', d:'assign operator + machine → task created'},{t:'DT-27', d:'start printing (PM only) → hold-to-confirm'},{t:'DT-29', d:'QC fail → reprint prompt'}]),
+      body: RD_levelChain([[2,'List · batches'],[3,'Record · batch'],[4,'Tab · QC'],[5,'Control · start / release']])+RD_drow('Status', RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success')))+RD_drow('Cards', RD_num(b.cards))+RD_drow('Sheets', b.sheets)+RD_drow('Operator', RD_es(b.op))+RD_drow('Machine', RD_es(b.mach))+RD_drow('QC', RD_es(b.qc))+'<div class="rd-dkv" style="margin-top:12px">'+RD_es(b.detail)+'</div>'+
+        RD_traceRef([{t:'DT-25.1→25.13', d:'print job generator — order Confirmed → proof Locked (VAL-E11) → gate (A-35) → generate files (A-36, checksum MSG-42) → release (A-37)'},{t:'DT-26/DT-27', d:'assign operator + machine (A-38) → start printing (A-39, PM only)'},{t:'DT-29.1→29.8', d:'QC — checklist, sample size, pass/fail, defect reasons, photos (A-43); fail prompts reprint'},{t:'ST-9', d:'Print batch state machine (v2.0 ch32)'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-release">Release</button>' });
   } else if (type==='ticket'){ var t=RD_tickets.filter(function(x){return x.id===id;})[0]; if(!t) return;
     var tone = t.pri==='High'?'danger':(t.pri==='Med'?'warn':'');
     RD_drillOpen({ title:t.id, sub:t.cat+' · '+t.sub,
-      body: RD_drow('Priority', RD_chip(t.pri,tone))+RD_drow('Status', RD_chip(t.st,'info'))+RD_drow('Owner', RD_es(t.owner))+RD_drow('SLA', t.sla)+RD_drow('Raised by', RD_es(t.by))+RD_drow('On', t.on)+
+      body: RD_levelChain([[2,'List · tickets'],[3,'Record · ticket'],[4,'Tab · thread']])+RD_drow('Priority', RD_chip(t.pri,tone))+RD_drow('Status', RD_chip(t.st,'info'))+RD_drow('Owner', RD_es(t.owner))+RD_drow('SLA', t.sla)+RD_drow('Raised by', RD_es(t.by))+RD_drow('On', t.on)+
         '<div class="rd-dkv" style="margin:14px 0 4px"><b>Thread</b></div>'+t.thread.map(function(x,i){ return '<div class="row"><span class="k">'+(i+1)+'.</span><span class="v" style="font-weight:400;text-align:left">'+RD_es(x)+'</span></div>'; }).join('')+
-        RD_traceRef([{t:'Blueprint ch21', d:'support workflow — raise → triage → assign → respond → resolve'},{t:'A-32/A-33', d:'change request raise + decide (proof change control)'}]),
+        RD_traceRef([{t:'Blueprint ch21', d:'support workflow — raise → triage → assign → respond → resolve'},{t:'A-32/A-33', d:'change request raise + decide (proof change control)'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='field'){ var f=RD_regById(id); if(!f) return;
     RD_drillOpen({ title:f.en, sub:f.id+' · '+f.cat,
-      body: RD_drow('Type', RD_chip(f.type))+RD_drow('Sensitivity', RD_chip(f.sens||'standard', (f.sens==='sensitive'?'danger':'')))+RD_drow('Hindi label', RD_es(f.hi||'—'))+RD_drow('Source', RD_es(f.src||'global'))+RD_drow('Aliases', RD_es((f.alias||[]).join(', ')||'—'))+RD_drow('Required', f.req?'Yes':'No')+
+      body: RD_levelChain([[2,'Registry · fields'],[3,'Record · field'],[5,'Control · map / request change']])+RD_drow('Type', RD_chip(f.type))+RD_drow('Sensitivity', RD_chip(f.sens||'standard', (f.sens==='sensitive'?'danger':'')))+RD_drow('Hindi label', RD_es(f.hi||'—'))+RD_drow('Source', RD_es(f.src||'global'))+RD_drow('Aliases', RD_es((f.alias||[]).join(', ')||'—'))+RD_drow('Required', f.req?'Yes':'No')+
         '<div class="rd-dkv" style="margin-top:12px">'+(f.sens==='sensitive'?'<b>⚠ Sensitive:</b> never rendered in the QR code (ch28.10).':'Standard field — usable in QR, PDF and preview.')+'</div>'+
-        RD_traceRef([{t:'ch8', d:'field registry — stable identity, alias + type auto-map'},{t:'DT-12', d:'auto-map → confirm mapping → compatibility recomputed'}]),
+        RD_traceRef([{t:'ch8', d:'field registry — stable identity, alias + type auto-map'},{t:'DT-12.1→12.8', d:'W-11 Mapping tab → Auto map all (A-13) → Needs attention → choose field (A-14) → Test → Mark as not used / Request form change (DL-07) → Confirm mapping (A-15)'},{t:'ST-4', d:'Mapping row state machine (v2.0 ch32)'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='validation'){ var v=RD_VALC.filter(function(x){return x.id===id;})[0]; if(!v) return;
     RD_drillOpen({ title:v.id, sub:v.sev==='E'?'Error (spec ch15.1)':'Warning (spec ch15.2)',
-      body: RD_drow('Severity', RD_chip(v.sev==='E'?'Error':'Warning', v.sev==='E'?'danger':'warn'))+RD_drow('Condition', RD_es(v.msg))+(v.blocks?RD_drow('Blocks', RD_chip(v.blocks,'danger')):'')+RD_drow('Action', RD_es(v.act))+
+      body: RD_levelChain([[2,'Validation · results'],[3,'Record · error'],[5,'Control · fix / skip']])+RD_drow('Severity', RD_chip(v.sev==='E'?'Error':'Warning', v.sev==='E'?'danger':'warn'))+RD_drow('Condition', RD_es(v.msg))+(v.blocks?RD_drow('Blocks', RD_chip(v.blocks,'danger')):'')+RD_drow('Action', RD_es(v.act))+(v.sev==='E'?RD_drow('Recovery (ch35.5)', 'ER-'+v.id.slice(4)+' · '+RD_es(v.act)):RD_drow('Dialog', 'DL-09 Skip warning'+(v.id==='VAL-W01'?' (long name accepted)':'')))+
         '<div class="rd-dkv" style="margin-top:12px">Runs on every proof render, CSV import and print gate. An error blocks the listed gates until resolved (no silent default, exactly-one design).</div>'+
-        RD_traceRef([{t:'DT-13', d:'validation error → open student / replace photo → revalidate'},{t:'DT-21', d:'M-11 error record → replace photo → revalidate → counts update'}]),
+        RD_traceRef([{t:'DT-13.1→13.7', d:'open Validation errors (W-08) → Missing photos → open record (VAL-E02) → Replace photo → Revalidate → Skip permitted warning (DL-09) → Save and submit enabled'},{t:'DT-21', d:'M-11 error record → replace photo → revalidate → counts update'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button>' });
   } else if (type==='compat'){ var d=RD_byId(id); if(!d) return; var rev=RD_curRev(d); var p=RD_projById(RD_state.projectId)||RD_projects[0]; var c=RD_compat(d,rev,p.form); var maps=RD_mappings(d,rev,p.form);
     RD_drillOpen({ title:d.name, sub:'rev '+rev.v+' · '+p.name,
-      body: RD_drow('Grade', RD_gradeChip(c))+RD_drow('Compatible fields', c.matched.length+'/'+(rev.fieldDefs?rev.fieldDefs.length:0))+RD_drow('Missing required', c.missingReq.length)+RD_drow('Type mismatch', c.typeMis.length)+
+      body: RD_levelChain([[2,'List · instances'],[3,'Record · design'],[4,'Tab · mapping'],[5,'Control · request form change / use']])+RD_drow('Grade', RD_gradeChip(c))+RD_drow('Compatible fields', c.matched.length+'/'+(rev.fieldDefs?rev.fieldDefs.length:0))+RD_drow('Missing required', c.missingReq.length)+RD_drow('Type mismatch', c.typeMis.length)+RD_drow('State machine', 'ST-5 Compatibility state (v2.0 ch32)')+
         '<div class="rd-dkv" style="margin:14px 0 4px"><b>Field-by-field</b></div>'+maps.map(function(x){ var lbl=RD_MAP_LBL[x.status]||x.status; var tone=RD_MAP_CHIP[x.status]||''; return '<div class="row"><span class="k">'+RD_es(x.t.label||x.t.key)+'</span><span class="v">'+RD_chip(lbl,tone)+'</span></div>'; }).join('')+
-        RD_traceRef([{t:'DT-6', d:'blocked design → mapping tab → choose field / request form change'},{t:'DT-12', d:'auto-map → fix Mapping required → confirm mapping'}]),
+        RD_traceRef([{t:'DT-12.1→12.8', d:'W-11 Mapping tab → Auto map all (A-13) → Needs attention → choose field (A-14) → Test → Mark as not used / Request form change (DL-07) → Confirm mapping (A-15)'},{t:'DT-6', d:'blocked design → mapping tab → choose field / request form change'},{t:'ch35.1', d:'compatibility decision table — Ready / Review / Blocked (ch10.2)'}])+RD_v2Note(),
       foot: '<button class="btn" data-act="rd-drawer-close">Close</button><button class="btn btn-primary" data-act="rd-use" data-id="'+d.id+'">Use in project</button>' });
   }
 }
 function RD_pageHead(title, sub, actions){
-  return '<div class="page-head"><div><h1>'+RD_es(title)+'</h1><p>'+RD_es(sub)+'</p></div>'+(actions?'<div class="head-actions">'+actions+'</div>':'')+'</div>';
+  var wid = RD_state.wid ? '<span class="chip info" style="margin-left:8px;vertical-align:middle">'+RD_es(RD_state.wid)+'</span>' : '';
+  return '<div class="page-head"><div><h1>'+RD_es(title)+wid+'</h1><p>'+RD_es(sub)+'</p></div>'+(actions?'<div class="head-actions">'+actions+'</div>':'')+'</div>';
 }
 function RD_projectPicker(){
   return '<div class="field"><label>Project</label><select data-rd="projectId">'+RD_projects.map(function(p){
@@ -745,7 +764,7 @@ function RD_screenCompat(){
     '<div class="grid-12" style="margin-bottom:20px"><div class="kpi span-4"><div class="kpi-top">'+ic('checkCircle')+'Ready</div><div class="kpi-value num">'+counts.fully+'</div></div>'+
     '<div class="kpi span-4"><div class="kpi-top">'+ic('alert')+'Review</div><div class="kpi-value num">'+counts.partial+'</div></div>'+
     '<div class="kpi span-4"><div class="kpi-top">'+ic('slash')+'Blocked</div><div class="kpi-value num">'+counts.incompatible+'</div></div></div>'+
-    RD_projectPicker()+'<div class="rd-grid">'+cards+'</div>';
+    RD_projectPicker()+'<div class="rd-grid">'+cards+'</div>'+RD_decisionTable();
 }
 function RD_screenAuto(){
   var proj = RD_projById(RD_state.projectId) || RD_projects[0];
@@ -893,10 +912,25 @@ function RD_screenQA(){
   var rows=checks.map(function(c){ return '<div class="gate-row"><span class="rd-badge '+(c[2]==='PASS'?'ok':'warn')+'">'+c[2]+'</span><div style="flex:1"><b>'+c[0]+'</b> · '+c[1]+'<div class="cell-sub">'+c[3]+'</div></div></div>'; }).join('');
   var e2e=[['E2E-1','Create master design → publish (freeze) → use in project','Covered — revision history + use-in-project'],['E2E-2','Select design → auto-assign by rule → conflict → resolve → lock proof','Covered — rules + proof lock'],['E2E-3','Print batch → QC → release to PM','Covered — print engine + release'],['E2E-4','Post-lock change request → approve → new proof version','Covered — change control'],['E2E-5','CSV import → alias resolve → map → build','Covered — zero-mapping CSV'],['E2E-6','Reprint after re-release (checksum gate)','Covered — print gate checksum']];
   var erows=e2e.map(function(e){ return '<tr><td><code style="font-family:var(--mono)">'+e[0]+'</code></td><td>'+e[1]+'</td><td class="cell-sub">'+e[2]+'</td></tr>'; }).join('');
-  return RD_pageHead('QA Pack (ch29)','Scope-isolation + end-to-end acceptance criteria for the reusable design layer. Each row is a testable acceptance criterion, not a description.')+
+  return RD_pageHead('QA Pack','Scope-isolation + end-to-end acceptance criteria for the reusable design layer (v1.0 ch29; v2.0 ch36 traceability). Each row is a testable acceptance criterion, not a description.')+
     '<div class="banner warn" style="margin-bottom:18px">'+ic('alert')+'<div><b>Prototype scope:</b> status here = what this mock demonstrates. The build-time QA suite (S1–S10 + E2E-1..6) is a separate artifact the real console must satisfy.</div></div>'+
     '<div class="rd-gate">'+rows+'</div>'+
-    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">End-to-end traces</div><span class="card-action chip info">E2E-1..6</span></div><div class="table-wrap"><table class="data" style="min-width:0"><tbody>'+erows+'</tbody></table></div></div>';
+    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">End-to-end traces</div><span class="card-action chip info">E2E-1..6</span></div><div class="table-wrap"><table class="data" style="min-width:0"><tbody>'+erows+'</tbody></table></div></div>'+
+    RD_v2Coverage();
+}
+/* VDP Spec v2.0 ch36 — traceability coverage of the drill-down layer */
+function RD_v2Coverage(){
+  var items=[
+    ['RDL-001..022','22 reusable-design requirements (ch36.1)', 'Coverage map in ch36.2; drill-down layer adds step-level traces'],
+    ['Q27..Q53','27 scenario queries (v2.0 ch36.3)','Query the spec like an API — e.g. "which actions can PM take?"'],
+    ['S11..S16','6 new scenarios (v2.0 ch36.4)','Drill-down + state machine walkthroughs'],
+    ['E8..E11','4 new end-to-end traces (v2.0 ch36.5)','Full-path acceptance across designer→print'],
+    ['DT-1..31','Trace maps ch23 (ch1-27 unchanged)','Now step-level: DT-1.1..1.8, DT-12.1..12.8, DT-13.1..13.7, DT-14.1..14.10, DT-16.1..16.8, DT-18.1..18.8, DT-25.1..25.13, DT-29.1..29.8'],
+    ['DoD additions','Definition-of-Done rows (v2.0 ch36.6)','Phase acceptance matrix + state machine + decision-table coverage']
+  ];
+  return '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">v2.0 traceability coverage</div><span class="card-action chip info">ch36</span></div>'+
+    '<div class="table-wrap"><table class="data" style="min-width:0"><thead><tr><th>Identifier</th><th>What</th><th>Where</th></tr></thead><tbody>'+
+    items.map(function(x){ return '<tr><td><code style="font-family:var(--mono)">'+x[0]+'</code></td><td>'+RD_es(x[1])+'</td><td class="cell-sub">'+RD_es(x[2])+'</td></tr>'; }).join('')+'</tbody></table></div></div>';
 }
 /* ---------- Open Decisions (ch30) ---------- */
 function RD_screenDecisions(){
@@ -1385,6 +1419,7 @@ function RD_render(){
   var nav = document.getElementById('rdNav'); if (nav) nav.innerHTML = RD_nav();
   var view = document.getElementById('view');
   var map = { mydesigns:RD_screenMyDesigns, master:RD_screenMaster, gallery:RD_screenGallery, rendercore:RD_screenRenderCore, autolayout:RD_screenAutoLayout, projects:RD_screenProjects, instances:RD_screenInstances, compat:RD_screenCompat, matrix:RD_screenMatrix, rules:RD_rulesScreen, registry:RD_screenRegistry, csv:RD_screenCsv, validation:RD_screenValidation, auto:RD_screenAuto, print:RD_screenPrint, change:RD_screenChange, datamodel:RD_screenDataModel, perms:RD_screenPerms, matall:RD_screenMatAll, tickets:RD_screenTickets, qa:RD_screenQA, decisions:RD_screenDecisions };
+  RD_state.wid = RD_WID[RD_state.tab]||'';
   view.innerHTML = RD_flowBar() + (map[RD_state.tab]||RD_screenMyDesigns)();
   var title = { mydesigns:'Reusable Design Library', master:'Master Library', gallery:'Template Gallery', rendercore:'Render Core (DV1)', autolayout:'Auto Layout Engine', projects:'Projects', instances:'Project Instances', compat:'Compatibility Engine', matrix:'Compatibility Matrix', rules:'Rule Builder (Assignment)', registry:'Field Registry', csv:'Zero-Mapping CSV', validation:'Validation', auto:'Auto Data Builder', print:'Print Engine', change:'Change Control', datamodel:'Data Model (proposed)', perms:'Permissions (PRS §9)', matall:'Permission Matrix 16×22', tickets:'Support Tickets (ch21)', qa:'QA Pack (ch29)', decisions:'Open Decisions (ch30)' }[RD_state.tab]||'Reusable Design Library';
   document.getElementById('rdPageTitle').textContent = title;
