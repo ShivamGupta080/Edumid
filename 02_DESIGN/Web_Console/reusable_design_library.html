@@ -173,6 +173,7 @@
 .rd-psheet{position:relative;display:flex;flex-direction:column;gap:6px}
 .rd-pstrip{font-size:8px;font-weight:700;color:var(--on-surface-variant);letter-spacing:.3px;white-space:nowrap;overflow:hidden}
 .rd-pstrip.top{border-bottom:1px dashed var(--outline-variant);padding-bottom:2px}
+.rd-pstrip.detail{display:flex;justify-content:space-between;gap:6px;font-size:7px;font-weight:600}
 .rd-pstrip.bot{border-top:1px dashed var(--outline-variant);padding-top:2px}
 .rd-pmark{position:absolute;width:10px;height:10px;border:0 solid var(--on-surface-variant);pointer-events:none}
 .rd-pmark.tl{top:0;left:0;border-top-width:2px;border-left-width:2px}
@@ -346,19 +347,19 @@ var RD_CARDSIZES = [
   { id:'89x58',  label:'89 × 58', w:89,  h:58,  orient:'Landscape' }
 ];
 var RD_PRODUCTS = [
-  { id:'idcard',    name:'ID Card',        w:86, h:54, note:'card size selectable' },
-  { id:'badge',     name:'Badge',          w:55, h:90, note:'55 × 90 mm'  },
-  { id:'sticker',   name:'Sticker',        w:50, h:50, note:'50 × 50 mm'  },
-  { id:'trophy',    name:'Trophy / Award', w:80, h:120, note:'80 × 120 mm' },
-  { id:'outpass',   name:'Out Pass',       w:85, h:55, note:'85 × 55 mm'  },
-  { id:'nameplate', name:'Name Plate',     w:150, h:40, note:'150 × 40 mm' },
-  { id:'lanyard',   name:'Lanyard',        w:25, h:460, note:'25 × 460 mm strip' },
-  { id:'mug',       name:'Mug',            w:200, h:90, note:'200 × 90 mm wrap' },
-  { id:'tshirt',    name:'T-Shirt',        w:300, h:420, note:'300 × 420 mm' },
-  { id:'logo',      name:'Logo',           w:60, h:60, note:'60 × 60 mm'  },
-  { id:'keychain',  name:'Keychain',       w:40, h:60, note:'40 × 60 mm'  },
-  { id:'sublim',    name:'Sublimation',    w:200, h:280, note:'200 × 280 mm blank' },
-  { id:'other',     name:'Other',          w:100, h:100, note:'custom' }
+  { id:'idcard',    name:'ID Card',        w:86, h:54, note:'card size selectable', qty:500 },
+  { id:'badge',     name:'Badge',          w:55, h:90, note:'55 × 90 mm',  qty:120 },
+  { id:'sticker',   name:'Sticker',        w:50, h:50, note:'50 × 50 mm',  qty:350 },
+  { id:'trophy',    name:'Trophy / Award', w:80, h:120, note:'80 × 120 mm', qty:45 },
+  { id:'outpass',   name:'Out Pass',       w:85, h:55, note:'85 × 55 mm',  qty:210 },
+  { id:'nameplate', name:'Name Plate',     w:150, h:40, note:'150 × 40 mm', qty:60 },
+  { id:'lanyard',   name:'Lanyard',        w:25, h:460, note:'25 × 460 mm strip', qty:180 },
+  { id:'mug',       name:'Mug',            w:200, h:90, note:'200 × 90 mm wrap', qty:90 },
+  { id:'tshirt',    name:'T-Shirt',        w:300, h:420, note:'300 × 420 mm', qty:75 },
+  { id:'logo',      name:'Logo',           w:60, h:60, note:'60 × 60 mm',  qty:240 },
+  { id:'keychain',  name:'Keychain',       w:40, h:60, note:'40 × 60 mm',  qty:130 },
+  { id:'sublim',    name:'Sublimation',    w:200, h:280, note:'200 × 280 mm blank', qty:110 },
+  { id:'other',     name:'Other',          w:100, h:100, note:'custom', qty:25 }
 ];
 var RD_SHEETS = [
   { id:'a4',     name:'A4',            w:210,   h:297,   note:'210 × 297 mm · 10 card single side' },
@@ -1541,13 +1542,16 @@ function RD_gangSheets(sel, opts, maxSheets){
   var cardSheetIndex = {}; var csno = 0;
   for(var q=0;q<total;q++){ if(sheets[q].type === 'cards'){ csno++; cardSheetIndex[q] = csno; } }
   var cardSheetsTotal = csno;
-  /* header strip: header text + SAMPLE suffix jab isSample=Yes */
-  function headerStrip(){
+  /* header strip: batch details — client name (ek side) + page number (doosri side), chhote font mein (operator verification) */
+  function headerStrip(sheetNum){
     if(!hCfg) return '';
-    var txt = RD_es(ps.headerText || 'Student_Records_AI');
-    if(isSample) txt += ' <span style="color:#c62828">· SAMPLE</span>';
-    var al = ps.headerAlign || 'left';
-    return '<div class="rd-pstrip top" style="text-align:'+al+'">'+txt+'</div>';
+    var left = RD_es(ps.headerText || '');
+    if(!left){ left = sel.slice(0,4).map(function(x){ return x.short; }).join(' · '); if(sel.length>4) left += ' +'+(sel.length-4)+' more'; }
+    if(isSample) left += ' · SAMPLE';
+    var right = 'Page '+sheetNum+' of '+total;
+    var l = (ps.headerAlign==='right') ? right : left;
+    var r = (ps.headerAlign==='right') ? left : right;
+    return '<div class="rd-pstrip top detail"><span>'+l+'</span><span>'+r+'</span></div>';
   }
   /* footer strip: footer text (## = sheet no) wins; warna showPageNumbers -> 'Page n of N' */
   function footerStrip(sheetNum){
@@ -1582,7 +1586,7 @@ function RD_gangSheets(sel, opts, maxSheets){
       html += '<div class="rd-gang rd-hrow"><div class="rd-hcell" style="border-left:4px solid '+sh.s.tint+'"><b>'+RD_es(sh.s.school)+'</b><span>'+RD_es(sh.s.short)+' · '+sh.s.cards+' cards</span></div></div>';
       continue;
     }
-    html += '<div class="rd-gang rd-psheet" style="grid-template-columns:repeat('+cols+',1fr)">' + markDivs() + dotDivs() + headerStrip() +
+    html += '<div class="rd-gang rd-psheet" style="grid-template-columns:repeat('+cols+',1fr)">' + markDivs() + dotDivs() + headerStrip(cardSheetIndex[k]) +
       '<div class="rd-pgrid" style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:6px;width:100%">' + sh.items.map(function(c){
       var s = c.s;
       if(c.header) return '<div class="rd-gcell rd-hcell2" style="border-left:4px solid '+s.tint+'"><b>'+RD_es(s.short)+'</b> '+RD_es(s.school)+'</div>';
@@ -1633,12 +1637,19 @@ function RD_pageSetup(){
     '<span class="in"><span class="sub">Height</span><input type="number" step="0.01" value="'+(s.customH!=null?s.customH:'')+'" data-ps-key="customH"'+(customOn?'':' disabled')+'></span>'+
     '<button class="btn btn-sm btn-outline" data-act="rd-ps-apply"'+(customOn?'':' disabled')+'>Apply</button>'+
     '<span class="sub">'+(customOn?('Custom '+uLabel+' — imposition is customW × customH'):'Customize OFF — preset sheet size')+'</span></div>';
-  /* product / card / sheet — SINGLE source (no duplicates) */
-  var tmplSel = '<div class="cfg-row"><span class="cfg-label">Template type</span><div class="togs">'+RD_PRODUCTS.map(function(p){ return chip('rd-prod', p.id, '<b>'+p.name+'</b>', s.product===p.id); }).join('')+'</div></div>';
+  /* product Step 1 mein dropdown se select hua — yahan sirf readonly line */
+  var prod = RD_prodById(s.product);
+  function rawSel(key, options){
+    var cur = s[key] != null ? String(s[key]) : '';
+    var opts = options.map(function(o){ var v=o[0],l=o[1]; return '<option value="'+v+'"'+(String(v)===cur?' selected':'')+'>'+l+'</option>'; }).join('');
+    if(cur && options.every(function(o){ return String(o[0])!==cur; })) opts = '<option value="'+cur+'" selected>'+cur+'</option>'+opts;
+    return '<select data-ps-key="'+key+'">'+opts+'</select>';
+  }
+  var tmplSel = '<div class="cfg-row"><span class="cfg-label">Product</span><div class="togs"><span class="chip info">'+prod.name+'</span><span class="chip info">'+prod.qty+' ready to print</span><span class="cell-sub">step 1 mein select kiya — wapas jao to badlo</span></div></div>';
   var cardSel = (s.product==='idcard')
-    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+RD_CARDSIZES.map(function(c){ return chip('rd-card-size', c.id, c.label+' mm <i style="opacity:.6">'+c.orient+'</i>', s.cardSize===c.id); }).join('')+'</div></div>'
-    : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+RD_prodById(s.product).note+' (fixed)</span></div></div>';
-  var sheetSel = '<div class="cfg-row"><span class="cfg-label">Sheet size</span><div class="togs">'+RD_SHEETS.map(function(sh){ return chip('rd-sheet-size', sh.id, '<b>'+sh.name+'</b>', s.sheet===sh.id); }).join('')+'</div></div>';
+    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+rawSel('cardSize', RD_CARDSIZES.map(function(c){ return [c.id, c.label+' mm · '+c.orient]; }))+'</div></div>'
+    : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+prod.note+' (fixed)</span></div></div>';
+  var sheetSel = '<div class="cfg-row"><span class="cfg-label">Page size</span><div class="togs">'+rawSel('sheet', RD_SHEETS.map(function(sh){ return [sh.id, sh.name+' — '+sh.note]; }))+'</div></div>';
   /* single live imposition summary */
   var imp = RD_impose(), u2 = (s.unit==='in')?'in':'mm';
   var summary = imp.cols+' × '+imp.rows+' = <b>'+imp.up+' per sheet</b> · '+imp.pw+'×'+imp.ph+' mm card on '+imp.sheet.name+
@@ -1655,7 +1666,8 @@ function RD_pageSetup(){
     '<div class="cfg-label">Custom paper size</div>'+customBox+
     tmplSel + cardSel + sheetSel +
     '<div class="cfg-label">Margins &amp; spacing ('+uLabel+')</div>'+
-    '<div class="row">'+num('marginL','Left')+num('marginR','Right')+num('marginT','Top')+num('marginB','Bottom')+num('hSpacing','H Spacing')+num('vSpacing','V Spacing')+'</div>'+
+    '<div class="row">'+num('marginL','Left')+num('marginR','Right')+num('marginT','Top')+num('marginB','Bottom')+num('hSpacing','H Spacing')+num('vSpacing','V Spacing')+
+    '<button class="btn btn-sm btn-outline" data-act="rd-ps-auto" title="Template size se auto-center margins">Auto</button></div>'+
     '<div class="cfg-row" style="margin-bottom:6px"><span class="cfg-label">Options</span><div class="togs">'+
       tog('duplex','Duplex')+togOn('alignCenter','Align center')+
       tog('secHeader','Section header')+tog('cover','Cover page')+tog('group','Group by school')+
@@ -1664,8 +1676,8 @@ function RD_pageSetup(){
     '</div></div>'+
     '<div class="cfg-label">Cut marks</div>'+
     '<div class="row">'+sel('cutMarks','Marks',[['none','None'],['trim3','Trim marks - 3']])+num('markLen','Mark length')+num('markWpx','Mark width (px)',1)+'<span class="sub">Trim corner marks sheet ke 4 kono pe</span></div>'+
-    '<div class="cfg-label">Header</div>'+
-    '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
+    '<div class="cfg-label">Header — batch details (operator verification)</div>'+
+    '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'<span class="sub">Client name (left) · page # (right) · chhote font mein — operator verification ke liye</span></div>'+
     '<div class="cfg-label">Footer</div>'+
     '<div class="row">'+togOn('footer','Show footer')+num('footerFromBottom','From bottom')+txt('footerText','Text')+'<span class="sub">## = sheet number</span>'+sel('footerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
   '</div>';
@@ -1709,7 +1721,7 @@ function RD_screenPrint(){
     marginL:0.20, marginR:0.20, marginT:0.20, marginB:0.20, hSpacing:0.00, vSpacing:0.00,
     alignCenter:true, cutStack:false, stackSize:100,
     cutMarks:'none', markLen:0.20, markWpx:1,
-    header:true, headerFromTop:0.10, headerText:'Student_Records_AI', headerAlign:'left',
+    header:true, headerFromTop:0.10, headerText:'', headerAlign:'left',
     footer:true, footerFromBottom:0.10, footerText:'Page ##', footerAlign:'right',
     alignDots:true, pageNumbers:true, rotate90:false, secHeader:false };
   Object.keys(PDEF).forEach(function(k){ if(sd[k] == null) sd[k] = PDEF[k]; });
@@ -1742,15 +1754,45 @@ function RD_screenPrint(){
   var batches = RD_batches.map(function(b){
     return '<tr><td class="rd-drill" data-act="rd-drill" data-type="batch" data-id="'+b.id+'"><div class="cell-main">'+b.b+'</div></td><td class="num">'+b.cards+'</td><td>'+b.op+'</td><td>'+b.mach+'</td><td>'+RD_chip(b.st,b.st==='Printing'?'info':(b.st==='QC hold'?'warn':'success'))+'</td><td class="cell-sub">'+b.qc+'</td></tr>';
   }).join('');
-  return RD_pageHead('Print Engine · Multi-client','W-13 — select clients (schools), validate gate → job → imposition → print. Mode G packs <b>alag-alag designs</b> onto shared sheets for daily bulk printing.')+
-    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Clients (schools) — aaj ke print ke liye select karo</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
-    '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length&&sel.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
-    '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · '+RD_sheetById(RD_state.sheet.sheet).name+' · '+impNow.cols+'×'+impNow.rows+' = '+impNow.up+'-up ('+impNow.pw+'×'+impNow.ph+' mm)</div><span class="card-action chip info">'+(RD_state.sheet.cutMarks==='trim3'?'Trim marks - 3':'No cut marks')+'</span></div><div class="rd-sheet">'+RD_sheetVisual()+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Print setup</div><span class="card-action chip success">● LIVE — mirrors Windows print app</span></div><div class="rd-sheetcfg">'+RD_pageSetup()+'</div></div></div>'+
-    outBlock+
-    '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
-    '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Daily bulk print (mixed gang)</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
+  RD_state.printStep = RD_state.printStep || 1;
+  var ps = RD_state.printStep, p = RD_prodById(RD_state.sheet.product), gateOk = !(gates.indexOf('<div class="gate-ic bad"')>=0);
+  /* 5-step flow legend (reuses .rd-steps) */
+  function stepbar(cur, labels){
+    return '<div class="rd-steps">'+labels.map(function(s,idx){
+      var cls = idx<cur?'done':(idx===cur?'now':'');
+      var conn = (idx<labels.length-1)?'<div class="rd-step-conn '+(idx<cur?'done':'')+'"></div>':'';
+      return '<div class="rd-step '+cls+'"><div class="dot">'+(idx<cur?'✓':(idx+1))+'</div><span>'+s+'</span></div>'+conn;
+    }).join('')+'</div>';
+  }
+  var stepLabels = ['1 Product','2 Clients','3 Output mode','4 Print gate','5 Setup + preview'];
+  /* Step 1 — product dropdown (name · ready-to-print qty) */
+  var prodSel = '<div class="form-row"><div class="field"><label>Product type — product page se (name · ready qty)</label>'+
+    '<select data-ps-key="product">'+RD_PRODUCTS.map(function(x){ return '<option value="'+x.id+'"'+(RD_state.sheet.product===x.id?' selected':'')+'>'+x.name+' — '+x.qty+' ready to print</option>'; }).join('')+'</select></div></div>';
+  /* setup-page live preview (gang engine, independent of printMode) */
+  var pvGAll = RD_gangSheets(sel, RD_state.sheet, 0);
+  if(RD_state.sheet.printPage < 1) RD_state.sheet.printPage = 1; if(RD_state.sheet.printPage > (pvGAll.cardSheets||1)) RD_state.sheet.printPage = pvGAll.cardSheets || 1;
+  var pvG = RD_gangSheets(sel, Object.assign({}, RD_state.sheet, { _pageOnly: RD_state.sheet.printPage }), 0);
+  var pvTotal = pvGAll.cardSheets || 1;
+  var pvNav = '<div class="rd-schbar" style="margin:0 0 8px"><button class="btn btn-sm btn-outline" data-act="rd-ps-page" data-v="-1"'+(RD_state.sheet.printPage<=1?' disabled':'')+'>‹ Prev</button><button class="btn btn-sm btn-outline" data-act="rd-ps-page" data-v="1"'+(RD_state.sheet.printPage>=pvTotal?' disabled':'')+'>Next ›</button><span class="chip info">Page '+RD_state.sheet.printPage+' of '+pvTotal+'</span><span class="chip success">● LIVE</span></div>';
+  var batchCard = '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div></div>';
+  /* selection page (steps 1-4) */
+  var selection = stepbar(Math.min(ps-1,4), stepLabels)+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 1 · Product type</div><span class="card-action chip info">dropdown — name + qty</span></div>'+prodSel+'</div>'+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 2 · Clients (schools) — jinhone order bheja</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 3 · Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div></div>'+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 4 · Print gate</div><span class="card-action chip '+(gateOk?'success':'danger')+'">'+(gateOk?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div>'+
+    batchCard+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><button class="btn btn-primary" data-act="rd-step-goto" data-id="5"'+(!gateOk?' disabled title="Gate pass karo phir setup page"':'')+'>'+ic('printer')+'Next → Setup page (step 5)</button><button class="btn btn-outline" data-act="rd-bulk">'+ic('printer')+'Quick bulk print</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button></div>';
+  /* setup page (step 5) — config left + live preview right (side screen) */
+  var setupPage = stepbar(4, stepLabels)+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="btn btn-sm btn-outline" data-act="rd-step-goto" data-id="1">← Back to selection</button><span class="chip success">● LIVE preview — settings badlo, side screen pe image jaisa update hota rahega</span></div>'+
+    '<div class="grid-12">'+
+      '<div class="span-5"><div class="card"><div class="card-head"><div class="card-title">Print setup — unit · DPI · page · margins · options · cut marks · header</div><span class="card-action chip info">'+p.name+' · '+sel.length+' clients</span></div><div class="rd-sheetcfg">'+RD_pageSetup()+'</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Print / Save PDF</button><button class="btn btn-outline" data-act="rd-start-print">Print</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div></div>'+
+      '<div class="span-7"><div class="card"><div class="card-head"><div class="card-title">Template live preview — '+RD_sheetById(RD_state.sheet.sheet).name+' · '+impNow.cols+'×'+impNow.rows+' = '+impNow.up+'-up ('+impNow.pw+'×'+impNow.ph+' mm)</div><span class="card-action chip success">● LIVE</span></div>'+pvNav+pvG.html+'</div></div>'+
+    '</div>';
+  return RD_pageHead('Print Engine · Multi-client','W-13 — 5-step flow: Product → Clients → Output mode → Print gate → Setup page (+ live preview). Mode G packs <b>alag-alag designs</b> onto shared sheets for daily bulk printing.')+
+    (ps>=5 ? setupPage : selection);
 }
 /* ---------- Change control (post-lock) ---------- */
 function RD_screenChange(){
@@ -2025,6 +2067,13 @@ document.addEventListener('click', function(e){
   if (act==='rd-assign-remaining'){ RD_assignRemaining(); return; }
   if (act==='rd-fix-conflict'){ W_toast('Open rule editor — adjust or exclude, then re-check (VAL-E06)'); return; }
   if (act==='rd-exclude'){ W_toast('Exclude students with a reason recorded (A-22)'); return; }
+  if (act==='rd-step-goto'){ RD_state.printStep = (+id)||1; if(RD_state.sheet) RD_state.sheet.printPage = 1; RD_render(); return; }
+  if (act==='rd-ps-auto'){ var s=RD_state.sheet; if(s){ var im=RD_impose();
+    var ax=Math.max(0,(im.sheetW - im.cols*im.effW - (im.cols-1)*im.hSp)/2)/im.toMM;
+    var ay=Math.max(0,(im.sheetH - im.rows*im.effH - (im.rows-1)*im.vSp)/2)/im.toMM;
+    ax=Math.round(ax*1000)/1000; ay=Math.round(ay*1000)/1000;
+    s.marginL=ax; s.marginR=ax; s.marginT=ay; s.marginB=ay; s.printPage=1; }
+    W_toast('Auto margins — sheet pe grid center set kiya'); RD_render(); return; }
   if (act==='rd-mode'){ RD_state.printMode = id; RD_render(); return; }
   if (act==='rd-prod'){ if(RD_state.sheet){ RD_state.sheet.product = id; } RD_render(); return; }
   if (act==='rd-card-size'){ if(RD_state.sheet){ RD_state.sheet.cardSize = id; } RD_render(); return; }
