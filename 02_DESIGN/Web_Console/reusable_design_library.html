@@ -160,6 +160,24 @@
 .rd-gcell .gb{height:34%;color:#fff;font-size:7px;font-weight:700;display:flex;align-items:center;padding:0 3px;overflow:hidden;white-space:nowrap;letter-spacing:.2px}
 .rd-gcell .gn{font-size:6.5px;padding:1px 3px;color:var(--on-surface-variant);overflow:hidden;white-space:nowrap}
 .rd-gcell .gbn{position:absolute;right:2px;bottom:1px;font-size:6px;font-family:var(--mono);color:var(--on-surface-variant)}
+.rd-psetup{display:flex;flex-direction:column;gap:4px}
+.rd-psetup .cfg-label{font-size:11px;font-weight:700;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.4px;margin:4px 0 2px}
+.rd-psetup .in{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--on-surface-variant)}
+.rd-psetup input[type=number],.rd-psetup input[type=text],.rd-psetup select{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--outline-variant);border-radius:6px;background:var(--surface-container-lowest);color:var(--on-surface)}
+.rd-psetup input[type=number]{width:70px}
+.rd-psetup .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rd-psetup .sub{font-size:11.5px;color:var(--on-surface-variant)}
+.rd-psetup .chip.info{font-size:12px}
+/* page header / footer strips + cut marks on a gang sheet */
+.rd-psheet{position:relative;display:flex;flex-direction:column;gap:6px}
+.rd-pstrip{font-size:8px;font-weight:700;color:var(--on-surface-variant);letter-spacing:.3px;white-space:nowrap;overflow:hidden}
+.rd-pstrip.top{border-bottom:1px dashed var(--outline-variant);padding-bottom:2px}
+.rd-pstrip.bot{border-top:1px dashed var(--outline-variant);padding-top:2px}
+.rd-pmark{position:absolute;width:10px;height:10px;border:0 solid var(--on-surface-variant);pointer-events:none}
+.rd-pmark.tl{top:0;left:0;border-top-width:2px;border-left-width:2px}
+.rd-pmark.tr{top:0;right:0;border-top-width:2px;border-right-width:2px}
+.rd-pmark.bl{bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+.rd-pmark.br{bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
 .rd-bulk-head{font-size:11px;color:var(--on-surface-variant);margin:0 0 8px;font-weight:600}
 .rd-sheetcfg{border:1px dashed var(--outline-variant);border-radius:var(--r-md);padding:12px;margin-top:2px}
 .rd-sheetcfg .cfg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -351,16 +369,34 @@ var RD_SHEETS = [
 function RD_prodById(id){ var p=RD_PRODUCTS.filter(function(x){return x.id===id;})[0]; return p||RD_PRODUCTS[0]; }
 function RD_sheetById(id){ var s=RD_SHEETS.filter(function(x){return x.id===id;})[0]; return s||RD_SHEETS[0]; }
 function RD_cardById(id){ var c=RD_CARDSIZES.filter(function(x){return x.id===id;})[0]; return c||RD_CARDSIZES[2]; }
-/* Auto imposition: sheet size ÷ product size → cols × rows → up-count */
+/* Auto imposition: per-side margins + H/V spacing driven (unit-aware) */
 function RD_impose(){
   var s = RD_state.sheet || {}, prod = RD_prodById(s.product), sheet = RD_sheetById(s.sheet);
   var cs = (s.product==='idcard') ? RD_cardById(s.cardSize) : null;
-  var pw = cs ? cs.w : prod.w, ph = cs ? cs.h : prod.h;
-  var margin = 12, bleed = 3;
-  var uw = sheet.w - 2*margin, uh = sheet.h - 2*margin;
-  var cols = Math.max(1, Math.floor(uw/(pw+bleed)));
-  var rows = Math.max(1, Math.floor(uh/(ph+bleed)));
-  return { product:prod, card:cs, sheet:sheet, pw:pw, ph:ph, cols:cols, rows:rows, up:cols*rows, uw:uw, uh:uh };
+  var pw = cs ? cs.w : prod.w, ph = cs ? cs.h : prod.h; /* card/product mm */
+  var unit = s.unit || 'in';
+  var toMM = (unit === 'in') ? 25.4 : 1; /* inches -> mm conversion */
+  function mm(v, dflt){ var n = parseFloat(v); return isFinite(n) ? n*toMM : dflt; }
+  /* custom paper size overrides the preset sheet when Customize is on */
+  var useCustom = !!s.custom;
+  var baseW = useCustom ? mm(s.customW, 210) : sheet.w;
+  var baseH = useCustom ? mm(s.customH, 297) : sheet.h;
+  /* orientation swaps sheet W/H (A4 landscape = 297x210, portrait = 210x297) */
+  var landscape = (s.orientation || 'landscape') === 'landscape';
+  var sheetW = landscape ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
+  var sheetH = landscape ? Math.min(baseW, baseH) : Math.max(baseW, baseH);
+  var mL = mm(s.marginL, 0.2*toMM), mR = mm(s.marginR, 0.2*toMM);
+  var mT = mm(s.marginT, 0.2*toMM), mB = mm(s.marginB, 0.2*toMM);
+  var hSp = mm(s.hSpacing, 0), vSp = mm(s.vSpacing, 0);
+  /* rotate90 swaps the effective card footprint (card drawn 90deg) */
+  var rot = !!s.rotate90;
+  var effW = rot ? ph : pw, effH = rot ? pw : ph;
+  var cols = Math.max(1, Math.floor((sheetW - mL - mR + hSp) / (effW + hSp)));
+  var rows = Math.max(1, Math.floor((sheetH - mT - mB + vSp) / (effH + vSp)));
+  return { product:prod, card:cs, sheet:sheet, pw:pw, ph:ph, cols:cols, rows:rows, up:cols*rows,
+           uw:sheetW - mL - mR, uh:sheetH - mT - mB, unit:unit, toMM:toMM, useCustom:useCustom,
+           sheetW:sheetW, sheetH:sheetH, mL:mL, mR:mR, mT:mT, mB:mB, hSp:hSp, vSp:vSp, rot:rot,
+           effW:effW, effH:effH, landscape:landscape };
 }
 
 /* ---------- Mock: Reusable Design Library (Layer 1) ---------- */
@@ -1492,9 +1528,51 @@ function RD_gangSheets(sel, opts, maxSheets){
     });
     pack(pool);
   }
+  /* --- page-setup render helpers (Windows-app + web-preview settings) --- */
+  var ps = opts, hCfg = ps.header, fCfg = ps.footer; /* hCfg/fCfg booleans */
+  var cutMarks = ps.cutMarks || 'none', markLen = (ps.markLen != null ? ps.markLen : 0.2);
+  var alignDots = !!ps.alignDots, showPN = !!ps.pageNumbers, rot90 = !!ps.rotate90;
+  var isSample = (ps.isSample === 'Yes' || ps.isSample === true);
   var total = sheets.length, show = maxSheets ? Math.min(maxSheets, total) : total, html = '';
+  /* live preview: pageOnly = sirf us card-sheet number ko render karo (page X of N) */
+  var pageOnly = (opts._pageOnly != null) ? opts._pageOnly : null;
+  /* pehle card-sheet numbers map karo (cover/header rows ko chhod kar) */
+  var cardSheetIndex = {}; var csno = 0;
+  for(var q=0;q<total;q++){ if(sheets[q].type === 'cards'){ csno++; cardSheetIndex[q] = csno; } }
+  var cardSheetsTotal = csno;
+  /* header strip: header text + SAMPLE suffix jab isSample=Yes */
+  function headerStrip(){
+    if(!hCfg) return '';
+    var txt = RD_es(ps.headerText || 'Student_Records_AI');
+    if(isSample) txt += ' <span style="color:#c62828">· SAMPLE</span>';
+    var al = ps.headerAlign || 'left';
+    return '<div class="rd-pstrip top" style="text-align:'+al+'">'+txt+'</div>';
+  }
+  /* footer strip: footer text (## = sheet no) wins; warna showPageNumbers -> 'Page n of N' */
+  function footerStrip(sheetNum){
+    if(fCfg){
+      var ft = (ps.footerText || 'Page ##').replace(/##/g, sheetNum);
+      if(isSample) ft += ' · SAMPLE';
+      var fa = ps.footerAlign || 'right';
+      return '<div class="rd-pstrip bot" style="text-align:'+fa+'">'+RD_es(ft)+'</div>';
+    }
+    if(showPN) return '<div class="rd-pstrip bot" style="text-align:right">Page '+sheetNum+' of '+total+'</div>';
+    return '';
+  }
+  function markDivs(){
+    if(cutMarks !== 'trim3') return '';
+    return '<i class="rd-pmark tl"></i><i class="rd-pmark tr"></i><i class="rd-pmark bl"></i><i class="rd-pmark br"></i>';
+  }
+  function dotDivs(){
+    if(!alignDots) return '';
+    return '<i class="rd-pmark tl" style="width:5px;height:5px;border:0;border-radius:50%;background:var(--primary)"></i>'+
+           '<i class="rd-pmark tr" style="width:5px;height:5px;border:0;border-radius:50%;background:var(--primary)"></i>'+
+           '<i class="rd-pmark bl" style="width:5px;height:5px;border:0;border-radius:50%;background:var(--primary)"></i>'+
+           '<i class="rd-pmark br" style="width:5px;height:5px;border:0;border-radius:50%;background:var(--primary)"></i>';
+  }
   for(var k=0;k<show;k++){
     var sh = sheets[k];
+    if(pageOnly != null && (sh.type !== 'cards' || cardSheetIndex[k] !== pageOnly)) continue;
     if(sh.type === 'cover'){
       html += '<div class="rd-gang rd-cover"><div class="rd-cover-in"><div class="rc-school" style="color:'+sh.s.tint+'">'+RD_es(sh.s.school)+'</div><div class="rc-sub">'+RD_es(sh.s.design)+' · '+sh.s.cards+' cards · '+new Date().toLocaleDateString()+'</div><div class="rc-brand">EdumID · Design Studio VDP</div></div></div>';
       continue;
@@ -1503,15 +1581,18 @@ function RD_gangSheets(sel, opts, maxSheets){
       html += '<div class="rd-gang rd-hrow"><div class="rd-hcell" style="border-left:4px solid '+sh.s.tint+'"><b>'+RD_es(sh.s.school)+'</b><span>'+RD_es(sh.s.short)+' · '+sh.s.cards+' cards</span></div></div>';
       continue;
     }
-    html += '<div class="rd-gang" style="grid-template-columns:repeat('+cols+',1fr)">' + sh.items.map(function(c){
+    html += '<div class="rd-gang rd-psheet" style="grid-template-columns:repeat('+cols+',1fr)">' + markDivs() + dotDivs() + headerStrip() +
+      '<div class="rd-pgrid" style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:6px;width:100%">' + sh.items.map(function(c){
       var s = c.s;
       if(c.header) return '<div class="rd-gcell rd-hcell2" style="border-left:4px solid '+s.tint+'"><b>'+RD_es(s.short)+'</b> '+RD_es(s.school)+'</div>';
       var body = '<div class="gb" style="background:'+s.tint+'">'+RD_es(s.short)+'</div><div class="gn">'+RD_es(s.school.slice(0,20))+'</div><div class="gbn">'+s.id.slice(4)+'·'+c.cn+'</div>';
-      if(duplex) return '<div class="rd-gcell rd-duplex" style="aspect-ratio:'+ar+'"><div class="rd-side rd-front"><div class="rd-slabel">FRONT</div>'+body+'</div><div class="rd-side rd-back"><div class="rd-slabel">BACK</div>'+body+'</div></div>';
-      return '<div class="rd-gcell" style="aspect-ratio:'+ar+'">'+body+'</div>';
-    }).join('') + '</div>';
+      /* rotate90: card cell ko 90deg ghuma do (aspect-ratio swap + transform) */
+      var rotStyle = rot90 ? 'aspect-ratio:'+(imp.ph/imp.pw).toFixed(3)+';transform:rotate(90deg)' : 'aspect-ratio:'+ar;
+      if(duplex) return '<div class="rd-gcell rd-duplex" style="'+rotStyle+'"><div class="rd-side rd-front"><div class="rd-slabel">FRONT</div>'+body+'</div><div class="rd-side rd-back"><div class="rd-slabel">BACK</div>'+body+'</div></div>';
+      return '<div class="rd-gcell" style="'+rotStyle+'">'+body+'</div>';
+    }).join('') + '</div>' + footerStrip(cardSheetIndex[k]) + '</div>';
   }
-  return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, header: header, duplex: duplex, cards: cardCount };
+  return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, header: header, duplex: duplex, cards: cardCount, cardSheets: cardSheetsTotal, pageOnly: pageOnly };
 }
 function RD_printGang(ids){
   var sel = RD_SCHOOLS.filter(function(x){ return ids.indexOf(x.id) >= 0; });
@@ -1549,6 +1630,74 @@ function RD_sheetCfg(){
     '<div class="cfg-row" style="margin-bottom:0"><span class="cfg-label">Print content</span><div class="togs">'+tog('duplex','Front + Back (both sides)')+tog('header','Section header')+tog('cover','Cover page')+tog('group','Group by school')+'</div></div>'+
     '<div class="cell-sub" style="margin-top:6px">Up-count sheet aur product size se auto-nikta hai (12mm margin, 3mm bleed). Cover page + Group → har client ke apne sheets; Gang mixed → Group OFF.</div>';
 }
+/* ---------- Page Setup engine (Windows-app style, LIVE preview) ---------- */
+/* har control data-ps-key ke saath bound hai -> change event turant RD_render() karta hai */
+function RD_pageSetup(){
+  var s = RD_state.sheet;
+  var unit = s.unit || 'in', uLabel = (unit === 'in') ? 'in' : 'mm';
+  function tog(k, label){ var on = !!s[k]; return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
+  function togOn(k, label){ var on = (s[k] !== false); return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
+  /* number / text / select input, live-bound via data-ps-key */
+  function num(key, label, step){ var v = (s[key] != null ? s[key] : ''); return '<span class="in"><span class="sub">'+label+'</span><input type="number" step="'+(step||0.01)+'" value="'+v+'" data-ps-key="'+key+'"></span>'; }
+  function txt(key, label){ return '<span class="in"><span class="sub">'+label+'</span><input type="text" value="'+RD_es(s[key] != null ? s[key] : '')+'" data-ps-key="'+key+'"></span>'; }
+  function sel(key, label, options){
+    var cur = s[key] != null ? String(s[key]) : '';
+    var opts = options.map(function(o){ var v = o[0], l = o[1]; return '<option value="'+v+'"'+(String(v)===cur?' selected':'')+'>'+l+'</option>'; }).join('');
+    /* current value options mein nahi hai to add kar do (warna browser pehla option dikha deta hai) */
+    if(cur && options.every(function(o){ return String(o[0]) !== cur; })) opts = '<option value="'+cur+'" selected>'+cur+'</option>' + opts;
+    return '<span class="in"><span class="sub">'+label+'</span><select data-ps-key="'+key+'">'+opts+'</select></span>';
+  }
+  /* custom paper size: Customize checkbox + W/H + Apply (Apply click se hi impose hota hai) */
+  var customOn = !!s.custom;
+  var customBox = '<div class="row" style="margin-bottom:4px">'+tog('custom','Customize paper size')+
+    '<span class="in"><span class="sub">Width</span><input type="number" step="0.01" value="'+(s.customW!=null?s.customW:'')+'" data-ps-key="customW"'+(customOn?'':' disabled')+'></span>'+
+    '<span class="in"><span class="sub">Height</span><input type="number" step="0.01" value="'+(s.customH!=null?s.customH:'')+'" data-ps-key="customH"'+(customOn?'':' disabled')+'></span>'+
+    '<button class="btn btn-sm btn-outline" data-act="rd-ps-apply"'+(customOn?'':' disabled')+'>Apply</button>'+
+    '<span class="sub">'+(customOn?('Custom '+uLabel+' — imposition is customW × customH'):'Customize OFF — preset sheet size use ho raha hai')+'</span></div>';
+  /* template type = product mapping (linked chip style) */
+  var tmplSel = '<div class="cfg-row"><span class="cfg-label">Template type</span><div class="togs">'+RD_PRODUCTS.map(function(p){ return '<label class="rd-sch'+(s.product===p.id?' on':'')+'" data-act="rd-prod" data-id="'+p.id+'"><input type="checkbox"'+(s.product===p.id?' checked':'')+' tabindex="-1"> <b>'+p.name+'</b></label>'; }).join('')+'</div></div>';
+  var cardSel = (s.product==='idcard')
+    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+RD_CARDSIZES.map(function(c){ return '<label class="rd-sch'+(s.cardSize===c.id?' on':'')+'" data-act="rd-card-size" data-id="'+c.id+'"><input type="checkbox"'+(s.cardSize===c.id?' checked':'')+' tabindex="-1"> '+c.label+' mm <i style="opacity:.6">'+c.orient+'</i></label>'; }).join('')+'</div></div>'
+    : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+RD_prodById(s.product).note+' (fixed)</span></div></div>';
+  var sheetSel = '<div class="cfg-row"><span class="cfg-label">Sheet size</span><div class="togs">'+RD_SHEETS.map(function(sh){ return '<label class="rd-sch'+(s.sheet===sh.id?' on':'')+'" data-act="rd-sheet-size" data-id="'+sh.id+'"><input type="checkbox"'+(s.sheet===sh.id?' checked':'')+' tabindex="-1"> <b>'+sh.name+'</b></label>'; }).join('')+'</div></div>';
+  /* imposition live summary — values RD_impose se, live update */
+  var imp = RD_impose(), u2 = (s.unit==='in')?'in':'mm';
+  var summary = imp.cols+' × '+imp.rows+' = <b>'+imp.up+' per sheet</b> · '+imp.pw+'×'+imp.ph+' mm card on '+imp.sheet.name+
+    (imp.useCustom?(' (custom '+s.customW+'×'+s.customH+' '+u2+')'):'')+
+    ' · margins L'+s.marginL+' R'+s.marginR+' T'+s.marginT+' B'+s.marginB+' · spacing H'+s.hSpacing+' V'+s.vSpacing+' '+u2;
+  return '<div class="rd-psetup">'+
+    '<div class="row" style="margin-bottom:6px"><span class="chip info" data-ps-summary>'+summary+'</span></div>'+
+    /* 1 Unit + 2 paper + 3 DPI + orientation + isSample */
+    '<div class="row"><span class="cfg-label" style="min-width:auto;margin:0">Setup</span>'+
+      sel('unit','Unit',[['in','Inches (in)'],['mm','Millimeters (mm)']])+
+      sel('dpi','DPI',[[360,'360'],[720,'720'],[1440,'1440']])+
+      sel('orientation','Orientation',[['landscape','Landscape'],['portrait','Portrait']])+
+      sel('isSample','Is sample',[['No','No'],['Yes','Yes']])+
+      '<span class="sub">Page setup yahan se — preview live update hota hai.</span></div>'+
+    '<div class="cfg-label">Custom paper size</div>'+customBox+
+    /* 4 margins + 5 spacing */
+    '<div class="cfg-label">Margins &amp; spacing ('+uLabel+')</div>'+
+    '<div class="row">'+num('marginL','Left')+num('marginR','Right')+num('marginT','Top')+num('marginB','Bottom')+num('hSpacing','H Spacing')+num('vSpacing','V Spacing')+'</div>'+
+    /* template / card / sheet selection */
+    tmplSel + cardSel + sheetSel +
+    /* imposition live summary */
+    '<div class="row" style="margin:6px 0 2px"><span class="chip info" data-ps-summary></span></div>'+
+    /* toggles */
+    '<div class="cfg-row" style="margin-bottom:6px"><span class="cfg-label">Options</span><div class="togs">'+
+      tog('duplex','Duplex')+togOn('alignCenter','Align center')+tog('cutStack','Cut and stack')+
+      num('stackSize','Stack size',1)+togOn('alignDots','Alignment dots')+togOn('pageNumbers','Page numbers')+tog('rotate90','Rotate 90°')+
+    '</div></div>'+
+    /* 9 cut marks */
+    '<div class="cfg-label">Cut marks</div>'+
+    '<div class="row">'+sel('cutMarks','Marks',[['none','None'],['trim3','Trim marks - 3']])+num('markLen','Mark length')+num('markWpx','Mark width (px)',1)+'<span class="sub">Trim corner marks sheet ke 4 kono pe</span></div>'+
+    /* 10 header */
+    '<div class="cfg-label">Header</div>'+
+    '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
+    /* 11 footer */
+    '<div class="cfg-label">Footer</div>'+
+    '<div class="row">'+togOn('footer','Show footer')+num('footerFromBottom','From bottom')+txt('footerText','Text')+'<span class="sub">## = sheet number</span>'+sel('footerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
+  '</div>';
+}
 function RD_screenPrint(){
   var locked = RD_instances.filter(function(i){ return i.proof && i.proof.locked; });
   if(!RD_state.printSchools){ RD_state.printSchools = RD_SCHOOLS.slice(0,3).map(function(x){return x.id;}); }
@@ -1579,15 +1728,41 @@ function RD_screenPrint(){
   var perSchool = sel.map(function(x){
     return '<tr><td><b>'+RD_es(x.short)+'</b> '+RD_es(x.school)+'</td><td>'+RD_es(x.design)+'</td><td class="num">'+x.cards+'</td><td><button class="btn btn-sm btn-outline" data-act="rd-print-sch" data-id="'+x.id+'">'+ic('printer')+'Print / Save PDF</button></td></tr>';
   }).join('');
-  if(!RD_state.sheet){ RD_state.sheet = { product:'idcard', cardSize:'86x54', sheet:'a4', duplex:false, header:false, cover:false, group:false }; }
+  if(!RD_state.sheet){ RD_state.sheet = { product:'idcard', cardSize:'86x54', sheet:'a4', duplex:false, header:true, cover:false, group:false }; }
   if(!RD_state.sheet.product){ RD_state.sheet.product='idcard'; RD_state.sheet.sheet='a4'; RD_state.sheet.cardSize='86x54'; }
+  /* Page Setup defaults (Windows-app mirror) — sirf missing fields set karo */
+  var sd = RD_state.sheet, PDEF = { unit:'in', dpi:720, custom:false, customW:8.27, customH:11.69,
+    orientation:'landscape', isSample:'No',
+    marginL:0.20, marginR:0.20, marginT:0.20, marginB:0.20, hSpacing:0.00, vSpacing:0.00,
+    alignCenter:true, cutStack:false, stackSize:100,
+    cutMarks:'none', markLen:0.20, markWpx:1,
+    header:true, headerFromTop:0.10, headerText:'Student_Records_AI', headerAlign:'left',
+    footer:true, footerFromBottom:0.10, footerText:'Page ##', footerAlign:'right',
+    alignDots:true, pageNumbers:true, rotate90:false };
+  Object.keys(PDEF).forEach(function(k){ if(sd[k] == null) sd[k] = PDEF[k]; });
+  if(sd.printPage == null) sd.printPage = 1;
   var impNow = RD_impose();
   var outBlock;
   if(RD_state.printMode === 'G'){
-    var g = RD_gangSheets(sel, RD_state.sheet, 3);
+    /* --- LIVE preview: page navigation (Page X of N) --- */
+    var gAll = RD_gangSheets(sel, RD_state.sheet, 0);
+    var pTotal = gAll.cardSheets || 1;
+    if(sd.printPage < 1) sd.printPage = 1; if(sd.printPage > pTotal) sd.printPage = pTotal;
+    var pvOpts = Object.assign({}, sd, { _pageOnly: sd.printPage });
+    var g = RD_gangSheets(sel, pvOpts, 0);
     var lay = (g.group?'per-client sheets':'mixed gang')+' · '+g.up+'-up';
-    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Gang sheet preview — mixed clients</div><span class="card-action chip info">'+g.up+'-up · showing '+Math.min(3,g.total)+' of '+g.total+' sheets</span></div>'+
-      '<div style="margin-bottom:8px;font-size:12.5px;color:var(--on-surface-variant)"><b>'+sel.length+' clients</b> · <b>'+g.cards+' cards</b> · <b>'+g.total+' '+impNow.sheet.name+' sheets</b> ('+lay+'). Alag-alag designs ek hi sheet pe — gang imposition. Print dialog se <b>Save as PDF</b> ya direct printer.</div>'+ g.html +'</div>';
+    var upLabel = impNow.cols+' cols × '+impNow.rows+' rows = '+impNow.up+' per sheet';
+    var u2 = (sd.unit==='in')?'in':'mm';
+    var imposeTxt = upLabel+' · margins L'+sd.marginL+' R'+sd.marginR+' T'+sd.marginT+' B'+sd.marginB+' · spacing H'+sd.hSpacing+' V'+sd.vSpacing+' '+u2+' · DPI '+sd.dpi;
+    var nav = '<div class="rd-schbar" style="margin:0 0 8px">'+
+      '<button class="btn btn-sm btn-outline" data-act="rd-ps-page" data-v="-1"'+(sd.printPage<=1?' disabled':'')+'>‹ Prev</button>'+
+      '<button class="btn btn-sm btn-outline" data-act="rd-ps-page" data-v="1"'+(sd.printPage>=pTotal?' disabled':'')+'>Next ›</button>'+
+      '<span class="chip info">Page '+sd.printPage+' of '+pTotal+'</span>'+
+      '<span class="chip success">● LIVE</span>'+
+      '<span class="chip info">'+imposeTxt+'</span></div>';
+    outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Gang sheet preview — mixed clients</div><span class="card-action chip success">● LIVE preview · updates as you type</span></div>'+
+      nav+
+      '<div style="margin-bottom:8px;font-size:12.5px;color:var(--on-surface-variant)"><b>'+sel.length+' clients</b> · <b>'+g.cards+' cards</b> · <b>'+gAll.total+' '+impNow.sheet.name+' sheets</b> ('+lay+'). Alag-alag designs ek hi sheet pe — gang imposition. Settings badlo, preview turant update hota hai. Print dialog se <b>Save as PDF</b> ya direct printer.</div>'+ g.html +'</div>';
   } else {
     outBlock = '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Client-wise output (Mode A)</div><span class="card-action chip info">'+sel.length+' PDFs</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Client / School</th><th>Design</th><th>Cards</th><th>Action</th></tr></thead><tbody>'+(perSchool||'<tr><td colspan="4" class="cell-sub">Select clients above</td></tr>')+'</tbody></table></div></div>';
   }
@@ -1599,7 +1774,8 @@ function RD_screenPrint(){
     '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length&&sel.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
     '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
     '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · '+RD_sheetById(RD_state.sheet.sheet).name+' · '+impNow.cols+'×'+impNow.rows+' = '+impNow.up+'-up ('+impNow.pw+'×'+impNow.ph+' mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+RD_sheetVisual()+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet layout</div><span class="card-action chip info">customise imposition</span></div><div class="rd-sheetcfg">'+RD_sheetCfg()+'</div></div></div></div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Page setup</div><span class="card-action chip success">● LIVE — mirrors Windows print app</span></div><div class="rd-sheetcfg">'+RD_pageSetup()+'</div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet layout</div><span class="card-action chip info">section header · cover · grouping</span></div><div class="rd-sheetcfg">'+RD_sheetCfg()+'</div></div></div></div>'+
     outBlock+
     '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Daily bulk print (mixed gang)</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
@@ -1883,6 +2059,13 @@ document.addEventListener('click', function(e){
   if (act==='rd-sheet-size'){ if(RD_state.sheet){ RD_state.sheet.sheet = id; } RD_render(); return; }
   if (act==='rd-sheet-up'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } RD_state.sheet.up = +id; RD_render(); return; }
   if (act==='rd-sheet-toggle'){ if(!RD_state.sheet){ RD_state.sheet={up:10,duplex:false,header:false,cover:false,group:false}; } var k=el.getAttribute('data-k'); if(k){ RD_state.sheet[k] = !RD_state.sheet[k]; } RD_render(); return; }
+  if (act==='rd-align-center'){ if(RD_state.sheet){ RD_state.sheet.alignCenter = !RD_state.sheet.alignCenter; } RD_render(); return; }
+  if (act==='rd-ps-page'){ if(RD_state.sheet){ var pv = +el.getAttribute('data-v')||0; RD_state.sheet.printPage = Math.max(1, (RD_state.sheet.printPage||1) + pv); } RD_render(); return; }
+  if (act==='rd-ps-apply'){ /* custom paper size Apply — customW/H abhi se impose hote hain */
+    if(RD_state.sheet){ var box=document.querySelector('[data-ps-key="customW"]'), boxH=document.querySelector('[data-ps-key="customH"]');
+      if(box && box.value!=='' ) RD_state.sheet.customW = parseFloat(box.value); if(boxH && boxH.value!=='') RD_state.sheet.customH = parseFloat(boxH.value);
+      RD_state.sheet.printPage = 1; }
+    W_toast('Custom paper size applied'); RD_render(); return; }
   if (act==='rd-start-print'){ RD_startPrint(); return; }
   if (act==='rd-release'){ RD_release(); return; }
   if (act==='rd-change-decide'){ RD_changeDecide(id, el.getAttribute('data-v')); return; }
@@ -1907,6 +2090,16 @@ document.addEventListener('change', function(e){
 document.addEventListener('input', function(e){
   var el = e.target.closest('[data-rd="g-q"]');
   if (el){ RD_state.gallery.q = el.value; RD_render(); }
+});
+/* Page Setup live-binding: koi bhi number/text/select field badlo -> turant re-render */
+document.addEventListener('change', function(e){
+  var el = e.target.closest('[data-ps-key]');
+  if (!el || !RD_state.sheet) return;
+  var key = el.getAttribute('data-ps-key'), v = el.value;
+  if (el.type === 'number'){ var n = parseFloat(v); RD_state.sheet[key] = isFinite(n) ? n : 0; }
+  else { RD_state.sheet[key] = v; }
+  RD_state.sheet.printPage = 1;
+  RD_render();
 });
 
 /* ---------- Init ---------- */
