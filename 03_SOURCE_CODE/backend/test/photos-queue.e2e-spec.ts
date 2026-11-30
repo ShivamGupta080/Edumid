@@ -98,4 +98,65 @@ describe('M4 photo AI queue (bulk + restore/retry) e2e', () => {
     expect(st.body.data.failed).toBe(1);
     expect(typeof st.body.data.avg_duration_ms).toBe('number');
   });
+
+  it('restore original: processed_url=original, ai_status=restored, version bumped (C33)', async () => {
+    const { token, clientId } = await seedVendor('mPQ7001', 'sc7001');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://restore1.jpg', match_key: 'ADM-R1' });
+    const pid = reg.body.data.id;
+
+    // a failed AI job exists, then user restores to the original
+    const fail = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'failed', ai_error: 'no face' });
+    expect(fail.status).toBe(200);
+
+    const res = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/restore`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.ai_status).toBe('restored');
+    expect(res.body.data.processed_url).toBe('s3://restore1.jpg'); // equals original
+    expect(res.body.data.version).toBe(2);
+
+    // idempotent — restoring again does not double-bump
+    const again = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/restore`).set('Authorization', `Bearer ${token}`);
+    expect(again.status).toBe(200);
+    expect(again.body.data.version).toBe(2);
+  });
+
+  it('retry re-enqueues a failed photo → ai_status back to queued (C29)', async () => {
+    const { token, clientId } = await seedVendor('mPQ7002', 'sc7002');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://retry1.jpg' });
+    const pid = reg.body.data.id;
+    await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'failed', ai_error: 'blur' });
+
+    const res = await request(app.getHttpServer())
+      .post(`${base}/${pid}/retry`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(202);
+    expect(res.body.data.ai_status).toBe('queued');
+  });
+
+  it('restore on a processing photo → 400 (cannot restore mid-processing)', async () => {
+    const { token, clientId } = await seedVendor('mPQ7003', 'sc7003');
+    const base = `/api/v1/clients/${clientId}/photos`;
+    const reg = await request(app.getHttpServer())
+      .post(base).set('Authorization', `Bearer ${token}`)
+      .send({ original_url: 's3://midproc.jpg' });
+    const pid = reg.body.data.id;
+    await request(app.getHttpServer())
+      .patch(`${base}/${pid}/ai-status`).set('Authorization', `Bearer ${token}`)
+      .send({ status: 'processing' });
+
+    const res = await request(app.getHttpServer())
+      .patch(`${base}/${pid}/restore`).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(400);
+  });
 });

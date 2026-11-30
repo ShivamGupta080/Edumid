@@ -32,6 +32,19 @@ export class PhotosController {
     return this.photos.setReview(req.user, photoId, body.decision);
   }
 
+  @Patch(':photoId/restore')
+  @RequireScope('vendor')
+  async restore(@Req() req: any, @Param('photoId') photoId: string) {
+    return this.photos.restore(req.user, photoId);
+  }
+
+  @Post(':photoId/retry')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequireScope('vendor')
+  async retry(@Req() req: any, @Param('clientId') clientId: string, @Param('photoId') photoId: string) {
+    return this.photos.retry(req.user, clientId, photoId);
+  }
+
   @Patch(':photoId/correct')
   @RequireScope('vendor')
   async correct(@Req() req: any, @Param('photoId') photoId: string, @Body() dto: CorrectPhotoDto) {

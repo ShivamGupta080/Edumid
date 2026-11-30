@@ -209,6 +209,54 @@ export class PhotosService {
     return { data: { batchId, ...row } };
   }
 
+  /**
+   * Restore the original (C33/C29). Points the processed result back to the
+   * untouched original, marks the asset 'restored', bumps the version, records
+   * a photo_jobs row + review event. Idempotent — an already-restored photo is
+   * not double-bumped. Cannot restore mid-processing.
+   */
+  async restore(user: AuthedUser, photoId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const row = await this.getScoped(user, photoId);
+    if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
+
+    const cur = await this.pool.query(
+      `SELECT ai_status, processed_url, original_url, version FROM photo_assets WHERE id = $1`, [photoId]);
+    const asset = cur.rows[0];
+    if (!asset) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
+    if (asset.ai_status === 'processing') throw new BadRequestException({ code: 'RESTORE_FORBIDDEN', message: 'cannot restore mid-processing' });
+    if (asset.ai_status === 'restored') {
+      // idempotent — already restored, no double-bump
+      const again = await this.pool.query(
+        `SELECT id, ai_status, processed_url, version FROM photo_assets WHERE id = $1`, [photoId]);
+      return { data: again.rows[0] };
+    }
+
+    const res = await this.pool.query(
+      `UPDATE photo_assets
+       SET processed_url = original_url, ai_status = 'restored', ai_error = NULL, version = version + 1, updated_at = now()
+       WHERE id = $1 RETURNING id, ai_status, processed_url, version`, [photoId]);
+    // 24×7 record (C29): the restore is its own photo_jobs row.
+    await this.pool.query(
+      `INSERT INTO photo_jobs (photo_id, queue, status) VALUES ($1,'single','restored')`, [photoId]);
+    await this.logReviewEvent(photoId, user, 'restore', null, { to: 'original', version: res.rows[0].version });
+    return { data: res.rows[0] };
+  }
+
+  /** Retry a failed photo — re-enqueue into the slow lane, back to queued (C29). */
+  async retry(user: AuthedUser, clientId: string, photoId: string) {
+    if (!user?.vendor) throw new ForbiddenException();
+    const row = await this.getScoped(user, photoId);
+    if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
+
+    const cur = await this.pool.query(`SELECT ai_status, original_url FROM photo_assets WHERE id = $1`, [photoId]);
+    if (cur.rows[0]?.ai_status !== 'failed') throw new BadRequestException({ code: 'RETRY_FORBIDDEN', message: 'only failed photos can be retried' });
+
+    await this.pool.query(`UPDATE photo_assets SET ai_status = 'queued', ai_error = NULL, updated_at = now() WHERE id = $1`, [photoId]);
+    await this.queue.enqueueSingle(photoId, { photoId, queue: 'single', originalPath: cur.rows[0].original_url, clientId });
+    return { data: { id: photoId, ai_status: 'queued' } };
+  }
+
   private async getScoped(user: AuthedUser, photoId: string) {
     const res = await this.pool.query(
       `SELECT pa.id FROM photo_assets pa
