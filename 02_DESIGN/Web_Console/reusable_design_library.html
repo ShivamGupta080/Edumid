@@ -281,6 +281,8 @@ window.W_closeModal=function(id){if(id){var m=document.getElementById(id);if(m)m
    Vendor context (Main Vendor V-201). Mock data only. Namespaced per app.
    ========================================================================== */
 var RD_state = { tab:'mydesigns', role:(function(){ var q=(location.search||'').match(/[?&]role=([a-z]+)/); return q?q[1]:'designer'; })(), projectId:null, selDesignId:null, compatFilter:'', q:'', openInst:null };
+/* System-settings approval chain: print reaches PM only when data locked + design approved + payment/credit (user-specified rule) */
+var RD_job = { dataLocked:true, designApproved:true, payment:'received', credit:false, note:'Teacher data lock → Principal design select+approve → Payment received ya vendor credit → phir print PM tak.' };
 /* VDP Spec v2.0 ch30.1 — official screen IDs (W-01..W-18) + source chapter for governance screens */
 var RD_WID = { mydesigns:'W-04 · Create wizard', master:'W-02 · Library', gallery:'W-03 · Template preview', rendercore:'W-05 · Designer workspace', autolayout:'W-17 · Auto Data Builder', registry:'W-11 · Field mapping', projects:'W-01 · Design dashboard', instances:'W-06 · Project instances', compat:'W-06 · Compatibility (ch10)', matrix:'W-06 · Compatibility matrix', rules:'W-12 · Assignment', csv:'W-17 · Zero-mapping CSV', validation:'W-08 · Validation results', auto:'W-17 · Auto Data Builder', print:'W-13 · Print job generator', change:'W-10 · Change request', datamodel:'ch19 · Data model', perms:'ch3 · Permissions', matall:'ch3 · Permission matrix', tickets:'ch22 · Notifications', qa:'ch26 · QA', decisions:'ch28 · Open decisions' };
 
@@ -544,7 +546,7 @@ var RD_instances = [
   { id:'PDI-03', projectId:'PRJ-2201', templateId:'TD-103', sourceRevision:1, instanceRev:1,
     status:'Locked', created:'18 Nov 2026', lockedAt:'19 Nov 2026', rule:{ field:'class', op:'Is one of', values:['6','7','8'] },
     mappings:[ {t:'full_name',p:'full_name',src:'alias'}, {t:'father_name',p:'father_name',src:'alias'}, {t:'admission_no',p:'admission_no',src:'alias'}, {t:'blood_group',p:'blood_group',src:'manual'}, {t:'photo',p:'photo',src:'exact'}, {t:'qr_token',p:'qr_token',src:'system'} ],
-    proof:{ rev:1, generated:'19 Nov 2026', assigned:410, unassigned:12, conflicts:0, batch:'PB-8841', cards:410, printed:'22 Nov 2026', reprinted:3 },
+    proof:{ rev:1, generated:'19 Nov 2026', assigned:410, unassigned:12, conflicts:0, batch:'PB-8841', cards:410, printed:'22 Nov 2026', reprinted:3, locked:true },
     revLog:[ {v:1,at:'18 Nov 2026',note:'Instance created from Orange Identity rev 1.'}, {v:1,at:'19 Nov 2026',note:'Proof generated (410 cards) and locked.'} ] }
 ];
 function RD_projById(id){ return RD_projects.filter(function(p){ return p.id===id; })[0]; }
@@ -1793,6 +1795,9 @@ function RD_screenPrint(){
   var sel = RD_SCHOOLS.filter(function(x){ return RD_state.printSchools.indexOf(x.id) >= 0; });
   var totalCards = sel.reduce(function(n,x){ return n + x.cards; }, 0);
   var gates = [
+    { ok: RD_job.dataLocked, label:'Data locked (teacher)', id:'VAL-E09 · data locked' },
+    { ok: RD_job.designApproved, label:'Design selected + approved (principal)', id:'VAL-E10 · design approved' },
+    { ok: (RD_job.payment==='received'||RD_job.credit), label:'Payment received OR vendor credit allowed', id:'MSG-31 · payment' },
     { ok: locked.length>0, label:'Proof locked (authoritative print source)', id:'VAL-E11' },
     { ok: sel.length>0, label:'At least one client selected', id:'W-13 scope' },
     { ok: true, label:'Proof current — no stale records', id:'MSG-30' },
@@ -1898,7 +1903,14 @@ function RD_screenPrint(){
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 1 · Product type</div><span class="card-action chip info">dynamic sub-steps (1.2+) Product Gallery se</span></div>'+prodSel+'<div class="rd-sheetcfg" style="margin-top:12px">'+subSteps+'</div></div>'+
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 2 · Clients (schools) — jinhone order bheja</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 3 · Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div></div>'+
-    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 4 · Print gate</div><span class="card-action chip '+(gateOk?'success':'danger')+'">'+(gateOk?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div>'+
+    '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Step 4 · Print gate</div><span class="card-action chip '+(gateOk?'success':'danger')+'">'+(gateOk?'PASS':'BLOCKED')+'</span></div>'+
+      '<div class="cell-sub" style="margin-bottom:10px">System setting — print PM tak tabhi jab: <b>data locked</b> → <b>design approved</b> → <b>payment received / credit</b>. Neeche simulate kar sakte ho.</div>'+
+      '<div class="rd-sch-picker" style="margin-bottom:12px">'+
+        '<span class="chip '+(RD_job.dataLocked?'success':'danger')+'" data-act="rd-job-toggle" data-k="dataLocked">'+(RD_job.dataLocked?'✓':'✕')+' Data locked</span>'+
+        '<span class="chip '+(RD_job.designApproved?'success':'danger')+'" data-act="rd-job-toggle" data-k="designApproved">'+(RD_job.designApproved?'✓':'✕')+' Design approved</span>'+
+        '<span class="chip '+(RD_job.payment==='received'||RD_job.credit?'success':'danger')+'" data-act="rd-job-pay">'+(RD_job.payment==='received'?'Payment received':(RD_job.credit?'Vendor credit':'Payment pending'))+'</span>'+
+      '</div>'+
+      '<div class="rd-gate">'+gates+'</div></div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><button class="btn btn-primary" data-act="rd-step-goto" data-id="5">'+ic('printer')+'Next → Setup page (step 5)</button><span class="cell-sub">Print / Release actions setup page (step 5) pe hi hain — wahan gate status ke sath.</span></div>';
   /* setup page (step 5) — config left + live preview right (side screen) */
   var setupPage = stepbar(4, stepLabels)+
@@ -2186,6 +2198,8 @@ document.addEventListener('click', function(e){
   if (act==='rd-assign-remaining'){ RD_assignRemaining(); return; }
   if (act==='rd-fix-conflict'){ W_toast('Open rule editor — adjust or exclude, then re-check (VAL-E06)'); return; }
   if (act==='rd-exclude'){ W_toast('Exclude students with a reason recorded (A-22)'); return; }
+  if (act==='rd-job-toggle'){ var jk=el.getAttribute('data-k'); if(jk && RD_job){ RD_job[jk] = !RD_job[jk]; } RD_render(); return; }
+  if (act==='rd-job-pay'){ if(RD_job){ if(RD_job.payment==='received'){ RD_job.payment='pending'; RD_job.credit=false; } else if(RD_job.payment==='pending'){ RD_job.payment='pending'; RD_job.credit=true; } else { RD_job.payment='received'; } } RD_render(); return; }
   if (act==='rd-step-goto'){ RD_state.printStep = (+id)||1; if(RD_state.sheet) RD_state.sheet.printPage = 1; RD_render(); return; }
   if (act==='rd-ps-auto'){ var s=RD_state.sheet; if(s){
     s.marginL=0; s.marginR=0; s.marginT=0; s.marginB=0; s.hSpacing=0; s.vSpacing=0; s.printPage=1; }
