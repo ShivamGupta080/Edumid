@@ -1,0 +1,21 @@
+# EdumID AI photo worker — warm FastAPI inference service (C20/C33/C3)
+# Heavy ML stack: background + notify (`pip install -r requirements.txt`).
+# Host has no pip — bootstrap ensurepip in the venv first (see README).
+
+# --- web ---
+fastapi
+uvicorn
+pydantic
+
+# --- AI face crop / BG removal / beautify (loaded once at startup) ---
+insightface
+rembg
+onnxruntime            # use onnxruntime-gpu for CUDA (v8.25+ auto-detect)
+mediapipe
+pyiqa
+gfpgan
+
+# --- imaging / numerics ---
+opencv-python
+numpy
+pillow
