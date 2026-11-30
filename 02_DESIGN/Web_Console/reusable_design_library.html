@@ -1502,7 +1502,7 @@ function RD_screenValidation(){
 function RD_gangSheets(sel, opts, maxSheets){
   opts = opts || RD_state.sheet || {};
   var imp = RD_impose(), up = imp.up, cols = imp.cols;
-  var duplex = !!opts.duplex, header = !!opts.header, cover = !!opts.cover, group = !!opts.group;
+  var duplex = !!opts.duplex, secHeader = !!opts.secHeader, cover = !!opts.cover, group = !!opts.group;
   if(cover) group = true; /* cover page only makes sense per client block */
   var ar = (imp.pw/imp.ph).toFixed(3);
   var blocks = sel.map(function(sc){
@@ -1517,13 +1517,13 @@ function RD_gangSheets(sel, opts, maxSheets){
   if(group){
     blocks.forEach(function(b){
       if(cover) sheets.push({type:'cover', s:b.s});
-      if(header) sheets.push({type:'header', s:b.s});
+      if(secHeader) sheets.push({type:'header', s:b.s});
       pack(b.cards);
     });
   } else {
     var pool = [];
     blocks.forEach(function(b){
-      if(header) pool.push({header:true, s:b.s});
+      if(secHeader) pool.push({header:true, s:b.s});
       b.cards.forEach(function(c){ pool.push(c); });
     });
     pack(pool);
@@ -1592,7 +1592,7 @@ function RD_gangSheets(sel, opts, maxSheets){
       return '<div class="rd-gcell" style="'+rotStyle+'">'+body+'</div>';
     }).join('') + '</div>' + footerStrip(cardSheetIndex[k]) + '</div>';
   }
-  return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, header: header, duplex: duplex, cards: cardCount, cardSheets: cardSheetsTotal, pageOnly: pageOnly };
+  return { html: html, total: total, cells: cardCount, up: up, group: group, cover: cover, secHeader: secHeader, duplex: duplex, cards: cardCount, cardSheets: cardSheetsTotal, pageOnly: pageOnly };
 }
 function RD_printGang(ids){
   var sel = RD_SCHOOLS.filter(function(x){ return ids.indexOf(x.id) >= 0; });
@@ -1611,93 +1611,65 @@ function RD_sheetVisual(){
   for(var i=0;i<up;i++){ h += '<div class="rd-sheet-cell'+(i<hot?' hot':'')+'" style="aspect-ratio:'+ar+'">'+(i<hot?('#'+(i+1)):'')+'</div>'; }
   return '<div class="rd-sheet" style="grid-template-columns:repeat('+cols+',1fr)">'+h+'</div>';
 }
-function RD_sheetCfg(){
-  var s = RD_state.sheet || {};
-  if(!s.product) s.product='idcard'; if(!s.sheet) s.sheet='a4'; if(!s.cardSize) s.cardSize='86x54';
-  function chip(act,id,label,on){ return '<label class="rd-sch'+(on?' on':'')+'" data-act="'+act+'" data-id="'+id+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
-  var prods = RD_PRODUCTS.map(function(p){ return chip('rd-prod', p.id, '<b>'+p.name+'</b>', s.product===p.id); }).join('');
-  var sheets = RD_SHEETS.map(function(sh){ return chip('rd-sheet-size', sh.id, '<b>'+sh.name+'</b>', s.sheet===sh.id); }).join('');
-  var imp = RD_impose();
-  var cardCfg = (s.product==='idcard')
-    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+RD_CARDSIZES.map(function(c){ return chip('rd-card-size', c.id, c.label+' mm <i style="opacity:.6">'+c.orient+'</i>', s.cardSize===c.id); }).join('')+'</div></div>'
-    : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+imp.product.note+' (fixed)</span></div></div>';
-  var dup = 'duplex'; 
-  function tog(k,label){ var on = !!s[k]; return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
-  return '<div class="cfg-row"><span class="cfg-label">Product</span><div class="togs">'+prods+'</div></div>'+
-    cardCfg+
-    '<div class="cfg-row"><span class="cfg-label">Sheet size</span><div class="togs">'+sheets+'</div></div>'+
-    '<div class="cfg-row" style="margin-bottom:10px"><span class="cfg-label">Auto imposition</span><div class="chip info">'+imp.cols+' × '+imp.rows+' = <b>'+imp.up+' per sheet</b> · '+imp.product.name+' '+imp.pw+'×'+imp.ph+' mm on '+imp.sheet.name+' · usable '+Math.round(imp.uw)+'×'+Math.round(imp.uh)+' mm</div></div>'+
-    '<div class="cfg-row" style="margin-bottom:0"><span class="cfg-label">Print content</span><div class="togs">'+tog('duplex','Front + Back (both sides)')+tog('header','Section header')+tog('cover','Cover page')+tog('group','Group by school')+'</div></div>'+
-    '<div class="cell-sub" style="margin-top:6px">Up-count sheet aur product size se auto-nikta hai (12mm margin, 3mm bleed). Cover page + Group → har client ke apne sheets; Gang mixed → Group OFF.</div>';
-}
-/* ---------- Page Setup engine (Windows-app style, LIVE preview) ---------- */
-/* har control data-ps-key ke saath bound hai -> change event turant RD_render() karta hai */
 function RD_pageSetup(){
   var s = RD_state.sheet;
   var unit = s.unit || 'in', uLabel = (unit === 'in') ? 'in' : 'mm';
   function tog(k, label){ var on = !!s[k]; return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
   function togOn(k, label){ var on = (s[k] !== false); return '<label class="rd-toggle'+(on?' on':'')+'" data-act="rd-sheet-toggle" data-k="'+k+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
-  /* number / text / select input, live-bound via data-ps-key */
   function num(key, label, step){ var v = (s[key] != null ? s[key] : ''); return '<span class="in"><span class="sub">'+label+'</span><input type="number" step="'+(step||0.01)+'" value="'+v+'" data-ps-key="'+key+'"></span>'; }
   function txt(key, label){ return '<span class="in"><span class="sub">'+label+'</span><input type="text" value="'+RD_es(s[key] != null ? s[key] : '')+'" data-ps-key="'+key+'"></span>'; }
   function sel(key, label, options){
     var cur = s[key] != null ? String(s[key]) : '';
-    var opts = options.map(function(o){ var v = o[0], l = o[1]; return '<option value="'+v+'"'+(String(v)===cur?' selected':'')+'>'+l+'</option>'; }).join('');
-    /* current value options mein nahi hai to add kar do (warna browser pehla option dikha deta hai) */
-    if(cur && options.every(function(o){ return String(o[0]) !== cur; })) opts = '<option value="'+cur+'" selected>'+cur+'</option>' + opts;
+    var opts = options.map(function(o){ var v=o[0],l=o[1]; return '<option value="'+v+'"'+(String(v)===cur?' selected':'')+'>'+l+'</option>'; }).join('');
+    if(cur && options.every(function(o){ return String(o[0])!==cur; })) opts = '<option value="'+cur+'" selected>'+cur+'</option>'+opts;
     return '<span class="in"><span class="sub">'+label+'</span><select data-ps-key="'+key+'">'+opts+'</select></span>';
   }
-  /* custom paper size: Customize checkbox + W/H + Apply (Apply click se hi impose hota hai) */
+  function chip(act,id,label,on){ return '<label class="rd-sch'+(on?' on':'')+'" data-act="'+act+'" data-id="'+id+'"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1"> '+label+'</label>'; }
+  /* custom paper size (Customize + W/H + Apply) */
   var customOn = !!s.custom;
   var customBox = '<div class="row" style="margin-bottom:4px">'+tog('custom','Customize paper size')+
     '<span class="in"><span class="sub">Width</span><input type="number" step="0.01" value="'+(s.customW!=null?s.customW:'')+'" data-ps-key="customW"'+(customOn?'':' disabled')+'></span>'+
     '<span class="in"><span class="sub">Height</span><input type="number" step="0.01" value="'+(s.customH!=null?s.customH:'')+'" data-ps-key="customH"'+(customOn?'':' disabled')+'></span>'+
     '<button class="btn btn-sm btn-outline" data-act="rd-ps-apply"'+(customOn?'':' disabled')+'>Apply</button>'+
-    '<span class="sub">'+(customOn?('Custom '+uLabel+' — imposition is customW × customH'):'Customize OFF — preset sheet size use ho raha hai')+'</span></div>';
-  /* template type = product mapping (linked chip style) */
-  var tmplSel = '<div class="cfg-row"><span class="cfg-label">Template type</span><div class="togs">'+RD_PRODUCTS.map(function(p){ return '<label class="rd-sch'+(s.product===p.id?' on':'')+'" data-act="rd-prod" data-id="'+p.id+'"><input type="checkbox"'+(s.product===p.id?' checked':'')+' tabindex="-1"> <b>'+p.name+'</b></label>'; }).join('')+'</div></div>';
+    '<span class="sub">'+(customOn?('Custom '+uLabel+' — imposition is customW × customH'):'Customize OFF — preset sheet size')+'</span></div>';
+  /* product / card / sheet — SINGLE source (no duplicates) */
+  var tmplSel = '<div class="cfg-row"><span class="cfg-label">Template type</span><div class="togs">'+RD_PRODUCTS.map(function(p){ return chip('rd-prod', p.id, '<b>'+p.name+'</b>', s.product===p.id); }).join('')+'</div></div>';
   var cardSel = (s.product==='idcard')
-    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+RD_CARDSIZES.map(function(c){ return '<label class="rd-sch'+(s.cardSize===c.id?' on':'')+'" data-act="rd-card-size" data-id="'+c.id+'"><input type="checkbox"'+(s.cardSize===c.id?' checked':'')+' tabindex="-1"> '+c.label+' mm <i style="opacity:.6">'+c.orient+'</i></label>'; }).join('')+'</div></div>'
+    ? '<div class="cfg-row"><span class="cfg-label">Card size</span><div class="togs">'+RD_CARDSIZES.map(function(c){ return chip('rd-card-size', c.id, c.label+' mm <i style="opacity:.6">'+c.orient+'</i>', s.cardSize===c.id); }).join('')+'</div></div>'
     : '<div class="cfg-row"><span class="cfg-label">Product size</span><div class="togs"><span class="cell-sub">'+RD_prodById(s.product).note+' (fixed)</span></div></div>';
-  var sheetSel = '<div class="cfg-row"><span class="cfg-label">Sheet size</span><div class="togs">'+RD_SHEETS.map(function(sh){ return '<label class="rd-sch'+(s.sheet===sh.id?' on':'')+'" data-act="rd-sheet-size" data-id="'+sh.id+'"><input type="checkbox"'+(s.sheet===sh.id?' checked':'')+' tabindex="-1"> <b>'+sh.name+'</b></label>'; }).join('')+'</div></div>';
-  /* imposition live summary — values RD_impose se, live update */
+  var sheetSel = '<div class="cfg-row"><span class="cfg-label">Sheet size</span><div class="togs">'+RD_SHEETS.map(function(sh){ return chip('rd-sheet-size', sh.id, '<b>'+sh.name+'</b>', s.sheet===sh.id); }).join('')+'</div></div>';
+  /* single live imposition summary */
   var imp = RD_impose(), u2 = (s.unit==='in')?'in':'mm';
   var summary = imp.cols+' × '+imp.rows+' = <b>'+imp.up+' per sheet</b> · '+imp.pw+'×'+imp.ph+' mm card on '+imp.sheet.name+
     (imp.useCustom?(' (custom '+s.customW+'×'+s.customH+' '+u2+')'):'')+
-    ' · margins L'+s.marginL+' R'+s.marginR+' T'+s.marginT+' B'+s.marginB+' · spacing H'+s.hSpacing+' V'+s.vSpacing+' '+u2;
+    ' · margins L'+s.marginL+' R'+s.marginR+' T'+s.marginT+' B'+s.marginB+' · spacing H'+s.hSpacing+' V'+s.vSpacing+' '+u2+' · DPI '+s.dpi;
   return '<div class="rd-psetup">'+
-    '<div class="row" style="margin-bottom:6px"><span class="chip info" data-ps-summary>'+summary+'</span></div>'+
-    /* 1 Unit + 2 paper + 3 DPI + orientation + isSample */
+    '<div class="row" style="margin-bottom:8px"><span class="chip info" data-ps-summary>'+summary+'</span></div>'+
     '<div class="row"><span class="cfg-label" style="min-width:auto;margin:0">Setup</span>'+
       sel('unit','Unit',[['in','Inches (in)'],['mm','Millimeters (mm)']])+
       sel('dpi','DPI',[[360,'360'],[720,'720'],[1440,'1440']])+
       sel('orientation','Orientation',[['landscape','Landscape'],['portrait','Portrait']])+
       sel('isSample','Is sample',[['No','No'],['Yes','Yes']])+
-      '<span class="sub">Page setup yahan se — preview live update hota hai.</span></div>'+
+      '<span class="sub">Preview LIVE update hota hai — koi Apply nahi chahiye.</span></div>'+
     '<div class="cfg-label">Custom paper size</div>'+customBox+
-    /* 4 margins + 5 spacing */
+    tmplSel + cardSel + sheetSel +
     '<div class="cfg-label">Margins &amp; spacing ('+uLabel+')</div>'+
     '<div class="row">'+num('marginL','Left')+num('marginR','Right')+num('marginT','Top')+num('marginB','Bottom')+num('hSpacing','H Spacing')+num('vSpacing','V Spacing')+'</div>'+
-    /* template / card / sheet selection */
-    tmplSel + cardSel + sheetSel +
-    /* imposition live summary */
-    '<div class="row" style="margin:6px 0 2px"><span class="chip info" data-ps-summary></span></div>'+
-    /* toggles */
     '<div class="cfg-row" style="margin-bottom:6px"><span class="cfg-label">Options</span><div class="togs">'+
-      tog('duplex','Duplex')+togOn('alignCenter','Align center')+tog('cutStack','Cut and stack')+
-      num('stackSize','Stack size',1)+togOn('alignDots','Alignment dots')+togOn('pageNumbers','Page numbers')+tog('rotate90','Rotate 90°')+
+      tog('duplex','Duplex')+togOn('alignCenter','Align center')+
+      tog('secHeader','Section header')+tog('cover','Cover page')+tog('group','Group by school')+
+      tog('cutStack','Cut and stack')+num('stackSize','Stack size',1)+
+      togOn('alignDots','Alignment dots')+togOn('pageNumbers','Page numbers')+tog('rotate90','Rotate 90°')+
     '</div></div>'+
-    /* 9 cut marks */
     '<div class="cfg-label">Cut marks</div>'+
     '<div class="row">'+sel('cutMarks','Marks',[['none','None'],['trim3','Trim marks - 3']])+num('markLen','Mark length')+num('markWpx','Mark width (px)',1)+'<span class="sub">Trim corner marks sheet ke 4 kono pe</span></div>'+
-    /* 10 header */
     '<div class="cfg-label">Header</div>'+
     '<div class="row">'+togOn('header','Show header')+num('headerFromTop','From top')+txt('headerText','Text')+sel('headerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
-    /* 11 footer */
     '<div class="cfg-label">Footer</div>'+
     '<div class="row">'+togOn('footer','Show footer')+num('footerFromBottom','From bottom')+txt('footerText','Text')+'<span class="sub">## = sheet number</span>'+sel('footerAlign','Align',[['left','Left'],['center','Center'],['right','Right']])+'</div>'+
   '</div>';
 }
+
 function RD_screenPrint(){
   var locked = RD_instances.filter(function(i){ return i.proof && i.proof.locked; });
   if(!RD_state.printSchools){ RD_state.printSchools = RD_SCHOOLS.slice(0,3).map(function(x){return x.id;}); }
@@ -1738,7 +1710,7 @@ function RD_screenPrint(){
     cutMarks:'none', markLen:0.20, markWpx:1,
     header:true, headerFromTop:0.10, headerText:'Student_Records_AI', headerAlign:'left',
     footer:true, footerFromBottom:0.10, footerText:'Page ##', footerAlign:'right',
-    alignDots:true, pageNumbers:true, rotate90:false };
+    alignDots:true, pageNumbers:true, rotate90:false, secHeader:false };
   Object.keys(PDEF).forEach(function(k){ if(sd[k] == null) sd[k] = PDEF[k]; });
   if(sd.printPage == null) sd.printPage = 1;
   var impNow = RD_impose();
@@ -1773,9 +1745,8 @@ function RD_screenPrint(){
     '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">Clients (schools) — aaj ke print ke liye select karo</div><span class="card-action chip info">multi-select</span></div><div class="rd-sch-picker">'+schChips+'</div>'+schbar+'</div>'+
     '<div class="grid-12"><div class="span-4"><div class="card"><div class="card-head"><div class="card-title">Print gate</div><span class="card-action chip '+(gates.indexOf('<div class="gate-ic bad"')>=0?'danger':'success')+'">'+(locked.length&&sel.length?'PASS':'BLOCKED')+'</span></div><div class="rd-gate">'+gates+'</div></div></div>'+
     '<div class="span-8"><div class="card"><div class="card-head"><div class="card-title">Output mode</div><span class="card-action chip info">4 modes supported</span></div><div class="rd-mode">'+modes+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · '+RD_sheetById(RD_state.sheet.sheet).name+' · '+impNow.cols+'×'+impNow.rows+' = '+impNow.up+'-up ('+impNow.pw+'×'+impNow.ph+' mm)</div><span class="card-action chip info">3 mm bleed · cut marks</span></div><div class="rd-sheet">'+RD_sheetVisual()+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Page setup</div><span class="card-action chip success">● LIVE — mirrors Windows print app</span></div><div class="rd-sheetcfg">'+RD_pageSetup()+'</div>'+
-    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet layout</div><span class="card-action chip info">section header · cover · grouping</span></div><div class="rd-sheetcfg">'+RD_sheetCfg()+'</div></div></div></div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Sheet imposition · '+RD_sheetById(RD_state.sheet.sheet).name+' · '+impNow.cols+'×'+impNow.rows+' = '+impNow.up+'-up ('+impNow.pw+'×'+impNow.ph+' mm)</div><span class="card-action chip info">'+(RD_state.sheet.cutMarks==='trim3'?'Trim marks - 3':'No cut marks')+'</span></div><div class="rd-sheet">'+RD_sheetVisual()+'</div>'+
+    '<div class="card-head" style="margin-top:16px"><div class="card-title">Print setup</div><span class="card-action chip success">● LIVE — mirrors Windows print app</span></div><div class="rd-sheetcfg">'+RD_pageSetup()+'</div></div></div>'+
     outBlock+
     '<div class="card" style="margin-top:18px"><div class="card-head"><div class="card-title">Batches</div><span class="card-action chip info">'+3+' active</span></div><div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>Cards</th><th>Operator</th><th>Machine</th><th>Status</th><th>QC</th></tr></thead><tbody>'+batches+'</tbody></table></div>'+
     '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-act="rd-bulk">'+ic('printer')+'Daily bulk print (mixed gang)</button><button class="btn btn-outline" data-act="rd-release">Release to Production Manager</button><button class="btn btn-outline" data-act="rd-reprint" data-id="PDI-03">'+ic('refresh')+'Request reprint</button></div></div>';
