@@ -1,8 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 export interface PhotoAiResult {
   processedUrl: string;
   quality: 'ok' | 'review';
+}
+
+/** DI token carrying the Python AI worker options (C20/C33). */
+export const PHOTO_AI_CLIENT_OPTIONS = Symbol('PHOTO_AI_CLIENT_OPTIONS');
+
+export interface PhotoAiClientOptions {
+  baseUrl: string;
+  timeoutMs: number;
 }
 
 /**
@@ -12,7 +20,12 @@ export interface PhotoAiResult {
  */
 @Injectable()
 export class PhotoAiClient {
-  constructor(private readonly baseUrl: string, private readonly timeoutMs: number) {}
+  private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  constructor(@Inject(PHOTO_AI_CLIENT_OPTIONS) options: PhotoAiClientOptions) {
+    this.baseUrl = options.baseUrl;
+    this.timeoutMs = options.timeoutMs;
+  }
 
   async process(photoId: string, originalPath: string): Promise<PhotoAiResult> {
     const controller = new AbortController();

@@ -20,7 +20,7 @@ describe('PhotoQueueService', () => {
   it('enqueueSingle adds to the photo-single queue at LOW priority', async () => {
     const single = mockQueue();
     const bulk = mockQueue();
-    const svc = new PhotoQueueService(single as any, bulk as any, 3, 5000);
+    const svc = new PhotoQueueService(single as any, bulk as any, { attempts: 3, backoffMs: 5000 });
     await svc.enqueueSingle(payload.photoId, payload);
     expect(single.add).toHaveBeenCalledWith(
       'process-photo',
@@ -32,7 +32,7 @@ describe('PhotoQueueService', () => {
   it('enqueueBulk fans out N jobs to photo-bulk at HIGH priority with same batchId', async () => {
     const single = mockQueue();
     const bulk = mockQueue();
-    const svc = new PhotoQueueService(single as any, bulk as any, 3, 5000);
+    const svc = new PhotoQueueService(single as any, bulk as any, { attempts: 3, backoffMs: 5000 });
     const ids = ['p-1', 'p-2', 'p-3'];
     const res = await svc.enqueueBulk(ids, 'batch-9');
     expect(bulk.add).toHaveBeenCalledTimes(3);
@@ -47,7 +47,7 @@ describe('PhotoQueueService', () => {
   it('enqueueBulk preserves the payload queue field as bulk', async () => {
     const single = mockQueue();
     const bulk = mockQueue();
-    const svc = new PhotoQueueService(single as any, bulk as any, 3, 5000);
+    const svc = new PhotoQueueService(single as any, bulk as any, { attempts: 3, backoffMs: 5000 });
     await svc.enqueueBulk(['p-1'], 'batch-9');
     expect(bulk.add.mock.calls[0][1].queue).toBe('bulk');
   });
