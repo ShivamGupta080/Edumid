@@ -653,7 +653,7 @@ function RD_designCard(d, opts){
   }
   return '<div class="rd-card"><div class="rd-thumb" style="background:'+RD_es(d.tint)+'14;cursor:pointer" data-act="rd-design" data-id="'+d.id+'" title="View revision history">'+RD_mockCard(d)+'</div>'+
     '<div class="rd-body"><div class="rd-name">'+RD_es(d.name)+'</div>'+
-    '<div class="rd-meta">'+RD_chip(d.category,'primary')+RD_chip(ownerLabel,ownerTone)+RD_chip(cur)+RD_chip(d.status,d.status==='Published'?'success':(d.status==='Draft'?'info':''))+'</div>'+
+    '<div class="rd-meta">'+RD_chip(d.category,'primary')+RD_chip(ownerLabel,ownerTone)+(d.owner==='platform'?RD_chip('Shared · all users','info'):'')+RD_chip(cur)+RD_chip(d.status,d.status==='Published'?'success':(d.status==='Draft'?'info':''))+'</div>'+
     '<div class="card-sub">'+RD_es(d.code)+' · '+RD_es(d.w)+'×'+RD_es(d.h)+' mm · '+RD_es(d.orient)+' · '+RD_es(d.frontBack)+'</div>'+
     (compat?('<div style="margin-top:4px">'+compat+'</div>'):'')+
     '</div><div class="rd-actions">'+actions+'</div></div>';
@@ -857,9 +857,10 @@ function RD_screenMyDesigns(){
 }
 function RD_screenMaster(){
   var master = RD_designs.filter(function(d){ return d.owner==='platform'; });
-  return RD_pageHead('Master Library','EdumID platform templates. Read-only for vendors; use them in your eligible projects.')+
-    '<div class="banner info" style="margin-bottom:20px">'+ic('info')+'<div><strong>Platform-owned, vendor-usable</strong>'+
-    'Super Admin publishes these. A vendor cannot edit them, only reuse a published revision in an authorized project.</div></div>'+
+  return RD_pageHead('Master Library','EdumID platform templates — shared, reusable by every user, read-only.')+
+    '<div class="banner info" style="margin-bottom:20px">'+ic('info')+'<div><strong>Shared platform library · Super Admin-owned · reusable by ALL users</strong>'+
+    'Every design here exists to help every user — <b>Vendor, Staff Designer, Principal/Project Owner and the public store</b> can reuse a published revision. '+
+    'No user can edit one; a revision is reusable as-is (immutable, BR-073) and always creates an independent project instance (W-06), never a silent re-bound. <span class="chip info">D3 resolved: Super Admin designs are vendor-reusable</span></div></div>'+
     '<div class="rd-grid">'+master.map(function(d){ return RD_designCard(d); }).join('')+'</div>';
 }
 function RD_screenProjects(){
