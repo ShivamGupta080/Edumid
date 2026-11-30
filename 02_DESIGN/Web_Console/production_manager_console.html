@@ -1185,7 +1185,7 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
       <div class="pm-search-panel" id="pm-search-panel" role="listbox" aria-label="Search results"></div>
     </div>
     <div class="topbar-actions">
-      <a class="chip primary" href="reusable_design_library.html?role=production" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
+      
       <button class="icon-btn" data-act="pm-scope" id="pm-scope-btn" aria-label="Change production scope" aria-expanded="false" title="Production scope">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
         <span class="pm-scope-btn-label" style="display:none">Scope</span>
@@ -1450,6 +1450,7 @@ table.data .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
 
 <div class="toast" id="pmToast"></div>
 
+<script src="design_studio.js"></script>
 <script>
 /* ============================================================================
    EdumID Web Console — Shared icon library + shell behaviour
@@ -2320,7 +2321,8 @@ function ic(name, cls) {
     { id: 'students', label: 'Student Cards', icon: 'userCheck', group: 'Shop Floor' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Reports & Support' },
     { id: 'tickets', label: 'Support Tickets', icon: 'messageSquare', group: 'Reports & Support', badge: 2, badgeTone: 'warn' },
-    { id: 'locked', label: 'Locked Approvals', icon: 'lock', group: 'Reports & Support' }
+        { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
+{ id: 'locked', label: 'Locked Approvals', icon: 'lock', group: 'Reports & Support' }
   ];
   var PM_state = {
     route: 'dashboard', jobFilter: 'active', queueId: 'PO-3317', qcJobId: 'JC-4402',
@@ -3814,7 +3816,8 @@ function ic(name, cls) {
     students: PM_screenStudents,
     reports: PM_screenReports,
     tickets: PM_screenTickets,
-    locked: PM_screenLocked
+    locked: PM_screenLocked,
+    designstudio: PM_screenDesignStudio
   };
 
 
@@ -4129,7 +4132,17 @@ function ic(name, cls) {
       view.innerHTML = (PM_screens[r.id] || PM_screenDashboard)();
     }
     window.W_closeNav();
+    PM_mountDesignStudio();
   }
+  function PM_screenDesignStudio() {
+    return '<section class="pm-panel"><div id="pm-ds-host" class="edumds-host"></div></section>';
+  }
+  function PM_mountDesignStudio() {
+    var h = document.getElementById('pm-ds-host');
+    if (h && !h._edumdsU && window.EdumDS) window.EdumDS.mount(h, { role: 'production', chrome: false });
+  }
+
+
 
   /* ------------------------------ CROSS-CUTTING SHELL panels ------------------------------ */
   var PM_PANELS = ['pm-panel-scope', 'pm-panel-notifs', 'pm-panel-tasks'];
@@ -5379,28 +5392,6 @@ function ic(name, cls) {
 })();
 
 </script>
-<script>
-(function(){
-  var ROLE='production', TITLE='Design Studio';
-  var ovl=document.createElement('div');
-  ovl.id='ed_ds_ovl';
-  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
-  var head=document.createElement('div');
-  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
-  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE;
-  htitle.style.cssText='font-weight:700;font-size:14px';
-  var close=document.createElement('button'); close.textContent='✕ Close';
-  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
-  var frame=document.createElement('iframe');
-  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
-  head.appendChild(htitle); head.appendChild(close);
-  ovl.appendChild(head); ovl.appendChild(frame);
-  document.body.appendChild(ovl);
-  close.addEventListener('click',function(){ ovl.style.display='none'; });
-  function openDS(e){ if(e)e.preventDefault(); frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; ovl.style.display='flex'; }
-  var links=document.querySelectorAll('a[href*="reusable_design_library.html"]');
-  for(var i=0;i<links.length;i++){ (function(a){ a.addEventListener('click', openDS); })(links[i]); }
-})();
-</script>
+
 </body>
 </html>

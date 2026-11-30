@@ -968,7 +968,7 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
       <input type="search" id="sv-search" placeholder="Search my clients, projects, orders…" aria-label="Search my clients, projects, orders" autocomplete="off">
     </div>
     <div class="topbar-actions">
-      <a class="chip primary" href="reusable_design_library.html?role=production" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
+      
       <button class="icon-btn" data-act="toggle-theme" aria-label="Toggle theme"></button>
       <button class="btn btn-sm btn-tonal sv-ctx-btn" data-sv="ctx" aria-haspopup="true" aria-expanded="false" aria-label="Change scope: school, project, academic year" title="Change scope (my own schools only)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
@@ -1303,6 +1303,7 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
     </div>
   </div>
 </div>
+<script src="design_studio.js"></script>
 <script>
 /* ============================================================================
    EdumID Web Console — Shared icon library + shell behaviour
@@ -2272,7 +2273,8 @@ function ic(name, cls) {
     { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Finance' },
     { id: 'profile', label: 'My Profile', icon: 'building', group: 'Finance' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Insights' },
-    { id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' }
+        { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
+{ id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' }
   ];
 
   var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0, drill: null, listFilter: null, poFilter: { q: '', status: '', placedFor: '' }, poFocus: null, todayFilter: 'all', assignFor: null, recapFor: null, svcfClient: (SV_clients[0] && SV_clients[0].id), vcardFee: (function () { try { return JSON.parse(localStorage.getItem('sv_vcard_fee') || '{}'); } catch (e) { return {}; } })() };
@@ -4233,7 +4235,8 @@ function ic(name, cls) {
     production: SV_screenProduction,
     support: SV_screenSupport,
     reports: SV_screenReports,
-    settings: SV_screenSettings
+    settings: SV_screenSettings,
+    designstudio: SV_screenDesignStudio
   };
 
   /* ------------------------------ render ------------------------------ */
@@ -4248,11 +4251,20 @@ function ic(name, cls) {
     var detail = SV_detailView(SV_state.drill);
     view.innerHTML = detail || (SV_screens[r.id] || SV_screenDashboard)();
     window.W_closeNav();
+    SV_mountDesignStudio();
     SV_renderScopeChip();
     window.scrollTo(0, 0);
   }
 
-  /* ------------------------------ modals ------------------------------ */
+    function SV_screenDesignStudio() {
+    return '<section class="sv-panel"><div id="sv-ds-host" class="edumds-host"></div></section>';
+  }
+  function SV_mountDesignStudio() {
+    var h = document.getElementById('sv-ds-host');
+    if (h && !h._edumdsU && window.EdumDS) window.EdumDS.mount(h, { role: 'production', chrome: false });
+  }
+
+/* ------------------------------ modals ------------------------------ */
   function SV_openAddClient() {
     document.getElementById('svClientBody').innerHTML =
       '<div class="sv-stack" style="gap:14px">' +
@@ -4883,28 +4895,6 @@ function ic(name, cls) {
 </script>
 <script src="vcard_designs.js"></script>
 <script src="school_vcard_builder.js"></script>
-<script>
-(function(){
-  var ROLE='production', TITLE='Design Studio';
-  var ovl=document.createElement('div');
-  ovl.id='ed_ds_ovl';
-  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
-  var head=document.createElement('div');
-  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
-  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE;
-  htitle.style.cssText='font-weight:700;font-size:14px';
-  var close=document.createElement('button'); close.textContent='✕ Close';
-  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
-  var frame=document.createElement('iframe');
-  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
-  head.appendChild(htitle); head.appendChild(close);
-  ovl.appendChild(head); ovl.appendChild(frame);
-  document.body.appendChild(ovl);
-  close.addEventListener('click',function(){ ovl.style.display='none'; });
-  function openDS(e){ if(e)e.preventDefault(); frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; ovl.style.display='flex'; }
-  var links=document.querySelectorAll('a[href*="reusable_design_library.html"]');
-  for(var i=0;i<links.length;i++){ (function(a){ a.addEventListener('click', openDS); })(links[i]); }
-})();
-</script>
+
 </body>
 </html>

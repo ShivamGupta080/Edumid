@@ -1118,7 +1118,7 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
       <div class="vn-search-pop" id="vnSearchPop" role="listbox" aria-label="Search results"></div>
     </div>
     <div class="topbar-actions">
-      <a class="chip primary" href="reusable_design_library.html?role=production" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
+      
       <button class="vn-ctx-btn" id="vnCtxBtn" data-act="toggle-ctx" aria-haspopup="true" aria-expanded="false" aria-controls="vnPopCtx" aria-label="Context switcher">
         <span class="vn-ctx-icon"></span><span class="vn-ctx-label" id="vnCtxLabel">Own scope</span><span class="vn-ctx-caret"></span>
       </button>
@@ -1330,6 +1330,7 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
   </div>
 </div>
 
+<script src="design_studio.js"></script>
 <script>
 /* ============================================================================
    EdumID Web Console — Shared icon library + shell behaviour
@@ -2042,7 +2043,8 @@ function ic(name, cls) {
     { id: 'settings', label: 'Settings', icon: 'settings', group: 'Team & Settings' },
     { id: 'audit', label: 'Vendor Audit Logs', icon: 'history', group: 'Team & Settings' },
     { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Team & Settings' },
-    { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Team & Settings' }
+        { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
+{ id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Team & Settings' }
   ];
 
   var VN_state = { route: 'dashboard', projId: 'P-5002', tmplId: 'T-11', quoteRows: [0, 2], quoteClient: 'C-2201', poId: 'PO-3311', scope: null, listFilter: null, taskTab: 'mine', onlineTab: 'Retail', onlineFilters: { pay: '', fulfil: '', q: '' }, todayFilter: 'all', proofGrant: false, profReqHistory: [], rb: null, vcfClient: 'C-2201', vcardFee: (function(){ try { return JSON.parse(localStorage.getItem('vn_vcard_fee') || '{}'); } catch (e) { return {}; } })() };
@@ -4385,7 +4387,8 @@ function ic(name, cls) {
     support: VN_screenSupport,
     reports: VN_screenReports,
     settings: VN_screenSettings,
-    audit: VN_screenAudit
+    audit: VN_screenAudit,
+    designstudio: VN_screenDesignStudio
   };
 
   /* ------------------------------ render ------------------------------ */
@@ -4899,9 +4902,18 @@ function ic(name, cls) {
     if (!renderFn) { if (title) title.textContent = r.label; VN_state.drill = null; }
     view.innerHTML = renderFn ? renderFn(d[d.length - 1], d[d.length - 1].tab || 0) : (VN_screens[r.id] || VN_screenDashboard)();
     window.W_closeNav();
+    VN_mountDesignStudio();
   }
 
-  /* ------------------------------ modals ------------------------------ */
+    function VN_screenDesignStudio() {
+    return '<section class="vn-panel"><div id="vn-ds-host" class="edumds-host"></div></section>';
+  }
+  function VN_mountDesignStudio() {
+    var h = document.getElementById('vn-ds-host');
+    if (h && !h._edumdsU && window.EdumDS) window.EdumDS.mount(h, { role: 'production', chrome: false });
+  }
+
+/* ------------------------------ modals ------------------------------ */
 
   function VN_openAddClient() {
     var form = document.getElementById('vnClientForm');
@@ -5446,28 +5458,6 @@ function ic(name, cls) {
 </script>
 <script src="vcard_designs.js"></script>
 <script src="school_vcard_builder.js"></script>
-<script>
-(function(){
-  var ROLE='production', TITLE='Design Studio';
-  var ovl=document.createElement('div');
-  ovl.id='ed_ds_ovl';
-  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
-  var head=document.createElement('div');
-  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
-  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE;
-  htitle.style.cssText='font-weight:700;font-size:14px';
-  var close=document.createElement('button'); close.textContent='✕ Close';
-  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
-  var frame=document.createElement('iframe');
-  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
-  head.appendChild(htitle); head.appendChild(close);
-  ovl.appendChild(head); ovl.appendChild(frame);
-  document.body.appendChild(ovl);
-  close.addEventListener('click',function(){ ovl.style.display='none'; });
-  function openDS(e){ if(e)e.preventDefault(); frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; ovl.style.display='flex'; }
-  var links=document.querySelectorAll('a[href*="reusable_design_library.html"]');
-  for(var i=0;i<links.length;i++){ (function(a){ a.addEventListener('click', openDS); })(links[i]); }
-})();
-</script>
+
 </body>
 </html>

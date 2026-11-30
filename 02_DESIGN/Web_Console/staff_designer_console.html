@@ -1063,7 +1063,7 @@ button.kpi .kpi-compare { font-size: 12.5px; }
       <div class="stf-panel stf-search-panel" id="STF_panelSearch" role="region" aria-label="Search results"></div>
     </div>
     <div class="topbar-actions" id="STF_topActions">
-      <a class="chip primary" href="reusable_design_library.html?role=designer" title="Open Reusable Design Library (Master + Vendor, Project Instances, Compatibility Engine)" style="text-decoration:none;cursor:pointer;white-space:nowrap">Design library ↗</a>
+      
       <span class="chip scope-chip" id="STF_scopeChip" hidden><span class="stf-scope-txt" id="STF_scopeTxt"></span><button data-act="ctx-clear" title="Clear scope" aria-label="Clear scope filter"></button></span>
       <button class="icon-btn" data-act="toggle-theme" title="Toggle theme" aria-label="Toggle theme"></button>
       <button class="stf-ctx-btn" id="STF_ctxBtn" data-act="toggle-ctx" aria-expanded="false" aria-haspopup="true" title="Change work context (own scope only)"><span id="STF_ctxIco"></span><span class="ctx-lbl" id="STF_ctxLbl">Context</span><span class="ctx-chev" id="STF_ctxChev"></span></button>
@@ -1124,6 +1124,7 @@ button.kpi .kpi-compare { font-size: 12.5px; }
 </div>
 
 <div class="toast"></div>
+<script src="design_studio.js"></script>
 <script>
 /* ============================================================================
    EdumID Web Console — Shared icon library + shell behaviour
@@ -2134,10 +2135,19 @@ function ic(name, cls) {
     STF_render();
   }
 
-  /* ------------------------------- Routes --------------------------------- */
+    function STF_screenDesignStudio() {
+    return '<section class="stf-panel"><div id="stf-ds-host" class="edumds-host"></div></section>';
+  }
+  function STF_mountDesignStudio() {
+    var h = document.getElementById('stf-ds-host');
+    if (h && !h._edumdsU && window.EdumDS) window.EdumDS.mount(h, { role: 'designer', chrome: false });
+  }
+
+/* ------------------------------- Routes --------------------------------- */
   var STF_routesBy = {
     designer: [
       { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Pre-Press' },
+      { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Pre-Press' },
       { id: 'queue', label: 'Work Queue', icon: 'clipboard', group: 'Pre-Press', badge: 2 },
       { id: 'templates', label: 'Template Library', icon: 'layers', group: 'Pre-Press' },
       { id: 'binding', label: 'Variable Binding', icon: 'link', group: 'Pre-Press' },
@@ -2980,7 +2990,8 @@ function ic(name, cls) {
 
   /* ---------------------------- Screens map ------------------------------- */
   var STF_screens = {
-    designer: { dashboard: STF_scrDesignerDash, queue: STF_scrQueue, templates: STF_scrTemplates, binding: STF_scrBinding, proofs: STF_scrProofs, corrections: STF_scrCorrections, export: STF_scrExportBuilder, support: STF_scrSupport },
+    designer: { dashboard: STF_scrDesignerDash, queue: STF_scrQueue, templates: STF_scrTemplates, binding: STF_scrBinding, proofs: STF_scrProofs, corrections: STF_scrCorrections, export: STF_scrExportBuilder, support: STF_scrSupport,
+    designstudio: STF_screenDesignStudio },
     accountant: { dashboard: STF_scrAcctDash, invoices: STF_scrInvoices, wallet: STF_scrWallet, refunds: STF_scrRefunds, periods: STF_scrPeriods, reports: STF_scrReports, support: STF_scrSupport },
     dataclerk: { dashboard: STF_scrDataDash, import: STF_scrImport, batches: STF_scrBatches, photos: STF_scrPhotos, profiles: STF_scrProfiles },
     operator: { dashboard: STF_scrOpDash, stages: STF_scrStages, execution: STF_scrExecution, issues: STF_scrIssues, output: STF_scrOutput, print: STF_scrPrint, floorhelp: STF_scrFloorHelp, support: STF_scrSupport }
@@ -3923,6 +3934,7 @@ function ic(name, cls) {
       html = STF_renderDetail(d);
     }
     document.getElementById('view').innerHTML = html;
+    STF_mountDesignStudio();
     STF_buildNav();
     STF_syncShell();
     if (window.matchMedia && window.matchMedia('(max-width:820px)').matches) W_closeNav();
@@ -4616,28 +4628,6 @@ function ic(name, cls) {
 })();
 
 </script>
-<script>
-(function(){
-  var ROLE='designer', TITLE='Design Studio';
-  var ovl=document.createElement('div');
-  ovl.id='ed_ds_ovl';
-  ovl.style.cssText='position:fixed;inset:0;z-index:999998;background:var(--surface,#fff);display:none;flex-direction:column';
-  var head=document.createElement('div');
-  head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-container,#f4f4f7);border-bottom:1px solid var(--outline-variant,#e2e2e6)';
-  var htitle=document.createElement('div'); htitle.textContent='🎨 '+TITLE;
-  htitle.style.cssText='font-weight:700;font-size:14px';
-  var close=document.createElement('button'); close.textContent='✕ Close';
-  close.style.cssText='border:0;background:transparent;cursor:pointer;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px';
-  var frame=document.createElement('iframe');
-  frame.id='ed_ds_frame'; frame.style.cssText='flex:1;border:0;width:100%';
-  head.appendChild(htitle); head.appendChild(close);
-  ovl.appendChild(head); ovl.appendChild(frame);
-  document.body.appendChild(ovl);
-  close.addEventListener('click',function(){ ovl.style.display='none'; });
-  function openDS(e){ if(e)e.preventDefault(); frame.src='reusable_design_library.html?role='+ROLE+'&embed=1'; ovl.style.display='flex'; }
-  var links=document.querySelectorAll('a[href*="reusable_design_library.html"]');
-  for(var i=0;i<links.length;i++){ (function(a){ a.addEventListener('click', openDS); })(links[i]); }
-})();
-</script>
+
 </body>
 </html>
