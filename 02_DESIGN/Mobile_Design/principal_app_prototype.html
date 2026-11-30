@@ -2002,6 +2002,43 @@ function PR_stuScreenDesigns(){
 }
 
 /* ---- W-06 Project Instances (Layer 2) — same model as the Reusable Design Library (single source) ---- */
+/* Field Registry (W-11 / ch8) — single source of field identity; aliases + sensitivity drive mapping review */
+var PR_FIELD_REG = [
+  { id:'student_name', label:'Student Name', aliases:['name','studentName','full_name'], cat:'identity', sens:false },
+  { id:'class_section', label:'Class & Section', aliases:['class','cls','section'], cat:'identity', sens:false },
+  { id:'gender', label:'Gender', aliases:['sex'], cat:'identity', sens:false },
+  { id:'house', label:'House', aliases:['house_name','house_color'], cat:'identity', sens:false },
+  { id:'photo', label:'Photo', aliases:['student_photo','image'], cat:'media', sens:false },
+  { id:'qr', label:'QR Code', aliases:['qrcode','qr_token'], cat:'security', sens:false },
+  { id:'blood_group', label:'Blood Group', aliases:['bloodgroup'], cat:'medical', sens:true },
+  { id:'roll_no', label:'Roll No', aliases:['rollno','roll'], cat:'identity', sens:false },
+  { id:'valid_till', label:'Valid Till', aliases:['expiry','valid_upto'], cat:'date', sens:false },
+  { id:'school_code', label:'School Code', aliases:['campus_code'], cat:'identity', sens:false }
+];
+function PR_stuDesignFields(d, idx){
+  var core=['student_name','class_section','photo','qr'];
+  var extras=[['gender','house'],['blood_group','roll_no'],['gender','roll_no'],['house','valid_till'],['gender','house','school_code']];
+  return core.concat(extras[idx % extras.length]);
+}
+function PR_stuCompat(d, idx){
+  var fs=PR_stuDesignFields(d,idx), ready=0, review=0, blocked=0;
+  fs.forEach(function(fid){
+    var f=PR_FIELD_REG.filter(function(x){ return x.id===fid; })[0];
+    if(!f){ blocked++; return; }
+    if(f.sens){ review++; return; }
+        ready++;
+  });
+  return { grade: blocked>0?'Blocked':(review>0?'Review':'Ready'), ready:ready, review:review, blocked:blocked };
+}
+function PR_stuMappingReview(d, idx){
+  return PR_stuDesignFields(d,idx).map(function(fid){
+    var f=PR_FIELD_REG.filter(function(x){ return x.id===fid; })[0];
+    if(!f) return { label:fid, field_id:fid, status:'Manual', conf:60, sens:false, alias:'—' };
+    var conf = f.sens ? 82 : (f.aliases.length>1 ? 96 : 100);
+    var status = f.sens ? 'Review' : (f.aliases.length>1 ? 'Alias' : 'Auto');
+    return { label:f.label, field_id:f.id, status:status, conf:conf, sens:f.sens, alias:f.aliases.join(' / ') };
+  });
+}
 function PR_stuInstances(){
   var S=state.PR_studio, alloc=PR_studioAllocAll(), sel=PR_selectedDesigns();
   return sel.map(function(d,idx){
@@ -2010,7 +2047,7 @@ function PR_stuInstances(){
     var unassigned=alloc.filter(function(x){ return !x.a.conflict && !x.a.design; }).length;
     var rulesFor=S.rules.filter(function(r){ return r.design===d.id; }).length;
     var status = S.locked ? 'Locked' : (rulesFor>0 ? 'Proof Pending' : 'Draft');
-    return { id:'INST-0'+(idx+1), design:d, sourceRev:'rev '+(idx+1), instanceRev:'r'+(idx+1),
+    return { id:'INST-0'+(idx+1), design:d, idx:idx, sourceRev:'rev '+(idx+1), instanceRev:'r'+(idx+1),
       mappings:4+idx, rules:rulesFor, assigned:assigned, unassigned:unassigned, conflicts:conflicts, status:status };
   });
 }
@@ -2019,19 +2056,31 @@ function PR_stuScreenInstances(){
   if(!list.length) return '<div class="card flat"><div class="empty">'+ic('clipboard')+'<div class="empty-title">No instances yet</div>Select designs in the library to create W-06 project instances.</div></div>';
   var cards=list.map(function(ins){
     var tone = ins.status==='Locked'?'ok':(ins.status==='Proof Pending'?'warn':'');
+    var compat = PR_stuCompat(ins.design, ins.idx), ctone = compat.grade==='Ready'?'ok':(compat.grade==='Review'?'warn':'err');
+    var map = PR_stuMappingReview(ins.design, ins.idx);
     var chain='<div class="stack horiz wrap gap-8" style="margin:8px 0">'
       +'<span class="chip">Master · '+ins.design.name+' · '+ins.sourceRev+'</span>'
       +'<span class="chip">→ Instance '+ins.id+' · '+ins.instanceRev+'</span>'
       +'<span class="chip">→ '+ins.status+'</span></div>';
     var kpi='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'
       +PR_stuStat(ins.assigned,'Assigned','groups')+PR_stuStat(ins.unassigned,'Unassigned','help')+PR_stuStat(ins.conflicts,'Conflicts','report')+'</div>';
+    var mrows=map.map(function(m){
+      var mtone=m.status==='Auto'?'ok':(m.status==='Alias'?'info':'warn');
+      return '<div class="list-item" style="padding:7px 0;min-height:0">'
+        +'<div style="flex:1;min-width:0"><div class="body-small" style="font-weight:600">'+m.label+' <span class="t-muted" style="font-weight:400">· '+m.field_id+'</span></div>'
+        +'<div class="body-small t-muted">alias: '+m.alias+(m.sens?' · sensitive':'')+'</div></div>'
+        +'<span class="pill '+mtone+'">'+m.status+' · '+m.conf+'%</span></div>';
+    }).join('');
     return '<div class="card flat">'
-      +'<div class="stack horiz wrap gap-8" style="margin-bottom:4px"><span class="title-medium">'+ins.id+' · '+ins.design.name+'</span>'+PR_stuPill(ins.status,tone)+'</div>'
+      +'<div class="stack horiz wrap gap-8" style="margin-bottom:4px"><span class="title-medium">'+ins.id+' · '+ins.design.name+'</span>'
+      +PR_stuPill(ins.status,tone)+PR_stuPill('Compat '+compat.grade,ctone)+'</div>'
       +chain
       +'<div class="stack horiz wrap gap-8" style="margin:8px 0">'
       +'<span class="chip">'+ins.mappings+' mappings</span><span class="chip">'+ins.rules+' rules</span>'
       +'<span class="chip">source '+ins.sourceRev+'</span><span class="chip">own '+ins.instanceRev+'</span></div>'
       +kpi
+      +'<div class="banner '+(compat.grade==='Ready'?'ok':(compat.grade==='Review'?'warn':'err'))+'" style="margin:10px 0 6px">'+ic(compat.grade==='Ready'?'check':'alert')+'<div><b>M-06 · Field Mapping Review (ch10)</b> — '+compat.grade+': '+compat.ready+' auto-mapped · '+compat.review+' need review · '+compat.blocked+' blocked</div></div>'
+      +'<div>'+mrows+'</div>'
       +'<p class="body-small t-muted" style="margin:10px 0 0">Independent snapshot — master edits never change this instance. Proof locks only when rule set + zero conflicts (PRS).</p>'
       +'</div>';
   }).join('');
