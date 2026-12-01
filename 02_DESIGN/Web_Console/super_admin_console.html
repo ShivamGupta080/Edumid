@@ -2985,11 +2985,12 @@ function ic(name, cls) {
     }).join('');
     var wRows = SA_wallets.map(function (w) {
       var near = w.pct >= 90;
-      return '<tr><td class="cell-main">' + SA_es(w.name) + '</td><td class="cell-sub num">' + SA_es(w.id) + '</td>' +
+      return SA_rowDrill('vendor', w.id,
+        '<td class="cell-main">' + SA_es(w.name) + '</td><td class="cell-sub num">' + SA_es(w.id) + '</td>' +
         '<td class="num">' + SA_inr(w.balance) + ' / ' + SA_inr(w.limit) + '</td>' +
         '<td style="min-width:140px"><div class="progress' + (near ? ' warn' : ' success') + '"><span style="width:' + w.pct + '%"></span></div>' +
         '<div class="cell-sub num">' + w.pct + '% of credit limit</div></td>' +
-        '<td>' + SA_chip(near ? 'Auto-block risk' : 'Healthy', near ? 'danger' : 'success') + '</td></tr>';
+        '<td>' + SA_chip(near ? 'Auto-block risk' : 'Healthy', near ? 'danger' : 'success') + '</td>');
     }).join('');
     return SA_pageHead('Finance & payouts', 'Super Admin approves refunds of any amount (C70), platform payouts only from verified eligible funds (C71, C77) and closes platform periods (C85).') +
       '<div class="sa-stack">' +
@@ -3014,10 +3015,11 @@ function ic(name, cls) {
      payments, GST/HSN/SAC config, finance reports. Permission-gated view. */
   function SA_financeExtra() {
     var invRows = SA_invoices.map(function (v) {
-      return '<tr><td class="cell-main num">' + SA_es(v.id) + '</td><td class="cell-sub">' + SA_es(v.client) + '</td>' +
+      return SA_rowDrill('invoice', v.id,
+        '<td class="cell-main num">' + SA_es(v.id) + '</td><td class="cell-sub">' + SA_es(v.client) + '</td>' +
         '<td class="cell-sub">' + SA_es(v.project) + '</td><td class="num">' + SA_inr(v.amount) + '</td>' +
         '<td class="cell-sub num">' + SA_es(v.due) + '</td><td>' + SA_chip(v.status, v.status === 'Paid' ? 'success' : (v.status === 'Overdue' ? 'danger' : 'warn')) + '</td>' +
-        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="fin-invoice-open" data-toast="Invoice opened · line items and payments">Open</button></div></td></tr>';
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="fin-invoice-open" data-toast="Invoice opened · line items and payments">Open</button></div></td>');
     }).join('');
     var payRows = SA_payRecords.map(function (p) {
       return '<tr><td class="cell-main num">' + SA_es(p.id) + '</td><td class="cell-sub num">' + SA_es(p.invoice) + '</td>' +
@@ -3238,11 +3240,12 @@ function ic(name, cls) {
     var rows = SA_productOrders.slice(0, 4).map(function (e) {
       var c = SA_find('client', e.client);
       var disp = e.status === 'Dispatched' || e.status === 'Delivered';
-      return '<tr><td class="cell-main num">' + SA_es(e.id) + '</td>' +
+      return SA_rowDrill('productOrder', e.id,
+        '<td class="cell-main num">' + SA_es(e.id) + '</td>' +
         '<td><div class="cell-main">' + SA_es(e.product) + '</div><div class="cell-sub">' + SA_es(c ? c.name : e.client) + '</div></td>' +
         '<td class="num">' + SA_num(e.qty) + '</td><td class="num">' + SA_inr(e.amount) + '</td>' +
         '<td>' + SA_chip(e.status, SA_statusTone(e.status)) + '</td>' +
-        '<td class="cell-sub">' + (disp ? SA_es(e.dispatch) : '—') + '</td></tr>';
+        '<td class="cell-sub">' + (disp ? SA_es(e.dispatch) : '—') + '</td>');
     }).join('');
     return '<div class="card span-12 sa-sell"><div class="card-head">' +
       '<div><div class="card-title">Products sold &amp; dispatch</div>' +
@@ -3330,7 +3333,7 @@ function ic(name, cls) {
       var c = SA_find('client', e.client);
       var v = SA_find('vendor', e.vendor);
       var disp = e.status === 'Dispatched' || e.status === 'Delivered';
-      return '<tr>' +
+      return SA_rowDrill('productOrder', e.id,
         '<td class="cell-main num">' + SA_es(e.id) + '</td>' +
         '<td><div class="cell-main">' + SA_es(e.product) + '</div><div class="cell-sub">' + SA_es(e.ordered) + '</div></td>' +
         '<td class="cell-sub">' + SA_es(c ? c.name : e.client) + '</td>' +
@@ -3338,7 +3341,7 @@ function ic(name, cls) {
         '<td class="num">' + SA_num(e.qty) + '</td>' +
         '<td class="num">' + SA_inr(e.amount) + '</td>' +
         '<td>' + SA_chip(e.status, SA_statusTone(e.status)) + '</td>' +
-        '<td class="cell-sub">' + (disp ? SA_es(e.dispatch) + ' · ' + SA_es(e.courier) : '—') + '</td></tr>';
+        '<td class="cell-sub">' + (disp ? SA_es(e.dispatch) + ' · ' + SA_es(e.courier) : '—') + '</td>');
     }).join('');
     var sum = SA_productOrders.reduce(function (a, x) { return a + (Number(x.amount) || 0); }, 0);
     var open = SA_productOrders.filter(function (x) { return x.status !== 'Delivered'; }).length;
@@ -3626,9 +3629,11 @@ function ic(name, cls) {
     incident: SA_eMap(SA_incidents, 'id'),
     correction: SA_eMap(SA_corrections, 'id'),
     photo: SA_eMap(SA_photoQueue, 'id'),
-    reprint: SA_eMap(SA_reprintReqs, 'id')
+    reprint: SA_eMap(SA_reprintReqs, 'id'),
+    productOrder: SA_eMap(SA_productOrders, 'id'),
+    invoice: SA_eMap(SA_invoices, 'id')
   };
-  var SA_ROUTE_OF = { vendor: 'vendors', subvendor: 'vendors', payout: 'finance', client: 'clients', project: 'clients', job: 'production', student: 'students', order: 'clients', user: 'users', pm: 'pms', complaint: 'complaints', refund: 'finance', audit: 'audit', product: 'catalog', template: 'designs', exception: 'platformhealth', incident: 'platformhealth', report: 'reports', saadmin: 'saadmin', correction: 'dataquality', photo: 'dataquality', reprint: 'orders' };
+  var SA_ROUTE_OF = { vendor: 'vendors', subvendor: 'vendors', payout: 'finance', client: 'clients', project: 'clients', job: 'production', student: 'students', order: 'clients', user: 'users', pm: 'pms', complaint: 'complaints', refund: 'finance', audit: 'audit', product: 'catalog', template: 'designs', exception: 'platformhealth', incident: 'platformhealth', report: 'reports', saadmin: 'saadmin', correction: 'dataquality', photo: 'dataquality', reprint: 'orders', productOrder: 'sell', invoice: 'finance' };
 
   function SA_find(type, id) {
     if (type === 'product') return SA_prodById(id);
@@ -3675,6 +3680,8 @@ function ic(name, cls) {
       case 'refund': return null;
       case 'complaint': return null;
       case 'payout': return { type: 'vendor', id: o.vendor, tab: 'financials' };
+      case 'productOrder': return { type: 'client', id: o.client, tab: 'sell' };
+      case 'invoice': return null;
       default: return null;
     }
   }
@@ -3863,6 +3870,10 @@ function ic(name, cls) {
       T = [['overview', 'Overview'], ['data', 'Data & Photos'], ['proofs', 'Proofs'], ['quotes', 'Quotes'], ['orders', 'Orders']];
     } else if (type === 'order') {
       T = [['overview', 'Overview'], ['items', 'Line Items'], ['production', 'Production'], ['dispatch', 'Dispatch & Tracking']];
+    } else if (type === 'productOrder') {
+      T = [['overview', 'Overview'], ['milestones', 'Milestones']];
+    } else if (type === 'invoice') {
+      T = [['overview', 'Overview'], ['payments', 'Payments']];
     } else if (type === 'user') {
       T = [['overview', 'Overview'], ['perms', 'Role & Permissions'], ['activity', 'Activity'], ['sessions', 'Sessions']];
     } else if (type === 'pm') {
@@ -4404,6 +4415,51 @@ function ic(name, cls) {
           SA_kvPairs([['Entry', o.id], ['Actor', o.actor], ['Action', o.action], ['Target', o.target], ['Recorded at', o.time], ['Log', 'Immutable · corrections are new entries']]) + '</div>';
       }
     }
+    if (type === 'productOrder') {
+      if (tab === 'milestones') {
+        var mst = o.status === 'Delivered' ? ['Order received', 'Payment verified', 'Assigned', 'In production', 'Dispatched', 'Delivered']
+          : o.status === 'Dispatched' || o.status === 'In production' || o.status === 'Ready to dispatch' ? ['Order received', 'Payment verified', 'Assigned', 'In production', 'Dispatched']
+          : ['Order received', 'Payment verified', 'Assigned'];
+        return '<div class="card"><div class="card-head"><div class="card-title">Customer milestones</div><span class="card-sub">Only customer-visible milestones post to the tracking timeline.</span></div>' +
+          '<div class="timeline">' + mst.map(function (m, i) {
+            return '<div class="tl-item"><span class="tl-dot ' + (i < mst.length - 1 ? 'success' : '') + '"></span><div class="tl-title">' + SA_es(m) + '</div><div class="tl-meta">' + (i === 0 ? 'Ordered ' + SA_es(o.ordered) : (i === mst.length - 1 ? SA_es(o.status) : 'Milestone posted')) + '</div></div>';
+          }).join('') + '</div></div>';
+      }
+      return '<div class="sa-d-main"><div class="card">' +
+        '<div class="card-head"><div class="card-title">E-commerce order</div><span class="card-action">' + SA_chip(o.status, SA_statusTone(o.status)) + '</span></div>' +
+        '<div class="sa-d-facts">' + SA_kvPairs([
+          ['Order', o.id], ['Product', o.product], ['Qty', SA_num(o.qty)],
+          ['Amount', SA_inr(o.amount)], ['Ordered', o.ordered],
+          ['Dispatched', o.dispatch], ['Courier', o.courier], ['Tracking', o.tracking],
+          ['Client (school)', (SA_find('client', o.client) || {}).name || o.client],
+          ['Vendor', (SA_find('vendor', o.vendor) || {}).name || o.vendor]
+        ]) + '</div>' +
+        '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn btn-sm btn-outline" data-act="dispatch-track" data-toast="Tracking opened · ' + SA_es(o.courier) + ' link and partial status">' + ic('package') + 'Tracking</button>' +
+        '<button class="btn btn-sm btn-outline" data-act="ecomm-milestone" data-toast="Customer-visible milestone update posted to the timeline">' + ic('send') + 'Post milestone</button></div></div>' +
+        '<div class="sa-d-side">' + SA_linkedCard([
+          SA_olink('client', o.client, 'Client ' + o.client),
+          SA_olink('vendor', o.vendor, 'Vendor ' + o.vendor)
+        ].filter(function (x) { return x.indexOf('data-id="undefined"') === -1; })) + '</div></div>';
+    }
+    if (type === 'invoice') {
+       if (tab === 'payments') {
+         var pays = SA_payRecords.filter(function (p) { return p.invoice === o.id; });
+         return '<div class="card"><div class="card-head"><div class="card-title">Payments on ' + SA_es(o.id) + '</div><span class="card-action chip ' + (o.status === 'Paid' ? 'success' : 'warn') + '">' + SA_es(o.status) + '</span></div>' +
+           (pays.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Payment</th><th>Amount</th><th>Mode / reference</th><th>Received</th><th>Status</th></tr></thead><tbody>' +
+             pays.map(function (p) {
+               return '<tr><td class="cell-main num">' + SA_es(p.id) + '</td><td class="num">' + SA_inr(p.amount) + '</td><td class="cell-sub">' + SA_es(p.mode) + ' · ' + SA_es(p.ref) + '</td><td class="cell-sub num">' + SA_es(p.when) + '</td><td>' + SA_chip(p.status, p.status === 'Verified' ? 'success' : 'warn') + '</td></tr>';
+             }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:24px">' + ic('wallet') + '<div class="empty-title">No payments recorded</div><div>No payment lines against this invoice yet.</div></div>') + '</div>';
+       }
+       return '<div class="sa-d-main"><div class="card">' +
+         '<div class="card-head"><div class="card-title">Invoice</div><span class="card-action">' + SA_chip(o.status, o.status === 'Paid' ? 'success' : (o.status === 'Overdue' ? 'danger' : 'warn')) + '</span></div>' +
+         '<div class="sa-d-facts">' + SA_kvPairs([
+           ['Invoice', o.id], ['Client', o.client], ['Project', o.project],
+           ['Amount', SA_inr(o.amount)], ['Due', o.due], ['Status', o.status]
+         ]) + '</div></div>' +
+         '<div class="sa-d-side">' + SA_linkedCard([SA_olink('project', o.project, 'Project ' + o.project)].filter(function (x) { return x.indexOf('data-id="undefined"') === -1; }), 'Linked') + '</div></div>';
+     }
+ 
     /* ---------- VENDOR / SUB VENDOR sub-sections ---------- */
     if (type === 'vendor' && tab === 'subvendors') {
       return SA_drillTable(['Sub Vendor', 'Code', 'Clients', 'Sub Vendors', 'Status'], SA_subVendorRows(id));
@@ -4656,12 +4712,12 @@ function ic(name, cls) {
         '</div></td>');
     }).join('');
     var incRows = SA_incidents.map(function (x) {
-      return '<tr' + (x.status === 'Closed' ? '' : ' data-drill="drill-to:incident|' + SA_es(x.id) + '"') + '>' +
+      return SA_rowDrill('incident', x.id,
         '<td class="cell-sub num">' + SA_es(x.id) + '</td><td class="cell-main">' + SA_es(x.title) + '</td>' +
         '<td>' + SA_chip(x.sev, x.sev === 'High' ? 'danger' : (x.sev === 'Medium' ? 'warn' : 'info')) + '</td>' +
         '<td>' + SA_chip(x.status, x.status === 'Closed' ? 'success' : 'warn') + '</td>' +
         '<td class="cell-sub">' + SA_es(x.owner) + '</td><td class="cell-sub num">' + SA_es(x.when) + '</td>' +
-        '<td><div class="row-actions">' + (x.owner === 'Unassigned' ? '<button class="btn btn-sm btn-outline" data-act="inc-assign" data-id="' + SA_es(x.id) + '">Assign owner</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('checkCircle') + 'Owned</button>') + '</div></td></tr>';
+        '<td><div class="row-actions">' + (x.owner === 'Unassigned' ? '<button class="btn btn-sm btn-outline" data-act="inc-assign" data-id="' + SA_es(x.id) + '">Assign owner</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>' + ic('checkCircle') + 'Owned</button>') + '</div></td>');
     }).join('');
     var slaRows = SA_slaAnalytics.map(function (s) {
       return '<tr><td class="cell-main">' + SA_es(s.n) + '</td><td class="num">' + SA_es(s.v) + '</td><td>' + SA_chip(s.tone === 'danger' ? 'Breach risk' : (s.tone === 'warn' ? 'Watch' : 'On target'), s.tone) + '</td></tr>';
