@@ -9988,7 +9988,7 @@ window.__prqaBoot=function(){
   var sc=QA_el('QA_screen');
   if(sc&&!sc.__b){ sc.__b=1; sc.addEventListener('click',function(e){
     var t=e.target.closest('[data-act]'); if(!t) return; var a=t.getAttribute('data-act');
-    if(a==='open'){ QA_sheetOpen(t.getAttribute('data-id')); }
+    if(a==='open'){ var qid=t.getAttribute('data-id'); if(qid==='notice'){ if(window.__edOpen) window.__edOpen('n'); return; } if(qid==='voice'){ if(window.__edOpen) window.__edOpen('v'); return; } if(qid==='att'){ if(window.__edOpen) window.__edOpen('a'); return; } QA_sheetOpen(qid); }
     else if(a==='filter'){ QA_state.filter=t.getAttribute('data-val'); QA_renderScreen(); }
   }); }
   var cl=QA_el('QA_close');
@@ -10017,6 +10017,488 @@ window.__prqaOpen=function(){
   if(window.__prqaBoot) window.__prqaBoot();
 };
 window.__prqaClose=function(){ var h=document.getElementById("prqaHost"); if(h) h.style.display="none"; };
+
+</script>
+<script>
+/* ===== EdumID Enhanced Quick-Action Screens (Notice + Voice Call + Attendance) ===== */
+window.__edCSS="<style><style>\n:host{\n  --md-primary:#00696e;--md-on-primary:#ffffff;\n  --md-surface:#f4fbfb;--md-on-surface:#161d1e;\n  --md-surface-container-low:#eef5f5;--md-surface-container:#e8f0f0;\n  --md-surface-container-high:#e2e9e9;--md-surface-container-highest:#dce4e4;\n  --md-on-surface-variant:#3f4949;--md-outline:#6f7979;--md-outline-variant:#bfc8c9;\n  --md-inverse-surface:#2b3233;--md-on-inverse-surface:#eef6f6;\n  --r-md:12px;--r-lg:16px;--r-xl:28px;\n  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);\n  --elev-3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);\n  --shadow:rgba(0,0,0,.12);\n  --font:Roboto,\"Segoe UI\",system-ui,sans-serif;\n}\n*{box-sizing:border-box}\nhtml,body{height:100%}\nbody{margin:0;font-family:var(--font);background:#e7ecec;color:var(--md-on-surface);\n  display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:20px;padding:44px 16px 16px;overflow:auto}\nbutton{font-family:inherit}\n[data-screenbox]{background:var(--surface);color:var(--on-surface)}\n\n/* per-screen brand tokens */\n.screen-notice{--brand:#e2622b;--brand-dark:#c24f1d;--brand-light:#fbe9df;\n  --brand-grad:linear-gradient(115deg,#e2622b,#f0854f);--surface:#f5f7fa;--on-surface:#1b2024;\n  --card:#ffffff;--on-surface-variant:#5a6470;--outline:#d9dfe6;--brand-on:#ffffff}\n.screen-voice{--brand:#6c63ff;--brand-dark:#564ee6;--brand-light:#ecebfe;\n  --brand-grad:linear-gradient(115deg,#6c63ff,#8f88ff);--surface:#f5f7fa;--on-surface:#1b2024;\n  --card:#ffffff;--on-surface-variant:#5a6470;--outline:#d9dfe6;--brand-on:#ffffff}\n\n/* device frame */\n.device-frame{width:400px;height:calc(100vh - 32px);max-height:900px;background:var(--surface);\n  border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative;\n  box-shadow:var(--elev-3);border:1px solid var(--outline)}\n\n/* header */\n.appbar{flex:0 0 auto;background:var(--brand);color:var(--brand-on);\n  display:flex;align-items:center;gap:12px;padding:14px 14px 14px 8px;position:relative;overflow:hidden}\n.appbar::after{content:\"\";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;\n  background:rgba(255,255,255,.1)}\n.back{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:var(--brand-on);\n  display:grid;place-items:center;cursor:pointer;flex:0 0 auto}\n.back:hover{background:rgba(255,255,255,.26)}\n.appbar .t{flex:1;min-width:0}\n.appbar .t h1{margin:0;font-size:17.5px;font-weight:700;letter-spacing:.2px}\n.appbar .t p{margin:1px 0 0;font-size:11.5px;opacity:.9}\n.appbar .hact{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.16);\n  color:var(--brand-on);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}\n.appbar .hact:hover{background:rgba(255,255,255,.26)}\n.scr-num{font-size:10px;font-weight:700;letter-spacing:.5px;background:rgba(255,255,255,.2);\n  border-radius:20px;padding:2px 8px;vertical-align:middle}\n\n/* body */\n.screen{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 20px;scroll-behavior:smooth}\n.screen::-webkit-scrollbar{width:0}\n\n/* step indicator */\n.steps{display:flex;align-items:center;gap:6px;margin:2px 0 14px}\n.step{display:flex;align-items:center;gap:7px;flex:1}\n.step .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--outline);background:var(--card);\n  color:var(--on-surface-variant);display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:0 0 auto;\n  transition:background .2s,border-color .2s,color .2s}\n.step.done .dot{background:var(--brand);border-color:var(--brand);color:var(--brand-on)}\n.step .lbl{font-size:11px;color:var(--on-surface-variant);font-weight:500}\n.step.done .lbl{color:var(--brand);font-weight:600}\n.step .bar{flex:1;height:3px;border-radius:3px;background:var(--outline);min-width:8px}\n.step.done .bar{background:var(--brand)}\n\n/* hero card */\n.hero{display:flex;align-items:center;gap:12px;background:var(--brand-grad);color:var(--brand-on);\n  border-radius:18px;padding:16px;box-shadow:0 6px 16px rgba(0,0,0,.14);position:relative;overflow:hidden}\n.hero::after{content:\"\";position:absolute;right:-20px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}\n.hero .h-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:0 0 auto}\n.hero .h-t{flex:1;min-width:0}\n.hero .h-t b{display:block;font-size:15.5px;font-weight:700}\n.hero .h-t span{font-size:12px;opacity:.92}\n\n/* cards */\n.card{background:var(--card);border-radius:var(--r-lg);box-shadow:0 1px 3px rgba(16,24,40,.06);\n  border:1px solid var(--outline)}\n.section-h{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 8px}\n.section-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--on-surface-variant)}\n.section-h .count{font-size:11px;color:var(--on-surface-variant)}\n\n/* form */\n.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}\n.field>label{font-size:12px;font-weight:600;color:var(--on-surface-variant)}\n.field .req{color:#d9480f}\n.inp,.ta,.sel{width:100%;background:var(--card);border:1px solid var(--outline);border-radius:var(--r-md);\n  padding:12px 14px;font-size:14px;color:var(--on-surface);font-family:inherit;outline:none;\n  transition:border-color .15s,box-shadow .15s}\n.inp:focus,.ta:focus,.sel:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-light)}\n.inp::placeholder,.ta::placeholder{color:#9aa3ad}\n.ta{resize:vertical;min-height:82px;line-height:1.45}\n.sel{appearance:none;background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='%235a6470'><path d='M7 10l5 5 5-5z'/><\/svg>\");\n  background-repeat:no-repeat;background-position:right 12px center;padding-right:38px}\n.counter{font-size:10.5px;color:#9aa3ad;text-align:right;margin-top:2px}\n.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}\n.hint{font-size:11px;color:var(--on-surface-variant);line-height:1.4}\n\n/* chips */\n.chips{display:flex;flex-wrap:wrap;gap:8px}\n.chip{border:1px solid var(--outline);background:var(--card);color:var(--on-surface-variant);\n  font-size:12.5px;padding:7px 14px;border-radius:20px;cursor:pointer;font-weight:600;\n  transition:background .15s,color .15s,border-color .15s}\n.chip:hover{border-color:var(--brand)}\n.chip[aria-pressed=\"true\"]{background:var(--brand-light);color:var(--brand-dark);border-color:var(--brand)}\n\n/* date / segment card */\n.pill-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}\n.pill-row::-webkit-scrollbar{display:none}\n.pill{display:flex;align-items:center;gap:7px;flex:0 0 auto;background:var(--card);border:1px solid var(--outline);\n  border-radius:var(--r-xl);padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--on-surface-variant);cursor:pointer}\n.pill:hover{border-color:var(--brand)}\n.pill[aria-pressed=\"true\"]{background:var(--brand-light);color:var(--brand-dark);border-color:var(--brand)}\n.pill .p-ic{opacity:.8}\n\n/* toggle */\n.toggle-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--outline)}\n.toggle-row:last-child{border-bottom:none}\n.toggle-row .tr-t{flex:1;min-width:0}\n.toggle-row .tr-t b{display:block;font-size:13.5px;font-weight:600}\n.toggle-row .tr-t span{font-size:11.5px;color:var(--on-surface-variant)}\n.switch{width:46px;height:26px;border-radius:20px;border:none;background:var(--md-surface-container-highest);\n  position:relative;cursor:pointer;flex:0 0 auto;transition:background .18s}\n.switch::after{content:\"\";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;\n  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s,background .18s}\n.switch[aria-checked=\"true\"]{background:var(--brand)}\n.switch[aria-checked=\"true\"]::after{transform:translateX(20px);background:#fff}\n\n/* buttons */\n.btn{border:none;border-radius:var(--r-xl);padding:14px;font-size:14px;font-weight:700;cursor:pointer;\n  transition:transform .14s,box-shadow .14s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}\n.btn:active{transform:scale(.98)}\n.btn.primary{background:var(--brand);color:var(--brand-on);box-shadow:0 4px 12px rgba(0,0,0,.16)}\n.btn.primary:hover{filter:brightness(1.06)}\n.btn.ghost{background:var(--card);color:var(--brand);border:1px solid var(--brand)}\n.btn.text{background:transparent;color:var(--on-surface-variant);font-weight:600}\n.btn.block{width:100%}\n.btn.sm{padding:8px 14px;font-size:12.5px;border-radius:20px}\n.btn.primary[disabled]{background:#c7ccd3;color:#fff;box-shadow:none;cursor:not-allowed;transform:none}\n\n/* sticky action bar */\n.action-bar{flex:0 0 auto;display:flex;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));\n  background:var(--card);border-top:1px solid var(--outline);box-shadow:0 -2px 10px rgba(16,24,40,.05)}\n.action-bar .btn{flex:1}\n\n/* uploader */\n.uploader{border:1.5px dashed var(--brand);border-radius:var(--r-lg);padding:18px 14px;text-align:center;\n  cursor:pointer;background:var(--brand-light);transition:filter .15s}\n.uploader:hover{filter:brightness(.98)}\n.uploader b{display:block;font-size:13.5px;font-weight:700;color:var(--brand-dark)}\n.uploader span{font-size:11.5px;color:var(--on-surface-variant)}\n\n/* clip cards */\n.clip{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--outline)}\n.clip:last-child{border-bottom:none}\n.clip .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--outline);background:var(--card);\n  cursor:pointer;flex:0 0 auto;display:grid;place-items:center;transition:border-color .15s}\n.clip .radio[aria-checked=\"true\"]{border-color:var(--brand)}\n.clip .radio[aria-checked=\"true\"]::after{content:\"\";width:11px;height:11px;border-radius:50%;background:var(--brand)}\n.clip .c-t{flex:1;min-width:0}\n.clip .c-t b{display:block;font-size:14.5px;font-weight:700}\n.clip .c-t .c-sub{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--on-surface-variant);margin-top:2px}\n.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.3px;\n  border-radius:20px;padding:2px 8px}\n.badge.ok{background:#e3f5ec;color:#1b7a46}\n.badge.warn{background:#fdf1e4;color:#b25e12}\n.badge.none{background:#eef0f3;color:#5a6470}\n.wave{display:flex;align-items:center;gap:2px;height:26px;flex:0 0 auto}\n.wave i{width:3px;background:var(--brand);border-radius:2px;opacity:.85}\n\n/* progress */\n.progress{height:6px;border-radius:6px;background:var(--md-surface-container-high);overflow:hidden}\n.progress>i{display:block;height:100%;background:var(--brand);border-radius:6px;transition:width .3s}\n\n/* sms preview */\n.sms-prev{margin-top:12px;padding:14px}\n.sms-prev .sp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}\n.sms-prev .sp-h b{font-size:12px;font-weight:700;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.3px}\n.sms-bubble{background:#e8f7ee;border:1px solid #c6e9d4;border-radius:14px 14px 14px 4px;padding:12px 14px;position:relative}\n.sms-bubble .sm-msg{font-size:13px;line-height:1.55;color:#1b3a28;white-space:pre-wrap}\n.sms-bubble .sm-field{font-weight:700;color:#12331f}\n.sms-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #c6e9d4}\n.sms-foot .sf-txt{font-size:10.5px;color:#3c6b4f;font-weight:600}\n.sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}\n.sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}\n.sms-var .vchip{font-size:10px;font-weight:600;color:var(--brand-dark);background:var(--brand-light);\n  border-radius:6px;padding:3px 7px}\n\n/* snackbar */\n.snackbar{position:absolute;left:12px;right:12px;bottom:14px;z-index:60;background:var(--md-inverse-surface);\n  color:var(--md-on-inverse-surface);border-radius:var(--r-md);padding:12px 14px;font-size:12.5px;\n  box-shadow:var(--elev-3);display:flex;align-items:center;gap:10px;animation:rise .25s both}\n.snackbar .snk-act{margin-left:auto;font-weight:700;color:#7fe0b0;cursor:pointer;flex:0 0 auto}\n@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}\n\n/* preview sheet */\n.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:40;animation:fade .18s ease both}\n@keyframes fade{from{opacity:0}to{opacity:1}}\n.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;background:var(--card);\n  border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;animation:slide .28s cubic-bezier(.2,.9,.3,1) both}\n@keyframes slide{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}\n.sheet-head{flex:0 0 auto;padding:14px 18px;display:flex;align-items:flex-start;gap:12px}\n.sheet-head .sh-t{flex:1;min-width:0}\n.sheet-head .sh-t h3{margin:0;font-size:16px;font-weight:700}\n.sheet-head .sh-t p{margin:2px 0 0;font-size:12px;color:var(--on-surface-variant)}\n.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:0 18px}\n.sheet-body::-webkit-scrollbar{width:0}\n.sheet-actions{flex:0 0 auto;display:flex;gap:10px;padding:12px 18px 20px;border-top:1px solid var(--outline)}\n.grabber{width:32px;height:4px;border-radius:4px;background:var(--outline);margin:8px auto 0;flex:0 0 auto}\n.np{background:var(--brand-light);border-radius:var(--r-lg);padding:14px;margin-bottom:12px}\n.np b{font-size:15px;color:var(--brand-dark)}\n.np p{font-size:13px;color:var(--on-surface);line-height:1.5;margin:6px 0 0}\n.np .np-meta{font-size:11px;color:var(--on-surface-variant);margin-top:8px}\n\n/* stage picker */\n.stage-title{position:fixed;top:16px;left:50%;transform:translateX(-50%);font-size:12px;color:#4a545e;\n  background:#fff;border:1px solid #d9dfe6;border-radius:20px;padding:6px 16px;box-shadow:var(--elev-1);z-index:5;white-space:nowrap}\n@media (max-width:900px){.device-frame:nth-child(2){display:none}}\n:host{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}\n<\/style>";
+window.__edMarkup="<div class=\"device-frame screen-notice\" id=\"ED_noticeFrame\" data-screenbox>\n  <header class=\"appbar\">\n    <button class=\"back\" id=\"ED_nBack\" aria-label=\"Back\"><\/button>\n    <div class=\"t\"><h1><span class=\"scr-num\">N1<\/span>Add Notice<\/h1><p>Sunrise Public School<\/p><\/div>\n    <button class=\"hact\" id=\"ED_nBell\" aria-label=\"Notifications\" style=\"position:relative\"><\/button>\n    <button class=\"hact\" id=\"ED_nHist\" aria-label=\"Notice history\"><\/button>\n  <\/header>\n  <main class=\"screen\" id=\"ED_nScreen\"><\/main>\n  <div class=\"action-bar\" id=\"ED_nActions\"><\/div>\n<\/div>\n\n<!-- ============ SCREEN 2: VOICE CALL CLIPS ============ -->\n<div class=\"device-frame screen-voice\" id=\"ED_voiceFrame\" data-screenbox>\n  <header class=\"appbar\">\n    <button class=\"back\" id=\"ED_vBack\" aria-label=\"Back\"><\/button>\n    <div class=\"t\"><h1><span class=\"scr-num\">V1<\/span>Voice Call Clips<\/h1><p>Attendance call alerts<\/p><\/div>\n    <button class=\"hact\" id=\"ED_vHelp\" aria-label=\"Help\"><\/button>\n  <\/header>\n  <main class=\"screen\" id=\"ED_vScreen\"><\/main>\n  <div class=\"action-bar\" id=\"ED_vActions\"><\/div>\n<\/div>\n\n<!-- ============ SCREEN 3: ATTENDANCE NOTIFICATION SETTINGS ============ -->\n<div class=\"device-frame screen-notice\" id=\"ED_atFrame\" data-screenbox>\n  <header class=\"appbar\">\n    <button class=\"back\" id=\"ED_aBack\" aria-label=\"Back\"><\/button>\n    <div class=\"t\"><h1><span class=\"scr-num\">A1<\/span>Attendance Alerts<\/h1><p>Notification settings \u00b7 Principal<\/p><\/div>\n    <button class=\"hact\" id=\"ED_aInfo\" aria-label=\"About\"><\/button>\n  <\/header>\n  <main class=\"screen\" id=\"ED_aScreen\"><\/main>\n  <div class=\"action-bar\" id=\"ED_aActions\"><\/div>\n<\/div>";
+(function(){
+var EDR=null, EDHOST=null, EDBOOTED=false;
+function EDMAIN(){
+  var realDoc=window.document;
+  var document={
+    getElementById:function(id){ return EDR.querySelector("#"+id); },
+    querySelector:function(s){ return EDR.querySelector(s); },
+    querySelectorAll:function(s){ return EDR.querySelectorAll(s); },
+    addEventListener:function(ev,fn){ return EDR.addEventListener(ev,fn); },
+    createElement:function(t){ return realDoc.createElement(t); }
+  };
+"use strict";
+
+/* ---------------- icons ---------------- */
+var ED_IC={
+  back:'<path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>',
+  megaphone:'<path d="M18 11v2h4v-2h-4zm-2 5.61c.89.55 1.87.93 2.9 1.17l.53-1.97c-.75-.2-1.44-.55-2.06-1.02l-1.37 1.82zM18.9 4.19l-.53-1.97c-1.03.24-2.01.62-2.9 1.17l1.37 1.82c.62-.47 1.31-.82 2.06-1.02zM5 9v6h3l4 4V5L8 9H5zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/>',
+  cal:'<path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H5V8h14v13z"/>',
+  send:'<path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>',
+  history:'<path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>',
+  image:'<path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',
+  clock:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>',
+  eye:'<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>',
+  upload:'<path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>',
+  mic:'<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>',
+  play:'<path d="M8 5v14l11-7z"/>',
+  check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+  close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
+  info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
+  people:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+  bolt:'<path d="M7 2v11h3v9l7-12h-4l4-8z"/>',
+  bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
+  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>'
+};
+function ED_ic(n,s){var p=ED_IC[n];s=s||22;
+  return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="'+s+'"></svg>';}
+function ED_esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------------- shared state ---------------- */
+var ED_state={
+  n:{step:1,title:'',desc:'',date:'Today',dateLabel:'Nov 25, 2026',aud:'everyone',
+     classes:['Class 10A'],push:true,voice:true,rec:false,schedule:false,attach:false},
+  v:{sel:null,clips:{Present:null,Absent:null,Leave:null}},
+  at:{master:true,on:{Present:false,Absent:true,Leave:true},
+      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
+      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
+      appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true},
+  notif:[], notifRead:false
+};
+// seed a few already-published notifications
+ED_state.notif=[
+  {id:'n3',title:'Fee Reminder',sub:'Term-2 fee due by Nov 30',time:'Yesterday',aud:'Everyone',unread:true,kind:'fee'},
+  {id:'n2',title:'Sports Day',sub:'Annual sports meet on Dec 5',time:'Nov 20',aud:'All classes',unread:true,kind:'event'},
+  {id:'n1',title:'PTM Schedule',sub:'Parent-teacher meet, Nov 28',time:'Nov 18',aud:'Staff only',unread:false,kind:'notice'}
+];
+var ED_AUD=[
+  {id:'everyone',t:'Everyone',s:'All staff & students',ic:'people'},
+  {id:'staff',t:'Staff only',s:'Teachers & admin',ic:'people'},
+  {id:'students',t:'Students',s:'All enrolled',ic:'people'},
+  {id:'classes',t:'Select classes',s:'Pick specific',ic:'people'}
+];
+function ED_icS(n){return ED_ic(n,20);}
+
+/* ---------- notice: steps ---------- */
+function ED_nSteps(){
+  var st=ED_state.n;
+  var s1=st.title.trim()?'done':'', s2='done';
+  var cur=st.step;
+  function cls(n){ if(n<cur||(n===1&&s1==='done'&&cur>1)||(n<=cur&&cur>n)) return 'done'; return ''; }
+  var d1=(st.title.trim()&&cur>1)?'done':(cur>1?'done':'');
+  var d2=cur>2?'done':'';
+  return '<div class="steps">'+
+    '<div class="step '+(cur>=1?'done':'')+'"><span class="dot">'+(cur>1?ED_ic('check',14):'1')+'</span><span class="lbl">Details</span></div><div class="step"><span class="bar"></span></div>'+
+    '<div class="step '+(cur>=2?'done':'')+'"><span class="dot">'+(cur>2?ED_ic('check',14):'2')+'</span><span class="lbl">Audience</span></div><div class="step"><span class="bar"></span></div>'+
+    '<div class="step '+(cur>=3?'done':'')+'"><span class="dot">3</span><span class="lbl">Publish</span></div>'+
+  '</div>';
+}
+
+/* ---------- notice screen render ---------- */
+function ED_nRender(){
+  var st=ED_state.n, s=document.getElementById('ED_nScreen');
+  var h=ED_nSteps();
+  h+='<div class="hero"><span class="h-ic">'+ED_icS('megaphone')+'</span>'+
+     '<span class="h-t"><b>New School Notice</b><span>Parents &amp; staff hear it instantly</span></span></div>';
+  // date
+  h+='<div class="section-h"><h2>When</h2></div>'+
+     '<div class="pill-row">'+
+       [['Today','Nov 25'],['Tomorrow','Nov 26'],['Pick date','']].map(function(p,i){
+         var on=(st.date===p[0]);
+         return '<button class="pill" data-act="ndate" data-v="'+p[0]+'" aria-pressed="'+on+'">'+
+           '<span class="p-ic">'+ED_ic(i===2?'cal':'clock',16)+'</span>'+(i===2?'Pick a date':p[0]+' · '+p[1])+'</button>';
+       }).join('')+
+     '</div>';
+  // details
+  h+='<div class="section-h"><h2>Notice details</h2></div>'+
+     '<div class="field"><label>Notice title <span class="req">*</span></label>'+
+       '<input class="inp" id="ED_nTitle" placeholder="e.g. Annual Day Celebration" value="'+ED_esc(st.title)+'" maxlength="60"></div>'+
+     '<div class="counter"><span id="ED_nCount">'+st.title.length+'/60</span></div>'+
+     '<div class="field"><label>Description</label>'+
+       '<textarea class="ta" id="ED_nDesc" placeholder="Provide details about the notice…" maxlength="300">'+ED_esc(st.desc)+'</textarea></div>'+
+     '<div class="counter"><span id="ED_nDCount">'+st.desc.length+'/300</span></div>';
+  // audience
+  h+='<div class="section-h"><h2>Send to</h2><span class="count">'+(st.aud==='classes'?st.classes.length+' selected':'1 group')+'</span></div>'+
+     '<div class="card">'+ED_AUD.map(function(a){
+       var on=st.aud===a.id;
+       return '<div class="toggle-row"><span class="tr-t"><b>'+a.t+'</b><span>'+a.s+'</span></span>'+
+         '<span class="radio" role="radio" aria-checked="'+on+'" data-act="naud" data-v="'+a.id+'"></span></div>';
+     }).join('')+'</div>';
+  if(st.aud==='classes'){
+    h+='<div class="section-h" style="margin-top:12px"><h2>Pick classes</h2></div><div class="chips">'+
+      ['Class 10A','Class 9B','Class 8A','Class 7A','Class 6A'].map(function(c){
+        var on=st.classes.indexOf(c)>=0;
+        return '<button class="chip" data-act="nclass" data-v="'+ED_esc(c)+'" aria-pressed="'+on+'">'+ED_esc(c)+'</button>';
+      }).join('')+'</div>';
+  }
+  // options
+  h+='<div class="section-h"><h2>Options</h2></div><div class="card">'+
+    '<div class="toggle-row"><span class="tr-t"><b>Push notification</b><span>Alert recipients in the app</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+st.push+'" data-act="ntoggle" data-k="push"></button></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Voice call</b><span>Call parents &amp; read this notice aloud</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+st.voice+'" data-act="ntoggle" data-k="voice"></button></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Call recording</b><span>Attach a voice note to play on the call</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+st.rec+'" data-act="ntoggle" data-k="rec"></button></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Schedule for later</b><span>Post at a chosen time</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+st.schedule+'" data-act="ntoggle" data-k="schedule"></button></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Attach image</b><span>Add a photo or poster</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+st.attach+'" data-act="ntoggle" data-k="attach"></button></div>'+
+    '</div>';
+  if(st.voice && st.rec){
+    var rc=st.recClip;
+    h+='<div class="section-h" style="margin-top:12px"><h2>Call recording</h2><span class="count">'+(rc?'Ready':'Not recorded')+'</span></div>';
+    if(rc){
+      h+='<div class="card" style="display:flex;align-items:center;gap:12px;padding:12px 14px">'+
+        '<span class="play" data-act="nrec" data-v="play" style="width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center">'+ED_ic('play',20)+'</span>'+
+        '<span style="flex:1"><b style="font-size:13px">'+ED_esc(rc.name)+'</b><span style="display:block;font-size:11px;color:var(--on-surface-variant)">Voice note · '+ED_esc(rc.dur)+' · plays on every call</span></span>'+
+        '<button class="chip" data-act="nrec" data-v="remove">Remove</button></div>';
+    } else {
+      h+='<div class="uploader" data-act="nrec" data-v="record">'+ED_ic('mic',26)+
+        '<b>Tap to record voice note</b><span>Plays when the parent answers · up to 60 sec</span></div>';
+    }
+  }
+  if(st.attach){
+    h+='<div class="uploader" style="margin-top:12px" data-act="nattach">'+ED_ic('image',26)+
+       '<b>Tap to attach a poster</b><span>JPG or PNG · up to 5 MB</span></div>';
+  }
+  if(st.schedule){
+    h+='<div class="card" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:10px">'+
+       '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
+       '<span style="flex:1;font-size:13px">Scheduled time</span>'+
+       '<span style="font-size:13px;font-weight:700;color:var(--brand)">Tomorrow, 8:00 AM</span></div>';
+  }
+  s.innerHTML=h;
+  // action bar
+  var canPub=st.title.trim().length>0;
+  document.getElementById('ED_nActions').innerHTML=
+    '<button class="btn text" data-act="npreview">'+ED_ic('eye',18)+'Preview</button>'+
+    '<button class="btn primary" data-act="npublish" '+(canPub?'':'disabled')+'>'+ED_ic('send',18)+'Publish Notice</button>';
+  ED_nWire();
+}
+
+function ED_nWire(){
+  var t=document.getElementById('ED_nTitle');
+  if(t){ t.addEventListener('input',function(){ ED_state.n.title=t.value;
+    var c=document.getElementById('ED_nCount'); if(c) c.textContent=t.value.length+'/60';
+    var b=document.querySelector('[data-act="npublish"]'); if(b) b.disabled=t.value.trim().length===0; }); }
+  var d=document.getElementById('ED_nDesc');
+  if(d){ d.addEventListener('input',function(){ ED_state.n.desc=d.value;
+    var c=document.getElementById('ED_nDCount'); if(c) c.textContent=d.value.length+'/300'; }); }
+}
+
+/* ---------- voice screen render ---------- */
+function ED_vRender(){
+  var st=ED_state.v, s=document.getElementById('ED_vScreen');
+  var done=Object.keys(st.clips).filter(function(k){return st.clips[k];}).length;
+  var h='<div style="display:flex;align-items:flex-start;gap:10px;background:var(--brand-light);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:6px">'+
+        '<span style="color:var(--brand);flex:0 0 auto">'+ED_ic('info',20)+'</span>'+
+        '<span style="font-size:12.5px;color:var(--brand-dark);line-height:1.45">Upload one recording per attendance status. Parents hear it as an incoming call.</span></div>';
+  // progress
+  h+='<div class="section-h"><h2>Clips ready</h2><span class="count">'+done+' of 3</span></div>'+
+     '<div class="progress"><i style="width:'+Math.round(done/3*100)+'%"></i></div>';
+  // rows
+  h+='<div class="section-h"><h2>Attendance statuses</h2><span class="count">tap a row to preview</span></div>';
+  h+='<div class="card">'+['Present','Absent','Leave'].map(function(k){
+    var clip=st.clips[k];
+    var badge=clip?'<span class="badge ok">'+ED_ic('check',12)+'Uploaded</span>'
+                  :'<span class="badge none">No clip yet</span>';
+    var sub=clip? '<span>'+ED_esc(clip.name)+' · '+clip.dur+'</span>' : '<span>Tap upload to add a recording</span>';
+    var wave=clip?'<span class="wave">'+Array.from({length:14}).map(function(_,i){
+        return '<i style="height:'+(8+((i*7)%16))+'px"></i>';}).join('')+'</span>':'';
+    return '<div class="clip">'+
+      '<span class="radio" role="radio" aria-checked="'+(st.sel===k)+'" data-act="vsel" data-v="'+k+'"></span>'+
+      '<span class="c-t"><b>'+k+'</b><span class="c-sub">'+badge+' '+sub+'</span></span>'+
+      wave+
+      (clip?'<button class="btn ghost sm" data-act="vplay" data-v="'+k+'">'+ED_ic('play',16)+'</button>':'')+
+      '<button class="btn primary sm" data-act="vupload" data-v="'+k+'">'+ED_ic(clip?'mic':'upload',16)+(clip?'Re-record':'Upload')+'</button>'+
+    '</div>';
+  }).join('')+'</div>';
+  // quick defaults
+  h+='<div class="section-h"><h2>Quick start</h2></div><div class="card">'+
+    '<div class="toggle-row"><span class="tr-t"><b>Use default school clips</b><span>Generic Present / Absent / Leave voices</span></span>'+
+      '<button class="btn ghost sm" data-act="vdefault">Apply</button></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Record live</b><span>Capture straight from the device mic</span></span>'+
+      '<button class="btn primary sm" data-act="vrec">'+ED_ic('mic',16)+'Record</button></div>'+
+    '</div>';
+  h+='<div class="hint" style="margin-top:12px">Clips are used only as the in-app call notification tone. They are never shared outside the school.</div>';
+  s.innerHTML=h;
+  var canSave=done>0;
+  document.getElementById('ED_vActions').innerHTML=
+    '<button class="btn text" data-act="vcancel">Reset</button>'+
+    '<button class="btn primary" data-act="vsave" '+(canSave?'':'disabled')+'>'+ED_ic('check',18)+'Save clips ('+done+'/3)</button>';
+}
+
+/* ---------- SMS format preview (locked EdumID branding) ---------- */
+function ED_smsPreview(){
+  var at=ED_state.at;
+  var msg='<span class="sm-field">Sunrise Public School</span>: Dear Parent, '+
+          '<span class="sm-field">Aarav Sharma</span> was marked '+
+          '<span class="sm-field">Absent</span> on '+
+          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>. '+
+          'For quick update use '+
+          '<span class="sm-field">'+ED_esc(at.appName)+'</span> app: '+
+          '<span class="sm-field">'+ED_esc(at.appLink)+'</span>';
+  return '<div class="sms-prev">'+
+    '<div class="sp-h">'+ED_ic('phone',16)+'<b>SMS format</b></div>'+
+    '<div class="sms-bubble"><div class="sm-msg">'+msg+'</div>'+
+      '<div class="sms-foot" data-act="atbrand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>'+
+        '<span class="lock">'+ED_ic('lock',12)+'Cannot be changed</span></div></div>'+
+    '<div class="sms-var">'+
+      ['Student name','Status','Time &amp; date','School name','School EdumID app','App link','Powered by EdumID (locked)'].map(function(v){
+        return '<span class="vchip">'+v+'</span>';}).join('')+
+    '</div>'+
+    '<div class="link-box" style="margin-top:10px"><span class="lb-url">'+ED_esc(at.appLink)+'</span>'+
+      '<button class="btn primary sm" data-act="atcopylink">Copy</button></div>'+
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the school&apos;s EdumID app + link for quick updates, then the mandatory EdumID signature. The Powered-by line is fixed branding.</div>'+
+  '</div>';
+}
+
+/* ---------- attendance notification settings ---------- */
+function ED_aRender(){
+  var at=ED_state.at, s=document.getElementById('ED_aScreen');
+  function trow(label,sub,key,on){
+    return '<div class="toggle-row"><span class="tr-t"><b>'+label+'</b><span>'+sub+'</span></span>'+
+      '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="attoggle" data-k="'+key+'"></button></div>';
+  }
+  var h='<div class="hero" style="background:var(--brand-grad)"><span class="h-ic">'+ED_icS('sliders')+'</span>'+
+        '<span class="h-t"><b>Attendance call alerts</b><span>Voice call + free daily SMS to parents</span></span></div>';
+  // master
+  h+='<div class="section-h"><h2>Master</h2></div><div class="card">'+
+     trow('Attendance notifications','Turn all attendance alerts on / off','master',at.master)+'</div>';
+  var dim=at.master?'':'opacity:.5;pointer-events:none';
+  h+='<div class="section-h"><h2>Notify on status</h2><span class="count">per attendance status</span></div>'+
+     '<div class="card" style="'+dim+'">'+
+       trow('Present','Call when marked present','on.Present',at.on.Present)+
+       trow('Absent','Call when marked absent','on.Absent',at.on.Absent)+
+       trow('Leave','Call when leave is approved','on.Leave',at.on.Leave)+
+     '</div>';
+  // delivery options
+  h+='<div class="section-h"><h2>Delivery</h2><span class="count">free channels</span></div><div class="card" style="'+dim+'">'+
+     trow('Voice call (clip)','Parents hear it as an incoming call','callClip',at.callClip)+
+     trow('Daily SMS','Free SMS on parents&apos; mobile','smsDaily',at.smsDaily)+
+     trow('Daily summary','One digest of the day&apos;s attendance','dailySummary',at.dailySummary)+
+     '</div>';
+  if(at.smsDaily){
+    h+='<div class="card" style="margin-top:12px;padding:0;'+dim+'">'+
+       '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--outline)">'+
+         '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
+         '<span style="flex:1;font-size:13px">SMS time</span>'+
+         '<span style="font-size:13px;font-weight:700;color:var(--brand)" data-act="atstime">'+ED_esc(at.smsTime)+' ▾</span></div>'+
+       '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px">'+
+         '<span style="color:var(--brand)">'+ED_ic('check',20)+'</span>'+
+         '<span style="flex:1;font-size:12px;color:var(--on-surface-variant);line-height:1.4">'+
+           '<b style="color:var(--brand-dark)">Free daily SMS</b> — attendance summary sent to each parent&apos;s mobile at no cost. '+
+           '<span data-act="atsmscount">'+(at.smsCount||0)+' sent today</span></span></div>'+
+       '</div>'+
+       ED_smsPreview();
+  }
+  if(at.dailySummary){
+    h+='<div class="card" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;'+dim+'">'+
+       '<span style="color:var(--brand)">'+ED_ic('clock',20)+'</span>'+
+       '<span style="flex:1;font-size:13px">Summary time</span>'+
+       '<span style="font-size:13px;font-weight:700;color:var(--brand)" data-act="attime">'+ED_esc(at.summaryTime)+' ▾</span></div>';
+  }
+  h+='<div class="card" style="margin-top:12px;'+dim+'">'+
+     trow('Quiet hours','No calls 9 PM – 7 AM','quiet',at.quiet)+'</div>';
+  h+='<div class="hint" style="margin-top:12px">Settings apply to the Principal &amp; Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.</div>';
+  s.innerHTML=h;
+  var onCount=['Present','Absent','Leave'].filter(function(k){return at.on[k];}).length;
+  document.getElementById('ED_aActions').innerHTML=
+    '<button class="btn text" data-act="atreset">Reset</button>'+
+    '<button class="btn primary" data-act="atsave" '+(at.master?'':'disabled')+'>'+ED_ic('check',18)+
+      'Save ('+onCount+' of 3 statuses)</button>';
+}
+
+/* ---------- snackbars ---------- */
+function ED_snack(frameSel,msg,actLabel,fn){
+  var frame=document.getElementById(frameSel);
+  var old=frame.querySelector('.snackbar'); if(old) old.remove();
+  var n=document.createElement('div'); n.className='snackbar';
+  n.innerHTML=ED_ic('check',16)+'<span>'+ED_esc(msg)+'</span>'+(actLabel?'<span class="snk-act">'+ED_esc(actLabel)+'</span>':'');
+  frame.appendChild(n);
+  if(actLabel&&fn){ n.querySelector('.snk-act').addEventListener('click',function(){ fn(); n.remove(); }); }
+  setTimeout(function(){ if(n.parentNode) n.remove(); }, actLabel?4200:2600);
+}
+
+/* ---------- notice preview sheet ---------- */
+function ED_nPreview(){
+  var st=ED_state.n;
+  var frame=document.getElementById('ED_noticeFrame');
+  var wrap=document.createElement('div'); wrap.className='scrim'; wrap.id='ED_nScrim';
+  var aud=st.aud==='classes'?st.classes.join(', '):ED_AUD.filter(function(a){return a.id===st.aud;})[0].t;
+  wrap.innerHTML='<div class="sheet" role="dialog" aria-label="Preview notice">'+
+    '<div class="grabber"></div>'+
+    '<div class="sheet-head"><span class="h-ic" style="color:var(--brand)">'+ED_ic('eye',22)+'</span>'+
+      '<span class="sh-t"><h3>Preview</h3><p>How recipients will see it</p></span>'+
+      '<button class="hact" data-act="nclose" style="background:var(--surface-container-high,#e2e9e9);color:#5a6470">'+ED_ic('close',20)+'</button></div>'+
+    '<div class="sheet-body">'+
+      '<div class="np"><b>'+ED_esc(st.title||'Untitled notice')+'</b>'+
+        '<p>'+ED_esc(st.desc||'No description provided yet.')+'</p>'+
+        '<div class="np-meta">'+ED_ic('cal',13)+' '+ED_esc(st.dateLabel)+' &nbsp;·&nbsp; To: '+ED_esc(aud)+
+        ' &nbsp;·&nbsp; '+(st.push?'Push on':'Push off')+(st.attach?' · Image':'')+(st.voice?' · Voice call':'')+(st.voice&&st.rec?(st.recClip?' · Recording':' · No recording'):'')+'</div></div>'+
+      '<div class="hint" style="margin-bottom:14px">Review before publishing. You can go back to edit any field.</div>'+
+    '</div>'+
+    '<div class="sheet-actions"><button class="btn text" data-act="nclose">Edit</button>'+
+      '<button class="btn primary" data-act="npublish">'+ED_ic('send',18)+'Publish now</button></div>'+
+  '</div>';
+  frame.appendChild(wrap);
+}
+function ED_nCloseSheet(){ var s=document.getElementById('ED_nScrim'); if(s) s.remove(); }
+
+/* ---------- notifications (published notices) ---------- */
+function ED_notifBadge(){
+  var unread=ED_state.notif.filter(function(n){return n.unread;}).length;
+  var b=document.getElementById('ED_nBell');
+  if(!b) return;
+  b.innerHTML=ED_ic('bell',20)+(unread?'<span style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;'+
+    'border-radius:20px;background:#fff;color:var(--brand);font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px">'+unread+'</span>':'');
+}
+function ED_notifOpen(){
+  var frame=document.getElementById('ED_noticeFrame');
+  var old=document.getElementById('ED_notifScrim'); if(old) old.remove();
+  var wrap=document.createElement('div'); wrap.className='scrim'; wrap.id='ED_notifScrim';
+  var unread=ED_state.notif.filter(function(n){return n.unread;}).length;
+  var items=ED_state.notif.map(function(n){
+    return '<div class="clip" style="align-items:flex-start">'+
+      '<span style="color:var(--brand);flex:0 0 auto;margin-top:2px">'+ED_ic('megaphone',20)+'</span>'+
+      '<span class="c-t"><b>'+ED_esc(n.title)+'</b>'+
+        '<span class="c-sub">'+ED_esc(n.sub)+'</span>'+
+        '<span class="c-sub" style="margin-top:4px"><span class="badge '+(n.unread?'warn':'none')+'">'+(n.unread?'New':'Read')+'</span>'+
+        ' '+ED_esc(n.aud)+' · '+ED_esc(n.time)+'</span></span>'+
+    '</div>';
+  }).join('');
+  wrap.innerHTML='<div class="sheet" role="dialog" aria-label="Notifications">'+
+    '<div class="grabber"></div>'+
+    '<div class="sheet-head"><span class="h-ic" style="color:var(--brand)">'+ED_ic('bell',22)+'</span>'+
+      '<span class="sh-t"><h3>Notifications</h3><p>'+(unread?unread+' unread':'All caught up')+' · notices appear here</p></span>'+
+      '<button class="hact" data-act="notifclose" style="background:#e2e9e9;color:#5a6470">'+ED_ic('close',20)+'</button></div>'+
+    '<div class="sheet-body">'+
+      '<div class="section-h"><h2>Published notices</h2>'+(unread?'<button class="chip" data-act="notifread">Mark all read</button>':'')+'</div>'+
+      '<div class="card">'+items+'</div>'+
+      '<div class="hint" style="margin:12px 0 14px">Every notice you publish lands here and pushes to the selected audience.</div>'+
+    '</div>'+
+    '<div class="sheet-actions"><button class="btn text" data-act="notifclose">Close</button>'+
+      '<button class="btn primary" data-act="ngotonew">'+ED_ic('megaphone',18)+'New notice</button></div>'+
+  '</div>';
+  frame.appendChild(wrap);
+}
+function ED_notifClose(){ var s=document.getElementById('ED_notifScrim'); if(s) s.remove(); }
+
+/* ---------- voice: mock upload ---------- */
+var ED_MOCKS={Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},Leave:{name:'leave-clip.mp3',dur:'0:07'}};
+
+/* ---------------- events ---------------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var a=t.getAttribute('data-act');
+  // notice
+  if(a==='ndate'){ ED_state.n.date=t.getAttribute('data-v'); ED_state.n.dateLabel=t.getAttribute('data-v')==='Today'?'Nov 25, 2026':t.getAttribute('data-v')==='Tomorrow'?'Nov 26, 2026':'Custom date'; ED_nRender(); return; }
+  if(a==='naud'){ ED_state.n.aud=t.getAttribute('data-v'); ED_nRender(); return; }
+  if(a==='nclass'){ var c=t.getAttribute('data-v'); var i=ED_state.n.classes.indexOf(c);
+    if(i>=0) ED_state.n.classes.splice(i,1); else ED_state.n.classes.push(c); ED_nRender(); return; }
+  if(a==='ntoggle'){ var k=t.getAttribute('data-k'); ED_state.n[k]=!(t.getAttribute('aria-checked')==='true'); ED_nRender(); return; }
+  if(a==='npreview'){ ED_nPreview(); return; }
+  if(a==='nclose'){ ED_nCloseSheet(); return; }
+  if(a==='nrec'){
+    var rv=t.getAttribute('data-v');
+    if(rv==='record'){ ED_state.n.recClip={name:'notice-voice-note.m4a',dur:'0:12'}; ED_nRender(); ED_snack('ED_noticeFrame','Voice note recorded · plays on every call','Preview',function(){ ED_snack('ED_noticeFrame','Playing voice note…'); }); }
+    else if(rv==='remove'){ ED_state.n.recClip=null; ED_nRender(); ED_snack('ED_noticeFrame','Voice note removed'); }
+    else if(rv==='play'){ ED_snack('ED_noticeFrame','Playing voice note…'); }
+    return;
+  }
+  if(a==='npublish'){
+    ED_nCloseSheet();
+    var st=ED_state.n;
+    var audTxt=st.aud==='classes'?st.classes.join(', '):(ED_AUD.filter(function(x){return x.id===st.aud;})[0]||{t:'Everyone'}).t;
+    ED_state.notif.unshift({id:'n'+(ED_state.notif.length+1),title:st.title.trim()||'Untitled notice',
+      sub:st.desc.trim()||'No description',time:'Just now',aud:audTxt,unread:true,kind:'notice'});
+    ED_notifBadge();
+    var chans=[]; if(st.push) chans.push('push'); if(st.voice) chans.push('voice call'+(st.rec&&st.recClip?' + recording':''));
+    ED_snack('ED_noticeFrame','Published · '+audTxt+(chans.length?' via '+chans.join(' + '):''),'View',function(){ ED_notifOpen(); });
+    return;
+  }
+  if(a==='nbell'){ ED_notifOpen(); return; }
+  if(a==='notifclose'){ ED_notifClose(); return; }
+  if(a==='notifread'){ ED_state.notif.forEach(function(n){n.unread=false;}); ED_notifBadge(); ED_notifOpen(); return; }
+  if(a==='ngotonew'){ ED_notifClose(); return; }
+  // attendance notification settings
+  if(a==='attoggle'){
+    var kk=t.getAttribute('data-k');
+    if(kk==='master'){ ED_state.at.master=!(t.getAttribute('aria-checked')==='true'); }
+    else if(kk.indexOf('on.')===0){ var sk=kk.slice(3); ED_state.at.on[sk]=!(t.getAttribute('aria-checked')==='true'); }
+    else { ED_state.at[kk]=!(t.getAttribute('aria-checked')==='true'); }
+    ED_aRender(); return;
+  }
+  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atstime'){ var times=['5:00 PM','5:30 PM','6:00 PM','Right after attendance']; var ci=times.indexOf(ED_state.at.smsTime); ED_state.at.smsTime=times[(ci+1)%times.length]; ED_aRender(); ED_snack('ED_atFrame','SMS time set to '+ED_state.at.smsTime); return; }
+  if(a==='atsmscount'){ ED_snack('ED_atFrame','Free SMS: no per-message charge. Daily attendance summary goes to every parent.'); return; }
+  if(a==='atbrand'){ ED_snack('ED_atFrame','Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
+  if(a==='atcopylink'){ ED_snack('ED_atFrame','App link copied: '+ED_state.at.appLink); return; }
+  if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
+    var ch=[]; if(ED_state.at.callClip) ch.push('voice call'); if(ED_state.at.smsDaily) ch.push('free SMS'); if(ED_state.at.dailySummary) ch.push('summary');
+    ED_snack('ED_atFrame','Saved · '+oc+' of 3 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
+  // voice
+  if(a==='vsel'){ ED_state.v.sel=(ED_state.v.sel===t.getAttribute('data-v'))?null:t.getAttribute('data-v'); ED_vRender(); return; }
+  if(a==='vupload'){ var k=t.getAttribute('data-v'); ED_state.v.clips[k]={name:ED_MOCKS[k].name,dur:ED_MOCKS[k].dur};
+    ED_vRender(); ED_snack('ED_voiceFrame',k+' clip uploaded','Remove',function(){ ED_state.v.clips[k]=null; ED_vRender(); }); return; }
+  if(a==='vplay'){ ED_snack('ED_voiceFrame','Playing '+t.getAttribute('data-v')+' clip…'); return; }
+  if(a==='vdefault'){ ['Present','Absent','Leave'].forEach(function(k){ ED_state.v.clips[k]=ED_MOCKS[k]; }); ED_vRender(); ED_snack('ED_voiceFrame','Default school clips applied to all 3'); return; }
+  if(a==='vrec'){ var k2=ED_state.v.sel||'Present'; ED_state.v.clips[k2]={name:'live-'+k2.toLowerCase()+'.m4a',dur:'0:05'}; ED_vRender(); ED_snack('ED_voiceFrame','Recorded live clip for '+k2); return; }
+  if(a==='vcancel'){ ED_state.v.clips={Present:null,Absent:null,Leave:null}; ED_state.v.sel=null; ED_vRender(); return; }
+  if(a==='vsave'){ var d=Object.keys(ED_state.v.clips).filter(function(k){return ED_state.v.clips[k];}).length;
+    ED_snack('ED_voiceFrame',d+' call clip'+(d>1?'s':'')+' saved'); return; }
+});
+document.getElementById('ED_nBack').addEventListener('click',function(){ ED_snack('ED_noticeFrame','Back to quick actions'); });
+document.getElementById('ED_nHist').addEventListener('click',function(){ ED_snack('ED_noticeFrame','Showing notice history'); });
+document.getElementById('ED_nBell').addEventListener('click',ED_notifOpen);
+document.getElementById('ED_vBack').addEventListener('click',function(){ ED_snack('ED_voiceFrame','Back to quick actions'); });
+document.getElementById('ED_vHelp').addEventListener('click',function(){ ED_snack('ED_voiceFrame','How voice call clips work'); });
+document.getElementById('ED_aBack').addEventListener('click',function(){ ED_snack('ED_atFrame','Back to quick actions'); });
+document.getElementById('ED_aInfo').addEventListener('click',function(){ ED_snack('ED_atFrame','Attendance alerts drive parent voice calls'); });
+
+/* init */
+document.getElementById('ED_nBack').innerHTML=ED_ic('back',20);
+document.getElementById('ED_nHist').innerHTML=ED_ic('history',20);
+document.getElementById('ED_nBell').innerHTML=ED_ic('bell',20);
+document.getElementById('ED_aBack').innerHTML=ED_ic('back',20);
+document.getElementById('ED_aInfo').innerHTML=ED_ic('info',20);
+ED_notifBadge();
+ED_aRender();
+document.getElementById('ED_vBack').innerHTML=ED_ic('back',20);
+document.getElementById('ED_vHelp').innerHTML=ED_ic('info',20);
+ED_nRender();
+ED_vRender();
+
+window.__ed={state:ED_state};
+}
+window.__edBoot=function(screen){
+  EDR=window.__edRoot; EDHOST=window.__edHost;
+  if(!EDBOOTED){ EDBOOTED=true; EDMAIN(); }
+  else { window.__ed.renders && window.__ed.renders(); }
+  var map={n:"ED_noticeFrame",v:"ED_voiceFrame",a:"ED_atFrame"};
+  ["ED_noticeFrame","ED_voiceFrame","ED_atFrame"].forEach(function(fid){ var f=EDR.querySelector("#"+fid); if(f) f.style.display=(fid===map[screen])?"block":"none"; });
+  ["ED_nBack","ED_vBack","ED_aBack"].forEach(function(id){ var el=EDR.querySelector("#"+id); if(el&&!el.__edclose){ el.__edclose=1; el.addEventListener("click",function(){ if(window.__edClose) window.__edClose(); }); } });
+};
+})();
+window.__edOpen=function(screen){
+  var host=document.getElementById("edHost");
+  if(!host){ host=document.createElement("div"); host.id="edHost";
+    host.style.cssText="position:fixed;inset:0;z-index:2147483100;display:none";
+    document.body.appendChild(host); }
+  if(!host.shadowRoot){ var sh=host.attachShadow({mode:"open"});
+    sh.innerHTML=window.__edCSS+window.__edMarkup; window.__edRoot=sh; window.__edHost=host; }
+  host.style.display="flex";
+  if(window.__edBoot) window.__edBoot(screen||"n");
+};
+window.__edClose=function(){ var h=document.getElementById("edHost"); if(h) h.style.display="none"; };
 
 </script>
 </body>
