@@ -1814,6 +1814,31 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .pr-sign-empty { color:var(--md-on-surface-variant,#47464f); }
 .pr-lock-banner { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; background:var(--md-secondary-container,#e8def8); color:var(--md-on-secondary-container,#1d192b); font-size:13px; margin-top:14px; }
 .pr-lock-banner .ic { flex-shrink:0; }
+/* ---------- D-021-B in-app signup (role chips) + About Us social tiles ---------- */
+.O_su-roles { margin:0 0 16px; }
+.O_su-roles-t { display:block; font-size:13px; font-weight:600; color:var(--md-on-surface-variant); margin:0 0 8px 2px; }
+.O_su-roles-g { display:flex; flex-wrap:wrap; gap:8px; }
+.O_su-role {
+  min-height:40px; padding:0 16px; border-radius:20px; border:1.5px solid var(--md-outline-variant);
+  background:var(--md-surface); color:var(--md-on-surface); font-size:13px; font-weight:500;
+  cursor:pointer; -webkit-tap-highlight-color:transparent; font-family:inherit;
+}
+.O_su-role.active { background:var(--md-primary); color:var(--md-on-primary); border-color:var(--md-primary); }
+.O_su-opt { font-weight:400; color:var(--md-on-surface-variant); }
+.O_ab-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:4px 0 8px; }
+.O_ab-tile {
+  display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 8px;
+  border:none; background:transparent; cursor:pointer; border-radius:16px;
+  -webkit-tap-highlight-color:transparent; font-family:inherit;
+}
+.O_ab-tile:hover { background:var(--md-surface-container); }
+.O_ab-circ {
+  width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+.O_ab-circ .ic { width:26px; height:26px; }
+.O_ab-lbl { font-size:12px; font-weight:500; color:var(--md-on-surface-variant); }
+@media (max-width:340px){ .O_ab-grid { grid-template-columns:repeat(2,1fr); } }
 </style>
 </head>
 <body>
@@ -2681,6 +2706,13 @@ const state = {
   device: 'fill',
   loggedIn: true,   // boots logged-in; login + forgot + signup are D-021 management auth screens (no school code)
   authPurpose: '',  // login | forgot | signup — D-021 management auth flow
+  /* D-021-B in-app signup + MAIN DEFAULT VENDOR approval flow */
+  pendingApproval: false,  // true once the signup form is submitted, awaiting vendor approval
+  approved: false,         // true after the MAIN DEFAULT VENDOR approves (demo)
+  signupRole: '',          // selected role chip; Owner shown pre-selected via 'Owner' fallback
+  signupName: '',          // submitted full name
+  signupMobile: '',        // submitted registered mobile
+  signupEmail: '',         // submitted email
   ctlOpen: false,
   otpMode: false,   // legacy login screen: password | OTP (superseded by D-021 flow, kept for compat)
   cwsFilter: 'all',   // Class Wise Summary status filter (dashboard dropdown)
@@ -2876,6 +2908,19 @@ const OWNER_AUTH_ICONS_EXTRA_D021A = {
   school_code: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"
 };
 Object.assign(ICONS, OWNER_AUTH_ICONS_EXTRA_D021A);
+/* D-021-B About Us social tiles — NEW keys only (call · whatsapp · instagram · facebook ·
+   youtube · website). These are distinct platforms; never reuse an existing key for a
+   different meaning (e.g. 'phone' stays the field icon, 'public' stays the web/portal icon,
+   'videocam' stays video capture). Merged into ICONS via its own prefixed container. */
+const OWNER_ABOUT_ICONS_EXTRA = {
+  call: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",
+  whatsapp: "M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z",
+  instagram: "M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.72 3.72 0 0 1-1.38-.9 3.72 3.72 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 1.62c-3.15 0-3.52.01-4.77.07-1.08.05-1.67.23-2.06.38-.52.2-.89.44-1.28.83-.39.39-.63.76-.83 1.28-.15.39-.33.98-.38 2.06-.06 1.25-.07 1.62-.07 4.77s.01 3.52.07 4.77c.05 1.08.23 1.67.38 2.06.2.52.44.89.83 1.28.39.39.76.63 1.28.83.39.15.98.33 2.06.38 1.25.06 1.62.07 4.77.07s3.52-.01 4.77-.07c1.08-.05 1.67-.23 2.06-.38.52-.2.89-.44 1.28-.83.39-.39.63-.76.83-1.28.15-.39.33-.98.38-2.06.06-1.25.07-1.62.07-4.77s-.01-3.52-.07-4.77c-.05-1.08-.23-1.67-.38-2.06-.2-.52-.44-.89-.83-1.28a3.44 3.44 0 0 0-1.28-.83c-.39-.15-.98-.33-2.06-.38-1.25-.06-1.62-.07-4.77-.07zm0 2.76a5.46 5.46 0 1 1 0 10.92 5.46 5.46 0 0 1 0-10.92zm0 9a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08zm6.95-9.22a1.28 1.28 0 1 1-2.55 0 1.28 1.28 0 0 1 2.55 0z",
+  facebook: "M22 12.05C22 6.5 17.52 2 12 2S2 6.5 2 12.05c0 5.02 3.66 9.18 8.44 9.95v-7.04H7.9v-2.9h2.54V9.85c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46H15.2c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33V22c4.78-.77 8.44-4.93 8.44-9.95z",
+  youtube: "M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.82.42a2.5 2.5 0 0 0-1.76 1.77C2 8.77 2 12 2 12s0 3.23.42 4.81c.23.85.9 1.52 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.82-.42a2.5 2.5 0 0 0 1.76-1.77C22 15.23 22 12 22 12s0-3.23-.42-4.81zM10 15.5v-7l6 3.5-6 3.5z",
+  website: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
+};
+Object.assign(ICONS, OWNER_ABOUT_ICONS_EXTRA);
 
 /* ---------- Mock data (design-only; no real student data, per AGENTS.md §2) ---------- */
 const principal = {
@@ -5776,6 +5821,9 @@ function screenFor(screen) {
     case 'login':       return OWNER_screenLogin();
     case 'forgot':      return OWNER_screenForgot();
     case 'signup':      return OWNER_screenSignup();
+    case 'signup-pending': return OWNER_screenSignupPending();
+    case 'credentials': return OWNER_screenCredentials();
+    case 'about':       return OWNER_screenAbout();
     case 'otp':         return OWNER_screenOtp();
     case 'resetpass':   return OWNER_screenResetPass();
     default:            return screenPrincipal();
@@ -5791,11 +5839,14 @@ function screenFor(screen) {
    (the identifier fields, NOT the password) → OTP sent to mobile/email ONLY
    if BOTH match the mock record; any wrong field is named specifically
    ('Mobile number not found' / 'School Code incorrect') — never a generic
-   'record not found'. SIGNUP = NO in-app open signup — a portal entry
-   point. These screens render NO appbar (chrome gated on state.loggedIn
-   in render()). Namespace: OWNER_ · own esc helper · own icon container
-   (OWNER_AUTH_ICONS_EXTRA + OWNER_AUTH_ICONS_EXTRA_D021A). Mirrors the
-   verified Principal (D-021-A) flow.
+   'record not found'. SIGNUP (D-021-B) = IN-APP form (role chips + name/mobile/
+   email/school code/designation) → submitted for MAIN DEFAULT VENDOR approval →
+   pending state → while pending & unapproved the About Us social screen gates the
+   app → after approval credentials arrive by SMS + email. These screens render NO
+   appbar (chrome gated on state.loggedIn in render()) and stay OUT of the SCREENS
+   array. Namespace: OWNER_ · own esc helper · own icon containers
+   (OWNER_AUTH_ICONS_EXTRA + OWNER_AUTH_ICONS_EXTRA_D021A + OWNER_ABOUT_ICONS_EXTRA).
+   Mirrors the verified Principal (D-021-A/B) flow.
    ================================================================ */
 function OWNER_AUTH_esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -5824,7 +5875,7 @@ function OWNER_screenLogin() {
     '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
     '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
-    '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Management access</b> — credentials issued after Main Vendor chain approval. No open signup inside the app.</div></div>' +
+    '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Management access</b> — credentials issued after Main Vendor chain approval. Sign up in-app: application is approved by the main default vendor, then login credentials arrive via SMS + email.</div></div>' +
     '<p class="body-small t-center" style="margin-top:8px">Don&apos;t have an account yet? <b style="color:var(--md-primary);cursor:pointer" data-act="signup">Create an account</b></p>' +
     '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
   '</div></section>';
@@ -5844,22 +5895,81 @@ function OWNER_screenForgot() {
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
-/* ---------- Auth screen: Signup / portal entry (D-021) — NO in-app open signup ---------- */
+/* ---------- Auth screen: Signup (D-021-B) — in-app form → MAIN DEFAULT VENDOR approval ---------- */
 function OWNER_screenSignup() {
+  const roles = ['Owner', 'Super Principal', 'Principal', 'Manager'];
+  const roleChips = roles.map(function (r) {
+    const active = r === (state.signupRole || 'Owner');
+    return '<button type="button" class="O_su-role' + (active ? ' active' : '') + '" data-role="' + OWNER_AUTH_esc(r) + '">' + OWNER_AUTH_esc(r) + '</button>';
+  }).join('');
   return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
-      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('public') + '</div>' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('person_add') + '</div>' +
       '<h1>Create your account</h1>' +
-      '<p>Signup is a secure web flow — not available in-app</p>' +
+      '<p>Apply for Main Vendor approval — credentials by SMS + email</p>' +
     '</div>' +
-    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
-    '<div class="auth-qr">' +
-      '<div class="qr-box">' + ic('public') + '</div>' +
-      '<div class="body-small" style="flex:1"><b>Front public portal se signup</b> → <b>Main Vendor ke under create</b> → approval ke baad email + SMS me login credentials milte hain.</div>' +
-    '</div>' +
-    '<button class="btn filled block lg" data-act="portal-signup" style="margin-top:8px">' + ic('public', 'sm') + ' Continue on portal</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>No open signup:</b> an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).</div></div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
+    '<div class="O_su-roles"><span class="O_su-roles-t">Select role — management group</span>' +
+      '<div class="O_su-roles-g">' + roleChips + '</div></div>' +
+    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" placeholder="Your full name" value="' + OWNER_AUTH_esc(state.signupName) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-mobile">Registered mobile</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + OWNER_AUTH_esc(state.signupMobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-email">Email</label><div class="f-box">' + ic('mail', 'sm') + '<input id="su-email" type="email" placeholder="you@school.edu.in" value="' + OWNER_AUTH_esc(state.signupEmail) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-code">School Code</label><div class="f-box">' + ic('school_code', 'sm') + '<input id="su-code" type="text" placeholder="e.g. GVPS-1102"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-desig">Designation <span class="O_su-opt">(optional)</span></label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-desig" type="text" placeholder="e.g. Proprietor"></div></div>' +
+    '<button class="btn filled block lg" data-act="signup-submit" style="margin-top:8px">Submit for approval</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Main Default Vendor approval:</b> the platform vendor reviews your application; approved credentials arrive by SMS + email.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Signup pending (D-021-B) — awaiting MAIN DEFAULT VENDOR approval ---------- */
+function OWNER_screenSignupPending() {
+  return '<section class="screen" data-screen="signup-pending"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('pending') + '</div>' +
+      '<h1>Application submitted</h1>' +
+      '<p>Review by the Main Default Vendor</p>' +
+    '</div>' +
+    '<p class="body-small t-center" style="margin:16px 0;color:var(--md-on-surface-variant)">Approved by the <b style="color:var(--md-on-surface)">MAIN DEFAULT VENDOR</b>. After approval your login credentials will be sent via SMS and email.</p>' +
+    '<button class="btn filled block lg" data-act="signup-approve" style="margin-top:8px">Vendor approves (demo)</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Credentials sent (D-021-B) — after vendor approval ---------- */
+function OWNER_screenCredentials() {
+  return '<section class="screen" data-screen="credentials"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('mail') + '</div>' +
+      '<h1>Login credentials sent</h1>' +
+      '<p>Welcome to EdumID</p>' +
+    '</div>' +
+    '<div class="auth-note">' + ic('send', 'sm') + '<div class="body-small">Credentials were sent via <b>SMS + EMAIL</b> to ' + OWNER_AUTH_esc(state.signupMobile) + ' and ' + OWNER_AUTH_esc(state.signupEmail) + '.</div></div>' +
+    '<button class="btn filled block lg" data-act="back-login" style="margin-top:8px">Sign in</button>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: About Us (D-021-B) — social gate while pending ---------- */
+function OWNER_screenAbout() {
+  const platforms = [
+    { key: 'call',      label: 'Mobile',    grad: 'linear-gradient(135deg,#2563eb,#1e3a8a)' },
+    { key: 'whatsapp',  label: 'WhatsApp',  grad: 'linear-gradient(135deg,#25d366,#128c7e)' },
+    { key: 'instagram', label: 'Instagram', grad: 'linear-gradient(135deg,#f58529,#dd2a7b)' },
+    { key: 'facebook',  label: 'Facebook',  grad: 'linear-gradient(135deg,#1877f2,#0e5fb0)' },
+    { key: 'youtube',   label: 'YouTube',   grad: 'linear-gradient(135deg,#ff0000,#b80000)' },
+    { key: 'website',   label: 'Website',   grad: 'linear-gradient(135deg,#7c3aed,#5b21b6)' }
+  ];
+  const tiles = platforms.map(function (p) {
+    return '<button type="button" class="O_ab-tile" data-social="' + p.key + '">' +
+      '<span class="O_ab-circ" style="background:' + p.grad + '">' + ic(p.key) + '</span>' +
+      '<span class="O_ab-lbl">' + OWNER_AUTH_esc(p.label) + '</span></button>';
+  }).join('');
+  return '<section class="screen" data-screen="about"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + ic('school') + '</div>' +
+      '<h1>About Us</h1>' +
+      '<p>EdumID — one platform for school identity</p>' +
+    '</div>' +
+    '<div class="O_ab-grid">' + tiles + '</div>' +
+    '<p class="label-small t-muted t-center" style="margin-top:24px">EdumID v6.8 · Mobile · Owner</p>' +
+    '<p class="body-small t-center" style="margin-top:8px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
 /* ---------- Auth screen: OTP (D-021) — email + mobile verification ---------- */
@@ -5942,6 +6052,14 @@ function OWNER_doLogin() {
   render(); snackbar('Signed in as School Owner &middot; Rajeev Bhatia');
 }
 function render() {
+  /* D-021-B About-Us gate: while an application is pending vendor approval, OPENING the app
+     (or tapping "Create an account") lands on the About Us screen — not the signup form.
+     Guarded to only force when on the login/signup screen so the signup-pending and
+     credentials screens (right after submit / approve) stay reachable. */
+  if (!state.loggedIn && state.pendingApproval && !state.approved &&
+      (state.screen === 'login' || state.screen === 'signup')) {
+    state.screen = 'about';
+  }
   if (!state.OWNER_studio) OWNER_studioInit();
   /* GAP1 — skeleton first-load demo: on first entry to the Data roster, show
      skeleton rows ~600ms then reveal the real (mock) list. Design demo only. */
@@ -6664,7 +6782,27 @@ function handleAction(act, el) {
       state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, Rajeev Bhatia'); break;
     }
     case 'forgot': state.screen = 'forgot'; render(); break;
-    case 'signup': state.screen = 'signup'; render(); break;
+    case 'signup':
+      /* D-021-B: while pending + not approved, the signup entry shows About Us instead of the form */
+      if (state.pendingApproval && !state.approved) { state.screen = 'about'; render(); break; }
+      state.screen = 'signup'; render(); break;
+    case 'signup-submit': {
+      const suName = ((document.getElementById('su-name') || {}).value || '').trim();
+      const suMob = ((document.getElementById('su-mobile') || {}).value || '').trim();
+      const suEmail = ((document.getElementById('su-email') || {}).value || '').trim();
+      const suCode = ((document.getElementById('su-code') || {}).value || '').trim();
+      if (!suName) { snackbar('Enter your full name'); break; }
+      if (!/^\d{10}$/.test(suMob)) { snackbar('Enter a valid mobile number'); break; }
+      if (!suEmail) { snackbar('Enter your email'); break; }
+      if (!suCode) { snackbar('Enter your school code'); break; }
+      state.signupRole = state.signupRole || 'Owner';
+      state.signupName = suName; state.signupMobile = suMob; state.signupEmail = suEmail;
+      state.pendingApproval = true;
+      state.screen = 'signup-pending';
+      render();
+      break;
+    }
+    case 'signup-approve': state.approved = true; state.screen = 'credentials'; render(); break;
     case 'forgot-check': {
       const fMob = (document.getElementById('fg-mobile') || {}).value || '';
       const fSch = (document.getElementById('fg-school') || {}).value || '';
@@ -6672,7 +6810,6 @@ function handleAction(act, el) {
       if (fErr) { snackbar(fErr); break; }
       state.authPurpose = 'forgot'; state.screen = 'otp'; render(); OWNER_focusOtp(); snackbar('Record matched · verification code sent to your registered mobile + email'); break;
     }
-    case 'portal-signup': snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }
       else { state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, Rajeev Bhatia'); }
@@ -7136,6 +7273,17 @@ document.addEventListener('click', (e) => {
   if (seed) { state.seed = seed.dataset.seed; applyScheme(); render(); return; }
   const bulk = e.target.closest('[data-bulk]');
   if (bulk) { toggleBulk(bulk.dataset.bulk); return; }
+  /* D-021-B signup role chips — scoped to .O_su-role so other data-role controls
+     (pa-selall, PR-rbac-toggle) are unaffected. Toggled in place (no re-render) so
+     typed field values are preserved. */
+  const roleBtn = e.target.closest('.O_su-role[data-role]');
+  if (roleBtn) {
+    state.signupRole = roleBtn.dataset.role || 'Owner';
+    document.querySelectorAll('.O_su-role').forEach(function (c) {
+      c.classList.toggle('active', c.dataset.role === state.signupRole);
+    });
+    return;
+  }
   const act = e.target.closest('[data-act]');
   if (act) {
     const denied = OWNER_actionDenied(act.dataset.act, act);
