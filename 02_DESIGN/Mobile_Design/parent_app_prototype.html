@@ -585,6 +585,12 @@ button { font-family: inherit; }
 .otp-row input:focus { border-bottom-color:var(--md-primary); background:var(--md-surface-container); }
 .otp-timer { text-align:center; font-size:14px; color:var(--md-on-surface-variant); }
 .otp-timer b { color:var(--md-primary); }
+/* D-021 (Parent): forgot-password info note + sign-in step indicator (mirrors Student base) */
+.auth-note { display:flex; gap:8px; align-items:flex-start; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:16px 0; }
+.auth-note .body-small { color:var(--md-on-surface-variant); }
+.auth-steps { display:flex; gap:6px; justify-content:center; margin:0 0 24px; }
+.auth-steps .ast { width:44px; height:4px; border-radius:2px; background:var(--md-surface-container-highest); }
+.auth-steps .ast.on { background:var(--md-primary); }
 
 /* ---------- Device frame + prototype controls ---------- */
 #stage { display:flex; justify-content:center; width:100%; }
@@ -1673,6 +1679,7 @@ const state = {
   seed: '#4F46E5',
   device: 'fill',
   loggedIn: true,
+  authPurpose: '',           // login | forgot — which flow the OTP screen serves (D-021)
   cardSide: 'front',
   ctlOpen: false,
   otp: ['', '', '', '', '', ''],
@@ -2051,7 +2058,8 @@ const idStatusFlow = [
 var PAR_EXTRA_ICONS = {
   local_shipping: "M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM17 12V9.5h2.5L17 12zM13 8H6v5h7V8z",
   verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
-  timeline: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C8.02 9.36 8 9.18 8 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z"
+  timeline: "M23 8c0 1.1-.9 2-2 2-.18 0-.35-.02-.51-.07l-3.56 3.55c.05.16.07.34.07.52 0 1.1-.9 2-2 2s-2-.9-2-2c0-.18.02-.36.07-.52l-2.55-2.55c-.16.05-.34.07-.52.07s-.36-.02-.52-.07l-4.55 4.56c.05.16.07.33.07.51 0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2c.18 0 .35.02.51.07l4.56-4.55C8.02 9.36 8 9.18 8 9c0-1.1.9-2 2-2s2 .9 2 2c0 .18-.02.36-.07.52l2.55 2.55c.16-.05.34-.07.52-.07s.36.02.52.07l3.55-3.56C19.02 8.35 19 8.18 19 8c0-1.1.9-2 2-2s2 .9 2 2z",
+  lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
 };
 Object.assign(ICONS, PAR_EXTRA_ICONS);
 
@@ -2740,6 +2748,18 @@ function PAR_dlgShare(idx) {
     '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
 }
 
+/* ---------- D-021: Profile — Change password dialog (current + new + confirm) ---------- */
+function PAR_openChangePassword() {
+  PAR_openDialog(
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>'
+  );
+}
+
 function screenMore() {
   const item = (icon, title, sub, act) =>
     '<button class="list-item" data-act="' + act + '"><span class="li-lead">' + ic(icon) + '</span><span class="li-body"><span class="li-title">' + title + '</span><span class="li-sub">' + sub + '</span></span><span class="li-trail">' + ic('chev') + '</span></button>';
@@ -2777,6 +2797,12 @@ function screenMore() {
       item('school', 'School information', student.schoolCode + ' · ' + student.school, 'school-info') +
       item('shield', 'Privacy & security', 'Sessions, permissions, data policy', 'privacy') +
     '</div>' +
+    '<div class="more-group-title">Security &amp; password</div>' +
+    '<div class="card flat">' +
+      '<div class="pf-row"><span class="pf-label">Mobile (registered)</span><span class="pf-val">' + parent.phone + '</span></div>' +
+      '<div class="pf-row"><span class="pf-label">Password</span><span class="pf-val muted">••••••••</span></div>' +
+      '<button class="btn outlined block" data-act="change-password" style="margin-top:10px">' + ic('lock_reset', 'sm') + ' Change password</button>' +
+    '</div>' +
     '<div class="more-group-title">Session</div>' +
     '<div class="card flat">' +
       '<button class="btn error block" data-act="logout">' + ic('logout') + ' Log out</button>' +
@@ -2792,12 +2818,46 @@ function screenLogin() {
       '<h1>EdumID Parent</h1>' +
       '<p>Sign in as a parent or guardian</p>' +
     '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
     '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-id">Phone or email</label><div class="f-box">' + ic('person', 'sm') + '<input id="f-id" type="text" placeholder="parent@school.edu" value="' + parent.email + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="••••••••" value="password123"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
-    '<span class="f-helper">Forgot password? <b style="color:var(--md-primary)">Reset it</b></span></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + parent.phone + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Your registered mobile number" value="' + parent.phone + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div></div>' +
+    '<span class="f-helper">Default password is your own registered mobile number. Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
-    '<p class="label-small t-muted t-center" style="margin-top:24px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
+    '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>School-issued access</b> — your account is provisioned by the school from your ward&rsquo;s student record via a guardian link. No open signup.</div></div>' +
+    '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Forgot password (D-021) ---------- */
+function screenForgot() {
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your mobile and school code</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
+    '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a guardian record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Reset password (D-021, after forgot OTP) ---------- */
+function screenResetPass() {
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div></div>' +
+    '<span class="f-helper">Min 10 characters · not your name, mobile or school code</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled block lg" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
 
@@ -3147,6 +3207,8 @@ function screenFor(screen) {
     case 'more':          return screenMore();
     case 'login':         return screenLogin();
     case 'otp':           return screenOtp();
+    case 'forgot':        return screenForgot();
+    case 'resetpass':     return screenResetPass();
     default:              return screenHome();
   }
 }
@@ -3185,11 +3247,31 @@ function handleAction(act, el) {
     case 'device-phone': state.device = 'phone'; render(); break;
     case 'device-tablet': state.device = 'tablet'; render(); break;
     case 'home': state.screen = 'home'; render(); break;
-    case 'login': state.screen = 'otp'; render(); focusOtp(); break;
-    case 'verify-otp': state.loggedIn = true; state.screen = 'home'; render(); snackbar('Signed in · welcome back, ' + parent.name.split(' ')[0]); break;
-    case 'back-login': state.screen = 'login'; render(); break;
+    /* --- D-021: parent login (mobile + school code) → OTP; forgot → OTP → reset --- */
+    case 'login': state.authPurpose = 'login'; state.screen = 'otp'; render(); focusOtp(); break;
+    case 'forgot': state.screen = 'forgot'; render(); break;
+    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); focusOtp(); snackbar('Record matched · verification code sent to your registered mobile'); break;
+    case 'verify-otp':
+      if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }
+      else { state.authPurpose = ''; state.loggedIn = true; state.screen = 'home'; render(); snackbar('Signed in · welcome back, ' + parent.name.split(' ')[0]); }
+      break;
+    case 'reset-done': state.authPurpose = ''; state.screen = 'login'; render(); snackbar('Password updated · sign in with your new password'); break;
+    case 'back-login': state.authPurpose = ''; state.screen = 'login'; render(); break;
     case 'logout': state.loggedIn = false; state.screen = 'login'; render(); snackbar('Signed out'); break;
     case 'toggle-pass': { const inp = document.getElementById('f-pass'); if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
+    /* --- D-021: profile — change password dialog (current + new + confirm, min 10 chars) --- */
+    case 'change-password': PAR_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur = (document.getElementById('cp-cur') || {}).value || '';
+      const nw = (document.getElementById('cp-new') || {}).value || '';
+      const cf = (document.getElementById('cp-conf') || {}).value || '';
+      if (!cur) { snackbar('Enter your current password'); break; }
+      if (nw.length < 10) { snackbar('Choose a stronger password (min 10 characters)'); break; }
+      if (nw !== cf) { snackbar('New passwords do not match'); break; }
+      PAR_closeDialog();
+      snackbar('Password updated · all other sessions signed out');
+      break;
+    }
     case 'download-pdf': snackbar('Watermarked PDF download started (front + back)', 'View'); break;
     case 'share-sheet': snackbar('Native share sheet — time-limited verification link (demo)'); break;
     case 'copy-link': { const u = 'https://edumid.app/verify/' + student.qrToken; if (navigator.clipboard) navigator.clipboard.writeText(u); snackbar('Verification link copied', 'Open'); break; }
