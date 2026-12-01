@@ -2871,12 +2871,19 @@ const OWNER_AUTH_ICONS_EXTRA = {
   public: "M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2zM4 12C4 11.3 4.12 10.63 4.35 10.02L9 14.66V16C9 17.1 9.9 18 11 18V20.93C7.06 20.43 4 17.02 4 12zM18.65 16.98C18.22 16.6 17.61 16.5 17.12 16.79C16.6 17.11 16 17.13 15.46 16.91C14.93 16.69 14.5 16.29 14.5 15.8V13C14.5 12.45 14.05 12 13.5 12H9.5C8.95 12 8.5 11.55 8.5 11V9C8.5 8.45 8.95 8 9.5 8H13.5C14.05 8 14.5 7.55 14.5 7V4.07C14.67 4.02 14.83 4 15 4C18.87 4 22 7.13 22 11C22 13.2 20.85 15.22 19.19 16.5L18.65 16.98z"
 };
 Object.assign(ICONS, OWNER_AUTH_ICONS_EXTRA);
+/* D-021-A: School Code field icon — new key via its own prefixed extra container (never reuse an existing key). */
+const OWNER_AUTH_ICONS_EXTRA_D021A = {
+  school_code: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"
+};
+Object.assign(ICONS, OWNER_AUTH_ICONS_EXTRA_D021A);
 
 /* ---------- Mock data (design-only; no real student data, per AGENTS.md §2) ---------- */
 const principal = {
   name: 'Rajeev Bhatia',
   school: 'Green Valley Public School',
   schoolCode: 'GVPS-1102',
+  email: 'principal@gvps.edu.in',
+  mobile: '9810012345',
   role: 'School Owner · Proprietor',
   academicYear: '2026-27',
   session: '2026-27',
@@ -5776,20 +5783,34 @@ function screenFor(screen) {
 }
 
 /* ================================================================
-   D-021 MANAGEMENT auth flow (login / forgot / signup / OTP / reset)
-   School Owner = top signing authority. LOGIN = User ID or registered
-   email + Password (NO school code). FORGOT = registered email + mobile
-   OTP (email + mobile). SIGNUP = NO in-app open signup — a portal entry
+   D-021-A MANAGEMENT auth flow (login / forgot / signup / OTP / reset)
+   School Owner = top signing authority. LOGIN = Registered mobile number +
+   School Code + Password (no email / user-id, no OTP). Password is the
+   credential issued by the admin / vendor chain (or from the portal
+   approval email + SMS). FORGOT = Registered mobile number + School Code
+   (the identifier fields, NOT the password) → OTP sent to mobile/email ONLY
+   if BOTH match the mock record; any wrong field is named specifically
+   ('Mobile number not found' / 'School Code incorrect') — never a generic
+   'record not found'. SIGNUP = NO in-app open signup — a portal entry
    point. These screens render NO appbar (chrome gated on state.loggedIn
    in render()). Namespace: OWNER_ · own esc helper · own icon container
-   (OWNER_AUTH_ICONS_EXTRA). Mirrors the verified Principal (D-021) flow.
+   (OWNER_AUTH_ICONS_EXTRA + OWNER_AUTH_ICONS_EXTRA_D021A). Mirrors the
+   verified Principal (D-021-A) flow.
    ================================================================ */
 function OWNER_AUTH_esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-/* ---------- Auth screen: Login (D-021) — User ID / email + Password, no school code ---------- */
+/* D-021-A: validate BOTH identifier fields against the mock identity record.
+   Returns null when mobile + school code are correct, else a SPECIFIC error
+   naming the wrong field — never a generic 'record not found'. */
+function OWNER_authCheckIdentity(mobile, schoolCode) {
+  if (String(mobile).trim() !== String(principal.mobile).trim()) return 'Mobile number not found';
+  if (String(schoolCode).trim() !== String(principal.schoolCode).trim()) return 'School Code incorrect';
+  return null;
+}
+/* ---------- Auth screen: Login (D-021-A) — Registered mobile + School Code + Password, no OTP ---------- */
 function OWNER_screenLogin() {
   return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -5798,7 +5819,8 @@ function OWNER_screenLogin() {
       '<p>Management sign in · admin-issued credentials</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
-    '<div class="field"><label class="f-label" for="f-userid">User ID or registered email</label><div class="f-box">' + ic('person', 'sm') + '<input id="f-userid" type="text" placeholder="e.g. OWN-GVPS-001 / name@school.edu.in" value="' + OWNER_AUTH_esc('OWN-GVPS-001') + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + OWNER_AUTH_esc(principal.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-school">School Code</label><div class="f-box">' + ic('school_code', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + OWNER_AUTH_esc(principal.schoolCode) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
     '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
@@ -5807,18 +5829,18 @@ function OWNER_screenLogin() {
     '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
   '</div></section>';
 }
-/* ---------- Auth screen: Forgot password (D-021) — registered email + mobile OTP, no school code ---------- */
+/* ---------- Auth screen: Forgot password (D-021-A) — registered mobile + school code, OTP to mobile/email ---------- */
 function OWNER_screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your registered email and mobile</p>' +
+      '<p>Enter your registered mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-email">Registered email</label><div class="f-box">' + ic('mail', 'sm') + '<input id="fg-email" type="email" placeholder="name@school.edu.in" value="' + OWNER_AUTH_esc(principalProfile.personal['Email']) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + OWNER_AUTH_esc(principalProfile.personal['Mobile number']) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + OWNER_AUTH_esc(principal.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School Code</label><div class="f-box">' + ic('school_code', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + OWNER_AUTH_esc(principal.schoolCode) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the email + mobile match a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>your registered mobile and email</b> — only if the mobile number + school code both match a record (server-checked). A wrong field is named; nothing else is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -6634,10 +6656,22 @@ function handleAction(act, el) {
     /* Reports (K) */
     case 'export-reports': snackbar('Export started · school-scoped report (K)'); break;
     /* --- Auth flow (D-021 management) --- */
-    case 'login': state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, Rajeev Bhatia'); break;
+    case 'login': {
+      const lMob = (document.getElementById('f-mobile') || {}).value || '';
+      const lSch = (document.getElementById('f-school') || {}).value || '';
+      const lErr = OWNER_authCheckIdentity(lMob, lSch);
+      if (lErr) { snackbar(lErr); break; }
+      state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, Rajeev Bhatia'); break;
+    }
     case 'forgot': state.screen = 'forgot'; render(); break;
     case 'signup': state.screen = 'signup'; render(); break;
-    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); OWNER_focusOtp(); snackbar('Record matched · verification code sent to your registered email + mobile'); break;
+    case 'forgot-check': {
+      const fMob = (document.getElementById('fg-mobile') || {}).value || '';
+      const fSch = (document.getElementById('fg-school') || {}).value || '';
+      const fErr = OWNER_authCheckIdentity(fMob, fSch);
+      if (fErr) { snackbar(fErr); break; }
+      state.authPurpose = 'forgot'; state.screen = 'otp'; render(); OWNER_focusOtp(); snackbar('Record matched · verification code sent to your registered mobile + email'); break;
+    }
     case 'portal-signup': snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }

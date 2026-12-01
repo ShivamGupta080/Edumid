@@ -1440,12 +1440,17 @@ const V_EXTRA_ICONS = {
   verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
 };
 Object.assign(V_ICONS, V_EXTRA_ICONS);
+/* D-021-A: vendor-code field icon — new key via its own extra container (never override an existing key). */
+const V_EXTRA_ICONS_D021A = {
+  business: "M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z",
+};
+Object.assign(V_ICONS, V_EXTRA_ICONS_D021A);
 function V_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (V_ICONS[name] || '') + '"/></svg>'; }
 
 /* ---------- Mock data (design-only, no real student data) ---------- */
 const V_fe = {
   name: 'Vikram Singh', first: 'Vikram', id: 'FE-2026-114', vendor: 'Sunrise ID Studio', vendorCode: 'SIS-2201',
-  role: 'Field Executive', mobile: '+91 98••• ••412', altMobile: '+91 97••• ••508', email: 'vikram.s@sunriseid.in',
+  role: 'Field Executive', mobile: '+91 98••• ••412', mobileRaw: '9898010210', password: 'Edumid@2026', altMobile: '+91 97••• ••508', email: 'vikram.s@sunriseid.in',
   gender: 'Male', dob: '14 Mar 1992', address: 'H.No 12, Shivaji Nagar, Pune 411005',
   emg: { name: 'Kiran Singh', phone: '+91 99••• ••221', relation: 'Spouse' },
   emp: { joinDate: '02 Jun 2026', status: 'Active', account: 'Active', schools: 3, projects: 4 },
@@ -2800,7 +2805,7 @@ function V_dlgShare(idx) {
     '<div class="d-actions" style="margin-top:16px"><button class="btn text" data-act="close-dialog">Cancel</button></div>');
 }
 
-/* ---------- Screen: Login / OTP ---------- */
+/* ---------- Screen: Login (D-021-A: Vendor Code + mobile + password, no OTP) ---------- */
 function V_screenLogin() {
   return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -2808,9 +2813,12 @@ function V_screenLogin() {
       '<h1>Field Executive login</h1>' +
       '<p>Vendor staff sign-in for ' + V_fe.vendor + '</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + V_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="9898010210"></div></div>' +
-    '<button class="btn filled lg block" data-act="login" style="margin-top:8px">Get OTP</button>' +
-    '<p class="body-small t-center" style="margin-top:14px"><b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Forgot mobile? Reset password</b></p>' +
+    '<div class="field"><label class="f-label" for="f-vcode">Vendor Code</label><div class="f-box">' + V_ic('business', 'sm') + '<input id="f-vcode" type="text" autocomplete="off" placeholder="e.g. ' + V_fe.vendorCode + '" value="' + V_fe.vendorCode + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + V_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + V_fe.mobileRaw + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Your password" value="' + V_fe.password + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + V_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Demo credentials prefilled · tap Sign in</span></div>' +
+    '<button class="btn filled lg block" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<p class="body-small t-center" style="margin-top:14px"><b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Forgot password? Reset it</b></p>' +
     '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('verified_user', 'sm') + '<div class="body-small t-muted" style="flex:1"><b>Account is created by the vendor admin / portal</b> — no open signup.</div></div></div>' +
     '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('warning', 'sm') + '<div class="body-small t-muted" style="flex:1">Rooted or compromised devices are blocked (C42). The server validates vendor and school scope — headers are hints only (PRS §15.1).</div></div></div>' +
   '</div></section>';
@@ -2828,17 +2836,18 @@ function V_screenOtp() {
     '<button class="btn text block" data-act="back-login">Change phone</button>' +
   '</div></section>';
 }
-/* ---------- Screen: Forgot mobile (D-021, mobile record-check only) ---------- */
+/* ---------- Screen: Forgot password (D-021-A: Vendor Code + mobile identifiers; OTP only if BOTH valid) ---------- */
 function V_screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + V_ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your registered mobile</p>' +
+      '<p>Enter your vendor code and registered mobile</p>' +
     '</div>' +
+    '<div class="field"><label class="f-label" for="fg-vcode">Vendor Code</label><div class="f-box">' + V_ic('business', 'sm') + '<input id="fg-vcode" type="text" autocomplete="off" placeholder="e.g. ' + V_fe.vendorCode + '"></div></div>' +
     '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + V_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
     '<button class="btn filled lg block" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We send a 6-digit code <b>only if</b> this mobile matches a record (server-checked). No record — no code, and nothing is revealed.</div></div></div>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We send a 6-digit code <b>only if</b> the vendor code and mobile match a record. No match — no code, and the specific field is flagged.</div></div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -2864,6 +2873,48 @@ function V_focusOtp() {
   const el = document.getElementById('otp-timer');
   clearInterval(V_focusOtp._t);
   V_focusOtp._t = setInterval(() => { sec--; if (el) el.textContent = '0:' + String(Math.max(sec, 0)).padStart(2, '0'); if (sec <= 0) clearInterval(V_focusOtp._t); }, 1000);
+}
+
+/* ---------- D-021-A: credential validation (Vendor Code + registered mobile [+ password]) ---------- */
+function V_valVcode(v) { return String(v || '').trim().toUpperCase() === String(V_fe.vendorCode || '').trim().toUpperCase(); }
+function V_valMobile(v) { return String(v || '').replace(/\D/g, '') === String(V_fe.mobileRaw || '').replace(/\D/g, ''); }
+function V_valPass(v) { return String(v || '') === String(V_fe.password || ''); }
+/* Inline field error (auth screens only) — injected into the current DOM so typed values are preserved. */
+function V_clearAuthErrors() { document.querySelectorAll('.auth-wrap .f-error').forEach(el => el.remove()); }
+function V_setFieldError(inputId, msg) {
+  V_clearAuthErrors();
+  const f = document.getElementById(inputId);
+  if (!f) return;
+  const box = f.closest('.field');
+  if (!box) return;
+  const span = document.createElement('span');
+  span.className = 'f-error';
+  span.textContent = msg;
+  box.appendChild(span);
+}
+/* Login: Vendor Code + mobile + password — straight in on success, specific error otherwise. */
+function V_doLogin() {
+  const vc = (document.getElementById('f-vcode') || {}).value || '';
+  const mb = (document.getElementById('f-mobile') || {}).value || '';
+  const ps = (document.getElementById('f-pass') || {}).value || '';
+  let field = '', msg = '';
+  if (!V_valVcode(vc)) { field = 'f-vcode'; msg = 'Vendor Code incorrect'; }
+  else if (!V_valMobile(mb)) { field = 'f-mobile'; msg = 'Mobile number not found'; }
+  else if (!V_valPass(ps)) { field = 'f-pass'; msg = 'Incorrect password'; }
+  if (msg) { V_setFieldError(field, msg); V_snackbar(msg); const el = document.getElementById(field); if (el) el.focus(); return; }
+  V_state.authPurpose = ''; V_state.loggedIn = true; V_state.screen = 'home'; V_render();
+  V_snackbar('Signed in · welcome, ' + V_fe.first);
+}
+/* Forgot password: OTP only if Vendor Code AND mobile both match; otherwise name the wrong credential. */
+function V_forgotCheck() {
+  const vc = (document.getElementById('fg-vcode') || {}).value || '';
+  const mb = (document.getElementById('fg-mobile') || {}).value || '';
+  let field = '', msg = '';
+  if (!V_valVcode(vc)) { field = 'fg-vcode'; msg = 'Vendor Code incorrect'; }
+  else if (!V_valMobile(mb)) { field = 'fg-mobile'; msg = 'Mobile number not found'; }
+  if (msg) { V_setFieldError(field, msg); V_snackbar(msg); const el = document.getElementById(field); if (el) el.focus(); return; }
+  V_state.authPurpose = 'forgot'; V_state.screen = 'otp'; V_render(); V_focusOtp();
+  V_snackbar('Record matched · verification code sent to registered mobile');
 }
 
 /* ---------- App bar mapping ---------- */
@@ -2991,9 +3042,9 @@ function V_handleAction(act, el) {
     case 'device-phone': V_state.device = 'phone'; V_render(); break;
     case 'device-tablet': V_state.device = 'tablet'; V_render(); break;
     case 'home': V_state.screen = 'home'; V_render(); break;
-    case 'login': V_state.authPurpose = 'login'; V_state.screen = 'otp'; V_render(); V_focusOtp(); break;
+    case 'login': V_doLogin(); break;
     case 'forgot': V_state.screen = 'forgot'; V_render(); break;
-    case 'forgot-check': V_state.authPurpose = 'forgot'; V_state.screen = 'otp'; V_render(); V_focusOtp(); V_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': V_forgotCheck(); break;
     case 'verify-otp':
       if (V_state.authPurpose === 'forgot') { V_state.screen = 'resetpass'; V_render(); }
       else { V_state.authPurpose = ''; V_state.loggedIn = true; V_state.screen = 'home'; V_render(); V_snackbar('Signed in · welcome, ' + V_fe.first); }
