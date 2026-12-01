@@ -291,4 +291,27 @@ class Api {
   Future<Map<String, dynamic>> overrideAttendance(
           String id, Map<String, dynamic> body) =>
       _schoolPatch('/attendance/$id/override', body);
+
+  /// GET /attendance/records?class_id=&att_date= — per-student attendance rows
+  /// for ONE class + date (C16/C34). Scope is the same as the roster: a
+  /// school-wide (Principal) caller gets every row of their own school's class;
+  /// an unassigned caller is rejected server-side (403). Each row carries only
+  /// identification + the mark: {studentId, admissionNo, rollNo, fullName,
+  /// status (null = unmarked), attendanceId (null = no record yet),
+  /// previousStatus, overriddenBy, overriddenAt, overrideReason}. Unwraps the
+  /// `data` list like [busManifest].
+  Future<List<dynamic>> attendanceRecords(
+      {required String classId, required String attDate}) async {
+    final path = '/attendance/records?class_id='
+        '${Uri.encodeQueryComponent(classId)}'
+        '&att_date=${Uri.encodeQueryComponent(attDate)}';
+    final r = await _get(path);
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('attendance/records ${r.statusCode} ${_errText(r)}');
+  }
 }

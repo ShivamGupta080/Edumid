@@ -1,0 +1,413 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_scaffold.dart';
+import '../m3/m3_theme.dart';
+import 'principal_extras.dart';
+import 'principal_forms.dart';
+import 'principal_home.dart';
+import 'principal_members.dart';
+import 'principal_ops.dart';
+import 'principal_quick.dart';
+import 'principal_activity.dart';
+import 'principal_vorder.dart';
+
+/// Material You Principal (school_admin) app — a faithful port of the EdumID
+/// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
+/// + vibrant gradient/container colours). All 39 prototype screens are routed
+/// here; contract-backed screens (students/teachers/staff/classes/proofs/
+/// notices/complaints) load live from the backend; the remaining screens use
+/// faithful sample data from [PrData].
+class PrincipalApp extends StatefulWidget {
+  const PrincipalApp({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<PrincipalApp> createState() => _PrincipalAppState();
+}
+
+class _PrincipalAppState extends State<PrincipalApp> {
+  /// The 39 screens in the prototype's SCREENS order (authoritative).
+  static const List<String> _screens = [
+    'principal', 'projects', 'studio', 'datahome', 'data', 'classes', 'student',
+    'attendance', 'attdetail', 'proofs', 'orders', 'delivery', 'reprints',
+    'complaints', 'notices', 'settings', 'formset', 'profile', 'teachers',
+    'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
+    'social', 'access', 'activity', 'purchase', 'invoices', 'invoice',
+    'requests', 'newrequest', 'newstudent', 'newteacher', 'newstaff',
+    'checkout', 'quotes', 'quote',
+  ];
+
+  static const List<M3Destination> _nav = [
+    M3Destination('principal', 'Home', Icons.home_outlined),
+    M3Destination('classes', 'Students', Icons.school_outlined),
+    M3Destination('attendance', 'Attendance', Icons.event_available_outlined),
+    M3Destination('proofs', 'Proofs', Icons.fact_check_outlined),
+    M3Destination('__more', 'More', Icons.apps_outlined),
+  ];
+
+  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  static const List<M3Destination> _moreSheet = [
+    M3Destination('projects', 'Projects', Icons.assignment_outlined),
+    M3Destination('orders', 'Order progress', Icons.print_outlined),
+    M3Destination('delivery', 'Delivery', Icons.local_shipping_outlined),
+    M3Destination('reprints', 'Reprints', Icons.print_disabled_outlined),
+    M3Destination('complaints', 'Complaints', Icons.report_problem_outlined),
+    M3Destination('notices', 'Notices', Icons.notifications_none_outlined),
+    M3Destination('teachers', 'Teachers', Icons.person_outline),
+    M3Destination('staff', 'Staff', Icons.groups_outlined),
+    M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
+    M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
+  ];
+
+  String _route = 'principal';
+  String _productId = 'p1';
+  String _invoiceNo = 'INV-2041';
+  String _quoteNo = 'Q-7788';
+  final List<String> _stack = [];
+
+  int get _screenNumber => _screens.indexOf(_route) + 1;
+
+  void _go(String id) {
+    if (id == _route) return;
+    setState(() {
+      _stack.add(_route);
+      _route = id;
+    });
+  }
+
+  /// Quick Actions sheet selection: navigate to the built screen, or show the
+  /// prototype's "quick workflow coming soon" toast for not-yet-built actions.
+  void _onQuickAction(String route) {
+    if (route.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Quick workflow coming soon')),
+      );
+      return;
+    }
+    _go(route);
+  }
+
+  void _back() {
+    setState(() {
+      if (_stack.isNotEmpty) _route = _stack.removeLast();
+    });
+  }
+
+  bool get _isHome {
+    const homeTabs = {'principal', 'classes', 'attendance', 'proofs'};
+    return homeTabs.contains(_route) || !_screens.contains(_route);
+  }
+
+  Widget _body() => switch (_route) {
+        'principal' => _HomeHost(api: widget.api, onOpen: _go),
+        'projects' => ProjectsScreen(onOpenOrders: () => _go('orders')),
+        'studio' => const _StubScreen(
+            title: 'Studio',
+            sub: 'Card design studio (C21-C29) is managed on the portal.'),
+        'datahome' || 'data' => DataHomeScreen(onOpen: _go),
+        'classes' => ClassesScreen(api: widget.api),
+        'student' => StudentDetailScreen(api: widget.api, onBack: _back),
+        'attendance' => AttendanceScreen(api: widget.api),
+        'attdetail' => AttDetailScreen(onBack: _back),
+        'proofs' => ProofsScreen(api: widget.api),
+        'orders' => const OrdersScreen(),
+        'delivery' => const DeliveryScreen(),
+        'reprints' => const ReprintsScreen(),
+        'complaints' => ComplaintsScreen(api: widget.api),
+        'notices' => NoticesScreen(api: widget.api),
+        'settings' => const SettingsScreen(),
+        'formset' => const FormsetScreen(),
+        'profile' => const ProfileScreen(),
+        'teachers' =>
+            TeachersScreen(api: widget.api, onAdd: () => _go('newteacher')),
+        'staff' => StaffScreen(api: widget.api, onAdd: () => _go('newstaff')),
+        'transport' => const TransportScreen(),
+        'reports' => const ReportsScreen(),
+        'products' => ProductsScreen(onOpen: (id) {
+            _productId = id;
+            _go('product');
+          }),
+        'product' => ProductScreen(
+            productId: _productId,
+            onCheckout: () => _go('checkout'),
+            onBack: _back),
+        'pupdates' => const PupdatesScreen(),
+        'social' => SocialScreen(onBack: _back),
+        'access' => const _StubScreen(
+            title: 'Access',
+            sub: 'Role permission & account access console (C66) - read-only view.'),
+        'activity' => ActivityScreen(),
+        'purchase' => const PurchaseScreen(),
+        'invoices' => InvoicesScreen(onOpen: (no) {
+            _invoiceNo = no;
+            _go('invoice');
+          }),
+        'invoice' => InvoiceScreen(invoiceNo: _invoiceNo, onBack: _back),
+        'requests' => RequestsScreen(onNew: () => _go('newrequest')),
+        'newrequest' => const NewRequestScreen(),
+        'newstudent' => NewStudentScreen(api: widget.api, onDone: _back),
+        'newteacher' =>
+            NewMemberScreen(api: widget.api, kind: 'teacher', onDone: _back),
+        'newstaff' =>
+            NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back),
+        'checkout' => const CheckoutScreen(),
+        'quotes' => QuotesScreen(onOpen: (no) {
+            _quoteNo = no;
+            _go('quote');
+          }),
+        'quote' => QuoteScreen(quoteNo: _quoteNo, onBack: _back),
+        _ => _HomeHost(api: widget.api, onOpen: _go),
+      };
+
+  (String, String) _titleFor(String id) => switch (id) {
+        'principal' => ('Home', 'Green Valley Public School'),
+        'projects' => ('Projects', 'Project oversight'),
+        'studio' => ('Studio', 'Card design studio'),
+        'datahome' => ('Data', 'Data & documents'),
+        'data' => ('Data', 'Data & documents'),
+        'classes' => ('Classes', 'Roster & enrollment'),
+        'student' => ('Student record', ''),
+        'attendance' => ('Attendance', 'School-wide monitor'),
+        'attdetail' => ('Attendance record', ''),
+        'proofs' => ('Proofs', 'Correction approvals'),
+        'orders' => ('Orders', 'Production progress'),
+        'delivery' => ('Delivery', 'Receipt acknowledgement'),
+        'reprints' => ('Reprints', 'Final approval'),
+        'complaints' => ('Complaints', 'SLA-aware tracking'),
+        'notices' => ('Notices', 'Announcements'),
+        'settings' => ('Settings', 'Notification preferences'),
+        'formset' => ('Form set', 'Form-set configuration'),
+        'profile' => ('My profile', ''),
+        'teachers' => ('Teachers', 'Teacher directory'),
+        'staff' => ('Staff', 'Staff directory'),
+        'transport' => ('Transport', 'Routes & drivers'),
+        'reports' => ('Reports', 'Monthly & custom reports'),
+        'products' => ('Products', 'Vendor catalogue'),
+        'product' => ('Product', ''),
+        'pupdates' => ('Production updates', 'Vendor progress'),
+        'social' => ('Social', 'Growth posts'),
+        'access' => ('Access', 'Roles & permissions'),
+        'activity' => ('Activity', 'Campus usage'),
+        'purchase' => ('Purchase orders', 'Order history'),
+        'invoices' => ('Invoices', 'Vendor billing'),
+        'invoice' => ('Invoice', ''),
+        'requests' => ('Requests', 'Vendor requests'),
+        'newrequest' => ('New request', ''),
+        'newstudent' => ('Add student', ''),
+        'newteacher' => ('Add teacher', ''),
+        'newstaff' => ('Add staff', ''),
+        'checkout' => ('Checkout', 'Place order'),
+        'quotes' => ('Quotes', 'Vendor quotes'),
+        'quote' => ('Quote', ''),
+        _ => ('Home', 'Green Valley Public School'),
+      };
+
+  void _openAllScreens() {
+    final cs = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('All screens',
+                  style: TextStyle(
+                      fontSize: M3Type.sectionHead,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            for (var i = 0; i < _screens.length; i++)
+              ListTile(
+                dense: true,
+                leading: ScreenNumBadge('PR${i + 1}'),
+                title: Text(_titleFor(_screens[i]).$1,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        color: _route == _screens[i]
+                            ? cs.primary
+                            : cs.onSurface)),
+                selected: _route == _screens[i],
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _go(_screens[i]);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _titleFor(_route);
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop && _stack.isNotEmpty) _back();
+      },
+      child: AppScaffold(
+        screenId: _route,
+        screenNumber: 'PR$_screenNumber',
+        title: t.$1,
+        body: _body(),
+        destinations: _nav,
+        selectedId: _isHome ? _route : null,
+        onDestinationSelected: _go,
+        onMoreSelected: _go,
+        moreDestinations: _moreSheet,
+        moreTitle: 'More',
+        unreadCount: 4,
+        actions: [
+          IconButton(
+              tooltip: 'All screens',
+              icon: const Icon(Icons.menu),
+              onPressed: _openAllScreens),
+        ],
+        fab: QuickActionsFab(
+          onOpen: () => showQuickActionsSheet(context, onSelect: _onQuickAction),
+        ),
+      ),
+    );
+  }
+}
+
+/// A faithful read-only view for portal-managed consoles (studio / access /
+/// activity) so no prototype route renders as a dead placeholder.
+class _StubScreen extends StatelessWidget {
+  const _StubScreen({required this.title, required this.sub});
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead(title, trailing: StatusChip('Portal', dot: true)),
+        Text(sub, style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  gradient: M3Vibrant.heroGradient(cs),
+                  borderRadius: BorderRadius.circular(18)),
+              child: Icon(Icons.widgets_outlined, color: cs.onPrimary, size: 32),
+            ),
+            const SizedBox(height: 16),
+            Text('$title is managed on the web portal.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            const SizedBox(height: 8),
+            Text(sub,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            Text('This rebuild renders it read-only; open the portal for full editing.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Home host: fetches the REAL /school/overview + /school/students and passes
+/// them to the presentational [PrincipalHomeScreen], surfacing loading / error
+/// / retry states (contract-backed home numbers).
+class _HomeHost extends StatefulWidget {
+  const _HomeHost({required this.api, required this.onOpen});
+  final Api api;
+  final ValueChanged<String> onOpen;
+
+  @override
+  State<_HomeHost> createState() => _HomeHostState();
+}
+
+class _HomeHostState extends State<_HomeHost> {
+  Map<String, dynamic>? _overview;
+  List<dynamic> _students = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    Map<String, dynamic>? ov;
+    List<dynamic> st = const [];
+    String? err;
+    try {
+      ov = await widget.api.schoolOverview();
+    } catch (_) {
+      ov = null;
+    }
+    try {
+      st = await widget.api.schoolStudents();
+    } catch (_) {
+      err = 'Could not reach the school server. Check your connection and retry.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _overview = ov;
+      _students = st;
+      _loading = false;
+      _error = err;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: PrincipalHomeScreen(
+        overview: _overview,
+        students: _students,
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        onOpenRoster: () => widget.onOpen('classes'),
+        onOpenAttendance: () => widget.onOpen('attendance'),
+        onOpenProofs: () => widget.onOpen('proofs'),
+        onOpenNotices: () => widget.onOpen('notices'),
+        onOpenComplaints: () => widget.onOpen('complaints'),
+        onOpenProjects: () => widget.onOpen('projects'),
+        onOpenOrders: () => widget.onOpen('orders'),
+        onOpenDelivery: () => widget.onOpen('delivery'),
+        onOpenReprints: () => widget.onOpen('reprints'),
+        onOpenProducts: () => widget.onOpen('products'),
+        onOpenSocial: () => widget.onOpen('social'),
+        onOpenStudio: () => widget.onOpen('studio'),
+        onOpenClasses: () => widget.onOpen('classes'),
+        onOpenTeachers: () => widget.onOpen('teachers'),
+        onOpenStaff: () => widget.onOpen('staff'),
+        onOpenTransport: () => widget.onOpen('transport'),
+      ),
+    );
+  }
+}

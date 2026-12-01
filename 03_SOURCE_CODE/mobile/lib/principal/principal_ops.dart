@@ -1,0 +1,1927 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_theme.dart';
+import 'principal_data.dart';
+import 'principal_widgets.dart';
+
+/// PROJECTS: client project cards (sample data).
+class ProjectsScreen extends StatelessWidget {
+  const ProjectsScreen({super.key, required this.onOpenOrders});
+  final VoidCallback onOpenOrders;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final active = PrData.projects.where((p) => p['status'] != 'Delivered').length;
+    final delivered = PrData.projects.where((p) => p['status'] == 'Delivered').length;
+    final total = PrData.projects.fold<int>(0, (a, p) => a + (p['qty'] as int));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Projects',
+            trailing: StatusChip('${PrData.projects.length} total', dot: true)),
+        Text('Server-aggregated stage counts (PRS §15.3).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        StatGrid(
+          cards: [
+            StatCard(icon: Icons.assignment_outlined, value: '$active', label: 'Active projects', tone: 0),
+            StatCard(icon: Icons.check_circle_outline, value: '$delivered', label: 'Delivered', tone: 1),
+            StatCard(icon: Icons.badge_outlined, value: '$total', label: 'Cards in scope', tone: 2),
+            StatCard(
+                icon: Icons.print_outlined,
+                value: '${PrData.projects.where((p) => p['status'] == 'In Production').length}',
+                label: 'In production',
+                tone: 0),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (final p in PrData.projects) ...[
+          _projectCard(context, p),
+          const SizedBox(height: 10),
+        ],
+        // Design Selection & Approval workflow entry
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: cs.primary),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44, height: 44, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(13)),
+                    child: Icon(Icons.palette_outlined, color: cs.onPrimary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Design Selection & Approval',
+                            style: TextStyle(
+                                fontSize: M3Type.listTitle,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onPrimaryContainer)),
+                        Text('Select designs · build assignment rules · allocation · validation · proof · lock. Full 7-stage workflow.',
+                            style: TextStyle(
+                                fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(0.85))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _projectCard(BuildContext context, Map<String, dynamic> p) {
+    final cs = Theme.of(context).colorScheme;
+    final pr = PrData.stageProgress(p);
+    final ok = p['status'] == 'Delivered';
+    final warn = p['status'] == 'In Production';
+    final tone = ok ? 1 : (warn ? 0 : 2);
+    final icon = ok ? Icons.check_circle_outline : (warn ? Icons.print_outlined : Icons.pending_outlined);
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 44, height: 44, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: M3Vibrant.container(cs, tone),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: M3Vibrant.onContainer(cs, tone)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p['name'],
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('${p['grade']} · ${p['template']}',
+                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            PrPill(p['status']),
+          ],
+        ),
+        const SizedBox(height: 14),
+        PrProgress(value: (pr.toDouble().toDouble())),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            _meta(context, '${p['qty']}', 'Cards'),
+            _meta(context, '$pr%', 'Progress'),
+            _meta(context, p['vendor'], 'Vendor'),
+            _meta(context, p['due'], 'Due'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _meta(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.listSub, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text(l, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// PROOFS (C36): `GET /school/proofs`, live-wired, with a bulk-approve bar.
+class ProofsScreen extends StatefulWidget {
+  const ProofsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<ProofsScreen> createState() => _ProofsScreenState();
+}
+
+class _ProofsScreenState extends State<ProofsScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+  String _filter = 'pending';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolProofs();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load proofs.'; _loading = false; });
+    }
+  }
+
+  List<dynamic> get _filtered {
+    if (_filter == 'pending') {
+      return _items.where((p) =>
+          '${(p as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending').toList();
+    }
+    return _items;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pending = _items.where((p) =>
+        '${(p as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending').length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Correction request pending',
+              trailing: StatusChip('$pending pending', tone: PillTone.warn, dot: true)),
+          Text('You are the default final approver (C36). Delegation active: ${PrData.delegation}.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            M3Chip('Pending ($pending)',
+                selected: _filter == 'pending',
+                onTap: () => setState(() => _filter = 'pending')),
+            M3Chip('All', selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
+          ]),
+          const SizedBox(height: 10),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _filtered,
+            onRetry: _load,
+            emptyIcon: Icons.verified_user_outlined,
+            emptyTitle: 'Queue clear',
+            emptySub: _filter == 'pending'
+                ? 'No proofs are waiting on your approval.'
+                : 'No proofs on record.',
+            builder: (context, items) => Column(
+              children: [
+                for (final p in items) ...[
+                  _proofCard(context, p as Map<String, dynamic>),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _proofCard(BuildContext context, Map<String, dynamic> p) {
+    final cs = Theme.of(context).colorScheme;
+    final pending = '${p['status']}'.toLowerCase() == 'pending';
+    final tags = (p['tags'] as List?)?.cast<String>() ?? const <String>[];
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48, height: 48, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: pending ? cs.primaryContainer : cs.secondaryContainer,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(Icons.badge_outlined,
+                  color: pending ? cs.onPrimaryContainer : cs.onSecondaryContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('${p['id']}',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurfaceVariant)),
+                      const SizedBox(width: 8),
+                      PrPill(p['status']),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${p['student']} · ${p['cls']} · Roll ${p['roll']} · ${p['admission']}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('proof ${p['version']} · GET /api/proofs/:projectId',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final t in tags) StatusChip(t, dot: true),
+                    ]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        if ('${p['remarks']}'.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text('${p['remarks']}',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          PrActionChip('View proof', icon: Icons.visibility_outlined),
+          PrActionChip('Zoom', icon: Icons.zoom_in_outlined),
+          PrActionChip('History', icon: Icons.history_outlined),
+        ]),
+        if (pending) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: PrButton('Request changes', onTap: () {}, outlined: true)),
+              const SizedBox(width: 8),
+              Expanded(child: PrButton('Approve', icon: Icons.thumb_up_outlined, onTap: () {})),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// ORDERS: project order progress (sample data).
+class OrdersScreen extends StatelessWidget {
+  const OrdersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = PrData.projects.first;
+    final pr = PrData.stageProgress(p);
+    final stages = ['Queued', 'Printing', 'Finishing', 'QC', 'Dispatched', 'Delivered'];
+    final doneCards = ['Queued', 'Printing', 'Finishing', 'QC']
+        .fold<int>(0, (a, s) => a + (((p['stages'] as Map<String, dynamic>)[s] as num?)?.toInt() ?? 0));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Order progress', trailing: PrPill(p['status'])),
+        // project chips
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final x in PrData.projects)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: M3Chip('${(x['name'] as String).split('\u2014')[0].trim()}',
+                      selected: x['id'] == p['id']),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44, height: 44, alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: cs.primaryContainer, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(Icons.print_outlined, color: cs.onPrimaryContainer),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p['name'],
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text('${p['grade']} · ${p['template']} · ${p['vendor']}',
+                          style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _meta(context, '${p['qty']}', 'Cards'),
+                _meta(context, '$pr%', 'Progress'),
+                _meta(context, '$doneCards', 'Through QC'),
+                _meta(context, p['due'], 'Due'),
+              ],
+            ),
+            const SizedBox(height: 14),
+            for (var i = 0; i < stages.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    SizedBox(
+                        width: 90,
+                        child: Text(stages[i],
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant))),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                              child: PrProgress(
+                                  value: (((p['stages'] as Map<String, dynamic>)[stages[i]] as num?)?.toDouble() ?? 0) /
+                                      (p['qty'] as int) * 100)),
+                          SizedBox(
+                            width: 44,
+                            child: Text('${(p['stages'] as Map<String, dynamic>)[stages[i]] ?? 0}',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                    fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
+            PrProgress(value: (pr.toDouble().toDouble())),
+          ],
+        ),
+        SectionHead('Production timeline',
+            trailing: PrActionChip('Stage', icon: Icons.add_outlined)),
+        SectionCard(
+          flat: true,
+          children: [
+            for (final ev in (p['events'] as List))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                        (ev['done'] == true)
+                            ? Icons.check_circle
+                            : Icons.circle_outlined,
+                        size: 18,
+                        color: (ev['done'] == true) ? cs.primary : cs.onSurfaceVariant),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(ev['t'],
+                              style: TextStyle(
+                                  fontSize: M3Type.listSub,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface)),
+                          Text(ev['s'],
+                              style: TextStyle(
+                                  fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                          Text(ev['time'],
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny,
+                                  color: cs.onSurfaceVariant.withOpacity(0.8))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: const Text(
+            'C10 · C13: Stage changes are recorded with timestamps, responsible staff and remarks; only the Production Manager starts printing. Principal view is read-only.',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _meta(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.listSub, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text(l, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// DELIVERY (C26): receipt acknowledgement (sample data).
+class DeliveryScreen extends StatelessWidget {
+  const DeliveryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pending = PrData.deliveries.where((d) => d['status'] == 'Partial').length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Delivery',
+            trailing: StatusChip('$pending discrepancies',
+                tone: pending > 0 ? PillTone.warn : PillTone.ok, dot: true)),
+        Text('Multi-level acknowledgement (C26): Production Manager dispatch → Vendor status → Principal receipt → Teacher distribution.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        for (final d in PrData.deliveries) ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44, height: 44, alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: d['status'] == 'Partial' ? cs.errorContainer : cs.secondaryContainer,
+                      borderRadius: BorderRadius.circular(13)),
+                    child: Icon(Icons.local_shipping_outlined,
+                        color: d['status'] == 'Partial'
+                            ? cs.onErrorContainer
+                            : cs.onSecondaryContainer),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(d['project'],
+                            style: TextStyle(
+                                fontSize: M3Type.listTitle,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text('${d['orderNo']} · ${d['courier']} · AWB ${d['awb']} · ${d['date']}',
+                            style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  PrPill(d['status']),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _qty(context, '${d['qtySent']}', 'Sent'),
+                  _qty(context, '${d['qtyDelivered']}', 'Received'),
+                  _qty(context, '${(d['qtySent'] as int) - (d['qtyDelivered'] as int)}', 'Short'),
+                ],
+              ),
+              if ('${d['by']}'.isNotEmpty && '${d['by']}' != '') ...[
+                const SizedBox(height: 10),
+                Text(d['by'],
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+              if (d['status'] != 'Delivered' && (d['qtySent'] as int) > 0) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: PrButton('Report', icon: Icons.report_outlined, onTap: () {}, outlined: true)),
+                    const SizedBox(width: 8),
+                    Expanded(child: PrButton('Confirm receipt', icon: Icons.assignment_turned_in_outlined, onTap: () {})),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _qty(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text(l, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// REPRINTS (C25): final approval (sample data).
+class ReprintsScreen extends StatelessWidget {
+  const ReprintsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final withP = PrData.reprints.where((r) => r['status'] == 'With Principal').length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Reprint requests',
+            trailing: StatusChip('$withP with you',
+                tone: withP > 0 ? PillTone.warn : PillTone.ok, dot: true)),
+        Text('C25: Student → Teacher → Principal final approval. Printing starts only after approval.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        for (final r in PrData.reprints) ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44, height: 44, alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: r['status'] == 'Approved'
+                          ? cs.secondaryContainer
+                          : r['status'] == 'With Principal'
+                              ? cs.primaryContainer
+                              : cs.errorContainer,
+                      borderRadius: BorderRadius.circular(13)),
+                    child: Icon(
+                        r['status'] == 'Approved'
+                            ? Icons.check
+                            : r['status'] == 'With Principal'
+                                ? Icons.pending_outlined
+                                : Icons.schedule_outlined,
+                        color: r['status'] == 'Approved'
+                            ? cs.onSecondaryContainer
+                            : r['status'] == 'With Principal'
+                                ? cs.onPrimaryContainer
+                                : cs.onErrorContainer),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Text('${r['id']}',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurfaceVariant)),
+                          const SizedBox(width: 8),
+                          PrPill(r['status']),
+                        ]),
+                        const SizedBox(height: 4),
+                        Text('${r['student']} · ${r['cls']} · ${r['reason']} · ${r['qty']} card · ${r['date']}',
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text('Raised by: ${r['by']}',
+                            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(r['note'],
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ),
+              if (r['status'] == 'With Principal') ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: PrButton('Reject', onTap: () {}, outlined: true)),
+                    const SizedBox(width: 8),
+                    Expanded(child: PrButton('Approve', icon: Icons.check, onTap: () {})),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        Container(
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle_outline, color: cs.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text('$withP awaiting your final approval (C25)',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
+              PrButton('Approve all', icon: Icons.check, onTap: () {}, small: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// COMPLAINTS (C37 · C44): SLA-aware, `GET /school/complaints` + status update.
+class ComplaintsScreen extends StatefulWidget {
+  const ComplaintsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<ComplaintsScreen> createState() => _ComplaintsScreenState();
+}
+
+class _ComplaintsScreenState extends State<ComplaintsScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+  String _filter = 'open';
+  String? _busyId;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolComplaints();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load complaints.'; _loading = false; });
+    }
+  }
+
+  List<dynamic> get _filtered {
+    if (_filter == 'open') {
+      return _items.where((c) => '${(c as Map<String, dynamic>)['status']}'.toLowerCase() != 'closed').toList();
+    }
+    return _items;
+  }
+
+  Future<void> _close(Map<String, dynamic> c) async {
+    final id = '${c['id']}';
+    setState(() => _busyId = id);
+    try {
+      await widget.api.updateComplaintStatus(id, 'closed');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Complaint $id closed (C37).')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not update the complaint.')));
+      setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final open = _items.where((c) => '${(c as Map<String, dynamic>)['status']}'.toLowerCase() != 'closed').length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Complaints',
+              trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: () {})),
+          Text('School-level (C37 · C44) · SLA-aware, priority-tagged; overdue escalates.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            M3Chip('Open ($open)', selected: _filter == 'open',
+                onTap: () => setState(() => _filter = 'open')),
+            M3Chip('All', selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
+          ]),
+          const SizedBox(height: 10),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _filtered,
+            onRetry: _load,
+            emptyIcon: Icons.report_problem_outlined,
+            emptyTitle: 'No complaints',
+            emptySub: _filter == 'open'
+                ? 'No open complaints. School is all clear.'
+                : 'No complaints on record.',
+            builder: (context, items) => Column(
+              children: [
+                for (final c in items) ...[
+                  _complaintCard(context, c as Map<String, dynamic>),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _complaintCard(BuildContext context, Map<String, dynamic> c) {
+    final cs = Theme.of(context).colorScheme;
+    final status = '${c['status']}'.toLowerCase();
+    final closed = status == 'closed';
+    final slaPct = ((c['slaPct'] as num?)?.toDouble() ?? 0).clamp(0, 100);
+    final prio = '${c['priority']}'.toLowerCase();
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44, height: 44, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: closed ? cs.secondaryContainer : cs.errorContainer,
+                borderRadius: BorderRadius.circular(13)),
+              child: Icon(Icons.report_problem_outlined,
+                  color: closed ? cs.onSecondaryContainer : cs.onErrorContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Text('${c['id']}',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant)),
+                    const SizedBox(width: 8),
+                    StatusChip(prio.toUpperCase(),
+                        tone: prio == 'critical' || prio == 'high'
+                            ? PillTone.err
+                            : PillTone.warn),
+                    const SizedBox(width: 6),
+                    PrPill(c['status']),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text('${c['subject']}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('${c['category']} · assigned: ${c['assignee']} · opened ${c['opened']}',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text('${c['progress']}',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ),
+        const SizedBox(height: 10),
+        PrProgress(value: (slaPct).toDouble()),
+        const SizedBox(height: 4),
+        Text('SLA response window · due ${c['slaDue']} · ${slaPct.round()}% elapsed',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        if (!closed) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: PrButton('Escalate', onTap: () {}, outlined: true)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PrButton('Close (C37)',
+                    icon: Icons.check,
+                    onTap: _busyId == c['id'] ? null : () => _close(c)),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// NOTICES: `GET /school/notices`, live-wired.
+class NoticesScreen extends StatefulWidget {
+  const NoticesScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<NoticesScreen> createState() => _NoticesScreenState();
+}
+
+class _NoticesScreenState extends State<NoticesScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+  String? _newTitle;
+  String? _newBody;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolNotices();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load notices.'; _loading = false; });
+    }
+  }
+
+  Future<void> _create() async {
+    if (_newTitle == null || _newTitle!.trim().isEmpty) return;
+    try {
+      await widget.api.createNotice({'title': _newTitle!.trim(), 'body': _newBody?.trim()});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Notice published.')));
+      setState(() { _newTitle = null; _newBody = null; });
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not publish the notice.')));
+    }
+  }
+
+  void _compose() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+            left: 20, right: 20, bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('New notice',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(ctx).colorScheme.onSurface)),
+            const SizedBox(height: 12),
+            TextField(
+              decoration: const InputDecoration(hintText: 'Title', border: OutlineInputBorder()),
+              onChanged: (v) => _newTitle = v,
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              maxLines: 3,
+              decoration: const InputDecoration(hintText: 'Body', border: OutlineInputBorder()),
+              onChanged: (v) => _newBody = v,
+            ),
+            const SizedBox(height: 12),
+            PrButton('Publish', icon: Icons.send_outlined, onTap: () { Navigator.pop(ctx); _create(); }),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Notices',
+              trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: _compose)),
+          Text('GET/POST /school/notices · announcements broadcast to all roles.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.notifications_none_outlined,
+            emptyTitle: 'No notices yet',
+            emptySub: 'Publish the first announcement to your school.',
+            emptyAction: PrButton('New notice', icon: Icons.add_outlined, onTap: _compose),
+            builder: (context, items) => SectionCard(
+              flat: true,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: cs.outlineVariant),
+                  _noticeRow(context, items[i]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _noticeRow(BuildContext context, dynamic n) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (n as Map<String, dynamic>).cast<String, dynamic>();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 8, height: 8, margin: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${m['title'] ?? ''}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${m['body'] ?? ''}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${m['createdAt'] ?? 'Just now'}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny,
+                        color: cs.onSurfaceVariant.withOpacity(0.8))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ATTENDANCE (C16 · C34): school-wide monitor, live from the backend.
+///
+/// The meta counts come from GET /attendance/summary; the per-student roster
+/// for one class + date comes from GET /attendance/records; the Principal's
+/// audited override (previous → new + reason + timestamp) goes through
+/// PATCH /attendance/:id/override. No sample data — every number is real.
+class AttendanceScreen extends StatefulWidget {
+  const AttendanceScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+/// One day of the real 6-day present-count trend (from /attendance/summary).
+class _TrendDay {
+  const _TrendDay(this.day, this.present, this.today);
+  final String day; // YYYY-MM-DD
+  final int present;
+  final bool today;
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  int _tab = 0;
+  static const _tabs = ['By class', '6-day trend', 'Corrections', 'Audit log'];
+
+  // ── School-wide meta summary (GET /attendance/summary) ────────────────────
+  bool _sumLoading = true;
+  String? _sumError;
+  int _sumTotal = 0;
+  int _sumPresent = 0;
+  int _sumAbsent = 0;
+
+  // ── Class picker (GET /school/classes) ────────────────────────────────────
+  List<dynamic> _classes = const [];
+  bool _classesLoading = true;
+
+  // ── By-class roster (GET /attendance/records) ─────────────────────────────
+  String? _classId;
+  DateTime _date = DateTime.now();
+  late final TextEditingController _dateCtrl;
+  List<dynamic> _records = const [];
+  bool _recordsLoading = false;
+  String? _recordsError;
+
+  // ── 6-day trend (GET /attendance/summary per day) ─────────────────────────
+  List<_TrendDay> _trendDays = const [];
+  bool _trendLoading = false;
+  String? _trendError;
+
+  static String _fmt(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  void initState() {
+    super.initState();
+    _dateCtrl = TextEditingController(text: _fmt(_date));
+    _loadSummary();
+    _loadClasses();
+  }
+
+  @override
+  void dispose() {
+    _dateCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([_loadSummary(), _loadClasses()]);
+    if (_tab == 1 && _trendDays.isEmpty) await _loadTrend();
+    if (_classId != null) await _loadRecords();
+  }
+
+  Future<void> _loadSummary() async {
+    setState(() {
+      _sumLoading = true;
+      _sumError = null;
+    });
+    try {
+      final data =
+          await widget.api.attendanceSummary({'att_date': _fmt(_date)});
+      if (!mounted) return;
+      final classes = (data['classes'] as List?) ?? const [];
+      var t = 0, p = 0, a = 0;
+      for (final c in classes) {
+        final m = (c as Map).cast<String, dynamic>();
+        t += (m['total'] as num?)?.toInt() ?? 0;
+        p += (m['present'] as num?)?.toInt() ?? 0;
+        a += (m['absent'] as num?)?.toInt() ?? 0;
+      }
+      setState(() {
+        _sumTotal = t;
+        _sumPresent = p;
+        _sumAbsent = a;
+        _sumLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sumError = '$e';
+        _sumLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadClasses() async {
+    setState(() => _classesLoading = true);
+    try {
+      final c = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = c;
+        _classesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _classesLoading = false);
+    }
+  }
+
+  Future<void> _loadRecords() async {
+    final classId = _classId;
+    if (classId == null) return;
+    setState(() {
+      _recordsLoading = true;
+      _recordsError = null;
+    });
+    try {
+      final r = await widget.api
+          .attendanceRecords(classId: classId, attDate: _fmt(_date));
+      if (!mounted) return;
+      setState(() {
+        _records = r;
+        _recordsLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _recordsError = '$e';
+        _recordsLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadTrend() async {
+    setState(() {
+      _trendLoading = true;
+      _trendError = null;
+    });
+    try {
+      final results = await Future.wait([
+        for (var i = 5; i >= 0; i--)
+          widget.api.attendanceSummary(
+              {'att_date': _fmt(_date.subtract(Duration(days: i)))}),
+      ]);
+      if (!mounted) return;
+      final days = <_TrendDay>[];
+      for (var i = 0; i < results.length; i++) {
+        final data = results[i];
+        final classes = (data['classes'] as List?) ?? const [];
+        var p = 0;
+        for (final c in classes) {
+          p += ((c as Map)['present'] as num?)?.toInt() ?? 0;
+        }
+        final d = _date.subtract(Duration(days: 5 - i));
+        days.add(_TrendDay(_fmt(d), p, _fmt(d) == _fmt(_date)));
+      }
+      setState(() {
+        _trendDays = days;
+        _trendLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _trendError = '$e';
+        _trendLoading = false;
+      });
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked == null) return;
+    setState(() {
+      _date = picked;
+      _dateCtrl.text = _fmt(picked);
+    });
+    _loadSummary();
+    if (_classId != null) _loadRecords();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _refreshAll,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Attendance monitor',
+              trailing:
+                  StatusChip(_sumLoading ? '…' : '${_pct()}% today', dot: true)),
+          Text('School-wide view (C16 · C34) · GET /attendance/summary · '
+              'GET /attendance/records · PATCH /attendance/:id/override.',
+              style:
+                  TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          PrSegTabs(
+            tabs: _tabs,
+            selected: _tab,
+            onSelect: (i) {
+              setState(() => _tab = i);
+              if (i == 1 && _trendDays.isEmpty && !_trendLoading) _loadTrend();
+            },
+          ),
+          const SizedBox(height: 12),
+          _metaRow(context),
+          const SizedBox(height: 12),
+          if (_tab == 0)
+            _byClass(context)
+          else if (_tab == 1)
+            _trend(context)
+          else if (_tab == 2)
+            _corrections(context)
+          else
+            _audit(context),
+        ],
+      ),
+    );
+  }
+
+  int _pct() => _sumTotal == 0 ? 0 : (_sumPresent * 100 / _sumTotal).round();
+
+  Widget _metaRow(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_sumLoading) return const PrSkeletonList();
+    if (_sumError != null) {
+      return Column(children: [
+        PrError(message: _sumError!, onRetry: _loadSummary),
+        const SizedBox(height: 12),
+      ]);
+    }
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            _metaTile(context, '$_sumTotal', 'Total'),
+            _metaTile(context, '$_sumPresent', 'Present'),
+            _metaTile(context, '$_sumAbsent', 'Absent'),
+            _metaTile(context, '${_pct()}%', 'Attendance %'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text('Marked attendance records for ${_fmt(_date)}; every override is '
+            'audited with previous → new, reason and timestamp (C16 · C34).',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
+
+  Widget _metaTile(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.listTitle,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface)),
+          Text(l,
+              textAlign: TextAlign.center,
+              style:
+                  TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _byClass(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_classesLoading)
+              const LinearProgressIndicator()
+            else
+              DropdownButtonFormField<String>(
+                value: _classId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Class',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.school_outlined),
+                ),
+                items: [
+                  for (final c in _classes)
+                    DropdownMenuItem<String>(
+                      value: '${c['id']}',
+                      child: Text('${c['name'] ?? c['id']}'),
+                    ),
+                ],
+                onChanged: (v) {
+                  setState(() => _classId = v);
+                  _loadRecords();
+                },
+              ),
+            const SizedBox(height: 10),
+            TextField(
+              readOnly: true,
+              controller: _dateCtrl,
+              onTap: _pickDate,
+              decoration: const InputDecoration(
+                labelText: 'Date',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.calendar_today_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            PrButton('Load roster',
+                icon: Icons.refresh,
+                onTap: _classId == null ? null : _loadRecords),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrAsync(
+          loading: _recordsLoading && _records.isEmpty,
+          error: _recordsError,
+          items: _records,
+          onRetry: _loadRecords,
+          emptyIcon: Icons.event_available_outlined,
+          emptyTitle: _classId == null ? 'Pick a class' : 'No marks on record',
+          emptySub: _classId == null
+              ? 'Choose a class and date, then load the roster.'
+              : 'No attendance marks for ${_fmt(_date)} in this class yet.',
+          builder: (context, items) => Column(
+            children: [
+              for (final r in items) ...[
+                _recordCard(context, (r as Map).cast<String, dynamic>()),
+                const SizedBox(height: 10),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _recordCard(BuildContext context, Map<String, dynamic> r) {
+    final cs = Theme.of(context).colorScheme;
+    final status = '${r['status'] ?? ''}';
+    final overridden = r['overriddenAt'] != null;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        InkWell(
+          onTap: () => _openOverride(context, r),
+          borderRadius: BorderRadius.circular(10),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _statusTone(status, cs).$1,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child:
+                    Icon(_statusIcon(status), color: _statusTone(status, cs).$2),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${r['fullName'] ?? ''}',
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    Text('Roll ${r['rollNo'] ?? '—'} · ${r['admissionNo'] ?? ''}',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              _statusChip(status),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
+        if (overridden) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'Audited override (C16): ${r['previousStatus'] ?? '—'} → '
+              '${r['status'] ?? ''} · ${r['overrideReason'] ?? ''} · '
+              '${r['overriddenAt'] ?? ''}',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  (Color, Color) _statusTone(String status, ColorScheme cs) {
+    switch (status) {
+      case 'present':
+        return (cs.primaryContainer, cs.onPrimaryContainer);
+      case 'absent':
+        return (cs.errorContainer, cs.onErrorContainer);
+      case 'late':
+        return (cs.tertiaryContainer, cs.onTertiaryContainer);
+      default:
+        return (cs.surfaceContainerHighest, cs.onSurfaceVariant);
+    }
+  }
+
+  IconData _statusIcon(String status) {
+    switch (status) {
+      case 'present':
+        return Icons.check_circle_outline;
+      case 'absent':
+        return Icons.cancel_outlined;
+      case 'late':
+        return Icons.schedule_outlined;
+      default:
+        return Icons.radio_button_unchecked;
+    }
+  }
+
+  Widget _statusChip(String status) {
+    switch (status) {
+      case 'present':
+        return const StatusChip('Present', tone: PillTone.ok, dot: true);
+      case 'absent':
+        return const StatusChip('Absent', tone: PillTone.err, dot: true);
+      case 'late':
+        return const StatusChip('Late', tone: PillTone.warn, dot: true);
+      default:
+        return const StatusChip('Unmarked', dot: true);
+    }
+  }
+
+  Future<void> _openOverride(
+      BuildContext context, Map<String, dynamic> r) async {
+    final attId = r['attendanceId'];
+    if (attId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('No mark exists for this student yet — a class mark must '
+            'be recorded before it can be overridden (C16).'),
+      ));
+      return;
+    }
+    var selected = '${r['status'] ?? 'present'}';
+    final reasonCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return StatefulBuilder(
+          builder: (ctx, setD) => AlertDialog(
+            title: const Text('Override attendance'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${r['fullName'] ?? ''} · Roll ${r['rollNo'] ?? '—'}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'present', label: Text('Present')),
+                    ButtonSegment(value: 'absent', label: Text('Absent')),
+                    ButtonSegment(value: 'late', label: Text('Late')),
+                  ],
+                  selected: {selected},
+                  onSelectionChanged: (s) {
+                    if (s.isNotEmpty) setD(() => selected = s.first);
+                  },
+                  showSelectedIcon: false,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reasonCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason (required)',
+                    hintText: 'Why is this mark being overridden?',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  if (reasonCtrl.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                      content: Text('A reason is required to override (C16).'),
+                    ));
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
+                child: const Text('Override'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    final reason = reasonCtrl.text.trim();
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final res = await widget.api.overrideAttendance('$attId', {
+        'status': selected,
+        'override_reason': reason,
+      });
+      if (!context.mounted) return;
+      final prev = res['previous_status'] ?? r['previousStatus'] ?? '—';
+      final neu = res['status'] ?? selected;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            'Override recorded (C16): ${r['fullName']} $prev → $neu · $reason'),
+      ));
+      _loadRecords();
+      _loadSummary();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Override failed: $e')));
+    }
+  }
+
+  Widget _trend(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_trendLoading) return const PrSkeletonList();
+    if (_trendError != null) {
+      return Column(children: [
+        PrError(message: _trendError!, onRetry: _loadTrend),
+        const SizedBox(height: 12),
+      ]);
+    }
+    if (_trendDays.isEmpty) {
+      return PrEmpty(
+        icon: Icons.bar_chart_outlined,
+        title: 'No trend data',
+        sub: 'Load the 6-day present-count trend for your school.',
+        action: PrButton('Load trend', icon: Icons.refresh, onTap: _loadTrend),
+      );
+    }
+    final maxP =
+        _trendDays.fold<int>(1, (a, d) => d.present > a ? d.present : a);
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        SizedBox(
+          height: 160,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final d in _trendDays)
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text('${d.present}',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              color: cs.onSurfaceVariant)),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: d.present / maxP * 120,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: d.today ? cs.primary : cs.primaryContainer,
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(6)),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(d.day.substring(5),
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text('Present counts per day, aggregated from GET /attendance/summary '
+            '(C16 · C34).',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
+
+  Widget _corrections(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return _requiresApi(
+      cs,
+      Icons.rule_outlined,
+      'Corrections require API',
+      'There is no corrections-queue endpoint yet, so this tab shows no rows. '
+      'Each override is recorded per student in the By class roster '
+      '(previous → new, reason, timestamp) and audited server-side (C16 · C34). '
+      'Use the By class tab to run an override.',
+    );
+  }
+
+  Widget _audit(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return _requiresApi(
+      cs,
+      Icons.verified_user_outlined,
+      'Audit log requires API',
+      'There is no attendance audit-list endpoint exposed yet. Every override '
+      'is written to the server audit trail (actor, action '
+      'attendance.override, previous/new status, reason, timestamp) per C16 — '
+      'it is queryable through the backend, not yet through this screen.',
+    );
+  }
+
+  Widget _requiresApi(ColorScheme cs, IconData icon, String title, String sub) {
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(20),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: cs.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  const SizedBox(height: 4),
+                  Text(sub,
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// ATTENDANCE RECORD (attdetail): monthly, student-wise (sample data).
+class AttDetailScreen extends StatelessWidget {
+  const AttDetailScreen({super.key, required this.onBack});
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const cells = [
+      ('S', 1), ('M', 1), ('T', 1), ('W', 0), ('T', 1), ('F', 1), ('S', 0),
+      ('S', 0), ('M', 1), ('T', 1), ('W', 1), ('T', 1), ('F', 1), ('S', 0),
+    ];
+    const legend = [('Present', 0xFF4F46E5), ('Absent', 0xFFB3261E), ('Leave', 0xFF00696D), ('Late', 0xFF625B71)];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        PrActionChip('Back to attendance', icon: Icons.arrow_back, onTap: onBack),
+        const SizedBox(height: 12),
+        HeroCard(
+          name: 'Aarav Sharma',
+          subtitle: '10A · Roll 23 · ADM-2024-0871',
+          tag: '92% present',
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                _ring(context, 92),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _cell(context, '23', 'Present', cs.primary),
+                      _cell(context, '2', 'Absent', cs.error),
+                      _cell(context, '1', 'Leave', cs.tertiary),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Total working days: 26',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('Attendance 92%',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.primary)),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('November 2026',
+                style: TextStyle(
+                    fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in cells)
+                  Container(
+                    width: 34, height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.$2 == 1 ? cs.primaryContainer : cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text('${c.$1}',
+                        style: TextStyle(
+                            fontSize: M3Type.tiny,
+                            color: c.$2 == 1 ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              children: [
+                for (final l in legend)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(width: 10, height: 10,
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: Color(l.$2))),
+                      const SizedBox(width: 5),
+                      Text(l.$1,
+                          style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        ),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: const Text(
+            'Monthly record for Aarav · today reflects the live class mark; overrides are audited (C16 · C34).',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ring(BuildContext context, int pct) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 96, height: 96,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 96, height: 96,
+            child: CircularProgressIndicator(
+              value: pct / 100,
+              strokeWidth: 8,
+              backgroundColor: cs.surfaceContainerHighest,
+              color: cs.primary,
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$pct%',
+                  style: TextStyle(
+                      fontSize: M3Type.kpiNumber,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              Text('present', style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(BuildContext context, String v, String l, Color c) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: c)),
+          const SizedBox(width: 8),
+          Text(l, style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
