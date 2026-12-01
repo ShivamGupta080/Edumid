@@ -1027,7 +1027,17 @@ button.kpi .kpi-compare { font-size: 12.5px; }
 }
 
 
-</style>
+  /* C76 client wallet & credit + C81 financial documents — added */
+  .stf-cw-select { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .stf-cw-chip { border:1px solid var(--outline-variant); background:var(--surface-container-low); color:var(--on-surface); border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; min-width:0; }
+  .stf-cw-chip.active { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+  .stf-cw-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:16px 0 18px; }
+  .stf-cw-box { background:var(--surface-container-low); border:1px solid var(--outline-variant); border-radius:var(--r-md); padding:14px 16px; min-width:0; }
+  .stf-cw-lbl { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--on-surface-variant); font-weight:700; }
+  .stf-cw-val { font-size:22px; font-weight:800; margin-top:4px; }
+  .stf-doc-link { font-family:var(--mono); font-size:12px; word-break:break-all; }
+  @media (max-width:820px){ .stf-cw-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  </style>
 </head>
 <body>
 <div class="app" id="app">
@@ -1508,6 +1518,50 @@ function ic(name, cls) {
     { id: 'RCP-77120', inv: 'INV-2026-0181', client: 'Lotus International School, Delhi', amt: 42600, date: '2026-11-12', ref: 'HDFC8841' },
     { id: 'RCP-77102', inv: 'INV-2026-0171', client: 'Sunrise Public School, Jaipur', amt: 39000, date: '2026-10-22', ref: 'SBI2190' }
   ];
+  /* C81 — Quotation, Proforma Invoice and Payment Link. Tax Invoice (INV-), Payment Receipt (RCP-)
+     and Credit / Debit Note (CN-/DN-) live above; these three follow the same document pattern
+     (unique number, issue date, legal issuer + customer, GST, references) and are never a
+     substitute for a tax invoice (C81). Issuer = seller of record (C78). */
+  var STF_issuer = { legal: 'Mehta Offset Works — Main Vendor (seller of record)', gstin: '08AABCM1234K1ZP', addr: 'Sector 12, Jaipur, RJ' };
+  var STF_docTypeMeta = {
+    quotation: { label: 'Quotation', icon: 'fileText', noPrefix: 'QTN' },
+    proforma: { label: 'Proforma Invoice', icon: 'receipt', noPrefix: 'PRF' },
+    paylink: { label: 'Payment Link', icon: 'link', noPrefix: 'PLK' }
+  };
+  var STF_finDocs = [
+    { id: 'QTN-2026-0091', type: 'quotation', date: '2026-11-20', issuer: STF_issuer.legal, customer: 'Sunrise Public School, Jaipur', ref: '—', job: 'JOB-26118', gstType: 'Intra-state', rate: 18, taxable: 100000, amt: 118000, validUntil: '2026-12-04', status: 'awaiting_approval', note: 'Commercial offer — 1000 ID cards at ₹100 taxable; awaiting customer decision.' },
+    { id: 'QTN-2026-0088', type: 'quotation', date: '2026-11-12', issuer: STF_issuer.legal, customer: 'Green Valley School, Pune', ref: '—', job: 'JOB-26112', gstType: 'Intra-state', rate: 18, taxable: 80000, amt: 94400, validUntil: '2026-11-26', status: 'approved', note: 'Commercial offer — accepted by the customer; proforma raised against it.' },
+    { id: 'PRF-2026-0034', type: 'proforma', date: '2026-11-13', issuer: STF_issuer.legal, customer: 'Green Valley School, Pune', ref: 'QTN-2026-0088', job: 'JOB-26112', gstType: 'Intra-state', rate: 18, taxable: 81729, amt: 96400, validUntil: '', status: 'awaiting_payment', note: 'Payment request after acceptance — advance awaited before production (C82).' },
+    { id: 'PRF-2026-0031', type: 'proforma', date: '2026-11-06', issuer: STF_issuer.legal, customer: 'St. Mary’s Convent, Lucknow', ref: 'QTN-2026-0079', job: 'JOB-26099', gstType: 'Intra-state', rate: 12, taxable: 56250, amt: 63000, validUntil: '', status: 'paid', note: 'Converted to Tax Invoice INV-2026-0179 after the 50% advance (C82).' },
+    { id: 'PLK-2026-0072', type: 'paylink', date: '2026-11-24', issuer: STF_issuer.legal, customer: 'Green Valley School, Pune', ref: 'PRF-2026-0034', job: 'JOB-26112', gstType: 'Intra-state', rate: 18, taxable: 48200, amt: 48200, validUntil: '2026-12-08', status: 'awaiting_payment', link: 'pay.edumid.in/pl/PLK-2026-0072', note: 'Collection of a specified amount — balance advance via the gateway.' },
+    { id: 'PLK-2026-0069', type: 'paylink', date: '2026-11-19', issuer: STF_issuer.legal, customer: 'Sunrise Public School, Jaipur', ref: 'INV-2026-0184', job: 'JOB-26118', gstType: 'Intra-state', rate: 18, taxable: 59000, amt: 59000, validUntil: '', status: 'paid', link: 'pay.edumid.in/pl/PLK-2026-0069', note: 'Specified amount collected — gateway verified (C87).' }
+  ];
+  /* C76 — per-client wallet & credit. The wallet is an accounting ledger, not withdrawable cash.
+     Top-ups come from online payments, authorised manual entries and approved advance / excess
+     payments, each with a transaction reference + verification status. Balance counts VERIFIED
+     entries only, so a pending manual top-up does not release credit. Orders above available
+     balance + permitted credit are blocked from production until paid or authorised (C76 / BR-093). */
+  var STF_clientWallets = [
+    { client: 'Sunrise Public School, Jaipur', code: 'SCH-1041', creditLimit: 75000, permittedCredit: 75000, pendingOrder: 0, policy: 'Super Admin platform wallet & credit policy · client limit set by the Main Vendor within it' },
+    { client: 'Green Valley School, Pune', code: 'SCH-1063', creditLimit: 50000, permittedCredit: 50000, pendingOrder: 96400, policy: 'Super Admin platform wallet & credit policy · client limit set by the Main Vendor within it' },
+    { client: 'Lotus International School, Delhi', code: 'SCH-1022', creditLimit: 40000, permittedCredit: 40000, pendingOrder: 0, policy: 'Super Admin platform wallet & credit policy · client limit set by the Main Vendor within it' },
+    { client: 'St. Mary’s Convent, Lucknow', code: 'SCH-1008', creditLimit: 30000, permittedCredit: 30000, pendingOrder: 0, policy: 'Super Admin platform wallet & credit policy · client limit set by the Main Vendor within it' },
+    { client: 'Rainbow Kids Academy, Indore', code: 'SCH-1097', creditLimit: 25000, permittedCredit: 25000, pendingOrder: 0, policy: 'Super Admin platform wallet & credit policy · client limit set by the Main Vendor within it' }
+  ];
+  var STF_walletLedger = [
+    { id: 'CWL-88078', client: 'Rainbow Kids Academy, Indore', type: 'topup', source: 'Online payment — Razorpay', ref: 'RZP_PAY_88078', verify: 'verified', amt: 15000, date: '2026-10-26', by: 'Gateway' },
+    { id: 'CWL-88080', client: 'Rainbow Kids Academy, Indore', type: 'deduct', source: 'Advance charged to wallet', ref: 'INV-2026-0176', verify: 'verified', amt: -15000, date: '2026-10-28', by: 'System' },
+    { id: 'CWL-88090', client: 'Sunrise Public School, Jaipur', type: 'topup', source: 'Online payment — Razorpay', ref: 'RZP_PAY_88090', verify: 'verified', amt: 60000, date: '2026-11-05', by: 'Gateway' },
+    { id: 'CWL-88095', client: 'Sunrise Public School, Jaipur', type: 'topup', source: 'Approved excess payment — authorised manual entry', ref: 'MAN-2026-0188', verify: 'verified', amt: 2500, date: '2026-11-09', by: 'Rakesh Verma' },
+    { id: 'CWL-88101', client: 'Sunrise Public School, Jaipur', type: 'deduct', source: 'Tax Invoice charged to wallet', ref: 'INV-2026-0171', verify: 'verified', amt: -35000, date: '2026-11-12', by: 'System' },
+    { id: 'CWL-88104', client: 'Lotus International School, Delhi', type: 'topup', source: 'Approved advance payment credited', ref: 'MAN-2026-0181', verify: 'verified', amt: 42600, date: '2026-11-11', by: 'Rakesh Verma' },
+    { id: 'CWL-88106', client: 'Lotus International School, Delhi', type: 'deduct', source: 'Tax Invoice settled from wallet', ref: 'INV-2026-0181', verify: 'verified', amt: -42600, date: '2026-11-12', by: 'System' },
+    { id: 'CWL-88110', client: 'Green Valley School, Pune', type: 'topup', source: 'Online payment — Razorpay', ref: 'RZP_PAY_88110', verify: 'verified', amt: 20000, date: '2026-11-14', by: 'Gateway' },
+    { id: 'CWL-88112', client: 'St. Mary’s Convent, Lucknow', type: 'topup', source: 'Online payment — NEFT', ref: 'SBI2201', verify: 'verified', amt: 31500, date: '2026-11-18', by: 'Gateway' },
+    { id: 'CWL-88116', client: 'Green Valley School, Pune', type: 'deduct', source: 'Proforma advance charged to wallet', ref: 'PRF-2026-0034', verify: 'verified', amt: -20000, date: '2026-11-20', by: 'System' },
+    { id: 'CWL-88118', client: 'Sunrise Public School, Jaipur', type: 'topup', source: 'Approved advance payment credited', ref: 'MAN-2026-0195', verify: 'verified', amt: 15000, date: '2026-11-24', by: 'Rakesh Verma' },
+    { id: 'CWL-88117', client: 'St. Mary’s Convent, Lucknow', type: 'topup', source: 'Manual top-up entry — awaiting authorisation', ref: 'MAN-2026-0199', verify: 'pending', amt: 12000, date: '2026-11-25', by: 'Rakesh Verma' }
+  ];
   /* Ch17 — tax summary by rate and type for the open period */
   var STF_taxSummary = [
     { rate: '18%', type: 'Intra-state', taxable: 197492, cgst: 17774, sgst: 17773, igst: 0 },
@@ -1863,7 +1917,7 @@ function ic(name, cls) {
     canvasSample: 'std', canvasField: 'name', invTab: 'all', opCheck: {}, opQty: {},
     ctx: { vendor: 'all', school: 'all', year: 'all', queue: 'all' },
     panels: { ctx: false, notifs: false, tasks: false, search: false },
-    filterLabel: '', taskTab: 'mine', unread: {}, query: ''
+    filterLabel: '', taskTab: 'mine', unread: {}, query: '', docTab: 'all', walletClient: ''
   };
   STF_order.forEach(function (k) { STF_state.routes[k] = 'dashboard'; });
 
@@ -2148,7 +2202,9 @@ function ic(name, cls) {
     accountant: [
       { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Billing' },
       { id: 'invoices', label: 'Invoices', icon: 'receipt', group: 'Billing', badge: 2 },
+      { id: 'documents', label: 'Financial Docs', icon: 'fileText', group: 'Billing' },
       { id: 'wallet', label: 'Payments & Ledger', icon: 'wallet', group: 'Billing' },
+      { id: 'clientwallet', label: 'Client Wallet', icon: 'wallet', group: 'Billing' },
       { id: 'refunds', label: 'Refund Requests', icon: 'undo', group: 'Billing', badge: 2 },
       { id: 'periods', label: 'Periods & Ledgers', icon: 'calendar', group: 'Billing' },
       { id: 'reports', label: 'Reports & GST', icon: 'barChart', group: 'Billing' },
@@ -2479,6 +2535,197 @@ function ic(name, cls) {
       STF_table([{ t: 'Entry' }, { t: 'Type' }, { t: 'Reference' }, { t: 'Amount', cls: 'num' }, { t: 'Balance', cls: 'num' }], rows, ['No ledger entries', 'Pehla transaction hote hi ledger banega.'], 'wallet');
   }
 
+  /* ==================== C81 financial documents + C76 client wallet ==================== */
+
+  /* C81 — Quotation / Proforma / Payment Link list, generated with the same document pattern as
+     the existing Tax Invoice / Receipt / Credit Note (unique number, issue date, legal issuer +
+     customer, GST, references). Type tabs use data-doctab (dedicated attribute). */
+  function STF_scrDocuments() {
+    var cur = STF_state.docTab || 'all';
+    var tabDef = [{ id: 'all', label: 'All' }, { id: 'quotation', label: 'Quotation' }, { id: 'proforma', label: 'Proforma' }, { id: 'paylink', label: 'Payment Link' }];
+    var counts = { all: STF_finDocs.length, quotation: 0, proforma: 0, paylink: 0 };
+    STF_finDocs.forEach(function (d) { counts[d.type] = (counts[d.type] || 0) + 1; });
+    var tabHtml = tabDef.map(function (tb) {
+      return '<button class="vt' + (tb.id === cur ? ' active' : '') + '" data-doctab="' + tb.id + '">' + STF_esc(tb.label) + '<span class="vt-n">' + counts[tb.id] + '</span></button>';
+    }).join('');
+    var list = STF_finDocs.filter(function (d) { return cur === 'all' || d.type === cur; });
+    var rows = list.map(function (d) {
+      var m = STF_docTypeMeta[d.type];
+      var act = '<button class="btn btn-sm btn-text" data-act="open-doc" data-id="' + STF_esc(d.id) + '">' + ic('eye') + 'Open</button>' +
+        (d.type === 'paylink' && d.link ? '<button class="btn btn-sm btn-text" data-act="toast" data-msg="Share payment link ' + STF_esc(d.link) + ' with the customer (prototype)">' + ic('link') + 'Copy link</button>' : '') +
+        (d.type === 'quotation' ? '<button class="btn btn-sm btn-text" data-act="create-proforma" data-ref="' + STF_esc(d.id) + '">' + ic('receipt') + 'Proforma</button>' : '');
+      return '<tr data-drentity="acct-doc" data-drid="' + STF_esc(d.id) + '"><td><div class="cell-main">' + STF_esc(d.id) + '</div><div class="cell-sub">' + STF_esc(d.date) + '</div></td>' +
+        '<td>' + ic(m.icon) + ' ' + STF_esc(m.label) + '</td>' +
+        '<td><div class="cell-main">' + STF_esc(d.customer) + '</div><div class="cell-sub">' + STF_esc(d.ref === '—' ? 'No reference' : 'Ref ' + d.ref) + '</div></td>' +
+        '<td class="num amount">' + STF_inr(d.amt) + '</td>' +
+        '<td>' + STF_esc(d.gstType) + ' · ' + d.rate + '%</td>' +
+        '<td>' + STF_chip(d.status) + '</td>' +
+        '<td><div class="row-actions">' + act + '<span class="chev-cell">' + ic('chevronRight') + '</span></div></td></tr>';
+    });
+    return STF_pageHead('Financial Documents', 'C81 · Quotation, Proforma Invoice and Payment Link — unique number, issue date, legal issuer + customer, GST and references',
+      '<div class="filter-row" style="gap:8px">' +
+      '<button class="btn btn-outline btn-sm" data-act="create-quote">' + ic('fileText') + 'Quotation</button>' +
+      '<button class="btn btn-outline btn-sm" data-act="create-proforma" data-ref="">' + ic('receipt') + 'Proforma</button>' +
+      '<button class="btn btn-primary btn-sm" data-act="create-paylink">' + ic('link') + 'Payment link</button></div>') +
+      '<div class="banner info" style="margin-bottom:16px">' + ic('info') + '<div><strong>Never a substitute for a tax invoice</strong>Quotation ek commercial offer hai, proforma acceptance ke baad payment request, aur payment link ek specified amount collect karta hai — in teeno me se koi bhi tax invoice nahi hota (C81). Tax Invoice, Payment Receipt aur Credit / Debit Note apni alag screens par bante hain.</div></div>' +
+      '<div class="stf-vttabs" style="margin-bottom:16px">' + tabHtml + '</div>' +
+      STF_table([{ t: 'Document' }, { t: 'Type' }, { t: 'Customer / reference' }, { t: 'Amount', cls: 'num' }, { t: 'GST' }, { t: 'Status' }, { t: 'Actions', right: true }], rows, ['No documents of this type', 'Generate karne ke liye upar wale buttons use karein (C81).'], 'fileText');
+  }
+
+  /* C76 — wallet balance counts VERIFIED entries only; a pending manual top-up does not release credit. */
+  function STF_walletBalance(client) {
+    return STF_walletLedger.filter(function (e) { return e.client === client && e.verify === 'verified'; })
+      .reduce(function (s, e) { return s + e.amt; }, 0);
+  }
+  function STF_walletRows(client) {
+    var bal = 0;
+    return STF_walletLedger.filter(function (e) { return e.client === client; }).map(function (e) {
+      if (e.verify === 'verified') bal += e.amt;
+      return { e: e, bal: bal };
+    });
+  }
+  function STF_scrClientWallet() {
+    var w = STF_clientWallets[0];
+    var sel = STF_state.walletClient;
+    for (var i = 0; i < STF_clientWallets.length; i++) { if (STF_clientWallets[i].client === sel) w = STF_clientWallets[i]; }
+    var bal = STF_walletBalance(w.client);
+    var avail = bal + w.permittedCredit;
+    var blocked = w.pendingOrder > avail;
+    var chips = STF_clientWallets.map(function (c) {
+      return '<button class="stf-cw-chip' + (c.client === w.client ? ' active' : '') + '" data-act="cw-client" data-c="' + STF_esc(c.client) + '">' + STF_esc(c.code) + ' · ' + STF_esc(c.client.replace(', ', ' · ')) + '</button>';
+    }).join('');
+    var vok = '<span class="chip success"><span class="dot"></span>Verified</span>';
+    var vwait = '<span class="chip warn"><span class="dot"></span>Pending verification</span>';
+    var rows = STF_walletRows(w.client).map(function (r) {
+      var e = r.e;
+      var kind = e.type === 'topup' ? 'success' : e.type === 'deduct' ? 'info' : 'warn';
+      var pos = e.amt > 0;
+      return '<tr data-drentity="acct-cwallet" data-drid="' + STF_esc(e.id) + '"><td><div class="cell-main">' + STF_esc(e.id) + '</div><div class="cell-sub">' + STF_esc(e.date) + '</div></td>' +
+        '<td><span class="chip ' + kind + '">' + STF_esc(e.type) + '</span></td>' +
+        '<td><div class="cell-main">' + STF_esc(e.source) + '</div><div class="cell-sub">' + STF_esc(e.by) + '</div></td>' +
+        '<td><div class="cell-main">' + STF_esc(e.ref) + '</div></td>' +
+        '<td>' + (e.verify === 'verified' ? vok : vwait) + '</td>' +
+        '<td class="num" style="color:' + (pos ? 'var(--success)' : 'var(--danger)') + '">' + (pos ? '+' : '−') + STF_inr(Math.abs(e.amt)) + '</td>' +
+        '<td class="num">' + STF_inr(r.bal) + '</td><td class="chev-cell">' + ic('chevronRight') + '</td></tr>';
+    });
+    var gate = blocked
+      ? '<div class="banner danger" style="margin-bottom:18px">' + ic('alert') + '<div><strong>Order blocked from production (C76 / BR-093)</strong>Order ' + STF_inr(w.pendingOrder) + ' available ' + STF_inr(avail) + ' (wallet ' + STF_inr(bal) + ' + permitted credit ' + STF_inr(w.permittedCredit) + ') se zyada hai — production tab tak blocked rahega jab tak payment ya authorised exception record na ho (C76 / C82).</div></div>'
+      : '<div class="banner info" style="margin-bottom:18px">' + ic('info') + '<div><strong>Credit gate is clear</strong>Orders above available balance + permitted credit production se pehle block hote hain (C76 / BR-093). Is client ka koi order is gate se upar nahi hai.</div></div>';
+    return STF_pageHead('Client Wallet &amp; Credit', 'C76 · per-client wallet ledger, available balance + permitted credit — orders above the gate are blocked from production',
+      '<button class="btn btn-outline btn-sm" data-act="toast" data-msg="Authorised manual wallet top-up — prototype (top-ups also arrive from online payments and approved advance / excess payments)">' + ic('plus') + 'Record top-up</button>') +
+      '<div class="stf-cw-select">' + chips + '</div>' +
+      '<div class="card" style="margin-bottom:18px"><div class="card-head"><div><div class="card-title">' + STF_esc(w.client) + '</div><div class="card-sub">' + STF_esc(w.code) + ' · ' + STF_esc(w.policy) + '</div></div></div>' +
+      '<div class="stf-cw-grid">        <div class="stf-cw-box"><div class="stf-cw-lbl">Available balance</div><div class="stf-cw-val">' + STF_inr(avail) + '</div><div class="cell-sub">wallet + permitted credit</div></div>' +
+        '<div class="stf-cw-box"><div class="stf-cw-lbl">Wallet balance</div><div class="stf-cw-val">' + STF_inr(bal) + '</div><div class="cell-sub">verified entries only</div></div>' +
+        '<div class="stf-cw-box"><div class="stf-cw-lbl">Credit limit</div><div class="stf-cw-val">' + STF_inr(w.creditLimit) + '</div><div class="cell-sub">set by the Main Vendor</div></div>' +
+        '<div class="stf-cw-box"><div class="stf-cw-lbl">Permitted credit</div><div class="stf-cw-val">' + STF_inr(w.permittedCredit) + '</div><div class="cell-sub">within Super Admin policy</div></div>' +
+      '</div>' + gate +
+      '<div class="banner warn">' + ic('lock') + '<div><strong>Wallet is an accounting ledger, not withdrawable cash</strong>Top-ups online payments, authorised manual entries aur approved advance / excess payments se aate hain — har entry ke saath transaction reference + verification status (C76). Wallet / credit policy Super Admin set karta hai, client limit Main Vendor uske andar set karta hai.</div></div>' +
+      '</div>' +
+      '<div class="card-head" style="margin-bottom:8px"><div class="card-title">Wallet ledger — ' + STF_esc(w.client) + '</div><div class="card-sub">Top-ups, deductions and pending entries with transaction reference + verification status</div></div>' +
+      STF_table([{ t: 'Entry' }, { t: 'Type' }, { t: 'Source' }, { t: 'Transaction ref' }, { t: 'Verification' }, { t: 'Amount', cls: 'num' }, { t: 'Balance', cls: 'num' }], rows, ['No wallet entries', 'Is client ki koi wallet entry nahi hai (C76).'], 'wallet');
+  }
+
+  /* C81 — document detail (Overview / GST / References) */
+  function STF_detailAcctDoc(id, tab) {
+    var x = STF_finDocs.filter(function (v) { return v.id === id; })[0];
+    if (!x) return STF_missing('Document not found');
+    var m = STF_docTypeMeta[x.type];
+    var tax = Math.round(x.amt - x.taxable);
+    var tabs = [{ id: 'overview', label: 'Overview' }, { id: 'gst', label: 'GST' }, { id: 'refs', label: 'References' }];
+    var active = tabs.some(function (tb) { return tb.id === tab; }) ? tab : 'overview';
+    var body = '';
+    if (active === 'overview') {
+      body = '<div class="grid-12"><div class="card span-7"><div class="card-head"><div><div class="card-title">' + STF_esc(m.label) + ' facts (C81)</div><div class="card-sub">Unique number + issue date + legal issuer + customer</div></div></div>' +
+        '<dl class="kv"><dt>Document no.</dt><dd>' + STF_esc(x.id) + '</dd><dt>Type</dt><dd>' + ic(m.icon) + ' ' + STF_esc(m.label) + '</dd>' +
+        '<dt>Issue date</dt><dd>' + STF_esc(x.date) + '</dd><dt>Legal issuer (seller of record)</dt><dd>' + STF_esc(x.issuer) + '<br><span class="cell-sub">GSTIN ' + STF_esc(STF_issuer.gstin) + ' · ' + STF_esc(STF_issuer.addr) + '</span></dd>' +
+        '<dt>Customer</dt><dd>' + STF_esc(x.customer) + '</dd><dt>Amount</dt><dd class="num amount">' + STF_inr(x.amt) + '</dd>' +
+        (x.validUntil ? '<dt>Valid until</dt><dd>' + STF_esc(x.validUntil) + '</dd>' : '') +
+        '<dt>Status</dt><dd>' + STF_chip(x.status) + '</dd></dl></div>' +
+        '<div class="card span-5"><div class="card-head"><div><div class="card-title">What this document is</div><div class="card-sub">C81 definition</div></div></div>' +
+        '<div class="banner info">' + ic('info') + '<div><strong>' + STF_esc(m.label) + '</strong>' + STF_esc(x.note) + '</div></div>' +
+        '<div class="banner warn" style="margin-top:12px">' + ic('lock') + '<div><strong>Not a tax invoice</strong>Ye document kabhi bhi tax invoice ka substitute nahi hota (C81). Tax invoice alag INV- series me banta hai.</div></div>' +
+        (x.type === 'paylink' && x.link ? '<div class="card-head" style="margin-top:16px"><div class="card-title">Payment link</div></div><div class="stf-doc-link">' + ic('link') + ' ' + STF_esc(x.link) + '</div>' : '') +
+        '</div></div>';
+    } else if (active === 'gst') {
+      body = '<div class="card"><div class="card-head"><div><div class="card-title">GST treatment</div><div class="card-sub">' + STF_esc(x.gstType) + ' · ' + x.rate + '% · same pattern as the tax invoice</div></div></div>' +
+        '<dl class="kv"><dt>GST type</dt><dd>' + STF_esc(x.gstType) + '</dd><dt>Rate</dt><dd class="num">' + x.rate + '%</dd><dt>Taxable value</dt><dd class="num">' + STF_inr(x.taxable) + '</dd>' +
+        '<dt>GST amount</dt><dd class="num">' + STF_inr(tax) + '</dd><dt>Total</dt><dd class="num amount">' + STF_inr(x.amt) + '</dd></dl>' +
+        '<div class="banner info" style="margin-top:14px">' + ic('info') + '<div><strong>GST is indicative here</strong>Quotation / proforma par GST ek estimate hota hai; final GST tax invoice par lagta hai (C50 / C86).</div></div></div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><div><div class="card-title">References &amp; history</div><div class="card-sub">Every document keeps its references and history (C81)</div></div></div>' +
+        '<dl class="kv"><dt>Linked reference</dt><dd>' + STF_esc(x.ref) + '</dd><dt>Linked job</dt><dd>' + STF_esc(x.job) + '</dd><dt>Customer</dt><dd>' + STF_esc(x.customer) + '</dd><dt>Generated by</dt><dd>Rakesh Verma (Accountant)</dd></dl>' +
+        '<div class="timeline" style="margin-top:16px"><div class="tl-item"><span class="tl-dot success"></span><div class="tl-title">Generated</div><div class="tl-meta">' + STF_esc(x.date) + ' · unique number ' + STF_esc(x.id) + '</div></div>' +
+        '<div class="tl-item"><span class="tl-dot ' + (x.status === 'paid' || x.status === 'approved' ? 'success' : 'warn') + '"></span><div class="tl-title">' + (x.type === 'paylink' ? 'Collection status' : x.type === 'proforma' ? 'Payment / conversion' : 'Customer decision') + '</div><div class="tl-meta">' + STF_esc((STF_chipMap[x.status] || [0, x.status])[1]) + '</div></div></div></div>';
+    }
+    return STF_crumbs(x.id) + STF_detailHead(m.icon, STF_esc(x.id), STF_esc(m.label) + ' · ' + STF_esc(x.customer) + ' · ' + STF_esc(x.date), STF_chip(x.status),
+      '<dt>Customer</dt><dd>' + STF_esc(x.customer) + '</dd><dt>Amount</dt><dd class="num amount">' + STF_inr(x.amt) + '</dd><dt>Issuer</dt><dd>' + STF_esc(STF_issuer.legal) + '</dd>') +
+      STF_detailKpis([
+        { label: 'Amount', value: STF_inr(x.amt), icon: 'receipt' },
+        { label: 'GST', value: STF_inr(tax), icon: 'percent' },
+        { label: 'Type', value: STF_esc(m.label), icon: 'fileText' },
+        { label: 'Status', value: STF_chip(x.status), icon: 'flag' }
+      ]) + STF_dtabs(tabs, active) + body;
+  }
+
+  /* C76 — wallet ledger entry detail + the client's wallet summary */
+  function STF_detailAcctWallet(id, tab) {
+    var e = STF_walletLedger.filter(function (v) { return v.id === id; })[0];
+    if (!e) return STF_missing('Wallet entry not found');
+    var w = null;
+    for (var i = 0; i < STF_clientWallets.length; i++) { if (STF_clientWallets[i].client === e.client) w = STF_clientWallets[i]; }
+    var bal = STF_walletBalance(e.client);
+    var avail = w ? bal + w.permittedCredit : bal;
+    var pos = e.amt > 0;
+    var amt = '<span style="color:' + (pos ? 'var(--success)' : 'var(--danger)') + '">' + (pos ? '+' : '−') + STF_inr(Math.abs(e.amt)) + '</span>';
+    var vchip = e.verify === 'verified' ? '<span class="chip success"><span class="dot"></span>Verified</span>' : '<span class="chip warn"><span class="dot"></span>Pending verification</span>';
+    var typeTxt = e.type === 'topup' ? 'Top-up (credit)' : e.type === 'deduct' ? 'Deduction (debit)' : 'Pending top-up';
+    var tabs = [{ id: 'overview', label: 'Overview' }, { id: 'wallet', label: 'Client wallet' }];
+    var active = tabs.some(function (tb) { return tb.id === tab; }) ? tab : 'overview';
+    var body = '';
+    if (active === 'overview') {
+      body = '<div class="card"><div class="card-head"><div><div class="card-title">Wallet ledger entry (C76)</div><div class="card-sub">Transaction reference + verification status recorded</div></div></div>' +
+        '<dl class="kv"><dt>Client</dt><dd>' + STF_esc(e.client) + '</dd><dt>Type</dt><dd>' + STF_esc(typeTxt) + '</dd>' +
+        '<dt>Source</dt><dd>' + STF_esc(e.source) + '</dd><dt>Transaction reference</dt><dd>' + STF_esc(e.ref) + '</dd>' +
+        '<dt>Verification status</dt><dd>' + vchip + '</dd>' +
+        '<dt>Amount</dt><dd class="num">' + amt + '</dd><dt>Date</dt><dd>' + STF_esc(e.date) + '</dd><dt>Recorded by</dt><dd>' + STF_esc(e.by) + '</dd></dl>' +
+        '<div class="banner info" style="margin-top:14px">' + ic('info') + '<div><strong>Verification gates availability</strong>Sirf verified entries wallet balance badhati hain — ek pending manual top-up available credit release nahi karta (C76).</div></div></div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><div><div class="card-title">' + STF_esc(e.client) + ' — wallet summary</div><div class="card-sub">' + STF_esc(w ? w.code : '') + ' · ' + STF_esc(w ? w.policy : '') + '</div></div></div>' +
+        '<dl class="kv"><dt>Wallet balance</dt><dd class="num">' + STF_inr(bal) + '</dd><dt>Credit limit</dt><dd class="num">' + STF_inr(w ? w.creditLimit : 0) + '</dd>' +
+        '<dt>Permitted credit</dt><dd class="num">' + STF_inr(w ? w.permittedCredit : 0) + '</dd><dt>Available balance</dt><dd class="num amount">' + STF_inr(avail) + '</dd></dl>' +
+        '<div class="banner warn" style="margin-top:14px">' + ic('alert') + '<div><strong>Production gate (C76 / BR-093)</strong>Orders above available balance + permitted credit production se pehle block hote hain, jab tak paid ya authorised na ho (C76 / C82).</div></div></div>';
+    }
+    return STF_crumbs(e.id) + STF_detailHead('wallet', STF_esc(e.id), STF_esc(e.source) + ' · ' + STF_esc(e.client), vchip,
+      '<dt>Client</dt><dd>' + STF_esc(e.client) + '</dd><dt>Amount</dt><dd class="num">' + amt + '</dd><dt>Verification</dt><dd>' + (e.verify === 'verified' ? 'Verified' : 'Pending') + '</dd>') +
+      STF_detailKpis([
+        { label: 'Amount', value: amt, icon: 'wallet' },
+        { label: 'Wallet balance', value: STF_inr(bal), icon: 'barChart' },
+        { label: 'Available', value: STF_inr(avail), icon: 'checkCircle' },
+        { label: 'Verification', value: e.verify === 'verified' ? 'Verified' : 'Pending', icon: 'shieldCheck' }
+      ]) + STF_dtabs(tabs, active) + body;
+  }
+
+  /* C81 — generate a Quotation / Proforma / Payment Link (same pattern as the tax invoice) */
+  function STF_openCreateDoc(type, ref) {
+    var m = STF_docTypeMeta[type];
+    if (!m) return;
+    var clients = STF_clientLedgers.map(function (c) { return '<option>' + STF_esc(c.client) + '</option>'; }).join('');
+    var subLabel = type === 'quotation' ? 'a commercial offer' : type === 'proforma' ? 'a payment request after acceptance' : 'collection of a specified amount';
+    document.getElementById('STF_mTitle').textContent = 'Generate ' + m.label;
+    document.getElementById('STF_mSub').textContent = 'C81 · unique number + issue date + legal issuer + customer + GST' + (ref ? ' · ref ' + ref : '');
+    document.getElementById('STF_mBody').innerHTML =
+      '<div class="stf-ctx-field"><label for="STF_dclient">Customer</label><select id="STF_dclient">' + clients + '</select></div>' +
+      '<div class="filter-row" style="margin-top:10px">' +
+      '<div class="stf-ctx-field" style="flex:1"><label for="STF_damt">Taxable amount (₹)</label><input id="STF_damt" type="number" value="100000" min="0"></div>' +
+      '<div class="stf-ctx-field" style="flex:1"><label for="STF_dgst">GST rate</label><select id="STF_dgst"><option value="0">0%</option><option value="12">12%</option><option value="18" selected>18%</option></select></div></div>' +
+      '<div class="stf-ctx-field" style="margin-top:10px"><label for="STF_dref">Reference (quotation / proforma / invoice / job)</label><input id="STF_dref" type="text" value="' + STF_esc(ref || '—') + '"></div>' +
+      '<div class="banner info" style="margin-top:14px">' + ic('info') + '<div><strong>' + STF_esc(m.label) + ' — ' + subLabel + '</strong>Unique number ' + m.noPrefix + '-YYYY-#### series me, aaj ki issue date, legal issuer (seller of record, C78) + customer + GST ke saath generate hoga. Ye tax invoice ka substitute nahi hai (C81).</div></div>';
+    document.getElementById('STF_mFoot').innerHTML =
+      '<button class="btn btn-text" data-act="close-modal" data-modal="STF_modalGeneric">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="save-doc" data-type="' + type + '">' + ic('check') + 'Generate</button>';
+    W_openModal('STF_modalGeneric');
+  }
   function STF_scrRefunds() {
     var rows = STF_refunds.map(function (x) {
       var own = x.status === 'pending_vendor';
@@ -2982,7 +3229,7 @@ function ic(name, cls) {
   /* ---------------------------- Screens map ------------------------------- */
   var STF_screens = {
     designer: { dashboard: STF_scrDesignerDash, queue: STF_scrQueue, templates: STF_scrTemplates, binding: STF_scrBinding, proofs: STF_scrProofs, corrections: STF_scrCorrections, export: STF_scrExportBuilder, support: STF_scrSupport },
-    accountant: { dashboard: STF_scrAcctDash, invoices: STF_scrInvoices, wallet: STF_scrWallet, refunds: STF_scrRefunds, periods: STF_scrPeriods, reports: STF_scrReports, support: STF_scrSupport },
+    accountant: { dashboard: STF_scrAcctDash, invoices: STF_scrInvoices, documents: STF_scrDocuments, wallet: STF_scrWallet, clientwallet: STF_scrClientWallet, refunds: STF_scrRefunds, periods: STF_scrPeriods, reports: STF_scrReports, support: STF_scrSupport },
     dataclerk: { dashboard: STF_scrDataDash, import: STF_scrImport, batches: STF_scrBatches, photos: STF_scrPhotos, profiles: STF_scrProfiles },
     operator: { dashboard: STF_scrOpDash, stages: STF_scrStages, execution: STF_scrExecution, issues: STF_scrIssues, output: STF_scrOutput, print: STF_scrPrint, floorhelp: STF_scrFloorHelp, support: STF_scrSupport }
   };
@@ -2999,6 +3246,8 @@ function ic(name, cls) {
     'designer-proof': { label: 'Proof version', icon: 'history' },
     'acct-invoice': { label: 'Invoice', icon: 'receipt' },
     'acct-ledger': { label: 'Ledger entry', icon: 'wallet' },
+    'acct-doc': { label: 'Document', icon: 'fileText' },
+    'acct-cwallet': { label: 'Wallet entry', icon: 'wallet' },
     'acct-refund': { label: 'Refund', icon: 'undo' },
     'dc-batch': { label: 'Import batch', icon: 'database' },
     'dc-photo': { label: 'Photo batch', icon: 'image' },
@@ -3031,6 +3280,8 @@ function ic(name, cls) {
       case 'designer-proof': o = by(STF_proofs); break;
       case 'acct-invoice': o = by(STF_invoices); break;
       case 'acct-ledger': o = by(STF_ledger); break;
+      case 'acct-doc': o = by(STF_finDocs); break;
+      case 'acct-cwallet': o = by(STF_walletLedger); break;
       case 'acct-refund': o = by(STF_refunds); break;
       case 'dc-batch': o = by(STF_imports); break;
       case 'dc-photo': o = by(STF_photoBatches); break;
@@ -3081,6 +3332,8 @@ function ic(name, cls) {
       case 'designer-proof': return STF_detailDesignerProof(d.id, d.tab);
       case 'acct-invoice': return STF_detailAcctInvoice(d.id, d.tab);
       case 'acct-ledger': return STF_detailAcctLedger(d.id, d.tab);
+      case 'acct-doc': return STF_detailAcctDoc(d.id, d.tab);
+      case 'acct-cwallet': return STF_detailAcctWallet(d.id, d.tab);
       case 'acct-refund': return STF_detailAcctRefund(d.id, d.tab);
       case 'dc-batch': return STF_detailDcBatch(d.id, d.tab);
       case 'dc-photo': return STF_detailDcPhoto(d.id, d.tab);
@@ -4333,6 +4586,25 @@ function ic(name, cls) {
       STF_render();
     },
     'credit-note': function (el) { STF_openCreditNote(el.getAttribute('data-id')); },
+    'create-quote': function () { STF_openCreateDoc('quotation', ''); },
+    'create-proforma': function (el) { STF_openCreateDoc('proforma', el.getAttribute('data-ref') || ''); },
+    'create-paylink': function () { STF_openCreateDoc('paylink', ''); },
+    'open-doc': function (el) { STF_drillPush('acct-doc', el.getAttribute('data-id')); },
+    'save-doc': function (el) {
+      var type = el.getAttribute('data-type');
+      var m = STF_docTypeMeta[type];
+      var cli = (document.getElementById('STF_dclient') || {}).value || '—';
+      var ref = (document.getElementById('STF_dref') || {}).value || '—';
+      var taxable = parseInt((document.getElementById('STF_damt') || {}).value, 10) || 0;
+      var gst = parseInt((document.getElementById('STF_dgst') || {}).value, 10) || 0;
+      var amt = Math.round(taxable * (1 + gst / 100));
+      var n = m.noPrefix + '-2026-0' + (100 + STF_finDocs.filter(function (d) { return d.type === type; }).length);
+      STF_finDocs.unshift({ id: n, type: type, date: '2026-11-26', issuer: STF_issuer.legal, customer: cli, ref: ref, job: '—', gstType: 'Intra-state', rate: gst, taxable: taxable, amt: amt, validUntil: type === 'quotation' ? '2026-12-10' : '', status: 'awaiting_payment', link: type === 'paylink' ? 'pay.edumid.in/pl/' + n : '', note: m.label + ' generated — ' + (type === 'quotation' ? 'commercial offer' : type === 'proforma' ? 'payment request after acceptance' : 'collection of a specified amount') + ' (C81).' });
+      W_closeModal('STF_modalGeneric');
+      W_toast(n + ' generated (' + m.label + ') — unique number + issue date + legal issuer + customer + GST (C81)');
+      STF_render();
+    },
+    'cw-client': function (el) { STF_state.walletClient = el.getAttribute('data-c') || ''; STF_render(); },
     'save-note': function (el) {
       var id = el.getAttribute('data-id');
       var kind = (document.getElementById('STF_cnk') || {}).value || 'credit';
@@ -4600,6 +4872,15 @@ function ic(name, cls) {
     }
   });
 
+  /* C81 financial-document type tabs use a dedicated attribute (data-doctab) so they never
+     collide with the invoice tabs (data-invtab) or the drill tab handler (data-act="drill-tab"). */
+  document.addEventListener('click', function (e) {
+    var dt = e.target.closest('[data-doctab]');
+    if (dt) {
+      STF_state.docTab = dt.getAttribute('data-doctab') || 'all';
+      STF_render();
+    }
+  });
   /* -------------------------------- Init ---------------------------------- */
   (function STF_init() {
     document.querySelector('[data-act="toggle-nav"]').innerHTML = ic('menu');

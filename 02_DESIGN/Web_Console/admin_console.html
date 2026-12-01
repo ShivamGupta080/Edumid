@@ -928,7 +928,9 @@ tr.row-link:hover { background: var(--surface-container); }
   .ad-card-label { margin-top: 0; }
   .ad-card-sub { margin-top: 2px; }
 }
-</style>
+  .ad-awb { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; word-break: break-all; }
+  .ad-ship-hint { font-size: 12px; color: var(--on-surface-variant); }
+  </style>
 <script src="_shared/catalog.js"></script>
 </head>
 <body>
@@ -2469,6 +2471,7 @@ function ic(name, cls) {
     project: { label: 'Projects', icon: 'layers', route: 'projects' },
     student: { label: 'Students', icon: 'graduationCap', route: 'students' },
     dispatchBatch: { label: 'Delivery', icon: 'truck', route: 'delivery' },
+    shipment: { label: 'Shipment', icon: 'truck', route: 'delivery' },
     invoice: { label: 'Finance', icon: 'wallet', route: 'finance' }
   };
 
@@ -2507,6 +2510,7 @@ function ic(name, cls) {
     if (kind === 'project') return AD_projectById(id) || null;
     if (kind === 'student') for (i = 0; i < AD_students.length; i++) if (AD_students[i].id === id) return AD_students[i];
     if (kind === 'dispatchBatch') for (i = 0; i < AD_dispatchBatches.length; i++) if (AD_dispatchBatches[i].id === id) return AD_dispatchBatches[i];
+    if (kind === 'shipment') for (i = 0; i < AD_shipments.length; i++) if (AD_shipments[i].id === id) return AD_shipments[i];
     if (kind === 'invoice') for (i = 0; i < AD_invoices.length; i++) if (AD_invoices[i].id === id) return AD_invoices[i];
     return null;
   }
@@ -2620,6 +2624,7 @@ function ic(name, cls) {
       case 'project': return AD_drillProject(d, trail, chain, meta);
       case 'student': return AD_drillStudent(d, trail, chain, meta);
       case 'dispatchBatch': return AD_drillDispatchBatch(d, trail, chain, meta);
+      case 'shipment': return AD_drillShipment(d, trail, chain, meta);
       case 'invoice': return AD_drillInvoice(d, trail, chain, meta);
     }
     return null;
@@ -3260,6 +3265,60 @@ function ic(name, cls) {
     { id: 'DSP-5525', order: 'ORD-87810', school: 'Nagpur group (Balaji-run)', items: 'Report cards (A5)', qty: 400, status: 'exception', dispatched: '30 Oct 2026', carrier: 'XpressBees', received: 380, exception: '20 report cards damaged in transit' }
 
   ];
+
+  /* Shipment entity + AWB tracking (C46 — authorised dispatch staff record courier, tracking
+     number and parcel details). Mock Shiprocket-style checkpoint scans per shipment; the AWB
+     timeline runs Order Placed → Picked Up → In Transit → Out for Delivery → Delivered. */
+  var AD_awbStatus = {
+    order_placed: ['warn', 'Order placed'],
+    picked_up: ['info', 'Picked up'],
+    in_transit: ['info', 'In transit'],
+    out_for_delivery: ['warn', 'Out for delivery'],
+    delivered: ['success', 'Delivered'],
+    exception: ['danger', 'Exception']
+  };
+  function AD_awbChip(st) { var c = AD_awbStatus[st] || ['warn', st]; return '<span class="chip ' + c[0] + '"><span class="dot"></span>' + AD_esc(c[1]) + '</span>'; }
+  function AD_awbLabel(st) { var c = AD_awbStatus[st] || ['warn', st]; return c[1]; }
+  var AD_shipments = [
+    { id: 'SHP-9101', awb: 'DLV8841209', courier: 'Delhivery', dsp: 'DSP-5518', order: 'ORD-88012', school: 'Sunrise Public School, Jaipur', currentStatus: 'in_transit', etd: 'Expected 28 Nov 2026',
+      scans: [
+        { code: 'order_placed', label: 'Order Placed', dot: 'success', ts: AD_now - 120 * AD_HOUR, loc: 'EdumID — Mehta Offset Works, Jaipur' },
+        { code: 'picked_up', label: 'Picked Up', dot: 'success', ts: AD_now - 96 * AD_HOUR, loc: 'Mehta Offset Works, Jaipur' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 40 * AD_HOUR, loc: 'Delhivery hub — Jaipur (RJ)' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 9 * AD_HOUR, loc: 'Line haul — Jaipur facility' }
+      ] },
+    { id: 'SHP-9105', awb: 'DLV8841777', courier: 'Delhivery', dsp: 'DSP-5518', order: 'ORD-88012', school: 'Sunrise Public School, Jaipur', currentStatus: 'picked_up', etd: 'Expected 29 Nov 2026',
+      scans: [
+        { code: 'order_placed', label: 'Order Placed', dot: 'success', ts: AD_now - 100 * AD_HOUR, loc: 'EdumID — Mehta Offset Works, Jaipur' },
+        { code: 'picked_up', label: 'Picked Up', dot: 'success', ts: AD_now - 80 * AD_HOUR, loc: 'Mehta Offset Works, Jaipur' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 6 * AD_HOUR, loc: 'Delhivery hub — Jaipur (RJ)' }
+      ] },
+    { id: 'SHP-9102', awb: 'BD7719034', courier: 'BlueDart', dsp: 'DSP-5521', order: 'ORD-87990', school: 'Green Valley School, Pune', currentStatus: 'out_for_delivery', etd: 'Expected 01 Dec 2026',
+      scans: [
+        { code: 'order_placed', label: 'Order Placed', dot: 'success', ts: AD_now - 140 * AD_HOUR, loc: 'EdumID — Sharma Bindery, Pune' },
+        { code: 'picked_up', label: 'Picked Up', dot: 'success', ts: AD_now - 120 * AD_HOUR, loc: 'Sharma Bindery, Pune' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 60 * AD_HOUR, loc: 'BlueDart hub — Pune (MH)' },
+        { code: 'out_for_delivery', label: 'Out for Delivery', dot: 'warn', ts: AD_now - 6 * AD_HOUR, loc: 'BlueDart — Kothrud, Pune' }
+      ] },
+    { id: 'SHP-9103', awb: 'BD7704512', courier: 'BlueDart', dsp: 'DSP-5510', order: 'ORD-87944', school: 'Lotus International School, Delhi', currentStatus: 'delivered', etd: 'Delivered 18 Nov 2026',
+      scans: [
+        { code: 'order_placed', label: 'Order Placed', dot: 'success', ts: AD_now - 260 * AD_HOUR, loc: 'EdumID — Mehta Offset Works, Jaipur' },
+        { code: 'picked_up', label: 'Picked Up', dot: 'success', ts: AD_now - 240 * AD_HOUR, loc: 'Mehta Offset Works, Jaipur' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 200 * AD_HOUR, loc: 'BlueDart hub — Delhi (DL)' },
+        { code: 'out_for_delivery', label: 'Out for Delivery', dot: 'warn', ts: AD_now - 190 * AD_HOUR, loc: 'BlueDart — Dwarka, New Delhi' },
+        { code: 'delivered', label: 'Delivered', dot: 'success', ts: AD_now - 185 * AD_HOUR, loc: 'Lotus International School, Delhi — signed: front office' }
+      ] },
+    { id: 'SHP-9104', awb: 'XB3309821', courier: 'XpressBees', dsp: 'DSP-5525', order: 'ORD-87810', school: 'Nagpur group (Balaji-run)', currentStatus: 'exception', etd: 'Delivered 30 Oct 2026',
+      scans: [
+        { code: 'order_placed', label: 'Order Placed', dot: 'success', ts: AD_now - 300 * AD_HOUR, loc: 'EdumID — Rahul Enterprises, Jaipur' },
+        { code: 'picked_up', label: 'Picked Up', dot: 'success', ts: AD_now - 290 * AD_HOUR, loc: 'Rahul Enterprises, Jaipur' },
+        { code: 'in_transit', label: 'In Transit', dot: 'info', ts: AD_now - 270 * AD_HOUR, loc: 'XpressBees hub — Nagpur (MH)' },
+        { code: 'exception', label: 'Exception — carton damaged in transit (20 report cards)', dot: 'danger', ts: AD_now - 200 * AD_HOUR, loc: 'XpressBees — Nagpur facility' }
+      ] }
+  ];
+  function AD_shipmentsFor(batchId) {
+    return AD_shipments.filter(function (s) { return s.dsp === batchId; });
+  }
 
   var AD_invoices = [
 
@@ -4006,7 +4065,7 @@ function ic(name, cls) {
 
       '<div class="filter-row" style="margin-bottom:16px"><div class="segmented">' + segs.map(function (s) { return '<button class="' + (f === s[0] ? 'active' : '') + '" data-act="d-filter" data-f="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
 
-      '<div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>School / items</th><th>Status</th><th class="num">Dispatched</th><th class="num">Received</th><th>Carrier</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Batch</th><th>School / items</th><th>Status</th><th class="num">Dispatched</th><th class="num">Received</th><th>Carrier</th><th style="text-align:right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + AD_shipmentsSection();
 
   }
 
@@ -4032,7 +4091,7 @@ function ic(name, cls) {
 
       '<button class="btn btn-sm btn-outline" disabled title="Confirming delivery on the school&rsquo;s behalf is a school action (Ch30) — not Admin">' + ic('lock') + 'Confirm delivery</button>' +
 
-      '</div></div>';
+      AD_awbTimelineHtml(b) + '</div></div>';
 
     return AD_detailWrap(trail, AD_chainBack(chain, meta), card, '');
 
@@ -4040,6 +4099,61 @@ function ic(name, cls) {
 
 
 
+
+  /* AWB scan timeline for the shipment(s) of one dispatch batch — courier + AWB + checkpoints */
+  function AD_awbTimelineHtml(b) {
+    var ships = AD_shipmentsFor(b.id);
+    if (!ships.length) return '';
+    var out = '';
+    ships.forEach(function (s) {
+      var events = s.scans.map(function (sc) {
+        return '<div class="tl-item"><span class="tl-dot ' + sc.dot + '"></span><div class="tl-title">' + AD_esc(sc.label) + '</div><div class="tl-meta">' + AD_fmtDT(sc.ts) + ' · ' + AD_esc(sc.loc) + '</div></div>';
+      }).join('');
+      out += '<div class="card" style="margin-top:16px"><div class="card-head"><div><div class="card-title">AWB tracking — ' + AD_esc(s.courier) + '</div><div class="card-sub">Shipment ' + AD_esc(s.id) + ' · current status: ' + AD_esc(AD_awbLabel(s.currentStatus)) + '</div></div>' +
+        '<button class="btn btn-sm btn-outline card-action" data-act="drill" data-entity="shipment" data-id="' + AD_esc(s.id) + '">' + ic('eye') + 'Open shipment</button></div>' +
+        '<dl class="kv"><dt>Courier</dt><dd>' + AD_esc(s.courier) + '</dd><dt>AWB number</dt><dd><span class="ad-awb">' + AD_esc(s.awb) + '</span></dd><dt>Current status</dt><dd>' + AD_awbChip(s.currentStatus) + '</dd><dt>Expected delivery</dt><dd>' + AD_esc(s.etd) + '</dd><dt>Scan events</dt><dd><span class="num">' + s.scans.length + '</span></dd></dl>' +
+        '<div class="card-sub" style="margin:16px 0 8px;font-weight:650">Scan timeline — Order Placed → Picked Up → In Transit → Out for Delivery → Delivered</div>' +
+        '<div class="timeline">' + events + '</div></div>';
+    });
+    return out;
+  }
+
+  /* Shipments & AWB list shown on the Delivery screen */
+  function AD_shipmentsSection() {
+    var list = AD_scopeList(AD_shipments);
+    var rows = list.map(function (s) {
+      var last = s.scans[s.scans.length - 1];
+      return '<tr class="row-link" data-drill="shipment" data-drill-id="' + AD_esc(s.id) + '"><td><div class="cell-main">' + AD_esc(s.id) + '</div><div class="cell-sub">' + AD_esc(s.dsp) + ' · ' + AD_esc(s.order) + '</div></td>' +
+        '<td><div class="cell-main">' + AD_esc(s.school) + '</div></td>' +
+        '<td>' + AD_esc(s.courier) + '</td>' +
+        '<td><span class="ad-awb">' + AD_esc(s.awb) + '</span></td>' +
+        '<td>' + AD_awbChip(s.currentStatus) + '</td>' +
+        '<td class="cell-sub">' + AD_esc(last ? last.label : '—') + '</td>' +
+        '<td class="num">' + s.scans.length + ' events</td>' +
+        '<td><span class="crumb-sep">' + ic('chevronRight') + '</span></td></tr>';
+    });
+    return '<div class="card" style="margin-top:20px"><div class="card-head"><div><div class="card-title">Shipments &amp; AWB tracking</div><div class="card-sub">Courier + AWB + scan checkpoints per shipment — recorded by authorised dispatch staff (C46)</div></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Shipment</th><th>School</th><th>Courier</th><th>AWB</th><th>Status</th><th>Latest scan</th><th class="num">Events</th><th></th></tr></thead><tbody>' +
+      (rows.length ? rows.join('') : '<tr><td colspan="8"><div class="empty">' + ic('truck') + '<div class="empty-title">No shipments in this scope</div></div></td></tr>') +
+      '</tbody></table></div></div>';
+  }
+
+  function AD_drillShipment(d, trail, chain, meta) {
+    var s = AD_lookup('shipment', d.id);
+    if (!s) return null;
+    var events = s.scans.map(function (sc) {
+      return '<div class="tl-item"><span class="tl-dot ' + sc.dot + '"></span><div class="tl-title">' + AD_esc(sc.label) + '</div><div class="tl-meta">' + AD_fmtDT(sc.ts) + ' · ' + AD_esc(sc.loc) + '</div></div>';
+    }).join('');
+    var b = AD_dispatchBatches.filter(function (x) { return x.id === s.dsp; })[0];
+    var card = '<div class="card">' +
+      AD_drillHead('truck', s.id, AD_esc(s.courier) + ' · AWB ' + AD_esc(s.awb) + ' · ' + AD_esc(s.school), AD_awbChip(s.currentStatus), AD_chainBack(chain, meta)) +
+      AD_kvList([['Courier', AD_esc(s.courier)], ['AWB number', '<span class="ad-awb">' + AD_esc(s.awb) + '</span>'], ['Current status', AD_awbChip(s.currentStatus)], ['Dispatch batch', b ? '<button class="btn btn-sm btn-outline" data-act="drill" data-entity="dispatchBatch" data-id="' + AD_esc(b.id) + '">' + ic('truck') + AD_esc(b.id) + '</button>' : AD_esc(s.dsp)], ['Order', '<button class="btn btn-sm btn-outline" data-act="drill" data-entity="order" data-id="' + AD_esc(s.order) + '">' + ic('receipt') + AD_esc(s.order) + '</button>'], ['Expected delivery', AD_esc(s.etd)], ['Scan events', '<span class="num">' + s.scans.length + '</span>']]) +
+      '<div class="card-sub" style="margin:16px 0 8px;font-weight:650">AWB scan timeline (Order Placed → Picked Up → In Transit → Out for Delivery → Delivered)</div>' +
+      '<div class="timeline">' + events + '</div>' +
+      '<div class="banner info" style="margin-top:16px">' + ic('info') + '<div><strong>Tracking is recorded at dispatch</strong>Courier, tracking number and scan checkpoints are recorded by authorised dispatch staff (C46); the vendor and the school can monitor tracking. Scan data here is mock / prototype.</div></div>' +
+      '</div>';
+    return AD_detailWrap(trail, AD_chainBack(chain, meta), card, '');
+  }
   /* ------------------------------- Finance (scoped, read-mostly) ------------------------------- */
 
   function AD_screenFinance() {
