@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
-import 'dashboards/principal_dashboard.dart';
 import 'dashboards/staff_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
-import 'dashboards/teacher_dashboard.dart';
 import 'pending_approval_screen.dart';
+import 'principal/principal_app.dart';
 import 'roster_screen.dart';
 import 'sp/sp_app.dart';
+import 'teacher/teacher_app.dart';
+import 'vice_principal/vice_principal_app.dart';
 
 /// Maps the server-resolved role string (from the login response) to the right
 /// dashboard widget. The app NEVER decides role itself — it only routes to UI
@@ -37,14 +38,16 @@ class RoleRouter {
       case 'parent':
         return const ParentDashboard();
       case 'teacher':
-        return TeacherDashboard(api: api, clientId: clientId);
+        return const TeacherApp();
       case 'school_admin':
       case 'principal':
-        return PrincipalDashboard(api: api, clientId: clientId);
+        return PrincipalApp(api: api);
+      case 'vice_principal':
+        return const VicePrincipalApp();
       case 'super_principal':
         return const SuperPrincipalApp();
       case 'staff':
-        return const StaffDashboard();
+        return StaffDashboard(api: api);
       case 'driver':
         return const DriverDashboard();
       case 'vendor_admin':

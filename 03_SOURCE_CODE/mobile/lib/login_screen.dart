@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'otp_login_screen.dart';
 import 'role_router.dart';
 
 /// Login screen. The backend resolves the role — this app never sends one
@@ -41,6 +43,50 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// DEV-ONLY (kDebugMode): preview a role app without a backend. The login
+  /// security flow stays server-side; this never ships in a release build.
+  /// Roles here are the demo-data role apps in this Flutter codebase.
+  void _previewRoles() {
+    const roles = <String, String>{
+      'super_principal': 'Super Principal',
+      'principal': 'Principal',
+      'vice_principal': 'Vice Principal',
+      'student': 'Student',
+      'parent': 'Parent',
+      'teacher': 'Teacher',
+      'staff': 'Staff',
+      'driver': 'Driver',
+      'vendor_admin': 'Vendor',
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text('Preview roles (demo)'),
+              subtitle: Text('Dev only · no backend · demo data'),
+            ),
+            for (final e in roles.entries)
+              ListTile(
+                leading: const Icon(Icons.play_circle_outline),
+                title: Text(e.value),
+                subtitle: Text(e.key),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).pushReplacement(MaterialPageRoute(
+                    builder: (_) => RoleRouter.homeFor(e.key,
+                        api: widget.api, clientId: _sharedClientId),
+                  ));
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -56,6 +102,28 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _busy ? null : _login,
             child: _busy ? const CircularProgressIndicator() : const Text('Sign in'),
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => OtpLoginScreen(
+                          api: widget.api, clientId: _sharedClientId),
+                    ));
+                  },
+            child: const Text('Sign in with OTP instead'),
+          ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 4),
+            TextButton.icon(
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('Preview roles (demo)'),
+              onPressed: _previewRoles,
+            ),
+          ],
         ]),
       ),
     );
