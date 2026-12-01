@@ -949,6 +949,15 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
 .sv-fin-stat .l { font-size: 12px; color: var(--on-surface-variant); }
 .sv-fin-amt { font-variant-numeric: tabular-nums; }
 .sv-doc { font-family: monospace; font-size: 12px; }
+
+/* ---- C81 Financial documents (finance enhancement) ---- */
+.sv-findocs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+.sv-findoc-card { background: var(--surface-1, #F7F2FA); border: 1px solid var(--outline-variant); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.sv-findoc-ic { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(124, 58, 237, 0.12); color: var(--primary); }
+.sv-findoc-card h3 { margin: 0; font-size: 15px; }
+.sv-findoc-card p { margin: 0; font-size: 12px; color: var(--on-surface-variant); }
+.sv-findoc-note { font-size: 12px; color: var(--on-surface-variant); }
+.sv-findoc-acts { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 <script src="_shared/catalog.js"></script>
 </head>
@@ -1221,6 +1230,23 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
 </div>
 
 <div class="toast" id="svToast"></div>
+
+<!-- Modal: generate a C81 financial document (Quotation / Proforma / Tax Invoice / Credit Note) -->
+<div class="modal-scrim" id="svModalFinDoc" role="dialog" aria-modal="true" aria-labelledby="svFinDocTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svFinDocTitle">Generate a financial document</div>
+        <div class="card-sub">C81 · unique number + issue date · legal issuer + customer GSTIN · GST 18% = CGST 9% + SGST 9%</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svFinDocBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-fin-doc">Cancel</button>
+      <button class="btn btn-primary" data-act="generate-fin-doc">Generate document</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-scrim" id="svModalAssign" role="dialog" aria-modal="true" aria-labelledby="svAssignTitle">
   <div class="modal">
@@ -2335,6 +2361,7 @@ function ic(name, cls) {
     { id: 'settlement', label: 'Settlement', icon: 'creditCard', group: 'Finance' },
     { id: 'expenses', label: 'Expenses & Profit', icon: 'receipt', group: 'Finance' },
     { id: 'commission', label: 'Commission', icon: 'percent', group: 'Finance' },
+    { id: 'fin-docs', label: 'Financial Documents', icon: 'fileText', group: 'Finance' },
 
     { id: 'profile', label: 'My Profile', icon: 'building', group: 'Finance' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Insights' },
@@ -3331,6 +3358,200 @@ function ic(name, cls) {
     SV_render();
   }
 
+  /* ==================== C81 Financial documents ====================
+     Six-document set: Quotation (commercial offer), Proforma Invoice
+     (payment request after acceptance), Tax Invoice (official sales
+     invoice under GST), Payment Receipt (verified advance/partial/
+     final), Credit Note (approved refund/reduction), Payment Link
+     (collection of a specified amount). Every document has a unique
+     number + issue date, names its legal issuer and customer, keeps
+     its history. GST 18% = CGST 9% + SGST 9% (console convention).
+     C78/C79: a Sub Vendor issues invoices only when independently the
+     seller of record — surfaced on the Tax Invoice card.
+     Mock/demo data only — no real backend calls. -------------------- */
+  var SV_FIN_ISSUER = { name: SV_me.name, id: SV_me.id, city: SV_me.city, gstin: '36AAAKD1234K1Z8' }; /* mock legal issuer GSTIN */
+  var SV_finDocKind = null;
+  var SV_FIN_SEQ = { QT: 1000, PI: 1000, TI: 1000, CN: 1000 };
+  var SV_FIN_DOCS = [
+    { no: 'QT-2026-0001', prefix: 'QT', kind: 'Quotation', client: 'C-3312', clientName: 'St. Anne’s High School', gstin: '36ABCDE1234F1Z5', amount: 272800, issued: '18 Nov 2026', status: 'Accepted', ref: '—', sor: true, note: 'Commercial offer · accepted by Principal' },
+    { no: 'PI-2026-0001', prefix: 'PI', kind: 'Proforma Invoice', client: 'C-3312', clientName: 'St. Anne’s High School', gstin: '36ABCDE1234F1Z5', amount: 136400, issued: '19 Nov 2026', status: 'Partially paid', ref: 'QT-2026-0001', sor: true, note: 'Advance 50% · payment request after acceptance' },
+    { no: 'TI-2026-0001', prefix: 'TI', kind: 'Tax Invoice', client: 'C-3312', clientName: 'St. Anne’s High School', gstin: '36ABCDE1234F1Z5', amount: 136400, issued: '25 Nov 2026', status: 'Issued', ref: 'PI-2026-0001', sor: true, note: 'Official sales invoice under seller’s GST rules' },
+    { no: 'CN-2026-0001', prefix: 'CN', kind: 'Credit Note', client: 'C-3312', clientName: 'St. Anne’s High School', gstin: '36ABCDE1234F1Z5', amount: 6400, issued: '26 Nov 2026', status: 'Issued', ref: 'TI-2026-0001', sor: true, note: 'Approved refund · credits the original tax invoice' }
+  ];
+  function SV_finGst(amount) {
+    var a = Math.round(Number(amount) || 0);
+    var cgst = Math.round(a * 0.09), sgst = Math.round(a * 0.09);
+    return { taxable: a, cgst: cgst, sgst: sgst, total: a + cgst + sgst };
+  }
+  function SV_finNextNo(prefix) {
+    SV_FIN_SEQ[prefix] = (SV_FIN_SEQ[prefix] || 1000) + 1;
+    return prefix + '-2026-' + ('0000' + SV_FIN_SEQ[prefix]).slice(-4);
+  }
+  function SV_findocTone(s) {
+    return s === 'Accepted' || s === 'Issued' || s === 'Paid' ? 'success' : s === 'Sent' || s === 'Partially paid' || s === 'Draft' ? 'info' : s === 'Rejected' ? 'danger' : '';
+  }
+  function SV_finDocKindInfo(kind) {
+    var m = {
+      Quotation: { icon: 'fileText', desc: 'Commercial offer before acceptance (C81).' },
+      'Proforma Invoice': { icon: 'send', desc: 'Payment request after acceptance (C81).' },
+      'Tax Invoice': { icon: 'printer', desc: 'Official sales invoice under the seller’s GST rules (C81).' },
+      'Payment Receipt': { icon: 'wallet', desc: 'Verified advance, partial or final payment (C81).' },
+      'Credit Note': { icon: 'undo', desc: 'Approved refund or reduction (C81).' },
+      'Payment Link': { icon: 'link', desc: 'Collection of a specified amount (C81).' }
+    };
+    return m[kind] || { icon: 'fileText', desc: '' };
+  }
+  function SV_finDocCard(kind) {
+    var info = SV_finDocKindInfo(kind);
+    var count = kind === 'Payment Receipt' ? SV_RECEIPTS.length
+      : kind === 'Payment Link' ? 1
+        : SV_FIN_DOCS.filter(function (d) { return d.kind === kind; }).length;
+    var acts = '';
+    if (kind === 'Quotation' || kind === 'Proforma Invoice' || kind === 'Tax Invoice' || kind === 'Credit Note') {
+      var last = SV_FIN_DOCS.filter(function (d) { return d.kind === kind; })[0];
+      acts = '<button class="btn btn-sm btn-primary" data-act="open-fin-doc" data-kind="' + SV_es(kind) + '">' + ic('plus') + 'Generate</button>' +
+        (last ? '<button class="btn btn-sm btn-outline" data-drill="fincdoc" data-id="' + SV_es(last.no) + '">' + ic('eye') + 'View</button>' : '');
+    } else if (kind === 'Payment Receipt') {
+      acts = '<button class="btn btn-sm btn-outline" data-nav="wallet">' + ic('receipt') + 'Open receipts</button>';
+    } else if (kind === 'Payment Link') {
+      acts = '<button class="btn btn-sm btn-outline" data-nav="vcard-fee">' + ic('link') + 'Pay Online flow</button>';
+    }
+    var sorNote = kind === 'Tax Invoice'
+      ? '<div class="sv-findoc-note" style="margin-top:2px;color:var(--warn)">C78/C79 · issued only when I am independently the seller of record.</div>' : '';
+    return '<div class="sv-findoc-card"><div class="sv-findoc-ic">' + ic(info.icon) + '</div>' +
+      '<h3>' + SV_es(kind) + '</h3><p>' + SV_es(info.desc) + '</p>' +
+      '<div class="sv-findoc-note"><span class="chip primary">' + count + ' on record</span></div>' + sorNote +
+      '<div class="sv-findoc-acts">' + acts + '</div></div>';
+  }
+  function SV_screenFinDocs() {
+    var head = SV_pageHead('Financial documents', 'Six-document set (C81) · every document has a unique number and issue date, names its legal issuer and customer, and keeps its history.',
+      '<button class="btn btn-primary" data-act="open-fin-doc" data-kind="Quotation">' + ic('fileText') + 'New quotation</button>');
+    var docs = ['Quotation', 'Proforma Invoice', 'Tax Invoice', 'Payment Receipt', 'Credit Note', 'Payment Link'].map(SV_finDocCard).join('');
+    var rows = SV_FIN_DOCS.map(function (d) {
+      var g = SV_finGst(d.amount);
+      var refChip = d.ref && d.ref !== '—' ? '<button class="btn btn-sm btn-text" data-drill="fincdoc" data-id="' + SV_es(d.ref) + '">' + SV_es(d.ref) + '</button>' : '—';
+      return SV_drillRow('fincdoc', d.no,
+        '<td><div class="cell-main">' + SV_es(d.no) + '</div><div class="cell-sub">' + SV_es(d.kind) + '</div></td>' +
+        '<td class="cell-sub">' + SV_es(d.issued) + '</td>' +
+        '<td><div class="cell-main">' + SV_es(d.clientName) + '</div><div class="cell-sub num">' + SV_es(d.gstin) + '</div></td>' +
+        '<td class="num">' + SV_inr(g.taxable) + '</td>' +
+        '<td class="num">' + SV_inr(g.cgst) + ' + ' + SV_inr(g.sgst) + '</td>' +
+        '<td class="num cell-main">' + SV_inr(g.total) + '</td>' +
+        '<td>' + SV_chip(d.status, SV_findocTone(d.status)) + '</td>' +
+        '<td>' + refChip + '</td>');
+    }).join('');
+    return head + '<div class="sv-stack" style="margin-top:20px">' +
+      SV_banner('info', 'GST 18% = CGST 9% + SGST 9%', 'GST is computed on the taxable amount at 18% and split equally into CGST 9% and SGST 9% (this console’s convention).') +
+      SV_banner('warn', 'Not a tax invoice substitute', 'Quotations, proformas and receipts are never substitutes for a tax invoice (C81). A tax invoice is the official sales invoice under the seller’s GST rules.') +
+      '<h2 class="sv-org-title">The six-document set</h2>' +
+      '<div class="sv-findocs">' + docs + '</div>' +
+      '<div class="sv-table-head"><h2>Generated documents</h2><span class="chip primary">' + SV_FIN_DOCS.length + ' records</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Document', 'Issued', 'Customer / GSTIN', 'Taxable', 'CGST + SGST', 'Total', 'Status', 'References', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      '</div>';
+  }
+  function SV_finRefOptions(kind) {
+    /* Reference chain: PI references QT; TI references PI; CN references TI (original invoice). */
+    var src = kind === 'Proforma Invoice' ? 'Quotation' : kind === 'Tax Invoice' ? 'Proforma Invoice' : kind === 'Credit Note' ? 'Tax Invoice' : null;
+    if (!src) return '';
+    return SV_FIN_DOCS.filter(function (d) { return d.kind === src; }).map(function (d) {
+      return '<option value="' + SV_es(d.no) + '">' + SV_es(d.no) + ' · ' + SV_es(d.clientName) + ' · ' + SV_inr(d.amount) + '</option>';
+    }).join('');
+  }
+  function SV_openFinDoc(kind) {
+    SV_finDocKind = kind;
+    var body = document.getElementById('svFinDocBody');
+    if (!body) return;
+    var info = SV_finDocKindInfo(kind);
+    var clientOpts = SV_scopedClients().map(function (c) {
+      return '<option value="' + SV_es(c.id) + '">' + SV_es(c.name) + ' · GSTIN ' + SV_es(c.gstin) + '</option>';
+    }).join('');
+    var refOpts = SV_finRefOptions(kind);
+    var refLabel = kind === 'Proforma Invoice' ? 'Reference quotation (PI references the accepted QT)' : kind === 'Tax Invoice' ? 'Reference proforma (TI is the official invoice for the PI)' : 'Reference original invoice (CN credits the TI)';
+    var gstNote = SV_banner('info', 'GST 18% = CGST 9% + SGST 9%', 'GST is computed on the taxable amount and split CGST 9% / SGST 9%.');
+    var sorNote = kind === 'Tax Invoice'
+      ? SV_banner('warn', 'Seller of record (C78/C79)', 'A Sub Vendor issues an invoice only when independently the seller of record. Otherwise the seller of record (the Main Vendor or retail subsidiary) invoices under its own legal name and GSTIN — never in another party’s name (C78).')
+      : '';
+    var refField = (refOpts || kind === 'Credit Note') ? '<div class="field" style="margin-top:12px"><label>' + SV_es(refLabel) + '</label><select id="svFinDocRef">' + (refOpts || '<option value="">No ' + SV_es(kind === 'Credit Note' ? 'tax invoice' : 'reference') + ' available yet</option>') + '</select></div>' : '';
+    body.innerHTML =
+      SV_banner('info', info.desc, 'Unique number + issue date, legal issuer and customer named, history kept (C81). Quotations/proformas/receipts are never substitutes for a tax invoice (C81).') +
+      gstNote + sorNote +
+      '<div class="form-row"><div class="field" style="margin-top:12px"><label>Customer</label><select id="svFinDocClient">' + clientOpts + '</select></div>' +
+      '<div class="field" style="margin-top:12px"><label>Taxable amount (INR, excl. GST)</label><input id="svFinDocAmt" type="number" min="1" placeholder="e.g. 136400"></div></div>' +
+      refField +
+      '<div class="field" style="margin-top:12px"><label>Note / remark</label><input id="svFinDocNote" placeholder="Optional internal remark"></div>';
+    window.W_openModal('svModalFinDoc');
+  }
+  function SV_generateFinDoc() {
+    var kind = SV_finDocKind || 'Quotation';
+    var clientEl = document.getElementById('svFinDocClient');
+    var client = null;
+    if (clientEl) {
+      var cid = clientEl.value;
+      for (var i = 0; i < SV_clients.length; i++) if (SV_clients[i].id === cid) client = SV_clients[i];
+    }
+    client = client || SV_scopedClients()[0] || { id: '—', name: '—', gstin: '—' };
+    var amt = Math.round(Number((document.getElementById('svFinDocAmt') || {}).value) || 0);
+    if (amt < 1) { window.W_toast('Enter a taxable amount'); return; }
+    var refEl = document.getElementById('svFinDocRef');
+    var ref = refEl && refEl.value ? refEl.value : '—';
+    var noteEl = document.getElementById('svFinDocNote');
+    var note = noteEl && noteEl.value ? noteEl.value : '—';
+    var prefix = kind === 'Quotation' ? 'QT' : kind === 'Proforma Invoice' ? 'PI' : kind === 'Tax Invoice' ? 'TI' : kind === 'Credit Note' ? 'CN' : 'DOC';
+    var status = kind === 'Quotation' ? 'Sent' : kind === 'Credit Note' ? 'Issued' : kind === 'Tax Invoice' ? 'Issued' : 'Sent';
+    var rec = {
+      no: SV_finNextNo(prefix), prefix: prefix, kind: kind,
+      client: client.id, clientName: client.name, gstin: client.gstin,
+      amount: amt,
+      issued: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      status: status, ref: ref, sor: true, note: note
+    };
+    SV_FIN_DOCS.unshift(rec);
+    window.W_closeModal('svModalFinDoc');
+    window.W_toast(rec.no + ' generated · ' + kind + ' (C81)');
+    SV_state.route = 'fin-docs';
+    SV_renderNav(); SV_render();
+  }
+  function SV_detailFinDoc(id, tab) {
+    var d = SV_FIN_DOCS.filter(function (x) { return x.no === id; })[0];
+    if (!d) return SV_pageHead('Document not found', 'This financial document is not in my own scope (BR-004).') + SV_locked('Open document', 'Own-scope financial documents only.', 'Blocked');
+    var g = SV_finGst(d.amount);
+    var head = SV_crumb([
+      { entity: 'route|fin-docs', label: 'Financial documents' },
+      { entity: 'fincdoc|' + d.no, label: d.no }
+    ]) + SV_backBtn('Back to Financial documents') + SV_detailHead('fileText', d.kind + ' ' + d.no, SV_es(SV_FIN_ISSUER.name) + ' → ' + SV_es(d.clientName) + ' · issued ' + SV_es(d.issued), d.status, SV_findocTone(d.status)) +
+      SV_detailKpis([
+        SV_kpi('Taxable', 'tag', SV_inr(g.taxable), 'Excl. GST', 0, [1, 1, 1, 1, 1, 1], ''),
+        SV_kpi('GST (CGST + SGST)', 'percent', SV_inr(g.cgst + g.sgst), 'CGST 9% + SGST 9%', 0, [1, 1, 1, 1, 1, 1], ''),
+        SV_kpi('Total', 'wallet', SV_inr(g.total), 'Incl. GST', 0, [1, 1, 1, 1, 1, 1], '')
+      ]) + SV_tabs(['Overview', 'GST breakdown', 'Reference chain'], tab);
+    var body = '';
+    if (tab === 'gst-breakdown') {
+      body = '<div class="card"><div class="card-head"><div class="card-title">GST breakdown (18%)</div></div>' +
+        SV_kvRows([['Taxable amount', SV_inr(g.taxable)], ['CGST 9%', SV_inr(g.cgst)], ['SGST 9%', SV_inr(g.sgst)], ['Total GST', SV_inr(g.cgst + g.sgst)], ['Grand total (incl. GST)', SV_inr(g.total)]]) +
+        SV_banner('info', 'Console convention', 'GST 18% = CGST 9% + SGST 9%, computed on the taxable amount.') + '</div>';
+    } else if (tab === 'reference-chain') {
+      var refRec = d.ref && d.ref !== '—' ? SV_FIN_DOCS.filter(function (x) { return x.no === d.ref; })[0] : null;
+      body = '<div class="card"><div class="card-head"><div class="card-title">Reference chain</div></div>' +
+        (refRec
+          ? SV_kvRows([['This document', SV_es(d.no)], ['References', SV_es(d.ref)], ['Referenced kind', SV_es(refRec.kind)], ['Referenced status', SV_chip(refRec.status, SV_findocTone(refRec.status))]]) +
+          '<div style="margin-top:14px"><button class="btn btn-primary" data-drill="fincdoc" data-id="' + SV_es(d.ref) + '">' + ic('chevronRight') + 'Open ' + SV_es(d.ref) + '</button></div>'
+          : SV_kvRows([['This document', SV_es(d.no)], ['References', 'None (standalone)']]) + SV_banner('info', 'Standalone document', 'This document is not part of a reference chain (C81).')) +
+        '</div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Document facts</div>' + SV_chip(d.status, SV_findocTone(d.status)) + '</div>' +
+        SV_kvRows([['Document no.', SV_es(d.no)], ['Type', SV_es(d.kind)], ['Issue date', SV_es(d.issued)], ['Status', SV_es(d.status)],
+          ['Issuer (legal)', SV_es(SV_FIN_ISSUER.name) + ' (' + SV_es(SV_FIN_ISSUER.id) + ') · GSTIN ' + SV_es(SV_FIN_ISSUER.gstin)],
+          ['Customer', SV_es(d.clientName) + ' · GSTIN ' + SV_es(d.gstin)],
+          ['References', d.ref && d.ref !== '—' ? SV_es(d.ref) : '—'],
+          ['Note', SV_es(d.note)], ['Scope', 'My own scope only (BR-004)']]) +
+        (d.kind === 'Tax Invoice'
+          ? SV_banner('warn', 'Seller of record (C78/C79)', 'This tax invoice is issued only because this Sub Vendor is independently the seller of record. A Sub Vendor never invoices in another party’s legal name (C78).')
+          : SV_banner('info', 'Not a tax invoice', 'Quotations, proformas and receipts are never substitutes for a tax invoice (C81).')) +
+        '</div>';
+    }
+    return SV_pageHead(d.kind + ' detail', 'C81 financial document · unique number + issue date · legal issuer and customer named · history kept.') + head + '<div class="sv-stack">' + body + '</div>';
+  }
+
   /* ------------------------- drill-down details ------------------------- */
   function SV_statusChip(entity, rec) {
     if (!rec) return SV_chip('Not found', 'warn');
@@ -4008,6 +4229,7 @@ function ic(name, cls) {
     if (d.entity === 'delivery') return SV_detailDelivery(d.id, d.tab);
     if (d.entity === 'invoice') return SV_detailInvoice(d.id, d.tab);
     if (d.entity === 'receipt') return SV_detailReceipt(d.id, d.tab);
+    if (d.entity === 'fincdoc') return SV_detailFinDoc(d.id, d.tab);
     return null;
   }
 
@@ -4794,6 +5016,7 @@ function ic(name, cls) {
     reports: SV_screenReports,
     expenses: SV_screenExpenses,
     commission: SV_screenCommission,
+    'fin-docs': SV_screenFinDocs,
     settings: SV_screenSettings,
     designstudio: SV_screenDesignStudio
   };
@@ -5192,6 +5415,9 @@ function ic(name, cls) {
       case 'close-withdraw': window.W_closeModal('svModalWithdraw'); break;
       case 'submit-refund': SV_submitRefund(); break;
       case 'close-refund': window.W_closeModal('svModalRefund'); break;
+      case 'open-fin-doc': SV_openFinDoc(el.getAttribute('data-kind') || 'Quotation'); break;
+      case 'generate-fin-doc': SV_generateFinDoc(); break;
+      case 'close-fin-doc': window.W_closeModal('svModalFinDoc'); break;
       case 'open-place': SV_openPlaceOrder(); break;
       case 'confirm-place': SV_confirmPlaceOrder(); break;
       case 'close-place': window.W_closeModal('svModalPlace'); break;
