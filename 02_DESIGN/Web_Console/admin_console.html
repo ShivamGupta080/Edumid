@@ -4060,9 +4060,9 @@ function ic(name, cls) {
 
     var payRows = AD_scopeList(AD_payments).map(function (p) {
 
-      return '<tr><td><div class="cell-main">' + p.id + '</div></td><td>' + AD_esc(p.invoice) + '</td><td><div class="cell-sub">' + AD_esc(p.school) + '</div></td><td class="num amount">' + AD_inr(p.amount) + '</td><td>' + AD_esc(p.method) + '</td><td>' + AD_chip(p.status === 'verified' ? 'verified' : 'pending') + '</td><td class="cell-sub">' + AD_esc(p.on) + '</td>' +
+      return '<tr class="row-link" data-drill="invoice" data-drill-id="' + AD_esc(p.invoice) + '"><td><div class="cell-main">' + p.id + '</div></td><td>' + AD_esc(p.invoice) + '</td><td><div class="cell-sub">' + AD_esc(p.school) + '</div></td><td class="num amount">' + AD_inr(p.amount) + '</td><td>' + AD_esc(p.method) + '</td><td>' + AD_chip(p.status === 'verified' ? 'verified' : 'pending') + '</td><td class="cell-sub">' + AD_esc(p.on) + '</td>' +
 
-        '<td>' + (p.status === 'verified' ? '<span class="chip success"><span class="dot"></span>Verified</span>' : '<button class="btn btn-sm btn-outline" disabled title="Payment verification is Super Admin / authorised finance only (Ch30) — not Admin">' + ic('lock') + 'Verify</button>') + '</td></tr>';
+        '<td>' + (p.status === 'verified' ? '<span class="chip success"><span class="dot"></span>Verified</span>' : '<button class="btn btn-sm btn-outline" disabled title="Payment verification is Super Admin / authorised finance only (Ch30) — not Admin">' + ic('lock') + 'Verify</button>') + '<span class="crumb-sep">' + ic('chevronRight') + '</span></td></tr>';
 
     }).join('');
 
