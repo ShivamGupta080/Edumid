@@ -1090,6 +1090,20 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
   .vn-profit-val { font-weight: 700; }
   .vn-docbtn { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vn-docbtn svg { width: 15px; height: 15px; flex: 0 0 auto; }
+/* ==== PRS C81 financial documents + PRS C82 payment terms (vendor) ==== */
+.vn-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 20px; }
+.vn-doc-card { display: flex; flex-direction: column; }
+.vn-doc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vn-doc-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primary-container); color: var(--on-primary-container); }
+.vn-doc-ic svg { width: 20px; height: 20px; }
+.vn-fdoc-prev { display: flex; flex-direction: column; }
+.vn-fdoc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vn-split { margin-top: 16px; }
+.vn-split-bar { display: flex; width: 100%; min-height: 38px; border-radius: 10px; overflow: hidden; border: 1px solid var(--outline-variant); }
+.vn-split-bar .vn-seg { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; padding: 6px 8px; white-space: nowrap; }
+.vn-split-bar .vn-seg.adv { background: var(--primary); }
+.vn-split-bar .vn-seg.bal { background: var(--tertiary); }
+table.data tr.vn-row-sel td { background: var(--primary-container); }
 </style>
 <script src="_shared/catalog.js"></script>
 </head>
@@ -1410,6 +1424,22 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
     <div class="modal-foot">
       <button class="btn btn-text" data-act="sp-close">Cancel</button>
       <button class="btn btn-primary" data-act="sp-save">Save Sales Person</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: financial document view (PRS C81) ===== -->
+<div class="modal-scrim" id="vnModalFdoc" role="dialog" aria-modal="true" aria-labelledby="vnFdocTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnFdocTitle">Financial document</div>
+        <div class="card-sub">C81 · unique number, issue date, issuer + customer, GST breakdown, references</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnFdocBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="fdoc-close">Close</button>
     </div>
   </div>
 </div>
@@ -2242,6 +2272,8 @@ function ic(name, cls) {
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Support' },
     { id: 'expenses', label: 'Expenses & Profit', icon: 'wallet', group: 'Finance' },
     { id: 'commission', label: 'Commission & Payouts', icon: 'percent', group: 'Finance' },
+    { id: 'fdocs', label: 'Financial Documents', icon: 'fileText', group: 'Finance' },
+    { id: 'payterms', label: 'Payment Terms', icon: 'percent', group: 'Finance' },
     { id: 'profile', label: 'My Vendor Profile', icon: 'building', group: 'Team & Settings' },
     { id: 'staff', label: 'My Staff', icon: 'users', group: 'Team & Settings' },
     { id: 'settings', label: 'Settings', icon: 'settings', group: 'Team & Settings' },
@@ -3701,6 +3733,7 @@ function ic(name, cls) {
     var lines = VN_onlineLines[o.id] || [{ d: o.items, qty: o.qty, rate: Math.round(o.amount / Math.max(o.qty, 1)), amt: o.amount }];
     var icon = o.stream === 'Retail' ? 'globe' : o.stream === 'Vendor' ? 'factory' : 'school';
     var paidPct = o.amount ? Math.round((o.pay === 'Paid' ? o.amount : o.pay === 'Part paid' ? Math.round(o.amount * 0.5) : o.pay === 'Pending' ? 0 : o.pay === 'Refunded' ? 0 : 0) / o.amount * 100) : 0;
+    var paidAmt = Math.round(o.amount * paidPct / 100), ptGate = VN_gateStatus(o.amount, paidAmt), ptSplit = VN_paySplit(o.amount, paidAmt);
     var head = VN_dhead({
       icon: icon, name: o.id + ' · ' + o.customer, code: o.stream + ' portal order · ' + o.date,
       chip: VN_srcBadge(o.stream) + ' ' + VN_chip(o.fulfil, o.fulfilTone),
@@ -3737,9 +3770,13 @@ function ic(name, cls) {
       body = '<div class="grid-12"><div class="span-6">' + VN_facts([['Payment status', VN_chip(o.pay, o.payTone)], ['Method', VN_es(o.method)],
         ['Txn / ref', '<span class="num">' + VN_es(o.txn) + '</span>'], ['Amount', '<span class="num">' + VN_inr(o.amount) + '</span>']]) + '</div>' +
         '<div class="span-6">' + VN_kv([['Order amount', '<span class="num">' + VN_inr(o.amount) + '</span>'],
-        ['Paid', '<span class="num">' + VN_inr(Math.round(o.amount * paidPct / 100)) + '</span>'],
-        ['Balance', '<span class="num">' + VN_inr(Math.max(o.amount - Math.round(o.amount * paidPct / 100), 0)) + '</span>'],
-        ['Payment rule', o.pay === 'Paid' ? 'Fully settled' : o.pay === 'Unpaid' ? 'Awaiting payment before dispatch' : 'Partial · balance due']]) + '</div></div>';
+        ['Terms (C82)', VN_num(ptSplit.advPct) + '% advance / ' + VN_num(ptSplit.balPct) + '% balance'],
+        ['Advance (' + VN_num(ptSplit.advPct) + '%)', '<span class="num">' + VN_inr(ptSplit.advance) + '</span>'],
+        ['Balance (' + VN_num(ptSplit.balPct) + '%)', '<span class="num">' + VN_inr(ptSplit.balance) + '</span>'],
+        ['Paid', '<span class="num">' + VN_inr(paidAmt) + '</span>'],
+        ['Outstanding', '<span class="num">' + VN_inr(ptSplit.outstanding) + '</span>'],
+        ['Payment gate', VN_chip(ptGate.text, ptGate.tone)]]) +
+        '<div style="margin-top:14px">' + VN_banner(ptGate.tone, 'Payment gate (C82)', ptGate.note) + '</div></div></div>';
     } else if (tab === 4) {
       body = '<div class="grid-12"><div class="span-6">' + VN_facts([['Fulfilment status', VN_chip(o.fulfil, o.fulfilTone)],
         ['Dispatch mode', o.stream === 'Retail' ? 'Courier · customer address' : o.stream === 'Vendor' ? 'B2B courier / pickup' : 'Deliver to school / pickup'],
@@ -5045,6 +5082,215 @@ function ic(name, cls) {
     VN_render();
   }
 
+  /* =================== PRS C81 — Financial documents ===================
+     Six-document set: Quotation, Proforma Invoice, Tax Invoice, Payment
+     Receipt, Credit Note, Payment Link. Mock/demo generation only — every
+     generated document carries a unique number, issue date, legal issuer +
+     customer, a GST breakdown and references. Quotations, proformas and
+     receipts never substitute a tax invoice; credit notes reference the
+     original invoice. No backend calls — records live in memory. */
+  var VN_ME_GSTIN = '27AABCU9603R1ZM';
+  var VN_FDOC_CATALOG = [
+    { type: 'Quotation', code: 'QT', icon: 'receipt', purpose: 'Commercial offer to the customer — price, quantity and validity.', gst: 'Indicative (offer stage, not a tax document)', refOf: null, series: 'QT-2026' },
+    { type: 'Proforma Invoice', code: 'PI', icon: 'fileText', purpose: 'Payment request raised after the quotation is accepted.', gst: 'Indicative — not a tax invoice', refOf: 'Quotation', series: 'PI-2026' },
+    { type: 'Tax Invoice', code: 'TI', icon: 'fileText', purpose: 'Official sales invoice issued under the seller’s GST rules.', gst: 'GST charged — CGST 9% + SGST 9%', refOf: 'Proforma Invoice', series: 'TI-2026' },
+    { type: 'Payment Receipt', code: 'PR', icon: 'creditCard', purpose: 'Acknowledges a verified advance, partial or final payment.', gst: 'Not applicable — payment acknowledgement', refOf: 'Tax Invoice', series: 'PR-2026' },
+    { type: 'Credit Note', code: 'CN', icon: 'refresh', purpose: 'Approved refund or reduction against an issued invoice.', gst: 'Reverses GST on the adjusted amount', refOf: 'Tax Invoice', series: 'CN-2026' },
+    { type: 'Payment Link', code: 'PL', icon: 'wallet', purpose: 'Collection of a specified amount via an online gateway link.', gst: 'Collected amount settles against the invoice', refOf: 'Tax Invoice', series: 'PL-2026' }
+  ];
+  var VN_fdocSeq = { QT: 1, PI: 1, TI: 1, PR: 1, CN: 1, PL: 1 };
+  var VN_FDOCS = [];
+  var VN_FDOC_FALLBACK_REF = { 'Quotation': 'QT-2026-1000', 'Proforma Invoice': 'PI-2026-1000', 'Tax Invoice': 'TI-2026-1000' };
+  /* Customers with a GSTIN, cycled so each generated document names a real
+     mock customer + GSTIN. */
+  var VN_FDOC_CUSTOMERS = VN_clients.filter(function (c) { return c.gstin; });
+
+  function VN_genFdoc(type) {
+    var def = null;
+    for (var i = 0; i < VN_FDOC_CATALOG.length; i++) if (VN_FDOC_CATALOG[i].type === type) def = VN_FDOC_CATALOG[i];
+    if (!def) return null;
+    if (type === 'Payment Link') {
+      window.W_toast('Payment Link is generated from the V-card Fee / Payment screen');
+      return null;
+    }
+    var cust = VN_FDOC_CUSTOMERS.length ? VN_FDOC_CUSTOMERS[VN_FDOCS.length % VN_FDOC_CUSTOMERS.length] : VN_clients[0];
+    var base = 150000 + ((VN_FDOCS.length * 21400) % 90000);
+    var gstRate = 18;
+    var gst = Math.round(base * gstRate / 100);
+    var num = def.series + '-' + String(1000 + (VN_fdocSeq[def.code] || 1));
+    VN_fdocSeq[def.code] = (VN_fdocSeq[def.code] || 1) + 1;
+    var refs = [];
+    if (def.refOf) {
+      var parent = null;
+      for (var j = VN_FDOCS.length - 1; j >= 0; j--) if (VN_FDOCS[j].type === def.refOf) { parent = VN_FDOCS[j]; break; }
+      refs.push({ type: def.refOf, number: parent ? parent.number : (VN_FDOC_FALLBACK_REF[def.refOf] || '—') });
+    }
+    var rec = {
+      id: 'FD-' + (VN_FDOCS.length + 1), type: type, code: def.code, number: num,
+      issueDate: '02 Dec 2026', issuer: VN_ME.name, issuerGstin: VN_ME_GSTIN,
+      customer: cust.name, customerGstin: cust.gstin || '—',
+      base: base, gstRate: gstRate, cgst: Math.round(gst / 2), sgst: gst - Math.round(gst / 2),
+      gst: gst, total: base + gst, refs: refs, status: 'Generated', tone: 'info'
+    };
+    VN_FDOCS.push(rec);
+    return rec;
+  }
+
+  function VN_fdocRefText(f) {
+    if (!f.refs || !f.refs.length) return '— (top of chain)';
+    return f.refs.map(function (r) { return r.type + ' ' + r.number; }).join(', ');
+  }
+
+  function VN_screenFinDocs() {
+    var cards = VN_FDOC_CATALOG.map(function (d) {
+      var isPL = d.type === 'Payment Link';
+      var btn = isPL
+        ? '<button class="btn btn-sm btn-outline" data-nav="vcard-fee">' + ic('wallet') + 'Open Payment Link</button>'
+        : '<button class="btn btn-sm btn-primary" data-act="fdoc-gen" data-ftype="' + VN_es(d.type) + '">' + ic('plus') + 'Generate</button>';
+      return '<div class="card vn-doc-card">' +
+        '<div class="vn-doc-top"><span class="vn-doc-ic">' + ic(d.icon) + '</span><span class="chip">' + VN_es(d.code) + ' series</span></div>' +
+        '<div class="card-title" style="margin-top:10px">' + VN_es(d.type) + '</div>' +
+        '<div class="cell-sub">' + VN_es(d.purpose) + '</div>' +
+        '<dl class="kv" style="margin-top:10px"><dt>GST</dt><dd>' + VN_es(d.gst) + '</dd>' +
+        '<dt>References</dt><dd>' + VN_es(d.refOf || '— (top of chain)') + '</dd></dl>' +
+        '<div style="margin-top:12px">' + btn + '</div></div>';
+    }).join('');
+    var rows = VN_FDOCS.map(function (f) {
+      return { drill: null, cells: [
+        '<span class="cell-main num">' + VN_es(f.number) + '</span><div class="cell-sub">' + VN_es(f.type) + '</div>',
+        '<span class="cell-sub num">' + VN_es(f.issueDate) + '</span>',
+        '<span class="cell-main">' + VN_es(f.customer) + '</span><div class="cell-sub num">' + VN_es(f.customerGstin) + '</div>',
+        '<span class="num">' + VN_inr(f.gst) + '</span>',
+        '<span class="num">' + VN_inr(f.total) + '</span>',
+        '<span class="cell-sub">' + VN_es(VN_fdocRefText(f)) + '</span>',
+        VN_chip(f.status, f.tone),
+        '<div class="row-actions"><button class="btn btn-sm btn-tonal" data-act="fdoc-view" data-id="' + VN_es(f.id) + '">' + ic('eye') + 'View</button></div>'
+      ] };
+    });
+    return VN_pageHead('Financial Documents', 'Six-document set (C81): Quotation, Proforma Invoice, Tax Invoice, Payment Receipt, Credit Note and Payment Link. Mock generation only — each document carries a unique number, issue date, legal issuer + customer, a GST breakdown and references. Quotations, proformas and receipts never substitute a tax invoice; credit notes reference the original invoice.',
+        '<span class="chip">' + VN_num(VN_FDOC_CATALOG.length) + ' document types</span>') +
+      '<div class="vn-doc-grid">' + cards + '</div>' +
+      '<div class="card" style="margin-top:20px"><div class="card-head"><div class="card-title">Generated documents</div><span class="card-action chip">' + VN_num(VN_FDOCS.length) + ' on file</span></div>' +
+      (VN_FDOCS.length
+        ? '<div class="table-wrap"><table class="data">' + VN_th('Document', 'Issue date', 'Customer', 'GST', 'Total', 'References', 'Status', 'Actions') + '<tbody>' +
+          rows.map(function (r) { return '<tr>' + r.cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'
+        : VN_empty('fileText', 'No documents generated yet', 'Use Generate on a document type above to create a mock record. Payment Link already works from V-card Fee / Payment.')) +
+      '</div>';
+  }
+
+  function VN_viewFdoc(id) {
+    var f = VN_find(VN_FDOCS, id);
+    if (!f) return;
+    var body = document.getElementById('vnFdocBody');
+    if (!body) return;
+    var refsHtml = (f.refs && f.refs.length)
+      ? f.refs.map(function (r) { return '<dt>References · ' + VN_es(r.type) + '</dt><dd class="num">' + VN_es(r.number) + '</dd>'; }).join('')
+      : '<dt>References</dt><dd>— (top of the document chain)</dd>';
+    body.innerHTML =
+      '<div class="vn-fdoc-prev">' +
+      '<div class="vn-fdoc-head"><div><div class="card-title">' + VN_es(f.type) + '</div><div class="card-sub num">' + VN_es(f.number) + '</div></div>' + VN_chip(f.status, f.tone) + '</div>' +
+      '<div class="grid-12" style="margin-top:14px">' +
+        '<div class="span-6">' + VN_facts([['Legal issuer', VN_es(f.issuer)], ['Issuer GSTIN', '<span class="num">' + VN_es(f.issuerGstin) + '</span>'], ['Service city', VN_es(VN_ME.city)]]) + '</div>' +
+        '<div class="span-6">' + VN_facts([['Customer', VN_es(f.customer)], ['Customer GSTIN', '<span class="num">' + VN_es(f.customerGstin) + '</span>'], ['Issue date', '<span class="num">' + VN_es(f.issueDate) + '</span>']]) + '</div>' +
+      '</div>' +
+      '<dl class="kv" style="margin-top:14px">' + refsHtml + '</dl>' +
+      '<div class="card" style="margin-top:14px"><div class="card-title">GST breakdown</div>' +
+        '<dl class="kv" style="margin-top:8px">' +
+        '<dt>Taxable value</dt><dd class="num">' + VN_inr(f.base) + '</dd>' +
+        '<dt>CGST @ ' + VN_num(f.gstRate / 2) + '%</dt><dd class="num">' + VN_inr(f.cgst) + '</dd>' +
+        '<dt>SGST @ ' + VN_num(f.gstRate / 2) + '%</dt><dd class="num">' + VN_inr(f.sgst) + '</dd>' +
+        '<dt>Total GST</dt><dd class="num">' + VN_inr(f.gst) + '</dd>' +
+        '<dt>Grand total</dt><dd class="num">' + VN_inr(f.total) + '</dd>' +
+        '</dl></div>' +
+      VN_banner('info', 'Document standing', f.type === 'Tax Invoice'
+        ? 'Official sales invoice under GST. Issued invoices are never silently overwritten (C8, C86).'
+        : 'Quotations, proformas and receipts never substitute a tax invoice (C81).') +
+      '</div>';
+    window.W_openModal('vnModalFdoc');
+  }
+
+  /* =================== PRS C82 — Default payment terms ===================
+     50% advance before production / 50% balance before dispatch by default.
+     Main Vendors set the advance % within Super Admin limits. The system
+     calculates advance, balance and outstanding; production and dispatch
+     stay blocked until the payment condition is met or an authorised
+     exception is recorded. */
+  var VN_PAYTERMS = (function () {
+    var d = { advance: 50, limitMin: 25, limitMax: 75, selOrder: 'PO-3311' };
+    try {
+      var s = JSON.parse(localStorage.getItem('vn_payterms') || '{}');
+      if (s && s.advance) d.advance = Number(s.advance);
+    } catch (e) {}
+    return d;
+  })();
+  var VN_PT_ORDERS = [
+    { id: 'PO-3311', name: 'Kendriya Vidyalaya', total: 230400, paid: 57600 },
+    { id: 'PO-3317', name: 'Delhi Public School Pune', total: 374400, paid: 187200 },
+    { id: 'PO-3321', name: 'Jawahar Navodaya Vidyalaya', total: 88200, paid: 88200 },
+    { id: 'PO-3318', name: 'Delhi Public School Pune', total: 64000, paid: 0 }
+  ];
+  function VN_paySplit(total, paid) {
+    var t = Number(total) || 0, p = Number(paid) || 0;
+    var advPct = Number(VN_PAYTERMS.advance) || 50;
+    var advance = Math.round(t * advPct / 100);
+    return { advPct: advPct, balPct: 100 - advPct, total: t, advance: advance, balance: Math.max(t - advance, 0), paid: p, outstanding: Math.max(t - p, 0) };
+  }
+  function VN_gateStatus(total, paid) {
+    var s = VN_paySplit(total, paid);
+    if (s.outstanding <= 0) return { tone: 'success', text: 'Fully settled', note: 'Payment condition met — production and dispatch are not gated.' };
+    if (s.paid >= s.advance) return { tone: 'warn', text: 'Advance met · balance due before dispatch', note: 'Advance condition met, so production may proceed. Dispatch stays blocked until the ' + VN_num(s.balPct) + '% balance is received or an authorised exception is recorded (C82).' };
+    return { tone: 'danger', text: 'Advance not met · production blocked', note: 'Production stays blocked until the ' + VN_num(s.advPct) + '% advance is received or an authorised exception is recorded (C82).' };
+  }
+  function VN_screenPayTerms() {
+    var t = VN_PAYTERMS, bal = 100 - t.advance;
+    var sel = VN_find(VN_PT_ORDERS, t.selOrder) || VN_PT_ORDERS[0];
+    var ss = VN_paySplit(sel.total, sel.paid), sg = VN_gateStatus(sel.total, sel.paid);
+    var cfg = '<div class="card"><div class="card-head"><div class="card-title">Terms configuration</div><span class="card-action chip">' + VN_num(t.limitMin) + '–' + VN_num(t.limitMax) + '% Super Admin limit</span></div>' +
+      '<div class="grid-12">' +
+      '<div class="span-6"><div class="field"><label for="ptAdv">Advance % (before production)</label><input id="ptAdv" type="number" min="' + VN_num(t.limitMin) + '" max="' + VN_num(t.limitMax) + '" value="' + VN_num(t.advance) + '"></div>' +
+      '<div class="cell-sub">Balance before dispatch = ' + VN_num(bal) + '%. Platform default is 50% / 50%. Individual quotations may set other terms (C82).</div></div>' +
+      '<div class="span-6">' + VN_banner('info', 'Who sets what', 'Super Admin controls platform defaults and the ' + VN_num(t.limitMin) + '–' + VN_num(t.limitMax) + '% limits. Main Vendors set terms within those limits; Sub Vendors follow their Main Vendor. Credit or deferred-payment exceptions need authorised approval (C82).') + '</div>' +
+      '</div><div style="margin-top:14px"><button class="btn btn-primary" data-act="pt-save">' + ic('check') + 'Save payment terms</button></div></div>';
+    var selCard = '<div class="card"><div class="card-head"><div class="card-title">Order payment summary — ' + VN_es(sel.id) + '</div><span class="card-action chip">' + VN_es(sel.name) + '</span></div>' +
+      '<div class="vn-dkpi">' +
+      VN_mKpi('Order value', 'wallet', VN_inr(sel.total), 'total contract value') +
+      VN_mKpi('Advance (' + VN_num(ss.advPct) + '%)', 'creditCard', VN_inr(ss.advance), 'due before production') +
+      VN_mKpi('Balance (' + VN_num(ss.balPct) + '%)', 'fileText', VN_inr(ss.balance), 'due before dispatch') +
+      VN_mKpi('Outstanding', 'alertCircle', VN_inr(ss.outstanding), 'paid ' + VN_inr(ss.paid)) +
+      '</div>' +
+      '<div class="vn-split"><div class="vn-split-bar"><span class="vn-seg adv" style="width:' + VN_num(ss.advPct) + '%">Advance ' + VN_num(ss.advPct) + '%</span><span class="vn-seg bal" style="width:' + VN_num(ss.balPct) + '%">Balance ' + VN_num(ss.balPct) + '%</span></div></div>' +
+      '<div style="margin-top:14px">' + VN_banner(sg.tone, 'Payment gate — ' + sg.text, sg.note) + '</div></div>';
+    var orderRows = VN_PT_ORDERS.map(function (o) {
+      var s = VN_paySplit(o.total, o.paid), g = VN_gateStatus(o.total, o.paid);
+      return '<tr' + (o.id === sel.id ? ' class="vn-row-sel"' : '') + ' data-act="pt-order" data-id="' + VN_es(o.id) + '" tabindex="0">' +
+        '<td><span class="cell-main num">' + VN_es(o.id) + '</span><div class="cell-sub">' + VN_es(o.name) + '</div></td>' +
+        '<td class="num">' + VN_inr(o.total) + '</td>' +
+        '<td class="num">' + VN_inr(s.advance) + '</td>' +
+        '<td class="num">' + VN_inr(s.balance) + '</td>' +
+        '<td class="num">' + VN_inr(o.paid) + '</td>' +
+        '<td class="num">' + VN_inr(s.outstanding) + '</td>' +
+        '<td>' + VN_chip(g.text, g.tone) + '</td></tr>';
+    }).join('');
+    var ordersCard = '<div class="card" style="margin-top:20px"><div class="card-head"><div class="card-title">Payment split by order</div><span class="card-action chip">' + VN_num(VN_PT_ORDERS.length) + ' orders</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Order', 'Order value', 'Advance', 'Balance', 'Paid', 'Outstanding', 'Payment gate') + '<tbody>' + orderRows + '</tbody></table></div>' +
+      '<div style="margin-top:14px">' + VN_banner('info', 'Production / dispatch gate', 'Production is released only after the advance condition is met, and dispatch only after the balance is received — unless an authorised exception is recorded (C82). Click an order to focus it above.') + '</div></div>';
+    return VN_pageHead('Payment Terms', 'Default terms (C82): ' + VN_num(t.advance) + '% advance before production and ' + VN_num(bal) + '% balance before dispatch. Main Vendors set terms within Super Admin limits; the system calculates advance, balance and outstanding.',
+        '<span class="chip primary">' + VN_num(t.advance) + '/' + VN_num(bal) + ' advance / balance</span>') +
+      cfg + selCard + ordersCard;
+  }
+  function VN_savePayTerms() {
+    var el = document.getElementById('ptAdv');
+    if (!el) return;
+    var v = Math.round(Number(el.value));
+    if (!isFinite(v)) { window.W_toast('Enter a valid advance percentage'); return; }
+    if (v < VN_PAYTERMS.limitMin) v = VN_PAYTERMS.limitMin;
+    if (v > VN_PAYTERMS.limitMax) v = VN_PAYTERMS.limitMax;
+    VN_PAYTERMS.advance = v;
+    try { localStorage.setItem('vn_payterms', JSON.stringify({ advance: v })); } catch (e) {}
+    window.W_toast('Payment terms saved — ' + VN_num(v) + '% advance / ' + VN_num(100 - v) + '% balance (within Super Admin limits)');
+    VN_render();
+  }
+
   var VN_screens = {
     dashboard: VN_screenDashboard,
     today: VN_screenToday,
@@ -5069,6 +5315,8 @@ function ic(name, cls) {
     reports: VN_screenReports,
     expenses: VN_screenExpenses,
     commission: VN_screenCommission,
+    fdocs: VN_screenFinDocs,
+    payterms: VN_screenPayTerms,
     settings: VN_screenSettings,
     audit: VN_screenAudit,
     designstudio: VN_screenDesignStudio
@@ -5798,6 +6046,11 @@ function ic(name, cls) {
       case 'close-po': window.W_closeModal('vnModalPO'); break;
       case 'confirm-po': VN_confirmPO(); break;
       case 'save-vcard-fee': VN_saveVcardFee(); break;
+      case 'fdoc-gen': { var fdrec = VN_genFdoc(el.getAttribute('data-ftype') || ''); if (fdrec) window.W_toast(fdrec.type + ' generated · ' + fdrec.number + ' · mock record on file'); VN_render(); break; }
+      case 'fdoc-view': VN_viewFdoc(id); break;
+      case 'fdoc-close': window.W_closeModal('vnModalFdoc'); break;
+      case 'pt-save': VN_savePayTerms(); break;
+      case 'pt-order': VN_PAYTERMS.selOrder = el.getAttribute('data-id') || VN_PAYTERMS.selOrder; VN_render(); break;
       case 'open-notifs': VN_togglePop('vnPopNotifs'); break;
       case 'toggle-notifs': VN_renderNotifPanel(); VN_togglePop('vnPopNotifs'); break;
       case 'toggle-tasks': VN_renderTaskPanel(); VN_togglePop('vnPopTasks'); break;
