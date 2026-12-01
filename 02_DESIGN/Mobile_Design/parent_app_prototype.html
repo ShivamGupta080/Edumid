@@ -1767,6 +1767,10 @@ const parent = {
   // against. `mobileRaw` is the un-masked 10-digit mobile (mirrors `phone` tail 543);
   // `schoolCode` mirrors the guardian's linked ward (wards[0].schoolCode).
   mobileRaw: '9812345543',
+  // Default password = the parent's own registered mobile number (owner: the
+  // login password is the registered mobile; the parent can change it from the
+  // profile Security UI after login — login validates against this).
+  password: '9812345543',
   schoolCode: 'GVPS-1102',
   email: 'rakesh.sharma@example.com',
   student: 'Aarav Sharma',
@@ -2830,8 +2834,8 @@ function screenLogin() {
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
     '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + parent.phone + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Your registered mobile number" value="' + parent.phone + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + parent.mobileRaw + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Your registered mobile number" value="' + parent.password + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div></div>' +
     '<span class="f-helper">Default password is your own registered mobile number. Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
     '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>School-issued access</b> — your account is provisioned by the school from your ward&rsquo;s student record via a guardian link. No open signup.</div></div>' +
@@ -3308,6 +3312,30 @@ function PAR_forgotCheck() {
   snackbar('Details verified · verification code sent to your registered mobile');
 }
 
+/* ---------- D-021-A: login = Registered mobile + School Code + Password.
+   The default password is the parent's OWN registered mobile number; the
+   parent can change it after login from the profile Security UI. Here we
+   validate all three identifiers, then sign straight in (no OTP on login). */
+function PAR_loginCheck() {
+  const mIn = document.getElementById('f-mobile');
+  const sIn = document.getElementById('f-school');
+  const pIn = document.getElementById('f-pass');
+  const mobile = PAR_canonMobile(mIn && mIn.value);
+  const school = String((sIn && sIn.value) || '').trim().toUpperCase();
+  const pass = String((pIn && pIn.value) || '');
+  if (!mobile) { snackbar('Enter your registered mobile number'); return; }
+  if (mobile !== parent.mobileRaw) { snackbar('Mobile number not found'); return; }
+  if (!school) { snackbar('Enter your school code'); return; }
+  if (school !== String(parent.schoolCode).trim().toUpperCase()) { snackbar('School Code incorrect'); return; }
+  if (!pass) { snackbar('Enter your password'); return; }
+  if (pass !== parent.password) { snackbar('Password incorrect'); return; }
+  state.authPurpose = '';
+  state.loggedIn = true;
+  state.screen = 'home';
+  render();
+  snackbar('Signed in · welcome back, ' + parent.name.split(' ')[0]);
+}
+
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
   switch (act) {
@@ -3317,8 +3345,8 @@ function handleAction(act, el) {
     case 'device-phone': state.device = 'phone'; render(); break;
     case 'device-tablet': state.device = 'tablet'; render(); break;
     case 'home': state.screen = 'home'; render(); break;
-    /* --- D-021: parent login (mobile + school code) → OTP; forgot → OTP → reset --- */
-    case 'login': state.authPurpose = 'login'; state.screen = 'otp'; render(); focusOtp(); break;
+    /* --- D-021-A: parent login (registered mobile + school code + password) → straight in; forgot → OTP → reset --- */
+    case 'login': PAR_loginCheck(); break;
     case 'forgot': state.screen = 'forgot'; render(); break;
     case 'forgot-check': PAR_forgotCheck(); break;
     case 'verify-otp':
@@ -3336,8 +3364,10 @@ function handleAction(act, el) {
       const nw = (document.getElementById('cp-new') || {}).value || '';
       const cf = (document.getElementById('cp-conf') || {}).value || '';
       if (!cur) { snackbar('Enter your current password'); break; }
+      if (cur !== parent.password) { snackbar('Current password is incorrect'); break; }
       if (nw.length < 10) { snackbar('Choose a stronger password (min 10 characters)'); break; }
       if (nw !== cf) { snackbar('New passwords do not match'); break; }
+      parent.password = nw;   // persist so login now validates against the new password
       PAR_closeDialog();
       snackbar('Password updated · all other sessions signed out');
       break;
