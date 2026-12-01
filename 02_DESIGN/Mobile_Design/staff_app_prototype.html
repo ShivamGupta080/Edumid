@@ -1459,6 +1459,32 @@ button { font-family: inherit; }
 /* edit-profile / receipt-verify dialog fields */
 .S_C-ep-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .S_C-ep-grid .field{min-width:0}
+/* My Profile — sign block, lock banner, minimal sheet/dialog overlays */
+.pr-sign-box{background:var(--md-surface-container-low,#f6f2f7);border:1px dashed var(--md-outline,#787680);border-radius:14px;padding:14px;text-align:center}
+.pr-sign-box img{max-width:220px;max-height:64px;margin:0 auto;display:block}
+.pr-sign-empty{color:var(--md-on-surface-variant,#47464f)}
+.pr-lock-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--md-secondary-container,#e8def8);color:var(--md-on-secondary-container,#1d192b);font-size:13px;margin-top:14px}
+.pr-lock-banner .ic{flex-shrink:0}
+.pr-min-ov{position:fixed;inset:0;z-index:1000}
+.pr-min-scrim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.pr-min-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--md-surface,#fef7ff);border-radius:20px 20px 0 0;padding:16px;max-height:80vh;overflow:auto}
+.pr-min-dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);background:var(--md-surface,#fef7ff);border-radius:16px;padding:18px}
+.pr-min-sheet .sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--md-outline-variant,#cac4d0);margin:0 auto 12px}
+.pr-min-sheet .sheet-body{padding:0 2px}
+.pr-min-sheet .sheet-actions{display:flex;justify-content:flex-end;gap:8px;padding:14px 2px 2px}
+.sec-head{display:flex;align-items:center;gap:8px;margin:18px 0 10px}
+.sec-head .sh-ic{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--md-secondary-container,#e8def8);color:var(--md-on-secondary-container,#1d192b)}
+.sec-head .sh-ic .ic{width:18px;height:18px}
+.sec-head h3{margin:0;font-size:15px;font-weight:600}
+/* ---------- Auth (D-021) — login / forgot / signup / OTP / reset ---------- */
+.auth-steps { display:flex; gap:6px; justify-content:center; margin:0 0 24px; }
+.auth-steps .ast { width:44px; height:4px; border-radius:2px; background:var(--md-surface-container-highest); }
+.auth-steps .ast.on { background:var(--md-primary); }
+.auth-note { display:flex; gap:8px; align-items:flex-start; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:16px 0; }
+.auth-note .body-small { color:var(--md-on-surface-variant); }
+.auth-qr { display:flex; gap:14px; align-items:center; background:var(--md-surface-container); border:1px dashed var(--md-outline); border-radius:14px; padding:16px; margin:16px 0; }
+.auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.auth-qr .qr-box svg { width:56px; height:56px; }
 </style>
 </head>
 <body>
@@ -1490,7 +1516,7 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 
 /* ---------- State ---------- */
 const S_state = {
-  screen: 'home', theme: 'light', seed: '#0F766E', device: 'fill',
+  screen: 'login', loggedIn: false, authPurpose: '', theme: 'light', seed: '#0F766E', device: 'fill',
   ctlOpen: false, role: 'office', selStudent: null, selTask: null, selRoute: null,
   selInvoice: null, search: '', ttDay: 'Mon', gateDir: 'in',
   /* product suggestion + display */
@@ -1606,11 +1632,33 @@ const S_ICONS = {
   share:"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z",
   lightbulb:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
 };
+/* My Profile module icons (merged via prefixed container; never edit S_ICONS in place) */
+const S_PROFILE_ICONS_EXTRA = {
+  lock_open:"M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
+  edit_note:"M3 10h11v2H3v-2zm0-2h11V6H3v2zm0 8h7v-2H3v2zm15.01-3.13l.71-.71c.39-.39 1.02-.39 1.41 0l.71.71c.39.39.39 1.02 0 1.41l-.71.71-2.12-2.12zM17.46 14.6l-2.12-2.12 5.3-5.3c.39-.39 1.02-.39 1.41 0l.71.71c.39.39.39 1.02 0 1.41l-5.3 5.3z",
+  upload:"M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z",
+  delete:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+  print:"M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"
+};
+Object.assign(S_ICONS, S_PROFILE_ICONS_EXTRA);
 function S_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (S_ICONS[name] || S_ICONS.info) + '"/></svg>'; }
+/* Auth (D-021) icons — prefixed container, merged without clobbering existing app icon keys */
+const S_AUTH_ICONS_EXTRA = {
+  visibility: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+  verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+  lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  key: "M21 10h-2V7h-4v3h-2V7H9.5A4.5 4.5 0 1 0 9 11.5V14h2v2h2v2h2v2h4v-6h2v-4zM5.5 10A2.5 2.5 0 1 1 8 7.5 2.5 2.5 0 0 1 5.5 10z",
+  cake: "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0 10.29 2.97c-.19.3-.29.65-.29 1.03a2 2 0 0 0 2 2zm-2 16h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-8-7h14v-2H6v2z",
+  qr_code: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z",
+  qr: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z"
+};
+Object.assign(S_ICONS, S_AUTH_ICONS_EXTRA);
+/* Self-contained escaper for the auth screens (independent of any other app helper) */
+function S_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
 /* ---------- Mock data (design-only; no real data per AGENTS.md §2) ---------- */
 const S_staff = {
-  name:'Anjali Deshmukh', employeeId:'EMP-GVPS-0214', school:'Green Valley Public School',
+  name:'Anjali Deshmukh', employeeId:'EMP-GVPS-0214', school:'Green Valley Public School', schoolCode:'GVPS-1102',
   campus:'Main Campus', designation:'Senior Office Executive', department:'Administration',
   gender:'Female', dob:'14 Mar 1990', mobile:'+91 98100 12345', altMobile:'+91 98100 12346',
   email:'anjali.deshmukh@gvps.edu', address:'26 Lakeview Residency, Indiranagar, Bengaluru', pin:'560038',
@@ -2118,6 +2166,9 @@ function S_screenHome(){
     '<div class="stat-grid" style="margin-top:16px">'+stats()+'</div>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Quick actions</h2></div>'+
     '<div class="quick-row">'+quick().join('')+'</div>'+
+    '<a href="../Web_Console/reusable_design_library.html?role=owner" style="margin-top:12px;display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit" class="card flat">'+
+      '<span style="flex:1;min-width:0"><b>Reusable Design Library</b><div class="body-small t-muted">Master + Vendor designs · Compatibility grading · Project instances · proof lock</div></span>'+
+      '<span class="li-trail">→</span></a>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Today’s schedule</h2><button class="chip assist" data-act="goto" data-screen="schedule">Full</button></div>'+
     '<div class="card flat">'+tt.map(r=>'<div class="tt-row"><div class="tt-time">'+r[0]+'<br>'+r[1]+'</div><div><div class="tt-sub">'+r[2]+'</div><div class="tt-meta">'+(r[3]?'· '+r[3]:'')+'</div></div><div class="tt-room">'+r[5]+'</div></div>').join('')+'</div>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Notifications</h2><button class="chip assist" data-act="goto" data-screen="notifications">See all</button></div>'+
@@ -2129,23 +2180,224 @@ function S_screenHome(){
 function S_screenProfile(){
   const t=S_staff;
   const role=S_role();
-  const personal=S_kv('Full name',t.name)+S_kv('Photo','<div class="profile-photo" style="width:56px;height:64px">'+S_staffPhotoSvg()+'</div>')+
-    S_kv('Gender',t.gender)+S_kv('Date of birth',t.dob)+S_kv('Mobile',t.mobile)+S_kv('Alternate mobile',t.altMobile)+
-    S_kv('Email',t.email)+S_kv('Address',t.address+' · '+t.pin)+S_kv('Emergency contact',t.emergName+' · '+t.emergRelation+' · '+t.emergMobile);
-  const emp=S_kv('Employee ID',t.employeeId)+S_kv('School',t.school)+S_kv('Campus',t.campus)+S_kv('Designation',t.designation)+
-    S_kv('Department',t.department)+S_kv('Staff role','<span class="role-badge">'+S_ic(role.icon)+' '+role.name+'</span>')+
-    S_kv('Employment type',t.employmentType)+S_kv('Joining date',t.joiningDate)+S_kv('Employment status',S_pill(t.employmentStatus));
-  const perms=S_permsAll.map(p=>'<div class="perm-row"><span>'+p[0]+'</span><span class="'+p[1]+'">'+(p[1]==='allow'?'Allowed':'Not granted')+'</span></div>').join('');
+  const st=S_profileLoad();
+  const p=st.personal;
+  const locked=st.locked;
+  const personal=S_kv('Full name',p['Full name'])+S_kv('Photo','<div class="profile-photo" style="width:56px;height:64px">'+S_staffPhotoSvg()+'</div>')+
+    S_kv('Gender',p['Gender'])+S_kv('Date of birth',p['Date of birth'])+S_kv('Mobile',p['Mobile'])+S_kv('Alternate mobile',p['Alternate mobile'])+
+    S_kv('Email',p['Email'])+S_kv('Address',p['Address'])+S_kv('Emergency contact',p['Emergency contact']);
+  const emp=S_kv('Employee ID',st.employment['Employee ID'])+S_kv('School',st.employment['School'])+S_kv('Campus',st.employment['Campus'])+S_kv('Designation',st.employment['Designation'])+
+    S_kv('Department',st.employment['Department'])+S_kv('Staff role','<span class="role-badge">'+S_ic(role.icon)+' '+role.name+'</span>')+
+    S_kv('Employment type',st.employment['Employment type'])+S_kv('Joining date',st.employment['Joining date'])+S_kv('Employment status',S_pill(st.employment['Employment status']));
+  const perms=S_permsAll.map(pr=>'<div class="perm-row"><span>'+pr[0]+'</span><span class="'+pr[1]+'">'+(pr[1]==='allow'?'Allowed':'Not granted')+'</span></div>').join('');
+  const btns = locked
+    ? '<button class="btn filled" data-act="S-profile-correction">'+S_ic('edit_note','sm')+' Request correction</button>'+
+      '<button class="btn tonal" data-act="S-profile-send">'+S_ic('send','sm')+' Send</button>'+
+      '<button class="btn tonal" data-act="S-profile-print">'+S_ic('print','sm')+' Print</button>'
+    : '<button class="btn tonal" data-act="edit-profile">'+S_ic('edit','sm')+' Edit Profile</button>'+
+      '<button class="btn tonal" data-act="S-profile-lock">'+S_ic('lock','sm')+' Lock</button>'+
+      '<button class="btn tonal" data-act="S-profile-send">'+S_ic('send','sm')+' Send</button>'+
+      '<button class="btn tonal" data-act="S-profile-print">'+S_ic('print','sm')+' Print</button>';
   return '<section class="screen" data-screen="profile"><div class="content">'+
     '<div class="id-hero"><div class="profile-photo">'+S_staffPhotoSvg()+'</div><div style="position:relative;z-index:1">'+
       '<div class="hero-name">'+t.name+'</div><div class="hero-sub">'+t.designation+' · '+t.department+'</div>'+
-      '<span class="hero-tag">'+S_ic('verified','xs')+' '+t.school+'</span></div></div>'+
+      '<span class="hero-tag">'+S_ic('verified','xs')+' '+t.school+'</span>'+
+      (locked?'<span class="hero-tag" style="margin-left:6px;background:var(--md-error-container,#f9dedc);color:var(--md-on-error-container,#410e0b)">'+S_ic('lock','xs')+' Locked</span>':'')+
+      '</div></div>'+
+    '<div class="row wrap" style="gap:8px;margin-top:14px">'+btns+'</div>'+
+    (locked?'<div class="pr-lock-banner">'+S_ic('lock')+'<div>Profile is locked — personal details &amp; sign read-only. Unlock is an owner-confirmed action (B · Profile).</div></div>':'')+
     S_section('Personal details',personal)+
     S_section('Employment details',emp)+
+    S_profileSignBlock(st)+
     '<div class="card outlined" style="margin-top:16px"><div class="vsec-title" style="margin-top:0">Assigned permissions</div>'+perms+'</div>'+
+    S_section('Security &amp; password',S_kv('Mobile (registered)',S_esc(p['Mobile']))+S_kv('Password','<span class="t-muted">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>'))+
+    '<button class="btn outlined block" data-act="change-password" style="margin-top:12px">'+S_ic('lock_reset','sm')+' Change password</button>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>This <b>'+role.name+'</b> role is assigned by the Principal. Access is server-side enforced (C23 · C28) — hiding buttons is never enough. Staff is a separate role from Vendor Field Executive (C35).</div></div>'+
   '</div></section>';
 }
+
+/* ---------- Profile data source (mapped from S_staff; single source of truth) ---------- */
+const S_PROFILE_DATA = {
+  personal: {
+    'Full name': S_staff.name,
+    'Photo': '',
+    'Gender': S_staff.gender,
+    'Date of birth': S_staff.dob,
+    'Mobile': S_staff.mobile,
+    'Alternate mobile': S_staff.altMobile,
+    'Email': S_staff.email,
+    'Address': S_staff.address + ' · ' + S_staff.pin,
+    'Emergency contact': S_staff.emergName + ' · ' + S_staff.emergRelation + ' · ' + S_staff.emergMobile
+  },
+  employment: {
+    'Employee ID': S_staff.employeeId,
+    'School': S_staff.school,
+    'Campus': S_staff.campus,
+    'Designation': S_staff.designation,
+    'Department': S_staff.department,
+    'Staff role': S_role().name,
+    'Employment type': S_staff.employmentType,
+    'Joining date': S_staff.joiningDate,
+    'Employment status': S_staff.employmentStatus
+  }
+};
+
+/* ---------- My Profile state (persisted) ---------- */
+const S_PROFILE_KEY = 's_profile_state';
+const S_PROFILE_EDITABLE = ["Mobile","Alternate mobile","Email","Address","Emergency contact"];
+function S_profileLoad() {
+  var d = { personal: Object.assign({}, S_PROFILE_DATA.personal), employment: Object.assign({}, S_PROFILE_DATA.employment), sign: '', locked: false };
+  try {
+    var s = JSON.parse(localStorage.getItem(S_PROFILE_KEY) || '{}');
+    if (s && typeof s === 'object') {
+      if (s.personal) Object.keys(d.personal).forEach(function (k) { if (s.personal[k] != null && String(s.personal[k]) !== '') d.personal[k] = s.personal[k]; });
+      if (s.sign) d.sign = s.sign;
+      d.locked = !!s.locked;
+    }
+  } catch (e) {}
+  return d;
+}
+function S_profileSave(st) { try { localStorage.setItem(S_PROFILE_KEY, JSON.stringify(st)); } catch (e) {} }
+function S_profileEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function S_profileSignBlock(st) {
+  var head = '<div class="sec-head" style="display:flex;align-items:center;gap:8px"><span class="sh-ic">' + S_ic('edit_note') + '</span><h3>Principal\'s authorised signature</h3></div>';
+  var _pr = null;
+  try { _pr = JSON.parse(localStorage.getItem('pr_profile_state') || 'null'); } catch (e) {}
+  var _ps = (_pr && _pr.sign) ? _pr.sign : '';
+  if (_ps) {
+    return head + '<div class="card outlined" style="padding:14px"><div class="pr-sign-box">' +
+      '<img src="' + _ps + '" alt="Principal sign">' +
+      '<div class="body-small t-muted" style="margin-top:8px">Principal ka authorised signature — sabhi school users ke ID cards &amp; documents par print hota hai.</div>' +
+      '</div></div>';
+  }
+  return head + '<div class="card outlined" style="padding:16px;text-align:center">' +
+    '<div class="pr-sign-empty" style="font-size:30px;line-height:1">\u270d\ufe0f</div>' +
+    '<div class="body-medium" style="margin:8px 0 10px">Principal ne signature upload nahi kiya — school ID cards par principal sign ke liye Principal app se upload karein.</div>' +
+    '</div>';
+}
+/* Locked profile = saved & final. Koi direct re-edit nahi — sirf correction REQUEST.
+   Allowed only if card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta (st.printed gate). */
+function S_profileRequestCorrection() {
+  S_openDialog('<h2 class="d-title">Request correction</h2>' +
+    '<div class="d-body">Profile LOCK hai — direct edit nahi hoga. Correction request School Admin ko jaata hai. Ye sirf allow hoga agar card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta.</div>' +
+    '<textarea id="s-corr-reason" style="width:100%;min-height:72px;margin:10px 0;box-sizing:border-box" placeholder="Correction ka reason likhein (optional)"></textarea>' +
+    '<div class="d-actions"><button class="btn text" data-act="S-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="S-profile-correction-go">' + S_ic('edit_note','sm') + ' Send request</button></div>');
+}
+function S_profileCorrectionGo() {
+  var _r = document.getElementById('s-corr-reason');
+  var _reason = _r ? _r.value.trim() : '';
+  var _raw = null; try { _raw = JSON.parse(localStorage.getItem('s_profile_state') || 'null'); } catch (e) {}
+  var _printed = !!(_raw && _raw.printed);
+  if (_printed) {
+    S_closeDialog();
+    S_snackbar('Correction NOT allowed — card already printed / batch in progress');
+  } else {
+    S_closeDialog();
+    S_snackbar('Correction request sent to School Admin' + (_reason ? ' · ' + _reason : '') + ' (design stub)');
+  }
+}
+
+function S_openProfileEdit() {
+  var st = S_profileLoad();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Edit personal details</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 14px">Save par profile LOCK ho jayega — filled details ID cards &amp; documents par print hoti hain, isliye re-edit nahi hoga (unlock = owner confirm).</div>';
+  S_PROFILE_EDITABLE.forEach(function (k) {
+    body += '<div class="field" style="margin-bottom:10px"><label class="f-label">' + k + '</label><div class="f-box">' + S_ic('edit', 'sm') + '<input id="S-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase() + '" value="' + S_profileEsc(st.personal[k] || '') + '"></div></div>';
+  });
+  body += '</div>';
+  var actions = '<button class="btn text" data-act="S-profile-cancel">Cancel</button>' +
+    '<button class="btn filled" data-act="S-profile-save">' + S_ic('lock', 'sm') + ' Save &amp; Lock</button>';
+  S_minimalSheet(body, actions);
+}
+function S_saveProfileEdit() {
+  var st = S_profileLoad();
+  S_PROFILE_EDITABLE.forEach(function (k) {
+    var e = document.getElementById('S-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase());
+    if (e) st.personal[k] = e.value.trim();
+  });
+  st.locked = true; S_profileSave(st);
+  S_minimalClose();
+  S_render();
+  S_snackbar('Profile saved &amp; locked — details ab print-ready hain');
+}
+function S_openProfileSign() {
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Add Authorised sign</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 12px">Signature image upload karein (PNG/JPG). Ye ID cards &amp; documents par print hota hai.</div>' +
+    '<label class="btn tonal" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + S_ic('upload', 'sm') + ' Choose image' +
+      '<input type="file" accept="image/*" data-S-profile-sign-file style="display:none"></label>' +
+    '<div class="body-small t-muted" style="margin-top:10px">Upload ke baad preview dikhega.</div></div>';
+  var actions = '<button class="btn text" data-act="S-profile-cancel">Cancel</button>';
+  S_minimalSheet(body, actions);
+  var inp = document.querySelector('[data-S-profile-sign-file]');
+  if (inp) inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var st = S_profileLoad(); st.sign = String(rd.result || ''); S_profileSave(st);
+      S_minimalClose();
+      S_render(); S_snackbar('Authorised sign added ✓');
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function S_lockProfile() { var st = S_profileLoad(); st.locked = true; S_profileSave(st); S_render(); S_snackbar('Profile locked — details ab print-ready hain'); }
+function S_unlockProfile() {
+  if (typeof S_closeDialog === 'function') S_closeDialog();
+  var html = '<h2 class="d-title">Unlock profile?</h2>' +
+    '<div class="d-body">Profile unlock karne par personal details aur sign phir se editable ho jayenge. Ye owner-confirmed action hai (B · Profile).</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="S-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="S-profile-unlock-confirm">' + S_ic('lock_open', 'sm') + ' Unlock</button></div>';
+  (typeof S_openDialog === 'function') ? S_openDialog(html) : S_minimalDialog(html);
+}
+function S_unlockProfileConfirm() {
+  var st = S_profileLoad(); st.locked = false; S_profileSave(st);
+  if (typeof S_closeDialog === 'function') S_closeDialog(); else S_minimalClose();
+  S_render(); S_snackbar('Profile unlocked — editing enabled');
+}
+function S_profileSend() {
+  var html = '<h2 class="d-title">Send profile</h2>' +
+    '<div class="d-body">Profile kisi aur role/user ko bhejein (design stub). Filled details already locked hain to print-par-send karein.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="S-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="S-profile-send-go">' + S_ic('send', 'sm') + ' Send</button></div>';
+  (typeof S_openDialog === 'function') ? S_openDialog(html) : S_minimalDialog(html);
+}
+function S_profileSendGo() {
+  if (typeof S_closeDialog === 'function') S_closeDialog(); else S_minimalClose();
+  S_snackbar('Profile sent (design stub)');
+}
+function S_profilePrint() {
+  var st = S_profileLoad();
+  var html = '<h2 class="d-title">Print profile</h2>' +
+    '<div class="d-body"><div class="card outlined" style="padding:12px;margin-bottom:10px">' +
+      '<div class="title-medium">' + S_profileEsc(st.personal['Full name'] || (S_PROFILE_DATA.personal && S_PROFILE_DATA.personal['Full name']) || '') + '</div>' +
+      '<div class="body-small t-muted">' + S_profileEsc((S_PROFILE_DATA.employment && S_PROFILE_DATA.employment['Designation']) || (S_PROFILE_DATA.employment && S_PROFILE_DATA.employment['Role']) || '') + (st.sign ? ' · sign ✓' : '') + '</div>' +
+    '</div>Print preview — ye details ID cards &amp; documents par print hoti hain.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="S-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="S-profile-print-go">' + S_ic('print', 'sm') + ' Print</button></div>';
+  (typeof S_openDialog === 'function') ? S_openDialog(html) : S_minimalDialog(html);
+}
+function S_profilePrintGo() {
+  if (typeof S_closeDialog === 'function') S_closeDialog(); else S_minimalClose();
+  S_snackbar('Print job queued (design stub)');
+}
+/* Minimal overlay fallbacks (only used if the app has no sheet/dialog primitive) */
+function S_minimalSheet(body, actions) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-sheet"><div class="sheet-handle"></div>' + body +
+    (actions ? '<div class="sheet-actions">' + actions + '</div>' : '') + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { S_minimalClose(); });
+}
+function S_minimalDialog(html) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-dlg">' + html + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { S_minimalClose(); });
+}
+function S_minimalClose() { document.querySelectorAll('.pr-min-ov').forEach(function (el) { el.remove(); }); }
 
 /* ---------- E. Tasks ---------- */
 function S_screenTasks(){
@@ -2548,6 +2800,116 @@ function S_screenMore(){
 }
 
 /* ---------- Router ---------- */
+/* ---------- Auth screens (D-021) — login / forgot / signup / OTP / reset ---------- */
+/* Not in S_SCREENS (no badge) — reached only from the auth flow. No appbar/nav. */
+function S_screenLogin(){
+  return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + S_ic('school') + '</div>' +
+      '<h1>EdumID Staff</h1>' +
+      '<p>Sign in with your school account</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
+    '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + S_esc(S_staff.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="14031990"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + S_ic('visibility') + '</button></div></div>' +
+    '<span class="f-helper">Default password is your date of birth (DDMMYYYY). Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
+    '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<div class="auth-note">' + S_ic('verified_user', 'sm') + '<div class="body-small"><b>School-issued access</b> — your Principal shared a secure link / QR to activate this account. No open signup.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:8px">Have an activation link or QR? <b style="color:var(--md-primary);cursor:pointer" data-act="signup">Activate your account</b></p>' +
+    '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Forgot password (D-021) ---------- */
+function S_screenForgot(){
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + S_ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your mobile and school code</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
+    '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + S_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Signup / activation (D-021) — no open signup ---------- */
+function S_screenSignup(){
+  return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + S_ic('qr') + '</div>' +
+      '<h1>Activate staff account</h1>' +
+      '<p>Secure registration issued by your Principal</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
+    '<div class="auth-qr">' +
+      '<div class="qr-box">' + S_ic('qr_code') + '</div>' +
+      '<div class="body-small" style="flex:1"><b>Scan the QR your Principal shared</b> or open the activation link sent to you. The link is single-use and bound to this school.</div>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + S_ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + S_ic('person', 'sm') + '<input id="su-name" type="text" value="' + S_esc(S_staff.name) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + S_ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="14031990"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="su-school" type="text" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + S_esc(S_staff.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + S_ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + S_esc(S_staff.designation) + '"></div></div>' +
+    '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + S_ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Staff account. Registration is audited (C59).</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: OTP ---------- */
+function S_screenOtp(){
+  let boxes = '';
+  for (let i = 0; i < 6; i++) boxes += '<input data-otp="' + i + '" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit ' + (i + 1) + '">';
+  return '<section class="screen" data-screen="otp"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + S_ic('shield') + '</div>' +
+      '<h1>Verify OTP</h1>' +
+      '<p>Enter the 6-digit code sent to <b>+91 98••• ••345</b></p>' +
+    '</div>' +
+    '<div class="otp-row">' + boxes + '</div>' +
+    '<div class="otp-timer">Resend code in <b id="otp-timer">0:38</b></div>' +
+    '<button class="btn filled block lg" data-act="verify-otp" style="margin-top:24px">Verify</button>' +
+    '<button class="btn text block" data-act="back-login">Change phone / school</button>' +
+  '</div></section>';
+}
+
+/* ---------- Screen: Reset password (D-021, after forgot OTP) ---------- */
+function S_screenResetPass(){
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + S_ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + S_ic('visibility') + '</button></div></div>' +
+    '<span class="f-helper">Min 10 characters · not your name, mobile or school code</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled block lg" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+
+/* ---------- Auth helpers: OTP focus + resend timer ---------- */
+function S_focusOtp(){
+  const first = document.querySelector('[data-otp]');
+  if (first) first.focus();
+  S_startOtpTimer();
+}
+function S_startOtpTimer(){
+  let s = 38;
+  const el = document.getElementById('otp-timer');
+  if (!el) return;
+  clearInterval(S_startOtpTimer._t);
+  const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(S_startOtpTimer._t); };
+  S_startOtpTimer._t = setInterval(tick, 1000);
+}
+
 function S_screenFor(s){
   switch(s){
     case 'home': return S_screenHome();
@@ -2571,6 +2933,11 @@ function S_screenFor(s){
     case 'product': return S_screenProduct();
     case 'social': return S_screenSocial();
     case 'more': return S_screenMore();
+    case 'login': return S_screenLogin();
+    case 'otp': return S_screenOtp();
+    case 'forgot': return S_screenForgot();
+    case 'signup': return S_screenSignup();
+    case 'resetpass': return S_screenResetPass();
     default: return S_screenHome();
   }
 }
@@ -2611,8 +2978,10 @@ function S_render(){
   const root=document.getElementById('root');
   const mainEl=document.querySelector('.main'); const prev=mainEl?mainEl.scrollTop:0;
   const fc=S_state.device==='phone'?' is-phone':S_state.device==='tablet'?' is-tablet':'';
-  root.innerHTML='<div id="stage"><div class="device-frame'+fc+'"><div id="app">'+S_rail()+
-    '<div class="app-column">'+S_metaFor(S_state.screen)+'<main class="main">'+S_screenFor(S_state.screen)+'</main>'+S_navbar()+'</div>'+
+  const li=S_state.loggedIn;
+  root.innerHTML='<div id="stage"><div class="device-frame'+fc+'"><div id="app">'+(li?S_rail():'')+
+    '<div class="app-column">'+(li?S_metaFor(S_state.screen):'')+'<main class="main">'+S_screenFor(S_state.screen)+'</main>'+(li?S_navbar():'')+
+    '</div>'+
     '<div class="snackbar"><span class="snk-msg"></span><span class="snk-action"></span></div></div></div></div>'+S_controls();
   const nm=document.querySelector('.main'); if(nm)nm.scrollTop=prev;
 }
@@ -2633,6 +3002,18 @@ function S_closeDialog(){
 /* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
 document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) S_closeDialog(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) S_closeDialog(); });
+
+/* ---------- Change password dialog (D-021 profile) ---------- */
+function S_openChangePassword(){
+  S_openDialog(
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>'
+  );
+}
 function S_dlgTask(t){
   S_openDialog('<h2 class="d-title">'+t.title+'</h2>'+
     '<div class="d-body">'+t.desc+'</div>'+
@@ -2660,6 +3041,31 @@ function S_handleAction(act,el){
   const tid=d.id;
   const task=()=>S_tasks.find(t=>t.id===tid);
   switch(act){
+    /* ---------- Auth flow (D-021) ---------- */
+    case 'login': S_state.authPurpose='login'; S_state.screen='otp'; S_render(); S_focusOtp(); break;
+    case 'forgot': S_state.screen='forgot'; S_render(); break;
+    case 'signup': S_state.screen='signup'; S_render(); break;
+    case 'forgot-check': S_state.authPurpose='forgot'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'signup-verify': S_state.authPurpose='signup'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Activation code verified · OTP sent to your mobile'); break;
+    case 'verify-otp':
+      if (S_state.authPurpose==='forgot') { S_state.screen='resetpass'; S_render(); }
+      else if (S_state.authPurpose==='signup') { S_state.authPurpose=''; S_state.loggedIn=true; S_state.screen='home'; S_render(); S_snackbar('Account activated · welcome, ' + S_staff.name.split(' ')[0]); }
+      else { S_state.loggedIn=true; S_state.screen='home'; S_render(); S_snackbar('Signed in · welcome back, ' + S_staff.name.split(' ')[0]); }
+      break;
+    case 'reset-done': S_state.authPurpose=''; S_state.screen='login'; S_render(); S_snackbar('Password updated · sign in with your new password'); break;
+    case 'back-login': S_state.authPurpose=''; S_state.screen='login'; S_render(); break;
+    case 'change-password': S_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur=(document.getElementById('cp-cur')||{}).value||'';
+      const nw=(document.getElementById('cp-new')||{}).value||'';
+      const cf=(document.getElementById('cp-conf')||{}).value||'';
+      if(!cur){ S_snackbar('Enter your current password'); break; }
+      if(nw.length<10){ S_snackbar('Choose a stronger password (min 10 characters)'); break; }
+      if(nw!==cf){ S_snackbar('New passwords do not match'); break; }
+      S_closeDialog(); S_snackbar('Password updated · all other sessions signed out');
+      break;
+    }
+    case 'toggle-pass': { const box=el.closest('.f-box'); const inp=box?box.querySelector('input'):null; if(inp) inp.type=inp.type==='password'?'text':'password'; break; }
     case 'theme': S_state.theme=S_state.theme==='dark'?'light':'dark'; S_applyScheme(); S_render(); break;
     case 'ctl': S_state.ctlOpen=!S_state.ctlOpen; S_render(); break;
     case 'device-fill': S_state.device='fill'; S_render(); break;
@@ -2683,6 +3089,22 @@ function S_handleAction(act,el){
     case 'goto-staffid': S_state.screen='staffid'; S_render(); break;
     case 'goto-gallery': S_state.screen='gallery'; S_render(); break;
     case 'goto-products': S_state.screen='products'; S_render(); break;
+    /* ---------- My Profile — edit + lock + send + print (B · Profile) ---------- */
+    case 'edit-profile': S_openProfileEdit(); break;
+    case 'S-profile-cancel': S_minimalClose(); break;
+    case 'S-profile-cancel-dialog': S_closeDialog(); break;
+    case 'S-profile-save': S_saveProfileEdit(); break;
+    case 'S-profile-sign': S_openProfileSign(); break;
+    case 'S-profile-sign-rm': { const sst=S_profileLoad(); sst.sign=''; S_profileSave(sst); S_render(); S_snackbar('Sign removed'); break; }
+    case 'S-profile-lock': S_lockProfile(); break;
+    case 'S-profile-unlock': S_unlockProfile(); break;
+    case 'S-profile-unlock-confirm': S_unlockProfileConfirm(); break;
+    case 'S-profile-correction': S_profileRequestCorrection(); break;
+    case 'S-profile-correction-go': S_profileCorrectionGo(); break;
+    case 'S-profile-send': S_profileSend(); break;
+    case 'S-profile-send-go': S_profileSendGo(); break;
+    case 'S-profile-print': S_profilePrint(); break;
+    case 'S-profile-print-go': S_profilePrintGo(); break;
     /* ---------- Social / Recognition (mock reach, C28 consent-gated) ---------- */
     case 'goto-social': S_state.prevScreen=S_state.screen; S_state.screen='social'; S_render(); break;
     case 'soc-consent': S_state.socConsent=!S_state.socConsent; S_render();
@@ -2795,7 +3217,7 @@ function S_handleAction(act,el){
     }
     case 'staffid-share': S_snackbar('Share sheet · time-limited staff ID link'); break;
     case 'staffid-pdf': S_snackbar('Staff ID PDF started (design stub)'); break;
-    case 'logout': S_snackbar('Signed out (demo) · 365-day session policy applies in production (C61)'); break;
+    case 'logout': S_state.loggedIn=false; S_state.authPurpose=''; S_state.screen='login'; S_render(); S_snackbar('Signed out'); break;
     case 'close-dialog': S_closeDialog(); break;
     /* ---------- Product suggestion + display (recipient + suggester) ---------- */
     case 'pa-open': {
