@@ -93,6 +93,51 @@ export class AttendanceService {
   }
 
   /**
+   * GET /attendance/roster/:classId — the roster of ONE class the caller may
+   * mark (C16/C34). School-wide roles → any class of their own school; a
+   * Teacher → only classes assigned to them via user_classes (unassigned →
+   * 403). C28: projection carries ONLY identification fields (id, admission_no,
+   * roll_no, full_name, status) — no parent phone/address/DOB.
+   */
+  async classRoster(user: AuthedUser, classId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const classRow = await this.pool.query(
+      `SELECT c.id FROM classes c
+         JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND p.deleted_at IS NULL AND c.deleted_at IS NULL`,
+      [classId, clientId],
+    );
+    if (!classRow.rows[0]) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.has(classId)) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: 'You are not assigned to this class (C16)',
+      });
+    }
+
+    const r = await this.pool.query(
+      `SELECT id, admission_no, roll_no, full_name, status
+         FROM students
+        WHERE client_id = $1 AND class_id = $2 AND deleted_at IS NULL
+        ORDER BY roll_no NULLS LAST, full_name`,
+      [clientId, classId],
+    );
+    return {
+      data: r.rows.map((s) => ({
+        id: s.id,
+        admissionNo: s.admission_no,
+        rollNo: s.roll_no,
+        fullName: s.full_name,
+        status: s.status,
+      })),
+    };
+  }
+
+  /**
    * POST /attendance/bulk — bulk-mark a class for a date (daily) or a period.
    * Idempotent per student/date/period (upsert); marked_by is the caller.
    * C16: marks for a class the caller is not assigned to are REJECTED (404 when

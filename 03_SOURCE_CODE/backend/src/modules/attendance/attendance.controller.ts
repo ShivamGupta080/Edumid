@@ -42,6 +42,13 @@ export class AttendanceController {
     return this.attendance.summary(req.user as AuthedUser, query);
   }
 
+  /** GET /attendance/roster/:classId — roster of ONE class the caller may mark (C16). */
+  @Get('roster/:classId')
+  @RequireScope('client')
+  async roster(@Req() req: any, @Param('classId') classId: string) {
+    return this.attendance.classRoster(req.user as AuthedUser, classId);
+  }
+
   /** PATCH /attendance/:id/override — Principal audited override (C16). */
   @Patch(':id/override')
   @RequireScope('client')
