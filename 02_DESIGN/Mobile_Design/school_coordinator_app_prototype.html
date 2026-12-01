@@ -733,6 +733,15 @@ details[open] > .acc-sum::after { transform:rotate(180deg); }
 .otp-row input:focus { border-bottom-color:var(--md-primary); background:var(--md-surface-container); }
 .otp-timer { text-align:center; font-size:14px; color:var(--md-on-surface-variant); }
 .otp-timer b { color:var(--md-primary); }
+/* ---------- D-021-A: forgot-password inline field errors ---------- */
+.field .SC_FP-err {
+  display: flex; align-items: center; gap: 4px;
+  margin: 6px 12px 0; min-height: 0; font-size: 12px; letter-spacing: 0.3px;
+  color: var(--md-error);
+}
+.field .SC_FP-err:empty { display: none; }        /* hidden until a specific error */
+.field .SC_FP-err .ic { width: 14px; height: 14px; margin: 0; flex: none; color: var(--md-error); }
+.field .f-box[aria-invalid="true"] { border-bottom: 2px solid var(--md-error); }
 
 /* ---------- Device frame + prototype controls ---------- */
 #stage { display:flex; justify-content:center; width:100%; }
@@ -3025,6 +3034,8 @@ const principal = {
   name: 'Mr. A. Verma',
   school: 'Green Valley Public School',
   schoolCode: 'GVPS-1102',
+  /* D-021-A: canonical 10-digit registered mobile (login + forgot identifiers). */
+  mobileRaw: '9810012345',
   role: 'School Coordinator · Operational',
   academicYear: '2026-27',
   session: '2026-27',
@@ -5534,18 +5545,23 @@ function screenLogin() {
   '</div></section>';
 }
 
-/* ---------- Screen: Forgot password (D-021) ---------- */
+/* ---------- Screen: Forgot password (D-021-A) ----------
+   Collects the SAME login identifiers as sign-in (Registered mobile + School code —
+   NO admission number for Coordinator). OTP is sent ONLY if every credential is
+   valid; a wrong one shows a SPECIFIC error naming the wrong field. */
 function screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your mobile and school code</p>' +
+      '<p>Enter your registered mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + esc(principal.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="98XXXXXXXX" aria-describedby="SC_FP-err-mobile"></div>' +
+      '<span class="SC_FP-err" id="SC_FP-err-mobile" role="alert"></span></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" autocomplete="off" placeholder="e.g. GVPS-1102" value="' + esc(principal.schoolCode) + '" aria-describedby="SC_FP-err-school"></div>' +
+      '<span class="SC_FP-err" id="SC_FP-err-school" role="alert"></span></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> your mobile number and school code both match your Coordinator record. If either is wrong, we tell you exactly which one — no generic &ldquo;record not found&rdquo;, and nothing is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -5621,6 +5637,45 @@ function startOtpTimer() {
   clearInterval(startOtpTimer._t);
   const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(startOtpTimer._t); };
   startOtpTimer._t = setInterval(tick, 1000);
+}
+
+/* ---------- D-021-A: forgot-password identifier validation (Coordinator) ----------
+   OTP is sent ONLY when every login identifier matches the mock coordinator record.
+   The FIRST wrong credential returns a SPECIFIC error (no generic 'record not found'):
+     mobile  -> 'Mobile number not found'
+     school  -> 'School Code incorrect'
+   Identifier order mirrors the forgot screen: mobile first, then school code. */
+function SC_FP_canonMobile(v) {
+  var d = String(v == null ? '' : v).replace(/\D/g, '');
+  if (d.length === 12 && d.charAt(0) === '9' && d.charAt(1) === '1') d = d.slice(2); /* +91 */
+  if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);                        /* trunk 0 */
+  return d;
+}
+function SC_FP_clearErrors() {
+  ['SC_FP-err-mobile', 'SC_FP-err-school'].forEach(function (id) {
+    var e = document.getElementById(id); if (e) { e.innerHTML = ''; }
+  });
+  ['fg-mobile', 'fg-school'].forEach(function (id) {
+    var i = document.getElementById(id); if (i) i.removeAttribute('aria-invalid');
+  });
+}
+function SC_FP_setError(inputId, errId, msg) {
+  var e = document.getElementById(errId);
+  if (e) e.innerHTML = ic('error', 'sm') + esc(msg); /* own esc + icon helpers */
+  var i = document.getElementById(inputId);
+  if (i) i.setAttribute('aria-invalid', 'true');
+}
+/* Returns {ok:true} or {ok:false, field:'mobile'|'school', msg:'<specific error>'}. */
+function SC_FP_validateForgot() {
+  var mob = document.getElementById('fg-mobile');
+  var sch = document.getElementById('fg-school');
+  var mRaw = SC_FP_canonMobile(mob && mob.value);
+  if (!mRaw) return { ok: false, field: 'mobile', msg: 'Enter your registered mobile number' };
+  if (mRaw !== SC_FP_canonMobile(principal.mobileRaw)) return { ok: false, field: 'mobile', msg: 'Mobile number not found' };
+  var sCode = String((sch && sch.value) || '').trim();
+  if (!sCode) return { ok: false, field: 'school', msg: 'Enter your school code' };
+  if (sCode !== String(principal.schoolCode).trim()) return { ok: false, field: 'school', msg: 'School Code incorrect' };
+  return { ok: true };
 }
 
 function screenFor(screen) {
@@ -6029,7 +6084,21 @@ function handleAction(act, el) {
     case 'login': state.authPurpose='login'; state.screen='otp'; render(); focusOtp(); break;
     case 'forgot': state.screen='forgot'; render(); break;
     case 'signup': state.screen='signup'; render(); break;
-    case 'forgot-check': state.authPurpose='forgot'; state.screen='otp'; render(); focusOtp(); snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': {
+      /* D-021-A: validate ALL login identifiers; OTP ONLY if every one is valid.
+         A wrong credential shows its SPECIFIC error inline + snackbar (no generic msg). */
+      SC_FP_clearErrors();
+      var fpv = SC_FP_validateForgot();
+      if (!fpv.ok) {
+        SC_FP_setError(fpv.field === 'mobile' ? 'fg-mobile' : 'fg-school',
+                       fpv.field === 'mobile' ? 'SC_FP-err-mobile' : 'SC_FP-err-school',
+                       fpv.msg);
+        snackbar(fpv.msg);
+        break;
+      }
+      state.authPurpose='forgot'; state.screen='otp'; render(); focusOtp(); snackbar('All details verified · verification code sent to your registered mobile');
+      break;
+    }
     case 'signup-verify': state.authPurpose='signup'; state.screen='otp'; render(); focusOtp(); snackbar('Activation code verified · OTP sent to your mobile'); break;
     case 'verify-otp':
       if (state.authPurpose==='forgot') { state.screen='resetpass'; render(); }
