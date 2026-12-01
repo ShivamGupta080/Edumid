@@ -2044,6 +2044,65 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 .pr-sign-empty { color:var(--md-on-surface-variant,#47464f); }
 .pr-lock-banner { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; background:var(--md-secondary-container,#e8def8); color:var(--md-on-secondary-container,#1d192b); font-size:13px; margin-top:14px; }
 .pr-lock-banner .ic { flex-shrink:0; }
+/* ---------- Attendance Alerts (quick action) — in-app call + free daily SMS ---------- */
+.att-hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,var(--md-primary),color-mix(in srgb,var(--md-primary) 72%,#000));color:var(--md-on-primary);margin-bottom:4px}
+.att-hero .ah-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:0 0 auto}
+.att-hero .ah-t{flex:1;min-width:0}
+.att-hero .ah-t b{display:block;font-size:15px;font-weight:700}
+.att-hero .ah-t span{font-size:12px;opacity:.92}
+.section-h{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 8px}
+.section-h h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--md-on-surface-variant)}
+.section-h .count{font-size:11px;color:var(--md-on-surface-variant)}
+.hint{font-size:11.5px;color:var(--md-on-surface-variant);line-height:1.45}
+.att-toggle-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--md-outline-variant)}
+.att-toggle-row:last-child{border-bottom:none}
+.att-toggle-row .tr-t{flex:1;min-width:0}
+.att-toggle-row .tr-t b{display:block;font-size:13.5px;font-weight:600;color:var(--md-on-surface)}
+.att-toggle-row .tr-t span{font-size:11.5px;color:var(--md-on-surface-variant)}
+.att-status-row{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.att-status-row .st-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.att-status-row .st-t{flex:1;min-width:0}
+.att-status-row .st-t b{display:block;font-size:13px;font-weight:600;color:var(--md-on-surface)}
+.att-status-row .st-t span{font-size:11px;color:var(--md-on-surface-variant)}
+.time-pill{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.time-pill .tp-l{flex:1;font-size:13px;color:var(--md-on-surface-variant)}
+.time-pill b{font-size:13px;font-weight:700;color:var(--md-primary)}
+.sms-prev{margin-top:12px;padding:14px}
+.sms-prev .sp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--md-on-surface-variant)}
+.sms-prev .sp-h b{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.sms-bubble{background:#e8f7ee;border:1px solid #c6e9d4;border-radius:14px 14px 14px 4px;padding:12px 14px;position:relative}
+.sms-bubble .sm-msg{font-size:13px;line-height:1.55;color:#1b3a28;white-space:pre-wrap}
+.sms-bubble .sm-field{font-weight:700;color:#12331f}
+.sms-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #c6e9d4}
+.sms-foot .sf-txt{font-size:10.5px;color:#3c6b4f;font-weight:600}
+.sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}
+.sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.sms-var .vchip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--md-primary) 12%,transparent);color:var(--md-primary)}
+.link-box{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--md-outline-variant);border-radius:12px;background:var(--md-surface-container-low)}
+.link-box .lb-url{flex:1;min-width:0;font-size:12px;font-weight:600;color:var(--md-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- Add Class workflow (class · section · course · batch) ---------- */
+.ac-hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,var(--md-primary),color-mix(in srgb,var(--md-primary) 72%,#000));color:var(--md-on-primary);margin-bottom:4px}
+.ac-hero .ah-ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:0 0 auto}
+.ac-hero .ah-t{flex:1;min-width:0}
+.ac-hero .ah-t b{display:block;font-size:15px;font-weight:700}
+.ac-hero .ah-t span{font-size:12px;opacity:.92}
+.ac-form{padding:14px;display:flex;flex-direction:column;gap:12px}
+.ac-form .field{margin:0}
+.ac-list{padding:4px 0}
+.ac-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--md-outline-variant)}
+.ac-row:last-child{border-bottom:none}
+.ac-row.armed{background:#fdecea}
+.ac-ic{width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--md-primary) 12%,transparent);color:var(--md-primary);display:grid;place-items:center;flex:0 0 auto}
+.ac-t{flex:1;min-width:0}
+.ac-t b{display:block;font-size:13.5px;font-weight:600;color:var(--md-on-surface)}
+.ac-t span{display:block;font-size:11.5px;color:var(--md-on-surface-variant);margin-top:1px}
+.ac-enr{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;font-weight:600;color:var(--md-primary)}
+.ac-enr .dot{width:6px;height:6px;border-radius:50%;background:var(--md-primary)}
+.ac-actions{display:flex;gap:4px;flex:0 0 auto}
+.ac-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:none;background:transparent;color:var(--md-on-surface-variant);cursor:pointer;flex:0 0 auto}
+.ac-btn:active{background:color-mix(in srgb,var(--md-primary) 12%,transparent)}
+.ac-btn.danger{color:#c62828}
+.ac-btn.confirm{width:auto;padding:0 10px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
@@ -2925,6 +2984,24 @@ const state = {
   complaintsFilter: 'open', // open | all
   selProject: null,
   att: { st1:'P', st2:'P', st3:'A', st4:'P', st5:'P', st6:null, st7:'P', st8:'P', st9:'A', st10:'P', st11:'P', st12:null, st13:'P', st14:'A', st15:'P' }, // per-student attendance for the monitor drill-down
+  /* Attendance Alerts (quick action) — parent notification settings: in-app call clip + free daily SMS */
+  attAlert: {
+    master: true,
+    on: { Present: false, Absent: true, Leave: true },
+    callClip: true,     // in-app call notification plays the status clip
+    dailySummary: true, summaryTime: '4:30 PM',
+    sms: true, smsDaily: true, smsTime: '5:00 PM', smsFree: true, smsCount: 0,
+    quiet: false,
+    appName: 'Sunrise Public School EdumID', appLink: 'edumid.app/s/sunrise-public', smsIncludeLink: true
+  },
+  /* Add Class workflow — class · section · course · batch, with enrolled count + edit/delete */
+  addClasses: [
+    { id:'c1', cls:'6',  sec:'A', course:'Mathematics · CBSE', batch:'2026-27' },
+    { id:'c2', cls:'9',  sec:'B', course:'Science · CBSE',     batch:'2026-27' },
+    { id:'c3', cls:'10', sec:'A', course:'English · CBSE',     batch:'2026-27' }
+  ],
+  editingAddClass: null, // id of the class being edited (pre-fills the form)
+  armDelete: null,       // id of the class whose delete button is armed (two-tap confirm)
   overrides: [], // audited override log (C16 · C34): { studentName, prev, neu, reason, ts, by }
   rosterFilter: 'all', // student-list filter chip (C): all | photo-pending | photo-ok | data-incomplete | data-verified | proof-pending | proof-approved | id-production | id-delivered | archived
   rosterSort: 'name', // student-list sort (C): name | roll | class
@@ -2973,7 +3050,7 @@ const state = {
 };
 
 /* ---------- Navigation ---------- */
-const SCREENS = ['principal','projects','studio','datahome','data','classes','student','attendance','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
+const SCREENS = ['principal','projects','studio','datahome','data','classes','addclass','student','attendance','attalerts','attdetail','proofs','orders','delivery','reprints','complaints','notices','settings','formset','profile','teachers','staff','transport','reports','products','product','pupdates','social','access','activity','purchase','requests','newrequest','newstudent','newteacher','newstaff','checkout'];
 const NAV = [
   { id: 'principal',   icon: 'home',        label: 'Home' },
   { id: 'datahome',    icon: 'groups',      label: 'Data' },
@@ -3098,6 +3175,10 @@ const principal = {
   /* D-021-A: canonical 10-digit registered mobile (from profile '+91 98100 12345').
      Used by the forgot-password identifier check (OTP only if this AND schoolCode match). */
   mobileRaw: '9810012345',
+  /* D-021: default login password = the VP's date of birth (DDMMYYYY), which the
+     login screen's #f-pass pre-fills (08 Mar 1974 -> '08031974'). Login checks it
+     directly and signs straight in — no OTP. */
+  password: '08031974',
 };
 
 /* ==============================================================================
@@ -4007,7 +4088,7 @@ function VP_screenClasses() {
       '</div></div>';
   };
   return '<section class="screen" data-screen="classes"><div class="content">' +
-    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Classes</h2><span class="pill ok"><span class="dot"></span>' + classes.length + ' classes</span></div>' +
+    '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">Classes</h2><span class="pill ok"><span class="dot"></span>' + classes.length + ' classes</span><button class="btn filled" style="margin-left:auto" data-act="goto-addclass">' + ic('add', 'sm') + ' Add Class</button></div>' +
     '<p class="body-medium t-muted" style="margin:0 0 14px">ID-card workflow by class (T4/T5) · tap Student List to open that class roster in the tracker.</p>' +
     '<div class="class-tiles">' + classes.map(tile).join('') + '</div></div></section>';
 }
@@ -4860,6 +4941,7 @@ function appbarFor(screen) {
     data:        { title: 'School Data',      sub: 'School-wide roster',  actions: '' },
     student:     { title: 'Student',          sub: 'Connected detail',    actions: '' },
     attendance:  { title: 'Attendance',       sub: 'School-wide monitor', actions: '' },
+    attalerts:   { title: 'Attendance Alerts', sub: 'SMS · call · summary', actions: '' },
     attdetail:   { title: 'Attendance Record', sub: 'Monthly · student-wise', actions: '' },
     proofs:      { title: 'Correction request pending', sub: 'C36 · final approver', actions: '' },
     orders:      { title: 'Order Progress',   sub: 'Production summary',  actions: '' },
@@ -4897,7 +4979,7 @@ function VPR_scrBadge(screen){
 }
 
   const m = map[screen] || {};
-  const back = screen === 'student' || screen === 'attdetail' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
+  const back = screen === 'student' || screen === 'attdetail' || screen === 'attalerts' || screen === 'addclass' || screen === 'product' || screen === 'products' || screen === 'social' || screen === 'formset' || screen === 'newrequest' || screen === 'newstudent' || screen === 'newteacher' || screen === 'newstaff';
   return appbar({ title: m.title || '', sub: m.sub || '', back: back, actions: m.actions || '', scrNum: VPR_scrBadge(screen) });
 }
 
@@ -5626,6 +5708,112 @@ function VPR_memberSave(kind){
   render();
   snackbar((kind === 'teacher' ? 'Teacher "' : 'Staff member "') + name + '" added (mock)');
 }
+/* ---------- Attendance Alerts screen (quick action) — parent notify: in-app call + free daily SMS ---------- */
+function VPR_escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function VPR_screenAttAlerts() {
+  var a = state.attAlert;
+  function sw(k, on) { return '<button class="switch' + (on ? ' on' : '') + '" data-act="attalert-toggle" data-k="' + k + '" role="switch" aria-checked="' + (!!on) + '" aria-label="' + k + '"><span class="track"></span><span class="thumb"></span></button>'; }
+  function trow(label, sub, k) { return '<div class="att-toggle-row"><span class="tr-t"><b>' + label + '</b><span>' + sub + '</span></span>' + sw(k, a[k]) + '</div>'; }
+  function statusRow(k, dot, sub) { return '<div class="att-status-row"><span class="st-dot" style="background:' + dot + '"></span><span class="st-t"><b>' + k + '</b><span>' + sub + '</span></span>' + sw('on.' + k, a.on[k]) + '</div>'; }
+  var dim = a.master ? '' : 'style="opacity:.5;pointer-events:none"';
+  var h = '<section class="screen" data-screen="attalerts"><div class="content">';
+  h += '<div class="att-hero"><span class="ah-ic">' + ic('notif') + '</span><span class="ah-t"><b>Attendance call alerts</b><span>Voice call + free daily SMS to parents</span></span></div>';
+  h += '<div class="section-h"><h2>Master</h2></div><div class="card flat">' + trow('Attendance notifications', 'Turn all attendance alerts on / off', 'master') + '</div>';
+  h += '<div class="section-h"><h2>Notify on status</h2><span class="count">per attendance status</span></div><div class="card flat" ' + dim + '>' +
+       statusRow('Present', '#2e7d32', 'Call when marked present') +
+       statusRow('Absent', '#c62828', 'Call when marked absent') +
+       statusRow('Leave', '#f9a825', 'Call when leave is approved') + '</div>';
+  h += '<div class="section-h"><h2>Delivery</h2><span class="count">channels</span></div><div class="card flat" ' + dim + '>' +
+       trow('Voice call (clip)', 'Parents hear it as an incoming call', 'callClip') +
+       trow('Daily SMS', 'Free SMS on parents\u2019 mobile', 'smsDaily') +
+       trow('Daily summary', 'One digest of the day\u2019s attendance', 'dailySummary') + '</div>';
+  if (a.smsDaily) {
+    h += '<div class="card flat" style="padding:0" ' + dim + '>' +
+         '<div class="time-pill"><span style="color:var(--md-primary)">' + ic('schedule', 'sm') + '</span><span class="tp-l">SMS time</span><b style="cursor:pointer" data-act="attalert-smstime">' + VPR_escHtml(a.smsTime) + ' ▾</b></div>' +
+         '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--md-outline-variant)"><span style="color:var(--md-primary)">' + ic('check', 'sm') + '</span>' +
+         '<span style="font-size:12px;color:var(--md-on-surface-variant);line-height:1.4"><b style="color:var(--md-primary)">Free daily SMS</b> — attendance summary sent to each parent\u2019s mobile at no cost. <span style="cursor:pointer" data-act="attalert-smstime">' + (a.smsCount || 0) + ' sent today</span></span></div>' +
+         '</div>';
+    h += VPR_smsPreview();
+  }
+  if (a.dailySummary) {
+    h += '<div class="card flat" style="display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:12px" ' + dim + '>' +
+         '<span style="color:var(--md-primary)">' + ic('schedule', 'sm') + '</span><span style="flex:1;font-size:13px;color:var(--md-on-surface-variant)">Summary time</span><b style="cursor:pointer" data-act="attalert-summarytime">' + VPR_escHtml(a.summaryTime) + ' ▾</b></div>';
+  }
+  h += '<div class="card flat" style="margin-top:12px" ' + dim + '>' + trow('Quiet hours', 'No calls 9 PM \u2013 7 AM', 'quiet') + '</div>';
+  h += '<div class="hint" style="margin-top:12px">Settings apply to the Principal &amp; Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.</div>';
+  var onCount = ['Present','Absent','Leave'].filter(function(k){ return a.on[k]; }).length;
+  h += '<div style="display:flex;gap:12px;margin-top:18px"><button class="btn text" data-act="attalert-reset">Reset</button>' +
+       '<button class="btn filled" style="flex:1" data-act="attalert-save">' + ic('check', 'sm') + ' Save (' + onCount + ' of 3 statuses)</button></div>';
+  h += '</div></section>';
+  return h;
+}
+function VPR_smsPreview() {
+  var a = state.attAlert;
+  var msg = '<span class="sm-field">Sunrise Public School</span>: Dear Parent, ' +
+            '<span class="sm-field">Aarav Sharma</span> was marked ' +
+            '<span class="sm-field">Absent</span> on ' +
+            '<span class="sm-field">25 Nov 2026, 9:05 AM</span>. For quick update use ' +
+            '<span class="sm-field">' + VPR_escHtml(a.appName) + '</span> app: ' +
+            '<span class="sm-field">' + VPR_escHtml(a.appLink) + '</span>';
+  return '<div class="card flat sms-prev">' +
+    '<div class="sp-h">' + ic('send', 'sm') + '<b>SMS format</b></div>' +
+    '<div class="sms-bubble"><div class="sm-msg">' + msg + '</div>' +
+      '<div class="sms-foot" data-act="attalert-brand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>' +
+        '<span class="lock">' + ic('lock', 12) + 'Cannot be changed</span></div></div>' +
+    '<div class="sms-var">' + ['Student name','Status','Time &amp; date','School name','School EdumID app','App link','Powered by EdumID (locked)'].map(function(v){ return '<span class="vchip">' + v + '</span>'; }).join('') + '</div>' +
+    '<div class="link-box"><span class="lb-url">' + VPR_escHtml(a.appLink) + '</span>' +
+      '<button class="btn tonal sm" data-act="attalert-copy">Copy</button></div>' +
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the school\u2019s EdumID app + link for quick updates, then the mandatory EdumID signature. The Powered-by line is fixed branding.</div>' +
+  '</div>';
+}
+/* ---------- Add Class workflow — add class + section + course + batch, list with enrolled count + edit/delete ---------- */
+function VPR_escHtml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function VPR_screenAddClass() {
+  var list = state.addClasses || [];
+  var editing = state.editingAddClass;
+  var armed = state.armDelete;
+  var e = editing ? list.filter(function(x){ return x.id === editing; })[0] : null;
+  function fld(id, icName, label, ph, val) {
+    return '<div class="field"><label class="f-label" for="' + id + '">' + label + '</label><div class="f-box">' + ic(icName, 'sm') + '<input id="' + id + '" type="text" placeholder="' + ph + '" value="' + VPR_escHtml(val || '') + '"></div></div>';
+  }
+  function row(c) {
+    var cnt = (typeof students !== 'undefined') ? students.filter(function(s){ return s.cls === (c.cls + c.sec); }).length : 0;
+    var enr = cnt || (c.enrolled || 0);
+    var isArmed = armed === c.id;
+    return '<div class="ac-row' + (isArmed ? ' armed' : '') + '">' +
+      '<span class="ac-ic">' + ic('assignment') + '</span>' +
+      '<div class="ac-t"><b>Class ' + VPR_escHtml(c.cls) + ' · Section ' + VPR_escHtml(c.sec) + '</b>' +
+      '<span>Course: ' + VPR_escHtml(c.course || '—') + '</span>' +
+      '<span>Batch: ' + VPR_escHtml(c.batch || '—') + '</span>' +
+      '<span class="ac-enr"><span class="dot"></span>' + enr + ' students enrolled</span></div>' +
+      '<div class="ac-actions">' +
+      '<button class="ac-btn" data-act="addclass-edit" data-id="' + c.id + '" aria-label="Edit ' + c.cls + c.sec + '">' + ic('edit', 'sm') + '</button>' +
+      (isArmed
+        ? '<button class="ac-btn confirm" data-act="addclass-delete" data-id="' + c.id + '" aria-label="Confirm delete">Sure?</button>'
+        : '<button class="ac-btn danger" data-act="addclass-arm" data-id="' + c.id + '" aria-label="Delete ' + c.cls + c.sec + '">' + ic('delete', 'sm') + '</button>') +
+      '</div></div>';
+  }
+  var h = '<section class="screen" data-screen="addclass"><div class="content">';
+  h += '<div class="ac-hero"><span class="ah-ic">' + ic('school') + '</span><span class="ah-t"><b>Add class</b><span>Class · section · course · batch</span></span></div>';
+  h += '<div class="section-h"><h2>' + (e ? 'Edit class' : 'Add class') + '</h2><span class="count">' + (e ? 'updating ' + e.cls + e.sec : 'new entry') + '</span></div>';
+  h += '<div class="card flat ac-form">' +
+       fld('ac-cls', 'school', 'Class', 'e.g. 6', e && e.cls) +
+       fld('ac-sec', 'groups', 'Section', 'e.g. A', e && e.sec) +
+       fld('ac-course', 'menu_book', 'Course', 'e.g. Mathematics · CBSE', e && e.course) +
+       fld('ac-batch', 'date', 'Batch', 'e.g. 2026-27', e && e.batch) +
+       '<div style="display:flex;gap:12px;margin-top:4px">' +
+       (e ? '<button class="btn text" data-act="addclass-cancel">Cancel</button>' : '') +
+       '<button class="btn filled" style="flex:1" data-act="addclass-save">' + ic('check', 'sm') + (e ? ' Update class' : ' Save class') + '</button></div></div>';
+  h += '<div class="section-h"><h2>Classes &amp; courses</h2><span class="count">' + list.length + ' total</span></div>';
+  if (list.length) {
+    h += '<div class="card flat ac-list">' + list.map(row).join('') + '</div>';
+  } else {
+    h += '<div class="card flat" style="padding:24px 16px;text-align:center"><div style="color:var(--md-on-surface-variant)">' + ic('assignment') + '</div><p class="body-small t-muted" style="margin:8px 0 0">No classes yet. Add your first class above.</p></div>';
+  }
+  h += '</div></section>';
+  return h;
+}
+
 function screenFor(screen) {
   switch (screen) {
     case 'principal':   return screenPrincipal();
@@ -5634,8 +5822,10 @@ function screenFor(screen) {
     case 'datahome':    return screenDataHome();
     case 'data':        return screenData();
     case 'classes':     return VP_screenClasses();
+    case 'addclass':    return VPR_screenAddClass();
     case 'student':     return screenStudent();
     case 'attendance':  return screenAttendance();
+    case 'attalerts':   return VPR_screenAttAlerts();
     case 'attdetail':   return VPR_screenAttDetail();
     case 'proofs':      return screenProofs();
     case 'orders':      return screenOrders();
@@ -5688,9 +5878,9 @@ function VPR_screenLogin(){
       '<p>Sign in with your school account</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
-    '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + VPR_esc(principal.schoolCode) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + VPR_esc(principalProfile.personal['Mobile number']) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="08031974"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
+    '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + VPR_esc(principal.schoolCode) + '"></div>' + VPR_fieldErr('f-school') + '</div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + VPR_esc(principalProfile.personal['Mobile number']) + '"></div>' + VPR_fieldErr('f-mobile') + '</div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="08031974"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' + VPR_fieldErr('f-pass') + '</div>' +
     '<span class="f-helper">Default password is your date of birth (DDMMYYYY). Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
     '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>School-issued access</b> — your Principal shared a secure link / QR to activate this account. No open signup.</div></div>' +
@@ -5777,6 +5967,58 @@ function VPR_forgotCheck(){
 function VPR_maskMobile(raw){
   var d = String(raw || '').replace(/\D/g, '');
   return '+91 ' + d.slice(-6, -3) + '••• ••' + d.slice(-3);
+}
+
+/* ---------- D-021 login validation (Conflict 1 fix) ----------
+   Login checks the SAME identifiers as forgot (Registered mobile + School code)
+   PLUS the password (default = DOB, DDMMYYYY), each flagged specifically, then
+   signs STRAIGHT IN — no OTP. Forgot flow keeps its own OTP; login no longer
+   uses it. Same inline .field.invalid + snackbar pattern as VPR_forgotCheck. */
+function VPR_loginSetError(fid, msg){
+  var fld = document.getElementById(fid);
+  var field = fld ? fld.closest('.field') : null;
+  if (field) field.classList.add('invalid');
+  var err = document.getElementById(fid + '-err');
+  if (err) { err.textContent = msg; err.style.display = 'block'; }
+  if (fld) fld.focus();
+}
+function VPR_loginClearErrors(){
+  ['f-mobile', 'f-school', 'f-pass'].forEach(function (fid) {
+    var fld = document.getElementById(fid);
+    var field = fld ? fld.closest('.field') : null;
+    if (field) field.classList.remove('invalid');
+    var err = document.getElementById(fid + '-err');
+    if (err) { err.textContent = ''; err.style.display = 'none'; }
+  });
+}
+/* Validate mobile -> school code -> password against the mock VP record
+   (principal.mobileRaw / schoolCode / password); name the FIRST wrong
+   credential specifically. All valid -> sign straight in, no OTP. */
+function VPR_loginCheck(){
+  VPR_loginClearErrors();
+  var mob    = ((document.getElementById('f-mobile') || {}).value || '').trim();
+  var school = ((document.getElementById('f-school') || {}).value || '').trim();
+  var pass   = ((document.getElementById('f-pass')   || {}).value || '').trim();
+  var mobRaw = mob.replace(/\D/g, '').slice(-10);
+  var expMob = String(principal.mobileRaw || '').replace(/\D/g, '').slice(-10);
+  var expSch = String(principal.schoolCode || '').trim();
+  var expPass = String(principal.password || '').trim();
+  /* 1. Registered mobile — empty vs wrong named separately. */
+  if (!mobRaw) { VPR_loginSetError('f-mobile', 'Enter your registered mobile number'); snackbar('Enter your registered mobile number'); return; }
+  if (mobRaw !== expMob) { VPR_loginSetError('f-mobile', 'Mobile number not found'); snackbar('Mobile number not found'); return; }
+  /* 2. School code — empty vs wrong named separately. */
+  if (!school) { VPR_loginSetError('f-school', 'Enter your school code'); snackbar('Enter your school code'); return; }
+  if (school.toUpperCase() !== expSch.toUpperCase()) { VPR_loginSetError('f-school', 'School Code incorrect'); snackbar('School Code incorrect'); return; }
+  /* 3. Password (default = DOB DDMMYYYY) — empty vs wrong named separately. */
+  if (!pass) { VPR_loginSetError('f-pass', 'Enter your password'); snackbar('Enter your password'); return; }
+  if (pass !== expPass) { VPR_loginSetError('f-pass', 'Password incorrect'); snackbar('Password incorrect'); return; }
+  /* 4. All valid -> sign straight in, NO OTP. */
+  VPR_loginClearErrors();
+  state.authPurpose = '';
+  state.loggedIn = true;
+  state.screen = 'principal';
+  render();
+  snackbar('Signed in · welcome back, ' + principal.name.split(' ')[0]);
 }
 
 /* ---------- D-021 secure-link signup: field validation ----------
@@ -6017,7 +6259,7 @@ const VPR_QA_ACTIONS = [
   { id:'form',    t:'Form Settings',      s:'Custom ID-card fields',    ic:'settings',   route:'formset' },
   { id:'share',   t:'Share Web App Link', s:'Invite via link',          ic:'share',      route:'' },
   { id:'qr',      t:'Generate QR Code',   s:'With school branding',     ic:'qr',         route:'' },
-  { id:'att',     t:'Attendance Alerts',  s:'SMS, call, summary',       ic:'notif',      route:'attendance' }
+  { id:'att',     t:'Attendance Alerts',  s:'SMS, call, summary',       ic:'notif',      route:'attalerts' }
 ];
 function VPR_openQuickSheet() {
   closeSheet();
@@ -6255,7 +6497,7 @@ function handleAction(act, el) {
      the last line of defence against a crafted/non-DOM invocation. */
   const deny = VPR_actionDenied(act, el);
   if (deny) { snackbar('Locked: ' + deny); return; }
-  if (act === 'open-quick') { VPR_openQuickSheet(); return; }
+  if (act === 'open-quick') { if (window.__prqaOpen) { window.__prqaOpen(); return; } VPR_openQuickSheet(); return; }
   if (act === 'save-vcard-fee') {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
     var cfg = { upiId: g('vcfUpi'), feeQr: g('vcfQr'), feeAmount: g('vcfAmt'), paymentLink: g('vcfPay'), heroVideo: g('vcfHero'), youtube: g('vcfYt') };
@@ -6266,6 +6508,70 @@ function handleAction(act, el) {
     return;
   }
   if (act === 'qa') { VPR_quickAction(el.dataset.qa, el); return; }
+  /* ---- Add Class workflow: class · section · course · batch, list + edit/delete ---- */
+  if (act === 'goto-addclass') { state.editingAddClass = null; state.armDelete = null; state.screen = 'addclass'; render(); return; }
+  if (act === 'addclass-save') {
+    var g = function(id){ var n = document.getElementById(id); return n ? (n.value || '') : ''; };
+    var cls = g('ac-cls').trim(), sec = g('ac-sec').trim(), course = g('ac-course').trim(), batch = g('ac-batch').trim();
+    if (!cls) { snackbar('Enter a class name first'); return; }
+    if (!sec) sec = 'A'; if (!course) course = 'General'; if (!batch) batch = '2026-27';
+    if (state.editingAddClass) {
+      var it = state.addClasses.filter(function(x){ return x.id === state.editingAddClass; })[0];
+      if (it) { it.cls = cls; it.sec = sec; it.course = course; it.batch = batch; }
+      state.editingAddClass = null;
+      snackbar('Class ' + cls + sec + ' updated');
+    } else {
+      state.addClasses.push({ id: 'c' + Date.now(), cls: cls, sec: sec, course: course, batch: batch, enrolled: 0 });
+      snackbar('Class ' + cls + sec + ' added');
+    }
+    render(); return;
+  }
+  if (act === 'addclass-edit') {
+    state.editingAddClass = el.dataset.id; state.armDelete = null; render();
+    var f = document.querySelector('[data-screen="addclass"] .ac-form');
+    if (f && f.scrollIntoView) { try { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {} }
+    return;
+  }
+  if (act === 'addclass-cancel') { state.editingAddClass = null; render(); return; }
+  if (act === 'addclass-arm') { state.armDelete = el.dataset.id; render(); return; }
+  if (act === 'addclass-delete') {
+    var did = el.dataset.id;
+    state.addClasses = state.addClasses.filter(function(x){ return x.id !== did; });
+    if (state.editingAddClass === did) state.editingAddClass = null;
+    state.armDelete = null;
+    snackbar('Class removed');
+    render(); return;
+  }
+  /* ---- Attendance Alerts (quick action): parent notify — in-app call + free daily SMS ---- */
+  if (act === 'attalert-toggle') {
+    var aK = el.dataset.k;
+    if (aK === 'master') { state.attAlert.master = !state.attAlert.master; }
+    else if (aK.indexOf('on.') === 0) { state.attAlert.on[aK.slice(3)] = !state.attAlert.on[aK.slice(3)]; }
+    else { state.attAlert[aK] = !state.attAlert[aK]; }
+    render(); return;
+  }
+  if (act === 'attalert-smstime') {
+    var smsTimes = ['5:00 PM','5:30 PM','6:00 PM','Right after attendance'];
+    state.attAlert.smsTime = smsTimes[(smsTimes.indexOf(state.attAlert.smsTime) + 1) % smsTimes.length];
+    render(); snackbar('SMS time set to ' + state.attAlert.smsTime); return;
+  }
+  if (act === 'attalert-summarytime') {
+    var sumTimes = ['4:30 PM','5:00 PM','5:30 PM','Right after attendance'];
+    state.attAlert.summaryTime = sumTimes[(sumTimes.indexOf(state.attAlert.summaryTime) + 1) % sumTimes.length];
+    render(); snackbar('Summary time set to ' + state.attAlert.summaryTime); return;
+  }
+  if (act === 'attalert-copy') { snackbar('App link copied: ' + state.attAlert.appLink); return; }
+  if (act === 'attalert-brand') { snackbar('Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
+  if (act === 'attalert-reset') {
+    state.attAlert = { master:true, on:{ Present:false, Absent:true, Leave:true }, callClip:true, dailySummary:true, summaryTime:'4:30 PM', sms:true, smsDaily:true, smsTime:'5:00 PM', smsFree:true, smsCount:0, quiet:false, appName:'Sunrise Public School EdumID', appLink:'edumid.app/s/sunrise-public', smsIncludeLink:true };
+    render(); snackbar('Attendance alerts reset'); return;
+  }
+  if (act === 'attalert-save') {
+    var aOn = ['Present','Absent','Leave'].filter(function(k){ return state.attAlert.on[k]; }).length;
+    var ch = []; if (state.attAlert.callClip) ch.push('voice call'); if (state.attAlert.smsDaily) ch.push('free SMS'); if (state.attAlert.dailySummary) ch.push('summary');
+    snackbar('Saved · ' + aOn + ' of 3 statuses via ' + (ch.length ? ch.join(' + ') : 'no channel'));
+    render(); return;
+  }
   if (act && act.indexOf('PR-stu-') === 0) { if (VPR_studioAction(act, el)) return; }
   const stid = (el && el.dataset && (el.dataset.student || el.dataset.id)) || state.selStudent;
   const id = (el && el.dataset && el.dataset.id) || '';
@@ -6273,7 +6579,7 @@ function handleAction(act, el) {
   switch (act) {
     case 'theme': state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyScheme(); render(); break;
     /* --- D-021 auth flow (ported from the verified Teacher pattern) --- */
-    case 'login': state.authPurpose='login'; state.screen='otp'; render(); VPR_focusOtp(); break;
+    case 'login': VPR_loginCheck(); break;
     case 'forgot': state.screen='forgot'; render(); break;
     case 'signup': state.screen='signup'; render(); break;
     case 'forgot-check': VPR_forgotCheck(); break;
@@ -6883,6 +7189,8 @@ function handleNav(id, el) {
     else if (state.screen === 'iddata') { state.screen = 'idroster'; }
     else if (state.screen === 'idroster') { state.screen = 'datahome'; }
     else if (state.screen === 'attdetail') { state.screen = 'attendance'; state.attMonthOff = 0; }
+    else if (state.screen === 'attalerts') { state.screen = 'principal'; }
+    else if (state.screen === 'addclass') { state.screen = 'classes'; }
     else { state.screen = 'datahome'; }
     render(); return;
   }
@@ -8830,5 +9138,1036 @@ VPR_ID_init();
 </script>
 <script src="vcard_designs.js"></script>
 <script src="school_vcard_builder.js"></script>
+<script>
+/* ===== EdumID Quick Actions overlay (ported as-is from principal_quick_actions_prototype.html) ===== */
+window.__prqaCSS="<style><style>\n:host{\n  --md-primary:#00696e;--md-on-primary:#ffffff;\n  --md-primary-container:#9cf1f6;--md-on-primary-container:#002022;\n  --md-secondary-container:#cce8e9;--md-on-secondary-container:#051f20;\n  --md-surface:#f4fbfb;--md-on-surface:#161d1e;\n  --md-surface-container-low:#eef5f5;--md-surface-container:#e8f0f0;\n  --md-surface-container-high:#e2e9e9;--md-surface-container-highest:#dce4e4;\n  --md-on-surface-variant:#3f4949;--md-outline:#6f7979;--md-outline-variant:#bfc8c9;\n  --md-inverse-surface:#2b3233;--md-on-inverse-surface:#eef6f6;\n  --md-error:#ba1a1a;--md-error-container:#ffdad6;--md-on-error-container:#410002;\n  --md-tertiary-container:#ffd8e4;--md-on-tertiary-container:#31111d;\n  --r-md:12px;--r-lg:16px;--r-xl:28px;\n  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);\n  --elev-3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);\n  --shadow:rgba(0,0,0,.12);\n  --font:Roboto,\"Segoe UI\",system-ui,sans-serif;\n}\n:host([data-theme=\"dark\"]){\n  --md-primary:#4fdadd;--md-on-primary:#003739;\n  --md-primary-container:#004f52;--md-on-primary-container:#9cf1f6;\n  --md-secondary-container:#334b4c;--md-on-secondary-container:#cce8e9;\n  --md-surface:#0e1515;--md-on-surface:#dce4e4;\n  --md-surface-container-low:#161d1e;--md-surface-container:#1a2222;\n  --md-surface-container-high:#242c2c;--md-surface-container-highest:#2f3737;\n  --md-on-surface-variant:#bfc8c9;--md-outline:#899393;--md-outline-variant:#3f4949;\n  --md-inverse-surface:#dce4e4;--md-on-inverse-surface:#161d1e;\n  --md-error:#ffb4ab;--md-error-container:#93000a;--md-on-error-container:#ffdad6;\n  --md-tertiary-container:#4c2932;--md-on-tertiary-container:#ffd8e4;\n  --elev-1:0 1px 2px rgba(0,0,0,.6);--elev-3:0 4px 8px 3px rgba(0,0,0,.5);\n  --shadow:rgba(0,0,0,.5);\n}\n*{box-sizing:border-box}\n:host{height:100%}\n:host{margin:0;font-family:var(--font);background:var(--md-surface-container);color:var(--md-on-surface);\n  display:flex;align-items:flex-start;justify-content:center;gap:22px;padding:14px;overflow:hidden}\nbutton{font-family:inherit}\n\n/* device frame */\n.device-frame{width:412px;height:calc(100vh - 28px);max-height:900px;background:var(--md-surface);\n  border-radius:34px;overflow:hidden;display:flex;flex-direction:column;position:relative;\n  box-shadow:var(--elev-3);border:1px solid var(--md-outline-variant)}\n\n/* app bar */\n.appbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 12px;\n  background:var(--md-surface)}\n.appbar .av{width:38px;height:38px;border-radius:50%;background:var(--md-primary-container);\n  color:var(--md-on-primary-container);display:grid;place-items:center;font-weight:600;font-size:15px;flex:0 0 auto}\n.appbar .t{flex:1;min-width:0}\n.appbar .t h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.1px}\n.appbar .t p{margin:1px 0 0;font-size:12px;color:var(--md-on-surface-variant);\n  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.icon-btn{width:40px;height:40px;border-radius:50%;border:none;background:transparent;color:var(--md-on-surface-variant);\n  display:grid;place-items:center;cursor:pointer;flex:0 0 auto}\n.icon-btn:hover{background:var(--md-surface-container-high)}\n.scr-num{font-size:10.5px;font-weight:700;letter-spacing:.5px;color:var(--md-on-primary-container);\n  background:var(--md-primary-container);border-radius:20px;padding:2px 8px;margin-right:8px;vertical-align:middle}\n\n/* scroll body */\n.screen{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px;scroll-behavior:smooth}\n.screen::-webkit-scrollbar{width:0}\n\n.section-h{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 10px}\n.section-h h2{margin:0;font-size:14.5px;font-weight:600;letter-spacing:.1px}\n.section-h .count{font-size:11.5px;color:var(--md-on-surface-variant)}\n\n/* search */\n.search{display:flex;align-items:center;gap:8px;background:var(--md-surface-container-high);\n  border-radius:var(--r-xl);padding:0 14px;height:46px;margin:2px 0 4px}\n.search svg{flex:0 0 auto;color:var(--md-on-surface-variant)}\n.search input{flex:1;border:none;outline:none;background:transparent;font-size:14px;color:var(--md-on-surface);font-family:inherit}\n.search input::placeholder{color:var(--md-on-surface-variant)}\n\n/* segmented filter */\n.segmented{display:inline-flex;background:var(--md-surface-container-high);border-radius:var(--r-xl);padding:3px;margin:10px 0 2px}\n.segmented button{border:none;background:transparent;color:var(--md-on-surface-variant);font-size:12.5px;\n  padding:7px 16px;border-radius:var(--r-xl);cursor:pointer;font-weight:500}\n.segmented button[aria-pressed=\"true\"]{background:var(--md-surface);color:var(--md-primary);box-shadow:var(--elev-1)}\n\n/* quick grid */\n.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}\n.quick-card{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;\n  background:var(--md-surface-container-low);border:1px solid var(--md-outline-variant);\n  border-radius:18px;padding:14px;cursor:pointer;color:var(--md-on-surface);\n  transition:transform .16s cubic-bezier(.34,1.4,.64,1),background .16s,box-shadow .16s,border-radius .2s}\n.quick-card:hover{background:var(--md-surface-container-high);transform:translateY(-2px);box-shadow:0 6px 16px var(--shadow)}\n.quick-card:active{transform:scale(.97);border-radius:14px}\n.qc-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;\n  background:var(--md-primary-container);color:var(--md-on-primary-container);flex:0 0 auto}\n.qc-ic.alt{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}\n.qc-ic.warm{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}\n.qc-title{font-size:14.5px;font-weight:600;letter-spacing:.1px}\n.qc-sub{font-size:11.5px;color:var(--md-on-surface-variant);line-height:1.3}\n.qc-badge{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--md-primary);\n  background:var(--md-surface);border-radius:20px;padding:2px 7px}\n\n/* recent list */\n.recent{display:flex;flex-direction:column;gap:8px}\n.recent-item{display:flex;align-items:center;gap:12px;background:var(--md-surface-container-low);\n  border:1px solid var(--md-outline-variant);border-radius:var(--r-lg);padding:11px 12px;\n  animation:rise .3s cubic-bezier(.34,1.4,.64,1) both}\n.recent-item .ri-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;\n  background:var(--md-secondary-container);color:var(--md-on-secondary-container)}\n.recent-item .ri-t{flex:1;min-width:0}\n.recent-item .ri-t b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.recent-item .ri-t span{font-size:11.5px;color:var(--md-on-surface-variant)}\n.recent-item .ri-time{font-size:10.5px;color:var(--md-on-surface-variant);flex:0 0 auto}\n.empty{text-align:center;padding:26px 16px;color:var(--md-on-surface-variant);font-size:13px;line-height:1.5}\n.empty .e-ic{width:52px;height:52px;border-radius:18px;background:var(--md-surface-container-high);\n  display:grid;place-items:center;margin:0 auto 10px;color:var(--md-outline)}\n\n@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}\n\n/* scrim + bottom sheet */\n.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:40;animation:fade .18s ease both}\n@keyframes fade{from{opacity:0}to{opacity:1}}\n.sheet{position:absolute;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:86%;background:var(--md-surface-container-low);\n  border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;\n  animation:slide .28s cubic-bezier(.2,.9,.3,1) both}\n@keyframes slide{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}\n.sheet-head{flex:0 0 auto;padding:10px 18px 12px;display:flex;align-items:flex-start;gap:12px}\n.sheet-head .sh-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;\n  background:var(--md-primary-container);color:var(--md-on-primary-container)}\n.sheet-head .sh-t{flex:1;min-width:0}\n.sheet-head .sh-t h3{margin:0;font-size:17px;font-weight:600}\n.sheet-head .sh-t p{margin:2px 0 0;font-size:12px;color:var(--md-on-surface-variant)}\n.grabber{width:32px;height:4px;border-radius:4px;background:var(--md-outline-variant);margin:8px auto 0;flex:0 0 auto}\n.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:2px 18px 6px}\n.sheet-body::-webkit-scrollbar{width:0}\n.sheet-actions{flex:0 0 auto;display:flex;gap:10px;padding:12px 18px 20px;\n  border-top:1px solid var(--md-outline-variant)}\n\n/* form controls */\n.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}\n.field>label{font-size:12px;font-weight:500;color:var(--md-on-surface-variant);letter-spacing:.1px}\n.field .req{color:var(--md-error)}\n.inp,.sel,.ta{width:100%;background:var(--md-surface-container-high);border:1px solid transparent;\n  border-radius:var(--r-md);padding:13px 14px;font-size:14px;color:var(--md-on-surface);font-family:inherit;outline:none;\n  transition:border-color .15s,background .15s}\n.inp:focus,.sel:focus,.ta:focus{border-color:var(--md-primary);background:var(--md-surface)}\n.inp::placeholder,.ta::placeholder{color:var(--md-outline)}\n.inp[readonly]{color:var(--md-on-surface-variant)}\n.ta{resize:vertical;min-height:70px}\n.sel{appearance:none;background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='%236f7979'><path d='M7 10l5 5 5-5z'/><\/svg>\");\n  background-repeat:no-repeat;background-position:right 12px center;padding-right:38px}\n.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}\n.hint{font-size:11px;color:var(--md-outline);margin-top:2px}\n\n/* chips / multi-select */\n.chips{display:flex;flex-wrap:wrap;gap:8px}\n.chip{border:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-on-surface-variant);\n  font-size:12.5px;padding:7px 13px;border-radius:20px;cursor:pointer;font-weight:500;\n  transition:background .15s,color .15s,border-color .15s}\n.chip[aria-pressed=\"true\"]{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent}\n\n/* toggle */\n.toggle-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--md-outline-variant)}\n.toggle-row:last-child{border-bottom:none}\n.toggle-row .tr-t{flex:1;min-width:0}\n.toggle-row .tr-t b{display:block;font-size:13.5px;font-weight:500}\n.toggle-row .tr-t span{font-size:11.5px;color:var(--md-on-surface-variant)}\n.switch{width:48px;height:28px;border-radius:20px;border:none;background:var(--md-surface-container-highest);\n  position:relative;cursor:pointer;flex:0 0 auto;transition:background .18s}\n.switch::after{content:\"\";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;\n  background:var(--md-outline);transition:transform .18s,background .18s}\n.switch[aria-checked=\"true\"]{background:var(--md-primary)}\n.switch[aria-checked=\"true\"]::after{transform:translateX(20px);background:var(--md-on-primary)}\n\n/* buttons */\n.btn{flex:1;border:none;border-radius:var(--r-xl);padding:14px;font-size:14px;font-weight:600;cursor:pointer;\n  transition:transform .14s,box-shadow .14s,background .15s}\n.btn:active{transform:scale(.98)}\n.btn.primary{background:var(--md-primary);color:var(--md-on-primary);box-shadow:var(--elev-1)}\n.btn.primary:hover{box-shadow:var(--elev-3)}\n.btn.text{background:transparent;color:var(--md-primary);flex:0 0 auto;padding:14px 18px}\n.btn.primary[disabled]{background:var(--md-surface-container-high);color:var(--md-on-surface-variant);\n  box-shadow:none;cursor:not-allowed;transform:none}\n.btn.block{width:100%;flex:none}\n\n/* uploader */\n.uploader{border:1.5px dashed var(--md-outline);border-radius:var(--r-lg);padding:22px 16px;text-align:center;\n  cursor:pointer;background:var(--md-surface-container-low);transition:background .15s,border-color .15s}\n.uploader:hover{background:var(--md-surface-container-high);border-color:var(--md-primary)}\n.uploader .u-ic{width:48px;height:48px;border-radius:16px;background:var(--md-primary-container);\n  color:var(--md-on-primary-container);display:grid;place-items:center;margin:0 auto 10px}\n.uploader b{display:block;font-size:14px;font-weight:600}\n.uploader span{font-size:11.5px;color:var(--md-on-surface-variant)}\n.file-pill{display:flex;align-items:center;gap:10px;background:var(--md-surface-container-high);\n  border-radius:var(--r-md);padding:10px 12px;margin-top:10px;animation:rise .25s both}\n.file-pill .fp-ic{width:34px;height:34px;border-radius:10px;background:var(--md-primary-container);\n  color:var(--md-on-primary-container);display:grid;place-items:center;flex:0 0 auto}\n.file-pill .fp-t{flex:1;min-width:0}\n.file-pill .fp-t b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.file-pill .fp-t span{font-size:11px;color:var(--md-on-surface-variant)}\n.file-pill .fp-x{border:none;background:transparent;color:var(--md-on-surface-variant);cursor:pointer;\n  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}\n\n/* waveform */\n.wave{display:flex;align-items:center;gap:3px;height:44px;margin:6px 0 2px}\n.wave i{flex:1;background:var(--md-primary);border-radius:3px;opacity:.85;animation:wv 1s ease-in-out infinite}\n@keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}\n\n/* QR card */\n.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 4px}\n.qr-card{background:#fff;border-radius:var(--r-lg);padding:16px;box-shadow:var(--elev-1);width:100%;max-width:250px}\n.qr-card svg{width:100%;height:auto;display:block;border-radius:8px}\n.qr-brand{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px}\n.qr-brand .qb-logo{width:26px;height:26px;border-radius:8px;background:var(--md-primary);color:#fff;\n  display:grid;place-items:center;font-size:12px;font-weight:700}\n.qr-brand b{font-size:13px;color:#161d1e}\n.qr-brand span{font-size:10.5px;color:#6f7979;display:block}\n.qr-meta{text-align:center;font-size:12px;color:var(--md-on-surface-variant);line-height:1.5}\n.qr-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}\n\n/* share link */\n.link-box{display:flex;align-items:center;gap:8px;background:var(--md-surface-container-high);\n  border-radius:var(--r-md);padding:6px 6px 6px 14px}\n.link-box .lb-url{flex:1;min-width:0;font-size:13px;color:var(--md-primary);font-weight:500;\n  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}\n.share-opt{display:flex;flex-direction:column;align-items:center;gap:6px;border:none;background:transparent;\n  color:var(--md-on-surface-variant);font-size:11px;cursor:pointer;padding:6px 0;border-radius:var(--r-md)}\n.share-opt:hover{background:var(--md-surface-container-high)}\n.share-opt .so-ic{width:44px;height:44px;border-radius:14px;background:var(--md-surface-container-high);\n  display:grid;place-items:center;color:var(--md-on-surface-variant)}\n\n/* snackbar */\n.snackbar{position:absolute;left:16px;right:16px;bottom:18px;z-index:60;background:var(--md-inverse-surface);\n  color:var(--md-on-inverse-surface);border-radius:var(--r-md);padding:13px 16px;font-size:13px;\n  box-shadow:var(--elev-3);display:flex;align-items:center;gap:10px;animation:rise .25s both}\n.snackbar .snk-ic{flex:0 0 auto}\n\n/* side review picker */\n.picker{width:250px;background:var(--md-surface);border:1px solid var(--md-outline-variant);border-radius:var(--r-lg);\n  padding:14px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 28px)}\n.picker h4{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--md-on-surface-variant);text-transform:uppercase}\n.picker .p-sub{font-size:11.5px;color:var(--md-outline);margin:-4px 0 4px;line-height:1.4}\n.p-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:calc(100vh - 130px)}\n.p-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:transparent;\n  color:var(--md-on-surface);font-size:12.5px;padding:8px 10px;border-radius:10px;cursor:pointer}\n.p-item:hover{background:var(--md-surface-container-high)}\n.p-item .pn{font-size:10px;font-weight:700;color:var(--md-primary);background:var(--md-primary-container);\n  border-radius:20px;padding:2px 7px;flex:0 0 auto;min-width:26px;text-align:center}\n.p-item .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.theme-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--md-outline-variant);margin-top:4px}\n.theme-row span{font-size:12px;color:var(--md-on-surface-variant)}\n@media (max-width:760px){.picker{display:none}}\n\n/* ---------------- attendance settings (att sheet) ---------------- */\n.att-card{background:var(--md-surface-container);border-radius:var(--r-lg);padding:4px 14px;margin-bottom:12px}\n.att-card .toggle-row{padding:12px 0;border-bottom:1px solid var(--md-outline-variant)}\n.att-card .toggle-row:last-child{border-bottom:none}\n.status-label{font-size:11px;font-weight:600;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.4px;margin:2px 0}\n.att-top{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--md-outline-variant)}\n.att-top .at-ic{width:40px;height:40px;border-radius:12px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);display:grid;place-items:center;flex:none}\n.att-top .tr-t{flex:1;min-width:0}\n.att-top .tr-t b{display:block;font-size:14px;font-weight:600}\n.att-top .tr-t span{font-size:11.5px;color:var(--md-on-surface-variant)}\n.status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--md-outline-variant)}\n.status-row:last-child{border-bottom:none}\n.status-row .st-l{display:flex;align-items:center;gap:10px}\n.status-row .st-dot{width:12px;height:12px;border-radius:50%;flex:none}\n.status-row .st-t b{display:block;font-size:13.5px;font-weight:500}\n.status-row .st-t span{font-size:11px;color:var(--md-on-surface-variant)}\n.sms-prev{margin-top:4px;background:var(--md-surface-container);border-radius:var(--r-lg);padding:14px}\n.sms-prev .sp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--md-primary)}\n.sms-prev .sp-h b{font-size:12px;font-weight:700;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.3px}\n.sms-bubble{background:#e8f7ee;border:1px solid #c6e9d4;border-radius:14px 14px 14px 4px;padding:12px 14px}\n.sms-bubble .sm-msg{font-size:13px;line-height:1.55;color:#1b3a28}\n.sms-bubble .sm-field{font-weight:700;color:#12331f}\n.sms-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #c6e9d4}\n.sms-foot .sf-txt{font-size:10.5px;color:#3c6b4f;font-weight:600}\n.sms-foot .lock{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#7a8a80;font-weight:600}\n.sms-var{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}\n.sms-var .vchip{font-size:10px;font-weight:600;color:var(--md-primary);background:var(--md-secondary-container);border-radius:6px;padding:3px 7px}\n/* voice clips + call preview */\n.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--md-outline);background:var(--md-surface);flex:none;position:relative}\n.radio[aria-checked=\"true\"]{border-color:var(--md-primary)}\n.radio[aria-checked=\"true\"]::after{content:\"\";position:absolute;inset:3px;border-radius:50%;background:var(--md-primary)}\n.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;border-radius:6px;padding:2px 6px}\n.badge.ok{background:#2e7d321a;color:#2e7d32}\n.badge.none{background:var(--md-surface-container-highest);color:var(--md-on-surface-variant)}\n.status-row .st-l{flex:1;min-width:0}\n.status-row .st-t{flex:1;min-width:0}\n.status-row .st-t span{display:block;white-space:normal}\n.wave{display:flex;align-items:center;gap:2px;height:26px;flex:none}\n.wave i{width:3px;background:var(--md-primary);border-radius:2px;opacity:.8}\n.call-mock{background:linear-gradient(160deg,#0d2b2e,#123c40);border-radius:var(--r-lg);padding:22px 16px;text-align:center;color:#fff}\n.call-mock .cm-status{font-size:10px;opacity:.6;letter-spacing:.4px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:4px}\n.call-mock .cm-label{margin-top:18px;font-size:13px;opacity:.75}\n.call-mock .cm-av{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;margin:14px auto 0;color:#fff}\n.call-mock .cm-name{margin-top:12px;font-size:17px;font-weight:600}\n.call-mock .cm-sub{font-size:12.5px;opacity:.7;margin-top:2px}\n.call-mock .cm-chip{display:inline-block;margin-top:10px;font-size:11px;font-weight:600;border-radius:14px;padding:3px 10px}\n.call-mock .cm-note{font-size:11.5px;opacity:.7;margin-top:10px}\n.call-mock .cm-note b{color:#fff;opacity:1}\n.call-mock .cm-actions{display:flex;justify-content:center;gap:34px;margin-top:20px}\n.call-mock .cm-btn{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;opacity:.9}\n.call-mock .cm-btn.decline{color:#ff8a80}\n.call-mock .cm-btn.accept{color:#7ee2a8}\n.call-mock .cm-btn .icon-btn,.call-mock .cm-btn svg{display:block;margin:0 auto}\n\n/* ===== Form Settings (ported from Principal app PR14 / formset) ===== */\n.fs-wrap{padding:2px}\n.fs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}\n.fs-head h2{margin:0;font-size:15.5px;font-weight:600}\n.fs-sub{font-size:11.5px;color:var(--md-on-surface-variant);margin:0 0 10px;line-height:1.45}\n.fs-tabs{display:flex;background:var(--md-surface-container-high);border-radius:var(--r-xl);padding:3px;margin:0 0 4px}\n.fs-tabs button{flex:1;border:none;background:transparent;color:var(--md-on-surface-variant);\n  font-size:12.5px;font-weight:500;padding:8px 6px;border-radius:calc(var(--r-xl) - 3px);cursor:pointer;font-family:inherit}\n.fs-tabs button.active{background:var(--md-surface);color:var(--md-primary);box-shadow:var(--elev-1)}\n.fs-card{background:var(--md-surface-container-low);border-radius:var(--r-lg);margin-top:10px;overflow:hidden}\n.fs-gtitle{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;\n  color:var(--md-on-surface-variant);padding:14px 14px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n.fs-gtitle .cnt{margin-left:auto;font-size:11px;text-transform:none;letter-spacing:0;\n  color:var(--md-primary);background:var(--md-primary-container);color:var(--md-on-primary-container);\n  padding:2px 8px;border-radius:999px;font-weight:600}\n.fs-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--md-outline-variant)}\n.fs-row:first-of-type{border-top:none}\n.fs-li{flex:1;min-width:0}\n.fs-li b{display:block;font-size:13px;font-weight:500}\n.fs-li span{display:block;font-size:11px;color:var(--md-on-surface-variant);margin-top:1px}\n.fs-ctrl{display:flex;align-items:center;flex-shrink:0;gap:8px}\n.fs-ctrl .lbl{font-size:11px;color:var(--md-on-surface-variant)}\n.fs-key{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;\n  background:var(--md-secondary-container);color:var(--md-on-secondary-container);\n  padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}\n.fs-always{font-size:10.5px;color:var(--md-on-surface-variant);background:var(--md-surface-container-high);\n  padding:4px 8px;border-radius:999px;white-space:nowrap}\n.fs-pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;\n  background:var(--md-surface-container-high);color:var(--md-on-surface-variant)}\n.fs-pill.ok{background:#2e7d321a;color:#2e7d32}\n.fs-pill.warn{background:#b3583a1a;color:#b3583a}\n.fs-addbtn{border:1px solid var(--md-primary);color:var(--md-primary);background:transparent;\n  border-radius:999px;padding:7px 13px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;\n  display:inline-flex;align-items:center;gap:4px;min-height:34px}\n.fs-addbtn:hover{background:var(--md-primary-container);color:var(--md-on-primary-container)}\n.fs-empty{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 16px;font-size:12px;color:var(--md-on-surface-variant)}\n.fs-empty svg{flex-shrink:0;margin-top:1px;color:var(--md-primary)}\n.fs-addrow{display:flex;gap:8px;align-items:center;margin:4px 14px 0}\n.fs-addrow input{flex:1}\n.fs-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 14px 4px}\n.fs-opt{display:inline-flex;align-items:center;gap:6px;background:var(--md-secondary-container);\n  color:var(--md-on-secondary-container);border-radius:999px;padding:4px 6px 4px 12px;font-size:11.5px;font-weight:600}\n.fs-opt button{border:none;background:transparent;color:inherit;width:18px;height:18px;border-radius:50%;\n  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}\n.fs-opt button:hover{background:rgba(0,0,0,.08)}\n.fs-hint{font-size:11px;color:var(--md-outline);margin:6px 14px 0}\n.fs-pv{border:1px dashed var(--md-outline-variant);border-radius:12px;padding:10px 12px;margin:10px 14px 4px;background:var(--md-surface)}\n.fs-pv-label{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:6px}\n.fs-typechips{display:flex;flex-wrap:wrap;gap:6px}\n.fs-typechips button{border:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-on-surface-variant);\n  border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:500;cursor:pointer;font-family:inherit}\n.fs-typechips button.selected{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent;font-weight:700}\n.fs-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:12px 14px 4px}\n.fs-swarn{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#b3583a1a;color:#b3583a;display:inline-block}\n.fs-del{width:32px;height:32px;border-radius:50%;border:none;background:transparent;color:var(--md-error);\n  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}\n.fs-del:hover{background:var(--md-error-container)}<\/style>";
+window.__prqaMarkup="<div class=\"device-frame\" id=\"QA_frame\">\n  <header class=\"appbar\">\n      <button class=\"icon-btn\" id=\"QA_close\" aria-label=\"Close quick actions\">\u2715<\/button>\n  <div class=\"av\">SPS<\/div>\n    <div class=\"t\">\n      <h1><span class=\"scr-num\" id=\"QA_scrBadge\">QA1<\/span>Quick Actions<\/h1>\n      <p id=\"QA_school\">Sunrise Public School \u00b7 Principal<\/p>\n    <\/div>\n    <button class=\"icon-btn\" id=\"QA_themeBtn\" aria-label=\"Toggle theme\"><\/button>\n    <button class=\"icon-btn\" id=\"QA_bell\" aria-label=\"Notifications\"><\/button>\n  <\/header>\n  <main class=\"screen\" id=\"QA_screen\"><\/main>\n<\/div>";
+(function(){
+(function(){
+"use strict";
+
+/* ---------------- icons (closed map) ---------------- */
+var QA_ICONS={
+  back:'<path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>',
+  bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+  search:'<path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"/>',
+  class:'<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/>',
+  teacher:'<path d="M9 11.75c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm6 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-.74 0-1.45-.1-2.13-.27.11-.44.17-.9.17-1.36 0-.84-.19-1.65-.51-2.38.53-.12 1.1-.19 1.71-.19 2.28 0 4.22.83 5.13 1.98C15.07 19.53 13.62 20 12 20zm6.09-3.24c-1.18-1.4-3.42-2.26-5.85-2.26-.63 0-1.24.06-1.82.17-.95-.97-2.28-1.58-3.76-1.58-.44 0-.87.05-1.28.14C4.53 12.13 4 10.95 4 9.66 4 6.53 6.53 4 9.66 4c3.14 0 5.66 2.53 5.66 5.66 0 1.29-.52 2.47-1.37 3.32z"/>',
+  student:'<path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>',
+  staff:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+  notice:'<path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>',
+  assign:'<path d="M14 12c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm-2 6c0-1.1 2.24-2 4-2s4 .9 4 2v1h-8v-1zm-4-6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.84 0-5 .92-5 2.75V19h5v-1c0-.66.22-1.28.61-1.79C7.4 15.6 6.3 15 5.5 15z"/>',
+  form:'<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>',
+  share:'<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>',
+  qr:'<path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm-2 12h8v-8H3v8zm2-6h4v4H5v-4zm8-8v8h8V3h-8zm6 6h-4V5h4v4zm0 2v2h2v-2h-2zm0 4v2h2v-2h-2zm-6 2h2v-2h-2v2zm2 2h2v-2h-2v2zm2-2h2v-2h-2v2zm2 0h2v-2h-2v2zm0 2h2v-2h-2v2z"/>',
+  mic:'<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>',
+  close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
+  check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+  download:'<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>',
+  copy:'<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2z"/>',
+  sun:'<path d="m12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0-5 2.39 2.39L12 6.78 9.61 4.39 12 2zM4.39 6.61 6 5l2.39 2.39L6.78 9 4.39 6.61zM2 12l2.39-2.39L6 12l-1.61 2.39L2 12zm17.61-5.39L18 5l-2.39 2.39L17.22 9l2.39-2.39zM18 12l1.61 2.39L22 12l-2.39-2.39L18 12zM9.61 19.61 12 22l2.39-2.39L12 17.22l-2.39 2.39zM15 12c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3zM6.78 15 4.39 17.39 6 19l2.39-2.39L6.78 15zm10.44 0-1.61 1.61L17.22 19l1.61-1.61L17.22 15z"/>',
+  moon:'<path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
+  upload:'<path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>',
+  phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>',
+  sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
+  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>',
+  clock:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>',
+  delete:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+  add:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
+  info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
+  edit:'<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+  task_alt:'<path d="M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z"/>'
+};
+function QA_ic(n){var p=QA_ICONS[n];return p?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="22" height="22"></svg>';}
+function QA_icSz(n,s){var p=QA_ICONS[n];return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'';}
+
+/* ---------------- state ---------------- */
+var QA_state={
+  theme:'light',
+  filter:'all',
+  query:'',
+  sheet:null,          // current open sheet id
+  file:null,           // uploaded clip mock
+  voiceSel:'Absent',   // selected status for the call preview
+  clips:{Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},
+         Late:{name:'late-clip.mp3',dur:'0:07'},Leave:{name:'leave-clip.mp3',dur:'0:07'}},
+  recent:[
+    {act:'student',title:'Aarav Sharma',sub:'Class 7A · Roll 12',time:'2m ago'},
+    {act:'notice',title:'Parent-Teacher Meet',sub:'Notice · All classes',time:'1h ago'},
+    {act:'teacher',title:'Meera Verma',sub:'Mathematics · T-104',time:'Yesterday'}
+  ],
+  counts:{class:6,teacher:18,student:246,staff:9,notice:4,att:1},
+  /* Form Settings — same schema as the Principal app (PR14 / formset screen).
+     fs.tab = active role tab; fs.admn = admission-number mode; fs.fields[role] =
+     built-in fields (on = shown, req = required, lock = protected primary key);
+     fs.custom[role] = user-added custom fields. The Add Student / Add Teacher /
+     Add Staff sheets render the fields marked on:true + fs.custom[role]. */
+  fs:{
+    admn:'manual', tab:'student', visibleToParent:true,
+    custom:{student:[],teacher:[],staff:[]},
+    /* Rich grouped field config — single source of truth for BOTH the Form Settings
+       screen and the Add Student / Add Teacher / Add Staff sheets.
+       Each field: k(ey), label, t(ype), o(ptions), g(roup), on(shown), req(quired), lock(ed primary key).
+       Types: Text · Number · Email · Phone · Date · Dropdown · Radio · Checkbox ·
+              Multi-select · Text area · Image */
+    fields:{
+      student:[
+        {k:"admno",label:"Admission Number",t:"Text",g:"Student Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Student Details",on:true,req:true,lock:false},
+        {k:"cls",label:"Class & section",t:"Dropdown",o:["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],g:"Student Details",on:true,req:true,lock:false},
+        {k:"roll",label:"Roll number",t:"Number",g:"Student Details",on:true,req:false,lock:false},
+        {k:"gender",label:"Gender",t:"Radio",o:["Male","Female","Other"],g:"Student Details",on:true,req:false,lock:false},
+        {k:"dob",label:"Date of birth",t:"Date",g:"Student Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Student Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Student Details",on:true,req:false,lock:false},
+        {k:"religion",label:"Religion",t:"Dropdown",o:["Hindu","Muslim","Christian","Sikh","Buddhist","Jain","Other"],g:"Personal Details",on:true,req:false,lock:false},
+        {k:"caste",label:"Caste",t:"Dropdown",o:["General","OBC","SC","ST","EWS"],g:"Personal Details",on:true,req:false,lock:false},
+        {k:"subcaste",label:"Sub-caste",t:"Text",g:"Personal Details",on:true,req:false,lock:false},
+        {k:"mother_tongue",label:"Mother tongue",t:"Text",g:"Personal Details",on:true,req:false,lock:false},
+        {k:"father",label:"Father name",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_phone",label:"Father mobile",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_wa",label:"Father WhatsApp",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"father_occ",label:"Father occupation",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother",label:"Mother name",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother_mobile",label:"Mother mobile",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"mother_wa",label:"Mother WhatsApp",t:"Phone",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"guardian",label:"Guardian name (if not parent)",t:"Text",g:"Parent / Guardian Details",on:true,req:false,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Residential address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"city",label:"City",t:"Text",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"state",label:"State",t:"Text",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"pincode",label:"PIN code",t:"Number",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"aadhaar",label:"Aadhaar number",t:"Number",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"session",label:"Academic session",t:"Dropdown",o:["2026-27","2027-28","2028-29"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"rfid",label:"RFID tag",t:"Text",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"board",label:"Boarding type",t:"Dropdown",o:["Day Scholar","Hostel","Day Boarder"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"transport",label:"Transport mode",t:"Dropdown",o:["School Bus","Van","Private","Walking"],g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"vehicle",label:"Vehicle number",t:"Text",g:"ID & School Details",on:true,req:false,lock:false},
+        {k:"house",label:"School house",t:"Dropdown",o:["Blue","Green","Red","Yellow"],g:"ID & School Details",on:true,req:false,lock:false}
+      ],
+      teacher:[
+        {k:"empid",label:"Employee ID",t:"Text",g:"Teacher Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Teacher Details",on:true,req:true,lock:false},
+        {k:"designation",label:"Designation",t:"Dropdown",o:["TGT","PGT","PRT","Head of Dept","Vice Principal"],g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"classes",label:"Assigned classes",t:"Dropdown",o:["Class 6A","Class 7A","Class 8A","Class 8B","Class 9B","Class 10A"],g:"Teacher Details",on:true,req:true,lock:false},
+        {k:"subjects",label:"Subjects",t:"Text",g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"classteacher",label:"Class teacher",t:"Checkbox",o:["Yes"],g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Teacher Details",on:true,req:false,lock:false},
+        {k:"qual",label:"Qualification",t:"Dropdown",o:["B.Ed","M.Ed","PhD","Graduate","Post Graduate"],g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"spec",label:"Specialization",t:"Text",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"exp",label:"Experience (years)",t:"Number",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"doj",label:"Date of joining",t:"Date",g:"Qualification & Experience",on:true,req:false,lock:false},
+        {k:"phone",label:"Mobile number",t:"Phone",g:"Contact Details",on:true,req:true,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_name",label:"Emergency contact name",t:"Text",g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_phone",label:"Emergency contact number",t:"Phone",g:"Additional Details",on:true,req:false,lock:false}
+      ],
+      staff:[
+        {k:"staffid",label:"Staff ID",t:"Text",g:"Staff Details",on:true,req:true,lock:true},
+        {k:"name",label:"Full name",t:"Text",g:"Staff Details",on:true,req:true,lock:false},
+        {k:"role",label:"Role / designation",t:"Dropdown",o:["Librarian","Lab Assistant","Office Clerk","Accountant","Reception","Security","Driver","Peon"],g:"Staff Details",on:true,req:true,lock:false},
+        {k:"dept",label:"Department / duty",t:"Dropdown",o:["Administration","Operations","Design","Finance","Library","Lab","Transport","Security"],g:"Staff Details",on:true,req:false,lock:false},
+        {k:"photo",label:"Photo",t:"Image",g:"Staff Details",on:true,req:false,lock:false},
+        {k:"qual",label:"Qualification",t:"Text",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"exp",label:"Experience (years)",t:"Number",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"doj",label:"Date of joining",t:"Date",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"emp_type",label:"Employment type",t:"Dropdown",o:["Full-time","Part-time","Contract","Temporary"],g:"Employment Details",on:true,req:false,lock:false},
+        {k:"work_loc",label:"Work location",t:"Text",g:"Employment Details",on:true,req:false,lock:false},
+        {k:"phone",label:"Mobile number",t:"Phone",g:"Contact Details",on:true,req:true,lock:false},
+        {k:"email",label:"Email",t:"Email",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"address",label:"Address",t:"Text area",g:"Contact Details",on:true,req:false,lock:false},
+        {k:"blood",label:"Blood group",t:"Dropdown",o:["A+","A-","B+","B-","O+","O-","AB+","AB-"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"shift",label:"Shift timing",t:"Dropdown",o:["Day","Night","Flexible"],g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_name",label:"Emergency contact name",t:"Text",g:"Additional Details",on:true,req:false,lock:false},
+        {k:"ec_phone",label:"Emergency contact number",t:"Phone",g:"Additional Details",on:true,req:false,lock:false}
+      ]
+    }
+  },
+  fsAdd:{type:'Text',req:true,vis:true,opts:[]},   // Add-Field dialog scratch state
+  classType:'class',   // 'class' | 'course' for the Add Class sheet
+  att:{master:true,on:{Present:false,Absent:true,Late:false,Leave:true},
+      callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
+      sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
+      appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public'},
+  classes:[
+    {type:'class', name:'Class 6', group:'A', year:'2026–27', students:38},
+    {type:'class', name:'Class 7', group:'B', year:'2026–27', students:41},
+    {type:'class', name:'Class 8', group:'A', year:'2026–27', students:36},
+    {type:'class', name:'Class 10', group:'C', year:'2026–27', students:33},
+    {type:'course', name:'Computer Science', group:'Sem 2', year:'2026–27', students:29},
+    {type:'course', name:'Physical Education', group:'Sem 1', year:'2026–27', students:22}
+  ]
+};
+
+var QA_ACTIONS=[
+  {id:'class',   t:'Add Class',        s:'New class / section',      ic:'class',   tone:'',       cat:'setup'},
+  {id:'teacher', t:'Add Teacher',      s:'Onboard faculty',          ic:'teacher', tone:'',       cat:'people'},
+  {id:'student', t:'Add Student',      s:'Enrol new admission',      ic:'student', tone:'',       cat:'people'},
+  {id:'staff',   t:'Add Staff',        s:'Non-teaching staff',       ic:'staff',   tone:'alt',    cat:'people'},
+  {id:'notice',  t:'Add Notice',       s:'Post to classes',          ic:'notice',  tone:'warm',   cat:'comms'},
+  {id:'assign',  t:'Assign Class Teacher', s:'Class → teacher map',  ic:'assign',  tone:'alt',    cat:'setup'},
+  {id:'form',    t:'Form Settings',    s:'Custom ID-card fields',    ic:'form',    tone:'',       cat:'setup'},
+  {id:'share',   t:'Share Web App Link', s:'Invite via link',        ic:'share',   tone:'alt',    cat:'comms'},
+  {id:'qr',      t:'Generate QR Code', s:'With school branding',     ic:'qr',      tone:'warm',   cat:'comms'},
+  {id:'voice',   t:'Voice Call Clip Upload', s:'In-app call alert',  ic:'mic',     tone:'warm',   cat:'comms'},
+  {id:'att',     t:'Attendance Alerts', s:'SMS · call · summary',   ic:'sliders', tone:'alt',    cat:'comms'}
+];
+
+var QA_SHEET_META={
+  class:  {t:'Add Class',          s:'Create a new class or section'},
+  teacher:{t:'Add Teacher',        s:'Onboard a faculty member'},
+  student:{t:'Add Student',        s:'Enrol a new student admission'},
+  staff:  {t:'Add Staff',          s:'Add non-teaching staff'},
+  notice: {t:'Add Notice',         s:'Publish a notice to classes'},
+  assign: {t:'Assign Class Teacher',s:'Map each class to a teacher'},
+  form:   {t:'Form Settings',      s:'Custom fields on the ID-card form'},
+  share:  {t:'Share Web App Link', s:'Invite staff & parents via link'},
+  qr:     {t:'Generate QR Code',   s:'Branded QR with school identity'},
+  voice:  {t:'Voice Call Clip',    s:'Upload clip for in-app call alert'},
+  att:    {t:'Attendance Alerts',  s:'Attendance notification settings'}
+};
+
+/* ---------------- helpers ---------------- */
+function QA_el(id){var r=(typeof window.__prqaRoot!=='undefined')?window.__prqaRoot:null;return r?r.querySelector('#'+id):document.getElementById(id);}
+function QA_esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function QA_scrBadge(){return 'QA1';}
+function QA_tone(t){return t?(' '+t):'';}
+
+function QA_snack(msg){
+  var old=document.querySelector('.snackbar'); if(old) old.remove();
+  var n=document.createElement('div'); n.className='snackbar';
+  n.innerHTML='<span class="snk-ic">'+QA_icSz('check',18)+'</span><span>'+QA_esc(msg)+'</span>';
+  var host=QA_el('QA_frame');
+  if(getComputedStyle(host).position==='static') host.style.position='relative';
+  host.appendChild(n);
+  setTimeout(function(){ if(n.parentNode) n.remove(); },2600);
+}
+
+function QA_filtered(){
+  var q=QA_state.query.trim().toLowerCase();
+  return QA_ACTIONS.filter(function(a){
+    var okCat = QA_state.filter==='all' || a.cat===QA_state.filter;
+    var okQ = !q || a.t.toLowerCase().indexOf(q)>=0 || a.s.toLowerCase().indexOf(q)>=0;
+    return okCat && okQ;
+  });
+}
+
+/* ---------------- screen ---------------- */
+function QA_screenHtml(){
+  var acts=QA_filtered();
+  var h='<div class="search">'+QA_icSz('search',20)+
+        '<input id="QA_q" type="search" placeholder="Search quick actions…" value="'+QA_esc(QA_state.query)+'" aria-label="Search quick actions"></div>'+
+        '<div class="segmented" role="group" aria-label="Filter actions">'+
+          [['all','All'],['people','People'],['setup','Setup'],['comms','Comms']].map(function(p){
+            return '<button data-act="filter" data-val="'+p[0]+'" aria-pressed="'+(QA_state.filter===p[0])+'">'+p[1]+'</button>';
+          }).join('')+
+        '</div>'+
+        '<div class="section-h"><h2>Manual works</h2><span class="count">'+acts.length+' of '+QA_ACTIONS.length+'</span></div>'+
+        '<div class="quick-grid">'+
+          acts.map(function(a){
+            return '<button class="quick-card" data-act="open" data-id="'+a.id+'">'+
+              '<span class="qc-ic'+QA_tone(a.tone)+'">'+QA_icSz(a.ic,22)+'</span>'+
+              '<span class="qc-title">'+a.t+'</span>'+
+              '<span class="qc-sub">'+a.s+'</span></button>';
+          }).join('')+
+        '</div>';
+  if(!acts.length){
+    h='<div class="empty"><div class="e-ic">'+QA_icSz('search',24)+'</div>No quick action matches &ldquo;'+QA_esc(QA_state.query)+'&rdquo;<br>Try a different keyword.</div>';
+  }
+  h+='<div class="section-h"><h2>Recent activity</h2><span class="count">'+QA_state.recent.length+' recent</span></div>';
+  if(QA_state.recent.length){
+    h+='<div class="recent">'+QA_state.recent.map(function(r){
+      var a=QA_ACTIONS.filter(function(x){return x.id===r.act;})[0]||{ic:'check',tone:''};
+      return '<div class="recent-item"><span class="ri-ic">'+QA_icSz(a.ic,18)+'</span>'+
+        '<span class="ri-t"><b>'+QA_esc(r.title)+'</b><span>'+QA_esc(r.sub)+'</span></span>'+
+        '<span class="ri-time">'+QA_esc(r.time)+'</span></div>';
+    }).join('')+'</div>';
+  }else{
+    h+='<div class="empty"><div class="e-ic">'+QA_icSz('notice',24)+'</div>Nothing yet.<br>Use a quick action above &mdash; saved entries appear here.</div>';
+  }
+  return h;
+}
+
+function QA_renderScreen(){
+  QA_el('QA_screen').innerHTML=QA_screenHtml();
+  var q=QA_el('QA_q');
+  if(q){ q.addEventListener('input',QA_onSearch); }
+}
+function QA_onSearch(){
+  QA_state.query=this.value;
+  var scr=QA_el('QA_screen');
+  scr.innerHTML=QA_screenHtml();
+  var nq=QA_el('QA_q');
+  if(nq){ nq.focus(); nq.value=QA_state.query;
+    try{ nq.setSelectionRange(QA_state.query.length,QA_state.query.length); }catch(e){}
+    nq.addEventListener('input',QA_onSearch); }
+}
+
+/* ---------------- sheets ---------------- */
+function QA_field(label,val,req,ph,type){
+  return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label>'+
+    '<input class="inp" type="'+(type||'text')+'" value="'+QA_esc(val||'')+'" placeholder="'+QA_esc(ph||'')+'"></div>';
+}
+function QA_select(label,val,opts,req){
+  return '<div class="field"><label>'+label+(req?' <span class="req">*</span>':'')+'</label><select class="sel">'+
+    opts.map(function(o){return '<option'+(o===val?' selected':'')+'>'+QA_esc(o)+'</option>';}).join('')+'</select></div>';
+}
+/* Custom ID-card fields for the Add Student / Add Teacher / Add Staff sheets.
+   Reads the SAME config the Form Settings sheet edits (fs.fields[role] + fs.custom[role]).
+   Built-in fields already shown by the quick form's base inputs are skipped, as is the
+   locked primary key (Admission / Employee / Staff ID). */
+var QA_BUILTIN_OPTS={
+  blood:['A+','A-','B+','B-','O+','O-','AB+','AB-'],
+  transport:['School Bus','Van','Private','Walking'],
+  classes:['Class 6A','Class 7A','Class 8A','Class 9B','Class 10A'],
+  cls:['Class 6A','Class 7A','Class 8A','Class 8B','Class 9B','Class 10A'],
+  gender:['Male','Female','Other'],
+  religion:['Hindu','Muslim','Christian','Sikh','Buddhist','Jain','Other'],
+  caste:['General','OBC','SC','ST','EWS'],
+  session:['2026-27','2027-28','2028-29'],
+  board:['Day Scholar','Hostel','Day Boarder'],
+  house:['Blue','Green','Red','Yellow']
+};
+function QA_cfType(f){ return f.t || f.type || 'Text'; }
+function QA_cfOpts(f){
+  if(f.o && f.o.length) return f.o;
+  if(f.opts && f.opts.length) return f.opts.map(function(o){return (typeof o==='string')?o:o.label;});
+  return QA_BUILTIN_OPTS[f.k]||[];
+}
+/* Grouped order for a role: group names in first-seen order, built-in + custom together. */
+function QA_cfGroups(role){
+  var fs=QA_state.fs;
+  var all=(fs.fields[role]||[]).concat(fs.custom[role]||[]);
+  var groups=[], seen={};
+  all.forEach(function(f){
+    var g=f.g||'Other';
+    if(!seen[g]){ seen[g]=1; groups.push(g); }
+  });
+  return groups;
+}
+/* All fields (built-in + custom) that belong to a group and are currently shown. */
+function QA_cfFields(role,g){
+  var fs=QA_state.fs;
+  var built=(fs.fields[role]||[]).filter(function(f){ return (f.g||'Other')===g && (f.on||f.lock); });
+  var custom=(fs.custom[role]||[]).filter(function(f){ return (f.g||'Other')===g && f.on; });
+  return built.concat(custom);
+}
+function QA_cfInput(role,f){
+  var req=f.req?' <span class="req">*</span>':'';
+  var label=f.label||f.k;
+  var t=QA_cfType(f), opts=QA_cfOpts(f);
+  if(t==='Image')
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><input class="inp" type="file" accept="image/*"></div>';
+  if(t==='Text area')
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><textarea class="ta" rows="2" placeholder="'+QA_esc(label)+'"></textarea></div>';
+  if(t==='Dropdown')
+    return QA_select(label,'',['Select '+label.toLowerCase()].concat(opts),!!f.req);
+  if(t==='Radio'){
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><div class="chips" role="radiogroup">'+
+      opts.map(function(o){ return '<button type="button" class="chip" data-act="pickradio" data-k="'+f.k+'" data-v="'+QA_esc(o)+'" data-mode="single" aria-pressed="false">'+QA_esc(o)+'</button>'; }).join('')+'</div></div>';
+  }
+  if(t==='Checkbox'||t==='Multi-select'){
+    return '<div class="field"><label>'+QA_esc(label)+req+'</label><div class="chips" role="group">'+
+      opts.map(function(o){ return '<button type="button" class="chip" data-act="pickradio" data-k="'+f.k+'" data-v="'+QA_esc(o)+'" data-mode="multi" aria-pressed="false">'+QA_esc(o)+'</button>'; }).join('')+'</div></div>';
+  }
+  var it=t==='Email'?'email':t==='Phone'?'tel':t==='Number'?'number':t==='Date'?'date':'text';
+  return QA_field(label,'',!!f.req,label,it);
+}
+function QA_cfBlock(role){
+  var fs=QA_state.fs, groups=QA_cfGroups(role);
+  var html='';
+  groups.forEach(function(g){
+    var fields=QA_cfFields(role,g);
+    if(!fields.length) return;
+    html+='<div class="section-h" style="margin:16px 2px 6px"><h2>'+QA_esc(g)+'</h2><span class="count">'+fields.length+'</span></div>';
+    html+=fields.map(function(f){return QA_cfInput(role,f);}).join('');
+  });
+  return html;
+}
+function QA_classListHtml(){
+  var items=QA_state.classes.filter(function(c){return c.type===QA_state.classType;});
+  if(!items.length) return '<div class="empty" style="padding:14px">No '+QA_state.classType+' added yet.</div>';
+  return '<div class="recent">'+items.map(function(c){
+    var code=(c.type==='class')?(c.name.replace(/\D+/g,'')||'')+c.group:(c.name.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+c.group.replace(/\D+/g,'');
+    return '<div class="recent-item"><span class="ri-ic">'+QA_icSz(c.type==='class'?'class':'teacher',18)+'</span>'+
+      '<span class="ri-t"><b>'+QA_esc(c.name)+' '+QA_esc(c.group)+'</b>'+
+      '<span>'+QA_esc(c.year)+' · '+c.students+' students · code '+QA_esc(code)+'</span></span>'+
+      '<span class="ri-time">'+(c.type==='class'?'Class':'Course')+'</span></div>';
+  }).join('')+'</div>';
+}
+function QA_sheetOpen(id){
+  QA_state.sheet=id; QA_state.file=null;
+  var meta=QA_SHEET_META[id];
+  var body=QA_sheetBody(id);
+  var wrap=document.createElement('div'); wrap.className='scrim'; wrap.setAttribute('data-act','close-custom'); wrap.id='QA_scrim';
+  wrap.innerHTML='<div class="sheet" role="dialog" aria-label="'+QA_esc(meta.t)+'">'+
+    '<div class="grabber"></div>'+
+    '<div class="sheet-head"><span class="sh-ic">'+QA_icSz(id,22)+'</span>'+
+      '<span class="sh-t"><h3>'+QA_esc(meta.t)+'</h3><p>'+QA_esc(meta.s)+'</p></span>'+
+      '<button class="icon-btn" data-act="cancel-custom" aria-label="Close">'+QA_icSz('close',22)+'</button></div>'+
+    '<div class="sheet-body" id="QA_sheetBody">'+body+'</div>'+
+    '<div class="sheet-actions" id="QA_sheetActions">'+
+      '<button class="btn text" data-act="cancel-custom">Cancel</button>'+
+      '<button class="btn primary" data-act="save" data-id="'+id+'">'+QA_saveLabel(id)+'</button></div>'+
+  '</div>';
+  QA_el('QA_frame').appendChild(wrap);
+  QA_afterOpen(id);
+}
+function QA_saveLabel(id){
+  if(id==='share') return 'Copy link';
+  if(id==='qr') return 'Download QR';
+  if(id==='voice') return 'Save clips';
+  if(id==='form') return 'Save settings';
+  if(id==='assign') return 'Assign';
+  return 'Save';
+}
+/* ===== Form Settings sheet — ported from Principal app PR14 (formset screen) =====
+   Same schema + interaction as PR14: role tabs, admission-number card, built-in field
+   rows (Required / Show, with the locked primary key), custom fields (+ Add Field),
+   and the PRS authority note. The Add Student/Teacher/Staff sheets read this config. */
+function QA_fsTab(tab,label){
+  var cur=QA_state.fs.tab;
+  return '<button class="'+(cur===tab?'active':'')+'" data-act="fs-tab" data-tab="'+tab+'">'+label+'</button>';
+}
+function QA_fsSwitch(on,act,attr,disabled){
+  return '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="'+act+'" '+attr+
+    (disabled?' disabled aria-disabled="true"':'')+'></button>';
+}
+function QA_fsRow(f){
+  var keyHtml=f.lock?'<span class="fs-key">key</span>':'';
+  var reqCtl=f.lock
+    ? '<span class="fs-always">Always required</span>'
+    : '<span class="lbl">Req</span>'+QA_fsSwitch(f.req,'fs-req','data-f="'+f.k+'"',!f.on);
+  var showCtl=f.lock
+    ? '<span class="fs-always">Always shown</span>'
+    : '<span class="lbl">Show</span>'+QA_fsSwitch(f.on,'fs-on','data-f="'+f.k+'"');
+  return '<div class="fs-row"><span class="fs-li"><b>'+QA_esc(f.label)+keyHtml+'</b></span>'+
+    '<span class="fs-ctrl">'+reqCtl+showCtl+'</span></div>';
+}
+function QA_fsCfRow(tab,f){
+  var reqCtl='<span class="lbl">Req</span>'+QA_fsSwitch(f.req,'fs-cfreq','data-id="'+f.id+'"',!f.on);
+  var showCtl='<span class="lbl">Show</span>'+QA_fsSwitch(f.on,'fs-cfon','data-id="'+f.id+'"');
+  return '<div class="fs-row"><span class="fs-li"><b>'+QA_esc(f.label)+
+      '<span class="fs-key">'+QA_esc(f.type||'Text')+'</span></b></span>'+
+    '<span class="fs-ctrl">'+reqCtl+showCtl+
+      '<button class="fs-del" data-act="fs-cfdel" data-id="'+f.id+'" aria-label="Delete '+QA_esc(f.label)+'">'+QA_icSz('delete',18)+'</button></span></div>';
+}
+function QA_fsTabLabel(t){return t==='student'?'Students':(t==='teacher'?'Teachers':'Staff');}
+function QA_fsFind(k){
+  var list=QA_state.fs.fields[QA_state.fs.tab]||[];
+  for(var i=0;i<list.length;i++){ if(list[i].k===k) return list[i]; }
+  return null;
+}
+function QA_fsFindCf(id){
+  var list=QA_state.fs.custom[QA_state.fs.tab]||[];
+  for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
+  return null;
+}
+function QA_formBody(){
+  var fs=QA_state.fs, tab=fs.tab, list=fs.fields[tab]||[];
+  var admAuto=fs.admn==='auto';
+  var admCard=
+    '<div class="fs-card"><div class="fs-gtitle">Admission Number <span class="fs-key">primary key</span></div>'+
+      '<div class="fs-row"><span class="fs-li"><b>Auto-generate number</b>'+
+        '<span>'+(admAuto?'System allots the next unique number to every student on manual entry by Teacher or Staff (BR-040).':'School allots its own Admission / SR number. Enter it manually &mdash; it must stay unique within the school (BR-040).')+'</span></span>'+
+        QA_fsSwitch(admAuto,'fs-admn','aria-label="Auto-generate admission number"')+'</div>'+
+      '<div class="fs-row"><span class="fs-li"><b>'+(admAuto?'Next number (preview)':'Entry mode')+'</b>'+
+        '<span>'+(admAuto?'Assigned automatically while a Teacher or Staff adds the student.':'Teacher / Staff type the unique number. Blank or duplicate is rejected.')+'</span></span>'+
+        '<span class="fs-pill '+(admAuto?'ok':'')+'">'+(admAuto?'AUTO · 2127':'MANUAL')+'</span></div>'+
+      '<div class="fs-row"><span class="fs-li"><b>Editable by Teacher?</b>'+
+        '<span>Admission Number is protected from Teacher editing (BR-041 / C24).</span></span>'+
+        '<span class="fs-pill">Locked</span></div>'+
+    '</div>';
+  var enabled=list.filter(function(f){return f.on;}).length;
+  var cf=fs.custom[tab]||[];
+  var tabLabel=QA_fsTabLabel(tab);
+  /* group the fields by their g(group) so the settings list mirrors the form */
+  var gOrder=[], gMap={};
+  list.forEach(function(f){
+    var g=f.g||'Other';
+    if(!gMap[g]){ gMap[g]=[]; gOrder.push(g); }
+    gMap[g].push(f);
+  });
+  var fieldCards=gOrder.map(function(g){
+    var fl=gMap[g];
+    return '<div class="fs-card" style="margin-top:12px"><div class="fs-gtitle">'+QA_esc(g)+
+      '<span class="cnt">'+fl.filter(function(f){return f.on;}).length+'/'+fl.length+' shown</span></div>'+
+      fl.map(QA_fsRow).join('')+'</div>';
+  }).join('');
+  /* Add-Field inline dialog replaces the list when open */
+  if(fs.adding) return QA_fsAddBody();
+  return '<div class="fs-wrap">'+
+    '<div class="fs-head"><h2>Form Settings</h2>'+
+      '<button class="btn primary" style="flex:0 0 auto;padding:9px 16px;font-size:12.5px" data-act="save" data-id="form">'+QA_icSz('task_alt',16)+' Save</button></div>'+
+    '<p class="fs-sub">Choose which ID-card form fields are shown to the user and which are mandatory to fill. Applies to the collection form used by Teachers and Staff (PRS 14.3).</p>'+
+    '<div class="fs-tabs">'+QA_fsTab('student','Students')+QA_fsTab('teacher','Teachers')+QA_fsTab('staff','Staff')+'</div>'+
+    admCard+
+    '<div class="fs-card"><div class="fs-gtitle">'+tabLabel+' fields'+
+      '<span class="cnt">'+enabled+'/'+list.length+' shown</span></div>'+
+      fieldCards+'</div>'+
+    '<div class="fs-card"><div class="fs-gtitle" style="color:var(--md-primary)">Custom fields'+
+      '<button class="fs-addbtn" style="margin-left:auto" data-act="fs-add">'+QA_icSz('add',16)+' Add Field</button></div>'+
+      (cf.length? cf.map(function(f){return QA_fsCfRow(tab,f);}).join('')
+                : '<div class="fs-empty">'+QA_icSz('info',18)+'<span>No custom fields yet. Tap <b>+ Add Field</b> to create one for this tab.</span></div>')+
+    '</div>'+
+    '<div class="fs-card"><div class="fs-gtitle">Authority note</div>'+
+      '<div style="padding:0 14px 14px"><span class="fs-swarn">PRS check</span>'+
+      '<p class="fs-sub" style="margin:8px 0 0">PRS 14.3 assigns Form Settings to the Vendor or School Admin; the Principal row is &ldquo;edit fields until Verify &amp; Lock&rdquo;. Principal / Super Principal configuring this screen is an owner-requested extension to be reconciled with the PRS. Teachers tab is mock data &mdash; the PRS defines no Teacher ID-card form.</p></div></div>'+
+  '</div>';
+}
+/* Inline Add-Field dialog (PR14-style: label, type chips, options, required, preview) */
+var QA_FS_TYPES=['Text','Number','Email','Phone','Date','Dropdown','Checkbox','Radio','Multi-select','Text area','Image'];
+function QA_fsIsChoice(t){return ['Dropdown','Checkbox','Radio','Multi-select'].indexOf(t)>=0;}
+function QA_fsAddBody(){
+  var fs=QA_state.fs, tab=fs.tab, a=QA_state.fsAdd;
+  var t=a.type||'Text', opts=a.opts||[];
+  var typeChips=QA_FS_TYPES.map(function(tp){
+    return '<button class="'+(t===tp?'selected':'')+'" data-act="fs-type" data-t="'+tp+'">'+tp+'</button>';
+  }).join('');
+  var optSection=QA_fsIsChoice(t)
+    ? '<div class="field" style="margin-top:12px"><label>Options</label>'+
+        '<div class="fs-addrow"><input id="QA_fsOpt" placeholder="Type option and press +">'+
+        '<button class="fs-addbtn" data-act="fs-optadd">'+QA_icSz('add',16)+' +</button></div>'+
+        '<div class="fs-opts">'+(opts.map(function(o){
+            return '<span class="fs-opt">'+QA_esc(o.label)+'<button data-act="fs-optdel" data-id="'+o.id+'" aria-label="Remove '+QA_esc(o.label)+'">'+QA_icSz('close',12)+'</button></span>';
+          }).join('')||'')+'</div>'+
+        (opts.length?'':'<div class="fs-hint">Add the choices users will pick from.</div>')+'</div>'
+    : '';
+  var pvIn=
+      t==='Number'    ? '<input class="inp" type="number" placeholder="Enter a number">' :
+      t==='Email'     ? '<input class="inp" type="email" placeholder="name@yourdomain.com">' :
+      t==='Phone'     ? '<input class="inp" type="tel" maxlength="10" placeholder="10-digit number">' :
+      t==='Date'      ? '<input class="inp" type="date">' :
+      t==='Text area' ? '<textarea class="ta" rows="2" placeholder="Multi-line text"></textarea>' :
+      t==='Image'     ? '<input class="inp" type="file" accept="image/*">' :
+      t==='Dropdown'  ? '<select class="sel">'+(opts.length?opts.map(function(o){return '<option>'+QA_esc(o.label)+'</option>';}).join(''):'<option>Option</option>')+'</select>' :
+      t==='Radio'     ? (opts.length?opts.map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0"><input type="radio" name="pvr"> '+QA_esc(o.label)+'</label>';}).join(''):'<input type="radio" disabled>') :
+      (t==='Checkbox'||t==='Multi-select') ? (opts.length?opts.map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0"><input type="checkbox"> '+QA_esc(o.label)+'</label>';}).join(''):'<input type="checkbox" disabled>') :
+                        '<input class="inp" type="text" placeholder="Text">';
+  var pvLabel=QA_esc((a.label&&a.label.trim())||'Field label')+(a.req?' *':'');
+  return '<div class="fs-wrap">'+
+    '<div class="fs-head"><h2>Add custom field</h2>'+
+      '<span class="fs-pill">'+QA_fsTabLabel(tab)+'</span></div>'+
+    '<div class="field"><label>Field label *</label><input class="inp" id="QA_fsLbl" placeholder="e.g. Section, Roll number" value="'+QA_esc(a.label||'')+'"></div>'+
+    '<div class="field"><label>Field type</label><div class="fs-typechips">'+typeChips+'</div></div>'+
+    optSection+
+    '<div class="fs-pv"><div class="fs-pv-label">Field preview</div>'+
+      '<div class="field" style="margin:0"><label>'+pvLabel+'</label>'+pvIn+'</div></div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Required field</b><span>User must fill this field</span></span>'+
+      QA_fsSwitch(a.req,'fs-newreq','aria-label="Required field"')+'</div>'+
+    '<div class="toggle-row"><span class="tr-t"><b>Visible in form</b><span>Shown to users filling the form</span></span>'+
+      QA_fsSwitch(a.vis,'fs-newvis','aria-label="Visible in form"')+'</div>'+
+    '<div class="fs-actions">'+
+      '<button class="btn text" data-act="fs-addcancel">Cancel</button>'+
+      '<button class="btn primary" data-act="fs-addsave">'+QA_icSz('add',16)+' Add field</button></div>'+
+  '</div>';
+}
+function QA_sheetBody(id){
+  switch(id){
+    case 'class': return '' +
+      '<div class="segmented" style="width:100%;margin:2px 0 14px;display:flex">'+
+        ['class','course'].map(function(k){
+          var lab=(k==='class')?'Class':'Course';
+          return '<button style="flex:1" data-act="classtype" data-val="'+k+'" aria-pressed="'+(QA_state.classType===k)+'">'+lab+'</button>';
+        }).join('')+
+      '</div>'+
+      QA_field('Add Class / Course Name','',true,'e.g. '+(QA_state.classType==='class'?'Class 8':'Physics'))+
+      '<div class="row2">'+
+        QA_select(QA_state.classType==='class'?'Section':'Semester','',QA_state.classType==='class'?['A','B','C','D']:['Sem 1','Sem 2'])+
+        QA_select('Year','2026–27',['2026–27','2027–28'])+
+      '</div>'+
+      QA_select('Class teacher','Assign later',['Assign later','Meera Verma','Rakesh Kumar','Sunita Rao'])+
+      '<div class="hint">A unique code (e.g. '+(QA_state.classType==='class'?'8A':'PHY-S1')+') is generated automatically on save.</div>'+
+      '<div class="section-h" style="margin:16px 2px 6px"><h2>Already added '+(QA_state.classType==='class'?'classes':'courses')+'</h2>'+
+        '<span class="count">'+QA_state.classes.filter(function(c){return c.type===QA_state.classType;}).length+'</span></div>'+
+      QA_classListHtml();
+    case 'teacher': return QA_cfBlock('teacher');
+    case 'student': return QA_cfBlock('student');
+    case 'staff': return QA_cfBlock('staff');
+    case 'notice': return QA_field('Title','',true,'e.g. Parent-Teacher Meet')+
+      '<div class="field"><label>Description</label><textarea class="ta" placeholder="Write the notice details…"></textarea></div>'+
+      '<div class="field"><label>Send to</label><div class="chips" id="QA_noticeChips">'+
+        ['All classes','Class 10A','Class 9B','Class 8A','Class 7A'].map(function(c,i){
+          return '<button class="chip" data-act="chip" aria-pressed="'+(i===0)+'">'+c+'</button>';}).join('')+
+      '</div></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Push notification</b><span>Alert parents in the app</span></span>'+
+        '<button class="switch" role="switch" aria-checked="true" data-act="toggle"></button></div>';
+    case 'assign': return '<div class="field"><label>Class</label><select class="sel">'+
+        ['Class 10A','Class 9B','Class 8A','Class 8B','Class 7A','Class 6A'].map(function(c,i){
+          return '<option'+(i===2?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'+
+      '<div class="section-h" style="margin:4px 2px 8px"><h2>Assign teacher</h2></div>'+
+      ['Meera Verma','Rakesh Kumar','Sunita Rao','Anil Dubey'].map(function(t,i){
+        return '<div class="toggle-row"><span class="ri-ic" style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--md-secondary-container);color:var(--md-on-secondary-container)">'+QA_esc(t.split(' ').map(function(w){return w[0];}).join('').slice(0,2))+'</span>'+
+        '<span class="tr-t"><b>'+QA_esc(t)+'</b><span>'+(i===0?'Mathematics':i===1?'Science':i===2?'English':'Social Science')+'</span></span>'+
+        '<button class="chip" data-act="pickone" aria-pressed="'+(i===2)+'">Select</button></div>';}).join('')+
+      '<div class="hint">A class can have one class teacher; reassigning replaces the current map.</div>';
+    case 'form': return QA_formBody();
+    case 'share': return '<div class="field"><label>Web app link</label><div class="link-box">'+
+        '<span class="lb-url" id="QA_link">https://app.edumid.com/s/sunrise-public</span>'+
+        '<button class="btn primary" style="flex:0 0 auto;padding:9px 16px;font-size:12.5px" data-act="copy">Copy</button></div></div>'+
+      '<div class="field"><label>Share via</label><div class="share-grid">'+
+        [['phone','WhatsApp'],['student','SMS'],['share','More'],['qr','QR code']].map(function(s){
+          return '<button class="share-opt" data-act="sharevia" data-via="'+s[1]+'"><span class="so-ic">'+QA_icSz(s[0],22)+'</span>'+s[1]+'</button>';}).join('')+
+      '</div></div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Link expiry</b><span>Disable access after 7 days</span></span>'+
+        '<button class="switch" role="switch" aria-checked="false" data-act="toggle"></button></div>'+
+      '<div class="hint">Anyone with this link can open the school&rsquo;s public page; staff sign-in still needs credentials.</div>';
+    case 'qr': return '<div class="qr-wrap">'+
+        '<div class="qr-card">'+QA_qrSvg()+
+          '<div class="qr-brand"><span class="qb-logo">S</span><span><b>Sunrise Public School</b><span>app.edumid.com/s/sunrise-public</span></span></div>'+
+        '</div>'+
+        '<div class="qr-meta">Branded QR opens the school&rsquo;s web app.<br>School logo, name and colours are embedded.</div>'+
+        '<div class="qr-actions">'+
+          '<button class="btn primary" data-act="qrpng" style="flex:1">'+QA_icSz('download',18)+' PNG</button>'+
+          '<button class="btn primary" data-act="qrsvg" style="flex:1">'+QA_icSz('download',18)+' SVG</button></div>'+
+      '</div>'+
+      '<div class="field" style="margin-top:8px"><label>Brand colour</label><div class="chips">'+
+        ['#00696e','#7b5ea7','#b3583a','#2e6b3e'].map(function(c){
+          var sel=(c===QA_state.qrBrand);
+          return '<button class="chip" data-act="brand" data-c="'+c+'" aria-pressed="'+sel+'" title="'+c+'">'+
+            '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:6px;vertical-align:-1px"></span>'+
+            (sel?'Selected':'Colour')+'</button>';}).join('')+'</div></div>';
+    case 'voice': return QA_voiceBody();
+    case 'att': return QA_attBody();
+  }
+  return '';
+}
+/* ---------- voice call clips (per attendance status) + incoming-call preview ---------- */
+function QA_voiceBody(){
+  var st=QA_state, clips=st.clips;
+  var done=Object.keys(clips).filter(function(k){return clips[k];}).length;
+  var STAT=['Present','Absent','Late','Leave'];
+  function row(k){
+    var c=clips[k], sel=(st.voiceSel===k);
+    var dot={Present:'#2e7d32',Absent:'#c62828',Late:'#ef6c00',Leave:'#f9a825'}[k];
+    var badge=c?'<span class="badge ok">'+QA_icSz('check',12)+'Uploaded</span>'
+               :'<span class="badge none">No clip yet</span>';
+    var sub=c?QA_esc(c.name)+' · '+QA_esc(c.dur):'Tap upload to add a recording';
+    var wave=c?'<span class="wave">'+Array.from({length:14}).map(function(_,i){
+        return '<i style="height:'+(8+((i*7)%16))+'px"></i>';}).join('')+'</span>':'';
+    return '<div class="status-row"><span class="st-l">'+
+        '<span class="radio" role="radio" aria-checked="'+sel+'" data-act="voicesel" data-v="'+k+'"></span>'+
+        '<span class="st-dot" style="background:'+dot+'"></span>'+
+        '<span class="st-t"><b>'+k+'</b><span>'+badge+' '+sub+'</span></span></span>'+
+        '<span style="flex:none">'+wave+
+        '<button class="btn primary" style="flex:none;padding:8px 13px;font-size:12px;margin-top:6px" data-act="vupload" data-v="'+k+'">'+QA_icSz(c?'mic':'upload',15)+(c?'Re-record':'Upload')+'</button></span>'+
+      '</div>';
+  }
+  return '<div class="att-card" style="padding:12px 14px"><div style="display:flex;align-items:flex-start;gap:10px">'+
+      '<span style="color:var(--md-primary);flex:none">'+QA_icSz('phone',20)+'</span>'+
+      '<span style="font-size:12.5px;color:var(--md-on-surface-variant);line-height:1.45">'+
+      'Upload one recording per attendance status. When a student is marked, the parent app '+
+      'rings like a normal incoming call and plays that status&rsquo;s clip.</span></div></div>'+
+    '<div class="section-h" style="margin:2px 2px 4px"><h2>Clips ready</h2><span class="count">'+done+' of 4</span></div>'+
+    '<div class="att-card">'+STAT.map(row).join('')+'</div>'+
+    '<div class="section-h" style="margin:10px 2px 4px"><h2>Parent app preview</h2><span class="count">tap a status above</span></div>'+
+    QA_callPreview()+
+    '<div class="hint" style="margin-top:10px">Clips are used only as the in-app call notification tone. They are never shared outside the school.</div>';
+}
+function QA_callPreview(){
+  var st=QA_state, k=st.voiceSel, c=st.clips[k];
+  var meta={Present:{c:'#2e7d32',sub:'was marked Present'},
+            Absent:{c:'#c62828',sub:'was marked Absent'},
+            Late:{c:'#ef6c00',sub:'was marked Late'},
+            Leave:{c:'#f9a825',sub:'is On Leave'}}[k];
+  return '<div class="call-mock">'+
+      '<div class="cm-status">'+QA_icSz('lock',12)+' EdumID Parent App</div>'+
+      '<div class="cm-label">Incoming call</div>'+
+      '<div class="cm-av">'+QA_icSz('phone',30)+'</div>'+
+      '<div class="cm-name">Sunrise Public School</div>'+
+      '<div class="cm-sub">Aarav Sharma · Class 7A</div>'+
+      '<div class="cm-chip" style="background:'+meta.c+'1a;color:'+meta.c+'">Attendance: '+k+'</div>'+
+      '<div class="cm-note">'+meta.sub+' · playing <b>'+QA_esc(c?c.name:'no clip')+'</b></div>'+
+      '<div class="cm-actions">'+
+        '<span class="cm-btn decline">'+QA_icSz('close',22)+'Decline</span>'+
+        '<span class="cm-btn accept">'+QA_icSz('phone',22)+'Accept</span></div>'+
+    '</div>'+
+    '<div class="hint" style="margin-top:8px">Full-screen in the Parent app — looks like a normal call, but it is the attendance alert playing the '+k+' clip.</div>';
+}
+/* ---------- attendance notification settings (shared with quick_actions) ---------- */
+function QA_attBody(){
+  var at=QA_state.att;
+  function tog(k,on){return '<button class="switch" role="switch" aria-checked="'+(!!on)+'" data-act="atttoggle" data-k="'+k+'"></button>';}
+  function statusRow(s){return '<div class="status-row"><span class="st-l">'+
+      '<span class="st-dot" style="background:'+s.c+'"></span>'+
+      '<span class="st-t"><b>'+s.n+'</b><span>Alert parent'+(s.sub?' · '+s.sub:'')+'</span></span></span>'+tog('status:'+s.k,s.on)+'</div>';}
+  var STATUSES=[{k:'Present',n:'Present',c:'#2e7d32',sub:'',on:at.on.Present},
+                {k:'Absent',n:'Absent',c:'#c62828',sub:'urgent',on:at.on.Absent},
+                {k:'Late',n:'Late',c:'#ef6c00',sub:'',on:at.on.Late},
+                {k:'Leave',n:'On Leave',c:'#f9a825',sub:'',on:at.on.Leave}];
+  return '<div class="att-card">'+
+      '<div class="att-top"><span class="at-ic">'+QA_icSz('sliders',22)+'</span>'+
+        '<span class="tr-t"><b>Attendance alerts</b><span>Notify parents when attendance is marked</span></span>'+
+        tog('master',at.master)+'</div>'+
+      (at.master?'<div class="status-label">Alert me for</div>'+STATUSES.map(statusRow).join(''):
+        '<div class="hint" style="padding:12px 0">Attendance alerts are turned off. Parents will not be notified.</div>')+
+    '</div>'+
+    (at.master?
+    '<div class="att-card">'+
+      '<div class="toggle-row"><span class="tr-t"><b>Voice call clip alert</b><span>Call notifications play the uploaded clip</span></span>'+tog('callClip',at.callClip)+'</div>'+
+      '<div class="toggle-row"><span class="tr-t"><b>Daily summary</b><span>One roll-up notification in the evening</span></span>'+tog('dailySummary',at.dailySummary)+'</div>'+
+      (at.dailySummary?'<div class="time-pill" style="display:flex;align-items:center;gap:10px;padding:12px 0">'+
+        '<span style="color:var(--md-primary)">'+QA_icSz('clock',20)+'</span>'+
+        '<span style="flex:1;font-size:13px">Summary time</span><b>'+QA_esc(at.summaryTime)+'</b></div>':'')+
+      '<div class="toggle-row"><span class="tr-t"><b>Quiet hours</b><span>Hold non-urgent alerts at night</span></span>'+tog('quiet',at.quiet)+'</div>'+
+    '</div>'+
+    '<div class="att-card">'+
+      '<div class="toggle-row"><span class="tr-t"><b>Daily SMS</b><span>Attendance summary to each parent&apos;s mobile · '+QA_esc(at.smsTime)+'</span></span>'+tog('smsDaily',at.smsDaily)+'</div>'+
+      (at.smsDaily?QA_smsPreview():'<div class="hint" style="padding:10px 0">Daily SMS is off. Parents will not receive the attendance SMS.</div>')+
+    '</div>':'');
+}
+function QA_smsPreview(){
+  var at=QA_state.att;
+  var msg='<span class="sm-field">Sunrise Public School</span>: Dear Parent, '+
+          '<span class="sm-field">Aarav Sharma</span> was marked '+
+          '<span class="sm-field">Absent</span> on '+
+          '<span class="sm-field">25 Nov 2026, 9:05 AM</span>. For quick update use '+
+          '<span class="sm-field">'+QA_esc(at.appName)+'</span> app: '+
+          '<span class="sm-field">'+QA_esc(at.appLink)+'</span>';
+  return '<div class="sms-prev">'+
+    '<div class="sp-h">'+QA_icSz('phone',16)+'<b>SMS format</b></div>'+
+    '<div class="sms-bubble"><div class="sm-msg">'+msg+'</div>'+
+      '<div class="sms-foot" data-act="attbrand" role="button" tabindex="0"><span class="sf-txt">Powered by EdumID</span>'+
+        '<span class="lock">'+QA_icSz('lock',12)+'Cannot be changed</span></div></div>'+
+    '<div class="sms-var">'+
+      ['Student name','Status','Time &amp; date','School name','School EdumID app','App link','Powered by EdumID (locked)']
+        .map(function(v){return '<span class="vchip">'+v+'</span>';}).join('')+
+    '</div>'+
+    '<div class="link-box" style="margin-top:10px"><span class="lb-url">'+QA_esc(at.appLink)+'</span>'+
+      '<button class="btn primary" style="flex:none;padding:8px 14px;font-size:12px" data-act="attcopylink">Copy</button></div>'+
+    '<div class="hint" style="margin-top:8px">Every SMS ends with the school&apos;s EdumID app + link for quick updates, then the mandatory EdumID signature. The Powered-by line is fixed branding.</div>'+
+  '</div>';
+}
+QA_state.qrBrand='#00696e';
+
+/* tiny branded QR mock (deterministic pattern + school colour) */
+function QA_qrSvg(){
+  var n=21,m='',seed=7;
+  function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>16)&1;}
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var finder=(x<7&&y<7)||(x>n-8&&y<7)||(x<7&&y>n-8);
+    var on;
+    if(finder){var lx=x<7?x:x-(n-7), ly=y<7?y:y-(n-7);
+      on=(lx===0||lx===6||ly===0||ly===6||(lx>=2&&lx<=4&&ly>=2&&ly<=4));}
+    else on=rnd()===1;
+    if(on) m+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
+  }
+  var br=QA_state.qrBrand;
+  return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" xmlns="http://www.w3.org/2000/svg" style="background:#fff">'+
+    '<rect x="-1" y="-1" width="'+(n+2)+'" height="'+(n+2)+'" fill="#ffffff"/>'+
+    '<g fill="'+br+'">'+m+'</g>'+
+    '<rect x="8" y="8" width="5" height="5" rx="1" fill="#ffffff"/>'+
+    '<rect x="8.6" y="8.6" width="3.8" height="3.8" rx="0.8" fill="'+br+'"/>'+
+    '<circle cx="10.5" cy="10.5" r="1" fill="#ffffff"/></svg>';
+}
+
+/* after open — wire uploader/brand specifics */
+function QA_afterOpen(id){
+  if(id==='voice'){
+    // nothing extra; delegated handlers cover
+  }
+}
+
+/* ---------------- save handling ---------------- */
+function QA_commit(id){
+  var map={
+    class:'Class saved',teacher:'Teacher saved',student:'Student saved',staff:'Staff saved',
+    notice:'Notice published',assign:'Class teacher assigned',form:'Form settings saved',
+    share:'Link copied',qr:'QR downloaded',voice:'Call clips saved',
+    att:'Attendance alerts saved'
+  };
+  var sample={
+    class:['Class 8A','New class · 2026–27'],teacher:['Meera Verma','Faculty · Mathematics'],
+    student:['Aarav Sharma','Class 7A · Roll 12'],staff:['Ramesh Yadav','Staff · Office Clerk'],
+    notice:['Parent-Teacher Meet','Notice · All classes'],assign:['Class 8A → Sunita Rao','Class teacher map'],
+    form:['Form settings updated','3 roles configured'],share:['Web app link copied','sunrise-public'],
+    qr:['QR code downloaded','Branded · PNG'],voice:['Call clips saved','Present · Absent · Late · Leave'],
+    att:['Attendance alerts configured','Absent · Leave · Daily SMS']
+  };
+  var s=sample[id]||['Saved','Quick action'];
+  if(id==='class'){
+    var body=QA_el('QA_sheetBody');
+    var nameEl=body?body.querySelector('.inp'):null;
+    var selEls=body?body.querySelectorAll('.sel'):[];
+    var nm=nameEl&&nameEl.value.trim()?nameEl.value.trim():'New '+(QA_state.classType==='class'?'Class':'Course');
+    var grp=(selEls[0]&&selEls[0].value)?selEls[0].value:(QA_state.classType==='class'?'A':'Sem 1');
+    var yr=(selEls[1]&&selEls[1].value)?selEls[1].value:'2026–27';
+    var code=(QA_state.classType==='class')?(nm.replace(/\D+/g,'')||'X')+grp
+      :(nm.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+grp.replace(/\D+/g,'');
+    QA_state.classes.push({type:QA_state.classType,name:nm,group:grp,year:yr,students:0});
+    QA_state.counts.class=QA_state.classes.length;
+    s=[nm+' '+grp,(QA_state.classType==='class'?'Class':'Course')+' · '+yr+' · code '+code];
+    map.class=(QA_state.classType==='class')?'Class saved':'Course saved';
+  }
+  QA_state.recent.unshift({act:id,title:s[0],sub:s[1],time:'Just now'});
+  if(QA_state.recent.length>6) QA_state.recent.pop();
+  if(id==='form'){ try{localStorage.setItem('edumid.formsettings.v1',JSON.stringify(QA_state.fs));}catch(e){} }
+  QA_sheetClose();
+  QA_renderScreen();
+  QA_snack(map[id]||'Saved');
+}
+
+function QA_sheetClose(){
+  var s=QA_el('QA_scrim'); if(s) s.remove();
+  QA_state.sheet=null;
+}
+
+/* ---------------- delegated events ---------------- */
+/* QA_screen click listener bound in __prqaBoot */
+function QA_handle(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var a=t.getAttribute('data-act');
+  if(a==='cancel-custom'){ QA_sheetClose(); return; }
+  if(a==='close-custom'){ if(e.target.classList.contains('scrim')) QA_sheetClose(); return; }
+  if(a==='save'){ QA_commit(t.getAttribute('data-id')); return; }
+  if(a==='classtype'){
+    QA_state.classType=t.getAttribute('data-val');
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('class');
+    return;
+  }
+  if(a==='chip'){
+    var on=t.getAttribute('aria-pressed')==='true';
+    t.setAttribute('aria-pressed',String(!on));
+    return;
+  }
+  if(a==='brand'){
+    QA_state.qrBrand=t.getAttribute('data-c');
+    Array.prototype.forEach.call(t.parentNode.querySelectorAll('[data-act="brand"]'),function(c){
+      var sel=(c===t); c.setAttribute('aria-pressed',String(sel));
+      c.textContent=''; 
+      var dot=document.createElement('span');
+      dot.style.cssText='display:inline-block;width:12px;height:12px;border-radius:50%;background:'+QA_state.qrBrand+';margin-right:6px;vertical-align:-1px';
+      c.appendChild(dot); c.appendChild(document.createTextNode(sel?'Selected':'Colour'));
+    });
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('qr');
+    return;
+  }
+  if(a==='pickone'){
+    var scope=t.closest('#QA_sheetBody')||document;
+    Array.prototype.forEach.call(scope.querySelectorAll('[data-act="pickone"]'),function(c){
+      c.setAttribute('aria-pressed',String(c===t));
+    });
+    return;
+  }
+  if(a==='pickradio'){
+    var mode=t.getAttribute('data-mode')||'single';
+    if(mode==='multi'){
+      t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));
+    } else {
+      var rscope=t.parentNode;
+      Array.prototype.forEach.call(rscope.querySelectorAll('[data-act="pickradio"]'),function(c){
+        c.setAttribute('aria-pressed',String(c===t));
+      });
+    }
+    return;
+  }
+  if(a==='toggle'){
+    var on=t.getAttribute('aria-checked')==='true';
+    t.setAttribute('aria-checked',String(!on));
+    return;
+  }
+  /* ---- Form Settings (PR14 port): tabs, admission mode, built-in + custom fields ---- */
+  if(a==='fs-tab'){
+    QA_state.fs.tab=t.getAttribute('data-tab');
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-admn'){
+    var fsA=QA_state.fs;
+    fsA.admn=(fsA.admn==='auto')?'manual':'auto';
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-req'){
+    var fr=QA_fsFind(t.getAttribute('data-f'));
+    if(fr){ fr.req=!fr.req; t.setAttribute('aria-checked',String(fr.req)); }
+    return;
+  }
+  if(a==='fs-on'){
+    var fo=QA_fsFind(t.getAttribute('data-f'));
+    if(fo){ fo.on=!fo.on; t.setAttribute('aria-checked',String(fo.on)); }
+    /* toggling Show re-enables/disables its Required control */
+    var row=t.closest('.fs-row');
+    if(row){ var rq=row.querySelector('[data-act="fs-req"]'); if(rq&&fo) rq.disabled=!fo.on; }
+    return;
+  }
+  if(a==='fs-add'){
+    QA_state.fs.adding=true;
+    QA_state.fsAdd={type:'Text',req:true,vis:true,opts:[],label:''};
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    var lblEl=QA_el('QA_fsLbl');
+    if(lblEl){
+      lblEl.focus();
+      /* keep the typed label across re-renders triggered by type chips / options */
+      lblEl.addEventListener('input',function(){ QA_state.fsAdd.label=lblEl.value; });
+    }
+    return;
+  }
+  if(a==='fs-addcancel'){
+    QA_state.fs.adding=false;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-type'){
+    QA_state.fsAdd.type=t.getAttribute('data-t');
+    if(!QA_fsIsChoice(QA_state.fsAdd.type)) QA_state.fsAdd.opts=[];
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-newreq'){
+    QA_state.fsAdd.req=!QA_state.fsAdd.req;
+    t.setAttribute('aria-checked',String(QA_state.fsAdd.req));
+    var pl=t.closest('.fs-wrap').querySelector('.fs-pv .field>label');
+    if(pl) pl.textContent=(QA_el('QA_fsLbl').value.trim()||'Field label')+(QA_state.fsAdd.req?' *':'');
+    return;
+  }
+  if(a==='fs-newvis'){
+    QA_state.fsAdd.vis=!QA_state.fsAdd.vis;
+    t.setAttribute('aria-checked',String(QA_state.fsAdd.vis));
+    return;
+  }
+  if(a==='fs-optadd'){
+    var oi=QA_el('QA_fsOpt'); if(!oi) return;
+    var ov=oi.value.trim(); if(!ov){ oi.focus(); return; }
+    QA_state.fsAdd.opts=QA_state.fsAdd.opts||[];
+    QA_state.fsAdd.opts.push({id:'o'+Date.now(),label:ov});
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    var oi2=QA_el('QA_fsOpt'); if(oi2) oi2.focus();
+    return;
+  }
+  if(a==='fs-optdel'){
+    var od=QA_state.fsAdd.opts.filter(function(o){return o.id!==t.getAttribute('data-id');});
+    QA_state.fsAdd.opts=od;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    return;
+  }
+  if(a==='fs-addsave'){
+    var lb=(QA_el('QA_fsLbl')||{}).value||'';
+    lb=lb.trim();
+    if(!lb){ QA_snack('Enter a field label'); return; }
+    var ty=QA_state.fsAdd.type||'Text';
+    var ch=QA_fsIsChoice(ty);
+    if(ch && !(QA_state.fsAdd.opts&&QA_state.fsAdd.opts.length)){ QA_snack('Add at least one option for '+ty); return; }
+    var entry={id:'c'+Date.now(),label:lb,type:ty,on:!!QA_state.fsAdd.vis,req:!!QA_state.fsAdd.req,g:'Custom Fields'};
+    if(ch) entry.opts=QA_state.fsAdd.opts.map(function(o){return o.label;});
+    var curTab=QA_state.fs.tab;
+    QA_state.fs.custom[curTab]=QA_state.fs.custom[curTab]||[];
+    QA_state.fs.custom[curTab].push(entry);
+    QA_state.fs.adding=false;
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    QA_snack(lb+' added to '+QA_fsTabLabel(curTab));
+    return;
+  }
+  if(a==='fs-cfreq'){
+    var cf1=QA_fsFindCf(t.getAttribute('data-id'));
+    if(cf1){ cf1.req=!cf1.req; t.setAttribute('aria-checked',String(cf1.req)); }
+    return;
+  }
+  if(a==='fs-cfon'){
+    var cf2=QA_fsFindCf(t.getAttribute('data-id'));
+    if(cf2){ cf2.on=!cf2.on; t.setAttribute('aria-checked',String(cf2.on)); }
+    return;
+  }
+  if(a==='fs-cfdel'){
+    var dl=QA_state.fs.custom[QA_state.fs.tab]||[];
+    QA_state.fs.custom[QA_state.fs.tab]=dl.filter(function(f){return f.id!==t.getAttribute('data-id');});
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('form');
+    QA_snack('Custom field deleted');
+    return;
+  }
+  if(a==='fsparent'){
+    QA_state.fs.visibleToParent=!QA_state.fs.visibleToParent;
+    t.setAttribute('aria-checked',String(QA_state.fs.visibleToParent));
+    return;
+  }
+  if(a==='atttoggle'){
+    var k=t.getAttribute('data-k'), at=QA_state.att;
+    var on2=t.getAttribute('aria-checked')==='true';
+    if(k==='master'){ at.master=!on2; }
+    else if(k.indexOf('status:')===0){ at.on[k.split(':')[1]]=!on2; }
+    else { at[k]=!on2; }
+    QA_el('QA_sheetBody').innerHTML=QA_sheetBody('att');
+    return;
+  }
+  if(a==='attbrand'){ QA_snack('Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
+  if(a==='attcopylink'){ QA_snack('App link copied: '+QA_state.att.appLink); return; }
+  if(a==='copy'){ QA_snack('Link copied to clipboard'); return; }
+  if(a==='sharevia'){ QA_snack('Sharing via '+t.getAttribute('data-via')); return; }
+  if(a==='qrpng'||a==='qrsvg'){ QA_snack(a==='qrpng'?'QR PNG downloaded':'QR SVG downloaded'); return; }
+  if(a==='voicesel'){
+    QA_state.voiceSel=t.getAttribute('data-v');
+    var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('voice');
+    return;
+  }
+  if(a==='vupload'){
+    var k=t.getAttribute('data-v');
+    var names={Present:'present-clip.mp3',Absent:'absent-clip.mp3',Late:'late-clip.mp3',Leave:'leave-clip.mp3'};
+    var durs={Present:'0:08',Absent:'0:06',Late:'0:07',Leave:'0:07'};
+    QA_state.clips[k]={name:names[k],dur:durs[k]};
+    var b2=QA_el('QA_sheetBody'); if(b2) b2.innerHTML=QA_sheetBody('voice');
+    QA_snack(k+' clip uploaded');
+    return;
+  }
+}
+
+/* theme */
+function QA_applyTheme(){
+  var hst=(typeof window.__prqaHost!=='undefined')?window.__prqaHost:document.documentElement;hst.setAttribute('data-theme',QA_state.theme);
+  var dark=QA_state.theme==='dark';
+  QA_el('QA_themeBtn').innerHTML=QA_icSz(dark?'sun':'moon',22);
+  var chip=QA_el('QA_themeChip'); if(chip){ chip.textContent=dark?'Light':'Dark'; chip.setAttribute('aria-pressed',String(dark)); }
+}
+function QA_toggleTheme(){ QA_state.theme=QA_state.theme==='dark'?'light':'dark'; QA_applyTheme(); }
+/* theme/bell listeners bound in __prqaBoot */
+
+/* picker */
+function QA_renderPicker(){
+  var plL=QA_el('QA_pList'); if(!plL) return ''; plL.innerHTML=QA_ACTIONS.map(function(a,i){
+    return '<button class="p-item" data-act="open" data-id="'+a.id+'"><span class="pn">Q'+(i+1)+'</span><span class="pl">'+a.t+'</span></button>';
+  }).join('');
+}
+/* picker listener bound in __prqaBoot */
+
+/* init runs in __prqaBoot */
+
+/* debug handle */
+window.__prqa={state:QA_state,open:QA_sheetOpen,close:QA_sheetClose,commit:QA_commit,render:QA_renderScreen,renderPicker:QA_renderPicker,sheetBody:QA_sheetBody,sheetOpen:QA_sheetOpen,sheetClose:QA_sheetClose,applyTheme:QA_applyTheme,handle:QA_handle};
+window.__prqaBoot=function(){
+  var sc=QA_el('QA_screen');
+  if(sc&&!sc.__b){ sc.__b=1; sc.addEventListener('click',function(e){
+    var t=e.target.closest('[data-act]'); if(!t) return; var a=t.getAttribute('data-act');
+    if(a==='open'){ QA_sheetOpen(t.getAttribute('data-id')); }
+    else if(a==='filter'){ QA_state.filter=t.getAttribute('data-val'); QA_renderScreen(); }
+  }); }
+  var cl=QA_el('QA_close');
+  if(cl&&!cl.__b){ cl.__b=1; cl.addEventListener('click',function(){ if(window.__prqaClose) window.__prqaClose(); }); }
+  var tb=QA_el('QA_themeBtn'); if(tb&&!tb.__b){ tb.__b=1; tb.addEventListener('click',QA_toggleTheme); }
+  var tc=QA_el('QA_themeChip'); if(tc&&!tc.__b){ tc.__b=1; tc.addEventListener('click',QA_toggleTheme); }
+  var bl=QA_el('QA_bell'); if(bl&&!bl.__b){ bl.__b=1; bl.addEventListener('click',function(){ QA_snack('No new notifications'); }); }
+  var pl=QA_el('QA_pList'); if(pl&&!pl.__b){ pl.__b=1; pl.addEventListener('click',function(e){ var t=e.target.closest('.p-item'); if(!t) return; QA_sheetOpen(t.getAttribute('data-id')); }); }
+  var bd=QA_el('QA_scrBadge'); if(bd) bd.textContent=QA_scrBadge();
+  QA_applyTheme(); QA_renderPicker(); QA_renderScreen();
+};
+})();
+})();
+window.__prqaOpen=function(){
+  var host=document.getElementById("prqaHost");
+  if(!host){ host=document.createElement("div"); host.id="prqaHost";
+    host.style.cssText="position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35)";
+    document.body.appendChild(host); }
+  if(!host.shadowRoot){
+    var sh=host.attachShadow({mode:"open"});
+    sh.innerHTML=window.__prqaCSS+window.__prqaMarkup;
+    window.__prqaRoot=sh; window.__prqaHost=host;
+    sh.addEventListener("click",window.__prqa.handle);
+  }
+  host.style.display="flex";
+  if(window.__prqaBoot) window.__prqaBoot();
+};
+window.__prqaClose=function(){ var h=document.getElementById("prqaHost"); if(h) h.style.display="none"; };
+
+</script>
 </body>
 </html>

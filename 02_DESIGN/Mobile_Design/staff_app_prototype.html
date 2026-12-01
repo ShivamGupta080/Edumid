@@ -1662,6 +1662,7 @@ const S_staff = {
   name:'Anjali Deshmukh', employeeId:'EMP-GVPS-0214', school:'Green Valley Public School', schoolCode:'GVPS-1102',
   campus:'Main Campus', designation:'Senior Office Executive', department:'Administration',
   gender:'Female', dob:'14 Mar 1990',  mobile:'+91 98100 12345', mobileRaw:'9810012345', altMobile:'+91 98100 12346',
+  password:'14031990',  // DOB password (DDMMYYYY) — the login screen's f-pass pre-fill
   email:'anjali.deshmukh@gvps.edu', address:'26 Lakeview Residency, Indiranagar, Bengaluru', pin:'560038',
   emergName:'Rahul Deshmukh', emergMobile:'+91 99887 65432', emergRelation:'Spouse',
   employmentType:'Permanent', joiningDate:'01 Apr 2017', employmentStatus:'Active', session:'2026–27',
@@ -2547,7 +2548,7 @@ function S_screenInvoices(){
   const st=(v,k)=>'<div class="is"><div class="v">'+v+'</div><div class="k">'+k+'</div></div>';
   const row=(i,x)=>'<div class="card outlined inv-row" style="margin-top:12px;--i:'+x+';cursor:pointer" data-act="inv-open" data-id="'+i.id+'" role="button" tabindex="0">'+
     '<div class="ir-top"><div style="flex:1;min-width:0"><div class="ir-id">'+i.id+' · '+i.mode+'</div><div class="ir-name">'+i.name+'</div><div class="ir-meta"><span class="m">'+S_ic('calendar')+'Issued '+i.date+'</span><span class="m">'+S_ic('schedule')+'Due '+i.due+'</span></div></div>'+
-    '<div class="ir-amt"><div class="t">₹'+i.total.toLocaleString('en-IN')+'</div><div class="b">Paid ₹'+i.paid.toLocaleString('en-IN')+' · Bal ₹'+(i.total-i.paid).toLocaleString('en-IN')+'</div>'+S_pill(i.status)+'</div></div>'+
+    '<div class="ir-amt"><div class="t">₹'+i.total.toLocaleString('en-IN')+'</div><div class="b">Paid ₹'+i.paid.toLocaleString('en-IN')+' · Bal ₹'+(i.total-i.paid).toLocaleString('en-IN')+'</div>'+S_pill(i.status)+(i.refunded?'<div class="s-ref-chip done" style="margin-top:6px">'+S_ic('receipt')+'Refunded '+S_inr(i.refunded)+'</div>':'')+'</div></div>'+
     (i.receipt!=='—'?'<div class="ir-meta" style="margin-top:10px"><span class="m">'+S_ic('receipt')+'Receipt '+i.receipt+'</span></div>':'')+
     (i.remarks?'<div class="req-note" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--md-surface-container-high);font-size:13px">'+i.remarks+'</div>':'')+
   '</div>';
@@ -2555,6 +2556,7 @@ function S_screenInvoices(){
     S_gate('invoices')+
     '<div class="inv-summary" style="margin-top:16px">'+st('₹'+S_invTotal().toLocaleString('en-IN'),'Total billed')+st('₹'+S_invPaid().toLocaleString('en-IN'),'Collected')+st('₹'+S_invOut().toLocaleString('en-IN'),'Outstanding')+'</div>'+
     '<div class="card flat" style="margin-top:16px;padding:12px 16px"><div class="row"><div style="flex:1"><div class="title-medium">Invoice ledger</div><div class="body-small t-muted">School-side billing · independent of Vendor Accountant (explicit permission)</div></div><span class="chip assist">'+S_invoices.length+'</span></div></div>'+
+    '<div class="card flat s-ref-wallet"><div class="rw-top"><div class="rw-bal">'+S_inr(S_wallet.balance)+'</div><div class="rw-lbl">Client wallet balance (C76) · accounting ledger, not withdrawable cash</div></div><div class="s-ref-ledger">'+S_wallet.ledger.slice().reverse().map(function(l){ return '<div class="rl-row"><div><div>'+S_esc(l.type)+'</div><div class="rl-ref">'+S_esc(l.ref)+' · '+S_esc(l.date)+'</div></div><div class="rl-amt">'+(l.amount<0?'-':'')+'₹'+Math.abs(l.amount).toLocaleString('en-IN')+'</div></div>'; }).join('')+'</div></div>'+
     '<div class="inv-grid">'+S_invoices.map(row).join('')+'</div>'+
     '<div class="conn-banner" style="margin-top:16px">'+S_ic('lock')+'<div>Financial data is explicitly permissioned (C28). This school Accountant view is separate from a Vendor Accountant’s access and shows billing only — never vendor margins.</div></div>'+
   '</div></section>';
@@ -2813,7 +2815,7 @@ function S_screenLogin(){
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
     '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + S_esc(S_staff.mobile) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="14031990"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + S_ic('visibility') + '</button></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + S_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="' + S_esc(S_staff.password) + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + S_ic('visibility') + '</button></div></div>' +
     '<span class="f-helper">Default password is your date of birth (DDMMYYYY). Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
     '<div class="auth-note">' + S_ic('verified_user', 'sm') + '<div class="body-small"><b>School-issued access</b> — your Principal shared a secure link / QR to activate this account. No open signup.</div></div>' +
@@ -2915,28 +2917,50 @@ function S_setFieldError(el, msg){
   el.textContent = msg || '';
   el.style.display = msg ? 'block' : 'none';
 }
+/* Shared canonical mobile normaliser — the app's own 10-digit form.
+   Strips non-digits, then drops a leading '91' from 11–12 digit forms. */
+function S_mobileKey(v){
+  let n = String(v||'').replace(/[^0-9]/g,'');
+  if(n.length >= 11 && n.startsWith('91')) n = n.slice(2);
+  return n;
+}
 function S_forgotCheck(){
   const mob  = ((document.getElementById('fg-mobile')||{}).value||'').trim();
   const code = ((document.getElementById('fg-school')||{}).value||'').trim();
   const errMob  = document.getElementById('fg-mobile-err');
   const errCode = document.getElementById('fg-school-err');
-  const norm = (v)=>String(v||'').replace(/[^0-9]/g,'');
-  /* Canonical 10-digit: strip +91 / spaces / dashes, and a leading '91' (11–12 digit forms). */
-  let entered = norm(mob);
-  if(entered.length >= 11 && entered.startsWith('91')) entered = entered.slice(2);
-  const canon = norm(S_staff.mobileRaw);
   /* clear prior errors */
   S_setFieldError(errMob, '');
   S_setFieldError(errCode, '');
   /* 1) registered mobile */
   if(!mob){ S_setFieldError(errMob, 'Enter your registered mobile number'); S_snackbar('Enter your registered mobile number'); return; }
-  if(entered !== canon){ S_setFieldError(errMob, 'Mobile number not found'); S_snackbar('Mobile number not found'); return; }
+  if(S_mobileKey(mob) !== S_mobileKey(S_staff.mobileRaw)){ S_setFieldError(errMob, 'Mobile number not found'); S_snackbar('Mobile number not found'); return; }
   /* 2) school code */
   if(!code){ S_setFieldError(errCode, 'Enter your school code'); S_snackbar('Enter your school code'); return; }
   if(code.toUpperCase() !== S_staff.schoolCode.toUpperCase()){ S_setFieldError(errCode, 'School Code incorrect'); S_snackbar('School Code incorrect'); return; }
   /* all valid → OTP */
   S_state.authPurpose='forgot'; S_state.screen='otp'; S_render(); S_focusOtp();
   S_snackbar('Record matched · verification code sent to registered mobile');
+}
+
+/* ---------- Login check (D-021) — validates mobile, school code and password (DOB), then signs straight in. No OTP. ---------- */
+function S_loginCheck(){
+  const mob  = ((document.getElementById('f-mobile')||{}).value||'').trim();
+  const code = ((document.getElementById('f-school')||{}).value||'').trim();
+  const pass = ((document.getElementById('f-pass')||{}).value||'').trim();
+  const focus = (id)=>{ const f=document.getElementById(id); if(f) f.focus(); };
+  /* 1) registered mobile — canonical 10-digit via the app's own normaliser */
+  if(!mob){ S_snackbar('Enter your registered mobile number'); focus('f-mobile'); return; }
+  if(S_mobileKey(mob) !== S_mobileKey(S_staff.mobileRaw)){ S_snackbar('Mobile number not found'); focus('f-mobile'); return; }
+  /* 2) school code */
+  if(!code){ S_snackbar('Enter your school code'); focus('f-school'); return; }
+  if(code.toUpperCase() !== S_staff.schoolCode.toUpperCase()){ S_snackbar('School Code incorrect'); focus('f-school'); return; }
+  /* 3) password (DOB, DDMMYYYY) */
+  if(!pass){ S_snackbar('Enter your password'); focus('f-pass'); return; }
+  if(pass !== String(S_staff.password||'')){ S_snackbar('Password incorrect'); focus('f-pass'); return; }
+  /* All credentials valid — sign straight in, no OTP. */
+  S_state.authPurpose=''; S_state.loggedIn=true; S_state.screen='home'; S_render();
+  S_snackbar('Signed in · welcome back, ' + S_staff.name.split(' ')[0]);
 }
 
 function S_screenFor(s){
@@ -3054,8 +3078,87 @@ function S_dlgInvoice(i){
   const bal=i.total-i.paid;
   S_openDialog('<h2 class="d-title">'+i.id+'</h2>'+
     '<div class="d-body">'+i.name+'</div>'+
-    '<table class="kv-table">'+S_kv('Issued',i.date)+S_kv('Due',i.due)+S_kv('Payment mode',i.mode)+S_kv('Status',S_pill(i.status))+S_kv('Total','₹'+i.total.toLocaleString('en-IN'))+S_kv('Paid','₹'+i.paid.toLocaleString('en-IN'))+S_kv('Balance','₹'+bal.toLocaleString('en-IN'))+(i.receipt!=='—'?S_kv('Receipt',i.receipt):'')+(i.remarks?S_kv('Remarks',i.remarks):'')+'</table>'+
-    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>'+(i.receipt!=='—'?'<button class="btn filled" data-act="inv-view" data-id="'+i.id+'">'+S_ic('receipt')+' View receipt</button>':'')+'</div>');
+    '<table class="kv-table">'+S_kv('Issued',i.date)+S_kv('Due',i.due)+S_kv('Payment mode',i.mode)+S_kv('Status',S_pill(i.status))+S_kv('Total','₹'+i.total.toLocaleString('en-IN'))+S_kv('Paid','₹'+i.paid.toLocaleString('en-IN'))+S_kv('Balance','₹'+bal.toLocaleString('en-IN'))+(i.receipt!=='—'?S_kv('Receipt',i.receipt):'')+(i.refunded?S_kv('Refunded',S_inr(i.refunded)+' ('+i.refundedRef+')'):'')+(i.remarks?S_kv('Remarks',i.remarks):'')+'</table>'+
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>'+(i.receipt!=='—'?'<button class="btn filled" data-act="inv-view" data-id="'+i.id+'">'+S_ic('receipt')+' View receipt</button>':'')+(i.paid>0?'<button class="btn tonal" data-act="refund-open" data-id="'+i.id+'">'+S_ic('receipt')+' Refund / Credit Note</button>':'')+'</div>');
+}
+/* ---------- Refund + Credit Note (C70 authority · C81 document · C76 wallet) ---------- */
+/* MOCK DATA ONLY (AGENTS.md §2). The Accountant prepares/processes an approved
+   refund but cannot approve their own request (C70); the approver is an
+   authorised Super Admin / Main Vendor. */
+const S_REF_REASONS = ['Cancellation','Duplicate payment','Overpayment','Defective service','Undelivered order'];
+const S_REF_ISSUER = 'EdumID Retail (Default Main Vendor)';   /* seller of record (C79) */
+const S_wallet = {   /* client wallet ledger (C76) — accounting ledger, not withdrawable cash */
+  client:'Green Valley Public School',
+  balance:10000,
+  ledger:[
+    {type:'Top-up', amount:6000, ref:'UPI-TXN-99021', date:'12 Nov 2026', status:'Verified'},
+    {type:'Top-up', amount:4000, ref:'MAN-77120', date:'14 Nov 2026', status:'Verified'},
+  ],
+};
+const S_refunds = [];    /* prepared / processed refunds (C70 record set) */
+const S_creditNotes = []; /* issued Credit Notes (C81 financial document) */
+const S_inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+function S_refundsFor(invId){ return S_refunds.filter(function(r){ return r.invoice===invId; }); }
+function S_creditNotesFor(invId){ return S_creditNotes.filter(function(c){ return c.invoice===invId; }); }
+function S_nextRef(){ var m=1000, k=0; S_creditNotes.forEach(function(c){ k=parseInt(String(c.number).split('-').pop(),10)||0; if(k>m)m=k; }); return m+1; }
+function S_refundRow(r){
+  return '<div class="rh-row"><div class="rh-main"><div class="rh-id">'+S_esc(r.ref||'')+'</div>'+
+    '<div class="rh-sub">'+S_esc(r.reason)+' &middot; processed by '+S_esc(r.processedBy)+'</div></div>'+
+    '<div style="text-align:right"><div class="rh-amt">'+S_inr(r.amount)+'</div>'+S_pill(r.status)+'</div></div>';
+}
+function S_dlgRefund(i){
+  /* close-first so the invoice dialog never stacks under the refund sheet */
+  S_closeDialog();
+  var maxRefund=i.paid;
+  var hist=S_refundsFor(i.id), notes=S_creditNotesFor(i.id);
+  var opts=S_REF_REASONS.map(function(r){ return '<option value="'+S_esc(r)+'">'+S_esc(r)+'</option>'; }).join('');
+  var form='<div class="s-ref-max">Refundable against verified payment &middot; up to <b>'+S_inr(maxRefund)+'</b></div>'+
+    '<div class="field"><label class="f-label" for="rf-amt">Refund amount</label><div class="f-box">'+S_ic('cart','sm')+'<input id="rf-amt" type="number" min="1" max="'+maxRefund+'" step="1" value="'+maxRefund+'"></div><span class="f-helper">Cannot exceed the verified / paid amount on this invoice.</span></div>'+
+    '<div class="field"><label class="f-label" for="rf-reason">Reason (C70)</label><div class="f-box">'+S_ic('info','sm')+'<select id="rf-reason">'+opts+'</select></div></div>'+
+    '<div class="field"><label class="f-label" for="rf-txn">Transaction reference</label><div class="f-box">'+S_ic('receipt','sm')+'<input id="rf-txn" type="text" placeholder="Gateway / bank reference"></div><span class="f-helper">Required for online refunds (gateway verification).</span></div>'+
+    '<div class="field"><label class="f-label" for="rf-notes">Notes</label><div class="f-box" style="display:block"><textarea id="rf-notes" placeholder="Optional context for the approver"></textarea></div></div>';
+  var body='<div class="d-body">'+S_esc(i.name)+' &middot; invoice <b>'+S_esc(i.id)+'</b></div>'+
+    '<table class="kv-table">'+S_kv('Invoice',S_esc(i.id))+S_kv('Verified / paid',S_inr(i.paid))+S_kv('Refundable now',S_inr(maxRefund))+'</table>'+
+    (hist.length?'<div class="s-ref-hist"><div class="title-medium" style="margin-top:14px">Refund history</div>'+hist.map(S_refundRow).join('')+'</div>':'')+
+    (notes.length?'<div class="s-ref-cn">'+S_ic('receipt')+'<div><div class="rcn-num">Credit Note '+S_esc(notes[0].number)+'</div><div class="rcn-sub">Issued '+S_esc(notes[0].date)+' &middot; '+S_inr(notes[0].amount)+' &middot; references '+S_esc(notes[0].invoice)+'</div><div class="rcn-sub">Issuer '+S_esc(notes[0].issuer)+' &middot; Customer '+S_esc(notes[0].customer)+'</div></div></div>':'')+
+    (maxRefund>0?form:'<div class="conn-banner">'+S_ic('info')+'<div>No verified payment on this invoice yet, so there is nothing to refund.</div></div>');
+  var foot='<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>'+
+    (maxRefund>0?'<button class="btn filled" data-act="refund-process" data-id="'+i.id+'">'+S_ic('check')+' Process refund</button>':'')+'</div>';
+  S_openDialog('<h2 class="d-title">Refund / Credit Note</h2>'+body+foot);
+}
+function S_processRefund(i){
+  /* read the LIVE refund dialog (it sits after any re-rendered #root) */
+  var dlg=document.querySelectorAll('.dialog'); dlg=dlg[dlg.length-1];
+  var q=function(sel){ return dlg?dlg.querySelector(sel):null; };
+  var amt=Math.floor(Number((q('#rf-amt')||{}).value));
+  var reason=(q('#rf-reason')||{}).value||S_REF_REASONS[0];
+  var txn=((q('#rf-txn')||{}).value||'').trim();
+  var notes=((q('#rf-notes')||{}).value||'').trim();
+  if(!amt||amt<=0){ S_snackbar('Enter a refund amount'); return; }
+  if(amt>i.paid){ S_snackbar('Refund cannot exceed the verified amount ('+S_inr(i.paid)+')'); return; }
+  if(!txn){ S_snackbar('Enter the transaction reference'); return; }
+  var number='CN-2026-'+S_nextRef();
+  var issueDate='24 Nov 2026';
+  var approver='Super Admin (authorised)';
+  var processedBy=S_staff.name+' · Accountant';
+  /* C70 record: requester, approver, amount, reason, transaction reference, status */
+  var refund={ ref:number, invoice:i.id, client:i.name, amount:amt, reason:reason, txnRef:txn, notes:notes,
+    requester:processedBy, approver:approver, status:'Pending approval', processedBy:processedBy };
+  /* C81 Credit Note: unique number, issue date, legal issuer + customer, references the original invoice */
+  var cn={ number:number, date:issueDate, amount:amt, reason:reason, invoice:i.id, issuer:S_REF_ISSUER, customer:i.name };
+  refund.status='Processed';                       /* accountant processes the authorised refund */
+  i.refunded=(i.refunded||0)+amt;
+  i.refundedRef=number;
+  S_refunds.push(refund);
+  S_creditNotes.push(cn);
+  /* C76: an approved refund deducts from the client wallet ledger */
+  S_wallet.balance=(S_wallet.balance||0)-amt;
+  S_wallet.ledger.push({type:'Refund', amount:-amt, ref:number+' · '+txn, date:issueDate, status:'Processed'});
+  S_snackbar('Credit Note '+number+' issued &middot; '+S_inr(amt)+' refunded');
+  S_closeDialog();
+  S_render();                                      /* render BEFORE toast so the toast survives */
+  S_dlgInvoice(i);                                 /* reopen invoice detail showing the Refunded chip + history */
 }
 function S_dlgReport(id){
   S_openDialog('<h2 class="d-title">Submit report</h2><div class="d-body">Reports are attached to the task and visible to the assigner. This is a design-time stub for POST /api/tasks/:id/report.</div>'+
@@ -3078,7 +3181,7 @@ function S_handleAction(act,el){
   const task=()=>S_tasks.find(t=>t.id===tid);
   switch(act){
     /* ---------- Auth flow (D-021) ---------- */
-    case 'login': S_state.authPurpose='login'; S_state.screen='otp'; S_render(); S_focusOtp(); break;
+    case 'login': S_loginCheck(); break;
     case 'forgot': S_state.screen='forgot'; S_render(); break;
     case 'signup': S_state.screen='signup'; S_render(); break;
     case 'forgot-check': S_forgotCheck(); break;
@@ -3170,6 +3273,8 @@ function S_handleAction(act,el){
       break; }
     case 'inv-open': { const iv=S_invoices.find(x=>x.id===d.id); if(iv) S_dlgInvoice(iv); break; }
     case 'inv-view': { const iv=S_invoices.find(x=>x.id===d.id); S_closeDialog(); S_snackbar('Receipt '+(iv?iv.receipt:'')+' — view/download is a design-time stub'); break; }
+    case 'refund-open': { const iv=S_invoices.find(x=>x.id===d.id); if(iv) S_dlgRefund(iv); break; }
+    case 'refund-process': { const iv=S_invoices.find(x=>x.id===d.id); if(iv) S_processRefund(iv); break; }
     case 'open-route': S_state.selRoute=d.id; S_state.screen='route'; S_render(); break;
     case 'task-open': S_dlgTask(task()); break;
     case 'task-start': { const t=task(); if(t){t.status='In Progress';t.history.push('22 Nov 12:05 · Status changed to In Progress');} S_render(); S_snackbar('Started · '+tid); break; }
