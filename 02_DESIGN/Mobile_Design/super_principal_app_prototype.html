@@ -710,6 +710,15 @@ details[open] > .acc-sum::after { transform:rotate(180deg); }
 .otp-row input:focus { border-bottom-color:var(--md-primary); background:var(--md-surface-container); }
 .otp-timer { text-align:center; font-size:14px; color:var(--md-on-surface-variant); }
 .otp-timer b { color:var(--md-primary); }
+/* D-021 management auth flow — steps / note / portal-QR (mirrors Principal; SP_ namespace in JS) */
+.auth-steps { display:flex; gap:6px; justify-content:center; margin:0 0 24px; }
+.auth-steps .ast { width:44px; height:4px; border-radius:2px; background:var(--md-surface-container-highest); }
+.auth-steps .ast.on { background:var(--md-primary); }
+.auth-note { display:flex; gap:8px; align-items:flex-start; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:16px 0; }
+.auth-note .body-small { color:var(--md-on-surface-variant); }
+.auth-qr { display:flex; gap:14px; align-items:center; background:var(--md-surface-container); border:1px dashed var(--md-outline); border-radius:14px; padding:16px; margin:16px 0; }
+.auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.auth-qr .qr-box svg { width:56px; height:56px; }
 
 /* ---------- Device frame + prototype controls ---------- */
 #stage { display:flex; justify-content:center; width:100%; }
@@ -2139,6 +2148,12 @@ body{ font-family:var(--font); }
   background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;font-size:18px;font-family:inherit}
 .idc-detailback{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
 
+/* Principal profile — sign box + lock state (printed on ID/documents) */
+.pr-sign-box { background:var(--md-surface-container-low,#f6f2f7); border:1px dashed var(--md-outline,#787680); border-radius:14px; padding:14px; text-align:center; }
+.pr-sign-box img { max-width:220px; max-height:64px; margin:0 auto; display:block; }
+.pr-sign-empty { color:var(--md-on-surface-variant,#47464f); }
+.pr-lock-banner { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; background:var(--md-secondary-container,#e8def8); color:var(--md-on-secondary-container,#1d192b); font-size:13px; margin-top:14px; }
+.pr-lock-banner .ic { flex-shrink:0; }
 </style>
 </head>
 <body>
@@ -3062,6 +3077,7 @@ const state = {
   seed: '#4F46E5',
   device: 'fill',
   loggedIn: true,
+  authPurpose: '',   // login | forgot | signup — D-021 management auth flow
   ctlOpen: false,
   cwsFilter: 'all',   // Class Wise Summary status filter (dashboard dropdown)
   fs: null,   // Form Settings config (PRS 14.3 design prototype) — lazy-init below, SP_FS_FIELDS is declared later
@@ -3429,6 +3445,19 @@ Object.assign(ICONS, {
   device_computer: "M20 3H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h4v2H6v2h12v-2h-2v-2h4c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12H4V5h16v10z",
   location_on: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"
 });
+/* Profile edit + lock + sign icons (merged into ICONS; prefixed container, no top-level collision). */
+const SP_PROFILE_ICONS_EXTRA = {
+  lock_open: "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM8.9 6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2H8.9V6z",
+  edit_note: "M3 10h11v2H3v-2zm0-4h11v2H3V6zm0 8h7v2H3v-2zm13.4-1.9 1.4-1.4 3.5 3.5-1.4 1.4-3.5-3.5zM13 20v-2h7v2h-7z"
+};
+Object.assign(ICONS, SP_PROFILE_ICONS_EXTRA);
+/* D-021 management auth icons — own EXTRA container (never reuse an existing key). */
+const SP_AUTH_ICONS_EXTRA = {
+  lock_reset: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.99 20 14.56 20 13c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 8.74C4.46 10.01 4 11.44 4 13c0 4.42 3.58 8 8 8v4l5-5-5-5v3z",
+  mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z",
+  public: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
+};
+Object.assign(ICONS, SP_AUTH_ICONS_EXTRA);
 var SP_RBAC = {
   role: 'super_principal',
   campus: 'GVPS_1',                          /* base campus (base code GVPS) */
@@ -5018,10 +5047,183 @@ function screenSettings() {
     '<button class="btn error block" style="margin-top:16px" data-act="logout">' + ic('logout') + ' Sign out</button>' +
   '</div></section>';
 }
+/* ---------- Super Principal profile — edit + lock + sign (printed on group documents) ---------- */
+const SP_PROFILE_KEY = 'sp_profile_state';
+const SP_PROFILE_EDITABLE = ['Mobile number', 'Email', 'Address', 'Emergency contact name', 'Emergency contact number'];
+function SP_profileLoad() {
+  var d = {
+    personal: Object.assign({}, SP_profile.personal),
+    employment: Object.assign({}, SP_profile.employment),
+    sign: '',
+    locked: false
+  };
+  try {
+    var s = JSON.parse(localStorage.getItem(SP_PROFILE_KEY) || '{}');
+    if (s && typeof s === 'object') {
+      if (s.personal) Object.keys(d.personal).forEach(function (k) { if (s.personal[k] != null && String(s.personal[k]) !== '') d.personal[k] = s.personal[k]; });
+      if (s.sign) d.sign = s.sign;
+      d.locked = !!s.locked;
+    }
+  } catch (e) {}
+  return d;
+}
+function SP_profileSave(st) { try { localStorage.setItem(SP_PROFILE_KEY, JSON.stringify(st)); } catch (e) {} }
+function SP_profileSignBlock(st) {
+  var head = '<div class="sec-head" style="display:flex;align-items:center;gap:8px"><span class="sh-ic">' + ic('edit_note') + '</span><h3>Manager&#39;s authorised signature</h3></div>';
+  var _pr = null;
+  try { _pr = JSON.parse(localStorage.getItem('pr_profile_state') || 'null'); } catch (e) {}
+  var _ps = (_pr && _pr.managerSign) ? _pr.managerSign : '';
+  if (_ps) {
+    return head + '<div class="card outlined" style="padding:14px"><div class="pr-sign-box">' +
+      '<img src="' + _ps + '" alt="Manager sign">' +
+      '<div class="body-small t-muted" style="margin-top:8px">Manager ka authorised signature — Super Principal, Vice Principal aur Principal ke cards par print hota hai. SP Principal se upar hai, isliye SP bhi upload/change kar sakta hai.</div>' +
+      '<button class="btn text" style="margin-top:6px;color:var(--md-error)" data-act="SP-mgr-sign-rm">' + ic('delete', 'sm') + ' Remove manager sign</button>' +
+      '</div></div>';
+  }
+  return head + '<div class="card outlined" style="padding:16px;text-align:center">' +
+    '<div class="pr-sign-empty" style="font-size:30px;line-height:1">\u270d\ufe0f</div>' +
+    '<div class="body-medium" style="margin:8px 0 10px">Manager ne signature upload nahi kiya — SP (Principal se upar) ise upload kar sakta hai, ya Principal se upload karwayein.</div>' +
+    '<button class="btn tonal" data-act="SP-mgr-sign">' + ic('edit_note') + ' Add Manager sign</button>' +
+    '</div>';
+}
+/* Locked profile = saved & final. Koi direct re-edit nahi — sirf correction REQUEST.
+   Allowed only if card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta (st.printed gate). */
+function SP_profileRequestCorrection() {
+  openDialog('<h2 class="d-title">Request correction</h2>' +
+    '<div class="d-body">Profile LOCK hai — direct edit nahi hoga. Correction request School Admin ko jaata hai. Ye sirf allow hoga agar card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta.</div>' +
+    '<textarea id="sp-corr-reason" style="width:100%;min-height:72px;margin:10px 0;box-sizing:border-box" placeholder="Correction ka reason likhein (optional)"></textarea>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="SP-profile-correction-go">' + ic('edit_note','sm') + ' Send request</button></div>');
+}
+function SP_profileCorrectionGo() {
+  var _r = document.getElementById('sp-corr-reason');
+  var _reason = _r ? _r.value.trim() : '';
+  var _raw = null; try { _raw = JSON.parse(localStorage.getItem('sp_profile_state') || 'null'); } catch (e) {}
+  var _printed = !!(_raw && _raw.printed);
+  if (_printed) {
+    closeDialog();
+    snackbar('Correction NOT allowed — card already printed / batch in progress');
+  } else {
+    closeDialog();
+    snackbar('Correction request sent to School Admin' + (_reason ? ' · ' + _reason : '') + ' (design stub)');
+  }
+}
+
+/* Manager sign — shared source `pr_profile_state.managerSign`. SP bhi upload kar sakta hai (SP > Principal). */
+function SP_mgrSet(sign) {
+  try {
+    var st = JSON.parse(localStorage.getItem('pr_profile_state') || '{}');
+    if (!st || typeof st !== 'object') st = {};
+    st.managerSign = sign;
+    localStorage.setItem('pr_profile_state', JSON.stringify(st));
+  } catch (e) {}
+}
+function SP_openManagerSign() {
+  closeSheet();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Add Manager sign</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 12px">Manager ka signature upload karein (PNG/JPG). Ye Super Principal, Vice Principal aur Principal ke cards par print hota hai. SP Principal se upar hai, isliye SP bhi upload kar sakta hai.</div>' +
+    '<label class="btn tonal" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + ic('upload', 'sm') + ' Choose image' +
+      '<input type="file" accept="image/*" data-sp-mgr-file style="display:none"></label>' +
+    '<div class="body-small t-muted" style="margin-top:10px">Upload ke baad preview dikhega.</div></div>';
+  var actions = '<button class="btn text" data-act="SP-close-sheet">Cancel</button>';
+  SP_AAA_openSheet(body, actions);
+  var inp = document.querySelector('[data-sp-mgr-file]');
+  if (inp) inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      SP_mgrSet(String(rd.result || ''));
+      closeSheet(); render();
+      snackbar('Manager sign added ✓');
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function SP_openProfileEdit() {
+  closeSheet();
+  var st = SP_profileLoad();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Edit personal details</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 14px">Save par profile LOCK ho jayega — filled details documents par print hoti hain, isliye re-edit nahi hoga (unlock = owner confirm).</div>';
+  SP_PROFILE_EDITABLE.forEach(function (k) {
+    body += '<div class="field" style="margin-bottom:10px"><label class="f-label">' + k + '</label><div class="f-box">' + ic('edit', 'sm') + '<input id="SP-pe-' + k.replace(/\s+/g, '-').toLowerCase() + '" value="' + SP_AAA_esc(st.personal[k] || '') + '"></div></div>';
+  });
+  body += '</div>';
+  var actions = '<button class="btn text" data-act="close-sheet">Cancel</button>' +
+    '<button class="btn filled" data-act="SP-profile-save">' + ic('lock', 'sm') + ' Save &amp; Lock</button>';
+  SP_AAA_openSheet(body, actions);
+}
+function SP_saveProfileEdit() {
+  var st = SP_profileLoad();
+  SP_PROFILE_EDITABLE.forEach(function (k) {
+    var e = document.getElementById('SP-pe-' + k.replace(/\s+/g, '-').toLowerCase());
+    if (e) st.personal[k] = e.value.trim();
+  });
+  st.locked = true;
+  SP_profileSave(st);
+  closeSheet();
+  render();
+  snackbar('Profile saved &amp; locked — details ab print-ready hain');
+}
+function SP_openProfileSign() {
+  closeSheet();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Add authorised sign</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 12px">Signature image upload karein (PNG/JPG). Ye group-level documents par print hota hai.</div>' +
+    '<label class="btn tonal" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + ic('upload', 'sm') + ' Choose image' +
+      '<input type="file" accept="image/*" data-sp-sign-file style="display:none"></label>' +
+    '<div class="body-small t-muted" style="margin-top:10px">Upload ke baad preview dikhega.</div></div>';
+  var actions = '<button class="btn text" data-act="close-sheet">Cancel</button>';
+  SP_AAA_openSheet(body, actions);
+  var inp = document.querySelector('[data-sp-sign-file]');
+  if (inp) inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var st = SP_profileLoad();
+      st.sign = String(rd.result || '');
+      SP_profileSave(st);
+      closeSheet(); render();
+      snackbar('Authorised sign added ✓');
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function SP_lockProfile() {
+  var st = SP_profileLoad();
+  st.locked = true; SP_profileSave(st); render();
+  snackbar('Profile locked — details ab print-ready hain');
+}
+function SP_unlockProfile() {
+  closeDialog();
+  openDialog(
+    '<h2 class="d-title">Unlock profile?</h2>' +
+    '<div class="d-body">Profile unlock karne par personal details aur sign phir se editable ho jayenge. Ye owner-confirmed action hai (B · Profile).</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="SP-profile-unlock-confirm">' + ic('lock_open', 'sm') + ' Unlock</button></div>'
+  );
+}
+function SP_unlockProfileConfirm() {
+  var st = SP_profileLoad();
+  st.locked = false; SP_profileSave(st); closeDialog(); render();
+  snackbar('Profile unlocked — editing enabled');
+}
 /* ---------- Screen: Super Principal profile (B) — identity = base code GVPS ---------- */
 function screenProfile() {
+  const st = SP_profileLoad();
   const p = SP_profile;
   const rows = (obj) => Object.entries(obj).map(([k, v]) => kv(k, v)).join('');
+  const lockTag = st.locked
+    ? '<span class="hero-tag" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock', 'xs') + ' Locked · read only</span>'
+    : '<span class="hero-tag">' + ic('verified_user', 'xs') + ' ' + p.employment['Employment status'] + '</span>';
+  const actions = st.locked
+    ? '<div class="d-actions" style="margin-top:14px"><button class="btn outlined" data-nav="campuses">' + ic('apartment', 'sm') + ' View campuses</button>' +
+      '<button class="btn tonal" data-act="SP-profile-correction">' + ic('edit_note') + ' Request correction</button></div>'
+    : '<div class="d-actions" style="margin-top:14px"><button class="btn tonal" data-act="edit-profile">' + ic('edit') + ' Edit personal details</button>' +
+      '<button class="btn outlined" data-act="SP-profile-lock">' + ic('lock') + ' Lock profile</button></div>';
   return '<section class="screen" data-screen="profile"><div class="content">' +
     '<div class="p-hero">' +
       avatarSvg(SP_ID.name) +
@@ -5029,22 +5231,26 @@ function screenProfile() {
         '<div class="hero-name">' + SP_ID.name + '</div>' +
         '<div class="hero-sub">Super Principal · Group Head</div>' +
         '<div class="hero-sub" style="opacity:.75">Signed in with base code <b>' + SP_ID.baseCode + '</b> · oversees ' + SP_CAMPUSES.length + ' campuses</div>' +
-        '<span class="hero-tag">' + ic('verified_user', 'xs') + ' ' + p.employment['Employment status'] + '</span>' +
+        lockTag +
       '</div>' +
     '</div>' +
     '<div class="conn-banner" style="margin-top:14px">' + ic('apartment') +
       '<div><b>Super Principal (D-019 / ADR-004):</b> the base code <b>' + SP_ID.baseCode + '</b> reaches every campus — ' +
       SP_CAMPUSES.map(function (c) { return '<span class="sp-code">' + c.code + '</span> ' + c.name + ' (' + c.principal + ')'; }).join(' · ') +
       '. Campus Principals sign in with their suffixed code and see only their own campus.</div></div>' +
-    '<div class="d-actions" style="margin-top:14px"><button class="btn tonal" data-act="edit-profile">' + ic('edit') + ' Edit personal details</button>' +
-      '<button class="btn outlined" data-nav="campuses">' + ic('apartment', 'sm') + ' View campuses</button></div>' +
+    (st.locked ? '<div class="pr-lock-banner">' + ic('lock') + '<div><b>Profile locked.</b> Filled details print hoti hain — re-edit ke liye Unlock (owner confirm) karein.</div></div>' : '') +
+    actions +
+    SP_profileSignBlock(st) +
     '<div class="conn-banner" style="margin-top:14px">' + ic('swap_horiz') +
       '<div><b>Current campus:</b> ' + SP_scopeName() + '. The whole app is scoped to this campus. ' +
       '<button class="btn tonal" data-act="switch-campus" style="margin-top:10px">' + ic('swap_horiz', 'sm') + ' Switch campus</button></div></div>' +
     '<div class="sec-head"><span class="sh-ic">' + ic('assignment_ind') + '</span><h3>Personal details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' + rows(p.personal) + '</table></div>' +
+    '<div class="card outlined"><table class="kv-table">' + rows(st.personal) + '</table></div>' +
     '<div class="sec-head"><span class="sh-ic">' + ic('work') + '</span><h3>Employment details</h3></div>' +
-    '<div class="card outlined"><table class="kv-table">' + rows(p.employment) + '</table></div>' +
+    '<div class="card outlined"><table class="kv-table">' + rows(st.employment) + '</table></div>' +
+    '<div class="sec-head"><span class="sh-ic">' + ic('lock') + '</span><h3>Security &amp; password</h3></div>' +
+    '<div class="card outlined"><table class="kv-table">' + kv('Email (registered)', SP_profile.personal.Email) + kv('Password', '<span class="t-muted">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>') + '</table></div>' +
+    '<button class="btn outlined block" data-act="change-password" style="margin-top:12px">' + ic('lock_reset', 'sm') + ' Change password</button>' +
     '<div class="conn-banner">' + ic('shield') + '<div><b>C28 privacy:</b> cross-campus student-data review is required before the production build. This prototype uses proposed defaults and never surfaces national ID, income, fee or vendor-margin fields.</div></div>' +
   '</div></section>';
 }
@@ -5893,6 +6099,129 @@ function SP_nsSave(goBack){
   if (goBack) { state.screen = 'data'; render(); }
   snackbar('Student "' + name + '" added (mock)');
 }
+/* ================================================================
+   D-021 MANAGEMENT auth flow — Super Principal (MANAGEMENT group).
+   Mirrors the verified Principal pattern. Namespace: SP_ · own esc
+   helper · own icon EXTRA container (SP_AUTH_ICONS_EXTRA).
+   LOGIN  = User ID or registered email + Password (NO school code).
+   FORGOT = registered email + mobile → OTP to BOTH (no school code).
+   SIGNUP = NO in-app open signup — portal entry point + explanation.
+   These screens render NO appbar (chrome is gated on state.loggedIn).
+   ================================================================ */
+function SP_AUTH_esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+/* ---------- Auth screen: Login (D-021) — User ID / email + Password, no school code ---------- */
+function SP_screenLogin() {
+  return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + ic('school') + '</div>' +
+      '<h1>EdumID Super Principal</h1>' +
+      '<p>Management sign in · admin-issued credentials</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
+    '<div class="field"><label class="f-label" for="f-userid">User ID or registered email</label><div class="f-box">' + ic('person', 'sm') + '<input id="f-userid" type="text" placeholder="e.g. SPR-GVPS-001 / name@school.edu.in" value="' + SP_AUTH_esc(SP_profile.personal.Email) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
+    '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Management access</b> — credentials issued after Main Vendor chain approval. No open signup inside the app.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:8px">Don&apos;t have an account yet? <b style="color:var(--md-primary);cursor:pointer" data-act="signup">Create an account</b></p>' +
+    '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Forgot password (D-021) — registered email + mobile OTP, no school code ---------- */
+function SP_screenForgot() {
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your registered email and mobile</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-email">Registered email</label><div class="f-box">' + ic('mail', 'sm') + '<input id="fg-email" type="email" placeholder="name@school.edu.in" value="' + SP_AUTH_esc(SP_profile.personal.Email) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + SP_AUTH_esc(SP_profile.personal['Mobile number']) + '"></div></div>' +
+    '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the email + mobile match a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Signup / portal entry (D-021) — NO in-app open signup ---------- */
+function SP_screenSignup() {
+  return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('public') + '</div>' +
+      '<h1>Create your account</h1>' +
+      '<p>Signup is a secure web flow — not available in-app</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
+    '<div class="auth-qr">' +
+      '<div class="qr-box">' + ic('public') + '</div>' +
+      '<div class="body-small" style="flex:1"><b>Front public portal se signup</b> → <b>Main Vendor ke under create</b> → approval ke baad email + SMS me login credentials milte hain.</div>' +
+    '</div>' +
+    '<button class="btn filled block lg" data-act="portal-signup" style="margin-top:8px">' + ic('public', 'sm') + ' Continue on portal</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>No open signup:</b> an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: OTP (D-021) — email + mobile verification ---------- */
+function SP_screenOtp() {
+  let boxes = '';
+  for (let i = 0; i < 6; i++) boxes += '<input data-otp="' + i + '" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit ' + (i + 1) + '">';
+  const sub = state.authPurpose === 'forgot' ? 'sent to your registered email + mobile' : 'sent to your registered email';
+  return '<section class="screen" data-screen="otp"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('shield') + '</div>' +
+      '<h1>Verify OTP</h1>' +
+      '<p>Enter the 6-digit code <b>' + sub + '</b></p>' +
+    '</div>' +
+    '<div class="otp-row">' + boxes + '</div>' +
+    '<div class="otp-timer">Resend code in <b id="otp-timer">0:38</b></div>' +
+    '<button class="btn filled block lg" data-act="verify-otp" style="margin-top:24px">Verify</button>' +
+    '<button class="btn text block" data-act="back-login">Change email / mobile</button>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Reset password (D-021, after forgot OTP) ---------- */
+function SP_screenResetPass() {
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Min 10 characters · not your name, email or mobile</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled block lg" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth helpers: OTP focus + resend timer ---------- */
+function SP_focusOtp() {
+  const first = document.querySelector('[data-otp]');
+  if (first) first.focus();
+  SP_startOtpTimer();
+}
+function SP_startOtpTimer() {
+  let s = 38;
+  const el = document.getElementById('otp-timer');
+  if (!el) return;
+  clearInterval(SP_startOtpTimer._t);
+  const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(SP_startOtpTimer._t); };
+  SP_startOtpTimer._t = setInterval(tick, 1000);
+}
+/* ---------- Change password dialog (D-021 profile) ---------- */
+function SP_openChangePassword() {
+  openDialog(
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>'
+  );
+}
+
 function screenFor(screen) {
   switch (screen) {
     case 'principal':   return screenPrincipal();
@@ -5931,6 +6260,11 @@ function screenFor(screen) {
     case 'newstudent':  return SP_screenNewStudent();
     case 'checkout':    return SP_screenCheckout();
     case 'idcard':      return SPID_screenIdcard();
+    case 'login':       return SP_screenLogin();
+    case 'forgot':      return SP_screenForgot();
+    case 'signup':      return SP_screenSignup();
+    case 'otp':         return SP_screenOtp();
+    case 'resetpass':   return SP_screenResetPass();
     default:            return screenPrincipal();
   }
 }
@@ -6658,7 +6992,17 @@ function handleAction(act, el) {
     }
     case 'download-pdf': snackbar('Watermarked PDF download started (front + back)', 'View'); break;
     case 'notifications': snackbar('Notification channels sync through PUT /api/auth/profile (PRS §15.1)'); break;
-    case 'edit-profile': snackbar('Edit profile → PUT /api/principal/profile (design stub) · school, campus and Principal ID are School Admin managed'); break;
+    case 'edit-profile': SP_openProfileEdit(); break;
+    case 'SP-profile-save': SP_saveProfileEdit(); break;
+    case 'SP-profile-sign': SP_openProfileSign(); break;
+    case 'SP-profile-sign-rm': { var __sps = SP_profileLoad(); __sps.sign = ''; SP_profileSave(__sps); render(); snackbar('Authorised sign removed'); break; }
+    case 'SP-mgr-sign': SP_openManagerSign(); break;
+    case 'SP-mgr-sign-rm': SP_mgrSet(''); render(); snackbar('Manager sign removed'); break;
+    case 'SP-profile-lock': SP_lockProfile(); break;
+    case 'SP-profile-unlock': SP_unlockProfile(); break;
+    case 'SP-profile-unlock-confirm': SP_unlockProfileConfirm(); break;
+    case 'SP-profile-correction': SP_profileRequestCorrection(); break;
+    case 'SP-profile-correction-go': SP_profileCorrectionGo(); break;
     /* Teacher management (H) */
     case 'view-teacher': { const t = byTeacher(el.dataset.teacher); snackbar('Teacher profile: ' + (t ? t.name : '') + ' · GET /api/principal/members'); break; }
     case 'assign-class': { const t = byTeacher(el.dataset.teacher); snackbar('Assign class to ' + (t ? t.name : '') + ' → POST /api/teacher-assignments (design stub)'); break; }
@@ -6691,7 +7035,31 @@ function handleAction(act, el) {
     case 'reject-correction': { const c = attCorrections.find(x => x.id === el.dataset.id); if (c) { c.status = 'Rejected'; render(); snackbar('Correction ' + c.id + ' rejected · teacher notified'); } break; }
     /* Reports (K) */
     case 'export-reports': snackbar('Export started · school-scoped report (K)'); break;
-    case 'logout': snackbar('Signed out · 365-day persistent login revoked (C61)'); break;
+    /* --- Auth flow (D-021 management) --- */
+    case 'login': state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, ' + SP_ID.name); break;
+    case 'forgot': state.screen = 'forgot'; render(); break;
+    case 'signup': state.screen = 'signup'; render(); break;
+    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); SP_focusOtp(); snackbar('Record matched · verification code sent to your registered email + mobile'); break;
+    case 'portal-signup': snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
+    case 'verify-otp':
+      if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }
+      else { state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, ' + SP_ID.name); }
+      break;
+    case 'reset-done': state.authPurpose = ''; state.screen = 'login'; render(); snackbar('Password updated · sign in with your new password'); break;
+    case 'back-login': state.authPurpose = ''; state.screen = 'login'; render(); break;
+    case 'change-password': SP_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur = (document.getElementById('cp-cur') || {}).value || '';
+      const nw = (document.getElementById('cp-new') || {}).value || '';
+      const cf = (document.getElementById('cp-conf') || {}).value || '';
+      if (!cur) { snackbar('Enter your current password'); break; }
+      if (nw.length < 10) { snackbar('Choose a stronger password (min 10 characters)'); break; }
+      if (nw !== cf) { snackbar('New passwords do not match'); break; }
+      closeDialog(); snackbar('Password updated · all other sessions signed out');
+      break;
+    }
+    case 'toggle-pass': { const box = el.closest('.f-box'); const inp = box ? box.querySelector('input') : null; if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
+    case 'logout': state.loggedIn = false; state.authPurpose = ''; state.screen = 'login'; render(); snackbar('Signed out · 365-day persistent login revoked (C61)'); break;
     /* ---------- Product suggestion + display (recipient + suggester) ---------- */
     case 'pa-open': {
       const p = SP_prod(el.dataset.id); if (!p) { snackbar('Product not found'); break; }
@@ -7180,6 +7548,19 @@ document.addEventListener('keydown', (e) => {
   if (!el || el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'INPUT') return;
   e.preventDefault();
   el.click();
+});
+
+/* --- OTP boxes (D-021 auth): digits-only + auto-advance --- */
+document.addEventListener('input', (e) => {
+  const o = e.target.closest && e.target.closest('[data-otp]');
+  if (!o) return;
+  o.value = o.value.replace(/[^0-9]/g, '');
+  if (o.value && o.nextElementSibling && o.nextElementSibling.matches('[data-otp]')) o.nextElementSibling.focus();
+});
+/* OTP backspace: jump to the previous box */
+document.addEventListener('keydown', (e) => {
+  const o = e.target.closest && e.target.closest('[data-otp]');
+  if (o && e.key === 'Backspace' && !o.value && o.previousElementSibling) o.previousElementSibling.focus();
 });
 
 /* ---------- Bulk operations: live progress + disabled-with-reason + undo ---------- */
