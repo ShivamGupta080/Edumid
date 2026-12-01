@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'student_home_screen.dart';
-import 'student_idcard_screen.dart';
-import 'student_more_screen.dart';
-import 'student_qrverify_screen.dart';
-
 /// STUDENT role dashboard shell.
 ///
-/// Faithful port of the prototype app shell: a surface app bar with a
-/// title/subtitle (and a notification bell on Home), a 4-destination
-/// NavigationBar (Home / ID Card / Verify / More) and a scan-to-verify FAB on
-/// the Home tab. Detail screens (Attendance, Notices, Timetable, Profile,
-/// Documents, Transport, vCard, Reprint, Recognition) are pushed on top with a
-/// back button, exactly like the prototype's `back` set.
+/// NOTE: the original file (committed at da20bfc) imported four screen files
+/// (`student_home_screen.dart`, `student_idcard_screen.dart`,
+/// `student_more_screen.dart`, `student_qrverify_screen.dart`) that were never
+/// committed to any branch, so the app could not compile. This is a MINIMAL
+/// unblock: the same shell (app bar + 4-tab NavigationBar + scan FAB) with
+/// clearly-marked demo bodies per tab, so the project builds again. The real
+/// student screens port from the prototype in a separate pass.
 ///
 /// The app never decides authorization — it renders whatever the backend
 /// returns; demo data fills in screens whose endpoints are still in flight.
@@ -49,10 +45,19 @@ class _StudentDashboardState extends State<StudentDashboard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final pages = <Widget>[
-      StudentHomeScreen(onOpen: openDetail),
-      StudentIdCardScreen(onOpen: openDetail),
-      StudentQrVerifyScreen(onOpen: openDetail),
-      StudentMoreScreen(onOpen: openDetail),
+      const _DemoTab(icon: Icons.home_outlined, title: 'Welcome', subtitle: 'Demo'),
+      const _DemoTab(
+          icon: Icons.badge_outlined,
+          title: 'Digital ID',
+          subtitle: 'Demo · card ports with the student screens pass'),
+      const _DemoTab(
+          icon: Icons.qr_code_scanner_outlined,
+          title: 'QR Verify',
+          subtitle: 'Demo · public signed link'),
+      const _DemoTab(
+          icon: Icons.more_horiz,
+          title: 'More',
+          subtitle: 'Demo · settings & account'),
     ];
 
     return Scaffold(
@@ -75,8 +80,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
             IconButton(
               tooltip: 'Notifications',
               icon: const Icon(Icons.notifications_outlined),
-              onPressed: () =>
-                  openDetail(buildStudentNoticesScreen(onOpen: openDetail)),
+              onPressed: () => openDetail(const _DemoTab(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notices',
+                  subtitle: 'Demo')),
             ),
           const SizedBox(width: 4),
         ],
@@ -103,6 +110,40 @@ class _StudentDashboardState extends State<StudentDashboard> {
               label: entry.key,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Clearly-marked demo body for an unported student tab.
+class _DemoTab extends StatelessWidget {
+  const _DemoTab({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: scheme.primary),
+            const SizedBox(height: 12),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(subtitle,
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }

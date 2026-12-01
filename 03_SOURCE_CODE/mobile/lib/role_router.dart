@@ -9,6 +9,7 @@ import 'dashboards/student_dashboard.dart';
 import 'dashboards/teacher_dashboard.dart';
 import 'pending_approval_screen.dart';
 import 'roster_screen.dart';
+import 'sp/sp_app.dart';
 
 /// Maps the server-resolved role string (from the login response) to the right
 /// dashboard widget. The app NEVER decides role itself — it only routes to UI
@@ -40,6 +41,8 @@ class RoleRouter {
       case 'school_admin':
       case 'principal':
         return PrincipalDashboard(api: api, clientId: clientId);
+      case 'super_principal':
+        return const SuperPrincipalApp();
       case 'staff':
         return const StaffDashboard();
       case 'driver':
