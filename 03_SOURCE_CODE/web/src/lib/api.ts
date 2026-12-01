@@ -221,7 +221,152 @@ export const api = {
   rejectApplication: (token: string, id: string) =>
     request<{ status?: string }>(`/vendor/applications/${id}/reject`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: auth(token),
+    }),
+};
+
+/* ============================================================================
+ * Vendor portal endpoints (Wave 1).
+ * Every call sends the in-memory access token; the backend re-checks vendor
+ * scope + client ownership server-side (AGENTS.md — never trust the client).
+ * Route map verified against the NestJS controllers under src/modules/.
+ * `auth()` builds the bearer header; we never trust a client-supplied role.
+ * ========================================================================== */
+
+function auth(token: string): Record<string, string> {
+  return { Authorization: 'Bearer ' + token };
+}
+
+export const vendorApi = {
+  // clients/clients.controller.ts — GET /clients
+  listClients: (token: string) =>
+    request<{ data: { id: string; school_code: string; name: string }[] }>('/clients', {
+      headers: auth(token),
+    }),
+
+  // data/students.controller.ts — GET /clients/:clientId/students
+  listStudents: (token: string, clientId: string) =>
+    request<{ data: Student[] }>(`/clients/${clientId}/students`, {
+      headers: auth(token),
+    }),
+
+  // data/students.controller.ts — GET /clients/:clientId/students/roster-counts
+  rosterCounts: (token: string, clientId: string) =>
+    request<Record<string, number>>(`/clients/${clientId}/students/roster-counts`, {
+      headers: auth(token),
+    }),
+
+  // data/imports.controller.ts — GET /clients/:clientId/imports
+  listImports: (token: string, clientId: string) =>
+    request<{ data: unknown[] }>(`/clients/${clientId}/imports`, {
+      headers: auth(token),
+    }),
+
+  // data/imports.controller.ts — POST /clients/:clientId/imports/students
+  importStudents: (
+    token: string,
+    clientId: string,
+    body: Record<string, unknown>,
+  ) =>
+    request<{ status?: string; imported?: number; errors?: unknown[] }>(
+      `/clients/${clientId}/imports/students`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  // photos/photos.controller.ts — GET /clients/:clientId/photos
+  listPhotos: (token: string, clientId: string) =>
+    request<{ data: unknown[] }>(`/clients/${clientId}/photos`, {
+      headers: auth(token),
+    }),
+
+  // photos/photos.controller.ts — POST bulk ops (read the controller for body).
+  bulkPhotos: (token: string, clientId: string, body: Record<string, unknown>) =>
+    request<{ batchId?: string; queued?: number }>(
+      `/clients/${clientId}/photos/bulk`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  bulkMatchPhotos: (token: string, clientId: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/clients/${clientId}/photos/bulk-match`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // finance/finance.controller.ts — GET /clients/:clientId/invoices
+  listInvoices: (token: string, clientId: string) =>
+    request<{ data: unknown[] }>(`/clients/${clientId}/invoices`, {
+      headers: auth(token),
+    }),
+
+  // finance/finance.controller.ts — POST /clients/:clientId/invoices
+  issueInvoice: (token: string, clientId: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>(`/clients/${clientId}/invoices`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // finance/finance.controller.ts — POST /invoices/:invoiceId/initiate-payment
+  initiateInvoicePayment: (token: string, invoiceId: string) =>
+    request<{ status?: string; paymentUrl?: string }>(
+      `/invoices/${invoiceId}/initiate-payment`,
+      { method: 'POST', headers: auth(token) },
+    ),
+
+  // orders/orders.controller.ts — POST /projects/:projectId/quotes
+  createQuote: (token: string, projectId: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>(`/projects/${projectId}/quotes`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // orders/orders.controller.ts — POST /projects/:projectId/print-orders
+  createPrintOrder: (token: string, projectId: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string; orderId?: string }>(
+      `/projects/${projectId}/print-orders`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  // orders/orders.controller.ts — POST /print-orders/:orderId/release
+  releasePrintOrder: (token: string, orderId: string) =>
+    request<{ status?: string }>(`/print-orders/${orderId}/release`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+
+  // orders/orders.controller.ts — POST /production-jobs/:jobId/{start-printing,qc}
+  startPrinting: (token: string, jobId: string) =>
+    request<{ status?: string }>(`/production-jobs/${jobId}/start-printing`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+
+  productionQc: (token: string, jobId: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/production-jobs/${jobId}/qc`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // delivery/deliveries.controller.ts (base /orders)
+  readyForDispatch: (token: string, orderId: string) =>
+    request<{ status?: string }>(`/orders/${orderId}/ready-for-dispatch`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+
+  dispatchOrder: (token: string, orderId: string, body: Record<string, unknown>) =>
+    request<{ status?: string; shipmentId?: string }>(`/orders/${orderId}/dispatch`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  listShipments: (token: string, orderId: string) =>
+    request<{ data: unknown[] }>(`/orders/${orderId}/shipments`, {
+      headers: auth(token),
     }),
 };
 
