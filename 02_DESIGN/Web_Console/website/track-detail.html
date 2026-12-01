@@ -103,16 +103,10 @@
       <h2>Need help with this order?</h2><p class="sub">We reply within 24 hours.</p>
       <div class="form-actions"><a class="btn btn-p" href="support.html">Raise a ticket</a><a class="btn btn-o" href="account-orders.html">All orders</a></div>
     </div>
-    <p class="hint" style="margin-top:16px">Prototype — this page mirrors the tracking timeline with sample stage data.</p>
+    <p class="hint" style="margin-top:16px">Live status — order, payment, production and dispatch come from the backend by your tracking reference.</p>
   </div>
 </section>
-<script>document.addEventListener('DOMContentLoaded',function(){var q=new URLSearchParams(location.search).get('id');var r=document.querySelector('[data-track-result]');if(!r)return;
- if(!q){r.innerHTML='<div class="banner warn"><span class="b-ico">!</span><div><h4>No order number</h4><p>Open this page from <a href="track.html" style="color:var(--primary)">Track order</a> or <a href="account-orders.html" style="color:var(--primary)">My orders</a>.</p></div></div>';return;}
- var st=[['Order confirmed','done'],['Payment received','done'],['Pre-production / design proof','cur'],['Printing',''],['Quality check & packing',''],['Shipped',''],['Out for delivery',''],['Delivered','']];
- r.innerHTML='<div class="trk-head"><div><div class="lbl" style="color:var(--muted-foreground);font-size:.85rem">Order</div><div class="trk-status">'+q+'</div></div><div class="trk-status">In production</div></div>'+
- '<div class="trk-grid"><div><div class="lbl">ETA</div><b>'+new Date(Date.now()+6*864e5).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</b></div>'+
- '<div><div class="lbl">Payment</div><b>Paid</b></div><div><div class="lbl">Courier</div><b>Sample Logistics</b></div></div>'+
- '<ol class="tl">'+st.map(function(s){return '<li class="'+s[1]+'"><span class="tl-dot"></span><h4>'+s[0]+'</h4></li>';}).join('')+'</ol>';});</script>
+<script>/* the real timeline is rendered by site.js EDUM_TRACK from GET /public/track/:ref (uses ?ref= or ?id=) */</script>
 
 </main>
 

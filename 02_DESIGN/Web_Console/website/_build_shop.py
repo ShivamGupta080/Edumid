@@ -13,6 +13,7 @@ body = f"""
   <div class="wrap" style="max-width:1120px">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › Cart</nav>
     <h1 style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">Your cart</h1>
+    <div class="banner warn" data-catalog-note hidden style="margin-top:16px"><span class="b-ico" aria-hidden="true">!</span><div><h4>API offline — demo prices</h4><p>The backend catalogue could not be reached. Prices shown are demo data and checkout is NOT live.</p></div></div>
     <div class="cart-layout" style="margin-top:24px">
       <div>
         <div class="cart-list" data-cart-list aria-live="polite"></div>

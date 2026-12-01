@@ -15,7 +15,8 @@ body = f"""
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="cart.html">Cart</a> › Checkout</nav>
     <h1 style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">Checkout</h1>
     <ol class="stepper" aria-label="Checkout steps"><li class="cur"><b>1</b> Delivery</li><li><b>2</b> Payment</li><li><b>3</b> Confirmation</li></ol>
-    <div class="banner warn" style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">!</span><div><h4>Demo checkout</h4><p>Use any details — nothing is submitted and no payment is taken. Prototype only.</p></div></div>
+    <div class="banner info" style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">✓</span><div><h4>Live checkout</h4><p>Your order is created on the EdumID backend and paid via a secure payment link (50% advance, C82). Production is blocked until the advance is verified.</p></div></div>
+    <div class="banner warn" data-catalog-note hidden style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">!</span><div><h4>API offline — demo prices</h4><p>The backend catalogue could not be reached. Prices shown are demo data and checkout is NOT live.</p></div></div>
     <form data-checkout class="checkout-layout" novalidate>
       <div>
         <div class="panel" data-step-addr>
@@ -46,8 +47,9 @@ body = f"""
         </div>
         <div class="panel" data-step-pay hidden>
           <h2>You're almost done</h2>
-          <p class="sub">Delivery details captured. Continue to choose a payment method.</p>
-          <div class="form-actions"><a class="btn btn-p" href="payment.html">Continue to payment</a></div>
+          <p class="sub">Delivery details captured. We'll create your order on the backend and open a secure payment link for the 50% advance (C82).</p>
+          <div class="banner warn" data-checkout-status hidden></div>
+          <div class="form-actions"><button class="btn btn-p" type="button" data-place-order>Place order &amp; pay advance</button></div>
         </div>
       </div>
       <aside class="summary">
@@ -160,8 +162,10 @@ body = """
         <div><div class="lbl">Order number</div><div class="val" data-oid>EDU-00000000</div></div>
         <div><div class="lbl">Amount</div><div class="val" data-ototal>—</div></div>
         <div><div class="lbl">Payment</div><div class="val" data-omethod>—</div></div>
+        <div hidden><div class="lbl">Tracking ref</div><div class="val" data-pubref>—</div></div>
       </div>
       <p class="hint" style="text-align:center">Placed on <span data-odate>—</span></p>
+      <div style="text-align:center;margin-top:6px"><a class="btn btn-p" data-paylink hidden href="#">Pay advance →</a></div>
       <div class="next-steps">
         <h3>What happens next</h3>
         <ol>
@@ -176,11 +180,11 @@ body = """
         <a class="btn btn-o" href="account-orders.html">Go to My orders</a>
         <a class="btn btn-o" href="products.html">Continue shopping</a>
       </div>
-      <p class="hint" style="margin-top:18px">Prototype — no real order was placed and no payment was taken.</p>
+      <p class="hint" style="margin-top:18px">A payment is marked successful only after the gateway confirms it server-side (C87). Production starts once the 50% advance is verified.</p>
     </div>
   </div>
 </section>
-<script>document.addEventListener('DOMContentLoaded',function(){var id=document.querySelector('[data-oid]');var l=document.getElementById('track-link');if(id&&l&&id.textContent)l.href='track.html?id='+encodeURIComponent(id.textContent);});</script>
+<script>/* the tracking link + payment CTA are set by site.js EDUM_RENDER_CONFIRM using ?ref= (the real public ref) */</script>
 """
 render("confirmation.html", title="Order confirmed — EdumID", desc="Your EdumID order is confirmed. See what happens next and track your order.",
        canon="confirmation.html", body=body, ogtype="website", robots="noindex,nofollow", cta=("schools.html", "Apply as a school"))
@@ -197,7 +201,7 @@ body = """
     <div data-track-form-wrap style="margin-top:26px">
       <form class="panel" data-track-form novalidate>
         <div class="form-grid">
-          <div class="field"><label for="trk-q">Order number or mobile</label><input id="trk-q" data-track-q placeholder="EDU-00000000 or +91 …"><span class="hint">Tip: place a demo order to see a live example.</span></div>
+          <div class="field"><label for="trk-q">Tracking reference</label><input id="trk-q" data-track-q placeholder="Paste your tracking ref (from your confirmation)"><span class="hint">The tracking reference is the 32-character token shown on your order confirmation.</span></div>
           <div class="form-actions" style="align-items:flex-end"><button class="btn btn-p" type="submit">Track</button></div>
         </div>
       </form>
@@ -222,16 +226,10 @@ body = """
       <h2>Need help with this order?</h2><p class="sub">We reply within 24 hours.</p>
       <div class="form-actions"><a class="btn btn-p" href="support.html">Raise a ticket</a><a class="btn btn-o" href="account-orders.html">All orders</a></div>
     </div>
-    <p class="hint" style="margin-top:16px">Prototype — this page mirrors the tracking timeline with sample stage data.</p>
+    <p class="hint" style="margin-top:16px">Live status — order, payment, production and dispatch come from the backend by your tracking reference.</p>
   </div>
 </section>
-<script>document.addEventListener('DOMContentLoaded',function(){var q=new URLSearchParams(location.search).get('id');var r=document.querySelector('[data-track-result]');if(!r)return;
- if(!q){r.innerHTML='<div class="banner warn"><span class="b-ico">!</span><div><h4>No order number</h4><p>Open this page from <a href="track.html" style="color:var(--primary)">Track order</a> or <a href="account-orders.html" style="color:var(--primary)">My orders</a>.</p></div></div>';return;}
- var st=[['Order confirmed','done'],['Payment received','done'],['Pre-production / design proof','cur'],['Printing',''],['Quality check & packing',''],['Shipped',''],['Out for delivery',''],['Delivered','']];
- r.innerHTML='<div class="trk-head"><div><div class="lbl" style="color:var(--muted-foreground);font-size:.85rem">Order</div><div class="trk-status">'+q+'</div></div><div class="trk-status">In production</div></div>'+
- '<div class="trk-grid"><div><div class="lbl">ETA</div><b>'+new Date(Date.now()+6*864e5).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</b></div>'+
- '<div><div class="lbl">Payment</div><b>Paid</b></div><div><div class="lbl">Courier</div><b>Sample Logistics</b></div></div>'+
- '<ol class="tl">'+st.map(function(s){return '<li class="'+s[1]+'"><span class="tl-dot"></span><h4>'+s[0]+'</h4></li>';}).join('')+'</ol>';});</script>
+<script>/* the real timeline is rendered by site.js EDUM_TRACK from GET /public/track/:ref (uses ?ref= or ?id=) */</script>
 """
 render("track-detail.html", title="Order detail — EdumID", desc="Full production and delivery timeline for your EdumID order.",
        canon="track-detail.html", body=body, robots="noindex,nofollow", cta=("schools.html", "Apply as a school"))

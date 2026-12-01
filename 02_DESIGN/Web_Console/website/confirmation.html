@@ -103,8 +103,10 @@
         <div><div class="lbl">Order number</div><div class="val" data-oid>EDU-00000000</div></div>
         <div><div class="lbl">Amount</div><div class="val" data-ototal>—</div></div>
         <div><div class="lbl">Payment</div><div class="val" data-omethod>—</div></div>
+        <div hidden><div class="lbl">Tracking ref</div><div class="val" data-pubref>—</div></div>
       </div>
       <p class="hint" style="text-align:center">Placed on <span data-odate>—</span></p>
+      <div style="text-align:center;margin-top:6px"><a class="btn btn-p" data-paylink hidden href="#">Pay advance →</a></div>
       <div class="next-steps">
         <h3>What happens next</h3>
         <ol>
@@ -119,11 +121,11 @@
         <a class="btn btn-o" href="account-orders.html">Go to My orders</a>
         <a class="btn btn-o" href="products.html">Continue shopping</a>
       </div>
-      <p class="hint" style="margin-top:18px">Prototype — no real order was placed and no payment was taken.</p>
+      <p class="hint" style="margin-top:18px">A payment is marked successful only after the gateway confirms it server-side (C87). Production starts once the 50% advance is verified.</p>
     </div>
   </div>
 </section>
-<script>document.addEventListener('DOMContentLoaded',function(){var id=document.querySelector('[data-oid]');var l=document.getElementById('track-link');if(id&&l&&id.textContent)l.href='track.html?id='+encodeURIComponent(id.textContent);});</script>
+<script>/* the tracking link + payment CTA are set by site.js EDUM_RENDER_CONFIRM using ?ref= (the real public ref) */</script>
 
 </main>
 

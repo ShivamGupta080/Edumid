@@ -143,19 +143,25 @@
     });
   }
 
-  // ---------- CONFIRMATION (PP-13) ----------
+  // ---------- CONFIRMATION (PP-13) — REAL order, no fabricated data ----------
+  function renderNoOrder() {
+    var el = $('[data-confirm]'); if (!el) return;
+    el.innerHTML = '<div class="confirm-wrap"><div class="banner warn"><span class="b-ico">!</span><div><h4>No order to show</h4><p>We couldn\u2019t find a recent order here. Place one from <a href="checkout.html" style="color:var(--primary)">checkout</a>, or track an existing order from <a href="track.html" style="color:var(--primary)">Track order</a>.</p></div></div></div>';
+  }
   function initConfirm() {
     var el = $('[data-confirm]'); if (!el) return;
-    var id = qs('id'); var o = store.get('orders', []).find(function (x) { return x.id === id; }) || { id: id || 'EDU-00000000', total: 0, method: 'upi', date: new Date().toISOString() };
-    $('[data-oid]').textContent = o.id;
-    $('[data-ototal]').textContent = money(o.total);
-    $('[data-omethod]').textContent = ({ upi: 'UPI', card: 'Card', nb: 'Net banking', cod: 'Cash on delivery' })[o.method] || o.method;
-    $('[data-odate]').textContent = new Date(o.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-    if (window.__jsonld) {
-      var s = document.createElement('script'); s.type = 'application/ld+json';
-      s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Order', 'orderNumber': o.id, 'price': o.total, 'priceCurrency': 'INR' });
-      document.head.appendChild(s);
+    var ref = qs('ref') || qs('id');
+    var last = null;
+    try { last = JSON.parse(sessionStorage.getItem('edumid.lastOrder') || 'null'); } catch (e) {}
+    // Prefer the real order just created (sessionStorage), else fetch by ref.
+    if (last && last.public_ref) { if (window.EDUM_RENDER_CONFIRM) window.EDUM_RENDER_CONFIRM(last); return; }
+    if (ref && window.EDUM_GET_ORDER) {
+      $('[data-oid]').textContent = 'Loading…';
+      window.EDUM_GET_ORDER(ref).then(function (d) { if (window.EDUM_RENDER_CONFIRM) window.EDUM_RENDER_CONFIRM(d); })
+        .catch(function () { renderNoOrder(); });
+      return;
     }
+    renderNoOrder();
   }
 
   // ---------- TRACK (PP-14/15) ----------
@@ -164,6 +170,9 @@
     ['Printing', ''], ['Quality check & packing', ''], ['Shipped', ''], ['Out for delivery', ''], ['Delivered', '']
   ];
   function initTrack() {
+    // Real tracking (GET /public/track/:ref) is wired by site.js — the mock
+    // lookup below is only a last-resort fallback when site.js isn't present.
+    if (window.EDUM_TRACK) return;
     var form = $('[data-track-form]'); if (!form) return;
     form.onsubmit = function (e) {
       e.preventDefault();

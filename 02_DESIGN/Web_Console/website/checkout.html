@@ -98,7 +98,8 @@
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="cart.html">Cart</a> › Checkout</nav>
     <h1 style="font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px">Checkout</h1>
     <ol class="stepper" aria-label="Checkout steps"><li class="cur"><b>1</b> Delivery</li><li><b>2</b> Payment</li><li><b>3</b> Confirmation</li></ol>
-    <div class="banner warn" style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">!</span><div><h4>Demo checkout</h4><p>Use any details — nothing is submitted and no payment is taken. Prototype only.</p></div></div>
+    <div class="banner info" style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">✓</span><div><h4>Live checkout</h4><p>Your order is created on the EdumID backend and paid via a secure payment link (50% advance, C82). Production is blocked until the advance is verified.</p></div></div>
+    <div class="banner warn" data-catalog-note hidden style="margin-bottom:20px"><span class="b-ico" aria-hidden="true">!</span><div><h4>API offline — demo prices</h4><p>The backend catalogue could not be reached. Prices shown are demo data and checkout is NOT live.</p></div></div>
     <form data-checkout class="checkout-layout" novalidate>
       <div>
         <div class="panel" data-step-addr>
@@ -129,8 +130,9 @@
         </div>
         <div class="panel" data-step-pay hidden>
           <h2>You're almost done</h2>
-          <p class="sub">Delivery details captured. Continue to choose a payment method.</p>
-          <div class="form-actions"><a class="btn btn-p" href="payment.html">Continue to payment</a></div>
+          <p class="sub">Delivery details captured. We'll create your order on the backend and open a secure payment link for the 50% advance (C82).</p>
+          <div class="banner warn" data-checkout-status hidden></div>
+          <div class="form-actions"><button class="btn btn-p" type="button" data-place-order>Place order &amp; pay advance</button></div>
         </div>
       </div>
       <aside class="summary">

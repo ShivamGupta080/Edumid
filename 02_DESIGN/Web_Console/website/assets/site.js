@@ -31,6 +31,37 @@
     return 'linear-gradient(135deg, hsl(' + a + ' 62% 62%), hsl(' + b + ' 66% 50%))';
   }
 
+  /* ---------- 0. Real public backend API (C67 / C79 / C82 / C87) ----------
+     ONE constant controls every public commerce call. Default is same-origin
+     `/api/v1` (production: served behind a reverse proxy that proxies the
+     backend's global prefix). For the local static-serve demo (python -m
+     http.server on :8801) against the backend on :3000, set
+     `window.EDUM_API_BASE = 'http://localhost:3000/api/v1'` BEFORE this script
+     loads, and the backend must allow CORS for the browser to reach it.
+     No invented data anywhere: every call hits the real /public/* surface. */
+  window.EDUM_API_BASE = window.EDUM_API_BASE || '/api/v1';
+  function apiGet(path) {
+    return fetch(window.EDUM_API_BASE + path, { headers: { 'Accept': 'application/json' } });
+  }
+  function apiPost(path, body) {
+    return fetch(window.EDUM_API_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+  // Surface the backend's structured {code,message} (or generic status) honestly.
+  function apiErrorMessage(res, j) {
+    if (res.status === 404) return 'not found (no order matches that reference)';
+    var d = (j && (j.data || j)) || {};
+    return d.message || (j && j.message) || ('Request failed (' + res.status + ')');
+  }
+  // Parse JSON tolerantly: a non-JSON body (e.g. a proxy/static 404 HTML page)
+  // must never surface as a raw SyntaxError — fall back to a status-based message.
+  function apiJson(res) {
+    return res.json().catch(function () { return {}; });
+  }
+
   /* ---------- 1. Theme toggle (persist + prefers-color-scheme) ---------- */
   var THEME_KEY = 'edumid-theme';
   function applyTheme(t) {
@@ -162,6 +193,9 @@
   // Volume pricing tiers: qty → per-unit base price (mock).
   var TIERS = [[50, 24], [100, 19], [250, 15], [500, 12], [1000, 9.5], [5000, 7.5]];
   function baseUnit(qty) {
+    // When a live product rate is loaded (GET /public/product/:id), it is the
+    // per-unit base; otherwise the mock volume tiers below remain the demo fallback.
+    if (pdpBaseRate != null && pdpBaseRate > 0) return pdpBaseRate;
     var q = Number(qty) || 0, price = TIERS[TIERS.length - 1][1];
     for (var i = 0; i < TIERS.length; i++) { if (q <= TIERS[i][0]) { price = TIERS[i][1]; break; } }
     return price;
@@ -241,24 +275,36 @@
       });
       renderCalc(form);
     });
+    // Let a late live-rate load (PDP) re-render every calculator on the page.
+    window.__edumRefreshCalc = function () { forms.forEach(function (f) { renderCalc(f); }); };
   }
 
   /* ---------- 7. Catalogue: filters, sort, view toggle, lazy load ---------- */
   /* Single source of truth: EDUM_CATALOG (Web_Console/_shared/catalog.js).
      PRODUCTS below is DERIVED from the canonical catalog — names, prices and
-     visuals are not hardcoded here any more. cat = portal slug, base = portal rate. */
-  var PRODUCTS = (window.EDUM_CATALOG ? EDUM_CATALOG.PRINT : [])
-    .filter(function (p) { return p.status === 'Active' && p.slug; })
-    .map(function (p) {
-      var v = EDUM_CATALOG.visual(p.category);
-      return {
-        id: p.id, name: p.name, cat: p.slug, base: EDUM_CATALOG.rateFor(p, 'portal'),
-        material: (p.variants[0] ? p.variants[0].opts[0] : 'Standard'),
-        finish: (p.variants[1] ? p.variants[1].opts[0] : 'Standard'),
-        shape: 'Standard', popular: 80, sold: 1000, newest: 8, tags: [],
-        desc: p.desc, emoji: v.emoji, tint: v.tint, visual: v.style, sku: p.sku
-      };
-    });
+     visuals are not hardcoded here any more. cat = portal slug, base = portal rate.
+     When the live API (GET /public/catalog) is reachable, PRODUCTS_LIVE replaces
+     it and carries the API's authoritative `purchasable` flag (Active + priced);
+     when the API is unreachable we fall back to EDUM_CATALOG and flag the cart
+     'API offline — demo prices' so the user knows checkout is not live. */
+  var PRODUCTS_LIVE = null;
+  var catalogueRefresh = null; // set by initCatalogue so a late API load can re-render
+  function deriveProducts(items) {
+    return (items || []).filter(function (p) { return p.status === 'Active' && p.slug; })
+      .map(function (p) {
+        var v = (window.EDUM_CATALOG && EDUM_CATALOG.visual) ? EDUM_CATALOG.visual(p.category) : { emoji: '🪪', tint: '#3b82f6' };
+        return {
+          id: p.id, name: p.name, cat: p.slug,
+          base: (p.rate != null && typeof p.rate === 'number') ? p.rate : (window.EDUM_CATALOG ? EDUM_CATALOG.rateFor(p, 'portal') : 0),
+          material: (p.variants && p.variants[0] && p.variants[0].opts[0]) || 'Standard',
+          finish: (p.variants && p.variants[1] && p.variants[1].opts[0]) || 'Standard',
+          shape: 'Standard', popular: 80, sold: 1000, newest: 8, tags: [],
+          desc: p.desc, emoji: v.emoji, tint: v.tint, visual: v.style, sku: p.sku,
+          purchasable: p.purchasable !== false // API authority; fallback Active items are purchasable
+        };
+      });
+  }
+  var PRODUCTS = deriveProducts(window.EDUM_CATALOG ? EDUM_CATALOG.PRINT : []);
   function visualSVG(style, emoji, tint) {
     // category-aware mockup: emoji on category tint (one visual system, per category)
     var icon = emoji || '🪪';
@@ -266,8 +312,18 @@
       '<span style="font-size:44px;line-height:1" aria-hidden="true">' + icon + '</span></div>';
   }
   function pcardHTML(p) {
+    if (p.purchasable === false) {
+      return '<div class="pcard is-na" aria-disabled="true">' +
+        visualSVG(p.visual, p.emoji, p.tint) +
+        '<div class="pcard-body">' +
+          '<h3>' + p.name + '</h3>' +
+          '<span class="meta">' + p.material + ' · ' + p.finish + '</span>' +
+          '<span class="meta">' + p.desc + '</span>' +
+          '<div class="price-row"><span class="muted" style="font-size:13px">Not available for purchase</span></div>' +
+        '</div></div>';
+    }
     return '' +
-      '<a class="pcard" href="product.html" data-id="' + p.id + '" aria-label="' + p.name + '">' +
+      '<a class="pcard" href="product.html?id=' + encodeURIComponent(p.id) + '" data-id="' + p.id + '" aria-label="' + p.name + '">' +
         visualSVG(p.visual, p.emoji, p.tint) +
         '<div class="pcard-body">' +
           '<h3>' + p.name + '</h3>' +
@@ -290,7 +346,7 @@
 
     function checked(name) { return $all('input[name="' + name + '"]:checked').map(function (i) { return i.value; }); }
     function filtered() {
-      var list = PRODUCTS.filter(function (p) {
+      var list = (PRODUCTS_LIVE || PRODUCTS).filter(function (p) {
         if (state.cats.length && state.cats.indexOf(p.cat) === -1) return false;
         if (state.materials.length && state.materials.indexOf(p.material) === -1) return false;
         if (state.finishes.length && state.finishes.indexOf(p.finish) === -1) return false;
@@ -371,6 +427,8 @@
       };
       mq.addEventListener('input', upd); upd();
     }
+    // Let a late live-catalog response re-render the grid.
+    catalogueRefresh = render;
   }
 
   /* ---------- 8. Product gallery (10+ angles + video placeholder) ---------- */
@@ -527,73 +585,315 @@
     });
   }
 
-  /* ---------- 13. Checkout (mock Razorpay) ---------- */
+  /* ---------- 13. Real checkout (POST /public/checkout — C67/C79/C82/C87) ----------
+     The cart is the shared localStorage store ('edumid.cart') that app.js's
+     window.ECART also reads. We post the REAL CheckoutDto shape:
+       { items:[{product_id,qty}], customer:{name,email,phone,school?},
+         address:{line1,line2?,city,state,pincode}, idempotency_key }
+     and on success we show the server's C81 Payment Link + the public_ref on
+     confirmation.html. A payment is NEVER marked Successful here — only a
+     server-verified gateway webhook can do that (C87). If the API is down we
+     show an honest 'checkout unavailable' state; we never fabricate an order id
+     or a payment success. */
+  var pdpBaseRate = null;
+  function cartItems() {
+    if (window.ECART && window.ECART.items) return window.ECART.items;
+    try { return JSON.parse(localStorage.getItem('edumid.cart') || '[]'); } catch (e) { return []; }
+  }
+  function clearCart() {
+    if (window.ECART) { window.ECART.items = []; window.ECART.save(); }
+    try { localStorage.setItem('edumid.cart', '[]'); } catch (e) {}
+    renderCartBadge();
+  }
+  function productIdFor(item) {
+    if (item && item.product_id) return item.product_id;
+    if (item && item.sku && window.EDUM_CATALOG && EDUM_CATALOG.bySku) {
+      var p = EDUM_CATALOG.bySku(item.sku);
+      if (p) return p.id;
+    }
+    return null;
+  }
+  function purchasableId(id) {
+    // Authority: live API projection first (its `purchasable`), then the shared
+    // catalogue (Active only). Draft/Archived are never purchasable (C-catalog).
+    if (PRODUCTS_LIVE) {
+      for (var i = 0; i < PRODUCTS_LIVE.length; i++) if (PRODUCTS_LIVE[i].id === id) return PRODUCTS_LIVE[i].purchasable !== false;
+    }
+    var c = (window.EDUM_CATALOG && EDUM_CATALOG.byId) ? EDUM_CATALOG.byId(id) : null;
+    return !!(c && c.status === 'Active');
+  }
   function initCheckout() {
     var form = $('[data-checkout]');
     if (!form) return;
-    var summaryTotal = $('[data-summary-total]');
-    var payBtn = $('[data-pay-btn]');
-    var modal = $('[data-pay-modal]');
-    var result = $('[data-order-result]');
-    function token() {
-      var s = 'EDM-';
-      var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      // seed a small deterministic PRNG from the form's token seed + time
-      var seed = (form.dataset.tokenSeed || 'edumid') + ':' + Date.now();
-      var h = hash(seed);
-      for (var i = 0; i < 10; i++) {
-        h = (Math.imul(h, 1103515245) + 12345) >>> 0;   // 32-bit LCG
-        s += chars[(h >>> 4) % chars.length];
-      }
-      return s;
+    var payBtn = $('[data-place-order]') || $('[data-place-order]', form);
+    var status = $('[data-checkout-status]') || $('[data-checkout-status]', form);
+    var btnLabel = payBtn ? payBtn.textContent : '';
+    function setStatus(kind, title, text) {
+      if (!status) return;
+      status.hidden = false;
+      status.className = 'banner ' + (kind || 'warn');
+      status.innerHTML = '<span class="b-ico" aria-hidden="true">' + (kind === 'ok' ? '✓' : '!') + '</span>' +
+        '<div><h4>' + title + '</h4><p>' + text + '</p></div>';
     }
-    if (payBtn) payBtn.addEventListener('click', function () {
+    if (!payBtn) return;
+    payBtn.addEventListener('click', function () {
       var ok = true;
       $all('.input[data-required] input, .input[data-required] select, .input[data-required] textarea', form).forEach(function (f) {
         var bad = !f.value.trim() || (f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.value));
         var w = f.closest('.input'); if (w) w.classList.toggle('invalid', bad); if (bad) ok = false;
       });
-      var phone = $('[data-phone]', form);
-      if (phone && !/^[0-9+\-\s()]{7,15}$/.test(phone.value)) { var w2 = phone.closest('.input'); if (w2) w2.classList.add('invalid'); ok = false; }
-      if (!ok) return;
-      if (modal) {
-        modal.hidden = false;
-        var t = $('[data-pay-timer]', modal);
-        if (t) { var left = 15; t.textContent = 'Simulated gateway closes in ' + left + 's'; }
+      var phone = $('#co-phone');
+      if (phone && phone.value && !/^[0-9+\-\s()]{7,15}$/.test(phone.value)) {
+        var wp = phone.closest('.input'); if (wp) wp.classList.add('invalid'); ok = false;
       }
-    });
-    var confirmBtn = $('[data-pay-confirm]');
-    if (confirmBtn) confirmBtn.addEventListener('click', function () {
-      if (modal) modal.hidden = true;
-      var tk = token();
-      form.dataset.tokenSeed = tk;
-      if (summaryTotal) summaryTotal.textContent = money(Number(form.getAttribute('data-total') || 0));
-      if (result) {
-        result.hidden = false;
-        var tkNode = $('[data-token]', result);
-        if (tkNode) tkNode.textContent = tk;
-        result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!ok) { setStatus('warn', 'Check your details', 'Please complete the delivery details (name, phone, email, address, PIN).'); return; }
+
+      if (window.EDUM_API_OFFLINE) {
+        setStatus('warn', 'Checkout unavailable', 'The backend API is offline — demo prices are shown. No order was created and no payment was taken.');
+        return;
       }
-      var payBox = $('[data-pay-panel]');
-      if (payBox) payBox.hidden = true;
+
+      var items = cartItems().map(function (i) {
+        return { product_id: productIdFor(i), qty: Math.max(1, Number(i.qty) || 1) };
+      }).filter(function (it) { return it.product_id; });
+      if (!items.length) { setStatus('warn', 'Empty cart', 'Your cart is empty — add a product before checking out.'); return; }
+      var blocked = items.filter(function (it) { return !purchasableId(it.product_id); });
+      if (blocked.length) {
+        setStatus('warn', 'Some items are unavailable',
+          blocked.map(function (b) { return b.product_id; }).join(', ') +
+          ' is no longer available for purchase. Remove it from the cart and try again.');
+        return;
+      }
+
+      var dto = {
+        items: items,
+        customer: {
+          name: $('#co-name') ? $('#co-name').value.trim() : '',
+          email: $('#co-email') ? $('#co-email').value.trim() : undefined,
+          phone: $('#co-phone') ? $('#co-phone').value.replace(/\s+/g, '') : undefined,
+        },
+        address: {
+          line1: $('#co-addr') ? $('#co-addr').value.trim() : '',
+          line2: ($('#co-land') && $('#co-land').value.trim()) || undefined,
+          city: $('#co-city') ? $('#co-city').value.trim() : '',
+          state: $('#co-state') ? $('#co-state').value.trim() : '',
+          pincode: $('#co-pin') ? $('#co-pin').value.trim() : '',
+        },
+        idempotency_key: window.EDUM_IDEMPOTENCY_KEY ||
+          (window.EDUM_IDEMPOTENCY_KEY = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)),
+      };
+
+      if (payBtn) { payBtn.disabled = true; payBtn.textContent = 'Placing order…'; }
+      setStatus('warn', 'Placing order', 'Creating your order on the EdumID backend…');
+
+      apiPost('/checkout', dto).then(function (res) {
+        return apiJson(res).then(function (j) {
+          if (!res.ok) throw new Error(apiErrorMessage(res, j));
+          return j;
+        });
+      }).then(function (j) {
+        var d = (j && j.data) || {};
+        if (!d.public_ref) throw new Error('The backend did not return an order reference.');
+        // Persist the REAL order for confirmation + tracking (C82 50/50 terms).
+        try { sessionStorage.setItem('edumid.lastOrder', JSON.stringify(d)); } catch (e) {}
+        clearCart();
+        setStatus('ok', 'Order created', 'Order ' + (d.order_no || d.public_ref) + ' created — opening payment…');
+        location.href = 'confirmation.html?ref=' + encodeURIComponent(d.public_ref);
+      }).catch(function (err) {
+        setStatus('warn', 'Checkout unavailable',
+          'We could not create your order right now. ' +
+          ((err && err.message) || 'The payment service did not respond.') +
+          ' No order was created and no payment was taken — please try again.');
+        if (payBtn) { payBtn.disabled = false; payBtn.textContent = btnLabel; }
+      });
     });
-    var cancelBtn = $('[data-pay-cancel]');
-    if (cancelBtn) cancelBtn.addEventListener('click', function () { if (modal) modal.hidden = true; });
   }
 
-  /* ---------- 14. Cart badge (mock) ---------- */
+  /* ---------- 14. Cart (real add-to-cart) + shared store ---------- */
+  function renderCartBadge() {
+    var items = cartItems();
+    var n = items.reduce(function (s, i) { return s + (Number(i.qty) || 0); }, 0);
+    $all('[data-cart-count]').forEach(function (el) { el.hidden = n === 0; el.textContent = String(n); });
+  }
   function initCart() {
-    var btns = $all('[data-add-cart]');
-    var badge = $('.cart-count');
-    var n = 0;
-    btns.forEach(function (b) {
+    renderCartBadge();
+    $all('[data-add-cart]').forEach(function (b) {
       b.addEventListener('click', function () {
-        n += 1;
-        if (badge) { badge.textContent = String(n); badge.hidden = false; }
+        var id = b.dataset.id || window.EDUM_PDP_ID || 'P-1001';
+        var cat = (window.EDUM_CATALOG && EDUM_CATALOG.byId) ? EDUM_CATALOG.byId(id) : null;
+        if (!cat) { b.textContent = 'Product unavailable'; return; }
+        if (cat.status !== 'Active') { b.textContent = 'Not available'; return; }
+        var r = cat.rate || {};
+        var rate = (r.b2c != null) ? r.b2c : ((r.portal != null) ? r.portal : 0);
+        var qtyEl = $('[data-calc-qty]');
+        var qty = Math.max(Number(cat.moq || 1), Number(qtyEl ? qtyEl.value : cat.moq || 50) || (cat.moq || 50));
+        var item = { sku: cat.sku, product_id: cat.id, name: cat.name, price: rate, qty: qty, attrs: (cat.unit || '') };
+        var items = cartItems();
+        var ex = null;
+        for (var i = 0; i < items.length; i++) if (items[i].sku === item.sku) { ex = items[i]; break; }
+        if (ex) ex.qty += qty; else items.push(item);
+        try { localStorage.setItem('edumid.cart', JSON.stringify(items)); } catch (e) {}
+        if (window.ECART) { window.ECART.items = items; window.ECART.save(); }
+        renderCartBadge();
         var orig = b.textContent;
-        b.textContent = '✓ Added (mock)';
+        b.textContent = '✓ Added (' + qty + ')';
         setTimeout(function () { b.textContent = orig; }, 1400);
       });
+    });
+  }
+
+  /* ---------- 15. Real tracking (GET /public/track/:ref — C82/C87) ---------- */
+  function trackStages(t) {
+    var st = t.order_status || 'confirmed';
+    var paid = !!(t.payment && t.payment.verified);
+    var ship = t.dispatch;
+    var steps = [
+      { n: 'Order confirmed', done: true },
+      { n: 'Payment received', done: paid },
+      { n: 'Pre-production / design proof', done: paid && st !== 'confirmed' },
+      { n: 'Printing', done: st === 'printing' || st === 'in_production' || st === 'qc' || st === 'completed' },
+      { n: 'Quality check & packing', done: st === 'qc' || st === 'completed' },
+      { n: 'Shipped', done: !!ship },
+      { n: 'Out for delivery', done: !!ship && ship.status === 'out_for_delivery' },
+      { n: 'Delivered', done: st === 'completed' || (!!ship && ship.status === 'delivered') },
+    ];
+    var curIdx = -1;
+    for (var i = 0; i < steps.length; i++) if (!steps[i].done) { curIdx = i; break; }
+    if (curIdx === -1) curIdx = steps.length - 1;
+    return steps.map(function (s, i) { return { n: s.n, cls: s.done ? 'done' : (i === curIdx ? 'cur' : '') }; });
+  }
+  function trackHTML(t) {
+    var paid = !!(t.payment && t.payment.verified);
+    var ship = t.dispatch;
+    var label = ({ confirmed: 'Awaiting payment', released: 'In production', printing: 'In production', in_production: 'In production', qc: 'Quality check', completed: 'Delivered' })[t.order_status] || t.order_status || '—';
+    var steps = trackStages(t);
+    return '<div class="trk-head"><div><div class="lbl" style="color:var(--muted-foreground);font-size:.85rem">Order</div>' +
+      '<div class="trk-status">' + (t.order_no || t.public_ref || '—') + '</div></div>' +
+      '<div class="trk-status">' + label + '</div></div>' +
+      '<div class="trk-grid">' +
+      '<div><div class="lbl">Total</div><b>' + money(t.amount_total) + '</b></div>' +
+      '<div><div class="lbl">Advance (50%)</div><b>' + money(t.advance_amount) + '</b></div>' +
+      '<div><div class="lbl">Payment</div><b>' + (paid ? 'Paid ✓' : 'Unpaid') + '</b></div>' +
+      '</div>' +
+      (t.production && t.production.blocked
+        ? '<div class="banner warn" style="margin-top:14px"><span class="b-ico">!</span><div><h4>Production on hold</h4><p>Production is blocked until the 50% advance is server-verified (C82).</p></div></div>'
+        : '') +
+      (ship
+        ? '<div class="trk-grid" style="margin-top:10px"><div><div class="lbl">Courier</div><b>' + (ship.carrier || ship.channel || '—') + '</b></div>' +
+          '<div><div class="lbl">AWB / tracking</div><b>' + (ship.awb_no || ship.tracking_no || '—') + '</b></div>' +
+          '<div><div class="lbl">Status</div><b>' + (ship.status || '—') + '</b></div></div>'
+        : '') +
+      '<ol class="tl">' + steps.map(function (s) { return '<li class="' + s.cls + '"><span class="tl-dot"></span><h4>' + s.n + '</h4></li>'; }).join('') + '</ol>';
+  }
+  window.EDUM_TRACK = function (q) {
+    var box = $('[data-track-result]');
+    if (!box) return;
+    box.hidden = false;
+    box.innerHTML = '<p class="muted">Looking up ' + q + '…</p>';
+    apiGet('/track/' + encodeURIComponent(q)).then(function (res) {
+      return apiJson(res).then(function (j) {
+        if (!res.ok) throw new Error(apiErrorMessage(res, j));
+        return j;
+      });
+    }).then(function (j) {
+      var t = (j && j.data) || {};
+      if (!t.public_ref) throw new Error('No tracking data returned.');
+      box.innerHTML = trackHTML(t);
+    }).catch(function (err) {
+      box.innerHTML = '<div class="banner warn"><span class="b-ico">!</span><div><h4>Order not found</h4><p>' +
+        ((err && err.message) || 'No order matches that reference.') +
+        ' Enter the tracking reference from your confirmation (32-char public ref), or place an order first.</p></div></div>';
+    });
+  };
+  window.EDUM_TRACK_DETAIL = window.EDUM_TRACK;
+  function initTrackApi() {
+    var params = new URLSearchParams(location.search);
+    var ref = params.get('ref') || params.get('id');
+    var form = $('[data-track-form]');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var qEl = $('[data-track-q]', form);
+        var q = qEl ? qEl.value.trim() : '';
+        if (q) window.EDUM_TRACK(q);
+      });
+    }
+    if (ref && $('[data-track-result]')) window.EDUM_TRACK(ref);
+  }
+
+  /* ---------- 16. Product detail (GET /public/product/:id) ---------- */
+  function initPdp() {
+    var id = new URLSearchParams(location.search).get('id') || 'P-1001';
+    window.EDUM_PDP_ID = id;
+    function apply(p) {
+      var rate = (p.rate != null && typeof p.rate === 'number') ? p.rate : null;
+      var title = $('.page-hero h1') || $('.pdp-info h1');
+      if (title && p.name) title.textContent = p.name;
+      var sub = $('.pdp-info .sub') || $('.page-hero p');
+      if (sub && rate != null) sub.textContent = 'From ₹' + rate + ' per unit. ' + (p.desc || '');
+      if (rate != null) {
+        pdpBaseRate = Number(rate);
+        if (window.__edumRefreshCalc) window.__edumRefreshCalc();
+      }
+      var moqRow = $all('.spec-table tr').filter(function (tr) { return /MOQ/i.test(tr.textContent); })[0];
+      if (moqRow && p.moq) { var td = moqRow.querySelectorAll('td'); if (td[0]) td[0].textContent = p.moq + ' pieces'; }
+      var add = $('[data-add-cart]');
+      if (add && p.purchasable === false) { add.disabled = true; add.textContent = 'Not available'; }
+    }
+    apiGet('/product/' + encodeURIComponent(id)).then(function (res) {
+      if (!res.ok) throw new Error('not found');
+      return apiJson(res);
+    }).then(function (j) { apply((j && j.data) || {}); })
+    .catch(function () {
+      var cat = (window.EDUM_CATALOG && EDUM_CATALOG.byId) ? EDUM_CATALOG.byId(id) : null;
+      if (cat) {
+        var r = cat.rate || {};
+        apply({ name: cat.name, rate: (r.b2c != null ? r.b2c : r.portal), desc: cat.desc, moq: cat.moq, purchasable: cat.status === 'Active' });
+      }
+    });
+  }
+
+  /* ---------- 17. Confirmation helpers (real order, C82) ---------- */
+  window.EDUM_GET_ORDER = function (ref) {
+    return apiGet('/track/' + encodeURIComponent(ref)).then(function (res) {
+      return apiJson(res).then(function (j) {
+        if (!res.ok) throw new Error(apiErrorMessage(res, j));
+        return (j && j.data) || {};
+      });
+    });
+  };
+  window.EDUM_RENDER_CONFIRM = function (d) {
+    var total = (d.amount != null) ? d.amount : d.amount_total;
+    var adv = (d.advance != null) ? d.advance : d.advance_amount;
+    var paid = d.payment_status === 'successful' || d.payment_status === 'paid' || (d.payment && d.payment.verified);
+    var set = function (sel, v) { var n = $(sel); if (n) n.textContent = v; };
+    set('[data-oid]', d.order_no || d.public_ref || '—');
+    set('[data-ototal]', money(total));
+    set('[data-omethod]', paid ? 'Paid ✓' : (adv != null ? 'Advance due ' + money(adv) + ' (50%)' : 'Awaiting payment'));
+    set('[data-odate]', new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }));
+    var refEl = $('[data-pubref]');
+    if (refEl) { refEl.textContent = d.public_ref || '—'; refEl.closest('.lbl-block, div') && refEl.parentNode && (refEl.parentNode.hidden = false); }
+    var pl = $('[data-paylink]');
+    if (pl && d.payment_link) { pl.href = d.payment_link; pl.hidden = false; pl.textContent = 'Pay advance ' + (adv != null ? money(adv) : '') + ' →'; }
+    var tl = $('#track-link');
+    if (tl && d.public_ref) tl.href = 'track.html?ref=' + encodeURIComponent(d.public_ref);
+  };
+  function initPublicCatalog() {
+    apiGet('/catalog').then(function (res) {
+      if (!res.ok) throw new Error('catalog ' + res.status);
+      return apiJson(res);
+    }).then(function (j) {
+      var items = (j && j.data) || [];
+      if (!items.length) throw new Error('empty catalog');
+      PRODUCTS_LIVE = deriveProducts(items);
+      window.EDUM_API_OFFLINE = false;
+      if (catalogueRefresh) catalogueRefresh();
+    }).catch(function () {
+      // Documented graceful fallback: keep EDUM_CATALOG-derived products and
+      // mark the cart so the user knows checkout is NOT live.
+      window.EDUM_API_OFFLINE = true;
+      $all('[data-catalog-note]').forEach(function (n) { n.hidden = false; });
+      if (catalogueRefresh) catalogueRefresh();
     });
   }
 
@@ -603,6 +903,7 @@
     initTheme(); initNav(); initReveal(); initSlider(); initCountdowns();
     initCalculators(); initCatalogue(); initGallery(); initTemplates();
     initFaq(); initForms(); initChat(); initCheckout(); initCart();
+    initPublicCatalog(); initTrackApi(); initPdp();
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 })();
