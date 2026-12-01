@@ -242,4 +242,53 @@ class Api {
     final students = data['students'];
     return students is List ? students : const [];
   }
+
+  // ─── Attendance (C16/C34) — daily class marking + audited override ────────
+
+  /// POST /attendance/bulk — Class Teacher bulk-marks ONE class for a date
+  /// (daily; `period` omitted) or a period. Body matches BulkMarkDto:
+  /// {class_id, att_date (YYYY-MM-DD), period?, marks:[{student_id,status}...]}
+  /// Idempotent upsert server-side. A class the caller is not assigned to is
+  /// rejected with 403/404 (C16) — surfaced to the UI, never faked.
+  Future<Map<String, dynamic>> bulkAttendance(Map<String, dynamic> body) =>
+      _schoolPost('/attendance/bulk', body);
+
+  /// GET /attendance/summary — present/absent/late counts within the caller's
+  /// scope. [query] keys map to AttendanceSummaryQuery:
+  /// {class_id?, att_date?, date_from?, date_to?}. Query params are appended
+  /// inline (the GET helpers take a path). Returns the `data` map
+  /// ({scope, att_date, classes:[{class_id,class_name,present,absent,late,total}]}).
+  Future<Map<String, dynamic>> attendanceSummary(Map<String, dynamic> query) {
+    final qs = query.entries
+        .where((e) => e.value != null && '${e.value}'.trim().isNotEmpty)
+        .map((e) => '${Uri.encodeQueryComponent(e.key)}='
+            '${Uri.encodeQueryComponent('${e.value}'.trim())}')
+        .join('&');
+    final path =
+        qs.isEmpty ? '/attendance/summary' : '/attendance/summary?$qs';
+    return _schoolMap(path);
+  }
+
+  /// GET /attendance/roster/:classId — the roster of ONE class the caller may
+  /// mark (C16). The backend returns {data:[...]} where the rows carry ONLY
+  /// identification fields (id, admissionNo, rollNo, fullName, status) per C28
+  /// (no parent PII). Unwraps the `data` list.
+  Future<List<dynamic>> attendanceRoster(String classId) async {
+    final r = await _get('/attendance/roster/$classId');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('attendance/roster/$classId ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PATCH /attendance/:id/override — Principal audited override (C16).
+  /// Body matches OverrideAttendanceDto: {status, override_reason} (the reason
+  /// key is `override_reason` per the backend DTO, not `reason`). Records the
+  /// previous value, new value, reason and timestamp server-side.
+  Future<Map<String, dynamic>> overrideAttendance(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/attendance/$id/override', body);
 }

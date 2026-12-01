@@ -38,7 +38,7 @@ class RoleRouter {
       case 'parent':
         return const ParentDashboard();
       case 'teacher':
-        return const TeacherApp();
+        return TeacherApp(api: api);
       case 'school_admin':
       case 'principal':
         return PrincipalApp(api: api);
