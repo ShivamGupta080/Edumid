@@ -940,6 +940,15 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
   .topbar { gap: 6px; padding: 0 8px; }
   .topbar .topbar-actions { gap: 2px; }
 }
+
+/* ---- Finance enhancement: C83 vendor expenses & profit, C72 commission ---- */
+.sv-fin-tabs { margin-top: 18px; }
+.sv-fin-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
+.sv-fin-stat { background: var(--surface-1, #F7F2FA); border: 1px solid var(--outline-variant); border-radius: 12px; padding: 12px 14px; }
+.sv-fin-stat .v { font-size: 18px; font-weight: 700; }
+.sv-fin-stat .l { font-size: 12px; color: var(--on-surface-variant); }
+.sv-fin-amt { font-variant-numeric: tabular-nums; }
+.sv-doc { font-family: monospace; font-size: 12px; }
 </style>
 <script src="_shared/catalog.js"></script>
 </head>
@@ -1175,6 +1184,38 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
     <div class="modal-foot">
       <button class="btn btn-text" data-act="close-withdraw">Cancel</button>
       <button class="btn btn-primary" data-act="submit-withdraw">Request via Main Vendor</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="svModalExpense" role="dialog" aria-modal="true" aria-labelledby="svExpenseTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svExpenseTitle">Record an expense</div>
+        <div class="card-sub">C83 · my own business expense · visible only to me and authorised Super Admins</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svExpenseBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-expense">Cancel</button>
+      <button class="btn btn-primary" data-act="save-expense">Save expense</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="svModalReassign" role="dialog" aria-modal="true" aria-labelledby="svReassignTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svReassignTitle">Request attribution change</div>
+        <div class="card-sub">C72 · authorised change + reason + audit history · approval with my Main Vendor</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svReassignBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-reassign">Cancel</button>
+      <button class="btn btn-primary" data-act="send-reassign">Request via Main Vendor</button>
     </div>
   </div>
 </div>
@@ -2292,13 +2333,16 @@ function ic(name, cls) {
     { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
     { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Finance' },
     { id: 'settlement', label: 'Settlement', icon: 'creditCard', group: 'Finance' },
+    { id: 'expenses', label: 'Expenses & Profit', icon: 'receipt', group: 'Finance' },
+    { id: 'commission', label: 'Commission', icon: 'percent', group: 'Finance' },
+
     { id: 'profile', label: 'My Profile', icon: 'building', group: 'Finance' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Insights' },
         { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
 { id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' }
   ];
 
-  var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0, drill: null, listFilter: null, poFilter: { q: '', status: '', placedFor: '' }, poFocus: null, todayFilter: 'all', assignFor: null, recapFor: null, svcfClient: (SV_clients[0] && SV_clients[0].id), vcardFee: (function () { try { return JSON.parse(localStorage.getItem('sv_vcard_fee') || '{}'); } catch (e) { return {}; } })() };
+  var SV_state = { route: 'dashboard', pending: {}, qIdx: 0, oIdx: 0, drill: null, listFilter: null, poFilter: { q: '', status: '', placedFor: '' }, poFocus: null, todayFilter: 'all', assignFor: null, recapFor: null, expTab: 'entries', commTab: 'records', svcfClient: (SV_clients[0] && SV_clients[0].id), vcardFee: (function () { try { return JSON.parse(localStorage.getItem('sv_vcard_fee') || '{}'); } catch (e) { return {}; } })() };
   var SV_STATE_ORDERS = { f: 'all' };
 
   /* Keep focus/scroll sane when a list re-renders from its own search/filter input. */
@@ -3045,6 +3089,246 @@ function ic(name, cls) {
     window.W_toast('Withdrawal requested through Main Vendor ' + SV_me.parent + ' · pending approval (C77)');
     SV_state.route = 'settlement';
     SV_renderNav(); SV_render();
+  }
+
+
+  /* ---- C83 Vendor expenses & profit (finance enhancement) ---- */
+  var SV_EXPENSE_CATS = ['Materials', 'Labour', 'Electricity', 'Machinery maintenance', 'Courier', 'Packaging', 'Other'];
+  var SV_EXPENSES = [
+    { id: 'EXP-1017', date: '24 Nov 2026', cat: 'Materials', desc: 'Card stock 1000 sheets + premium laminate roll', amt: 96000, doc: 'INV-7718.pdf', by: 'Me (mID1013)', at: '24 Nov 2026 11:20', status: 'Recorded' },
+    { id: 'EXP-1016', date: '22 Nov 2026', cat: 'Labour', desc: 'Cutting + lamination labour (2 operators, 3 days)', amt: 54000, doc: 'PAY-4412.pdf', by: 'Me (mID1013)', at: '22 Nov 2026 18:05', status: 'Verified' },
+    { id: 'EXP-1015', date: '21 Nov 2026', cat: 'Packaging', desc: 'Lanyards + QR bundle packaging material', amt: 12500, doc: 'INV-7690.pdf', by: 'Me (mID1013)', at: '21 Nov 2026 15:40', status: 'Recorded' },
+    { id: 'EXP-1014', date: '19 Nov 2026', cat: 'Electricity', desc: 'Monthly power bill · production floor', amt: 18400, doc: 'EB-2214.pdf', by: 'Me (mID1013)', at: '19 Nov 2026 09:15', status: 'Verified' },
+    { id: 'EXP-1013', date: '17 Nov 2026', cat: 'Machinery maintenance', desc: 'Laminator roller service + blade replacement', amt: 22750, doc: 'SVC-3381.pdf', by: 'Me (mID1013)', at: '17 Nov 2026 13:30', status: 'Verified' },
+    { id: 'EXP-1012', date: '15 Nov 2026', cat: 'Courier', desc: 'Dispatch courier — St. Anne’s + Nalanda schools', amt: 16200, doc: 'CN-90213.pdf', by: 'Me (mID1013)', at: '15 Nov 2026 16:55', status: 'Recorded' },
+    { id: 'EXP-1011', date: '12 Nov 2026', cat: 'Other', desc: 'Misc consumables (inks, cleaning, small tools)', amt: 9600, doc: '—', by: 'Me (mID1013)', at: '12 Nov 2026 12:10', status: 'Recorded' }
+  ];
+  function SV_expDirCats() { return ['Materials', 'Labour', 'Packaging']; }
+  function SV_expDirectTotal() {
+    return SV_EXPENSES.reduce(function (a, e) { return a + (SV_expDirCats().indexOf(e.cat) >= 0 ? (Number(e.amt) || 0) : 0); }, 0);
+  }
+  function SV_expOpTotal() {
+    return SV_EXPENSES.reduce(function (a, e) { return a + (SV_expDirCats().indexOf(e.cat) < 0 ? (Number(e.amt) || 0) : 0); }, 0);
+  }
+  function SV_expTotal() { return SV_EXPENSES.reduce(function (a, e) { return a + (Number(e.amt) || 0); }, 0); }
+  function SV_finRevenue() {
+    return SV_scopedOrders().reduce(function (a, o) { return a + (Number(o.amount) || 0); }, 0);
+  }
+  function SV_finStat(label, val) {
+    return '<div class="sv-fin-stat"><div class="v num">' + val + '</div><div class="l">' + SV_es(label) + '</div></div>';
+  }
+
+  /* C83 profit report: revenue, direct costs, operating expenses, commissions, net profit separately. */
+  function SV_finCommission() {
+    return SV_COMMISSION.reduce(function (a, c) { return a + (c.status === 'Reversed' ? 0 : (Number(c.amt) || 0)); }, 0);
+  }
+  function SV_profitReport() {
+    var revenue = SV_finRevenue();
+    var direct = SV_expDirectTotal();
+    var op = SV_expOpTotal();
+    var comm = SV_finCommission();
+    var net = revenue - direct - op - comm;
+    return '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Profit report · Nov 2026</div>' + SV_chip('Own scope', 'primary') + '</div>' +
+      '<div class="sv-fin-summary" style="margin-top:4px">' +
+      SV_finStat('Revenue (excl. GST)', SV_inr(revenue)) +
+      SV_finStat('Direct costs', '− ' + SV_inr(direct)) +
+      SV_finStat('Operating expenses', '− ' + SV_inr(op)) +
+      SV_finStat('Commissions', '− ' + SV_inr(comm)) +
+      SV_finStat('Net profit', SV_inr(net)) +
+      '</div>' +
+      SV_banner('success', 'Net profit ' + SV_inr(net), 'Revenue less direct costs, operating expenses and commissions — each shown separately (C83). GST collected is kept distinct from revenue (C84).') +
+      '</div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Breakdown</div></div>' +
+      SV_kvRows([['Revenue (GST-exclusive)', SV_inr(revenue)], ['Direct costs', '− ' + SV_inr(direct)], ['Operating expenses', '− ' + SV_inr(op)], ['Commissions (C71)', '− ' + SV_inr(comm)], ['Net profit', SV_inr(net)], ['Net margin', SV_num(revenue ? Math.round(net / revenue * 100) : 0) + '%']]) +
+      '</div></div>' +
+      SV_locked('Publish or share this profit report', 'This is my own internal view. Exports and sharing are permission-controlled (C84) and it is never visible to my Main Vendor.', 'Locked');
+  }
+
+  function SV_expenseEntries() {
+    var rows = SV_EXPENSES.map(function (e) {
+      var dir = SV_expDirCats().indexOf(e.cat) >= 0;
+      return '<tr><td class="cell-sub num">' + SV_es(e.id) + '</td><td class="cell-sub">' + SV_es(e.date) + '</td>' +
+        '<td>' + SV_es(e.cat) + (dir ? ' <span class="chip">direct</span>' : '') + '</td>' +
+        '<td class="cell-main">' + SV_es(e.desc) + '</td>' +
+        '<td class="num sv-fin-amt">' + SV_inr(e.amt) + '</td>' +
+        '<td>' + (e.doc === '—' ? '<span class="cell-sub">—</span>' : '<span class="sv-doc">' + SV_es(e.doc) + '</span>') + '</td>' +
+        '<td>' + SV_chip(e.status, e.status === 'Verified' ? 'success' : 'info') + '</td>' +
+        '<td class="cell-sub">' + SV_es(e.by) + ' · ' + SV_es(e.at) + '</td></tr>';
+    }).join('');
+    var month = SV_EXPENSES.reduce(function (a, e) { return a + (e.date.indexOf('Nov 2026') >= 0 ? (Number(e.amt) || 0) : 0); }, 0);
+    return '<div class="sv-table-head"><h2>Expense entries · audited</h2><span class="chip primary">' + SV_EXPENSES.length + ' entries · ' + SV_inr(SV_expTotal()) + '</span></div>' +
+      '<div class="sv-fin-summary">' +
+      SV_finStat('Total expenses', SV_inr(SV_expTotal())) +
+      SV_finStat('Direct costs', SV_inr(SV_expDirectTotal())) +
+      SV_finStat('Operating expenses', SV_inr(SV_expOpTotal())) +
+      SV_finStat('This month', SV_inr(month)) +
+      '</div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['ID', 'Date', 'Category', 'Description', 'Amount', 'Document', 'Status', 'Audit']) + '<tbody>' + rows + '</tbody></table></div>' +
+      SV_locked('Edit or delete an entry', 'Corrections are adjustment entries, never silent edits or deletions — each records the original, reason, requester, approver and timestamp (C83, C85).', 'Adjust only');
+  }
+
+  function SV_screenExpenses() {
+    var tab = SV_state.expTab;
+    var head = SV_pageHead('Expenses & profit', 'My own business expenses (C83) · visible only to me and authorised Super Admins — my Main Vendor ' + SV_es(SV_me.parent) + ' can never see my internal expenses.',
+      '<button class="btn btn-primary" data-act="open-expense">' + ic('plus') + 'Record expense</button>');
+    var tabs = '<div class="tabs sv-fin-tabs">' +
+      '<button class="tab' + (tab === 'entries' ? ' active' : '') + '" data-act="exp-tab" data-t="entries">Expense entries</button>' +
+      '<button class="tab' + (tab === 'profit' ? ' active' : '') + '" data-act="exp-tab" data-t="profit">Profit report</button>' +
+      '</div>';
+    var note = SV_banner('info', 'Main Vendor cannot see my expenses', 'Expenses are visible only to this Sub Vendor and authorised Super Admins; a Main Vendor cannot see a Sub Vendor’s internal expenses (C83). Expenses do not automatically change invoices, commissions or settlements (C83).');
+    var body = tab === 'profit' ? SV_profitReport() : SV_expenseEntries();
+    return head + '<div class="sv-stack" style="margin-top:20px">' + note + tabs + body + '</div>';
+  }
+
+  function SV_openExpense() {
+    var body = document.getElementById('svExpenseBody');
+    if (!body) return;
+    var catOpts = SV_EXPENSE_CATS.map(function (c, i) { return '<option value="' + SV_es(c) + '"' + (i === 0 ? ' selected' : '') + '>' + SV_es(c) + '</option>'; }).join('');
+    body.innerHTML =
+      SV_banner('info', 'Record my own business expense', 'Entries and edits are audited (C83). Expenses never automatically change invoices, commissions or settlements (C83).') +
+      '<div class="form-row"><div class="field"><label>Category</label><select id="svExpCat">' + catOpts + '</select></div>' +
+      '<div class="field"><label>Amount (INR)</label><input id="svExpAmt" type="number" min="1" placeholder="e.g. 12000"></div></div>' +
+      '<div class="form-row"><div class="field"><label>Date</label><input id="svExpDate" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+      '<div class="field"><label>Supporting document</label><input id="svExpDoc" type="file" accept=".pdf,.jpg,.png"><div class="hint">Mock upload — stores the file name only; no real upload.</div></div></div>' +
+      '<div class="field"><label>Description</label><input id="svExpDesc" placeholder="What was this expense for?"></div>';
+    window.W_openModal('svModalExpense');
+  }
+  function SV_saveExpense() {
+    var amt = Number((document.getElementById('svExpAmt') || {}).value) || 0;
+    if (!amt || amt < 1) { window.W_toast('Enter a valid expense amount'); return; }
+    var desc = ((document.getElementById('svExpDesc') || {}).value || '').trim();
+    if (!desc) { window.W_toast('Enter an expense description'); return; }
+    var cat = (document.getElementById('svExpCat') || {}).value || 'Other';
+    var dateEl = document.getElementById('svExpDate');
+    var fmt = dateEl && dateEl.value ? dateEl.value.split('-').reverse().join('/') : '26 Nov 2026';
+    var docEl = document.getElementById('svExpDoc');
+    var doc = docEl && docEl.files && docEl.files[0] ? docEl.files[0].name : '—';
+    SV_EXPENSES.unshift({
+      id: 'EXP-' + (1018 + SV_EXPENSES.length),
+      date: fmt, cat: cat, desc: desc, amt: amt, doc: doc,
+      by: 'Me (mID1013)',
+      at: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      status: 'Recorded'
+    });
+    window.W_closeModal('svModalExpense');
+    window.W_toast('Expense recorded · audited (C83) · does not change invoices or settlements');
+    SV_state.expTab = 'entries';
+    SV_render();
+  }
+
+  /* ---- C72 Sales Person commission records (finance enhancement) ---- */
+  var SV_SALESPERSONS = [
+    { id: 'SP-04', name: 'Ravi Kumar', linked: 'Main Vendor', linkedName: SV_me.parentName + ' (' + SV_me.parent + ')' },
+    { id: 'SP-05', name: 'Sana Fatima', linked: 'This Sub Vendor', linkedName: SV_me.name + ' (' + SV_me.id + ')' },
+    { id: 'SP-06', name: 'Arun Sharma', linked: 'Main Vendor', linkedName: SV_me.parentName + ' (' + SV_me.parent + ')' }
+  ];
+  var SV_COMMISSION = [
+    { id: 'CM-5201', order: 'PO-2201', client: 'St. Anne’s High School', sp: 'SP-04', base: 259160, rate: 5, amt: 12958, attr: 'Attributed at creation', date: '20 Nov 2026', status: 'Settled', note: 'Payable after delivery + verified payment (C71)', reassign: { to: 'SP-05', toName: 'Sana Fatima', reason: 'Duplicate entry correction', status: 'Approved', by: SV_me.parentName, at: '20 Nov 2026 10:12' } },
+    { id: 'CM-5202', order: 'PO-3341', client: 'St. Anne’s High School', sp: 'SP-05', base: 259160, rate: 5, amt: 12958, attr: 'Attributed at creation', date: '25 Nov 2026', status: 'Pending payout', note: 'Approved by Main Vendor ' + SV_me.parent + ' · awaiting payout', reassign: null },
+    { id: 'CM-5203', order: 'PO-2205', client: 'Nalanda Vidyalaya', sp: 'SP-04', base: 179740, rate: 5, amt: 8987, attr: 'Attributed at assignment', date: '22 Nov 2026', status: 'Earned', note: 'Delivery not yet confirmed — not yet payable', reassign: null },
+    { id: 'CM-5204', order: 'PO-3341', client: 'St. Anne’s High School', sp: 'SP-06', base: 0, rate: 0, amt: 0, attr: 'Unattributed — earns none', date: '25 Nov 2026', status: 'None', note: 'No sales person attributed · earns no commission (C72)', reassign: null },
+    { id: 'CM-5198', order: 'PO-2198', client: 'St. Anne’s High School', sp: 'SP-05', base: 36000, rate: 5, amt: 1800, attr: 'Attributed at creation', date: '12 Nov 2026', status: 'Reversed', note: 'Refunded order · commission reversed/adjusted (C71)', reassign: null }
+  ];
+  var SV_reassignId = null;
+  function SV_spName(id) {
+    var p = SV_SALESPERSONS.filter(function (x) { return x.id === id; })[0];
+    return p ? p.name : id;
+  }
+  function SV_spTone(s) {
+    return s === 'Settled' ? 'success' : s === 'Pending payout' ? 'warn' : s === 'Earned' ? 'info' : s === 'Reversed' ? 'danger' : '';
+  }
+  function SV_commRecords() {
+    var rows = SV_COMMISSION.map(function (c, i) {
+      var sp = SV_SALESPERSONS.filter(function (x) { return x.id === c.sp; })[0];
+      var linked = sp ? sp.linked : '—';
+      var audit = c.reassign
+        ? '<span class="cell-sub">' + SV_es(c.reassign.status) + ' · ' + SV_es(c.reassign.by) + ' · ' + SV_es(c.reassign.at) + '</span>'
+        : '<span class="cell-sub">' + SV_es(c.attr) + '</span>';
+      var amt = c.status === 'Reversed' ? '− ' + SV_inr(Math.abs(c.amt)) : SV_inr(c.amt);
+      return '<tr>' +
+        '<td class="cell-sub num">' + SV_es(c.id) + '</td>' +
+        '<td><div class="cell-main">' + SV_es(c.order) + '</div><div class="cell-sub">' + SV_es(c.client) + '</div></td>' +
+        '<td><div class="cell-main">' + SV_es(SV_spName(c.sp)) + '</div><div class="cell-sub">' + SV_es(linked) + '</div></td>' +
+        '<td>' + SV_chip(c.attr, c.attr.indexOf('Unattributed') === 0 ? 'warn' : 'success') + '</td>' +
+        '<td class="num">' + SV_inr(c.base) + '</td>' +
+        '<td class="num">' + SV_num(c.rate) + '%</td>' +
+        '<td class="num sv-fin-amt">' + amt + '</td>' +
+        '<td>' + SV_chip(c.status, SV_spTone(c.status)) + '</td>' +
+        '<td class="cell-sub">' + SV_es(c.note) + '</td>' +
+        '<td class="cell-sub">' + audit + '</td>' +
+        '<td>' + (c.attr.indexOf('Unattributed') === 0 ? '<span class="cell-sub">—</span>' : '<button class="btn btn-sm btn-outline" data-act="open-reassign" data-id="' + SV_es(c.id) + '" data-i="' + i + '">' + ic('edit') + 'Reassign</button>') + '</td></tr>';
+    }).join('');
+    return '<div class="sv-table-head"><h2>Commission records · per order</h2><span class="chip primary">' + SV_COMMISSION.length + ' records</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['ID', 'Order', 'Sales person', 'Attribution', 'Base (excl. GST)', 'Rate', 'Commission', 'Status', 'Note', 'Change audit', '']) + '<tbody>' + rows + '</tbody></table></div>' +
+      SV_locked('Approve a payout', 'Payout approval is Super Admin at platform level; a Sub Vendor only requests through its Main Vendor (C71, C77).', 'Super Admin only');
+  }
+  function SV_commReport() {
+    var earned = SV_COMMISSION.filter(function (c) { return c.status === 'Earned'; }).reduce(function (a, c) { return a + (Number(c.amt) || 0); }, 0);
+    var pending = SV_COMMISSION.filter(function (c) { return c.status === 'Pending payout'; }).reduce(function (a, c) { return a + (Number(c.amt) || 0); }, 0);
+    var settled = SV_COMMISSION.filter(function (c) { return c.status === 'Settled'; }).reduce(function (a, c) { return a + (Number(c.amt) || 0); }, 0);
+    var reversed = SV_COMMISSION.filter(function (c) { return c.status === 'Reversed'; }).reduce(function (a, c) { return a + (Number(c.amt) || 0); }, 0);
+    var total = SV_finCommission();
+    var perSp = SV_SALESPERSONS.map(function (p) {
+      var t = SV_COMMISSION.filter(function (c) { return c.sp === p.id && c.status !== 'Reversed'; }).reduce(function (a, c) { return a + (Number(c.amt) || 0); }, 0);
+      var cnt = SV_COMMISSION.filter(function (c) { return c.sp === p.id && c.status !== 'Reversed'; }).length;
+      return '<tr><td><div class="cell-main">' + SV_es(p.name) + '</div><div class="cell-sub">' + SV_es(p.linked) + ' · ' + SV_es(p.linkedName) + '</div></td>' +
+        '<td class="num">' + SV_num(cnt) + '</td><td class="num sv-fin-amt">' + SV_inr(t) + '</td></tr>';
+    }).join('');
+    return '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Commission report · Nov 2026</div>' + SV_chip('Main Vendor terms', 'primary') + '</div>' +
+      '<div class="sv-fin-summary" style="margin-top:4px">' +
+      SV_finStat('Total earned (excl. GST)', SV_inr(total)) +
+      SV_finStat('Earned, not yet payable', SV_inr(earned)) +
+      SV_finStat('Pending payouts', SV_inr(pending)) +
+      SV_finStat('Completed settlements', SV_inr(settled)) +
+      SV_finStat('Reversed (refunds)', SV_inr(reversed)) +
+      '</div>' +
+      SV_banner('success', 'Pending payout ' + SV_inr(pending), 'Approved by my Main Vendor ' + SV_es(SV_me.parent) + ' within limits (C71); Super Admin approves platform payouts. Commission reverses or adjusts on refunds (C71).') +
+      '</div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Earnings by sales person</div></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Sales person', 'Orders', 'Commission']) + '<tbody>' + perSp + '</tbody></table></div>' +
+      '</div></div>';
+  }
+  function SV_screenCommission() {
+    var tab = SV_state.commTab;
+    var head = SV_pageHead('Commission records', 'Sales-person commissions (C72) · this Sub Vendor follows its Main Vendor’s commission terms (C71).');
+    var tabs = '<div class="tabs sv-fin-tabs">' +
+      '<button class="tab' + (tab === 'records' ? ' active' : '') + '" data-act="comm-tab" data-t="records">Commission records</button>' +
+      '<button class="tab' + (tab === 'report' ? ' active' : '') + '" data-act="comm-tab" data-t="report">Commission report</button>' +
+      '</div>';
+    var note = SV_banner('info', 'This Sub Vendor follows Main Vendor ' + SV_es(SV_me.parent) + ' terms', 'Commission terms are configured by my Main Vendor within Super Admin limits (C71). Commission excludes GST, cancelled items and refunded amounts, and becomes payable after delivery and verified customer payment (C71).') +
+      SV_banner('warn', 'Attribution rule (C72)', 'A sales person earns commission only on orders attributed to them; attribution is recorded at order creation or assignment. Unattributed orders earn none. Reassigning an order keeps the original attribution unless an authorised change is approved with a reason and audit history (C72).');
+    var body = tab === 'report' ? SV_commReport() : SV_commRecords();
+    return head + '<div class="sv-stack" style="margin-top:20px">' + note + tabs + body + '</div>';
+  }
+  function SV_openReassign(id) {
+    var rec = SV_COMMISSION.filter(function (c) { return c.id === id; })[0];
+    if (!rec) return;
+    SV_reassignId = id;
+    var body = document.getElementById('svReassignBody');
+    if (!body) return;
+    var spOpts = SV_SALESPERSONS.filter(function (p) { return p.id !== rec.sp; }).map(function (p) { return '<option value="' + SV_es(p.id) + '">' + SV_es(p.name) + ' · ' + SV_es(p.linked) + '</option>'; }).join('');
+    body.innerHTML =
+      SV_banner('warn', 'Authorised change required', 'Reassigning order ' + SV_es(rec.order) + ' keeps the original attribution unless an authorised change is approved with a reason and audit history (C72). This is a request — approval sits with my Main Vendor ' + SV_es(SV_me.parent) + '.') +
+      '<dl class="kv" style="margin-top:12px"><dt>Order</dt><dd>' + SV_es(rec.order) + ' · ' + SV_es(rec.client) + '</dd>' +
+      '<dt>Current sales person</dt><dd>' + SV_es(SV_spName(rec.sp)) + '</dd></dl>' +
+      '<div class="field" style="margin-top:12px"><label>Reassign to</label><select id="svReassignTo">' + spOpts + '</select></div>' +
+      '<div class="field"><label>Reason (required for audit)</label><input id="svReassignReason" placeholder="e.g. Sales person on leave — order reassigned"></div>';
+    window.W_openModal('svModalReassign');
+  }
+  function SV_sendReassign() {
+    var reason = ((document.getElementById('svReassignReason') || {}).value || '').trim();
+    if (!reason) { window.W_toast('A reason is required for the audit trail (C72)'); return; }
+    var to = (document.getElementById('svReassignTo') || {}).value || '';
+    var rec = SV_COMMISSION.filter(function (c) { return c.id === SV_reassignId; })[0];
+    if (rec) {
+      rec.reassign = { to: to, toName: SV_spName(to), reason: reason, status: 'Pending approval', by: 'Me (mID1013)', at: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+      rec.note = 'Reassignment requested to ' + SV_spName(to) + ' · awaiting Main Vendor ' + SV_me.parent + ' approval (C72)';
+    }
+    window.W_closeModal('svModalReassign');
+    window.W_toast('Reassignment requested to ' + SV_spName(to) + ' · requires Main Vendor approval + audit (C72)');
+    SV_render();
   }
 
   /* ------------------------- drill-down details ------------------------- */
@@ -4508,6 +4792,8 @@ function ic(name, cls) {
     production: SV_screenProduction,
     support: SV_screenSupport,
     reports: SV_screenReports,
+    expenses: SV_screenExpenses,
+    commission: SV_screenCommission,
     settings: SV_screenSettings,
     designstudio: SV_screenDesignStudio
   };
@@ -5021,6 +5307,15 @@ function ic(name, cls) {
       case 'view-approvals': window.W_toast('Approval centre · nothing awaits my decision — approvals belong to Principal / Main Vendor / Super Admin'); break;
       case 'nav-today': SV_navTo('today'); break;
       case 'logout': window.W_toast('Sign-out — prototype'); break;
+      case 'exp-tab': SV_state.expTab = el.getAttribute('data-t') || 'entries'; SV_render(); break;
+      case 'open-expense': SV_openExpense(); break;
+      case 'save-expense': SV_saveExpense(); break;
+      case 'close-expense': window.W_closeModal('svModalExpense'); break;
+      case 'comm-tab': SV_state.commTab = el.getAttribute('data-t') || 'records'; SV_render(); break;
+      case 'open-reassign': SV_openReassign(id); break;
+      case 'send-reassign': SV_sendReassign(); break;
+      case 'close-reassign': window.W_closeModal('svModalReassign'); break;
+
       default: break;
     }
   }

@@ -1086,6 +1086,10 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
   .vn-card-label { margin-top: 0; }
   .vn-card-sub { margin-top: 2px; }
 }
+  /* ---- Vendor finance (C83 expenses & profit, C71/C72 commission & payout) ---- */
+  .vn-profit-val { font-weight: 700; }
+  .vn-docbtn { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vn-docbtn svg { width: 15px; height: 15px; flex: 0 0 auto; }
 </style>
 <script src="_shared/catalog.js"></script>
 </head>
@@ -1342,6 +1346,70 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
     <div class="modal-foot">
       <button class="btn btn-text" data-act="close-withdraw">Cancel</button>
       <button class="btn btn-primary" data-act="submit-withdraw">Submit withdrawal request</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="vnModalExpense" role="dialog" aria-modal="true" aria-labelledby="vnExpTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnExpTitle">Record expense</div>
+        <div class="card-sub">C83 · business expense — amount, date, category, description, supporting document</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnExpBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="exp-close">Cancel</button>
+      <button class="btn btn-primary" data-act="exp-save">Save expense</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="vnModalSpAttr" role="dialog" aria-modal="true" aria-labelledby="vnAttrTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnAttrTitle">Order attribution</div>
+        <div class="card-sub">C72 · commission is earned only on orders attributed to a Sales Person</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnAttrBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="sp-attr-close">Cancel</button>
+      <button class="btn btn-primary" data-act="sp-attr-save">Save attribution</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="vnModalRule" role="dialog" aria-modal="true" aria-labelledby="vnRuleTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnRuleTitle">Commission rule</div>
+        <div class="card-sub">C71 · configure within Super Admin limits (percentage or fixed per product)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnRuleBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="rule-close">Cancel</button>
+      <button class="btn btn-primary" data-act="rule-save">Save rule</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="vnModalSp" role="dialog" aria-modal="true" aria-labelledby="vnSpTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnSpTitle">Sales Person</div>
+        <div class="card-sub">C72 · linked to this Main Vendor (mID1008)</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnSpBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="sp-close">Cancel</button>
+      <button class="btn btn-primary" data-act="sp-save">Save Sales Person</button>
     </div>
   </div>
 </div>
@@ -2063,6 +2131,63 @@ function ic(name, cls) {
 
   /* ---- Shiprocket shipment + AWB tracking (mock; manual fallback until
          SHIPROCKET_ENABLED=true — matches backend modules/delivery/shiprocket.gateway.ts). ---- */
+  /* ====================================================================
+     Vendor finance — C83 expenses & profit, C71/C72 commission & Sales
+     Person eligibility. MOCK data only — no real backend calls. Matches
+     backend modules/finance/expense.service.ts + commission.service.ts.
+     Expenses are visible only to this Vendor (mID1008) and authorised
+     Super Admins (C83) — never a Sub Vendor's internal expenses. Entries
+     and edits are audited. Commission excludes GST, cancelled items and
+     refunded amounts; payable after delivery + verified customer payment.
+     ==================================================================== */
+  var VN_EXPENSE_CATS = ['Materials', 'Labour', 'Electricity', 'Machinery Maintenance', 'Courier', 'Packaging', 'Other'];
+  var VN_expenses = [
+    { id: 'EXP-1016', when: '24 Nov 2026', cat: 'Materials', desc: 'Blank PVC card stock — 2,000 sheets', amount: 42500, doc: 'invoice_PVC_stock_2026-11.pdf', by: 'Accountant U-611', at: '24 Nov 2026 11:20', edited: false },
+    { id: 'EXP-1012', when: '20 Nov 2026', cat: 'Courier', desc: 'BlueDart dispatch — Pune → Delhi Public School Pune', amount: 9800, doc: 'courier_lr_88431.pdf', by: 'You', at: '20 Nov 2026 17:05', edited: false },
+    { id: 'EXP-1008', when: '18 Nov 2026', cat: 'Packaging', desc: 'Lanyard + clip packaging cartons (500)', amount: 3400, doc: 'packaging_cartons_2026-11.pdf', by: 'Accountant U-611', at: '18 Nov 2026 10:12', edited: false },
+    { id: 'EXP-1004', when: '15 Nov 2026', cat: 'Electricity', desc: 'Production floor electricity — November bill', amount: 7200, doc: 'msedcl_bill_nov.pdf', by: 'You', at: '15 Nov 2026 09:40', edited: false },
+    { id: 'EXP-0997', when: '11 Nov 2026', cat: 'Machinery Maintenance', desc: 'Lamination roller service — Balaji Laminators', amount: 6400, doc: 'machine_servicing_laminator.pdf', by: 'Accountant U-611', at: '11 Nov 2026 14:55', edited: false },
+    { id: 'EXP-0991', when: '08 Nov 2026', cat: 'Labour', desc: 'Finishing labour — clip + lanyard assembly (Nov)', amount: 18500, doc: 'labour_register_nov.pdf', by: 'You', at: '08 Nov 2026 16:02', edited: false }
+  ];
+  var VN_expSeq = 1017;
+
+  /* C71/C72 — commission rules: Super Admin defines platform rules + max rates;
+     Main Vendor configures sales-person commission within limits (% or fixed). */
+  var VN_COMMISSION = {
+    platformRate: 5.0,
+    ruleType: 'percent',   /* 'percent' | 'fixed' */
+    rate: 6.0,
+    fixedPer: 100,
+    maxRate: 10.0,
+    maxFixed: 250,
+    excludeGst: true,
+    cancelRefundExcluded: true,
+    payableAfter: 'Delivery + verified customer payment',
+    refundsReverse: true
+  };
+  /* Sales Persons are linked to THIS Main Vendor (mID1008) — C72. */
+  var VN_SALESPERSONS = [
+    { id: 'SP-01', name: 'Rakesh Kulkarni', mobile: '98220 · ··4412', since: 'Jan 2026', linked: 'mID1008 · Main Vendor', status: 'Active', tone: 'success' },
+    { id: 'SP-02', name: 'Priya Nair', mobile: '98220 · ··8830', since: 'Mar 2026', linked: 'mID1008 · Main Vendor', status: 'Active', tone: 'success' },
+    { id: 'SP-03', name: 'Sandeep Jadhav', mobile: '98220 · ··1194', since: 'Jun 2026', linked: 'mID1008 · Main Vendor', status: 'On hold', tone: 'warn' }
+  ];
+  /* Order attribution (C72): recorded at creation/assignment; unattributed
+     earns none; reassignment keeps original unless authorised + reason. */
+  var VN_COMMISSION_ORDERS = [
+    { order: 'PO-3310', client: 'Chinmaya Vidyalaya', qty: 1120, amount: 156800, sp: 'SP-01', delivered: true, paid: true },
+    { order: 'PO-3321', client: 'Jawahar Navodaya Vidyalaya', qty: 980, amount: 88200, sp: 'SP-01', delivered: true, paid: true },
+    { order: 'PO-3311', client: 'Kendriya Vidyalaya', qty: 1840, amount: 230400, sp: 'SP-02', delivered: false, paid: false },
+    { order: 'PO-3317', client: 'Delhi Public School Pune', qty: 3120, amount: 374400, sp: 'SP-02', delivered: false, paid: false },
+    { order: 'PO-3308', client: 'Delhi Public School', qty: 2400, amount: 288000, sp: 'SP-03', delivered: false, paid: false },
+    { order: 'PO-3318', client: 'Delhi Public School Pune', qty: 640, amount: 64000, sp: '', delivered: false, paid: false }
+  ];
+  /* Sales-person payout requests — Main Vendor approves OWN within limits (C71). */
+  var VN_SP_PAYOUTS = [
+    { id: 'SPP-2105', sp: 'SP-01', name: 'Rakesh Kulkarni', period: 'Nov 2026', amount: 14700, status: 'Pending', tone: 'warn', note: '6% ≤ 10% max · Main Vendor approval' },
+    { id: 'SPP-2104', sp: 'SP-02', name: 'Priya Nair', period: 'Oct 2026', amount: 11800, status: 'Settled', tone: 'success', note: 'Settled 05 Nov · audited' },
+    { id: 'SPP-2103', sp: 'SP-01', name: 'Rakesh Kulkarni', period: 'Sep 2026', amount: 8900, status: 'Settled', tone: 'success', note: 'Settled 08 Oct · audited' }
+  ];
+
   var VN_SHIPMENTS = {
     'BCH-2026-88431': {
       courier: 'Balaji Courier Hub', awb: 'AWB-77812345678', trackingNo: 'SH-552199', status: 'In Transit', tone: 'info',
@@ -2115,6 +2240,8 @@ function ic(name, cls) {
     { id: 'students', label: 'Students & Photos', icon: 'camera', group: 'Production' },
     { id: 'support', label: 'Support Tickets', icon: 'messageSquare', group: 'Support', badge: 2, badgeTone: 'danger' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Support' },
+    { id: 'expenses', label: 'Expenses & Profit', icon: 'wallet', group: 'Finance' },
+    { id: 'commission', label: 'Commission & Payouts', icon: 'percent', group: 'Finance' },
     { id: 'profile', label: 'My Vendor Profile', icon: 'building', group: 'Team & Settings' },
     { id: 'staff', label: 'My Staff', icon: 'users', group: 'Team & Settings' },
     { id: 'settings', label: 'Settings', icon: 'settings', group: 'Team & Settings' },
@@ -2836,6 +2963,344 @@ function ic(name, cls) {
       '<div class="field"><label>Period</label><select><option>November 2026 (open)</option><option>October 2026 (closed)</option></select></div>' +
       '<div class="field" style="justify-content:flex-end"><button class="btn btn-danger" data-act="close-period">Close period</button></div></div></div>' +
       '</div>';
+  }
+
+  /* ====================================================================
+     Vendor finance screens — C83 expenses & profit, C71/C72 commission.
+     Mock/demo data only; no real backend calls. Additive screens.
+     ==================================================================== */
+  function VN_spById(id) { return VN_find(VN_SALESPERSONS, id); }
+  /* Commission orders are keyed by `order` (not `id`) — find by that key. */
+  function VN_commOrder(id) {
+    var hit = null;
+    VN_COMMISSION_ORDERS.forEach(function (o) { if (String(o.order) === String(id)) hit = o; });
+    return hit;
+  }
+  function VN_orderCommission(o) {
+    if (VN_COMMISSION.cancelRefundExcluded && (o.cancelled || o.refunded)) return { amt: 0, payable: false, why: 'Excluded — cancelled / refunded (C71)' };
+    var sp = VN_spById(o.sp);
+    if (!sp) return { amt: 0, payable: false, why: 'Unattributed — earns none (C72)' };
+    var amt;
+    if (VN_COMMISSION.ruleType === 'fixed') amt = Math.min(VN_COMMISSION.fixedPer, VN_COMMISSION.maxFixed) * (Number(o.qty) || 1);
+    else amt = (Number(o.amount) || 0) * Math.min(VN_COMMISSION.rate, VN_COMMISSION.maxRate) / 100;
+    amt = Math.round(amt);
+    var payable = !!(o.delivered && o.paid);
+    return { amt: amt, payable: payable, why: payable ? 'Payable (delivered + verified payment)' : 'Accrued — pending delivery / payment' };
+  }
+  function VN_spYtd(spId) {
+    var t = 0;
+    VN_COMMISSION_ORDERS.forEach(function (o) { if (o.sp === spId) { var c = VN_orderCommission(o); if (c.payable) t += c.amt; } });
+    return t;
+  }
+
+  function VN_screenExpenses() {
+    var revenue = 0;
+    VN_orders.forEach(function (o) { revenue += Number(o.amount) || 0; });
+    var directCats = { 'Materials': 1, 'Labour': 1, 'Machinery Maintenance': 1, 'Courier': 1, 'Packaging': 1 };
+    var direct = 0, operating = 0;
+    VN_expenses.forEach(function (e) {
+      if (directCats[e.cat]) direct += Number(e.amount) || 0;
+      else operating += Number(e.amount) || 0;
+    });
+    var spComm = 0;
+    VN_COMMISSION_ORDERS.forEach(function (o) { var c = VN_orderCommission(o); if (c.payable) spComm += c.amt; });
+    var commissions = (Number(VN_SETTLE.commission) || 0) + spComm;
+    var net = revenue - direct - operating - commissions;
+    var rows = VN_expenses.map(function (e) {
+      var tone = e.cat === 'Materials' ? 'primary' : e.cat === 'Labour' ? 'info' : e.cat === 'Electricity' ? 'warn' : '';
+      return '<tr>' +
+        '<td class="cell-sub num">' + VN_es(e.id) + '</td>' +
+        '<td class="cell-sub num">' + VN_es(e.when) + '</td>' +
+        '<td>' + VN_chip(e.cat, tone) + '</td>' +
+        '<td class="cell-main">' + VN_es(e.desc) + '</td>' +
+        '<td class="num">' + VN_inr(e.amount) + '</td>' +
+        '<td><button class="btn btn-sm btn-text vn-docbtn" data-act="exp-doc" data-id="' + VN_es(e.id) + '" title="' + VN_es(e.doc) + '">' + ic('fileText') + VN_es(e.doc) + '</button></td>' +
+        '<td><div class="cell-sub">' + VN_es(e.by) + ' · ' + VN_es(e.at) + (e.edited ? '<br><span class="chip warn"><span class="dot"></span>edited · audited</span>' : '') + '</div></td>' +
+        '<td><div class="row-actions"><button class="icon-btn" data-act="exp-edit" data-id="' + VN_es(e.id) + '" aria-label="Edit expense">' + ic('edit') + '</button>' +
+        '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
+    }).join('');
+    return VN_pageHead('Expenses & Profit', 'Record business expenses and view the profit report (C83). Mock/demo data only — no real backend calls.',
+        '<button class="btn btn-primary" data-act="exp-open">' + ic('plus') + 'Add expense</button>') +
+      VN_banner('info', 'Scope (C83)', 'Expenses are visible only to this Vendor (' + VN_es(VN_ME.code) + ') and authorised Super Admins. A Main Vendor can never see a Sub Vendor\u2019s internal expenses. Expenses do not automatically change invoices, commissions or settlements.') +
+      '<div class="vn-stack">' +
+      '<div class="grid-12">' +
+      '<div class="card span-8"><div class="card-head"><div class="card-title">Business expenses</div>' +
+      '<span class="card-action chip">' + VN_num(VN_expenses.length) + ' entries · this vendor</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Entry', 'Date', 'Category', 'Description', 'Amount', 'Document', 'Audit', '') +
+      '<tbody>' + rows + '</tbody></table></div>' +
+      '<div style="margin-top:14px">' + VN_banner('warn', 'Entries and edits are audited (C83)', 'Every expense entry and edit is written to the immutable audit log with user, timestamp and reason. Deletion is not available here.') + '</div></div>' +
+      '<div class="span-4">' +
+      '<div class="card"><div class="card-head"><div class="card-title">Expense by category</div></div>' +
+      '<div class="stat-list">' +
+      VN_EXPENSE_CATS.map(function (c) {
+        var t = 0, n = 0;
+        VN_expenses.forEach(function (e) { if (e.cat === c) { t += Number(e.amount) || 0; n++; } });
+        return '<div class="stat-row"><span class="stat-label">' + VN_es(c) + ' <span class="cell-sub">· ' + VN_num(n) + '</span></span><span class="stat-val num">' + (n ? VN_inr(t) : '—') + '</span></div>';
+      }).join('') + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-head"><div class="card-title">Profit report · ' + VN_es(VN_SETTLE.periodLabel) + '</div></div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Revenue (excl. GST)</span><span class="stat-val num">' + VN_inr(revenue) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Direct costs</span><span class="stat-val num">− ' + VN_inr(direct) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Operating expenses</span><span class="stat-val num">− ' + VN_inr(operating) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Commissions</span><span class="stat-val num">− ' + VN_inr(commissions) + '</span></div>' +
+      '<div class="stat-row" style="border-top:1px solid var(--outline-variant);margin-top:6px;padding-top:8px"><span class="stat-label" style="font-weight:700">Net profit</span>' +
+      '<span class="stat-val num vn-profit-val" style="' + (net >= 0 ? 'color:var(--success)' : 'color:var(--danger)') + '">' + (net >= 0 ? '' : '− ') + VN_inr(Math.abs(net)) + '</span></div>' +
+      '</div>' +
+      '<div class="cell-sub" style="margin-top:8px">Commissions = platform ' + VN_inr(VN_SETTLE.commission) + ' + sales-person ' + VN_inr(spComm) + ' (C71).</div>' +
+      VN_banner('info', 'Profit is illustrative', 'Revenue from your own print orders (excl. GST); costs from your expense entries.') +
+      '</div></div></div>' +
+      '</div>';
+  }
+
+  function VN_screenCommission() {
+    var spTotal = 0, pendingTotal = 0, settledTotal = 0, unattributed = 0;
+    VN_COMMISSION_ORDERS.forEach(function (o) {
+      var c = VN_orderCommission(o);
+      if (c.payable) spTotal += c.amt;
+      if (!o.sp) unattributed++;
+    });
+    VN_SP_PAYOUTS.forEach(function (p) { if (p.status === 'Pending') pendingTotal += p.amount; else settledTotal += p.amount; });
+    var spRows = VN_SALESPERSONS.map(function (s) {
+      var nOrders = VN_COMMISSION_ORDERS.filter(function (o) { return o.sp === s.id; }).length;
+      return '<tr><td><div class="cell-main">' + VN_es(s.name) + '</div><div class="cell-sub">' + VN_es(s.id) + ' · ' + VN_es(s.linked) + '</div></td>' +
+        '<td class="cell-sub">' + VN_es(s.mobile) + '</td>' +
+        '<td class="num">' + VN_num(nOrders) + '</td>' +
+        '<td class="num">' + VN_inr(VN_spYtd(s.id)) + '</td>' +
+        '<td>' + VN_chip(s.status, s.tone) + '</td>' +
+        '<td><div class="row-actions"><button class="icon-btn" data-act="sp-edit" data-id="' + VN_es(s.id) + '" aria-label="Edit sales person">' + ic('edit') + '</button>' +
+        '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
+    }).join('');
+    var atRows = VN_COMMISSION_ORDERS.map(function (o) {
+      var sp = VN_spById(o.sp);
+      var c = VN_orderCommission(o);
+      return '<tr>' +
+        '<td><div class="cell-main num">' + VN_es(o.order) + '</div><div class="cell-sub">' + VN_es(o.client) + '</div></td>' +
+        '<td class="num">' + VN_inr(o.amount) + '</td>' +
+        '<td>' + (sp ? VN_chip(sp.name, sp.status === 'Active' ? 'primary' : 'warn') : '<span class="chip"><span class="dot"></span>Unattributed</span>') + '</td>' +
+        '<td class="num">' + VN_inr(c.amt) + '</td>' +
+        '<td class="cell-sub">' + VN_es(c.why) + '</td>' +
+        '<td><button class="btn btn-sm btn-outline" data-act="sp-attr" data-id="' + VN_es(o.order) + '">' + ic('userPlus') + (sp ? 'Reassign' : 'Assign') + '</button></td></tr>';
+    }).join('');
+    var payRows = VN_SP_PAYOUTS.map(function (p) {
+      return '<tr><td><div class="cell-main num">' + VN_es(p.id) + '</div><div class="cell-sub num">' + VN_es(p.period) + '</div></td>' +
+        '<td><div class="cell-main">' + VN_es(p.name) + '</div><div class="cell-sub">' + VN_es(p.sp) + '</div></td>' +
+        '<td class="num">' + VN_inr(p.amount) + '</td>' +
+        '<td>' + VN_chip(p.status, p.tone) + '</td>' +
+        '<td class="cell-sub">' + VN_es(p.note) + '</td>' +
+        '<td>' + (p.status === 'Pending' ? '<button class="btn btn-sm btn-primary" data-act="sp-payout-approve" data-id="' + VN_es(p.id) + '">' + ic('check') + 'Approve</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>Settled</button>') + '</td></tr>';
+    }).join('');
+    return VN_pageHead('Commission & Sales Person Payouts', 'Super Admin defines platform commission rules and maximum rates; you configure Sales Person commissions within limits (C71). Every Sales Person is linked to this Main Vendor (C72).',
+        '<button class="btn btn-primary" data-act="sp-add">' + ic('userPlus') + 'Add Sales Person</button>') +
+      '<div class="vn-stack">' +
+      '<div class="grid-12">' +
+      VN_mKpi('Sales-person earnings', 'trendingUp', VN_inrShort(spTotal), 'Payable commission', 1) +
+      VN_mKpi('Pending payouts', 'wallet', VN_inrShort(pendingTotal), 'Awaiting approval', 0) +
+      VN_mKpi('Completed settlements', 'checkCircle', VN_inrShort(settledTotal), 'Settled & audited', 1) +
+      VN_mKpi('Unattributed orders', 'users', VN_num(unattributed), 'Earn none (C72)', 0) +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Commission rules</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-outline" data-act="rule-edit">' + ic('edit') + 'Edit rules</button></span></div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Platform commission (Super Admin)</span><span class="stat-val num">' + VN_num(VN_COMMISSION.platformRate) + '%</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Your sales-person rule</span><span class="stat-val num">' + (VN_COMMISSION.ruleType === 'fixed' ? VN_inr(VN_COMMISSION.fixedPer) + ' / product' : VN_num(VN_COMMISSION.rate) + '% of amount') + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Super Admin ceiling</span><span class="stat-val num">≤ ' + VN_num(VN_COMMISSION.maxRate) + '% or ≤ ' + VN_inr(VN_COMMISSION.maxFixed) + ' / product</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Excludes</span><span class="stat-val">GST · cancelled items · refunded amounts</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Payable after</span><span class="stat-val">Delivery + verified customer payment</span></div></div>' +
+      VN_banner('info', 'Refunds reverse or adjust commission (C71)', 'You configure your Sales Person commission within the limits Super Admin sets. Platform payouts are Super Admin-approved; your own Sales Person payouts are approved by you.') +
+      '</div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Sales Persons · linked to ' + VN_es(VN_ME.code) + '</div>' +
+      '<span class="card-action chip">' + VN_num(VN_SALESPERSONS.length) + ' linked</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Sales Person', 'Mobile', 'Attributed orders', 'Earnings (payable)', 'Status', '') +
+      '<tbody>' + spRows + '</tbody></table></div>' +
+      '<div class="cell-sub" style="margin-top:8px">Main Vendor sees its own Sales Persons\u2019 records; Super Admin sees all (C72).</div>' +
+      '</div>' +
+      '<div class="card span-12"><div class="card-head"><div class="card-title">Order attribution</div>' +
+      '<span class="card-action chip info">commission excludes GST · cancelled · refunded</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Order', 'Value (excl. GST)', 'Attributed to', 'Commission', 'Status', '') +
+      '<tbody>' + atRows + '</tbody></table></div>' +
+      '<div style="margin-top:14px">' + VN_banner('info', 'Attribution rule (C72)', 'Commission is earned only on orders attributed to that person; attribution is recorded when the order is created or assigned. Unattributed orders earn none. Reassigned orders keep their original attribution unless an authorised change is approved with a reason and audit history.') + '</div></div>' +
+      '<div class="card span-12"><div class="card-head"><div class="card-title">Sales-person payouts</div>' +
+      '<span class="card-action chip warn">' + VN_num(VN_SP_PAYOUTS.filter(function (p) { return p.status === 'Pending'; }).length) + ' pending</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Payout', 'Sales Person', 'Amount', 'Status', 'Note', '') +
+      '<tbody>' + payRows + '</tbody></table></div>' +
+      '<div style="margin-top:14px">' + VN_banner('warn', 'Main Vendor approves own payouts within limits (C71)', 'Super Admin approves platform payouts. You approve your own Sales Persons\u2019 payouts, within the configured limits. Payouts only from verified, eligible funds.') + '</div></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* ---- C83 expense modal ---- */
+  var VN_expEditId = null;
+  function VN_expFormHtml(e) {
+    var cats = VN_EXPENSE_CATS.map(function (c) {
+      return '<option' + (e && e.cat === c ? ' selected' : '') + '>' + VN_es(c) + '</option>';
+    }).join('');
+    return '<div class="form-row">' +
+      '<div class="field"><label>Amount (₹, excl. GST)</label><input id="vnExpAmt" class="num" type="number" min="0" step="1" value="' + (e ? e.amount : '') + '" placeholder="e.g. 12500"></div>' +
+      '<div class="field"><label>Date</label><input id="vnExpDate" type="text" value="' + (e ? VN_es(e.when) : '') + '" placeholder="e.g. 25 Nov 2026"></div>' +
+      '</div>' +
+      '<div class="field"><label>Category</label><select id="vnExpCat">' + cats + '</select></div>' +
+      '<div class="field"><label>Description</label><input id="vnExpDesc" type="text" value="' + (e ? VN_es(e.desc) : '') + '" placeholder="What was this expense for?"></div>' +
+      '<div class="field"><label>Supporting document (mock file name)</label><input id="vnExpDoc" type="text" value="' + (e ? VN_es(e.doc) : '') + '" placeholder="e.g. invoice_materials_2026-11.pdf"></div>' +
+      '<div class="banner info">' + ic('shieldCheck') + '<div><strong>Audited (C83)</strong> This entry and any edit is written to the immutable audit log with user, timestamp and reason. Visible only to this Vendor and authorised Super Admins.</div></div>' +
+      '<div class="cell-sub" id="vnExpErr" style="color:var(--danger);min-height:16px;margin-top:4px"></div>';
+  }
+  function VN_openExpense(id) {
+    var e = id ? VN_find(VN_expenses, id) : null;
+    VN_expEditId = e ? e.id : null;
+    var body = document.getElementById('vnExpBody');
+    if (body) body.innerHTML = VN_expFormHtml(e);
+    var t = document.getElementById('vnExpTitle');
+    if (t) t.textContent = e ? 'Edit expense · ' + e.id : 'Record expense';
+    window.W_openModal('vnModalExpense');
+  }
+  function VN_saveExpense() {
+    var amt = Number((document.getElementById('vnExpAmt') || {}).value);
+    var when = ((document.getElementById('vnExpDate') || {}).value || '').trim();
+    var cat = ((document.getElementById('vnExpCat') || {}).value || '').trim();
+    var desc = ((document.getElementById('vnExpDesc') || {}).value || '').trim();
+    var doc = ((document.getElementById('vnExpDoc') || {}).value || '').trim();
+    var err = document.getElementById('vnExpErr');
+    if (!(amt > 0)) { if (err) err.textContent = 'Enter an amount greater than zero.'; return; }
+    if (!when) { if (err) err.textContent = 'Enter the expense date.'; return; }
+    if (!cat) { if (err) err.textContent = 'Choose a category.'; return; }
+    if (!desc) { if (err) err.textContent = 'Enter a description.'; return; }
+    if (VN_expEditId) {
+      var ex = VN_find(VN_expenses, VN_expEditId);
+      if (ex) { ex.amount = amt; ex.when = when; ex.cat = cat; ex.desc = desc; ex.doc = doc || '—'; ex.edited = true; ex.by = 'You'; ex.at = 'Just now'; }
+      window.W_closeModal('vnModalExpense');
+      window.W_toast('Expense ' + VN_expEditId + ' updated · edit audited (C83)');
+    } else {
+      VN_expenses.unshift({ id: 'EXP-' + VN_expSeq++, when: when, cat: cat, desc: desc, amount: amt, doc: doc || '—', by: 'You', at: 'Just now', edited: false });
+      window.W_closeModal('vnModalExpense');
+      window.W_toast('Expense recorded · audited (C83)');
+    }
+    VN_render();
+  }
+  function VN_viewExpDoc(id) {
+    var e = VN_find(VN_expenses, id);
+    window.W_toast('Supporting document · ' + (e ? e.doc : id) + ' (mock — no real file)');
+  }
+
+  /* ---- C72 order attribution modal ---- */
+  var VN_attrOrderId = null;
+  function VN_spAttrFormHtml(o) {
+    var sps = VN_SALESPERSONS.map(function (s) {
+      return '<option' + (o.sp === s.id ? ' selected' : '') + ' value="' + VN_es(s.id) + '">' + VN_es(s.name) + (s.status !== 'Active' ? ' (on hold)' : '') + '</option>';
+    }).join('');
+    return '<dl class="kv">' +
+      '<dt>Order</dt><dd class="num">' + VN_es(o.order) + ' · ' + VN_es(o.client) + '</dd>' +
+      '<dt>Value (excl. GST)</dt><dd class="num">' + VN_inr(o.amount) + '</dd></dl>' +
+      '<div class="field"><label>Sales Person</label><select id="vnAttrSp">' + sps + '</select></div>' +
+      '<div class="field"><label>Reason / change note (required for reassignment)</label><input id="vnAttrReason" type="text" placeholder="e.g. order reassigned — sales person left the region"></div>' +
+      '<div class="banner info">' + ic('info') + '<div><strong>C72</strong> Attribution is recorded when the order is created or assigned. Reassignment keeps the original attribution unless an authorised change is approved with a reason and audit history. Unattributed orders earn none.</div></div>' +
+      '<div class="cell-sub" id="vnAttrErr" style="color:var(--danger);min-height:16px;margin-top:4px"></div>';
+  }
+  function VN_openSpAttr(orderId) {
+    var o = VN_commOrder(orderId);
+    if (!o) return;
+    VN_attrOrderId = orderId;
+    var body = document.getElementById('vnAttrBody');
+    if (body) body.innerHTML = VN_spAttrFormHtml(o);
+    window.W_openModal('vnModalSpAttr');
+  }
+  function VN_saveSpAttr() {
+    var o = VN_commOrder(VN_attrOrderId);
+    var spId = ((document.getElementById('vnAttrSp') || {}).value || '').trim();
+    var reason = ((document.getElementById('vnAttrReason') || {}).value || '').trim();
+    var err = document.getElementById('vnAttrErr');
+    if (!o) return;
+    if (o.sp && !reason) { if (err) err.textContent = 'Reassignment requires an authorised reason (C72).'; return; }
+    var spName = (VN_spById(spId) || {}).name || '—';
+    o.sp = spId;
+    o.attrReason = reason || 'Attributed at order assignment';
+    window.W_closeModal('vnModalSpAttr');
+    window.W_toast('Order ' + o.order + ' attributed to ' + spName + ' · reason recorded · audited (C72)');
+    VN_render();
+  }
+
+  /* ---- C71 commission rule modal ---- */
+  function VN_ruleFormHtml() {
+    return '<div class="form-row">' +
+      '<div class="field"><label>Sales-person commission type</label><select id="vnRuleType">' +
+      '<option value="percent"' + (VN_COMMISSION.ruleType === 'percent' ? ' selected' : '') + '>Percentage of order amount</option>' +
+      '<option value="fixed"' + (VN_COMMISSION.ruleType === 'fixed' ? ' selected' : '') + '>Fixed amount per product</option></select></div>' +
+      '<div class="field"><label>Rate (%)</label><input id="vnRuleRate" class="num" type="number" min="0" max="' + VN_COMMISSION.maxRate + '" step="0.5" value="' + VN_COMMISSION.rate + '"></div>' +
+      '<div class="field"><label>Fixed per product (₹)</label><input id="vnRuleFixed" class="num" type="number" min="0" max="' + VN_COMMISSION.maxFixed + '" step="10" value="' + VN_COMMISSION.fixedPer + '"></div>' +
+      '</div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Super Admin ceiling</span><span class="stat-val num">≤ ' + VN_num(VN_COMMISSION.maxRate) + '% or ≤ ' + VN_inr(VN_COMMISSION.maxFixed) + ' / product</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Platform commission (Super Admin)</span><span class="stat-val num">' + VN_num(VN_COMMISSION.platformRate) + '%</span></div></div>' +
+      '<div class="banner info">' + ic('info') + '<div><strong>C71</strong> Commission excludes GST, cancelled items and refunded amounts; payable after delivery and verified customer payment. Refunds reverse or adjust commission.</div></div>' +
+      '<div class="cell-sub" id="vnRuleErr" style="color:var(--danger);min-height:16px;margin-top:4px"></div>';
+  }
+  function VN_openRule() {
+    var body = document.getElementById('vnRuleBody');
+    if (body) body.innerHTML = VN_ruleFormHtml();
+    window.W_openModal('vnModalRule');
+  }
+  function VN_saveRule() {
+    var type = ((document.getElementById('vnRuleType') || {}).value || 'percent');
+    var rate = Number((document.getElementById('vnRuleRate') || {}).value);
+    var fixed = Number((document.getElementById('vnRuleFixed') || {}).value);
+    var err = document.getElementById('vnRuleErr');
+    if (type === 'percent' && (!(rate > 0) || rate > VN_COMMISSION.maxRate)) { if (err) err.textContent = 'Rate must be > 0 and ≤ the Super Admin ceiling (' + VN_num(VN_COMMISSION.maxRate) + '%).'; return; }
+    if (type === 'fixed' && (!(fixed > 0) || fixed > VN_COMMISSION.maxFixed)) { if (err) err.textContent = 'Fixed amount must be > 0 and ≤ the Super Admin ceiling (' + VN_inr(VN_COMMISSION.maxFixed) + ').'; return; }
+    VN_COMMISSION.ruleType = type;
+    if (type === 'percent') VN_COMMISSION.rate = Math.min(rate, VN_COMMISSION.maxRate);
+    if (type === 'fixed') VN_COMMISSION.fixedPer = Math.min(fixed, VN_COMMISSION.maxFixed);
+    window.W_closeModal('vnModalRule');
+    window.W_toast('Commission rule saved · within Super Admin limit (C71)');
+    VN_render();
+  }
+
+  /* ---- C72 sales-person modal ---- */
+  var VN_spEditId = null;
+  function VN_spFormHtml(s) {
+    return '<div class="form-row">' +
+      '<div class="field"><label>Full name</label><input id="vnSpName" type="text" value="' + (s ? VN_es(s.name) : '') + '" placeholder="e.g. Rakesh Kulkarni"></div>' +
+      '<div class="field"><label>Mobile</label><input id="vnSpMobile" type="text" value="' + (s ? VN_es(s.mobile) : '') + '" placeholder="e.g. 98220 · ··4412"></div>' +
+      '</div>' +
+      '<div class="banner info">' + ic('info') + '<div><strong>C72</strong> Every Sales Person is linked to a specific Main Vendor (mID1008). You see your own Sales Persons\u2019 records; Super Admin sees all.</div></div>' +
+      '<div class="cell-sub" id="vnSpErr" style="color:var(--danger);min-height:16px;margin-top:4px"></div>';
+  }
+  function VN_openSp(id) {
+    var s = id ? VN_find(VN_SALESPERSONS, id) : null;
+    VN_spEditId = s ? s.id : null;
+    var body = document.getElementById('vnSpBody');
+    if (body) body.innerHTML = VN_spFormHtml(s);
+    var t = document.getElementById('vnSpTitle');
+    if (t) t.textContent = s ? 'Edit Sales Person · ' + s.id : 'Add Sales Person';
+    window.W_openModal('vnModalSp');
+  }
+  function VN_saveSp() {
+    var name = ((document.getElementById('vnSpName') || {}).value || '').trim();
+    var mobile = ((document.getElementById('vnSpMobile') || {}).value || '').trim();
+    var err = document.getElementById('vnSpErr');
+    if (!name) { if (err) err.textContent = 'Enter the Sales Person name.'; return; }
+    if (VN_spEditId) {
+      var s = VN_find(VN_SALESPERSONS, VN_spEditId);
+      if (s) { s.name = name; s.mobile = mobile || s.mobile; }
+      window.W_closeModal('vnModalSp');
+      window.W_toast('Sales Person ' + VN_spEditId + ' updated · linked to mID1008 (C72)');
+    } else {
+      var nextId = 'SP-' + (VN_SALESPERSONS.length + 1).toString().padStart(2, '0');
+      VN_SALESPERSONS.push({ id: nextId, name: name, mobile: mobile || '—', since: 'Dec 2026', linked: 'mID1008 · Main Vendor', status: 'Active', tone: 'success' });
+      window.W_closeModal('vnModalSp');
+      window.W_toast('Sales Person added · linked to mID1008 (C72)');
+    }
+    VN_render();
+  }
+  function VN_approveSpPayout(id) {
+    var p = VN_find(VN_SP_PAYOUTS, id);
+    if (!p) return;
+    if (p.status === 'Pending') {
+      p.status = 'Approved';
+      p.tone = 'success';
+      p.note = 'Approved by Main Vendor · within limit (C71)';
+      window.W_toast('Sales-person payout ' + p.id + ' approved · ' + VN_inr(p.amount) + ' · within limits (C71)');
+    } else {
+      window.W_toast('Payout ' + p.id + ' already settled');
+    }
+    VN_render();
   }
 
   /* --------------------- detail renderers (drill-down) --------------------- */
@@ -4602,6 +5067,8 @@ function ic(name, cls) {
     delivery: VN_screenDelivery,
     support: VN_screenSupport,
     reports: VN_screenReports,
+    expenses: VN_screenExpenses,
+    commission: VN_screenCommission,
     settings: VN_screenSettings,
     audit: VN_screenAudit,
     designstudio: VN_screenDesignStudio
@@ -5297,6 +5764,23 @@ function ic(name, cls) {
       case 'prof-withdraw': VN_withdrawProfReq(id); break;
       case 'open-withdraw': VN_openWithdraw(id); break;
       case 'close-withdraw': window.W_closeModal('vnModalWithdraw'); break;
+      /* ---- C83 expenses + C71/C72 commission & sales-person actions ---- */
+      case 'exp-open': VN_openExpense(null); break;
+      case 'exp-edit': VN_openExpense(id); break;
+      case 'exp-close': window.W_closeModal('vnModalExpense'); break;
+      case 'exp-save': VN_saveExpense(); break;
+      case 'exp-doc': VN_viewExpDoc(id); break;
+      case 'sp-attr': VN_openSpAttr(id); break;
+      case 'sp-attr-close': window.W_closeModal('vnModalSpAttr'); break;
+      case 'sp-attr-save': VN_saveSpAttr(); break;
+      case 'rule-edit': VN_openRule(); break;
+      case 'rule-close': window.W_closeModal('vnModalRule'); break;
+      case 'rule-save': VN_saveRule(); break;
+      case 'sp-add': VN_openSp(null); break;
+      case 'sp-edit': VN_openSp(id); break;
+      case 'sp-close': window.W_closeModal('vnModalSp'); break;
+      case 'sp-save': VN_saveSp(); break;
+      case 'sp-payout-approve': VN_approveSpPayout(id); break;
       case 'submit-withdraw': VN_submitWithdraw(); break;
       case 'open-priority': VN_openPriority(i); break;
       case 'close-priority': window.W_closeModal('vnModalPriority'); break;
