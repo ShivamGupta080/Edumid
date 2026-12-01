@@ -1274,6 +1274,18 @@ button { font-family: inherit; }
 /* a11y: touch targets >= 44px (batch) */
 .chip, .chip.assist, .month-chip, .segmented button { min-height:44px; }
 .icon-btn { min-width:44px; min-height:44px; }
+/* My Profile — edit + lock + send + print (spec B) */
+.pr-sign-box{background:var(--md-surface-container-low,#f6f2f7);border:1px dashed var(--md-outline,#787680);border-radius:14px;padding:14px;text-align:center}
+.pr-sign-box img{max-width:220px;max-height:64px;margin:0 auto;display:block}
+.pr-sign-empty{color:var(--md-on-surface-variant,#47464f)}
+.pr-lock-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--md-secondary-container,#e8def8);color:var(--md-on-secondary-container,#1d192b);font-size:13px;margin-top:14px}
+.pr-lock-banner .ic{flex-shrink:0}
+.pr-min-ov{position:fixed;inset:0;z-index:1000}
+.pr-min-scrim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.pr-min-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--md-surface,#fef7ff);border-radius:20px 20px 0 0;padding:16px;max-height:80vh;overflow:auto}
+.pr-min-dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);background:var(--md-surface,#fef7ff);border-radius:16px;padding:18px}
+.pr-min-sheet .sheet-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.pr-min-sheet .sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--md-outline-variant,#cac4d0);margin:0 auto 12px}
 </style>
 </head>
 <body>
@@ -1292,7 +1304,8 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 
 /* ---------- State ---------- */
 const V_state = {
-  screen: 'home',        // home | profile | schools | school | students | collect | capture | complete | notifications | more | login | otp
+  screen: 'home',        // home | profile | schools | school | students | collect | capture | complete | notifications | more | login | otp | forgot | resetpass
+  authPurpose: '',       // login | forgot — which flow the OTP screen serves (D-021)
   theme: 'light',
   seed: '#0F766E',
   device: 'fill',
@@ -1325,7 +1338,7 @@ const V_state = {
   job: 0,                // index into the selected school's print-job list (VID_)
   printFilter: '',       // VID_ print-job filter: '' | 'In Production' | 'Ready to Dispatch' | 'In Transit' | 'Delivered'
 };
-const V_SCREENS = ['home', 'profile', 'schools', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more', 'login', 'otp', 'social', 'printjobs', 'printjob'];
+const V_SCREENS = ['home', 'profile', 'schools', 'school', 'students', 'collect', 'capture', 'complete', 'notifications', 'more', 'social', 'printjobs', 'printjob'];   /* auth screens (login/otp/forgot/resetpass) are NOT in the SCREENS array — no appbar, no badge */
 const V_NAV = [
   { id: 'home',          icon: 'home',    label: 'Home' },
   { id: 'schools',       icon: 'school',  label: 'Schools' },
@@ -1423,6 +1436,8 @@ const V_EXTRA_ICONS = {
   package: "M21 16v-6l-9-4-9 4v6l9 4 9-4zm-9-8.2 6.3 2.8L12 13.4 5.7 10.6 12 7.8z",
   call: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",
   local_print_shop: "M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z",
+  lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
 };
 Object.assign(V_ICONS, V_EXTRA_ICONS);
 function V_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (V_ICONS[name] || '') + '"/></svg>'; }
@@ -2093,8 +2108,221 @@ function V_noteRow(n) {
   '</div>';
 }
 
+/* ---------- My Profile — edit + lock + send + print (spec B · B-profile) ---------- */
+const V_PROFILE_ICONS_EXTRA = {
+  lock_open: "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
+  edit_note: "M3 10h11v2H3v-2zm0-4h11v2H3V6zm0 8h7v2H3v-2zm15.01-3.13 1.41-1.41 2.12 2.12-1.41 1.41-2.12-2.12zm-3.54 3.54 6.36-6.36c.39-.39.39-1.02 0-1.41l-2.12-2.12c-.39-.39-1.02-.39-1.41 0l-6.36 6.36L10 20h4.47l3.54-3.54z",
+  send: "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z",
+  delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+};
+Object.assign(V_ICONS, V_PROFILE_ICONS_EXTRA);
+const V_PROFILE_KEY = 'v_profile_state';
+const V_PROFILE_EDITABLE = ["Mobile", "Alternate mobile", "Email", "Address"];
+const V_PROFILE_DATA = {
+  personal: {
+    'Full name': V_fe.name,
+    'Mobile': V_fe.mobile,
+    'Alternate mobile': V_fe.altMobile,
+    'Email': V_fe.email,
+    'Gender': V_fe.gender,
+    'Date of birth': V_fe.dob,
+    'Address': V_fe.address,
+  },
+  employment: {
+    'Staff ID': V_fe.id,
+    'Vendor': V_fe.vendor + ' · ' + V_fe.vendorCode,
+    'Role': V_fe.role,
+    'Joining date': V_fe.emp.joinDate,
+    'Employment status': V_fe.emp.status,
+    'Assigned schools': V_fe.emp.schools + ' schools',
+    'Assigned projects': V_fe.emp.projects + ' projects',
+    'Account status': V_fe.emp.account,
+  },
+};
+function V_profileLoad() {
+  var d = { personal: Object.assign({}, V_PROFILE_DATA.personal), employment: Object.assign({}, V_PROFILE_DATA.employment), sign: '', locked: false };
+  try {
+    var s = JSON.parse(localStorage.getItem(V_PROFILE_KEY) || '{}');
+    if (s && typeof s === 'object') {
+      if (s.personal) Object.keys(d.personal).forEach(function (k) { if (s.personal[k] != null && String(s.personal[k]) !== '') d.personal[k] = s.personal[k]; });
+      if (s.sign) d.sign = s.sign;
+      d.locked = !!s.locked;
+    }
+  } catch (e) {}
+  return d;
+}
+function V_profileSave(st) { try { localStorage.setItem(V_PROFILE_KEY, JSON.stringify(st)); } catch (e) {} }
+function V_profileEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function V_profileSignBlock(st) {
+  var head = '<div class="sec-head" style="display:flex;align-items:center;gap:8px"><span class="sh-ic">' + V_ic('edit_note') + '</span><h3>Principal\'s authorised signature</h3></div>';
+  var _pr = null;
+  try { _pr = JSON.parse(localStorage.getItem('pr_profile_state') || 'null'); } catch (e) {}
+  var _ps = (_pr && _pr.sign) ? _pr.sign : '';
+  if (_ps) {
+    return head + '<div class="card outlined" style="padding:14px"><div class="pr-sign-box">' +
+      '<img src="' + _ps + '" alt="Principal sign">' +
+      '<div class="body-small t-muted" style="margin-top:8px">Principal ka authorised signature — sabhi school users ke ID cards &amp; documents par print hota hai.</div>' +
+      '</div></div>';
+  }
+  return head + '<div class="card outlined" style="padding:16px;text-align:center">' +
+    '<div class="pr-sign-empty" style="font-size:30px;line-height:1">\u270d\ufe0f</div>' +
+    '<div class="body-medium" style="margin:8px 0 10px">Principal ne signature upload nahi kiya — school ID cards par principal sign ke liye Principal app se upload karein.</div>' +
+    '</div>';
+}
+/* Locked profile = saved & final. Koi direct re-edit nahi — sirf correction REQUEST.
+   Allowed only if card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta (st.printed gate). */
+function V_profileRequestCorrection() {
+  V_openDialog('<h2 class="d-title">Request correction</h2>' +
+    '<div class="d-body">Profile LOCK hai — direct edit nahi hoga. Correction request School Admin ko jaata hai. Ye sirf allow hoga agar card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta.</div>' +
+    '<textarea id="v-corr-reason" style="width:100%;min-height:72px;margin:10px 0;box-sizing:border-box" placeholder="Correction ka reason likhein (optional)"></textarea>' +
+    '<div class="d-actions"><button class="btn text" data-act="V-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="V-profile-correction-go">' + V_ic('edit_note','sm') + ' Send request</button></div>');
+}
+function V_profileCorrectionGo() {
+  var _r = document.getElementById('v-corr-reason');
+  var _reason = _r ? _r.value.trim() : '';
+  var _raw = null; try { _raw = JSON.parse(localStorage.getItem('v_profile_state') || 'null'); } catch (e) {}
+  var _printed = !!(_raw && _raw.printed);
+  if (_printed) {
+    V_closeDialog();
+    V_snackbar('Correction NOT allowed — card already printed / batch in progress');
+  } else {
+    V_closeDialog();
+    V_snackbar('Correction request sent to School Admin' + (_reason ? ' · ' + _reason : '') + ' (design stub)');
+  }
+}
+
+function V_openProfileEdit() {
+  V_minimalClose();
+  var st = V_profileLoad();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Edit personal details</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 14px">Save par profile LOCK ho jayega — filled details ID cards &amp; documents par print hoti hain, isliye re-edit nahi hoga (unlock = owner confirm).</div>';
+  V_PROFILE_EDITABLE.forEach(function (k) {
+    body += '<div class="field" style="margin-bottom:10px"><label class="f-label">' + k + '</label><div class="f-box">' + V_ic('edit', 'sm') + '<input id="V-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase() + '" value="' + V_profileEsc(st.personal[k] || '') + '"></div></div>';
+  });
+  body += '</div>';
+  var actions = '<button class="btn text" data-act="V-profile-cancel">Cancel</button>' +
+    '<button class="btn filled" data-act="V-profile-save">' + V_ic('lock', 'sm') + ' Save &amp; Lock</button>';
+  V_minimalSheet(body, actions);
+}
+function V_saveProfileEdit() {
+  var st = V_profileLoad();
+  V_PROFILE_EDITABLE.forEach(function (k) {
+    var e = document.getElementById('V-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase());
+    if (e) st.personal[k] = e.value.trim();
+  });
+  st.locked = true; V_profileSave(st);
+  V_minimalClose();
+  V_render();
+  V_snackbar('Profile saved & locked — details ab print-ready hain');
+}
+function V_openProfileSign() {
+  V_minimalClose();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Add Authorised sign</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 12px">Signature image upload karein (PNG/JPG). Ye ID cards &amp; documents par print hota hai.</div>' +
+    '<label class="btn tonal" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + V_ic('upload', 'sm') + ' Choose image' +
+      '<input type="file" accept="image/*" data-V-profile-sign-file style="display:none"></label>' +
+    '<div class="body-small t-muted" style="margin-top:10px">Upload ke baad preview dikhega.</div></div>';
+  var actions = '<button class="btn text" data-act="V-profile-cancel">Cancel</button>';
+  V_minimalSheet(body, actions);
+  var inp = document.querySelector('[data-V-profile-sign-file]');
+  if (inp) inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var st = V_profileLoad(); st.sign = String(rd.result || ''); V_profileSave(st);
+      V_minimalClose();
+      V_render(); V_snackbar('Authorised sign added ✓');
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function V_lockProfile() { var st = V_profileLoad(); st.locked = true; V_profileSave(st); V_render(); V_snackbar('Profile locked — details ab print-ready hain'); }
+function V_unlockProfile() {
+  V_closeDialog();
+  var html = '<h2 class="d-title">Unlock profile?</h2>' +
+    '<div class="d-body">Profile unlock karne par personal details aur sign phir se editable ho jayenge. Ye owner-confirmed action hai (B · Profile).</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="V-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="V-profile-unlock-confirm">' + V_ic('lock_open', 'sm') + ' Unlock</button></div>';
+  V_openDialog(html);
+}
+function V_unlockProfileConfirm() {
+  var st = V_profileLoad(); st.locked = false; V_profileSave(st);
+  V_closeDialog();
+  V_render(); V_snackbar('Profile unlocked — editing enabled');
+}
+function V_profileSend() {
+  var html = '<h2 class="d-title">Send profile</h2>' +
+    '<div class="d-body">Profile kisi aur role/user ko bhejein (design stub). Filled details already locked hain to print-par-send karein.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="V-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="V-profile-send-go">' + V_ic('send', 'sm') + ' Send</button></div>';
+  V_openDialog(html);
+}
+function V_profileSendGo() {
+  V_closeDialog();
+  V_snackbar('Profile sent (design stub)');
+}
+function V_profilePrint() {
+  var st = V_profileLoad();
+  var html = '<h2 class="d-title">Print profile</h2>' +
+    '<div class="d-body"><div class="card outlined" style="padding:12px;margin-bottom:10px">' +
+      '<div class="title-medium">' + V_profileEsc(st.personal['Full name'] || (V_PROFILE_DATA.personal && V_PROFILE_DATA.personal['Full name']) || '') + '</div>' +
+      '<div class="body-small t-muted">' + V_profileEsc((V_PROFILE_DATA.employment && V_PROFILE_DATA.employment['Designation']) || (V_PROFILE_DATA.employment && V_PROFILE_DATA.employment['Role']) || '') + (st.sign ? ' · sign ✓' : '') + '</div>' +
+    '</div>Print preview — ye details ID cards &amp; documents par print hoti hain.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="V-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="V-profile-print-go">' + V_ic('print', 'sm') + ' Print</button></div>';
+  V_openDialog(html);
+}
+function V_profilePrintGo() {
+  V_closeDialog();
+  V_snackbar('Print job queued (design stub)');
+}
+/* Minimal overlay fallbacks (used for edit + sign sheets; dialogs use V_openDialog) */
+function V_minimalSheet(body, actions) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-sheet"><div class="sheet-handle"></div>' + body +
+    (actions ? '<div class="sheet-actions">' + actions + '</div>' : '') + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { V_minimalClose(); });
+}
+function V_minimalDialog(html) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-dlg">' + html + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { V_minimalClose(); });
+}
+function V_minimalClose() { document.querySelectorAll('.pr-min-ov').forEach(function (el) { el.remove(); }); }
+
+/* ---------- Change password dialog (D-021, Security & password) ---------- */
+function V_openChangePassword() {
+  V_openDialog(
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>'
+  );
+}
+
 /* ---------- Screen: Profile (spec B) ---------- */
 function V_screenProfile() {
+  var st = V_profileLoad();
+  var p = st.personal || {};
+  var e = st.employment || {};
+  var actBtns = st.locked
+    ? '<button class="btn filled" data-act="V-profile-correction">' + V_ic('edit_note', 'sm') + ' Request correction</button>' +
+      '<button class="btn tonal" data-act="V-profile-send">' + V_ic('send', 'sm') + ' Send</button>' +
+      '<button class="btn tonal" data-act="V-profile-print">' + V_ic('print', 'sm') + ' Print</button>'
+    : '<button class="btn tonal" data-act="edit-profile">' + V_ic('edit', 'sm') + ' Edit</button>' +
+      '<button class="btn tonal" data-act="V-profile-lock">' + V_ic('lock', 'sm') + ' Lock</button>' +
+      '<button class="btn tonal" data-act="V-profile-send">' + V_ic('send', 'sm') + ' Send</button>' +
+      '<button class="btn tonal" data-act="V-profile-print">' + V_ic('print', 'sm') + ' Print</button>';
+  var lockBanner = st.locked
+    ? '<div class="pr-lock-banner">' + V_ic('lock', 'sm') + '<span>Profile locked — personal details &amp; sign ab ID cards/documents par print hoti hain. Unlock owner-confirm se hota hai (B · Profile).</span></div>'
+    : '';
   return '<section class="screen" data-screen="profile"><div class="content">' +
     '<div class="id-hero" style="border-radius:20px">' +
       V_avatarSvg(V_fe.name) +
@@ -2102,10 +2330,12 @@ function V_screenProfile() {
       '<div class="hero-meta"><span class="hm-chip">' + V_ic('badge', 'xs') + ' ' + V_fe.vendorCode + '</span><span class="hm-chip">' + V_ic('verified', 'xs') + ' ' + V_fe.emp.status + '</span></div>' +
       '</div>' +
     '</div>' +
+    '<div class="vf-actions" style="margin-top:14px">' + actBtns + '</div>' +
+    lockBanner +
     '<div class="vf-sec">1. Personal information</div>' +
     '<div class="card flat">' +
-      V_kv('Full name', V_fe.name) + V_kv('Mobile', V_fe.mobile, true) + V_kv('Alternate mobile', V_fe.altMobile, true) +
-      V_kv('Email', V_fe.email) + V_kv('Gender', V_fe.gender) + V_kv('Date of birth', V_fe.dob) + V_kv('Address', V_fe.address) +
+      V_kv('Full name', p['Full name']) + V_kv('Mobile', p['Mobile'], true) + V_kv('Alternate mobile', p['Alternate mobile'], true) +
+      V_kv('Email', p['Email']) + V_kv('Gender', p['Gender']) + V_kv('Date of birth', p['Date of birth']) + V_kv('Address', p['Address']) +
     '</div>' +
     '<div class="vf-sec">2. Emergency contact</div>' +
     '<div class="card flat">' +
@@ -2113,11 +2343,18 @@ function V_screenProfile() {
     '</div>' +
     '<div class="vf-sec">3. Employment information</div>' +
     '<div class="card flat">' +
-      V_kv('Staff ID', V_fe.id) + V_kv('Vendor', V_fe.vendor + ' · ' + V_fe.vendorCode) + V_kv('Staff role', V_fe.role) +
-      V_kv('Joining date', V_fe.emp.joinDate) + V_kv('Employment status', '<span class="vf-pill ok">' + V_ic('check', 'xs') + ' ' + V_fe.emp.status + '</span>', false) +
-      V_kv('Assigned schools', V_fe.emp.schools + ' schools') + V_kv('Assigned projects', V_fe.emp.projects + ' projects') +
-      V_kv('Account status', '<span class="vf-pill ok">' + V_ic('check', 'xs') + ' ' + V_fe.emp.account + '</span>', false) +
+      V_kv('Staff ID', e['Staff ID']) + V_kv('Vendor', e['Vendor']) + V_kv('Staff role', e['Role']) +
+      V_kv('Joining date', e['Joining date']) + V_kv('Employment status', '<span class="vf-pill ok">' + V_ic('check', 'xs') + ' ' + e['Employment status'] + '</span>', false) +
+      V_kv('Assigned schools', e['Assigned schools']) + V_kv('Assigned projects', e['Assigned projects']) +
+      V_kv('Account status', '<span class="vf-pill ok">' + V_ic('check', 'xs') + ' ' + e['Account status'] + '</span>', false) +
     '</div>' +
+    '<div class="vf-sec">4. Security &amp; password</div>' +
+    '<div class="card flat">' +
+      V_kv('Mobile (registered)', V_fe.mobile, false) +
+      V_kv('Password', '••••••••', true) +
+      '<button class="btn outlined block" data-act="change-password" style="margin-top:10px">' + V_ic('lock_reset', 'sm') + ' Change password</button>' +
+    '</div>' +
+    V_profileSignBlock(st) +
     '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('lock', 'sm') + '<div class="body-small t-muted" style="flex:1">Contact numbers are masked and permission-controlled. Financial data, vendor margins and hierarchy are never shown to a Field Executive (C28, C35).</div></div></div>' +
   '</div></section>';
 }
@@ -2565,21 +2802,59 @@ function V_dlgShare(idx) {
 
 /* ---------- Screen: Login / OTP ---------- */
 function V_screenLogin() {
-  return '<section class="screen" data-screen="login"><div class="content" style="max-width:420px;margin:0 auto">' +
-    '<div style="padding:40px 8px 20px"><div class="cf-logo" style="width:56px;height:56px;font-size:26px">ED</div><h1 class="headline-medium" style="margin:18px 0 4px">Field Executive login</h1><p class="body-medium t-muted" style="margin:0">Vendor staff sign-in for ' + V_fe.vendor + '.</p></div>' +
-    '<div class="field"><label class="f-label">Vendor code</label><div class="f-box">' + V_ic('badge', 'sm') + '<input value="' + V_fe.vendorCode + '"></div></div>' +
-    '<div class="field"><label class="f-label">Mobile or email</label><div class="f-box">' + V_ic('person', 'sm') + '<input value="vikram.s@sunriseid.in"></div></div>' +
-    '<div class="field"><label class="f-label">Password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="f-pass" type="password" value="password" style="flex:1"><button class="icon-btn" data-act="toggle-pass">' + V_ic('visibility', 'sm') + '</button></div></div>' +
-    '<button class="btn filled lg block" data-act="login" style="margin-top:8px">Sign in</button>' +
-    '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('warning', 'sm') + '<div class="body-small t-muted" style="flex:1">Rooted or compromised devices are blocked (C42). The server validates vendor and school scope — headers are hints only (PRS §15.1).</div></div></div>' +
+  return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + V_ic('badge') + '</div>' +
+      '<h1>Field Executive login</h1>' +
+      '<p>Vendor staff sign-in for ' + V_fe.vendor + '</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + V_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="9898010210"></div></div>' +
+    '<button class="btn filled lg block" data-act="login" style="margin-top:8px">Get OTP</button>' +
+    '<p class="body-small t-center" style="margin-top:14px"><b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Forgot mobile? Reset password</b></p>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('verified_user', 'sm') + '<div class="body-small t-muted" style="flex:1"><b>Account is created by the vendor admin / portal</b> — no open signup.</div></div></div>' +
+    '<div class="card outlined" style="margin-top:12px"><div class="row">' + V_ic('warning', 'sm') + '<div class="body-small t-muted" style="flex:1">Rooted or compromised devices are blocked (C42). The server validates vendor and school scope — headers are hints only (PRS §15.1).</div></div></div>' +
   '</div></section>';
 }
 function V_screenOtp() {
-  return '<section class="screen" data-screen="otp"><div class="content" style="max-width:420px;margin:0 auto">' +
-    '<div style="padding:40px 8px 20px"><h1 class="headline-medium" style="margin:0 0 4px">Verify OTP</h1><p class="body-medium t-muted" style="margin:0">Enter the 6-digit code sent to your registered mobile.</p></div>' +
+  return '<section class="screen" data-screen="otp"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + V_ic('shield') + '</div>' +
+      '<h1>Verify OTP</h1>' +
+      '<p>Enter the 6-digit code sent to <b>+91 98••• ••210</b></p>' +
+    '</div>' +
     '<div class="otp-row">' + [0,1,2,3,4,5].map(i => '<input data-otp maxlength="1" inputmode="numeric" aria-label="Digit ' + (i+1) + '">').join('') + '</div>' +
-    '<div class="row" style="justify-content:space-between;margin-top:16px"><span class="body-small t-muted">Resend in <b id="otp-timer">0:38</b></span></div>' +
-    '<button class="btn filled lg block" data-act="verify-otp" style="margin-top:14px">Verify &amp; continue</button>' +
+    '<div class="otp-timer">Resend in <b id="otp-timer">0:38</b></div>' +
+    '<button class="btn filled lg block" data-act="verify-otp" style="margin-top:24px">Verify &amp; continue</button>' +
+    '<button class="btn text block" data-act="back-login">Change phone</button>' +
+  '</div></section>';
+}
+/* ---------- Screen: Forgot mobile (D-021, mobile record-check only) ---------- */
+function V_screenForgot() {
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + V_ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your registered mobile</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + V_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<button class="btn filled lg block" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + V_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We send a 6-digit code <b>only if</b> this mobile matches a record (server-checked). No record — no code, and nothing is revealed.</div></div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Screen: Set new password (after forgot OTP) ---------- */
+function V_screenResetPass() {
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + V_ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + V_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Min 10 characters · not your name, mobile or vendor code</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + V_ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled lg block" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
 function V_focusOtp() {
@@ -2637,6 +2912,8 @@ function V_screenFor(screen) {
     case 'more':          return V_screenMore();
     case 'login':         return V_screenLogin();
     case 'otp':           return V_screenOtp();
+    case 'forgot':        return V_screenForgot();
+    case 'resetpass':     return V_screenResetPass();
     default:              return V_screenHome();
   }
 }
@@ -2714,11 +2991,17 @@ function V_handleAction(act, el) {
     case 'device-phone': V_state.device = 'phone'; V_render(); break;
     case 'device-tablet': V_state.device = 'tablet'; V_render(); break;
     case 'home': V_state.screen = 'home'; V_render(); break;
-    case 'login': V_state.screen = 'otp'; V_render(); V_focusOtp(); break;
-    case 'verify-otp': V_state.loggedIn = true; V_state.screen = 'home'; V_render(); V_snackbar('Signed in · welcome, ' + V_fe.first); break;
-    case 'back-login': V_state.screen = 'login'; V_render(); break;
+    case 'login': V_state.authPurpose = 'login'; V_state.screen = 'otp'; V_render(); V_focusOtp(); break;
+    case 'forgot': V_state.screen = 'forgot'; V_render(); break;
+    case 'forgot-check': V_state.authPurpose = 'forgot'; V_state.screen = 'otp'; V_render(); V_focusOtp(); V_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'verify-otp':
+      if (V_state.authPurpose === 'forgot') { V_state.screen = 'resetpass'; V_render(); }
+      else { V_state.authPurpose = ''; V_state.loggedIn = true; V_state.screen = 'home'; V_render(); V_snackbar('Signed in · welcome, ' + V_fe.first); }
+      break;
+    case 'reset-done': V_state.authPurpose = ''; V_state.screen = 'login'; V_render(); V_snackbar('Password updated · sign in with your new password'); break;
+    case 'back-login': V_state.authPurpose = ''; V_state.screen = 'login'; V_render(); break;
     case 'logout': V_state.loggedIn = false; V_state.screen = 'login'; V_render(); V_snackbar('Signed out'); break;
-    case 'toggle-pass': { const inp = document.getElementById('f-pass'); if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
+    case 'toggle-pass': { const box = el.closest('.f-box'); const inp = box ? box.querySelector('input') : null; if (inp) inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
     case 'open-school': V_state.school = el.dataset.school; V_state.student = 0; V_state.screen = 'school'; V_render(); break;
     case 'open-school-students': V_state.school = el.dataset.school; V_state.student = 0; V_gotoStudents(); break;
     case 'start-collection': V_state.school = el.dataset.school; V_state.student = 0; V_gotoStudents(); break;
@@ -2851,6 +3134,36 @@ function V_handleAction(act, el) {
       break;
     case 'vid-call': V_snackbar('Courier contact requested from the coordinator \u00b7 no parent contact shared (C73)'); break;
     case 'vid-noop': V_snackbar('Print slot pending \u2014 start printing once a slot frees up'); break;
+    /* ---------- My Profile — edit + lock + send + print (spec B) ---------- */
+    case 'edit-profile': V_openProfileEdit(); break;
+    case 'change-password': V_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur = (document.getElementById('cp-cur') || {}).value || '';
+      const nw = (document.getElementById('cp-new') || {}).value || '';
+      const cf = (document.getElementById('cp-conf') || {}).value || '';
+      if (!cur) { V_snackbar('Enter your current password'); break; }
+      if (nw.length < 10) { V_snackbar('Choose a stronger password (min 10 characters)'); break; }
+      if (nw !== cf) { V_snackbar('New passwords do not match'); break; }
+      V_closeDialog(); V_snackbar('Password updated · all other sessions signed out');
+      break;
+    }
+    case 'V-profile-cancel': V_minimalClose(); break;
+    case 'V-profile-cancel-dialog': V_closeDialog(); break;
+    case 'V-profile-save': V_saveProfileEdit(); break;
+    case 'V-profile-sign': V_openProfileSign(); break;
+    case 'V-profile-sign-rm': {
+      var stR = V_profileLoad(); stR.sign = ''; V_profileSave(stR); V_render();
+      V_snackbar('Signature removed'); break;
+    }
+    case 'V-profile-lock': V_lockProfile(); break;
+    case 'V-profile-unlock': V_unlockProfile(); break;
+    case 'V-profile-unlock-confirm': V_unlockProfileConfirm(); break;
+    case 'V-profile-correction': V_profileRequestCorrection(); break;
+    case 'V-profile-correction-go': V_profileCorrectionGo(); break;
+    case 'V-profile-send': V_profileSend(); break;
+    case 'V-profile-send-go': V_profileSendGo(); break;
+    case 'V-profile-print': V_profilePrint(); break;
+    case 'V-profile-print-go': V_profilePrintGo(); break;
     default: V_snackbar('Demo action: ' + act); break;
   }
 }

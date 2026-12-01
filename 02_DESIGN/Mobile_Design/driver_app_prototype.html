@@ -1119,6 +1119,18 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline:none
 /* a11y: touch targets >= 44px (batch) */
 .chip, .chip.assist, .month-chip, .segmented button { min-height:44px; }
 .icon-btn { min-width:44px; min-height:44px; }
+/* My Profile — edit + lock + send + print */
+.pr-sign-box{background:var(--md-surface-container-low,#f6f2f7);border:1px dashed var(--md-outline,#787680);border-radius:14px;padding:14px;text-align:center}
+.pr-sign-box img{max-width:220px;max-height:64px;margin:0 auto;display:block}
+.pr-sign-empty{color:var(--md-on-surface-variant,#47464f)}
+.pr-lock-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--md-secondary-container,#e8def8);color:var(--md-on-secondary-container,#1d192b);font-size:13px;margin-top:14px}
+.pr-lock-banner .ic{flex-shrink:0}
+.pr-min-ov{position:fixed;inset:0;z-index:1000}
+.pr-min-scrim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.pr-min-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--md-surface,#fef7ff);border-radius:20px 20px 0 0;padding:16px;max-height:80vh;overflow:auto}
+.pr-min-dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);background:var(--md-surface,#fef7ff);border-radius:16px;padding:18px}
+.pr-min-sheet .sheet-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.pr-min-sheet .sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--md-outline-variant,#cac4d0);margin:0 auto 12px}
 </style>
 </head>
 <body>
@@ -1137,11 +1149,12 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 
 /* ---------- State ---------- */
 const D_state = {
-  screen: 'home',      // home | route | trip | students | incident | vehicle | notifications | profile | more | login | otp
+  screen: 'home',      // home | route | trip | students | incident | vehicle | notifications | profile | more | social | login | forgot | otp | resetpass
   theme: 'light',
   seed: '#4F46E5',
   device: 'fill',
   loggedIn: true,
+  authPurpose: '',     // login | forgot — which flow the OTP screen serves
   ctlOpen: false,
   otp: ['', '', '', '', '', ''],
   loading: true,
@@ -1152,7 +1165,8 @@ const D_state = {
   notifSeen: false,
   socShares: 0, socReach: 12400, socConsent: false,   /* Social / Recognition (mock) */
 };
-const D_SCREENS = ['home', 'route', 'trip', 'students', 'incident', 'vehicle', 'notifications', 'profile', 'more', 'login', 'otp', 'social'];
+/* Auth screens (login / forgot / otp / resetpass) render NO appbar and are intentionally NOT in D_SCREENS. */
+const D_SCREENS = ['home', 'route', 'trip', 'students', 'incident', 'vehicle', 'notifications', 'profile', 'more', 'social'];
 const D_NAV = [
   { id: 'home',     icon: 'home',    label: 'Home' },
   { id: 'route',    icon: 'route',   label: 'Route' },
@@ -1228,6 +1242,20 @@ const D_EXTRA_ICONS = {
   task_alt: "M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.77 0 3.41.51 4.82 1.4l1.41-1.41C15.7 2.75 13.94 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-.61-.08-1.21-.22-1.78l-1.99 2z",
 };
 Object.assign(D_ICONS, D_EXTRA_ICONS);
+/* My Profile module icons — edit_note / lock_open / send / delete were absent from the closed set. */
+const D_PROFILE_ICONS_EXTRA = {
+  edit_note: "M3 10h11v2H3v-2zm0-4h11v2H3V6zm0 8h7v2H3v-2zm15.01-3.13L18.92 13l-6.32 6.32L9 20l.68-3.6 6.32-6.32zm1.41-1.41l-1.06 1.06-2.12-2.12 1.06-1.06c.39-.39 1.03-.39 1.41 0l.71.71c.39.39.39 1.02 0 1.41z",
+  lock_open: "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
+  send: "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z",
+  delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+};
+Object.assign(D_ICONS, D_PROFILE_ICONS_EXTRA);
+/* Auth module icons — lock_reset / verified_user were absent from the closed set. */
+const D_AUTH_ICONS_EXTRA = {
+  lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+};
+Object.assign(D_ICONS, D_AUTH_ICONS_EXTRA);
 function D_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + D_ICONS[name] + '"/></svg>'; }
 
 /* ---------- Mock data (design-only, no real student data) ---------- */
@@ -1743,36 +1771,247 @@ function D_screenIncident() {
   '</div></section>';
 }
 
+/* ==========================================================================
+   MY PROFILE — EDIT + LOCK + SEND + PRINT  (Driver, spec B)
+   Persisted under 'drv_profile_state'. Personal fields seed from D_driver and
+   persist user edits; employment stays read-only. All top-level identifiers
+   are D_-prefixed (the MCU engine exports every letter).
+   ========================================================================== */
+const D_PROFILE_KEY = 'drv_profile_state';
+const D_PROFILE_EDITABLE = ['Mobile', 'Alternate mobile', 'Email', 'Address'];
+const D_PROFILE_DATA = {
+  personal: {
+    'Full name': D_driver.name,
+    'Mobile': D_driver.mobile,
+    'Alternate mobile': D_driver.altMobile,
+    'Email': D_driver.email,
+    'Gender': D_driver.gender,
+    'Date of birth': D_driver.dob,
+    'Address': D_driver.address
+  },
+  employment: {
+    'Driver ID': D_driver.id,
+    'School': D_driver.schoolCode + ' · ' + D_driver.school,
+    'Joining date': D_driver.emp.joinDate,
+    'Employment status': D_driver.emp.status,
+    'Designation': 'Driver',
+    'Role': 'Driver',
+    'Assigned vehicle': D_vehicle.no,
+    'Assigned route': D_route.name
+  }
+};
+function D_profileLoad() {
+  var d = { personal: Object.assign({}, D_PROFILE_DATA.personal), employment: Object.assign({}, D_PROFILE_DATA.employment), sign: '', locked: false };
+  try {
+    var s = JSON.parse(localStorage.getItem(D_PROFILE_KEY) || '{}');
+    if (s && typeof s === 'object') {
+      if (s.personal) Object.keys(d.personal).forEach(function (k) { if (s.personal[k] != null && String(s.personal[k]) !== '') d.personal[k] = s.personal[k]; });
+      if (s.sign) d.sign = s.sign;
+      d.locked = !!s.locked;
+    }
+  } catch (e) {}
+  return d;
+}
+function D_profileSave(st) { try { localStorage.setItem(D_PROFILE_KEY, JSON.stringify(st)); } catch (e) {} }
+function D_profileEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function D_profileSignBlock(st) {
+  var head = '<div class="sec-head" style="display:flex;align-items:center;gap:8px"><span class="sh-ic">' + D_ic('edit_note') + '</span><h3>Principal\'s authorised signature</h3></div>';
+  var _pr = null;
+  try { _pr = JSON.parse(localStorage.getItem('pr_profile_state') || 'null'); } catch (e) {}
+  var _ps = (_pr && _pr.sign) ? _pr.sign : '';
+  if (_ps) {
+    return head + '<div class="card outlined" style="padding:14px"><div class="pr-sign-box">' +
+      '<img src="' + _ps + '" alt="Principal sign">' +
+      '<div class="body-small t-muted" style="margin-top:8px">Principal ka authorised signature — sabhi school users ke ID cards &amp; documents par print hota hai.</div>' +
+      '</div></div>';
+  }
+  return head + '<div class="card outlined" style="padding:16px;text-align:center">' +
+    '<div class="pr-sign-empty" style="font-size:30px;line-height:1">\u270d\ufe0f</div>' +
+    '<div class="body-medium" style="margin:8px 0 10px">Principal ne signature upload nahi kiya — school ID cards par principal sign ke liye Principal app se upload karein.</div>' +
+    '</div>';
+}
+/* Locked profile = saved & final. Koi direct re-edit nahi — sirf correction REQUEST.
+   Allowed only if card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta (st.printed gate). */
+function D_profileRequestCorrection() {
+  D_openDialog('<h2 class="d-title">Request correction</h2>' +
+    '<div class="d-body">Profile LOCK hai — direct edit nahi hoga. Correction request School Admin ko jaata hai. Ye sirf allow hoga agar card abhi tak PRINT nahi hua aur kisi printing batch ko affect nahi karta.</div>' +
+    '<textarea id="d-corr-reason" style="width:100%;min-height:72px;margin:10px 0;box-sizing:border-box" placeholder="Correction ka reason likhein (optional)"></textarea>' +
+    '<div class="d-actions"><button class="btn text" data-act="D-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="D-profile-correction-go">' + D_ic('edit_note','sm') + ' Send request</button></div>');
+}
+function D_profileCorrectionGo() {
+  var _r = document.getElementById('d-corr-reason');
+  var _reason = _r ? _r.value.trim() : '';
+  var _raw = null; try { _raw = JSON.parse(localStorage.getItem('drv_profile_state') || 'null'); } catch (e) {}
+  var _printed = !!(_raw && _raw.printed);
+  if (_printed) {
+    D_closeDialog();
+    D_snackbar('Correction NOT allowed — card already printed / batch in progress');
+  } else {
+    D_closeDialog();
+    D_snackbar('Correction request sent to School Admin' + (_reason ? ' · ' + _reason : '') + ' (design stub)');
+  }
+}
+
+function D_openProfileEdit() {
+  D_minimalClose();
+  var st = D_profileLoad();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Edit personal details</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 14px">Save par profile LOCK ho jayega — filled details ID cards &amp; documents par print hoti hain, isliye re-edit nahi hoga (unlock = owner confirm).</div>';
+  D_PROFILE_EDITABLE.forEach(function (k) {
+    body += '<div class="field" style="margin-bottom:10px"><label class="f-label">' + k + '</label><div class="f-box">' + D_ic('edit', 'sm') + '<input id="D-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase() + '" value="' + D_profileEsc(st.personal[k] || '') + '"></div></div>';
+  });
+  body += '</div>';
+  var actions = '<button class="btn text" data-act="D-profile-cancel">Cancel</button>' +
+    '<button class="btn filled" data-act="D-profile-save">' + D_ic('lock', 'sm') + ' Save &amp; Lock</button>';
+  D_minimalSheet(body, actions);
+}
+function D_saveProfileEdit() {
+  var st = D_profileLoad();
+  D_PROFILE_EDITABLE.forEach(function (k) {
+    var e = document.getElementById('D-profile-pe-' + k.replace(/\s+/g, '-').toLowerCase());
+    if (e) st.personal[k] = e.value.trim();
+  });
+  st.locked = true; D_profileSave(st);
+  D_minimalClose();
+  D_render();
+  D_snackbar('Profile saved & locked — details ab print-ready hain');
+}
+function D_openProfileSign() {
+  D_minimalClose();
+  var body = '<div class="sheet-body">' +
+    '<div class="title-medium" style="margin:0 0 2px">Add Authorised sign</div>' +
+    '<div class="body-small t-muted" style="margin:0 0 12px">Signature image upload karein (PNG/JPG). Ye ID cards &amp; documents par print hota hai.</div>' +
+    '<label class="btn tonal" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + D_ic('upload', 'sm') + ' Choose image' +
+      '<input type="file" accept="image/*" data-d-profile-sign-file style="display:none"></label>' +
+    '<div class="body-small t-muted" style="margin-top:10px">Upload ke baad preview dikhega.</div></div>';
+  var actions = '<button class="btn text" data-act="D-profile-cancel">Cancel</button>';
+  D_minimalSheet(body, actions);
+  var inp = document.querySelector('[data-d-profile-sign-file]');
+  if (inp) inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var st = D_profileLoad(); st.sign = String(rd.result || ''); D_profileSave(st);
+      D_minimalClose();
+      D_render(); D_snackbar('Authorised sign added ✓');
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function D_lockProfile() { var st = D_profileLoad(); st.locked = true; D_profileSave(st); D_render(); D_snackbar('Profile locked — details ab print-ready hain'); }
+function D_unlockProfile() {
+  D_closeDialog();
+  var html = '<h2 class="d-title">Unlock profile?</h2>' +
+    '<div class="d-body">Profile unlock karne par personal details aur sign phir se editable ho jayenge. Ye owner-confirmed action hai (B · Profile).</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="D-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="D-profile-unlock-confirm">' + D_ic('lock_open', 'sm') + ' Unlock</button></div>';
+  D_openDialog(html);
+}
+function D_unlockProfileConfirm() {
+  var st = D_profileLoad(); st.locked = false; D_profileSave(st);
+  D_closeDialog();
+  D_render(); D_snackbar('Profile unlocked — editing enabled');
+}
+function D_profileSend() {
+  var html = '<h2 class="d-title">Send profile</h2>' +
+    '<div class="d-body">Profile kisi aur role/user ko bhejein (design stub). Filled details already locked hain to print-par-send karein.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="D-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="D-profile-send-go">' + D_ic('send', 'sm') + ' Send</button></div>';
+  D_openDialog(html);
+}
+function D_profileSendGo() {
+  D_closeDialog();
+  D_snackbar('Profile sent (design stub)');
+}
+function D_profilePrint() {
+  var st = D_profileLoad();
+  var html = '<h2 class="d-title">Print profile</h2>' +
+    '<div class="d-body"><div class="card outlined" style="padding:12px;margin-bottom:10px">' +
+      '<div class="title-medium">' + D_profileEsc(st.personal['Full name'] || (D_PROFILE_DATA.personal && D_PROFILE_DATA.personal['Full name']) || '') + '</div>' +
+      '<div class="body-small t-muted">' + D_profileEsc((D_PROFILE_DATA.employment && D_PROFILE_DATA.employment['Designation']) || (D_PROFILE_DATA.employment && D_PROFILE_DATA.employment['Role']) || '') + (st.sign ? ' · sign ✓' : '') + '</div>' +
+    '</div>Print preview — ye details ID cards &amp; documents par print hoti hain.</div>' +
+    '<div class="d-actions"><button class="btn text" data-act="D-profile-cancel-dialog">Cancel</button>' +
+    '<button class="btn filled" data-act="D-profile-print-go">' + D_ic('print', 'sm') + ' Print</button></div>';
+  D_openDialog(html);
+}
+function D_profilePrintGo() {
+  D_closeDialog();
+  D_snackbar('Print job queued (design stub)');
+}
+/* Minimal overlay fallbacks — the Driver app has no sheet primitive (only a dialog). */
+function D_minimalSheet(body, actions) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-sheet"><div class="sheet-handle"></div>' + body +
+    (actions ? '<div class="sheet-actions">' + actions + '</div>' : '') + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { D_minimalClose(); });
+}
+function D_minimalDialog(html) {
+  var o = document.createElement('div'); o.className = 'pr-min-ov';
+  o.innerHTML = '<div class="pr-min-scrim"></div><div class="pr-min-dlg">' + html + '</div>';
+  document.body.appendChild(o);
+  o.querySelector('.pr-min-scrim').addEventListener('click', function () { D_minimalClose(); });
+}
+function D_minimalClose() { document.querySelectorAll('.pr-min-ov').forEach(function (el) { el.remove(); }); }
+
 /* ---------- Screen: Profile (spec B) ---------- */
 function D_screenProfile() {
+  const st = D_profileLoad();
+  const p = st.personal, e = st.employment;
+  const lockTag = st.locked
+    ? '<span class="dr-pill idle">' + D_ic('lock', 'xs') + ' Locked</span>'
+    : '<span class="dr-pill ok">' + D_ic('lock_open', 'xs') + ' Editable</span>';
+  const actions = st.locked
+    ? '<button class="btn tonal block" data-act="D-profile-correction">' + D_ic('edit_note') + ' Request correction</button>' +
+      '<button class="btn outlined block" data-act="D-profile-send">' + D_ic('send') + ' Send profile</button>' +
+      '<button class="btn text block" data-act="D-profile-print">' + D_ic('print') + ' Print profile</button>'
+    : '<button class="btn tonal block" data-act="edit-profile">' + D_ic('edit') + ' Edit profile</button>' +
+      '<button class="btn tonal block" data-act="D-profile-lock">' + D_ic('lock') + ' Lock profile</button>' +
+      '<button class="btn outlined block" data-act="D-profile-send">' + D_ic('send') + ' Send profile</button>' +
+      '<button class="btn text block" data-act="D-profile-print">' + D_ic('print') + ' Print profile</button>';
+  const lockBanner = st.locked
+    ? '<div class="pr-lock-banner">' + D_ic('lock') + '<span>Profile locked — details &amp; authorised sign print on ID cards &amp; documents. Unlock karne par hi re-edit hoga (owner confirm).</span></div>'
+    : '';
   return '<section class="screen" data-screen="profile"><div class="content">' +
     '<div class="id-hero" style="border-radius:20px">' +
-      D_avatarSvg(D_driver.name) +
-      '<div style="position:relative;z-index:1"><div class="hero-name">' + D_driver.name + '</div><div class="hero-sub">Driver · ' + D_driver.id + '</div>' +
+      D_avatarSvg(p['Full name'] || D_driver.name) +
+      '<div style="position:relative;z-index:1"><div class="hero-name">' + D_profileEsc(p['Full name'] || D_driver.name) + '</div><div class="hero-sub">Driver · ' + D_profileEsc(e['Driver ID'] || D_driver.id) + '</div>' +
       '<div class="hero-meta"><span class="hm-chip">' + D_ic('school', 'xs') + ' ' + D_driver.schoolCode + '</span><span class="hm-chip">' + D_ic('bus', 'xs') + ' ' + D_vehicle.no + '</span></div>' +
       '</div>' +
     '</div>' +
+    '<div style="margin-top:12px">' + lockTag + '</div>' +
     '<div class="dr-sec-title">1. Personal information</div>' +
     '<div class="card flat">' +
-      D_kv('Full name', D_driver.name) + D_kv('Mobile', D_driver.mobile, true) + D_kv('Alternate mobile', D_driver.altMobile, true) +
-      D_kv('Email', D_driver.email) + D_kv('Gender', D_driver.gender) + D_kv('Date of birth', D_driver.dob) + D_kv('Address', D_driver.address) +
+      D_kv('Full name', D_profileEsc(p['Full name'] || D_driver.name)) + D_kv('Mobile', D_profileEsc(p['Mobile'] || D_driver.mobile), true) + D_kv('Alternate mobile', D_profileEsc(p['Alternate mobile'] || D_driver.altMobile), true) +
+      D_kv('Email', D_profileEsc(p['Email'] || D_driver.email)) + D_kv('Gender', D_profileEsc(p['Gender'] || D_driver.gender)) + D_kv('Date of birth', D_profileEsc(p['Date of birth'] || D_driver.dob)) + D_kv('Address', D_profileEsc(p['Address'] || D_driver.address)) +
     '</div>' +
+    D_profileSignBlock(st) +
     '<div class="dr-sec-title">2. Emergency contact</div>' +
     '<div class="card flat">' +
-      D_kv('Contact name', D_driver.emg.name) + D_kv('Contact number', D_driver.emg.phone, true) + D_kv('Relation', D_driver.emg.relation) +
+      D_kv('Contact name', D_profileEsc(D_driver.emg.name)) + D_kv('Contact number', D_profileEsc(D_driver.emg.phone), true) + D_kv('Relation', D_profileEsc(D_driver.emg.relation)) +
     '</div>' +
     '<div class="dr-sec-title">3. Employment information</div>' +
     '<div class="card flat">' +
-      D_kv('Driver ID', D_driver.id) + D_kv('School', D_driver.schoolCode + ' · ' + D_driver.school) + D_kv('Joining date', D_driver.emp.joinDate) +
-      D_kv('Employment status', '<span class="dr-pill ok">' + D_ic('check', 'xs') + ' ' + D_driver.emp.status + '</span>', false) +
+      D_kv('Driver ID', D_profileEsc(e['Driver ID'] || D_driver.id)) + D_kv('School', D_profileEsc(e['School'] || D_driver.schoolCode + ' · ' + D_driver.school)) + D_kv('Joining date', D_profileEsc(e['Joining date'] || D_driver.emp.joinDate)) +
+      D_kv('Employment status', '<span class="dr-pill ok">' + D_ic('check', 'xs') + ' ' + D_profileEsc(e['Employment status'] || D_driver.emp.status) + '</span>', false) +
       D_kv('Assigned vehicle', D_vehicle.no) + D_kv('Assigned route', D_route.name) +
       D_kv('License number', '<span class="t-muted">•••• •••• •••• 4521 (restricted)</span>', true) +
       D_kv('License expiry', D_driver.emp.licenseExpiry) +
       D_kv('License document', D_driver.emp.licenseDoc + ' · uploaded', true) +
       D_kv('Verification status', '<span class="dr-pill ok">' + D_ic('verified', 'xs') + ' ' + D_driver.emp.verification + '</span>', false) +
     '</div>' +
+    '<div class="dr-sec-title">4. Security &amp; password</div>' +
+    '<div class="card flat">' +
+      D_kv('Mobile (registered)', D_profileEsc(D_driver.mobile), false) +
+      D_kv('Password', '••••••••', true) +
+      '<button class="btn outlined block" data-act="change-password" style="margin-top:10px">' + D_ic('lock_reset', 'sm') + ' Change password</button>' +
+    '</div>' +
     '<div class="card outlined" style="margin-top:12px"><div class="row">' + D_ic('lock', 'sm') + '<div class="body-small t-muted" style="flex:1">Driving-license information and documents are protected — accessible only to authorised school transport administrators (PRS §14.13 / C28).</div></div></div>' +
-    '<div class="row" style="gap:10px;margin-top:16px">' +
+    lockBanner +
+    '<div class="row" style="gap:10px;margin-top:16px;flex-direction:column">' + actions + '</div>' +
+    '<div class="row" style="gap:10px;margin-top:12px">' +
       '<button class="btn tonal block" data-act="update-license">' + D_ic('upload') + ' Update license document</button>' +
     '</div>' +
   '</div></section>';
@@ -1904,23 +2143,59 @@ function D_screenMore() {
   '</div></section>';
 }
 
-/* ---------- Screen: Login / OTP ---------- */
+/* ---------- Screen: Login / OTP / Forgot / Reset (D-021 field role) ---------- */
 function D_screenLogin() {
-  return '<section class="screen" data-screen="login"><div class="content" style="max-width:420px;margin:0 auto">' +
-    '<div style="padding:40px 8px 20px"><div class="cf-logo" style="width:56px;height:56px;font-size:26px">ED</div><h1 class="headline-medium" style="margin:18px 0 4px">Transport login</h1><p class="body-medium t-muted" style="margin:0">Driver / transport staff sign-in for ' + D_driver.school + '.</p></div>' +
-    '<div class="field"><label class="f-label">School code</label><div class="f-box">' + D_ic('school', 'sm') + '<input value="' + D_driver.schoolCode + '"></div></div>' +
-    '<div class="field"><label class="f-label">Mobile or email</label><div class="f-box">' + D_ic('person', 'sm') + '<input value="rakesh.k@transport.gvps.edu"></div></div>' +
-    '<div class="field"><label class="f-label">Password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="f-pass" type="password" value="password" style="flex:1"><button class="icon-btn" data-act="toggle-pass">' + D_ic('visibility', 'sm') + '</button></div></div>' +
-    '<button class="btn filled lg block" data-act="login" style="margin-top:8px">Sign in</button>' +
-    '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('warning', 'sm') + '<div class="body-small t-muted" style="flex:1">Rooted or compromised devices are blocked (C42). School Staff stay signed in for 365 days (C61).</div></div></div>' +
+  return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + D_ic('school') + '</div>' +
+      '<h1>EdumID Transport</h1>' +
+      '<p>Driver / transport staff sign-in for ' + D_driver.school + '.</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="98983 12312"></div></div>' +
+    '<span class="f-helper">A one-time password is sent to this mobile. Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span>' +
+    '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('verified_user', 'sm') + '<div class="body-small t-muted" style="flex:1"><b>Account is created by the vendor admin / portal</b> — no open signup.</div></div></div>' +
+    '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (C42)</p>' +
+  '</div></section>';
+}
+function D_screenForgot() {
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + D_ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your registered mobile number</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We send a 6-digit code <b>only if</b> this mobile matches a record (server-checked). No record — no code, and nothing is revealed.</div></div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
 function D_screenOtp() {
-  return '<section class="screen" data-screen="otp"><div class="content" style="max-width:420px;margin:0 auto">' +
-    '<div style="padding:40px 8px 20px"><h1 class="headline-medium" style="margin:0 0 4px">Verify OTP</h1><p class="body-medium t-muted" style="margin:0">Enter the 6-digit code sent to your registered mobile.</p></div>' +
+  return '<section class="screen" data-screen="otp"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + D_ic('shield') + '</div>' +
+      '<h1>Verify OTP</h1>' +
+      '<p>Enter the 6-digit code sent to <b>+91 98••• ••312</b></p>' +
+    '</div>' +
     '<div class="otp-row">' + [0,1,2,3,4,5].map(i => '<input data-otp maxlength="1" inputmode="numeric" aria-label="Digit ' + (i+1) + '">').join('') + '</div>' +
-    '<div class="row" style="justify-content:space-between;margin-top:16px"><span class="body-small t-muted">Resend in <b id="otp-timer">0:38</b></span></div>' +
-    '<button class="btn filled lg block" data-act="verify-otp" style="margin-top:14px">Verify &amp; continue</button>' +
+    '<div class="otp-timer">Resend code in <b id="otp-timer">0:38</b></div>' +
+    '<button class="btn filled block lg" data-act="verify-otp" style="margin-top:24px">Verify</button>' +
+    '<button class="btn text block" data-act="back-login">Change mobile number</button>' +
+  '</div></section>';
+}
+function D_screenResetPass() {
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + D_ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + D_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Min 10 characters · not your name or mobile number</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled block lg" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
 function D_focusOtp() {
@@ -1971,7 +2246,9 @@ function D_screenFor(screen) {
     case 'more':          return D_screenMore();
     case 'social':        return D_screenSocial();
     case 'login':         return D_screenLogin();
+    case 'forgot':        return D_screenForgot();
     case 'otp':           return D_screenOtp();
+    case 'resetpass':     return D_screenResetPass();
     default:              return D_screenHome();
   }
 }
@@ -1995,6 +2272,24 @@ function D_closeDialog() {
     el.classList.remove('show');
     setTimeout(() => { el._s && el._s.remove(); el.remove(); }, 220);
   });
+}
+function D_openChangePassword() {
+  D_closeDialog();
+  const dlg = document.createElement('div');
+  dlg.className = 'scrim-layer';
+  const d = document.createElement('div');
+  d.className = 'dialog';
+  d.innerHTML =
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>';
+  document.body.appendChild(dlg);
+  document.body.appendChild(d);
+  requestAnimationFrame(() => { dlg.classList.add('show'); d.classList.add('show'); });
+  dlg._d = d; d._s = dlg;
 }
 /* Modal hygiene (fix): tap the dimmed backdrop or press Escape to dismiss any open dialog. */
 document.addEventListener('click',(e)=>{ if(e.target.classList && e.target.classList.contains('scrim-layer')) D_closeDialog(); });
@@ -2057,11 +2352,33 @@ function D_handleAction(act, el) {
     case 'device-phone': D_state.device = 'phone'; D_render(); break;
     case 'device-tablet': D_state.device = 'tablet'; D_render(); break;
     case 'home': D_state.screen = 'home'; D_render(); break;
-    case 'login': D_state.screen = 'otp'; D_render(); D_focusOtp(); break;
-    case 'verify-otp': D_state.loggedIn = true; D_state.screen = 'home'; D_render(); D_snackbar('Signed in · welcome, ' + D_driver.first); break;
-    case 'back-login': D_state.screen = 'login'; D_render(); break;
-    case 'logout': D_state.loggedIn = false; D_state.screen = 'login'; D_render(); D_snackbar('Signed out'); break;
-    case 'toggle-pass': { const inp = document.getElementById('f-pass'); inp.type = inp.type === 'password' ? 'text' : 'password'; break; }
+    case 'login': D_state.authPurpose = 'login'; D_state.screen = 'otp'; D_render(); D_focusOtp(); break;
+    case 'forgot': D_state.screen = 'forgot'; D_render(); break;
+    case 'forgot-check': D_state.authPurpose = 'forgot'; D_state.screen = 'otp'; D_render(); D_focusOtp(); D_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'verify-otp':
+      if (D_state.authPurpose === 'forgot') { D_state.screen = 'resetpass'; D_render(); }
+      else { D_state.loggedIn = true; D_state.screen = 'home'; D_render(); D_snackbar('Signed in · welcome, ' + D_driver.first); }
+      break;
+    case 'reset-done': D_state.authPurpose = ''; D_state.screen = 'login'; D_render(); D_snackbar('Password updated · sign in with your new password'); break;
+    case 'back-login': D_state.authPurpose = ''; D_state.screen = 'login'; D_render(); break;
+    case 'logout': D_state.loggedIn = false; D_state.authPurpose = ''; D_state.screen = 'login'; D_render(); D_snackbar('Signed out'); break;
+    case 'toggle-pass': {
+      const box = el && el.closest ? el.closest('.f-box') : null;
+      const inp = (box && box.querySelector('input[type="password"],input[type="text"]')) || document.getElementById('f-pass');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+      break;
+    }
+    case 'change-password': D_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur = (document.getElementById('cp-cur') || {}).value || '';
+      const nw = (document.getElementById('cp-new') || {}).value || '';
+      const cf = (document.getElementById('cp-conf') || {}).value || '';
+      if (!cur) { D_snackbar('Enter your current password'); break; }
+      if (nw.length < 10) { D_snackbar('Choose a stronger password (min 10 characters)'); break; }
+      if (nw !== cf) { D_snackbar('New passwords do not match'); break; }
+      D_closeDialog(); D_snackbar('Password updated · all other sessions signed out');
+      break;
+    }
     case 'start-trip':
       if (D_state.tripStatus === 'Completed') { D_state.tripStatus = 'Not Started'; D_state.tripStart = '—'; D_state.tripEnd = '—'; D_state.tripPaused = 0; D_render(); D_snackbar('New trip ready — tap Start Trip to begin'); }
       else D_startTrip();
@@ -2127,6 +2444,22 @@ function D_handleAction(act, el) {
       const where = act === 'soc-story' ? 'Instagram Story' : act === 'soc-feed' ? 'Instagram Feed' : 'an Instagram Reel';
       D_snackbar('Shared to ' + where + ' · reach logged', 'View', function () { D_state.screen = 'social'; D_render(); });
       break; }
+    /* ---------- My Profile — edit + lock + send + print ---------- */
+    case 'edit-profile': D_openProfileEdit(); break;
+    case 'D-profile-cancel': D_minimalClose(); break;
+    case 'D-profile-cancel-dialog': D_closeDialog(); break;
+    case 'D-profile-save': D_saveProfileEdit(); break;
+    case 'D-profile-sign': D_openProfileSign(); break;
+    case 'D-profile-sign-rm': { const s2 = D_profileLoad(); s2.sign = ''; D_profileSave(s2); D_render(); D_snackbar('Signature removed'); break; }
+    case 'D-profile-lock': D_lockProfile(); break;
+    case 'D-profile-unlock': D_unlockProfile(); break;
+    case 'D-profile-unlock-confirm': D_unlockProfileConfirm(); break;
+    case 'D-profile-correction': D_profileRequestCorrection(); break;
+    case 'D-profile-correction-go': D_profileCorrectionGo(); break;
+    case 'D-profile-send': D_profileSend(); break;
+    case 'D-profile-send-go': D_profileSendGo(); break;
+    case 'D-profile-print': D_profilePrint(); break;
+    case 'D-profile-print-go': D_profilePrintGo(); break;
     default: D_snackbar('Demo action: ' + act); break;
   }
 }
