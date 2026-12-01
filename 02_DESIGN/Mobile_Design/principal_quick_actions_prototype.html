@@ -255,6 +255,11 @@ button{font-family:inherit}
 .p-item .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .theme-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--md-outline-variant);margin-top:4px}
 .theme-row span{font-size:12px;color:var(--md-on-surface-variant)}
+.ri-acts{display:inline-flex;gap:6px;margin-left:auto;flex:0 0 auto}
+.mini-btn{border:1px solid var(--md-outline-variant);background:var(--md-surface);color:var(--md-on-surface-variant);
+  font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;cursor:pointer}
+.mini-btn.danger{color:var(--md-error);border-color:var(--md-error)}
+.mini-btn:active{background:var(--md-surface-container-highest)}
 @media (max-width:760px){.picker{display:none}}
 
 /* ---------------- attendance settings (att sheet) ---------------- */
@@ -537,6 +542,7 @@ var QA_state={
   },
   fsAdd:{type:'Text',req:true,vis:true,opts:[]},   // Add-Field dialog scratch state
   classType:'class',   // 'class' | 'course' for the Add Class sheet
+  editIdx:null,        // index into classes[] being edited (null = adding new)
   att:{master:true,on:{Present:false,Absent:true,Late:false,Leave:true},
       callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
       sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
@@ -737,18 +743,21 @@ function QA_cfBlock(role){
   return html;
 }
 function QA_classListHtml(){
-  var items=QA_state.classes.filter(function(c){return c.type===QA_state.classType;});
+  var items=QA_state.classes.map(function(c,i){return {c:c,i:i};}).filter(function(x){return x.c.type===QA_state.classType;});
   if(!items.length) return '<div class="empty" style="padding:14px">No '+QA_state.classType+' added yet.</div>';
-  return '<div class="recent">'+items.map(function(c){
+  return '<div class="recent">'+items.map(function(x){
+    var c=x.c;
     var code=(c.type==='class')?(c.name.replace(/\D+/g,'')||'')+c.group:(c.name.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+c.group.replace(/\D+/g,'');
     return '<div class="recent-item"><span class="ri-ic">'+QA_icSz(c.type==='class'?'class':'teacher',18)+'</span>'+
       '<span class="ri-t"><b>'+QA_esc(c.name)+' '+QA_esc(c.group)+'</b>'+
       '<span>'+QA_esc(c.year)+' · '+c.students+' students · code '+QA_esc(code)+'</span></span>'+
+      '<span class="ri-acts"><button class="mini-btn" data-act="clasedit" data-i="'+x.i+'" aria-label="Edit '+QA_esc(c.name)+'">Edit</button>'+
+      '<button class="mini-btn danger" data-act="clasdel" data-i="'+x.i+'" aria-label="Delete '+QA_esc(c.name)+'">Delete</button></span>'+
       '<span class="ri-time">'+(c.type==='class'?'Class':'Course')+'</span></div>';
   }).join('')+'</div>';
 }
 function QA_sheetOpen(id){
-  QA_state.sheet=id; QA_state.file=null;
+  QA_state.sheet=id; QA_state.file=null; QA_state.editIdx=null;
   var meta=QA_SHEET_META[id];
   var body=QA_sheetBody(id);
   var wrap=document.createElement('div'); wrap.className='scrim'; wrap.setAttribute('data-act','close-custom'); wrap.id='QA_scrim';
@@ -923,11 +932,12 @@ function QA_sheetBody(id){
           return '<button style="flex:1" data-act="classtype" data-val="'+k+'" aria-pressed="'+(QA_state.classType===k)+'">'+lab+'</button>';
         }).join('')+
       '</div>'+
-      QA_field('Add Class / Course Name','',true,'e.g. '+(QA_state.classType==='class'?'Class 8':'Physics'))+
+      (function(){var eIt=(QA_state.editIdx!=null)?QA_state.classes[QA_state.editIdx]:null;var eGrp=eIt?eIt.group:'',eYr=eIt?eIt.year:'2026–27';
+        return QA_field((eIt?'Edit ':'Add ')+'Class / Course Name',eIt?eIt.name:'',true,'e.g. '+(QA_state.classType==='class'?'Class 8':'Physics'))+
       '<div class="row2">'+
-        QA_select(QA_state.classType==='class'?'Section':'Semester','',QA_state.classType==='class'?['A','B','C','D']:['Sem 1','Sem 2'])+
-        QA_select('Year','2026–27',['2026–27','2027–28'])+
-      '</div>'+
+        QA_select(QA_state.classType==='class'?'Section':'Semester',eGrp,QA_state.classType==='class'?['A','B','C','D']:['Sem 1','Sem 2'])+
+        QA_select('Year',eYr,['2026–27','2027–28'])+
+      '</div>';})()+
       QA_select('Class teacher','Assign later',['Assign later','Meera Verma','Rakesh Kumar','Sunita Rao'])+
       '<div class="hint">A unique code (e.g. '+(QA_state.classType==='class'?'8A':'PHY-S1')+') is generated automatically on save.</div>'+
       '<div class="section-h" style="margin:16px 2px 6px"><h2>Already added '+(QA_state.classType==='class'?'classes':'courses')+'</h2>'+
@@ -1146,10 +1156,18 @@ function QA_commit(id){
     var yr=(selEls[1]&&selEls[1].value)?selEls[1].value:'2026–27';
     var code=(QA_state.classType==='class')?(nm.replace(/\D+/g,'')||'X')+grp
       :(nm.split(' ').map(function(w){return w[0];}).join('').slice(0,3).toUpperCase())+'-'+grp.replace(/\D+/g,'');
-    QA_state.classes.push({type:QA_state.classType,name:nm,group:grp,year:yr,students:0});
+    var editing=(QA_state.editIdx!=null);
+    if(editing){
+      var it=QA_state.classes[QA_state.editIdx];
+      if(it){ it.name=nm; it.group=grp; it.year=yr; }
+      QA_state.editIdx=null;
+      map.class=(QA_state.classType==='class')?'Class updated':'Course updated';
+    } else {
+      QA_state.classes.push({type:QA_state.classType,name:nm,group:grp,year:yr,students:0});
+      map.class=(QA_state.classType==='class')?'Class saved':'Course saved';
+    }
     QA_state.counts.class=QA_state.classes.length;
     s=[nm+' '+grp,(QA_state.classType==='class'?'Class':'Course')+' · '+yr+' · code '+code];
-    map.class=(QA_state.classType==='class')?'Class saved':'Course saved';
   }
   QA_state.recent.unshift({act:id,title:s[0],sub:s[1],time:'Just now'});
   if(QA_state.recent.length>6) QA_state.recent.pop();
@@ -1178,8 +1196,27 @@ document.addEventListener('click',function(e){
   if(a==='close-custom'){ if(e.target.classList.contains('scrim')) QA_sheetClose(); return; }
   if(a==='save'){ QA_commit(t.getAttribute('data-id')); return; }
   if(a==='classtype'){
-    QA_state.classType=t.getAttribute('data-val');
+    QA_state.classType=t.getAttribute('data-val'); QA_state.editIdx=null;
     var body=QA_el('QA_sheetBody'); if(body) body.innerHTML=QA_sheetBody('class');
+    var sb2=QA_el('QA_sheetActions')&&QA_el('QA_sheetActions').querySelector('.btn.primary'); if(sb2) sb2.textContent='Save';
+    return;
+  }
+  if(a==='clasedit'){
+    var ei=parseInt(t.getAttribute('data-i'),10);
+    QA_state.editIdx=ei; QA_state.classType=QA_state.classes[ei].type;
+    var b1=QA_el('QA_sheetBody'); if(b1) b1.innerHTML=QA_sheetBody('class');
+    var sbE=QA_el('QA_sheetActions')&&QA_el('QA_sheetActions').querySelector('.btn.primary'); if(sbE) sbE.textContent='Update';
+    return;
+  }
+  if(a==='clasdel'){
+    var di=parseInt(t.getAttribute('data-i'),10);
+    var gone=QA_state.classes[di];
+    QA_state.classes.splice(di,1);
+    QA_state.counts.class=QA_state.classes.length;
+    if(QA_state.editIdx===di) QA_state.editIdx=null; else if(QA_state.editIdx!=null&&QA_state.editIdx>di) QA_state.editIdx--;
+    var b2=QA_el('QA_sheetBody'); if(b2) b2.innerHTML=QA_sheetBody('class');
+    QA_renderScreen();
+    QA_snack((gone?(gone.type==='class'?'Class':'Course'):'Item')+' deleted');
     return;
   }
   if(a==='chip'){
