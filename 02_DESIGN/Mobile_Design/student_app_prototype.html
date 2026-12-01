@@ -2689,10 +2689,10 @@ function screenDocuments() {
     : '<span class="pill ok">' + ic('check', 'xs') + ' Always</span>';
   const list = STU_filteredDocuments();
   const items = list.map(d =>
-    '<div class="doc-row">' +
+    '<div class="doc-row" role="button" tabindex="0" data-act="open-doc" data-idx="' + documents.indexOf(d) + '" style="cursor:pointer" aria-label="' + d.name + '">' +
       '<span class="doc-ic">' + ic(d.icon) + '</span>' +
       '<div class="doc-body"><div class="doc-name">' + d.name + '</div><div class="doc-note">' + d.note + '</div></div>' +
-      '<span class="doc-act">' + authPill(d.auth) + '</span>' +
+      '<span class="doc-act">' + authPill(d.auth) + ic('chev', 'xs') + '</span>' +
     '</div>'
   ).join('');
   return '<section class="screen" data-screen="documents"><div class="content">' +
@@ -3200,6 +3200,22 @@ function render() {
 }
 
 /* ---------- Reprint request dialog ---------- */
+function openDocDialog(doc) {
+  closeDialog();
+  const perm = doc.auth === 'restricted' ? 'Restricted — shown only when the school grants access'
+    : doc.auth === 'granted' ? 'Authorised for this student'
+    : 'Always available';
+  const dlg = document.createElement('div'); dlg.className = 'scrim-layer';
+  const d = document.createElement('div'); d.className = 'dialog';
+  d.innerHTML =
+    '<h2 class="d-title">' + doc.name + '</h2>' +
+    '<div class="d-body">' + (doc.note || '') + '</div>' +
+    '<div class="d-body" style="margin-bottom:12px;display:flex;align-items:center;gap:8px">' + ic('lock', 'xs') + '<span>' + perm + '</span></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button><button class="btn filled" data-act="doc-download" data-idx="' + documents.indexOf(doc) + '">' + ic('download', 'sm') + ' ' + doc.fn + '</button></div>';
+  document.body.appendChild(dlg); document.body.appendChild(d);
+  requestAnimationFrame(() => { dlg.classList.add('show'); d.classList.add('show'); });
+  dlg._d = d; d._s = dlg;
+}
 function openReprintDialog() {
   closeDialog();
   const root = document.getElementById('root');
@@ -3415,6 +3431,19 @@ function handleAction(act, el) {
       const idx = parseInt(el.dataset.notice, 10);
       if (!isNaN(idx) && state.readNotices.indexOf(idx) === -1) { state.readNotices.push(idx); render(); }
       snackbar(notices[idx] ? notices[idx].title : 'Notice');
+      break;
+    }
+    case 'open-doc': {
+      const di = parseInt(el.dataset.idx, 10);
+      const doc = documents[di];
+      if (doc) openDocDialog(doc);
+      break;
+    }
+    case 'doc-download': {
+      const di = parseInt(el.dataset.idx, 10);
+      const doc = documents[di];
+      closeDialog();
+      snackbar((doc ? doc.name : 'Document') + ' — view/download is a design-time stub');
       break;
     }
     case 'reprint-select': {

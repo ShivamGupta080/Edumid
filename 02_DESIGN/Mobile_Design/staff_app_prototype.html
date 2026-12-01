@@ -2402,7 +2402,7 @@ function S_minimalClose() { document.querySelectorAll('.pr-min-ov').forEach(func
 /* ---------- E. Tasks ---------- */
 function S_screenTasks(){
   const prioCls={high:'high',med:'med',low:'low'};
-  const card=(t,i)=>'<div class="card outlined task-card" style="margin-top:12px;--i:'+i+'">'+
+  const card=(t,i)=>'<div class="card outlined task-card" style="margin-top:12px;--i:'+i+';cursor:pointer" data-act="task-open" data-id="'+t.id+'" role="button" tabindex="0">'+
     '<div class="tc-head"><div style="flex:1;min-width:0"><span class="tc-prio '+prioCls[t.prio]+'">'+S_sdot(S_sdotFor(t.status),t.status)+t.prio+' priority</span><div class="tc-title">'+t.title+'</div></div>'+S_pill(t.status)+'</div>'+
     '<div class="tc-desc">'+t.desc+'</div>'+
     '<div class="tc-meta"><span class="m">'+S_ic('calendar')+t.due+'</span><span class="m">'+S_ic('person')+t.assignee+'</span><span class="m">'+S_ic('badge')+t.module+'</span></div>'+
@@ -2544,7 +2544,7 @@ function S_screenManifest(){
 /* ---------- D. Accountant — invoices ---------- */
 function S_screenInvoices(){
   const st=(v,k)=>'<div class="is"><div class="v">'+v+'</div><div class="k">'+k+'</div></div>';
-  const row=(i,x)=>'<div class="card outlined inv-row" style="margin-top:12px;--i:'+x+'">'+
+  const row=(i,x)=>'<div class="card outlined inv-row" style="margin-top:12px;--i:'+x+';cursor:pointer" data-act="inv-open" data-id="'+i.id+'" role="button" tabindex="0">'+
     '<div class="ir-top"><div style="flex:1;min-width:0"><div class="ir-id">'+i.id+' · '+i.mode+'</div><div class="ir-name">'+i.name+'</div><div class="ir-meta"><span class="m">'+S_ic('calendar')+'Issued '+i.date+'</span><span class="m">'+S_ic('schedule')+'Due '+i.due+'</span></div></div>'+
     '<div class="ir-amt"><div class="t">₹'+i.total.toLocaleString('en-IN')+'</div><div class="b">Paid ₹'+i.paid.toLocaleString('en-IN')+' · Bal ₹'+(i.total-i.paid).toLocaleString('en-IN')+'</div>'+S_pill(i.status)+'</div></div>'+
     (i.receipt!=='—'?'<div class="ir-meta" style="margin-top:10px"><span class="m">'+S_ic('receipt')+'Receipt '+i.receipt+'</span></div>':'')+
@@ -3054,6 +3054,13 @@ function S_dlgTask(t){
     '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>'+
     (t.status!=='Completed'?'<button class="btn filled" data-act="task-done" data-id="'+t.id+'">Mark completed</button>':'')+'</div>');
 }
+function S_dlgInvoice(i){
+  const bal=i.total-i.paid;
+  S_openDialog('<h2 class="d-title">'+i.id+'</h2>'+
+    '<div class="d-body">'+i.name+'</div>'+
+    '<table class="kv-table">'+S_kv('Issued',i.date)+S_kv('Due',i.due)+S_kv('Payment mode',i.mode)+S_kv('Status',S_pill(i.status))+S_kv('Total','₹'+i.total.toLocaleString('en-IN'))+S_kv('Paid','₹'+i.paid.toLocaleString('en-IN'))+S_kv('Balance','₹'+bal.toLocaleString('en-IN'))+(i.receipt!=='—'?S_kv('Receipt',i.receipt):'')+(i.remarks?S_kv('Remarks',i.remarks):'')+'</table>'+
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Close</button>'+(i.receipt!=='—'?'<button class="btn filled" data-act="inv-view" data-id="'+i.id+'">'+S_ic('receipt')+' View receipt</button>':'')+'</div>');
+}
 function S_dlgReport(id){
   S_openDialog('<h2 class="d-title">Submit report</h2><div class="d-body">Reports are attached to the task and visible to the assigner. This is a design-time stub for POST /api/tasks/:id/report.</div>'+
     '<div class="field"><label class="f-label">Report</label><div class="f-box">'+S_ic('report','sm')+'<textarea id="rep-body" placeholder="What was done, exceptions, counts…"></textarea></div></div>'+
@@ -3152,6 +3159,8 @@ function S_handleAction(act,el){
       const where=act==='soc-story'?'Instagram Story':act==='soc-feed'?'Instagram Feed':'an Instagram Reel';
       S_snackbar('Shared to '+where+' · reach logged','View',function(){ S_state.screen='social'; S_render(); });
       break; }
+    case 'inv-open': { const iv=S_invoices.find(x=>x.id===d.id); if(iv) S_dlgInvoice(iv); break; }
+    case 'inv-view': { const iv=S_invoices.find(x=>x.id===d.id); S_closeDialog(); S_snackbar('Receipt '+(iv?iv.receipt:'')+' — view/download is a design-time stub'); break; }
     case 'open-route': S_state.selRoute=d.id; S_state.screen='route'; S_render(); break;
     case 'task-open': S_dlgTask(task()); break;
     case 'task-start': { const t=task(); if(t){t.status='In Progress';t.history.push('22 Nov 12:05 · Status changed to In Progress');} S_render(); S_snackbar('Started · '+tid); break; }

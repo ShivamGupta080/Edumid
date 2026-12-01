@@ -1813,10 +1813,10 @@ function O_screenActivity(){
   const other=O_jobs.filter(j=>j.status!=='done');
   const row=(j)=>{
     const qty=j.log.reduce((a,l)=>a+l.n,0);
-    return '<div class="list-item"><span class="li-lead">'+O_ic(j.status==='done'?'verified':'print')+'</span>'+
+    return '<div class="list-item" data-act="open-job" data-id="'+j.id+'" style="cursor:pointer"><span class="li-lead">'+O_ic(j.status==='done'?'verified':'print')+'</span>'+
       '<span class="li-body"><span class="li-title">'+j.id+' · '+j.product+'</span>'+
       '<span class="li-sub">'+j.school+' · produced '+qty+'/'+j.target+(j.completedAt?' · '+j.completedAt:'')+'</span></span>'+
-      '<span class="li-trail">'+O_pill(j.status)+'</span></div>';
+      '<span class="li-trail">'+O_pill(j.status)+O_ic('chev')+'</span></div>';
   };
   return '<section class="screen" data-screen="activity"><div class="content">'+
     '<div class="screen-head"><h2 class="headline-small sh-title" style="margin:0">My activity</h2></div>'+
