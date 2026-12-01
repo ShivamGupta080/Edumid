@@ -1054,6 +1054,13 @@ tr[data-drill] td:last-child { width: 36px; }
 @media (max-width: 820px) {
   .sa-split { grid-template-columns: 1fr; }
 }
+/* C71/C72, C76, C81–C83, Shiprocket AWB — finance + delivery additions */
+.sa-awb { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sa-awb-courier { display: flex; align-items: center; gap: 12px; }
+.sa-awb-courier svg { width: 34px; height: 34px; color: var(--primary); flex: 0 0 auto; }
+.sa-awb-meta { min-width: 0; }
+.sa-awb-tl { border-top: 1px solid var(--outline-variant); padding-top: 14px; }
+.doc-ref { font-weight: 600; color: var(--primary); }
 </style>
 <script src="_shared/catalog.js"></script>
 </head>
@@ -1904,6 +1911,95 @@ function ic(name, cls) {
     { code: '4911', desc: 'Printed books, brochures and printed matter', rate: '0%' },
     { code: '8306', desc: 'Bells, gongs and similar articles (metal badge)', rate: '18%' }
   ];
+
+  /* ---------- C83 — Vendor & Sub Vendor expenses (Super Admin sees all) ---------- */
+  var SA_expenseCats = ['Materials', 'Labour', 'Electricity', 'Machinery maintenance', 'Courier', 'Packaging', 'Other'];
+  var SA_expenses = [
+    { id: 'EXP-501', vendor: 'mID1008', sv: '—', cat: 'Materials', amount: 84500, date: '24 Nov 2026', desc: 'PVC sheet stock · 2000 sheets', doc: 'INV-PVC-8811', by: 'Main Vendor', internal: false },
+    { id: 'EXP-502', vendor: 'mID1008', sv: '—', cat: 'Labour', amount: 32000, date: '22 Nov 2026', desc: 'Printing & finishing shift wages', doc: 'WAGE-SLIP-2201', by: 'Main Vendor', internal: false },
+    { id: 'EXP-503', vendor: 'mID1008', sv: 'mID1009', cat: 'Courier', amount: 6400, date: '21 Nov 2026', desc: 'Proof courier to school C-2201', doc: 'BLUE-7741', by: 'Sub Vendor', internal: true },
+    { id: 'EXP-504', vendor: 'mID1019', sv: '—', cat: 'Electricity', amount: 18500, date: '23 Nov 2026', desc: 'Nov power bill · plant', doc: 'MSEB-NOV-11', by: 'Main Vendor', internal: false },
+    { id: 'EXP-505', vendor: 'mID1019', sv: 'mID1020', cat: 'Machinery maintenance', amount: 22500, date: '20 Nov 2026', desc: 'Laminator roller service', doc: 'AMC-ROLL-77', by: 'Sub Vendor', internal: true },
+    { id: 'EXP-506', vendor: 'mID1012', sv: '—', cat: 'Packaging', amount: 9800, date: '19 Nov 2026', desc: 'Corrugated boxes & inserts', doc: 'PKG-3302', by: 'Main Vendor', internal: false },
+    { id: 'EXP-507', vendor: 'mID1008', sv: '—', cat: 'Other', amount: 4300, date: '18 Nov 2026', desc: 'Office stationery & consumables', doc: 'STA-1107', by: 'Main Vendor', internal: false }
+  ];
+
+  /* ---------- C71/C72 — Commission rules, Sales Persons, attribution, payouts ---------- */
+  var SA_commissionRules = { platformRate: 4.5, maxRate: 12, spRateDefault: 6, spRateMax: 10 };
+  var SA_salesPersons = [
+    { id: 'SP-11', name: 'Anil Kumar', vendor: 'mID1008', type: 'Main Vendor', orders: 12, status: 'Active' },
+    { id: 'SP-12', name: 'Priya Sharma', vendor: 'mID1008', type: 'Main Vendor', orders: 8, status: 'Active' },
+    { id: 'SP-21', name: 'Rahul Verma', vendor: 'mID1009', type: 'Sub Vendor', parent: 'mID1008', orders: 5, status: 'Active' },
+    { id: 'SP-31', name: 'Meena Iyer', vendor: 'mID1019', type: 'Main Vendor', orders: 9, status: 'Active' },
+    { id: 'SP-32', name: 'Suresh Patil', vendor: 'mID1020', type: 'Sub Vendor', parent: 'mID1019', orders: 4, status: 'Active' }
+  ];
+  var SA_commissionOrders = [
+    { id: 'PO-7720', sp: 'SP-31', vendor: 'mID1019', base: 204000, gst: 36720, commission: 12240, status: 'Payable' },
+    { id: 'PO-7723', sp: 'SP-31', vendor: 'mID1019', base: 283200, gst: 50976, commission: 16992, status: 'Paid out' },
+    { id: 'PO-7710', sp: 'SP-11', vendor: 'mID1008', base: 256000, gst: 46080, commission: 15360, status: 'Accrued' },
+    { id: 'PO-7740', sp: 'SP-12', vendor: 'mID1008', base: 179200, gst: 32256, commission: 10752, status: 'Accrued' },
+    { id: 'PO-7721', sp: 'SP-31', vendor: 'mID1019', base: 153000, gst: 27540, commission: 9180, status: 'Refund adjusted' }
+  ];
+  var SA_commissionPayouts = [
+    { id: 'CP-101', sp: 'SP-31', vendor: 'mID1019', amount: 12240, status: 'Pending approval', scope: 'Sales Person' },
+    { id: 'CP-102', sp: 'SP-11', vendor: 'mID1008', amount: 15360, status: 'Pending approval', scope: 'Sales Person' },
+    { id: 'CP-201', sp: '', vendor: 'mID1019', amount: 412500, status: 'Eligible', scope: 'Platform' }
+  ];
+
+  /* ---------- C81 — six financial document types ---------- */
+  var SA_finDocTypes = ['Quotation', 'Proforma Invoice', 'Tax Invoice', 'Payment Receipt', 'Credit Note', 'Payment Link'];
+  var SA_finDocs = [
+    { id: 'QT-1001', type: 'Quotation', client: 'C-2201', issuer: 'mID1008', amount: 256000, gst: 18, date: '18 Nov 2026', ref: '—', status: 'Accepted' },
+    { id: 'PI-1002', type: 'Proforma Invoice', client: 'C-2201', issuer: 'mID1008', amount: 256000, gst: 18, date: '20 Nov 2026', ref: 'QT-1001', status: 'Issued' },
+    { id: 'TI-1003', type: 'Tax Invoice', client: 'C-2201', issuer: 'mID1008', amount: 256000, gst: 18, date: '25 Nov 2026', ref: 'PI-1002', status: 'Paid' },
+    { id: 'PR-1004', type: 'Payment Receipt', client: 'C-2201', issuer: 'mID1008', amount: 128000, gst: 0, date: '25 Nov 2026', ref: 'TI-1003', status: 'Advance · verified' },
+    { id: 'CN-1005', type: 'Credit Note', client: 'C-2203', issuer: 'mID1019', amount: 24500, gst: 18, date: '23 Nov 2026', ref: 'TI-9902', status: 'Issued' },
+    { id: 'PL-1006', type: 'Payment Link', client: 'C-2202', issuer: 'mID1012', amount: 198400, gst: 18, date: '24 Nov 2026', ref: 'PI-9905', status: 'Active' }
+  ];
+
+  /* ---------- C82 — default 50/50 payment terms ---------- */
+  var SA_paymentTerms = { platformDefaultAdvancePct: 50, advanceMin: 30, advanceMax: 60, balanceBefore: 'Dispatch' };
+  var SA_vendorTerms = [
+    { vendor: 'mID1008', advancePct: 50, approved: true },
+    { vendor: 'mID1019', advancePct: 55, approved: true },
+    { vendor: 'mID1012', advancePct: 50, approved: true }
+  ];
+
+  /* ---------- C76 — per-client wallet ledger + platform wallet/credit policy ---------- */
+  var SA_walletPolicy = { owner: 'Super Admin', clientLimit: 'Main Vendors set client limits within platform policy', block: 'Above available balance + permitted credit' };
+  var SA_clientWallets = [
+    { id: 'CW-2201', client: 'C-2201', name: 'Kendriya Vidyalaya', vendor: 'mID1008', balance: 52000, creditLimit: 200000, available: 252000 },
+    { id: 'CW-2202', client: 'C-2202', name: 'Delhi Public School', vendor: 'mID1012', balance: 0, creditLimit: 150000, available: 150000 },
+    { id: 'CW-2203', client: 'C-2203', name: 'St. Anne’s High School', vendor: 'mID1019', balance: 128000, creditLimit: 250000, available: 378000 }
+  ];
+  var SA_walletTxns = [
+    { id: 'WT-901', wallet: 'CW-2201', type: 'Online top-up', amount: 120000, ref: 'RAZ-9988123', status: 'Verified', when: '24 Nov 2026' },
+    { id: 'WT-902', wallet: 'CW-2201', type: 'Manual entry', amount: 50000, ref: 'MN-2210', status: 'Verified', when: '21 Nov 2026' },
+    { id: 'WT-903', wallet: 'CW-2203', type: 'Advance payment', amount: 128000, ref: 'TI-9902', status: 'Verified', when: '23 Nov 2026' },
+    { id: 'WT-904', wallet: 'CW-2203', type: 'Online top-up', amount: 60000, ref: 'RAZ-9988776', status: 'Pending verification', when: '25 Nov 2026' }
+  ];
+
+  /* ---------- Shiprocket AWB — Shipment entity + scan timeline ---------- */
+  var SA_shipments = [
+    { id: 'SH-501', order: 'PO-7720', courier: 'Blue Dart', awb: 'BD774512983IN', status: 'In Transit', scans: [
+      { t: 'Order Placed', m: '13 Nov 2026 · 10:12 AM', state: 'success' },
+      { t: 'Picked Up', m: '16 Nov 2026 · 09:40 AM · Bengaluru hub', state: 'success' },
+      { t: 'In Transit', m: '17 Nov 2026 · 06:15 PM · left Bengaluru hub', state: 'success' }
+    ] },
+    { id: 'SH-502', order: 'PO-7723', courier: 'Delhivery', awb: 'DL9981234567IN', status: 'Delivered', scans: [
+      { t: 'Order Placed', m: '06 Nov 2026 · 11:05 AM', state: 'success' },
+      { t: 'Picked Up', m: '07 Nov 2026 · 08:30 AM', state: 'success' },
+      { t: 'In Transit', m: '08 Nov 2026 · 02:00 PM', state: 'success' },
+      { t: 'Out for Delivery', m: '10 Nov 2026 · 09:20 AM', state: 'success' },
+      { t: 'Delivered', m: '10 Nov 2026 · 02:45 PM · signed by school office', state: 'success' }
+    ] },
+    { id: 'SH-503', order: 'PO-7741', courier: 'DTDC', awb: 'DT5566778890IN', status: 'Out for Delivery', scans: [
+      { t: 'Order Placed', m: '22 Nov 2026 · 12:30 PM', state: 'success' },
+      { t: 'Picked Up', m: '23 Nov 2026 · 10:00 AM', state: 'success' },
+      { t: 'In Transit', m: '24 Nov 2026 · 04:45 PM', state: 'success' },
+      { t: 'Out for Delivery', m: '26 Nov 2026 · 08:55 AM', state: 'warn' }
+    ] }
+  ];
   var SA_slaAnalytics = [
     { id: 'SLA-1', n: 'SLA due today', v: 4, tone: 'warn' },
     { id: 'SLA-2', n: 'Overdue', v: 2, tone: 'danger' },
@@ -2387,6 +2483,11 @@ function ic(name, cls) {
     { id: 'complaints', label: 'Complaints', icon: 'messageSquare', group: 'Operations', badge: SA_complaints.filter(function (c) { return c.status === 'Escalated'; }).length, badgeTone: 'danger' },
     { id: 'finance', label: 'Finance & Payouts', icon: 'wallet', group: 'Finance' },
     { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
+    { id: 'expenses', label: 'Vendor Expenses', icon: 'receipt', group: 'Finance' },
+    { id: 'commission', label: 'Commission & Payouts', icon: 'percent', group: 'Finance' },
+    { id: 'financedocs', label: 'Financial Documents', icon: 'fileText', group: 'Finance' },
+    { id: 'paymentterms', label: 'Payment Terms', icon: 'creditCard', group: 'Finance' },
+    { id: 'walletpolicy', label: 'Wallet & Credit Policy', icon: 'wallet', group: 'Finance' },
     { id: 'audit', label: 'Audit Log', icon: 'database', group: 'Governance' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Governance' },
     { id: 'platformhealth', label: 'Platform Health', icon: 'activity', group: 'Governance' },
@@ -3064,6 +3165,209 @@ function ic(name, cls) {
       '<button class="btn btn-sm btn-outline" data-act="report-open" data-go="route|reports|Finance report|" aria-label="Open finance report">Finance report</button>' +
       '<button class="btn btn-sm btn-outline" data-act="fin-audit" data-toast="Financial audit · restricted view of finance actions, filterable and exportable">Financial audit</button>' +
       '</div></div>';
+  }
+
+  /* ---------- C83 — vendor & sub-vendor expenses (Super Admin, platform-wide) ---------- */
+  function SA_screenExpenses() {
+    var tot = SA_expenses.reduce(function (a, x) { return a + (Number(x.amount) || 0); }, 0);
+    var rows = SA_expenses.map(function (x) {
+      return '<tr><td class="cell-main num">' + SA_es(x.id) + '</td>' +
+        '<td class="cell-main">' + SA_es((SA_find('vendor', x.vendor) || {}).name || x.vendor) +
+        '<div class="cell-sub num">' + SA_es(x.vendor) + (x.sv !== '—' ? ' · sub ' + SA_es(x.sv) : '') + '</div></td>' +
+        '<td>' + SA_chip(x.cat, x.cat === 'Other' ? 'warn' : 'info') + '</td>' +
+        '<td class="num">' + SA_inr(x.amount) + '</td>' +
+        '<td class="cell-sub num">' + SA_es(x.date) + '</td>' +
+        '<td class="cell-sub">' + SA_es(x.desc) + '</td>' +
+        '<td class="cell-sub num">' + SA_es(x.doc) + '</td>' +
+        '<td>' + SA_chip(x.by, x.by === 'Sub Vendor' ? 'warn' : '') + (x.internal ? ' ' + SA_chip('Sub-internal', 'warn') : '') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="exp-audit" data-toast="Expense entry audited · ' + SA_es(x.id) + ' · edit history shown">Audit</button></div></td></tr>';
+    }).join('');
+    return SA_pageHead('Vendor expenses', 'Super Admin sees Main and Sub Vendor expenses platform-wide (C83).',
+      '<button class="btn btn-sm btn-outline" data-act="exp-export" data-toast="Expense report exported · platform-wide, permission-controlled">' + ic('download') + 'Export</button>') +
+      '<div class="sa-stack">' +
+      SA_banner('info', 'C83 scope rule — authorised Super Admins see all vendor expenses',
+        'A Main Vendor never sees a Sub Vendor\u2019s internal expenses (marked Sub-internal). Super Admin is the only role that sees every vendor\u2019s records. Expenses do not automatically change invoices, commissions or settlements. Entries and edits are audited.') +
+      '<div class="grid-12">' +
+      '<div class="card span-3"><div class="card-sub">Total (Nov 2026)</div><div class="kpi-value num">' + SA_inrShort(tot) + '</div></div>' +
+      '<div class="card span-3"><div class="card-sub">Main Vendor entries</div><div class="kpi-value num">' + SA_num(SA_expenses.filter(function (x) { return !x.internal; }).length) + '</div></div>' +
+      '<div class="card span-3"><div class="card-sub">Sub Vendor internal</div><div class="kpi-value num">' + SA_num(SA_expenses.filter(function (x) { return x.internal; }).length) + '</div></div>' +
+      '<div class="card span-3"><div class="card-sub">Categories</div><div class="kpi-value num">' + SA_num(SA_expenseCats.length) + '</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Vendor & sub-vendor expense records</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-primary" data-act="exp-add" data-toast="New expense entry · amount, date, category, description, supporting document">' + ic('plus') + 'Add expense</button></span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Entry</th><th>Vendor</th><th>Category</th><th>Amount</th><th>Date</th><th>Description</th><th>Document</th><th>Scope</th><th></th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="hint" style="margin-top:10px">The 7 expense categories are materials, labour, electricity, machinery maintenance, courier, packaging, other (C83).</div></div>' +
+      '</div>';
+  }
+
+  /* ---------- C71/C72 — commission rules, sales persons, attribution, payouts ---------- */
+  function SA_screenCommission() {
+    var r = SA_commissionRules;
+    var spRows = SA_salesPersons.map(function (s) {
+      return '<tr><td class="cell-main">' + SA_es(s.name) + '<div class="cell-sub num">' + SA_es(s.id) + '</div></td>' +
+        '<td class="cell-main">' + SA_es((SA_find('vendor', s.vendor) || {}).name || s.vendor) + '<div class="cell-sub num">' + SA_es(s.vendor) + '</div></td>' +
+        '<td>' + SA_chip(s.type, s.type === 'Sub Vendor' ? 'warn' : '') + '</td>' +
+        '<td class="num">' + SA_num(s.orders) + '</td>' +
+        '<td>' + SA_chip(s.status, s.status === 'Active' ? 'success' : 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="sp-edit" data-toast="Sales Person commission edited · within Main Vendor limits (C71)">' + ic('edit') + 'Edit</button></div></td></tr>';
+    }).join('');
+    var oRows = SA_commissionOrders.map(function (o) {
+      var sp = SA_salesPersons.filter(function (s) { return s.id === o.sp; })[0];
+      return '<tr><td class="cell-main num">' + SA_es(o.id) + '</td>' +
+        '<td class="cell-main">' + SA_es(sp ? sp.name : 'Unattributed') + '<div class="cell-sub num">' + SA_es(o.sp || '—') + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(o.vendor) + '</td>' +
+        '<td class="num">' + SA_inr(o.base) + '</td><td class="cell-sub num">' + SA_inr(o.gst) + '</td>' +
+        '<td class="num">' + SA_inr(o.commission) + '</td>' +
+        '<td>' + SA_chip(o.status, o.status === 'Payable' ? 'success' : (o.status === 'Refund adjusted' ? 'danger' : (o.status === 'Paid out' ? 'info' : 'warn'))) + '</td></tr>';
+    }).join('');
+    var pRows = SA_commissionPayouts.map(function (p, i) {
+      var payee = p.scope === 'Platform'
+        ? ((SA_find('vendor', p.vendor) || {}).name || p.vendor)
+        : ((SA_salesPersons.filter(function (s) { return s.id === p.sp; })[0] || {}).name || p.sp || p.vendor);
+      var can = p.status === 'Pending approval' || p.status === 'Eligible';
+      return '<tr><td class="cell-main num">' + SA_es(p.id) + '</td>' +
+        '<td class="cell-main">' + SA_es(payee) + '<div class="cell-sub">' + SA_es(p.scope) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es(p.vendor) + '</td>' +
+        '<td class="num">' + SA_inr(p.amount) + '</td>' +
+        '<td>' + SA_chip(p.status, p.status === 'Paid out' ? 'info' : (p.status === 'Eligible' ? 'success' : 'warn')) + '</td>' +
+        '<td><div class="row-actions">' + (can
+          ? '<button class="btn btn-sm ' + (p.scope === 'Platform' ? 'btn-primary' : 'btn-tonal') + '" data-act="cp-approve" data-i="' + i + '">' + ic('check') + 'Approve payout</button>'
+          : '<button class="btn btn-sm btn-outline disabled" disabled>Paid</button>') + '</div></td></tr>';
+    }).join('');
+    return SA_pageHead('Commission & payouts', 'Super Admin defines platform commission rules and maximum rates; approves platform payouts (C71/C72).',
+      '<button class="btn btn-sm btn-outline" data-act="comm-export" data-toast="Commission report exported · SP earnings, vendor commissions, pending payouts, settlements">' + ic('download') + 'Export report</button>') +
+      '<div class="sa-stack">' +
+      SA_banner('info', 'C71 commission base — excludes GST, cancelled items and refunded amounts',
+        'Payable only after delivery and verified customer payment. Refunds reverse or adjust commission. Unattributed orders earn no commission (C72).') +
+      '<div class="card"><div class="card-head"><div class="card-title">Platform commission rules</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-primary" data-act="comm-rule-save" data-toast="Platform commission rules saved · effective-dated, audited">' + ic('check') + 'Save rules</button></span></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>Platform commission rate (%)</label><input value="' + r.platformRate + '%"></div>' +
+      '<div class="field"><label>Maximum rate (%)</label><input value="' + r.maxRate + '%" disabled></div>' +
+      '<div class="field"><label>Sales Person default (%)</label><input value="' + r.spRateDefault + '%"></div>' +
+      '<div class="field"><label>Sales Person maximum (%)</label><input value="' + r.spRateMax + '%" disabled></div>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:10px">Main Vendors configure Sales Person commissions within these limits, as a percentage or a fixed amount per product. The platform rate caps the vendor rate.</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Sales persons (platform-wide, C72)</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-outline" data-act="sp-add" data-toast="New Sales Person linked to a Main Vendor or authorised Sub Vendor">' + ic('userPlus') + 'Add Sales Person</button></span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Sales Person</th><th>Vendor</th><th>Type</th><th>Orders</th><th>Status</th><th></th><th></th></tr></thead><tbody>' + spRows + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Order attribution & commission eligibility</div>' +
+      '<span class="card-action chip warn">' + SA_num(SA_commissionOrders.filter(function (o) { return o.status === 'Accrued'; }).length) + ' accrued</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Order</th><th>Sales Person</th><th>Vendor</th><th>Base (ex-GST)</th><th>GST</th><th>Commission</th><th>Status</th></tr></thead><tbody>' + oRows + '</tbody></table></div>' +
+      '<div class="hint" style="margin-top:10px">Attribution is recorded when the order is created or assigned. Reassigned orders keep their original attribution unless an authorised change is approved with a reason and audit history (C72).</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Payout approvals</div>' +
+      '<span class="card-action chip warn">' + SA_num(SA_commissionPayouts.filter(function (p) { return p.status !== 'Paid out'; }).length) + ' pending</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Payout</th><th>Payee</th><th>Vendor</th><th>Amount</th><th>Status</th><th></th><th></th></tr></thead><tbody>' + pRows + '</tbody></table></div>' +
+      '<div class="hint" style="margin-top:10px">Super Admin approves platform payouts; Main Vendors approve their own Sales Persons\u2019 payouts within limits (C71).</div></div>' +
+      '</div>';
+  }
+
+  /* ---------- C81 — six financial document types ---------- */
+  function SA_screenFinDocs() {
+    var rows = SA_finDocs.map(function (d) {
+      return '<tr><td class="cell-main num">' + SA_es(d.id) + '</td>' +
+        '<td>' + SA_chip(d.type, d.type === 'Tax Invoice' ? 'primary' : d.type === 'Credit Note' ? 'danger' : (d.type === 'Payment Receipt' ? 'success' : 'info')) + '</td>' +
+        '<td class="cell-main">' + SA_es((SA_find('client', d.client) || {}).name || d.client) + '</td>' +
+        '<td class="cell-sub">' + SA_es((SA_find('vendor', d.issuer) || {}).name || d.issuer) + '</td>' +
+        '<td class="num">' + SA_inr(d.amount) + '</td><td class="cell-sub num">' + SA_es(d.gst ? '18%' : '—') + '</td>' +
+        '<td class="cell-sub num">' + SA_es(d.date) + '</td>' +
+        '<td class="cell-sub num">' + (d.ref === '—' ? '—' : '<span class="doc-ref">' + SA_es(d.ref) + '</span>') + '</td>' +
+        '<td>' + SA_chip(d.status, d.status === 'Paid' ? 'success' : (d.status === 'Issued' ? 'info' : 'warn')) + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="doc-open" data-toast="Document preview · ' + SA_es(d.id) + ' · legal issuer + customer GSTIN">' + ic('eye') + 'Open</button></div></td></tr>';
+    }).join('');
+    return SA_pageHead('Financial documents', 'Six document types under C81 — Quotation, Proforma Invoice, Tax Invoice, Payment Receipt, Credit Note, Payment Link.',
+      '<button class="btn btn-sm btn-primary" data-act="doc-generate" data-toast="Document generated · unique number + issue date, legal issuer and customer named">' + ic('plus') + 'Generate document</button>') +
+      '<div class="sa-stack">' +
+      SA_banner('info', 'GST 18% — CGST 9% + SGST 9% (console convention)',
+        'Each document has a unique number and issue date, names its legal issuer and customer, and keeps its history. Quotations, proformas and receipts are never substitutes for tax invoices. Credit notes reference the original invoice.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Document numbering & GST configuration</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-outline" data-act="doc-numbering" data-toast="Per-seller numbering configuration saved · effective-dated (C50)">' + ic('tag') + 'Numbering</button>' +
+      '<button class="btn btn-sm btn-outline" data-act="doc-gst" data-toast="GST settings saved per legal seller (C86)">' + ic('settings') + 'GST settings</button></span></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>CGST (%)</label><input value="9%" disabled></div>' +
+      '<div class="field"><label>SGST (%)</label><input value="9%" disabled></div>' +
+      '<div class="field"><label>Tax invoice series</label><input value="EDU/TI/2026-27" disabled></div>' +
+      '<div class="field"><label>Next number</label><input value="TI-1004" disabled></div>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:10px">GST settings and per-seller numbering are kept per legal seller (C50, C86).</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Document register</div><span class="card-action chip">' + SA_num(SA_finDocs.length) + ' docs</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Number</th><th>Type</th><th>Customer</th><th>Legal issuer</th><th>Amount</th><th>GST</th><th>Issue date</th><th>Ref</th><th>Status</th><th></th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="hint" style="margin-top:10px">Reference chain: Proforma \u2192 Quotation, Tax Invoice \u2192 Proforma, Credit Note \u2192 original Tax Invoice. Issued documents are never silently overwritten.</div></div>' +
+      '</div>';
+  }
+
+  /* ---------- C82 — default 50/50 payment terms ---------- */
+  function SA_screenPaymentTerms() {
+    var pt = SA_paymentTerms;
+    var rows = SA_vendorTerms.map(function (t) {
+      return '<tr><td class="cell-main">' + SA_es((SA_find('vendor', t.vendor) || {}).name || t.vendor) + '<div class="cell-sub num">' + SA_es(t.vendor) + '</div></td>' +
+        '<td class="num">' + SA_num(t.advancePct) + '%</td><td class="num">' + SA_num(100 - t.advancePct) + '%</td>' +
+        '<td>' + SA_chip(t.approved ? 'Within limits' : 'Needs approval', t.approved ? 'success' : 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="pt-edit" data-toast="Main Vendor terms edited · within Super Admin limits (C82)">' + ic('edit') + 'Edit</button></div></td></tr>';
+    }).join('');
+    var ord = SA_orders[0];
+    var adv = Math.round((Number(ord.amount) || 0) * pt.platformDefaultAdvancePct / 100);
+    var bal = (Number(ord.amount) || 0) - adv;
+    return SA_pageHead('Payment terms', 'Default 50% advance before production and 50% balance before dispatch (C82).',
+      '<button class="btn btn-sm btn-primary" data-act="pt-save" data-toast="Platform default terms saved · limits enforced, audited">' + ic('check') + 'Save defaults</button>') +
+      '<div class="sa-stack">' +
+      SA_banner('warn', 'C82 default terms — 50/50',
+        'Super Admin controls platform defaults; Main Vendors set terms within limits; Sub Vendors follow their Main Vendor. Individual quotations may set other terms. Credit or deferred-payment exceptions need authorised approval. Production and dispatch stay blocked until payment conditions are met or an authorised exception is recorded.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Platform default advance %</div></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>Default advance before production (%)</label><input value="' + pt.platformDefaultAdvancePct + '%"></div>' +
+      '<div class="field"><label>Minimum (%)</label><input value="' + pt.advanceMin + '%" disabled></div>' +
+      '<div class="field"><label>Maximum (%)</label><input value="' + pt.advanceMax + '%" disabled></div>' +
+      '<div class="field"><label>Balance before</label><input value="' + SA_es(pt.balanceBefore) + '" disabled></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Main Vendor terms (within limits)</div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Main Vendor</th><th>Advance</th><th>Balance</th><th>Status</th><th></th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">50/50 split on a sample order</div><span class="card-action chip">' + SA_es(ord.id) + '</span></div>' +
+      SA_kvPairs([['Order value', SA_inr(ord.amount)], ['Advance (50%)', SA_inr(adv)], ['Balance (50%)', SA_inr(bal)], ['Outstanding', SA_inr(ord.status === 'Delivered' ? 0 : bal)], ['Payment condition', 'Advance before production · balance before dispatch']]) +
+      '</div></div>';
+  }
+
+  /* ---------- C76 — per-client wallet ledger + platform wallet/credit policy ---------- */
+  function SA_screenWalletPolicy() {
+    var cRows = SA_clientWallets.map(function (w) {
+      var over = w.balance > w.creditLimit;
+      return '<tr><td class="cell-main">' + SA_es(w.name) + '<div class="cell-sub num">' + SA_es(w.id) + '</div></td>' +
+        '<td class="cell-sub">' + SA_es((SA_find('vendor', w.vendor) || {}).name || w.vendor) + '</td>' +
+        '<td class="num">' + SA_inr(w.balance) + '</td><td class="num">' + SA_inr(w.creditLimit) + '</td>' +
+        '<td class="num">' + SA_inr(w.available) + '</td>' +
+        '<td>' + SA_chip(over ? 'Over credit' : 'OK', over ? 'danger' : 'success') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="wl-limit" data-toast="Client credit limit set · within platform policy (C76)">' + ic('sliders') + 'Limit</button>' +
+        '<button class="btn btn-sm btn-outline" data-act="wl-ledger" data-toast="Client wallet ledger opened · top-ups, manual, advance with txn ref">' + ic('history') + 'Ledger</button></div></td></tr>';
+    }).join('');
+    var tRows = SA_walletTxns.map(function (t) {
+      var w = SA_clientWallets.filter(function (x) { return x.id === t.wallet; })[0];
+      return '<tr><td class="cell-main num">' + SA_es(t.id) + '</td>' +
+        '<td class="cell-main">' + SA_es(w ? w.name : t.wallet) + '<div class="cell-sub num">' + SA_es(t.wallet) + '</div></td>' +
+        '<td>' + SA_chip(t.type, t.type === 'Manual entry' ? 'warn' : 'info') + '</td>' +
+        '<td class="num">' + SA_inr(t.amount) + '</td>' +
+        '<td class="cell-sub num">' + SA_es(t.ref) + '</td>' +
+        '<td class="cell-sub num">' + SA_es(t.when) + '</td>' +
+        '<td>' + SA_chip(t.status, t.status === 'Verified' ? 'success' : 'warn') + '</td>' +
+        '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="wl-verify" data-toast="Top-up verified · txn ref checked, wallet credited">' + ic('check') + 'Verify</button></div></td></tr>';
+    }).join('');
+    return SA_pageHead('Wallet & credit policy', 'Per-client wallet ledger + platform wallet/credit policy (C76).',
+      '<button class="btn btn-sm btn-primary" data-act="wl-policy-save" data-toast="Platform wallet & credit policy saved · limits, blocking rule, audited">' + ic('check') + 'Save policy</button>') +
+      '<div class="sa-stack">' +
+      SA_banner('info', 'C76 client wallet & credit',
+        'Each client has a separate wallet ledger. Top-ups come from online payments, authorised manual entries and approved advance or excess payments, each with a transaction reference and verification status. Approved orders and invoices can deduct from the wallet. Orders above available balance and permitted credit are blocked from production until paid or authorised. The wallet is an accounting ledger, not withdrawable cash.') +
+      '<div class="card"><div class="card-head"><div class="card-title">Platform wallet & credit policy</div></div>' +
+      '<div class="form-row">' +
+      '<div class="field"><label>Policy owner</label><input value="Super Admin sets platform wallet & credit policy" disabled></div>' +
+      '<div class="field"><label>Client limit authority</label><input value="Main Vendors set client limits within it" disabled></div>' +
+      '<div class="field"><label>Auto-block</label><input value="Above available balance + permitted credit" disabled></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Client wallets</div>' +
+      '<span class="card-action chip warn">' + SA_num(SA_clientWallets.filter(function (w) { return w.balance > w.creditLimit; }).length) + ' over credit</span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Client</th><th>Main Vendor</th><th>Balance</th><th>Credit limit</th><th>Available</th><th>BR-093</th><th></th><th></th></tr></thead><tbody>' + cRows + '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Wallet ledger transactions</div>' +
+      '<span class="card-action"><button class="btn btn-sm btn-outline" data-act="wl-topup" data-toast="Manual wallet top-up · txn ref + verification status recorded">' + ic('plus') + 'Top-up</button></span></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Txn</th><th>Client wallet</th><th>Type</th><th>Amount</th><th>Txn ref</th><th>When</th><th>Verification</th><th></th><th></th></tr></thead><tbody>' + tRows + '</tbody></table></div></div>' +
+      '</div>';
   }
 
   function SA_screenRates() {
@@ -4571,11 +4875,30 @@ function ic(name, cls) {
     }
     if (type === 'order' && tab === 'dispatch') {
       var disp = o.status === 'Delivered' || o.status === 'Dispatched';
+      var sh = SA_shipments.filter(function (s) { return s.order === o.id; })[0] || null;
+      var awbBlock;
+      if (sh) {
+        var last = sh.scans[sh.scans.length - 1];
+        awbBlock = '<div class="card"><div class="card-head"><div class="card-title">Shipment · ' + SA_es(sh.id) + '</div>' +
+          '<span class="card-action">' + SA_chip(sh.status, sh.status === 'Delivered' ? 'success' : (sh.status === 'In Transit' || sh.status === 'Out for Delivery' ? 'info' : 'warn')) + '</span></div>' +
+          '<div class="sa-awb">' +
+          '<div class="sa-awb-courier">' + ic('truck') + '<div><div class="cell-main">' + SA_es(sh.courier) + '</div><div class="cell-sub num">AWB ' + SA_es(sh.awb) + '</div></div></div>' +
+          '<div class="sa-awb-meta">' + SA_kvPairs([['Courier', sh.courier], ['AWB number', sh.awb], ['Status', sh.status], ['Last scan', last.m]]) + '</div>' +
+          '<div class="sa-awb-tl"><div class="card-sub" style="margin-bottom:10px">Shiprocket scan timeline</div>' + SA_tl(sh.scans) + '</div>' +
+          '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn btn-sm btn-outline" data-act="ship-track" data-toast="Live tracking opened · ' + SA_es(sh.courier) + ' AWB ' + SA_es(sh.awb) + '">' + ic('externalLink') + 'Live tracking</button>' +
+          '<button class="btn btn-sm btn-outline" data-act="ship-scan" data-toast="Scan pulled from Shiprocket · AWB timeline refreshed">' + ic('refresh') + 'Pull scan</button>' +
+          '</div></div></div>';
+      } else {
+        awbBlock = '<div class="card"><div class="card-head"><div class="card-title">Shipment</div></div>' +
+          '<div class="empty" style="padding:24px">' + ic('package') + '<div class="empty-title">No shipment yet</div><div>This order has not been handed to a courier. Book a shipment to get an AWB number.</div></div></div>';
+      }
       return '<div class="sa-stack"><div class="card"><div class="card-head"><div class="card-title">Dispatch & tracking</div></div>' +
         SA_kvPairs([['Dispatched on', disp ? o.dispatch : 'Not dispatched'], ['Courier', disp ? o.courier : '—'],
         ['Tracking number', disp ? o.tracking : '—'], ['Delivery proof', o.status === 'Delivered' ? 'Signed by school office' : 'Pending'],
         ['Dispatch to', (SA_find('client', o.client) || {}).name || '—']]) + '</div>' +
-        (disp ? SA_banner('info', 'Tracking reference', o.courier + ' · ' + o.tracking + '. Delivery confirmation is recorded against this order.') : '') + '</div>';
+        (disp ? SA_banner('info', 'Tracking reference', o.courier + ' · ' + o.tracking + '. Delivery confirmation is recorded against this order.') : '') +
+        awbBlock + '</div>';
     }
     /* ---------- USER sub-sections ---------- */
     if (type === 'user' && tab === 'perms') return SA_perms(id);
@@ -5064,6 +5387,11 @@ function ic(name, cls) {
     complaints: SA_screenComplaints,
     finance: SA_screenFinance,
     rates: SA_screenRates,
+    expenses: SA_screenExpenses,
+    commission: SA_screenCommission,
+    financedocs: SA_screenFinDocs,
+    paymentterms: SA_screenPaymentTerms,
+    walletpolicy: SA_screenWalletPolicy,
     audit: SA_screenAudit,
     reports: SA_screenReports,
     platformhealth: SA_screenPlatformHealth,
@@ -5630,6 +5958,12 @@ function ic(name, cls) {
       case 'fin-reject': window.W_toast('Payment rejected · payer notified, invoice unchanged'); break;
       case 'fin-invoice-number': window.W_toast('Invoice numbering configuration saved · effective-dated'); break;
       case 'fin-gst-add': window.W_toast('GST / HSN / SAC entry added · effective-dated'); break;
+      case 'cp-approve': {
+        var cp = SA_commissionPayouts[Number(i)];
+        if (cp) cp.status = 'Paid out';
+        window.W_toast('Payout approved · ' + (cp && cp.scope === 'Platform' ? 'platform payout (C71 · Super Admin approves)' : 'Sales Person payout approved within Main Vendor limits (C71)') + ' · audit written');
+        SA_render(); break;
+      }
       case 'scorecard-export': window.W_toast('Vendor scorecard export queued · permission-controlled'); break;
       case 'scorecard-range': window.W_toast('Scorecard reporting period changed'); break;
       case 'vendor-request-update': window.W_toast('Vendor update requested · vendor admin notified'); break;
