@@ -1843,7 +1843,6 @@ function O_screenFor(s){
     /* D-021 management auth screens (no appbar) */
     case 'login': return O_screenLogin();
     case 'forgot': return O_screenForgot();
-    case 'signup': return O_screenSignup();
     case 'otp': return O_screenOtp();
     case 'resetpass': return O_screenResetPass();
     default: return O_screenToday();
@@ -1957,24 +1956,6 @@ function O_screenForgot() {
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
     '<div class="auth-note" style="margin-top:16px">' + O_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>your registered mobile and email</b> — only if the mobile number + vendor/admin code both match a record (server-checked). A wrong field is named; nothing else is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
-  '</div></section>';
-}
-/* ---------- Auth screen: Signup / portal entry (D-021) — NO in-app open signup ---------- */
-function O_screenSignup() {
-  return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
-    '<div class="auth-brand">' +
-      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + O_ic('public') + '</div>' +
-      '<h1>Create your account</h1>' +
-      '<p>Signup is a secure web flow — not available in-app</p>' +
-    '</div>' +
-    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
-    '<div class="auth-qr">' +
-      '<div class="qr-box">' + O_ic('public') + '</div>' +
-      '<div class="body-small" style="flex:1"><b>Front public portal se signup</b> → <b>Main Vendor ke under create</b> → approval ke baad email + SMS me login credentials milte hain.</div>' +
-    '</div>' +
-    '<button class="btn filled block lg" data-act="portal-signup" style="margin-top:8px">' + O_ic('public', 'sm') + ' Continue on portal</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + O_ic('lock', 'sm') + '<div class="body-small"><b>No open signup:</b> an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).</div></div>' +
-    '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
 /* ---------- Auth screen: OTP (D-021) — email + mobile verification ---------- */
@@ -2135,7 +2116,6 @@ function O_handleAction(act,el){
       O_state.authPurpose=''; O_state.loggedIn=true; O_state.screen='today'; O_render(); O_toast('Signed in · welcome back, '+O_ME.name.split(' ')[0]); break;
     }
     case 'forgot': O_state.screen='forgot'; O_render(); break;
-    case 'signup': O_state.screen='signup'; O_render(); break;
     case 'forgot-check': {
       const fMob=(document.getElementById('fg-mobile')||{}).value||'';
       const fOrg=(document.getElementById('fg-orgcode')||{}).value||'';
@@ -2143,7 +2123,6 @@ function O_handleAction(act,el){
       if(fErr){ O_toast(fErr); break; }
       O_state.authPurpose='forgot'; O_state.screen='otp'; O_render(); O_focusOtp(); O_toast('Record matched · verification code sent to your registered mobile + email'); break;
     }
-    case 'portal-signup': O_toast('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if(O_state.authPurpose==='forgot'){ O_state.screen='resetpass'; O_render(); }
       else { O_state.authPurpose=''; O_state.loggedIn=true; O_state.screen='today'; O_render(); O_toast('Signed in · welcome back, '+O_ME.name.split(' ')[0]); }

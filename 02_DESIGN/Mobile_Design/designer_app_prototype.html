@@ -1858,24 +1858,6 @@ function D_screenForgot() {
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
-/* ---------- Auth screen: Signup / portal entry (D-021) — NO in-app open signup ---------- */
-function D_screenSignup() {
-  return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
-    '<div class="auth-brand">' +
-      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + D_ic('public') + '</div>' +
-      '<h1>Create your account</h1>' +
-      '<p>Signup is a secure web flow — not available in-app</p>' +
-    '</div>' +
-    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
-    '<div class="auth-qr">' +
-      '<div class="qr-box">' + D_ic('public') + '</div>' +
-      '<div class="body-small" style="flex:1"><b>Front public portal se signup</b> → <b>Main Vendor ke under create</b> → approval ke baad email + SMS me login credentials milte hain.</div>' +
-    '</div>' +
-    '<button class="btn filled block lg" data-act="portal-signup" style="margin-top:8px">' + D_ic('public', 'sm') + ' Continue on portal</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + D_ic('lock', 'sm') + '<div class="body-small"><b>No open signup:</b> an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).</div></div>' +
-    '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
-  '</div></section>';
-}
 /* ---------- Auth screen: OTP (D-021) — email + mobile verification ---------- */
 function D_screenOtp() {
   let boxes = '';
@@ -1939,7 +1921,6 @@ function D_screenFor(s){
   switch(s){
     case 'login':      return D_screenLogin();
     case 'forgot':     return D_screenForgot();
-    case 'signup':     return D_screenSignup();
     case 'otp':        return D_screenOtp();
     case 'resetpass':  return D_screenResetPass();
     case 'home':       return D_screenHome();
@@ -2675,7 +2656,6 @@ function D_handleAction(act,el){
       D_state.authPurpose=''; D_state.loggedIn=true; D_state.screen='home'; D_render(); D_snackbar('Signed in · welcome back, '+D_ME.name); break;
     }
     case 'forgot': D_state.screen='forgot'; D_render(); break;
-    case 'signup': D_state.screen='signup'; D_render(); break;
     case 'forgot-check': {
       const fMob = (document.getElementById('fg-mobile') || {}).value || '';
       const fOrg = (document.getElementById('fg-orgcode') || {}).value || '';
@@ -2683,7 +2663,6 @@ function D_handleAction(act,el){
       if (fErr) { D_snackbar(fErr); break; }
       D_state.authPurpose='forgot'; D_state.screen='otp'; D_render(); D_focusOtp(); D_snackbar('Record matched · verification code sent to your registered mobile + email'); break;
     }
-    case 'portal-signup': D_snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if (D_state.authPurpose==='forgot') { D_state.screen='resetpass'; D_render(); }
       else { D_state.authPurpose=''; D_state.loggedIn=true; D_state.screen='home'; D_render(); D_snackbar('Signed in · welcome back, '+D_ME.name); }
