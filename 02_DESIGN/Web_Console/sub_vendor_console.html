@@ -764,6 +764,10 @@ tr.sv-drill .sv-chev { width: 32px; text-align: right; color: var(--on-surface-v
 tr.sv-drill:hover .sv-chev, tr.sv-drill:focus-visible .sv-chev { color: var(--primary); }
 .sv-chev svg { width: 18px; height: 18px; vertical-align: middle; }
 tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* clickable project cards (Projects screen) — buttons inside stay independent */
+.sv-card-drill { cursor: pointer; }
+.sv-card-drill:hover { box-shadow: var(--shadow-2, 0 1px 3px rgba(0, 0, 0, .08)); }
+.sv-card-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 820px) { .sv-detail-name h1 { font-size: 20px; } .sv-detail-kpis { margin: 16px 0; } }
 @media (max-width: 820px) { .sv-step-label { max-width: 90px; white-space: normal; line-height: 1.2; } .sv-rate { grid-template-columns: 1fr 1fr; } }
 
@@ -2433,7 +2437,7 @@ function ic(name, cls) {
 
   function SV_screenProjects() {
     var blocks = SV_scopedProjects().map(function (p) {
-      return '<div class="card"><div class="card-head">' +
+      return '<div class="card sv-card-drill" data-drill="project" data-id="' + SV_es(p.id) + '" role="button" tabindex="0" aria-label="Open project ' + SV_es(p.id) + '"><div class="card-head">' +
         '<div><div class="card-title">' + SV_es(p.clientName) + '</div><div class="card-sub">' + SV_es(p.id) + ' · ' + SV_num(p.students) + ' students · updated ' + SV_es(p.updated) + '</div></div>' +
         '<span class="card-action chip ' + (p.stage === 6 ? 'success' : p.stage === 3 ? 'info' : '') + '">' + SV_es(p.stages[p.stage]) + '</span></div>' +
         SV_stepper(p.stages, p.stage) +
@@ -2913,15 +2917,15 @@ function ic(name, cls) {
       '<span class="spacer"></span></div>' +
       '<div class="table-wrap"><table class="data">' + SV_tableHead(['Client', 'Amount', 'Reason', 'Submitted', 'Status', '']) + '<tbody>' + refundRows + '</tbody></table></div>' +
       '<div class="sv-table-head"><h2>Invoices</h2><span class="chip primary">' + SV_INVOICES.length + ' invoices</span></div>' +
-      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Invoice', 'Client', 'Amount', 'Status', 'Issued', 'Due']) + '<tbody>' + SV_INVOICES.map(function (v) {
-        return '<tr><td class="cell-sub num">' + SV_es(v.id) + '</td><td>' + SV_es(v.client) + '</td><td class="num">' + SV_inr(v.amount) + '</td>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Invoice', 'Client', 'Amount', 'Status', 'Issued', 'Due', '']) + '<tbody>' + SV_INVOICES.map(function (v) {
+        return SV_drillRow('invoice', v.id, '<td class="cell-sub num">' + SV_es(v.id) + '</td><td>' + SV_es(v.client) + '</td><td class="num">' + SV_inr(v.amount) + '</td>' +
           '<td>' + SV_chip(v.status, v.status === 'Paid' ? 'success' : v.status === 'Rejected' ? 'danger' : 'warn') + '</td>' +
-          '<td class="cell-sub">' + SV_es(v.issued) + '</td><td class="cell-sub">' + SV_es(v.due) + '</td></tr>';
+          '<td class="cell-sub">' + SV_es(v.issued) + '</td><td class="cell-sub">' + SV_es(v.due) + '</td>');
       }).join('') + '</tbody></table></div>' +
       '<div class="sv-table-head"><h2>Receipts / payment status</h2><span class="chip primary">' + SV_RECEIPTS.length + ' receipts</span></div>' +
-      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Receipt', 'Invoice', 'Client', 'Amount', 'Date', 'Mode']) + '<tbody>' + SV_RECEIPTS.map(function (r) {
-        return '<tr><td class="cell-sub num">' + SV_es(r.id) + '</td><td class="cell-sub num">' + SV_es(r.inv) + '</td><td>' + SV_es(r.client) + '</td>' +
-          '<td class="num">' + SV_inr(r.amount) + '</td><td class="cell-sub">' + SV_es(r.date) + '</td><td class="cell-sub">' + SV_es(r.mode) + '</td></tr>';
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Receipt', 'Invoice', 'Client', 'Amount', 'Date', 'Mode', '']) + '<tbody>' + SV_RECEIPTS.map(function (r) {
+        return SV_drillRow('receipt', r.id, '<td class="cell-sub num">' + SV_es(r.id) + '</td><td class="cell-sub num">' + SV_es(r.inv) + '</td><td>' + SV_es(r.client) + '</td>' +
+          '<td class="num">' + SV_inr(r.amount) + '</td><td class="cell-sub">' + SV_es(r.date) + '</td><td class="cell-sub">' + SV_es(r.mode) + '</td>');
       }).join('') + '</tbody></table></div>' +
       SV_locked('Self-approve a refund', 'C70 — a Sub Vendor submits refund requests only; approval sits with the parent Main Vendor.', 'Submit only') +
       '<div class="sv-table-head"><h2>My ledger</h2><span class="chip primary">' + SV_ledger.length + ' entries</span></div>' +
@@ -3328,6 +3332,10 @@ function ic(name, cls) {
     var d = SV_state.drill;
     if (!d) { SV_render(); return; }
     if (d.entity === 'project' || d.entity === 'order' || d.entity === 'quote') {
+      /* Context-aware Back: if this child was opened from its own list route,
+         return to that list; otherwise return to the owning client detail. */
+      var ownRoute = d.entity === 'project' ? 'projects' : d.entity === 'order' ? 'orders' : 'quotes';
+      if (SV_state.route === ownRoute) { SV_state.drill = null; SV_render(); return; }
       var cl = null;
       if (d.entity === 'project') cl = SV_findClient(SV_projects.filter(function (x) { return x.id === d.id; })[0].client);
       else {
@@ -3342,6 +3350,9 @@ function ic(name, cls) {
     if (d.entity === 'student') { SV_state.drill = null; SV_state.route = 'students'; SV_renderNav(); SV_render(); return; }
     if (d.entity === 'ticket') { SV_state.drill = null; SV_state.route = 'support'; SV_renderNav(); SV_render(); return; }
     if (d.entity === 'exception') { SV_state.drill = null; SV_state.route = 'production'; SV_renderNav(); SV_render(); return; }
+    if (d.entity === 'delivery') { SV_state.drill = null; SV_state.route = 'production'; SV_renderNav(); SV_render(); return; }
+    if (d.entity === 'invoice') { SV_state.drill = null; SV_state.route = 'wallet'; SV_renderNav(); SV_render(); return; }
+    if (d.entity === 'receipt') { SV_state.drill = null; SV_state.route = 'wallet'; SV_renderNav(); SV_render(); return; }
     SV_state.drill = null;
     SV_render();
   }
@@ -3497,6 +3508,89 @@ function ic(name, cls) {
     return SV_pageHead('Exception detail', 'Read-only authorised view (BR-004) · raise a support ticket to act.') + head + '<div class="sv-stack">' + body + '</div>';
   }
 
+  function SV_detailDelivery(id, tab) {
+    var d = SV_DELIVERIES.filter(function (r) { return r.id === id; })[0];
+    if (!d) return SV_pageHead('Delivery not found', 'This delivery is not in my own scope (BR-004).') + SV_locked('Open delivery', 'Own-scope deliveries only.', 'Blocked');
+    var ord = SV_orders.filter(function (x) { return x.id === d.po; })[0];
+    var head = SV_crumb([
+      { entity: 'route|production', label: 'Production & Delivery' },
+      { entity: 'delivery|' + d.id, label: 'Delivery ' + d.id }
+    ]) + SV_backBtn('Back to Production & Delivery') + SV_detailHead('truck', 'Delivery ' + d.id, d.po + ' · ' + d.school, d.status, d.status === 'Delivered' ? 'success' : 'info') +
+      SV_detailKpis([
+        SV_kpi('Cards', 'printer', SV_num(d.cards), 'Cards in this dispatch', 0, [1, 1, 1, 1, 1, 1], ''),
+        SV_kpi('ETA', 'history', d.eta, d.status === 'Delivered' ? 'Delivered' : 'In transit', 0, [1, 1, 2, 2, 2, 2], ''),
+        SV_kpi('Dispatched by', 'user', d.by, 'My own-scope dispatch', 0, [0, 0, 1, 1, 1, 1], '')
+      ]) + SV_tabs(['Overview', 'Linked order'], tab);
+    var body = '';
+    if (tab === 'overview') {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Delivery facts</div>' + SV_chip(d.status, d.status === 'Delivered' ? 'success' : 'info') + '</div>' +
+        SV_kvRows([['Delivery', SV_es(d.id)], ['Tracking', SV_es(d.tracking)], ['Print order', SV_es(d.po)], ['School', SV_es(d.school)], ['Cards', SV_num(d.cards)], ['Dispatched by', SV_es(d.by)], ['ETA', SV_es(d.eta)], ['Status', SV_es(d.status)], ['Scope', 'My own dispatches + parent-fulfilled restocks (read-only)']]) +
+        SV_locked('Re-prioritise dispatch', 'Vendor / Super Admin only — I view dispatch status, I do not change it.', 'Vendor / Admin only') + '</div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Linked print order</div></div>' +
+        SV_kvRows([['Print order', SV_es(d.po)], ['School', SV_es(d.school)], ['Cards', SV_num(d.cards)], ['Status', SV_es(d.status)]]) +
+        (ord ? '<div style="margin-top:14px"><button class="btn btn-primary" data-drill="order" data-id="' + SV_es(ord.id) + '">' + ic('chevronRight') + 'Open print order ' + SV_es(ord.id) + '</button></div>' : '<div class="cell-sub" style="margin-top:12px">No matching print order in my own scope.</div>') +
+        '</div>';
+    }
+    return SV_pageHead('Delivery detail', 'My own-scope dispatch record · read-only dispatch view.') + head + '<div class="sv-stack">' + body + '</div>';
+  }
+
+  function SV_detailInvoice(id, tab) {
+    var v = SV_INVOICES.filter(function (r) { return r.id === id; })[0];
+    if (!v) return SV_pageHead('Invoice not found', 'This invoice is not in my own scope (BR-004).') + SV_locked('Open invoice', 'Own-scope invoices only.', 'Blocked');
+    var rcts = SV_RECEIPTS.filter(function (r) { return r.inv === v.id; });
+    var paid = rcts.reduce(function (a, r) { return a + (Number(r.amount) || 0); }, 0);
+    var head = SV_crumb([
+      { entity: 'route|wallet', label: 'Wallet & Payments' },
+      { entity: 'invoice|' + v.id, label: 'Invoice ' + v.id }
+    ]) + SV_backBtn('Back to Wallet') + SV_detailHead('receipt', 'Invoice ' + v.id, v.client + ' · issued ' + v.issued, v.status, v.status === 'Paid' ? 'success' : v.status === 'Rejected' ? 'danger' : 'warn') +
+      SV_detailKpis([
+        SV_kpi('Amount', 'wallet', SV_inr(v.amount), 'Invoice total', 0, [1, 1, 1, 1, 1, 1], ''),
+        SV_kpi('Received', 'arrowLeft', SV_inr(paid), 'From receipts', 0, [1, 1, 2, 2, 2, 2], ''),
+        SV_kpi('Status', 'checkCircle', v.status, v.due === '—' ? 'No due date' : 'Due ' + v.due, 0, [0, 0, 1, 1, 1, 1], v.status === 'Paid' ? 'success' : 'warn')
+      ]) + SV_tabs(['Overview', 'Payments'], tab);
+    var body = '';
+    if (tab === 'overview') {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Invoice facts</div>' + SV_chip(v.status, v.status === 'Paid' ? 'success' : v.status === 'Rejected' ? 'danger' : 'warn') + '</div>' +
+        SV_kvRows([['Invoice', SV_es(v.id)], ['Client', SV_es(v.client)], ['Amount', SV_inr(v.amount)], ['Status', SV_es(v.status)], ['Issued', SV_es(v.issued)], ['Due', SV_es(v.due)], ['Scope', 'My own scope only (BR-004)']]) +
+        '</div>';
+    } else {
+      var rrows = rcts.map(function (r) {
+        return SV_drillRow('receipt', r.id, '<td class="num">' + SV_es(r.id) + '</td><td class="num">' + SV_inr(r.amount) + '</td><td class="cell-sub">' + SV_es(r.date) + '</td><td class="cell-sub">' + SV_es(r.mode) + '</td>');
+      }).join('');
+      body = (rrows ? SV_table(['Receipt', 'Amount', 'Date', 'Mode', ''], rrows) : SV_empty('wallet', 'No payments yet', 'No receipt is linked to this invoice.')) +
+        SV_banner('info', 'Own-scope finance', 'Receipts against this invoice, my own scope only. Refunds are submit-only (C70).');
+    }
+    return SV_pageHead('Invoice detail', 'My own-scope invoice · I do not self-approve refunds (C70).') + head + '<div class="sv-stack">' + body + '</div>';
+  }
+
+  function SV_detailReceipt(id, tab) {
+    var r = SV_RECEIPTS.filter(function (x) { return x.id === id; })[0];
+    if (!r) return SV_pageHead('Receipt not found', 'This receipt is not in my own scope (BR-004).') + SV_locked('Open receipt', 'Own-scope receipts only.', 'Blocked');
+    var inv = r.inv && r.inv !== '—' ? SV_INVOICES.filter(function (x) { return x.id === r.inv; })[0] : null;
+    var head = SV_crumb([
+      { entity: 'route|wallet', label: 'Wallet & Payments' },
+      { entity: 'receipt|' + r.id, label: 'Receipt ' + r.id }
+    ]) + SV_backBtn('Back to Wallet') + SV_detailHead('wallet', 'Receipt ' + r.id, r.client + ' · ' + r.date, 'Cleared', 'success') +
+      SV_detailKpis([
+        SV_kpi('Amount', 'arrowLeft', SV_inr(r.amount), 'Money in', 0, [1, 1, 1, 1, 1, 1], ''),
+        SV_kpi('Mode', 'tag', r.mode, 'Payment mode', 0, [1, 1, 2, 2, 2, 2], ''),
+        SV_kpi('Date', 'history', r.date, 'Received on', 0, [0, 0, 1, 1, 1, 1], '')
+      ]) + SV_tabs(['Overview', 'Linked invoice'], tab);
+    var body = '';
+    if (tab === 'overview') {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Receipt facts</div></div>' +
+        SV_kvRows([['Receipt', SV_es(r.id)], ['Invoice', SV_es(r.inv)], ['Client', SV_es(r.client)], ['Amount', SV_inr(r.amount)], ['Date', SV_es(r.date)], ['Mode', SV_es(r.mode)], ['Scope', 'My own ledger only (BR-004)']]) +
+        '</div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><div class="card-title">Linked invoice</div></div>' +
+        SV_kvRows([['Invoice', SV_es(r.inv)], ['Client', inv ? SV_es(inv.client) : SV_es(r.client)], ['Invoice amount', inv ? SV_inr(inv.amount) : '—'], ['Invoice status', inv ? SV_chip(inv.status, inv.status === 'Paid' ? 'success' : 'warn') : '—']]) +
+        (inv ? '<div style="margin-top:14px"><button class="btn btn-primary" data-drill="invoice" data-id="' + SV_es(inv.id) + '">' + ic('chevronRight') + 'Open invoice ' + SV_es(inv.id) + '</button></div>' : '<div class="cell-sub" style="margin-top:12px">Standalone receipt (no invoice linked).</div>') +
+        '</div>';
+    }
+    return SV_pageHead('Receipt detail', 'My own-scope payment receipt · money in only.') + head + '<div class="sv-stack">' + body + '</div>';
+  }
+
   /* Resolve a drill state to a rendered detail view. */
   function SV_detailView(d) {
     if (!d || !d.entity) return null;
@@ -3511,6 +3605,9 @@ function ic(name, cls) {
     if (d.entity === 'student') return SV_detailStudent(d.id, d.tab);
     if (d.entity === 'ticket') return SV_detailTicket(d.id, d.tab);
     if (d.entity === 'exception') return SV_detailException(d.id, d.tab);
+    if (d.entity === 'delivery') return SV_detailDelivery(d.id, d.tab);
+    if (d.entity === 'invoice') return SV_detailInvoice(d.id, d.tab);
+    if (d.entity === 'receipt') return SV_detailReceipt(d.id, d.tab);
     return null;
   }
 
@@ -3933,11 +4030,10 @@ function ic(name, cls) {
         '<td><div class="row-actions"><button class="btn btn-sm btn-outline" data-act="raise-ticket" data-id="' + SV_es(x.id) + '" data-po="' + SV_es(x.po) + '">' + ic('messageSquare') + 'Raise ticket</button></div></td>');
     }).join('');
     var delRows = SV_DELIVERIES.map(function (d) {
-      return '<tr><td><div class="cell-main">' + SV_es(d.id) + '</div><div class="cell-sub">' + SV_es(d.po) + '</div></td>' +
+      return SV_drillRow('delivery', d.id, '<td><div class="cell-main">' + SV_es(d.id) + '</div><div class="cell-sub">' + SV_es(d.po) + ' · ' + SV_es(d.tracking) + '</div></td>' +
         '<td>' + SV_es(d.school) + '</td><td class="num">' + SV_num(d.cards) + '</td>' +
         '<td class="cell-sub">' + SV_es(d.by) + '</td><td class="cell-sub">' + SV_es(d.eta) + '</td>' +
-        '<td>' + SV_chip(d.status, d.status === 'Delivered' ? 'success' : 'info') + '</td>' +
-        '<td class="cell-sub num">' + SV_es(d.tracking) + '</td></tr>';
+        '<td>' + SV_chip(d.status, d.status === 'Delivered' ? 'success' : 'info') + '</td>');
     }).join('');
     return SV_pageHead('Production & delivery', 'My own-scope production status, dispatch and delivery records. I cannot set production priority or start printing (Vendor / Super Admin only).') +
       '<div class="sv-stack" style="margin-top:20px">' +
@@ -3952,7 +4048,7 @@ function ic(name, cls) {
       '<span class="spacer"></span><span class="chip">' + ic('eye') + 'Authorised view</span></div>' +
       '<div class="table-wrap"><table class="data">' + SV_tableHead(['Exception', 'Type', 'Detail', 'Status', 'Age', '']) + '<tbody>' + excRows + '</tbody></table></div>' +
       '<div class="sv-table-head"><h2>Delivery records</h2><span class="chip primary">' + SV_DELIVERIES.length + ' records</span></div>' +
-      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Delivery', 'School', 'Cards', 'By', 'ETA', 'Status', 'Tracking']) + '<tbody>' + delRows + '</tbody></table></div>' +
+      '<div class="table-wrap"><table class="data">' +      SV_tableHead(['Delivery', 'School', 'Cards', 'By', 'ETA', 'Status', '']) + '<tbody>' + delRows + '</tbody></table></div>' +
       SV_locked('Approve a reprint', 'Vendor / Super Admin only — I can raise a request, never approve it.', 'Vendor / Admin only') +
       '</div>';
   }
