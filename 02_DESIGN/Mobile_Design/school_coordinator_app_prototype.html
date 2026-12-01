@@ -5568,7 +5568,10 @@ function screenForgot() {
 
 /* ---------- Screen: Signup / activation (D-021) — no open signup ---------- */
 function screenSignup() {
+  /* Secure-link / secure-QR signup: user lands DIRECTLY inside the school —
+     no school code, no school name, no approval process (D-021, 01 Dec 2026). */
   return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="auth-note" style="margin:0 0 20px;background:var(--md-tertiary-container);border-color:var(--md-tertiary);color:var(--md-on-tertiary-container)">' + ic('verified_user', 'sm') + '<div class="body-small" style="color:var(--md-on-tertiary-container)"><b>Secure link signup</b> — you arrived via your school&rsquo;s secure link / secure QR (shared by Principal / Super Principal / Vice Principal / Manager). You are directly inside the school — no school code needed, no approval process. Verification code (OTP) is sent to your mobile.</div></div>' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('qr') + '</div>' +
       '<h1>Activate coordinator account</h1>' +
@@ -5579,14 +5582,12 @@ function screenSignup() {
       '<div class="qr-box">' + ic('qr_code') + '</div>' +
       '<div class="body-small" style="flex:1"><b>Scan the QR your Principal shared</b> or open the activation link sent to you. The link is single-use and bound to this school.</div>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
     '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" value="' + esc(principal.name) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="08031974"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="su-school" type="text" value="' + esc(principal.schoolCode) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + esc(principalProfile.personal['Mobile number']) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + esc(principal.role) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Coordinator account. Registration is audited (C59).</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only your school&rsquo;s secure link / QR can create a Coordinator account. Registration is audited (C59).</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
@@ -6099,7 +6100,23 @@ function handleAction(act, el) {
       state.authPurpose='forgot'; state.screen='otp'; render(); focusOtp(); snackbar('All details verified · verification code sent to your registered mobile');
       break;
     }
-    case 'signup-verify': state.authPurpose='signup'; state.screen='otp'; render(); focusOtp(); snackbar('Activation code verified · OTP sent to your mobile'); break;
+    case 'signup-verify': {
+      /* Secure-link / secure-QR signup: user is ALREADY inside the school, so there is
+         NO school code and NO school name to check. Validate only the coordinator's own
+         details — each missing/invalid field gets a SPECIFIC snackbar. */
+      var scv = function (fid) { var e = document.getElementById(fid); return e ? String(e.value).trim() : ''; };
+      var suName = scv('su-name');
+      var suDesig = scv('su-desig');
+      var suDob = scv('su-dob');
+      var suMob = SC_FP_canonMobile(scv('su-mob'));
+      if (!suName) { snackbar('Enter your full name'); break; }
+      if (!suDesig) { snackbar('Enter your designation / roll'); break; }
+      if (!suDob) { snackbar('Enter your date of birth (DDMMYYYY)'); break; }
+      if (!suMob) { snackbar('Enter your mobile number'); break; }
+      if (suMob.length !== 10) { snackbar('Enter a valid 10-digit mobile number'); break; }
+      state.authPurpose='signup'; state.screen='otp'; render(); focusOtp(); snackbar('Details verified · verification code (OTP) sent to your mobile');
+      break;
+    }
     case 'verify-otp':
       if (state.authPurpose==='forgot') { state.screen='resetpass'; render(); }
       else if (state.authPurpose==='signup') { state.authPurpose=''; state.loggedIn=true; state.screen='principal'; render(); snackbar('Account activated · welcome, ' + principal.name.split(' ')[0]); }
