@@ -2598,10 +2598,13 @@ function ic(name, cls) {
         '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
     var dRows = VN_subDetail.map(function (d) {
-      return '<tr><td><div class="cell-main">' + VN_es(d.project) + '</div><div class="cell-sub">' + VN_es(d.client) + '</div></td>' +
+      var _cl = VN_clients.filter(function (c) { return c.name === d.client; })[0];
+      var tgt = _cl ? 'client:' + _cl.id : 'sub:' + d.sv;
+      return '<tr data-drill="' + tgt + '" tabindex="0"><td><div class="cell-main">' + VN_es(d.project) + '</div><div class="cell-sub">' + VN_es(d.client) + '</div></td>' +
         '<td class="cell-sub num">' + VN_es(d.sv) + '</td><td class="num">' + VN_num(d.qty) + '</td>' +
         '<td class="num">' + VN_inr(d.value) + '</td><td class="num">' + d.margin + '%</td>' +
-        '<td>' + VN_chip(d.status, 'info') + '</td></tr>';
+        '<td>' + VN_chip(d.status, 'info') + '</td>' +
+        '<td><span class="row-chev">' + ic('chevronRight') + '</span></td></tr>';
     }).join('');
     return VN_pageHead('Sub Vendors', 'View-only · my Sub Vendors and their clients/projects (BR-005). You see commercial figures and margins, never their internal overhead costs (BR-094).',
       '<button class="btn btn-primary" data-act="sv-invite">' + ic('userPlus') + 'Invite Sub Vendor</button>' +
@@ -2626,7 +2629,7 @@ function ic(name, cls) {
       '<div class="cell-sub">You see the commercial value and your margin. Their own cost structure, salaries and supplier bills are never exposed to you.</div></div></div>' +
       '<div class="card"><div class="card-head"><div class="card-title">Sub Vendor clients & projects</div>' +
       '<span class="card-action chip info">read-only</span></div>' +
-      '<div class="table-wrap"><table class="data">' + VN_th('Project', 'Sub Vendor', 'Qty', 'Value', 'Margin', 'Status') +
+      '<div class="table-wrap"><table class="data">' + VN_th('Project', 'Sub Vendor', 'Qty', 'Value', 'Margin', 'Status', '') +
       '<tbody>' + dRows + '</tbody></table></div>' +
       '<div style="margin-top:14px">' + VN_banner('warn', 'No edit or delete without approval', 'You cannot edit or delete a Sub Vendor’s records. Any change you need must be approved by Super Admin — use “Request change” to raise an audited request.') + '</div></div></div>';
   }
@@ -2691,10 +2694,10 @@ function ic(name, cls) {
         '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
     var rRows = VN_refunds.map(function (r) {
-      return '<tr><td class="cell-sub num">' + VN_es(r.id) + '</td><td><div class="cell-main">' + VN_es(r.name) + '</div><div class="cell-sub">' + VN_es(r.client) + '</div></td>' +
+      return '<tr data-drill="client:' + VN_es(r.client) + '" tabindex="0"><td class="cell-sub num">' + VN_es(r.id) + '</td><td><div class="cell-main">' + VN_es(r.name) + '</div><div class="cell-sub">' + VN_es(r.client) + '</div></td>' +
         '<td class="num">' + VN_inr(r.amount) + '</td><td class="cell-sub">' + VN_es(r.reason) + '</td>' +
         '<td class="cell-sub">' + VN_es(r.requested) + '</td><td>' + VN_chip(r.status, r.tone) + '</td>' +
-        '<td><div class="row-actions">' + (r.status === 'Pending' ? '<button class="btn btn-sm btn-primary" data-act="refund-approve" data-id="' + r.id + '">Approve</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>Settled</button>') + '</div></td></tr>';
+        '<td><div class="row-actions">' + (r.status === 'Pending' ? '<button class="btn btn-sm btn-primary" data-act="refund-approve" data-id="' + r.id + '">Approve</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>Settled</button>') + '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
     return VN_pageHead('Wallet & payments', 'Wallet ledger, credit limit and refund requests for your own direct clients. The credit limit blocks new orders once reached (BR-093).') +
       '<div class="vn-stack">' +
@@ -3309,11 +3312,12 @@ function ic(name, cls) {
   function VN_screenPriority() {
     var rows = VN_PRIORITY_JOBS.map(function (j, i) {
       var tone = j.priority === 'High' ? 'danger' : j.priority === 'Normal' ? 'warn' : '';
-      return '<tr><td><div class="cell-main">' + VN_es(j.job) + '</div><div class="cell-sub num">' + VN_es(j.order) + '</div></td>' +
+      return '<tr data-drill="order:' + VN_es(j.order) + '" tabindex="0"><td><div class="cell-main">' + VN_es(j.job) + '</div><div class="cell-sub num">' + VN_es(j.order) + '</div></td>' +
         '<td class="cell-sub">' + VN_es(j.project) + '</td><td class="num">' + VN_num(j.qty) + '</td>' +
         '<td>' + VN_chip(j.priority, tone) + '</td><td class="num">' + VN_num(j.rank) + '</td>' +
         '<td class="cell-sub">' + (j.reason ? VN_es(j.reason) : '—') + '</td>' +
-        '<td><div class="row-actions"><button class="btn btn-sm btn-primary" data-act="open-priority" data-i="' + i + '">' + ic('target') + 'Set priority</button></div></td></tr>';
+        '<td><div class="row-actions"><button class="btn btn-sm btn-primary" data-act="open-priority" data-i="' + i + '">' + ic('target') + 'Set priority</button>' +
+        '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
     var audit = VN_PRIORITY_AUDIT.slice().reverse().map(function (a) {
       return '<div class="tl-item"><span class="tl-dot"></span><div class="tl-title">' + VN_es(a.job) + ' → ' + VN_es(a.priority) + ' (rank ' + VN_num(a.rank) + ')</div>' +
@@ -3831,9 +3835,10 @@ function ic(name, cls) {
         '<button class="btn btn-sm btn-outline" data-act="correction-return" data-id="' + VN_es(c.adm) + '">Return</button></div></td></tr>';
     }).join('');
     var del = VN_STUDENT_QUEUES.softDeleted.map(function (s) {
-      return '<tr><td><div class="cell-main">' + VN_es(s.name) + '</div><div class="cell-sub num">' + VN_es(s.adm) + '</div></td>' +
+      return '<tr data-drill="softdel:' + VN_es(s.adm) + '" tabindex="0"><td><div class="cell-main">' + VN_es(s.name) + '</div><div class="cell-sub num">' + VN_es(s.adm) + '</div></td>' +
         '<td class="cell-sub">' + VN_es(s.reason) + '</td><td class="cell-sub">' + VN_es(s.deleted) + ' · ' + VN_es(s.by) + '</td>' +
-        '<td><div class="row-actions"><button class="btn btn-sm btn-tonal" data-act="student-restore" data-id="' + VN_es(s.adm) + '">' + ic('undo') + 'Restore</button></div></td></tr>';
+        '<td><div class="row-actions"><button class="btn btn-sm btn-tonal" data-act="student-restore" data-id="' + VN_es(s.adm) + '">' + ic('undo') + 'Restore</button>' +
+        '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
     return VN_pageHead('Students & Photos', 'Workflow 19.5 · student directory in scope, photo collection status, AI review, recapture and correction queues. Proof / print-ready record view.',
         '<span class="chip info">' + VN_num(VN_STUDENTS.length) + ' students</span>') +
@@ -4298,6 +4303,30 @@ function ic(name, cls) {
     return VN_detailFrame(VN_crumbTrail(VN_state.drill || []), head + body);
   }
 
+  /* Soft-deleted student record — read-only detail with restore. Permanent
+     delete stays Super Admin-only. Reached from the Students screen queue. */
+  function VN_detailSoftDel(d, tab) {
+    var s = null;
+    (VN_STUDENT_QUEUES.softDeleted || []).forEach(function (x) { if (String(x.adm) === String(d.id)) s = x; });
+    if (!s) return VN_empty('camera', 'Record not found', 'This soft-deleted record is no longer in the queue.');
+    var head = VN_dhead({
+      icon: 'camera', name: s.name, code: s.adm + ' · soft-deleted record',
+      chip: VN_chip('Soft-deleted', 'warn'),
+      facts: '<div class="span-6">' + VN_facts([['Record', '<span class="num">' + VN_es(s.adm) + '</span>'], ['Student', VN_es(s.name)], ['Reason', VN_es(s.reason)]]) + '</div>' +
+        '<div class="span-6">' + VN_facts([['Deleted', VN_es(s.deleted)], ['Deleted by', VN_es(s.by)], ['Action', VN_chip('Restore available', 'info')]]) + '</div>',
+      kpis: VN_mKpi('Status', 'alert', 'Soft-deleted', 'not in active directory') +
+        VN_mKpi('Action', 'undo', 'Restore', 'audited & reversible')
+    }, ['Overview'], tab || 0);
+    var body =
+      VN_banner('warn', 'Soft-deleted, not gone', 'This record was removed from the active directory. It can be restored while it sits in this queue — restoration is audited and reversible.') +
+      '<div class="card" style="margin-top:16px"><div class="card-head"><div class="card-title">Restore this record</div></div>' +
+      '<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">' +
+      '<button class="btn btn-primary" data-act="student-restore" data-id="' + VN_es(s.adm) + '">' + ic('undo') + 'Restore ' + VN_es(s.name) + '</button>' +
+      '<button class="btn btn-outline" data-act="drill-back">' + ic('arrowLeft') + 'Back to queue</button></div></div>' +
+      VN_lockedBtn('Permanently delete this record', 'Permanent deletion is a Super Admin-only approval (audited)');
+    return VN_detailFrame(VN_crumbTrail(VN_state.drill || []), head + body);
+  }
+
   var VN_details = {
     client: VN_detailClient,
     project: VN_detailProject,
@@ -4313,7 +4342,8 @@ function ic(name, cls) {
     fe: VN_detailFe,
     batch: VN_detailBatch,
     exception: VN_detailException,
-    student: VN_detailStudent
+    student: VN_detailStudent,
+    softdel: VN_detailSoftDel
   };
 
   /* V-card Fee / Payment — school-configurable extras (settings store → vcard_extras). */
@@ -4868,6 +4898,7 @@ function ic(name, cls) {
     if (s.entity === 'batch') { var bc = VN_find(VN_DELIVERY_BATCHES, s.id) || {}; return (bc.id || s.id) + ' · ' + (bc.client || 'Batch'); }
     if (s.entity === 'exception') { var ex = VN_find(VN_DELIVERY_EXCEPTIONS, s.id) || {}; return (ex.id || s.id) + ' · ' + (ex.issue || 'Exception'); }
     if (s.entity === 'student') { var st = VN_findStudent(s.id) || {}; return (st.name || 'Student') + ' · ' + (st.adm || s.id); }
+    if (s.entity === 'softdel') { return 'Soft-deleted record · ' + (s.id || ''); }
     return '';
   }
   function VN_brief(text, max) {
