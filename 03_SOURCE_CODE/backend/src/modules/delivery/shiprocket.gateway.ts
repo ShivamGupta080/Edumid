@@ -51,6 +51,9 @@ export class ShiprocketGateway implements DeliveryGateway {
       return {
         externalId: body?.order_id ? String(body.order_id) : undefined,
         trackingNo: body?.shipment_id ? String(body.shipment_id) : undefined,
+        // /orders/create/adhoc returns awb_code — populate the AWB for the
+        // shipment row (previously dropped, so AWB was always manual-only).
+        awbNo: body?.awb_code ? String(body.awb_code) : undefined,
         courierStatus: body?.status ?? 'created',
       };
     } catch (e) {

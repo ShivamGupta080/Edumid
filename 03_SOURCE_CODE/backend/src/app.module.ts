@@ -50,6 +50,13 @@ const sessionConfig = () => ({
   // Gateway webhook secrets (C87) — env-driven, NO hard-coded fallback.
   razorpay: {
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
+    // Outbound (RAZORPAY_ENABLED/KEYS) is env-driven: real payment links /
+    // orders are created ONLY when enabled AND both keys are set; otherwise
+    // the flows keep their current placeholder/manual behaviour.
+    enabled: process.env.RAZORPAY_ENABLED === 'true',
+    keyId: process.env.RAZORPAY_KEY_ID ?? '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
+    baseUrl: process.env.RAZORPAY_BASE_URL ?? 'https://api.razorpay.com/v1',
   },
   // OTP + abuse-throttle policy (§6.1/§14.1) — env-driven, PRS defaults in FlowsConfig.
   flows: {

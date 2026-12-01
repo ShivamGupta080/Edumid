@@ -13,6 +13,10 @@ import { ConfigService } from '@nestjs/config';
  */
 export const PAYMENTS_KEYS = {
   RAZORPAY_WEBHOOK_SECRET: 'razorpay.webhookSecret',
+  RAZORPAY_ENABLED: 'razorpay.enabled',
+  RAZORPAY_KEY_ID: 'razorpay.keyId',
+  RAZORPAY_KEY_SECRET: 'razorpay.keySecret',
+  RAZORPAY_BASE_URL: 'razorpay.baseUrl',
 } as const;
 
 @Injectable()
@@ -28,5 +32,42 @@ export class PaymentsConfig {
   /** True when a webhook secret is configured (webhook verification enabled). */
   hasRazorpayWebhookSecret(): boolean {
     return this.razorpayWebhookSecret().trim().length > 0;
+  }
+
+  /** Razorpay OUTBOUND: 'true' enables real payment-link/order creation. */
+  razorpayEnabled(): boolean {
+    return this.config.get<boolean>(PAYMENTS_KEYS.RAZORPAY_ENABLED) === true;
+  }
+
+  /** Razorpay API key id (Basic auth user). */
+  razorpayKeyId(): string {
+    return this.config.get<string>(PAYMENTS_KEYS.RAZORPAY_KEY_ID) ?? '';
+  }
+
+  /** Razorpay API key secret (Basic auth password). */
+  razorpayKeySecret(): string {
+    return this.config.get<string>(PAYMENTS_KEYS.RAZORPAY_KEY_SECRET) ?? '';
+  }
+
+  /** Razorpay API base URL (default https://api.razorpay.com/v1). */
+  razorpayBaseUrl(): string {
+    return (
+      this.config.get<string>(PAYMENTS_KEYS.RAZORPAY_BASE_URL) ??
+      'https://api.razorpay.com/v1'
+    );
+  }
+
+  /**
+   * The single gate for REAL Razorpay outbound calls: enabled AND both keys
+   * configured. When false the flows keep their current placeholder/manual
+   * behaviour (public checkout placeholder link, client-supplied gateway_ref)
+   * so nothing breaks without credentials. Mirrors the SHIPROCKET_ENABLED gate.
+   */
+  hasRazorpayOutbound(): boolean {
+    return (
+      this.razorpayEnabled() &&
+      this.razorpayKeyId().trim().length > 0 &&
+      this.razorpayKeySecret().trim().length > 0
+    );
   }
 }

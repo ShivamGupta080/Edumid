@@ -12,6 +12,7 @@ import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { PaymentsConfig } from '../../config/payments.config';
+import { RazorpayGateway } from '../gateway/razorpay.gateway';
 
 /**
  * M6 — invoices + payments (PRS §17/§19.13, C8/C81/C87).
@@ -29,6 +30,7 @@ export class FinanceService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     private readonly payments: PaymentsConfig,
+    private readonly razorpay: RazorpayGateway,
   ) {}
 
   /** Create + issue an invoice (draft → issued; immutable once issued, C81). */
@@ -67,8 +69,8 @@ export class FinanceService {
    * invoice. The caller enforces role/tenant; this only enforces money rules.
    */
   private async recordPaymentIntent(invoiceId: string, inv: any, dto: InitiatePaymentDto) {
-    if (!dto.gateway_ref || !dto.amount || dto.amount <= 0) {
-      throw new BadRequestException({ code: 'VALIDATION', message: 'gateway_ref and amount > 0 required' });
+    if (!dto.amount || dto.amount <= 0) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'amount > 0 required' });
     }
     if (inv.status === 'paid') throw new BadRequestException({ code: 'ALREADY_PAID' });
 
@@ -81,15 +83,42 @@ export class FinanceService {
       throw new BadRequestException({ code: 'AMOUNT_EXCEEDS_DUE', message: 'amount exceeds outstanding' });
     }
 
-    const dup = await this.pool.query(`SELECT id, status FROM payments WHERE gateway_ref = $1`, [dto.gateway_ref]);
+    // Razorpay OUTBOUND: when enabled, create a REAL payment link for the due
+    // amount and use its id as gateway_ref (server-generated — the client does
+    // NOT supply gateway_ref). When disabled, keep the current behaviour: the
+    // client supplies gateway_ref (manual integration). CORRELATION NOTE: the
+    // verified webhook matches payload.payment.entity.id (pay_...) against
+    // gateway_ref; a Payment Link id (plink_...) differs, so a link-created
+    // intent is flagged NO_PAYMENT_INTENT (C87 safe side — never a fabricated
+    // Successful). Completing the loop needs a webhook follow-up to also match
+    // the link id / notes.order_ref — recorded, not silently invented.
+    let gatewayRef = dto.gateway_ref;
+    let paymentLink: string | null = null;
+    if (this.payments.hasRazorpayOutbound()) {
+      const link = await this.razorpay.createPaymentLink({
+        amountPaise: Math.round(dto.amount * 100),
+        currency: dto.currency ?? inv.currency ?? 'INR',
+        customer: { name: (await this.clientName(inv.client_id)) ?? 'EdumID Customer' },
+        description: `Payment for invoice ${inv.invoice_no}`,
+        orderRef: inv.invoice_no,
+        callbackUrl: this.confirmationUrl(invoiceId),
+      });
+      gatewayRef = link.id;
+      paymentLink = link.short_url;
+    }
+    if (!gatewayRef) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'gateway_ref and amount > 0 required' });
+    }
+
+    const dup = await this.pool.query(`SELECT id, status FROM payments WHERE gateway_ref = $1`, [gatewayRef]);
     if (dup.rows.length) return { data: { payment_id: dup.rows[0].id, status: dup.rows[0].status, duplicate: true } };
 
     const res = await this.pool.query(
       `INSERT INTO payments (invoice_id, amount, status, gateway, gateway_ref, currency)
        VALUES ($1,$2,'pending',$3,$4,$5) RETURNING id, status, amount, currency`,
-      [invoiceId, dto.amount, dto.gateway ?? 'razorpay', dto.gateway_ref, dto.currency ?? inv.currency ?? 'INR'],
+      [invoiceId, dto.amount, dto.gateway ?? 'razorpay', gatewayRef, dto.currency ?? inv.currency ?? 'INR'],
     );
-    return { data: res.rows[0] };
+    return { data: { ...res.rows[0], payment_link: paymentLink } };
   }
 
   /**
@@ -154,6 +183,37 @@ export class FinanceService {
           `UPDATE payments SET status='failed' WHERE gateway_ref=$1 AND status <> 'successful'`,
           [paymentId],
         );
+        await client.query(`UPDATE payment_events SET status='processed' WHERE id=$1`, [eventRowId]);
+        await client.query('COMMIT');
+        return { data: { event: eventId, status: 'processed' } };
+      }
+      if (eventType === 'payment_link.paid') {
+        // Payment Link payment (C81). The outbound gateway stores the Razorpay
+        // Payment Link id (plink_...) as gateway_ref, so match by
+        // payload.payment_link.entity.id — NOT payload.payment.entity.id (pay_...),
+        // which DIFFERS for a link payment. Amount/currency come from the payment
+        // entity, and applyCapture's checks still hold (BR-090). C87-safe: the
+        // payment is marked Successful only here, after the verified webhook.
+        const linkId = event?.payload?.payment_link?.entity?.id;
+        if (!linkId) {
+          await client.query(`UPDATE payment_events SET status='flagged' WHERE id=$1`, [eventRowId]);
+          await client.query('COMMIT');
+          return { data: { status: 'flagged', reason: 'NO_LINK_ID' } };
+        }
+        const result = await this.applyCapture(client, eventRowId, linkId, paymentEntity);
+        await client.query('COMMIT');
+        return result;
+      }
+      if (eventType === 'payment_link.cancelled' || eventType === 'payment_link.expired') {
+        // A link the customer never paid — mark any intent for that link failed
+        // (C87: failed/abandoned stay unpaid), never Successful.
+        const linkId = event?.payload?.payment_link?.entity?.id;
+        if (linkId) {
+          await client.query(
+            `UPDATE payments SET status='failed' WHERE gateway_ref=$1 AND status <> 'successful'`,
+            [linkId],
+          );
+        }
         await client.query(`UPDATE payment_events SET status='processed' WHERE id=$1`, [eventRowId]);
         await client.query('COMMIT');
         return { data: { event: eventId, status: 'processed' } };
@@ -289,6 +349,18 @@ export class FinanceService {
     // Atomic sequence — avoids the count(*)+1 duplicate race under concurrency.
     const res = await this.pool.query(`SELECT nextval('invoice_no_seq') AS n`);
     return `INV${res.rows[0].n}`;
+  }
+
+  /** Customer display name for the Razorpay link (only when outbound enabled). */
+  private async clientName(clientId: string): Promise<string | null> {
+    const res = await this.pool.query(`SELECT name FROM clients WHERE id = $1`, [clientId]);
+    return res.rows[0]?.name ?? null;
+  }
+
+  /** C81: Razorpay callback_url after an invoice payment (env-configurable). */
+  private confirmationUrl(invoiceId: string): string {
+    const base = (process.env.PAYMENT_CALLBACK_BASE ?? 'https://www.edumid.com/payment/').replace(/\/$/, '');
+    return `${base}/${invoiceId}`;
   }
   private async getScopedInvoice(user: AuthedUser, invoiceId: string) {
     const res = await this.pool.query(

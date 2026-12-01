@@ -17,6 +17,8 @@ import {
   publicRate,
 } from './catalog';
 import { CheckoutDto } from './public.dto';
+import { PaymentsConfig } from '../../config/payments.config';
+import { RazorpayGateway } from '../gateway/razorpay.gateway';
 
 /**
  * Public commerce API — C67 / C79 / PRS §7 (catalogue, checkout, track).
@@ -52,6 +54,8 @@ export class PublicService {
   constructor(
     @Inject(DB_POOL) private readonly pool: Pool,
     @Inject(CATALOG_DATA) private readonly catalogData: CatalogData,
+    private readonly payments: PaymentsConfig,
+    private readonly razorpay: RazorpayGateway,
   ) {}
 
   // ─────────────────────────── GET /public/catalog ───────────────────────────
@@ -147,16 +151,51 @@ export class PublicService {
         [projectId, clientId, invoiceNo, advance],
       );
 
-      // Payment INTENT (C87): 'initiated' — never 'successful'. No gateway_ref
-      // yet: the real gateway session/webhook is a SEPARATE integration.
-      const pay = await client.query(
-        `INSERT INTO payments (invoice_id, amount, status, gateway, currency)
-         VALUES ($1,$2,'initiated','razorpay','INR') RETURNING id, status`,
-        [inv.rows[0].id, advance],
-      );
-
-      const paymentLink = this.buildPaymentLink(orderNo, advance);
       const publicRef = crypto.randomBytes(16).toString('hex'); // opaque tracking token
+
+      // C81 Payment Link + C87 intent. When Razorpay OUTBOUND is enabled we
+      // create a REAL Razorpay payment link (C82 50% advance in paise) and use
+      // its id as gateway_ref (the field the verified webhook correlates on)
+      // and its short_url as the payment link. When disabled we keep the exact
+      // existing placeholder — NO gateway call, nothing breaks without
+      // credentials (Shiprocket env-gating pattern). CORRELATION AMBIGUITY: the
+      // current webhook matches payload.payment.entity.id (pay_...) against
+      // gateway_ref; a Payment Link id (plink_...) differs, so the capture is
+      // flagged NO_PAYMENT_INTENT (C87 safe side — never a fabricated
+      // Successful). Completing the loop needs a webhook follow-up to also
+      // match the link id / notes.order_ref — recorded, not silently invented.
+      let gatewayRef: string | null = null;
+      let paymentLink: string;
+      if (this.payments.hasRazorpayOutbound()) {
+        const link = await this.razorpay.createPaymentLink({
+          amountPaise: Math.round(advance * 100),
+          currency: 'INR',
+          customer: {
+            name: dto.customer.name,
+            email: dto.customer.email,
+            contact: dto.customer.phone,
+          },
+          description: `EdumID order ${orderNo} advance payment`,
+          orderRef: orderId,
+          callbackUrl: this.confirmationUrl(publicRef),
+        });
+        gatewayRef = link.id;          // plink_... — webhook correlation key
+        paymentLink = link.short_url;  // the URL the customer pays at
+      } else {
+        paymentLink = this.buildPaymentLink(orderNo, advance);
+      }
+
+      // Payment INTENT (C87): 'initiated' — never 'successful'. gateway_ref is
+      // the Razorpay link id when outbound is enabled, else null (the real
+      // gateway session/webhook is a SEPARATE integration).
+      const pay = await client.query(
+        gatewayRef
+          ? `INSERT INTO payments (invoice_id, amount, status, gateway, currency, gateway_ref)
+             VALUES ($1,$2,'initiated','razorpay','INR',$3) RETURNING id, status`
+          : `INSERT INTO payments (invoice_id, amount, status, gateway, currency)
+             VALUES ($1,$2,'initiated','razorpay','INR') RETURNING id, status`,
+        gatewayRef ? [inv.rows[0].id, advance, gatewayRef] : [inv.rows[0].id, advance],
+      );
 
       const pr = await client.query(
         `INSERT INTO public_orders
@@ -310,6 +349,16 @@ export class PublicService {
   private buildPaymentLink(orderNo: string, advance: number): string {
     const base = (process.env.PUBLIC_PAYMENT_LINK_BASE ?? 'https://pay.edumid.com/checkout/').replace(/\/$/, '');
     return `${base}/${orderNo}?amount=${advance.toFixed(2)}`;
+  }
+
+  /**
+   * C81: the page the customer is redirected to after paying (Razorpay
+   * callback_url). Base is env-configurable (PUBLIC_PAYMENT_CALLBACK_BASE);
+   * the opaque public_ref makes the confirmation page non-guessable.
+   */
+  private confirmationUrl(publicRef: string): string {
+    const base = (process.env.PUBLIC_PAYMENT_CALLBACK_BASE ?? 'https://www.edumid.com/order/').replace(/\/$/, '');
+    return `${base}/${publicRef}`;
   }
 
   /** C22: every campus an independent school → a unique, normalised code. */

@@ -55,8 +55,31 @@ describe('PublicService', () => {
     return { pool, client, calls };
   }
 
-  function svc(pool: any, catalog: CatalogData = makeCatalog()) {
-    return new PublicService(pool, catalog);
+  function svc(pool: any, catalog: CatalogData = makeCatalog(), payments: any = disabledPayments(), gateway: any = fakeGateway()) {
+    return new PublicService(pool, catalog, payments, gateway);
+  }
+
+  /** Razorpay OUTBOUND disabled — the default in every existing checkout test. */
+  function disabledPayments(): any {
+    return { hasRazorpayOutbound: () => false };
+  }
+
+  /** Razorpay OUTBOUND enabled — keys set, real link created. */
+  function enabledPayments(): any {
+    return { hasRazorpayOutbound: () => true };
+  }
+
+  /** A gateway stub that records createPaymentLink args and returns a fixed link. */
+  function fakeGateway(link: any = { id: 'plink_test', short_url: 'https://pay.razorpay.com/plink_test' }) {
+    const calls: any[] = [];
+    const gateway = {
+      createPaymentLink: jest.fn(async (args: any) => {
+        calls.push(args);
+        return link;
+      }),
+      createOrder: jest.fn(),
+    };
+    return { gateway, calls } as any;
   }
 
   /** The default-vendor lookup + full checkout write chain, returning a public_orders row. */
@@ -239,7 +262,59 @@ describe('PublicService', () => {
     });
   });
 
-  // ─────────────────────────── 4. track resolves a public ref ───────────────────────────
+  // ─────────── 4. Razorpay OUTBOUND wiring: env-gated link + gateway_ref ───────────
+  describe('Razorpay outbound wiring (C87/C81)', () => {
+    it('DISABLED → keeps the placeholder link, stores no gateway_ref, makes no gateway call', async () => {
+      const { pool, calls } = mockPool(checkoutHandlers());
+      const { gateway } = fakeGateway();
+      const res = await svc(pool, makeCatalog(), disabledPayments(), gateway).checkout(checkoutDto());
+      const data = res.data as any;
+
+      // Placeholder exactly as before (C81, env-configurable base).
+      expect(data.payment_link).toBe('https://pay.edumid.com/checkout/PO100001?amount=3500.00');
+      // No gateway_ref column on the intent — disabled means manual fallback.
+      const payIns = calls.find((c) => c.sql.includes('INSERT INTO payments'));
+      expect(payIns!.sql).not.toContain('gateway_ref');
+      expect(gateway.createPaymentLink).not.toHaveBeenCalled();
+    });
+
+    it('ENABLED → calls the gateway (advance paise, customer, order_ref, callback) and stores the link id as gateway_ref', async () => {
+      const { pool, calls } = mockPool(checkoutHandlers());
+      const { gateway } = fakeGateway();
+      const res = await svc(pool, makeCatalog(), enabledPayments(), gateway).checkout(checkoutDto());
+      const data = res.data as any;
+
+      // The real link is created for the C82 50% advance in paise.
+      expect(gateway.createPaymentLink).toHaveBeenCalledTimes(1);
+      const args = gateway.createPaymentLink.mock.calls[0][0];
+      expect(args.amountPaise).toBe(350000); // ₹3500 → 350000 paise
+      expect(args.currency).toBe('INR');
+      expect(args.customer).toEqual({ name: 'Aarav Sharma', email: 'aarav@example.com', contact: '9876543210' });
+      expect(args.orderRef).toBe('order-1'); // the public order id (correlation)
+      // Callback points at the opaque confirmation page.
+      expect(args.callbackUrl).toMatch(/^https:\/\/www\.edumid\.com\/order\/[0-9a-f]{32}$/);
+
+      // gateway_ref = the Razorpay link id; payment_link = the short_url.
+      const payIns = calls.find((c) => c.sql.includes('INSERT INTO payments'));
+      expect(payIns!.sql).toContain('gateway_ref');
+      expect(payIns!.params[2]).toBe('plink_test');
+      const poIns = calls.find((c) => c.sql.includes('INSERT INTO public_orders'));
+      expect(poIns!.params[7]).toBe('https://pay.razorpay.com/plink_test'); // payment_link
+      expect(data.payment_link).toBe('https://pay.razorpay.com/plink_test');
+    });
+
+    it('ENABLED → still never emits any SQL that marks a payment successful (C87)', async () => {
+      const { pool, calls } = mockPool(checkoutHandlers());
+      const { gateway } = fakeGateway();
+      await svc(pool, makeCatalog(), enabledPayments(), gateway).checkout(checkoutDto());
+      const successSql = calls.filter(
+        (c) => c.sql.includes('successful') || (c.sql.includes('UPDATE payments') && c.sql.includes('status')),
+      );
+      expect(successSql).toHaveLength(0);
+    });
+  });
+
+  // ─────────────────────────── 5. track resolves a public ref ───────────────────────────
   describe('track', () => {
     it('resolves an order by its opaque public_ref (order + payment + dispatch)', async () => {
       const { pool } = mockPool([
