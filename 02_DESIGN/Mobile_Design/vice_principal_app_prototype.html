@@ -734,6 +734,10 @@ details[open] > .acc-sum::after { transform:rotate(180deg); }
 .auth-brand .a-logo .ic { width:40px; height:40px; }
 .auth-brand h1 { font-size:28px; margin:0; font-weight:500; }
 .auth-brand p { color:var(--md-on-surface-variant); margin:6px 0 0; font-size:14px; }
+/* D-021-A forgot-password validation: flag the wrong identifier field (mobile / school code). */
+.field.invalid .f-box { border-bottom-color: var(--md-error); }
+.field.invalid .f-box .ic { color: var(--md-error); }
+.field.invalid .f-label { color: var(--md-error); }
 .otp-row { display:flex; gap:10px; justify-content:center; margin:24px 0; }
 .otp-row input {
   width:52px; height:60px; text-align:center; font-size:24px; font-weight:600;
@@ -3084,6 +3088,9 @@ const principal = {
   academicYear: '2026-27',
   session: '2026-27',
   delegation: 'Proof approval on behalf of Dr. Rajesh Khanna (Principal)',
+  /* D-021-A: canonical 10-digit registered mobile (from profile '+91 98100 12345').
+     Used by the forgot-password identifier check (OTP only if this AND schoolCode match). */
+  mobileRaw: '9810012345',
 };
 
 /* ==============================================================================
@@ -5685,7 +5692,12 @@ function VPR_screenLogin(){
   '</div></section>';
 }
 
-/* ---------- Screen: Forgot password (D-021) ---------- */
+/* ---------- Screen: Forgot password (D-021 → D-021-A) ----------
+   Collects the SAME identifiers as login (Registered mobile + School code — no
+   admission number for VP). A verification code is sent ONLY if BOTH match the
+   record; otherwise the SPECIFIC wrong field is flagged inline + via snackbar
+   ('Mobile number not found' / 'School Code incorrect') — never a generic
+   'record not found'. */
 function VPR_screenForgot(){
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -5693,12 +5705,71 @@ function VPR_screenForgot(){
       '<h1>Reset password</h1>' +
       '<p>Enter your mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + VPR_esc(principal.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" autocomplete="tel"></div>' + VPR_fieldErr('fg-mobile') + '</div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + VPR_esc(principal.schoolCode) + '"></div>' + VPR_fieldErr('fg-school') + '</div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small"><b>D-021-A:</b> the 6-digit code is sent <b>only if</b> BOTH this mobile and school code match a record. If either is wrong, that specific field is flagged — nothing generic is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
+}
+
+/* ---------- D-021-A: forgot-password identifier validation helpers ----------
+   Inline error span under each field (hidden until set) + field/icon/label
+   flagged via the `.field.invalid` style added to the app's own style block. */
+function VPR_fieldErr(fid){
+  return '<span class="f-error" id="' + fid + '-err" role="alert" style="display:none"></span>';
+}
+function VPR_forgotSetError(fid, msg){
+  var fld = document.getElementById(fid);
+  var field = fld ? fld.closest('.field') : null;
+  if (field) field.classList.add('invalid');
+  var err = document.getElementById(fid + '-err');
+  if (err) { err.textContent = msg; err.style.display = 'block'; }
+  if (fld) fld.focus();
+}
+function VPR_forgotClearErrors(){
+  ['fg-mobile', 'fg-school'].forEach(function (fid) {
+    var fld = document.getElementById(fid);
+    var field = fld ? fld.closest('.field') : null;
+    if (field) field.classList.remove('invalid');
+    var err = document.getElementById(fid + '-err');
+    if (err) { err.textContent = ''; err.style.display = 'none'; }
+  });
+}
+/* D-021-A forgot-check: validate mobile THEN school code against the mock VP
+   record; return the specific error for the FIRST wrong one, OTP only if both
+   valid. Compares a canonical 10-digit mobile against principal.mobileRaw and
+   the school code against principal.schoolCode. */
+function VPR_forgotCheck(){
+  VPR_forgotClearErrors();
+  var mob    = ((document.getElementById('fg-mobile') || {}).value || '').trim();
+  var school = ((document.getElementById('fg-school') || {}).value || '').trim();
+  var mobRaw = mob.replace(/\D/g, '').slice(-10);
+  var expMob = String(principal.mobileRaw || '').replace(/\D/g, '').slice(-10);
+  var expSch = String(principal.schoolCode || '').trim();
+  /* 1. Mobile first — name the wrong credential specifically. */
+  if (!mobRaw || mobRaw !== expMob) {
+    VPR_forgotSetError('fg-mobile', 'Mobile number not found');
+    snackbar('Mobile number not found — check the registered mobile number');
+    return;
+  }
+  /* 2. School code — name the wrong credential specifically. */
+  if (!school || school.toUpperCase() !== expSch.toUpperCase()) {
+    VPR_forgotSetError('fg-school', 'School Code incorrect');
+    snackbar('School Code incorrect — check the school code');
+    return;
+  }
+  /* 3. Both identifiers valid -> OTP only. */
+  VPR_forgotClearErrors();
+  state.authPurpose = 'forgot';
+  state.screen = 'otp';
+  render();
+  VPR_focusOtp();
+  snackbar('Verified · 6-digit code sent to ' + VPR_maskMobile(mob));
+}
+function VPR_maskMobile(raw){
+  var d = String(raw || '').replace(/\D/g, '');
+  return '+91 ' + d.slice(-6, -3) + '••• ••' + d.slice(-3);
 }
 
 /* ---------- Screen: Signup / activation (D-021) — no open signup ---------- */
@@ -6152,7 +6223,7 @@ function handleAction(act, el) {
     case 'login': state.authPurpose='login'; state.screen='otp'; render(); VPR_focusOtp(); break;
     case 'forgot': state.screen='forgot'; render(); break;
     case 'signup': state.screen='signup'; render(); break;
-    case 'forgot-check': state.authPurpose='forgot'; state.screen='otp'; render(); VPR_focusOtp(); snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': VPR_forgotCheck(); break;
     case 'signup-verify': state.authPurpose='signup'; state.screen='otp'; render(); VPR_focusOtp(); snackbar('Activation code verified · OTP sent to your mobile'); break;
     case 'verify-otp':
       if (state.authPurpose==='forgot') { state.screen='resetpass'; render(); }

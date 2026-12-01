@@ -1660,7 +1660,7 @@ function S_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').rep
 const S_staff = {
   name:'Anjali Deshmukh', employeeId:'EMP-GVPS-0214', school:'Green Valley Public School', schoolCode:'GVPS-1102',
   campus:'Main Campus', designation:'Senior Office Executive', department:'Administration',
-  gender:'Female', dob:'14 Mar 1990', mobile:'+91 98100 12345', altMobile:'+91 98100 12346',
+  gender:'Female', dob:'14 Mar 1990',  mobile:'+91 98100 12345', mobileRaw:'9810012345', altMobile:'+91 98100 12346',
   email:'anjali.deshmukh@gvps.edu', address:'26 Lakeview Residency, Indiranagar, Bengaluru', pin:'560038',
   emergName:'Rahul Deshmukh', emergMobile:'+91 99887 65432', emergRelation:'Spouse',
   employmentType:'Permanent', joiningDate:'01 Apr 2017', employmentStatus:'Active', session:'2026–27',
@@ -2829,10 +2829,10 @@ function S_screenForgot(){
       '<h1>Reset password</h1>' +
       '<p>Enter your mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + S_esc(S_staff.mobile) + '"></div><div class="f-error" id="fg-mobile-err" style="display:none"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + S_esc(S_staff.schoolCode) + '"></div><div class="f-error" id="fg-school-err" style="display:none"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + S_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + S_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> your registered mobile and school code both match a record (server-checked). If either is wrong we tell you exactly which one.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -2908,6 +2908,39 @@ function S_startOtpTimer(){
   clearInterval(S_startOtpTimer._t);
   const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(S_startOtpTimer._t); };
   S_startOtpTimer._t = setInterval(tick, 1000);
+}
+
+/* ---------- D-021-A: forgot-password identifier check (mobile → school code) ---------- */
+/* Validates BOTH identifiers against the mock staff record. OTP only when all valid;
+   otherwise a SPECIFIC error names the first wrong field — 'Mobile number not found'
+   (mobile) / 'School Code incorrect' (school code). No generic 'record not found'. */
+function S_setFieldError(el, msg){
+  if(!el) return;
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+function S_forgotCheck(){
+  const mob  = ((document.getElementById('fg-mobile')||{}).value||'').trim();
+  const code = ((document.getElementById('fg-school')||{}).value||'').trim();
+  const errMob  = document.getElementById('fg-mobile-err');
+  const errCode = document.getElementById('fg-school-err');
+  const norm = (v)=>String(v||'').replace(/[^0-9]/g,'');
+  /* Canonical 10-digit: strip +91 / spaces / dashes, and a leading '91' (11–12 digit forms). */
+  let entered = norm(mob);
+  if(entered.length >= 11 && entered.startsWith('91')) entered = entered.slice(2);
+  const canon = norm(S_staff.mobileRaw);
+  /* clear prior errors */
+  S_setFieldError(errMob, '');
+  S_setFieldError(errCode, '');
+  /* 1) registered mobile */
+  if(!mob){ S_setFieldError(errMob, 'Enter your registered mobile number'); S_snackbar('Enter your registered mobile number'); return; }
+  if(entered !== canon){ S_setFieldError(errMob, 'Mobile number not found'); S_snackbar('Mobile number not found'); return; }
+  /* 2) school code */
+  if(!code){ S_setFieldError(errCode, 'Enter your school code'); S_snackbar('Enter your school code'); return; }
+  if(code.toUpperCase() !== S_staff.schoolCode.toUpperCase()){ S_setFieldError(errCode, 'School Code incorrect'); S_snackbar('School Code incorrect'); return; }
+  /* all valid → OTP */
+  S_state.authPurpose='forgot'; S_state.screen='otp'; S_render(); S_focusOtp();
+  S_snackbar('Record matched · verification code sent to registered mobile');
 }
 
 function S_screenFor(s){
@@ -3045,7 +3078,7 @@ function S_handleAction(act,el){
     case 'login': S_state.authPurpose='login'; S_state.screen='otp'; S_render(); S_focusOtp(); break;
     case 'forgot': S_state.screen='forgot'; S_render(); break;
     case 'signup': S_state.screen='signup'; S_render(); break;
-    case 'forgot-check': S_state.authPurpose='forgot'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': S_forgotCheck(); break;
     case 'signup-verify': S_state.authPurpose='signup'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Activation code verified · OTP sent to your mobile'); break;
     case 'verify-otp':
       if (S_state.authPurpose==='forgot') { S_state.screen='resetpass'; S_render(); }
