@@ -1,0 +1,365 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+import {
+  ATTENDANCE_STATUSES,
+  AttendanceStatus,
+  AttendanceSummaryQuery,
+  BulkMarkDto,
+  OverrideAttendanceDto,
+} from './attendance.dto';
+
+/**
+ * Roles holding school-wide (Principal-level) attendance authority (C16/C34):
+ * school_admin IS the campus Principal (existing convention), super_principal /
+ * admin are platform oversight, vice_principal may override when delegated
+ * (C88). These roles are NOT class-scoped — they see the whole school.
+ */
+const SCHOOL_WIDE_ROLES = new Set(['school_admin', 'super_principal', 'vice_principal', 'admin']);
+
+/**
+ * Attendance (C16/C34, PRS §15.3 + §17 data model).
+ *
+ * Rules implemented EXACTLY as approved:
+ *  • Class Teacher marks DAILY attendance for ASSIGNED classes.
+ *  • Subject Teacher marks only ASSIGNED SUBJECT PERIODS when period-wise is
+ *    enabled.
+ *  • Principal views school-wide attendance and performs AUDITED overrides.
+ *  • Unassigned Teachers have NO roster / attendance access.
+ *  • Every override records timestamp, previous value, new value and reason.
+ *
+ * ASSIGNED-CLASS SCOPING (what is actually enforced) — see resolveMarkableClasses():
+ * the PRS `teacher_assignments` table does NOT exist in 04_DATABASE. The
+ * approved ABAC attribute table `user_classes` (migration 0012, "which classes a
+ * Teacher/Coordinator may touch") is the existing assignment mechanism, so a
+ * Class Teacher is scoped by the classes assigned to them there. A caller with
+ * NO `user_classes` rows (an unassigned teacher) is DENIED (C16) rather than
+ * trusted. `classes` is project-scoped (no client_id column), so the school
+ * tenant is resolved by joining projects.client_id.
+ *
+ * SUBJECT-TEACHER LIMITATION (recorded, not silently dropped): user_classes has
+ * no subject/period column, so "only assigned subject periods" cannot be
+ * resolved per-subject today. A period-wise mark is still class-scoped through
+ * the same assignment check; the period is recorded, but subject-level narrowing
+ * needs a subject dimension that is not migrated yet.
+ *
+ * TENANT ISOLATION: client_id always comes from the VERIFIED token (never a
+ * body/query id). A foreign class_id / attendance id resolves to nothing in the
+ * caller's own school and returns 404 — never another tenant's rows.
+ */
+@Injectable()
+export class AttendanceService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** Resolve the caller's own live school id (empty-not-leak if none). */
+  private async resolveClient(user: AuthedUser): Promise<string | null> {
+    if (!user?.client) return null;
+    const r = await this.pool.query(
+      `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+      [user.client],
+    );
+    return r.rows[0]?.id ?? null;
+  }
+
+  /** Whether the caller holds school-wide (Principal-level) attendance authority. */
+  private isSchoolWide(user: AuthedUser): boolean {
+    return SCHOOL_WIDE_ROLES.has(user?.role ?? '');
+  }
+
+  /**
+   * Classes the caller may act on (C16/C34). School-wide roles → every class of
+   * their OWN school. Everyone else → only their `user_classes` assignments;
+   * an unassigned teacher gets an EMPTY set and is therefore blocked (C16).
+   */
+  private async resolveMarkableClasses(user: AuthedUser, clientId: string): Promise<string[]> {
+    if (this.isSchoolWide(user)) {
+      const r = await this.pool.query(
+        `SELECT c.id FROM classes c
+           JOIN projects p ON p.id = c.project_id
+          WHERE p.client_id = $1 AND p.deleted_at IS NULL AND c.deleted_at IS NULL`,
+        [clientId],
+      );
+      return r.rows.map((row) => row.id as string);
+    }
+    const r = await this.pool.query(
+      `SELECT uc.class_id FROM user_classes uc
+         JOIN classes c ON c.id = uc.class_id
+         JOIN projects p ON p.id = c.project_id
+        WHERE uc.user_id = $1 AND p.client_id = $2 AND p.deleted_at IS NULL AND c.deleted_at IS NULL`,
+      [user.sub, clientId],
+    );
+    return r.rows.map((row) => row.class_id as string);
+  }
+
+  /**
+   * POST /attendance/bulk — bulk-mark a class for a date (daily) or a period.
+   * Idempotent per student/date/period (upsert); marked_by is the caller.
+   * C16: marks for a class the caller is not assigned to are REJECTED (404 when
+   * the class is not even in the caller's school, 403 when it is in-school but
+   * not assigned to them).
+   */
+  async bulkMark(user: AuthedUser, dto: BulkMarkDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!Array.isArray(dto.marks) || dto.marks.length === 0) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'marks must be a non-empty array' });
+    }
+
+    // The class must exist in the caller's OWN school (project-scoped `classes`).
+    const classRow = await this.pool.query(
+      `SELECT c.id FROM classes c
+         JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND p.deleted_at IS NULL AND c.deleted_at IS NULL`,
+      [dto.class_id, clientId],
+    );
+    if (!classRow.rows[0]) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+
+    // C16 — server-side assigned-class enforcement (never trust body class_id).
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.has(dto.class_id)) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: 'You are not assigned to this class (C16)',
+      });
+    }
+
+    // Every marked student must belong to THAT class in the caller's school.
+    const studentIds = [...new Set(dto.marks.map((m) => m.student_id))];
+    const owned = await this.pool.query(
+      `SELECT id FROM students
+        WHERE client_id = $1 AND class_id = $2 AND deleted_at IS NULL AND id = ANY($3)`,
+      [clientId, dto.class_id, studentIds],
+    );
+    const ownedIds = new Set(owned.rows.map((r) => r.id as string));
+    if (ownedIds.size !== studentIds.length) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_IN_CLASS' });
+    }
+
+    const period = dto.period ?? null;
+    const rows = dto.marks.map((m) => ({ studentId: m.student_id, status: m.status as AttendanceStatus }));
+
+    // Single-statement idempotent bulk upsert: a re-mark updates the status and
+    // stamps marked_by/marked_at (previous_status only ever set by an override).
+    const result = await this.pool.query(
+      `INSERT INTO attendance
+         (client_id, student_id, class_id, att_date, period, status, marked_by, marked_at)
+       SELECT $1, s.id, $2, $3::date, $4, x.status, $5, now()
+         FROM unnest($6::uuid[], $7::varchar[]) AS x(student_id, status)
+         JOIN students s ON s.id = x.student_id
+       ON CONFLICT (student_id, att_date, COALESCE(period, -1)) DO UPDATE
+         SET status = EXCLUDED.status,
+             marked_by = EXCLUDED.marked_by,
+             marked_at = now(),
+             updated_at = now()
+       RETURNING id, student_id, status`,
+      [clientId, dto.class_id, dto.att_date, period, user.sub,
+        rows.map((r) => r.studentId), rows.map((r) => r.status)],
+    );
+
+    return {
+      data: {
+        class_id: dto.class_id,
+        att_date: dto.att_date,
+        period,
+        marked_by: user.sub,
+        marked: result.rowCount ?? 0,
+        records: result.rows.map((r) => ({ id: r.id, student_id: r.student_id, status: r.status })),
+      },
+    };
+  }
+
+  /**
+   * GET /attendance/summary — counts present/absent/late.
+   * Principal/school role → school-wide for a date or range, optionally narrowed
+   * to one class. Teacher → their ASSIGNED classes only (empty when unassigned,
+   * C16). A class_id filter outside the caller's scope is ignored (empty-not-leak).
+   */
+  async summary(user: AuthedUser, query: AttendanceSummaryQuery) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const markable = await this.resolveMarkableClasses(user, clientId);
+    const classFilter = query.class_id && markable.includes(query.class_id) ? query.class_id : null;
+
+    const dateConditions: string[] = [];
+    const values: unknown[] = [clientId];
+    if (query.att_date) {
+      values.push(query.att_date);
+      dateConditions.push(`a.att_date = $${values.length}::date`);
+    }
+    if (query.date_from) {
+      values.push(query.date_from);
+      dateConditions.push(`a.att_date >= $${values.length}::date`);
+    }
+    if (query.date_to) {
+      values.push(query.date_to);
+      dateConditions.push(`a.att_date <= $${values.length}::date`);
+    }
+    if (classFilter) {
+      values.push(classFilter);
+      dateConditions.push(`a.class_id = $${values.length}`);
+    }
+    // Tenant guard is repeated inside the WHERE so a summary can never leak
+    // another school's rows even if a class id slipped through.
+    const where = [`a.client_id = $1`, `a.deleted_at IS NULL`, ...dateConditions].join(' AND ');
+
+    const r = await this.pool.query(
+      `SELECT c.id AS class_id, c.name AS class_name,
+              count(*) FILTER (WHERE a.status = 'present')::int AS present,
+              count(*) FILTER (WHERE a.status = 'absent')::int  AS absent,
+              count(*) FILTER (WHERE a.status = 'late')::int    AS late,
+              count(*)::int AS total
+         FROM attendance a
+         JOIN classes c ON c.id = a.class_id
+        WHERE ${where}
+        GROUP BY c.id, c.name
+        ORDER BY c.name`,
+      values,
+    );
+
+    return {
+      data: {
+        scope: this.isSchoolWide(user) ? 'school' : 'assigned_classes',
+        att_date: query.att_date ?? null,
+        date_from: query.date_from ?? null,
+        date_to: query.date_to ?? null,
+        classes: r.rows.map((row) => ({
+          class_id: row.class_id,
+          class_name: row.class_name,
+          present: row.present,
+          absent: row.absent,
+          late: row.late,
+          total: row.total,
+        })),
+      },
+    };
+  }
+
+  /**
+   * PATCH /attendance/:id/override — Principal audited override (C16).
+   * Requires override_reason; records previous_status, the new status,
+   * overridden_by and overridden_at = now(). A foreign-tenant id → 404.
+   * Authorization is enforced HERE (server-side) rather than trusted from the
+   * frontend: only a school-wide (Principal-level) role may override, and a
+   * vice_principal must hold `attendance.override` (C88, migration 0012) or an
+   * ACTIVE `attendance.override` delegation (C89/C16).
+   */
+  async override(user: AuthedUser, attendanceId: string, dto: OverrideAttendanceDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    if (!(await this.canOverride(user, clientId))) {
+      throw new ForbiddenException({
+        code: 'OVERRIDE_NOT_PERMITTED',
+        message: 'Only the Principal (or a delegated/director role) may override attendance (C16)',
+      });
+    }
+
+    // Fetch scoped to the caller's OWN school; a foreign id is simply absent → 404.
+    const cur = await this.pool.query(
+      `SELECT id, status, client_id FROM attendance
+        WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [attendanceId, clientId],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'ATTENDANCE_NOT_FOUND' });
+
+    if (!dto.override_reason || !dto.override_reason.trim()) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'override_reason is required (C16)' });
+    }
+    if (!(ATTENDANCE_STATUSES as readonly string[]).includes(dto.status)) {
+      throw new BadRequestException({ code: 'VALIDATION', message: `status must be one of ${ATTENDANCE_STATUSES.join(', ')}` });
+    }
+
+    const previousStatus = row.status as AttendanceStatus;
+    const updated = await this.pool.query(
+      `UPDATE attendance
+          SET previous_status = $1,
+              status = $2,
+              overridden_by = $3,
+              override_reason = $4,
+              overridden_at = now(),
+              updated_at = now()
+        WHERE id = $5 AND client_id = $6 AND deleted_at IS NULL
+        RETURNING id, student_id, class_id, att_date, period,
+                  previous_status, status, overridden_by, override_reason, overridden_at`,
+      [previousStatus, dto.status, user.sub, dto.override_reason.trim(), attendanceId, clientId],
+    );
+    const next = updated.rows[0];
+
+    // C16 — the override is an audited event (append-only audit_events, MR-6).
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1,'attendance.override',$2,$3,$4)`,
+      [user.sub, `attendance:${attendanceId}`, `client:${clientId}`,
+        JSON.stringify({
+          previous_status: previousStatus,
+          new_status: dto.status,
+          override_reason: dto.override_reason.trim(),
+          class_id: next?.class_id ?? null,
+          att_date: next?.att_date ?? null,
+          period: next?.period ?? null,
+        })],
+    );
+
+    return { data: this.projectAttendance(next) };
+  }
+
+  /**
+   * Override authority (C16/C88/C89): a school-wide Principal-level role, or a
+   * vice_principal holding `attendance.override` / an ACTIVE delegation of it.
+   * Everything is resolved from SERVER relationships at request time.
+   */
+  private async canOverride(user: AuthedUser, clientId: string): Promise<boolean> {
+    if (user.role === 'school_admin' || user.role === 'super_principal' || user.role === 'admin') {
+      return true;
+    }
+    if (user.role !== 'vice_principal') return false;
+    const r = await this.pool.query(
+      `SELECT 1
+         FROM roles ro
+         JOIN user_roles ur ON ur.role_id = ro.id
+         JOIN role_permissions rp ON rp.role_id = ro.id
+         JOIN permissions p ON p.id = rp.permission_id
+        WHERE ur.user_id = $1 AND p.key = 'attendance.override'
+        LIMIT 1`,
+      [user.sub],
+    );
+    if (r.rowCount) return true;
+    const d = await this.pool.query(
+      `SELECT 1 FROM delegations
+        WHERE delegate_id = $1 AND authority = 'attendance.override'
+          AND is_active = TRUE AND revoked_at IS NULL
+          AND ($2::uuid IS NULL OR client_id = $2::uuid OR client_id IS NULL)
+        LIMIT 1`,
+      [user.sub, clientId],
+    );
+    return !!d.rowCount;
+  }
+
+  /** Attendance projection (snake_case, matching the rest of the API). */
+  private projectAttendance(row: any) {
+    return {
+      id: row.id,
+      student_id: row.student_id,
+      class_id: row.class_id,
+      att_date: row.att_date,
+      period: row.period ?? null,
+      previous_status: row.previous_status ?? null,
+      status: row.status,
+      overridden_by: row.overridden_by ?? null,
+      override_reason: row.override_reason ?? null,
+      overridden_at: row.overridden_at ?? null,
+    };
+  }
+}
+
+export { ATTENDANCE_STATUSES };
+export type { AttendanceStatus };
+export {
+  AttendanceMarkDto,
+  BulkMarkDto,
+  AttendanceSummaryQuery,
+  OverrideAttendanceDto,
+} from './attendance.dto';

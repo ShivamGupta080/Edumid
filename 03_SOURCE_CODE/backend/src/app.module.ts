@@ -23,6 +23,8 @@ import { StudentIdentityModule } from './modules/student-identity/student-identi
 import { StaffModule } from './modules/staff/staff.module';
 import { DesignModule } from './modules/design/design.module';
 import { QueueModule } from './modules/queue/queue.module';
+import { ComplaintsModule } from './modules/complaints/complaints.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -88,6 +90,8 @@ const sessionConfig = () => ({
         StaffModule,
         DesignModule,
         QueueModule,
+        ComplaintsModule,
+        AttendanceModule,
       ],
 })
 export class AppModule {}
