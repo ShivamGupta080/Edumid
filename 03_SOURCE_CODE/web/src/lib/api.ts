@@ -370,6 +370,45 @@ export const vendorApi = {
     }),
 };
 
+/* ============================================================================
+ * Super-admin endpoints (Wave 3). Platform-scope only; the backend enforces
+ * super_admin role + platform scope server-side on every call.
+ * ========================================================================== */
+export const adminApi = {
+  // audit/audit.controller.ts — GET /audit -> { data: AuditEntry[] }
+  listAudit: (token: string, limit = 50) =>
+    request<{
+      data: {
+        id: number;
+        actor_id: string | null;
+        action: string;
+        target: string | null;
+        tenant: string | null;
+        meta: Record<string, unknown> | null;
+        created_at: string;
+      }[];
+    }>(`/audit?limit=${limit}`, { headers: auth(token) }),
+
+  // settings/settings.controller.ts — GET /settings/:scope -> { data: {key,value,role?}[] }
+  listSettings: (token: string, scope: string) =>
+    request<{ data: { key: string; value: string; role?: string | null }[] }>(
+      `/settings/${scope}`,
+      { headers: auth(token) },
+    ),
+
+  // settings/settings.controller.ts — PUT /settings/:scope { key, value, role? }
+  putSetting: (
+    token: string,
+    scope: string,
+    body: { key: string; value: string; role?: string },
+  ) =>
+    request<{ key?: string; value?: string }>(`/settings/${scope}`, {
+      method: 'PUT',
+      headers: auth(token),
+      json: body,
+    }),
+};
+
 export interface Student {
   id: string;
   admission_no: string;
