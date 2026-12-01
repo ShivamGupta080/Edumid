@@ -579,6 +579,15 @@ button { font-family: inherit; }
 .otp-row input:focus { border-bottom-color:var(--md-primary); background:var(--md-surface-container); }
 .otp-timer { text-align:center; font-size:14px; color:var(--md-on-surface-variant); }
 .otp-timer b { color:var(--md-primary); }
+/* D-021 management auth: step indicator, note, QR-entry card (mirrors principal_app_prototype.html) */
+.auth-steps { display:flex; gap:6px; justify-content:center; margin:0 0 24px; }
+.auth-steps .ast { width:44px; height:4px; border-radius:2px; background:var(--md-surface-container-highest); }
+.auth-steps .ast.on { background:var(--md-primary); }
+.auth-note { display:flex; gap:8px; align-items:flex-start; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:16px 0; }
+.auth-note .body-small { color:var(--md-on-surface-variant); }
+.auth-qr { display:flex; gap:14px; align-items:center; background:var(--md-surface-container); border:1px dashed var(--md-outline); border-radius:14px; padding:16px; margin:16px 0; }
+.auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.auth-qr .qr-box svg { width:56px; height:56px; }
 
 /* ---------- Device frame + prototype controls ---------- */
 #stage { display:flex; justify-content:center; width:100%; }
@@ -1410,6 +1419,9 @@ function z(e){return e<0?-1:e===0?0:1}function it(e,t,r){return(1-r)*e+r*t}funct
 const O_state = {
   screen: 'today', theme: 'light', seed: '#0F766E',
   selJob: 'OP-2071', issueType: 'Machine', offline: false, paused: false,
+  /* D-021 management auth: boots logged-in (login reached via logout), matching principal_app_prototype.html */
+  loggedIn: true,
+  authPurpose: '',   // login | forgot | signup — D-021 management auth flow
 };
 
 /* ---------- Icons (subset reused from the shared Material icon paths) ---------- */
@@ -1445,8 +1457,26 @@ const O_ICONS = {
 };
 function O_ic(name, cls){ return '<svg class="ic '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(O_ICONS[name]||O_ICONS.info)+'"/></svg>'; }
 
+/* ---------- D-021 management auth icons — EXTRA container, merged onto O_ICONS.
+   Own namespace (O_AUTH_ICONS) + Object.assign; existing O_ICONS keys (person/lock/
+   info) are reused as-is, never overwritten. Mirrors principal_app_prototype.html. */
+const O_AUTH_ICONS = {
+  school:'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z',
+  lock_reset:'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  mail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z',
+  phone:'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+  visibility:'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  verified_user:'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+  public:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z',
+  shield:'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+  logout:'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
+};
+Object.assign(O_ICONS, O_AUTH_ICONS);
+
 /* ---------- Mock data (design-only; no real data per AGENTS.md §2) ---------- */
-const O_ME = { name:'Ravi Kulkarni', id:'EMP-PR-0417', machine:'Offset Press M-02', shift:'Morning · 07:00–15:00' };
+const O_ME = { name:'Ravi Kulkarni', id:'EMP-PR-0417', machine:'Offset Press M-02', shift:'Morning · 07:00–15:00',
+  /* D-021 management auth: registered email + mobile (mirrors principal.email / principal.mobile) */
+  email:'ravi.kulkarni@greenvalley.edu.in', mobile:'9810012346' };
 
 const O_setupChecks = [
   { id:'sc1', label:'Approved file loaded', icon:'pdf' },
@@ -1576,9 +1606,10 @@ function O_screenToday(){
       '<b>Production Manager gate:</b> '+pmGatedJob.id+' is locked until the Production Manager starts printing. Begin stays disabled until then.</div></div>'
     :'';
   return '<section class="screen" data-screen="today"><div class="content">'+
-    '<div class="id-hero"><div class="avatar">'+O_ME.name.split(' ').map(w=>w[0]).join('')+'</div>'+
+    '<div class="id-hero" data-act="goto" data-screen="profile" role="button" tabindex="0" style="cursor:pointer" aria-label="Open my profile"><div class="avatar">'+O_ME.name.split(' ').map(w=>w[0]).join('')+'</div>'+
       '<div><div class="hero-name">'+O_ME.name+'</div><div class="hero-sub">Machine Operator · '+O_ME.id+'</div>'+
-      '<div class="hero-tag">'+O_ic('print','sm')+' '+O_ME.machine+'</div></div></div>'+
+      '<div class="hero-tag">'+O_ic('print','sm')+' '+O_ME.machine+'</div></div>'+
+      '<span style="margin-left:auto;color:inherit;opacity:.7">'+O_ic('chev')+'</span></div>'+
     '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Today’s strip</h2>'+
       '<span class="chip assist">'+O_ME.shift+'</span></div>'+
     '<div class="stat-grid">'+
@@ -1596,6 +1627,9 @@ function O_screenToday(){
       '<div class="list-item" data-act="goto" data-screen="issues"><span class="li-lead">'+O_ic('camera')+'</span>'+
         '<span class="li-body"><span class="li-title">Report an issue</span><span class="li-sub">Machine · material · file · quality</span></span>'+
         '<span class="li-trail">'+O_ic('chev')+'</span></div>'+
+      '<a class="list-item" href="../Web_Console/reusable_design_library.html?role=production" style="text-decoration:none;color:inherit"><span class="li-lead">'+O_ic('print')+'</span>'+
+        '<span class="li-body"><span class="li-title">Design Library</span><span class="li-sub">Master + Vendor designs · print batches · proof lock</span></span>'+
+        '<span class="li-trail">'+O_ic('chev')+'</span></a>'+
     '</div>'+
     '<div class="screen-head" style="margin-top:22px"><h2 class="headline-small sh-title" style="margin:0">Above your authority</h2></div>'+
     '<div class="perm-banner"><div style="flex:1">Approving reprints, setting task priority, approving proofs and verifying payments are <b>Production Manager / Accounts</b> actions. They appear locked on this device.</div></div>'+
@@ -1793,6 +1827,13 @@ function O_screenFor(s){
     case 'exec': return O_screenExec();
     case 'issues': return O_screenIssues();
     case 'activity': return O_screenActivity();
+    case 'profile': return O_screenProfile();
+    /* D-021 management auth screens (no appbar) */
+    case 'login': return O_screenLogin();
+    case 'forgot': return O_screenForgot();
+    case 'signup': return O_screenSignup();
+    case 'otp': return O_screenOtp();
+    case 'resetpass': return O_screenResetPass();
     default: return O_screenToday();
   }
 }
@@ -1804,6 +1845,7 @@ function O_metaFor(s){
     exec:{t:'Execution',s:'Setup · quantity · run',back:false},
     issues:{t:'Issues',s:'Report & register',back:false},
     activity:{t:'Activity',s:'My history',back:false},
+    profile:{t:'My Profile',s:'Security & password',back:true},
   };
   const x=m[s]||m.today;
   return O_appbar({title:x.t,sub:x.s,back:x.back});
@@ -1811,8 +1853,11 @@ function O_metaFor(s){
 function O_render(){
   const root=document.getElementById('root');
   const mainEl=document.querySelector('.main'); const prev=mainEl?mainEl.scrollTop:0;
+  /* D-021: chrome (appbar + navbar) is gated on state.loggedIn — auth screens render bare. */
+  const appbarHtml=O_state.loggedIn?O_metaFor(O_state.screen):'';
+  const navHtml=O_state.loggedIn?O_navbar():'';
   root.innerHTML='<div id="stage"><div class="device-frame"><div id="app">'+
-    '<div class="app-column">'+O_metaFor(O_state.screen)+'<main class="main">'+O_screenFor(O_state.screen)+'</main>'+O_navbar()+'</div>'+
+    '<div class="app-column">'+appbarHtml+'<main class="main">'+O_screenFor(O_state.screen)+'</main>'+navHtml+'</div>'+
     '<div class="snackbar"><span class="snk-msg"></span><span class="snk-action"></span></div></div></div></div>';
   const nm=document.querySelector('.main'); if(nm) nm.scrollTop=prev;
 }
@@ -1837,6 +1882,147 @@ function O_dlgPause(){
     ['Material out / awaiting stock','Machine jam / fault','Awaiting PM decision'].map(r=>
       '<button class="btn tonal block" data-act="pause-reason" data-reason="'+r+'">'+r+'</button>').join('')+
     '<button class="btn text block" data-act="close-dialog">Cancel</button></div>');
+}
+
+/* ================================================================
+   D-021 MANAGEMENT auth flow (login / forgot / signup / OTP / reset)
+   Different from school roles: LOGIN = User ID or registered email +
+   Password (NO school code). Password is the credential issued by the
+   admin / vendor chain (or from the portal approval email + SMS).
+   FORGOT = registered email + mobile OTP (email + mobile, not school
+   code). SIGNUP = NO in-app open signup — a 'Create an account' entry
+   point that explains the portal flow + a 'Continue on portal' action.
+   These screens render NO appbar (chrome is gated on state.loggedIn in
+   render()). Namespace: O_ · own esc helper · own icon container.
+   Mirrors the verified principal_app_prototype.html D-021 pattern.
+   ================================================================ */
+function O_AUTH_esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+/* ---------- Auth screen: Login (D-021) — User ID / email + Password, no school code ---------- */
+function O_screenLogin() {
+  return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo">' + O_ic('school') + '</div>' +
+      '<h1>EdumID Operator</h1>' +
+      '<p>Operator sign in · admin-issued credentials</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
+    '<div class="field"><label class="f-label" for="f-userid">User ID or registered email</label><div class="f-box">' + O_ic('person', 'sm') + '<input id="f-userid" type="text" placeholder="e.g. EMP-PR-0417 / name@school.edu.in" value="' + O_AUTH_esc(O_ME.email) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + O_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
+    '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<div class="auth-note">' + O_ic('verified_user', 'sm') + '<div class="body-small"><b>Operator access</b> — credentials issued after vendor-chain assignment. No open signup inside the app.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:8px">Don&apos;t have an account yet? <b style="color:var(--md-primary);cursor:pointer" data-act="signup">Create an account</b></p>' +
+    '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Forgot password (D-021) — registered email + mobile OTP, no school code ---------- */
+function O_screenForgot() {
+  return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + O_ic('lock_reset') + '</div>' +
+      '<h1>Reset password</h1>' +
+      '<p>Enter your registered email and mobile</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="fg-email">Registered email</label><div class="f-box">' + O_ic('mail', 'sm') + '<input id="fg-email" type="email" placeholder="name@school.edu.in" value="' + O_AUTH_esc(O_ME.email) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + O_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + O_AUTH_esc(O_ME.mobile) + '"></div></div>' +
+    '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + O_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the email + mobile match a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Signup / portal entry (D-021) — NO in-app open signup ---------- */
+function O_screenSignup() {
+  return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + O_ic('public') + '</div>' +
+      '<h1>Create your account</h1>' +
+      '<p>Signup is a secure web flow — not available in-app</p>' +
+    '</div>' +
+    '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
+    '<div class="auth-qr">' +
+      '<div class="qr-box">' + O_ic('public') + '</div>' +
+      '<div class="body-small" style="flex:1"><b>Front public portal se signup</b> → <b>Main Vendor ke under create</b> → approval ke baad email + SMS me login credentials milte hain.</div>' +
+    '</div>' +
+    '<button class="btn filled block lg" data-act="portal-signup" style="margin-top:8px">' + O_ic('public', 'sm') + ' Continue on portal</button>' +
+    '<div class="auth-note" style="margin-top:16px">' + O_ic('lock', 'sm') + '<div class="body-small"><b>No open signup:</b> an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).</div></div>' +
+    '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: OTP (D-021) — email + mobile verification ---------- */
+function O_screenOtp() {
+  let boxes = '';
+  for (let i = 0; i < 6; i++) boxes += '<input data-otp="' + i + '" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit ' + (i + 1) + '">';
+  const sub = O_state.authPurpose === 'forgot' ? 'sent to your registered email + mobile' : 'sent to your registered email';
+  return '<section class="screen" data-screen="otp"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + O_ic('shield') + '</div>' +
+      '<h1>Verify OTP</h1>' +
+      '<p>Enter the 6-digit code <b>' + sub + '</b></p>' +
+    '</div>' +
+    '<div class="otp-row">' + boxes + '</div>' +
+    '<div class="otp-timer">Resend code in <b id="otp-timer">0:38</b></div>' +
+    '<button class="btn filled block lg" data-act="verify-otp" style="margin-top:24px">Verify</button>' +
+    '<button class="btn text block" data-act="back-login">Change email / mobile</button>' +
+  '</div></section>';
+}
+/* ---------- Auth screen: Reset password (D-021, after forgot OTP) ---------- */
+function O_screenResetPass() {
+  return '<section class="screen" data-screen="resetpass"><div class="auth-wrap">' +
+    '<div class="auth-brand">' +
+      '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + O_ic('lock_reset') + '</div>' +
+      '<h1>Set a new password</h1>' +
+      '<p>Verified · choose a new password for your account</p>' +
+    '</div>' +
+    '<div class="field"><label class="f-label" for="rp-pass">New password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="rp-pass" type="password" placeholder="Min 10 characters"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + O_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Min 10 characters · not your name, email or mobile</span></div>' +
+    '<div class="field"><label class="f-label" for="rp-conf">Confirm password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="rp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<button class="btn filled block lg" data-act="reset-done" style="margin-top:8px">Update password</button>' +
+    '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
+  '</div></section>';
+}
+/* ---------- Auth helpers: OTP focus + resend timer ---------- */
+function O_focusOtp() {
+  const first = document.querySelector('[data-otp]');
+  if (first) first.focus();
+  O_startOtpTimer();
+}
+function O_startOtpTimer() {
+  let s = 38;
+  const el = document.getElementById('otp-timer');
+  if (!el) return;
+  clearInterval(O_startOtpTimer._t);
+  const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(O_startOtpTimer._t); };
+  O_startOtpTimer._t = setInterval(tick, 1000);
+}
+/* ---------- Change password dialog (D-021 profile) ---------- */
+function O_openChangePassword() {
+  O_openDialog(
+    '<h2 class="d-title">Change password</h2>' +
+    '<p class="body-small t-muted" style="margin:0 0 12px">Verify your current password, then set a new one (min 10 characters).</p>' +
+    '<div class="field"><label class="f-label" for="cp-cur">Current password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="cp-cur" type="password" placeholder="••••••••"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-new">New password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="cp-new" type="password" placeholder="Min 10 characters"></div></div>' +
+    '<div class="field"><label class="f-label" for="cp-conf">Confirm new password</label><div class="f-box">' + O_ic('lock', 'sm') + '<input id="cp-conf" type="password" placeholder="Re-enter new password"></div></div>' +
+    '<div class="d-actions"><button class="btn text" data-act="close-dialog">Cancel</button><button class="btn filled" data-act="change-pass-submit">Update password</button></div>'
+  );
+}
+/* ---------- Screen: Profile (D-021) — Security & password + Sign out ---------- */
+function O_screenProfile() {
+  return '<section class="screen" data-screen="profile"><div class="content">' +
+    '<div class="id-hero"><div class="avatar">' + O_ME.name.split(' ').map(w => w[0]).join('') + '</div>' +
+      '<div><div class="hero-name">' + O_ME.name + '</div><div class="hero-sub">Machine Operator · ' + O_ME.id + '</div>' +
+      '<div class="hero-tag">' + O_ic('print', 'sm') + ' ' + O_ME.machine + '</div></div></div>' +
+    '<div class="screen-head" style="margin-top:20px"><h2 class="headline-small sh-title" style="margin:0">Security &amp; password</h2></div>' +
+    '<div class="card outlined"><table class="kv-table">' +
+      O_kv('Email (registered)', O_ME.email) +
+      O_kv('Password', '<span class="t-muted">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>') +
+    '</table></div>' +
+    '<button class="btn outlined block" data-act="change-password" style="margin-top:12px">' + O_ic('lock_reset', 'sm') + ' Change password</button>' +
+    '<button class="btn error block" style="margin-top:16px" data-act="logout">' + O_ic('logout') + ' Sign out</button>' +
+  '</div></section>';
 }
 
 /* ---------- Actions ---------- */
@@ -1915,6 +2101,31 @@ function O_handleAction(act,el){
     }
     case 'locked': O_toast(d.reason||'Not permitted for Operator.'); break;
     case 'close-dialog': O_closeDialog(); break;
+    /* --- D-021 management auth flow --- */
+    case 'login': O_state.authPurpose=''; O_state.loggedIn=true; O_state.screen='today'; O_render(); O_toast('Signed in · welcome back, '+O_ME.name.split(' ')[0]); break;
+    case 'forgot': O_state.screen='forgot'; O_render(); break;
+    case 'signup': O_state.screen='signup'; O_render(); break;
+    case 'forgot-check': O_state.authPurpose='forgot'; O_state.screen='otp'; O_render(); O_focusOtp(); O_toast('Record matched · verification code sent to your registered email + mobile'); break;
+    case 'portal-signup': O_toast('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
+    case 'verify-otp':
+      if(O_state.authPurpose==='forgot'){ O_state.screen='resetpass'; O_render(); }
+      else { O_state.authPurpose=''; O_state.loggedIn=true; O_state.screen='today'; O_render(); O_toast('Signed in · welcome back, '+O_ME.name.split(' ')[0]); }
+      break;
+    case 'reset-done': O_state.authPurpose=''; O_state.screen='login'; O_render(); O_toast('Password updated · sign in with your new password'); break;
+    case 'back-login': O_state.authPurpose=''; O_state.screen='login'; O_render(); break;
+    case 'change-password': O_openChangePassword(); break;
+    case 'change-pass-submit': {
+      const cur=(document.getElementById('cp-cur')||{}).value||'';
+      const nw=(document.getElementById('cp-new')||{}).value||'';
+      const cf=(document.getElementById('cp-conf')||{}).value||'';
+      if(!cur){ O_toast('Enter your current password'); break; }
+      if(nw.length<10){ O_toast('Choose a stronger password (min 10 characters)'); break; }
+      if(nw!==cf){ O_toast('New passwords do not match'); break; }
+      O_closeDialog(); O_toast('Password updated · all other sessions signed out');
+      break;
+    }
+    case 'toggle-pass': { const box=el.closest('.f-box'); const inp=box?box.querySelector('input'):null; if(inp) inp.type=inp.type==='password'?'text':'password'; break; }
+    case 'logout': O_state.loggedIn=false; O_state.authPurpose=''; O_state.screen='login'; O_render(); O_toast('Signed out · 365-day persistent login revoked (C61)'); break;
     default: break;
   }
 }
@@ -1942,6 +2153,18 @@ document.addEventListener('keydown',(e)=>{
   e.preventDefault(); O_handleAction('tick',el);
 });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && document.querySelector('.dialog')) O_closeDialog(); });
+/* --- OTP boxes (D-021 auth): digits-only + auto-advance --- */
+document.addEventListener('input', (e) => {
+  const o = e.target.closest && e.target.closest('[data-otp]');
+  if (!o) return;
+  o.value = o.value.replace(/[^0-9]/g, '');
+  if (o.value && o.nextElementSibling && o.nextElementSibling.matches('[data-otp]')) o.nextElementSibling.focus();
+});
+/* OTP backspace: jump to the previous box */
+document.addEventListener('keydown', (e) => {
+  const o = e.target.closest && e.target.closest('[data-otp]');
+  if (o && e.key === 'Backspace' && !o.value && o.previousElementSibling) o.previousElementSibling.focus();
+});
 
 O_applyScheme();
 O_render();
