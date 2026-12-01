@@ -1417,6 +1417,11 @@ button { font-family: inherit; }
 .auth-qr { display:flex; gap:14px; align-items:center; background:var(--md-surface-container); border:1px dashed var(--md-outline); border-radius:14px; padding:16px; margin:16px 0; }
 .auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .auth-qr .qr-box svg { width:56px; height:56px; }
+.auth-banner { display:flex; gap:10px; align-items:flex-start; background:var(--md-primary-container); color:var(--md-on-primary-container); border:1px solid color-mix(in srgb, var(--md-primary) 40%, transparent); border-radius:12px; padding:12px 14px; margin:0 0 16px; }
+.auth-banner .ab-ic { width:20px; height:20px; flex:0 0 auto; margin-top:1px; }
+.auth-banner .ab-ic .ic { width:20px; height:20px; }
+.auth-banner .ab-t { font-size:13.5px; font-weight:700; letter-spacing:.2px; margin-bottom:3px; }
+.auth-banner .body-small { color:inherit; opacity:.92; line-height:1.45; }
 </style>
 </head>
 <body>
@@ -2986,7 +2991,7 @@ function T_screenForgot(){
   '</div></section>';
 }
 
-/* ---------- Screen: Signup / activation (D-021) — no open signup ---------- */
+/* ---------- Screen: Signup / activation (D-021) — secure link / QR, no school code ---------- */
 function T_screenSignup(){
   return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -2994,19 +2999,22 @@ function T_screenSignup(){
       '<h1>Activate teacher account</h1>' +
       '<p>Secure registration issued by your Principal</p>' +
     '</div>' +
+    '<div class="auth-banner">' +
+      '<div class="ab-ic">' + T_ic('verified_user') + '</div>' +
+      '<div><div class="ab-t">Secure link signup</div>' +
+      '<div class="body-small">You arrived via your school\u2019s secure link / secure QR (shared by Principal / Super Principal / Vice Principal / Manager). You are directly inside the school \u2014 no school code needed, no approval process. Verification code (OTP) is sent to your mobile.</div></div>' +
+    '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
     '<div class="auth-qr">' +
       '<div class="qr-box">' + T_ic('qr_code') + '</div>' +
       '<div class="body-small" style="flex:1"><b>Scan the QR your Principal shared</b> or open the activation link sent to you. The link is single-use and bound to this school.</div>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + T_ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
     '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + T_ic('person', 'sm') + '<input id="su-name" type="text" value="' + T_esc(T_teacher.name) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-desig">Designation / Roll</label><div class="f-box">' + T_ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + T_esc(T_teacher.designation) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + T_ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="12041988"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-school">School code</label><div class="f-box">' + T_ic('school', 'sm') + '<input id="su-school" type="text" value="' + T_esc(T_teacher.schoolCode) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + T_ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + T_esc(T_teacher.mobile) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + T_ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + T_esc(T_teacher.designation) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + T_ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Teacher account. Registration is audited (C59).</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + T_ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup \u2014 only a school-issued secure link / QR can create a Teacher account. Registration is audited (C59).</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
@@ -3642,7 +3650,20 @@ function T_handleAction(act,el){
     case 'forgot': T_state.screen='forgot'; T_render(); break;
     case 'signup': T_state.screen='signup'; T_render(); break;
     case 'forgot-check': T_forgotCheck(); break;
-    case 'signup-verify': T_state.authPurpose='signup'; T_state.screen='otp'; T_render(); T_focusOtp(); T_snackbar('Activation code verified · OTP sent to your mobile'); break;
+    case 'signup-verify': {
+      const suNm=(document.getElementById('su-name')||{}).value||'';
+      const suDg=(document.getElementById('su-desig')||{}).value||'';
+      const suDb=(document.getElementById('su-dob')||{}).value||'';
+      const suMb=(document.getElementById('su-mob')||{}).value||'';
+      if(!suNm.trim()){ T_snackbar('Enter your full name'); const f=document.getElementById('su-name'); if(f) f.focus(); break; }
+      if(!suDg.trim()){ T_snackbar('Enter your designation / roll'); const f=document.getElementById('su-desig'); if(f) f.focus(); break; }
+      if(!suDb.trim()){ T_snackbar('Enter your date of birth (DDMMYYYY)'); const f=document.getElementById('su-dob'); if(f) f.focus(); break; }
+      const suDigits=suMb.replace(/\D/g,''); const suLast10=suDigits.length>10?suDigits.slice(-10):suDigits;
+      if(suLast10.length!==10){ T_snackbar('Enter a valid 10-digit mobile number'); const f=document.getElementById('su-mob'); if(f) f.focus(); break; }
+      T_state.authPurpose='signup'; T_state.screen='otp'; T_render(); T_focusOtp();
+      T_snackbar('Secure link verified · OTP sent to your mobile');
+      break;
+    }
     case 'verify-otp':
       if (T_state.authPurpose==='forgot') { T_state.screen='resetpass'; T_render(); }
       else if (T_state.authPurpose==='signup') { T_state.authPurpose=''; T_state.loggedIn=true; T_state.screen='home'; T_render(); T_snackbar('Account activated · welcome, ' + T_teacher.name.split(' ')[0]); }

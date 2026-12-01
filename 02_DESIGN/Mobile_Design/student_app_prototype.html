@@ -576,6 +576,14 @@ button { font-family: inherit; }
 .auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .auth-qr .qr-box svg { width:56px; height:56px; }
 .sec-num { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--md-secondary-container); color:var(--md-on-secondary-container); font-size:12px; font-weight:600; align-items:center; justify-content:center; flex:0 0 auto; }
+/* Secure-link signup banner (D-021, owner 01 Dec 2026) — the student lands inside
+   the school via the secure link / secure QR, so this banner replaces the old
+   school-code step. Namespaced STU_ so nothing else is restyled. */
+.STU_securebanner { display:flex; gap:12px; align-items:flex-start; background:var(--md-primary-container); color:var(--md-on-primary-container); border-radius:16px; padding:14px 16px; margin:0 0 18px; border:1px solid color-mix(in srgb, var(--md-primary) 18%, transparent); }
+.STU_securebanner .sb-ic { width:38px; height:38px; border-radius:12px; background:var(--md-on-primary-container); color:var(--md-primary-container); display:grid; place-items:center; flex-shrink:0; }
+.STU_securebanner .sb-ic .ic { width:20px; height:20px; }
+.STU_securebanner .sb-title { font-size:15px; font-weight:700; letter-spacing:.2px; }
+.STU_securebanner .sb-text { font-size:12.5px; line-height:1.55; margin-top:3px; opacity:.92; }
 
 /* ---------- Device frame + prototype controls ---------- */
 #stage { display:flex; justify-content:center; width:100%; }
@@ -1337,6 +1345,9 @@ const ICONS = {
   key: "M21 10h-2V7h-4v3h-2V7H9.5A4.5 4.5 0 1 0 9 11.5V14h2v2h2v2h2v2h4v-6h2v-4zM5.5 10A2.5 2.5 0 1 1 8 7.5 2.5 2.5 0 0 1 5.5 10z",
   cake: "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0 10.29 2.97c-.19.3-.29.65-.29 1.03a2 2 0 0 0 2 2zm-2 16h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-8-7h14v-2H6v2z",
   verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+  /* Secure-link signup banner icon — distinct key so the signup banner never
+     reuses an existing key with a different meaning (owner, 01 Dec 2026). */
+  secure_link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
   home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
   badge: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM8 9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm5 5c0-1.4-1.3-2.5-3-2.5S7 12.6 7 14v.5h6V14zm5-2h-4V9.5h4V12zm0 2.5h-4v-1.5h4v1.5z",
   qr: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z",
@@ -2326,26 +2337,77 @@ function screenForgot() {
 }
 
 /* ---------- Screen: Signup / activation (D-021) ---------- */
+/* D-021 (owner, 01 Dec 2026): Student in-app signup now happens ONLY via the
+   school's SECURE LINK / SECURE QR (shared by Principal / Super Principal /
+   Vice Principal / Manager). The user lands directly INSIDE the school — so NO
+   school code field and NO approval/pending step. The account is created
+   immediately on OTP verify (existing behaviour). */
+function STU_signupShowErr(id, msg) {
+  var e = document.getElementById(id + '-err');
+  if (e) { e.textContent = msg; e.hidden = false; }
+  var box = document.getElementById(id);
+  if (box) box.focus();
+}
+function STU_signupClearErrs() {
+  ['su-adm', 'su-name', 'su-class', 'su-dob', 'su-gmob'].forEach(function (id) {
+    var e = document.getElementById(id + '-err');
+    if (e) { e.hidden = true; e.textContent = ''; }
+  });
+}
+/* Secure-link signup validation: NO school-code check. Requires admission
+   number, full name, class·section·roll, DOB (DDMMYYYY) and a valid 10-digit
+   guardian mobile. Each miss shows the app's inline .f-error + a specific
+   snackbar; only when all pass is the OTP sent to the guardian mobile. */
+function STU_signupCheck() {
+  var adm  = (document.getElementById('su-adm')   || {}).value || '';
+  var name = (document.getElementById('su-name')  || {}).value || '';
+  var cls  = (document.getElementById('su-class') || {}).value || '';
+  var dob  = (document.getElementById('su-dob')   || {}).value || '';
+  var gmob = (document.getElementById('su-gmob')  || {}).value || '';
+  STU_signupClearErrs();
+  /* 1. Admission number. */
+  if (!adm.trim()) { STU_signupShowErr('su-adm', 'Admission number is required'); snackbar('Enter the admission number'); return; }
+  /* 2. Full name. */
+  if (!name.trim()) { STU_signupShowErr('su-name', 'Full name is required'); snackbar('Enter the student full name'); return; }
+  /* 3. Class · Section · Roll. */
+  if (!cls.trim()) { STU_signupShowErr('su-class', 'Class · Section · Roll is required'); snackbar('Enter the class / section / roll'); return; }
+  /* 4. Date of birth — DDMMYYYY. */
+  if (!/^\d{8}$/.test(dob.trim())) { STU_signupShowErr('su-dob', 'Date of birth must be DDMMYYYY'); snackbar('Enter date of birth as DDMMYYYY'); return; }
+  /* 5. Guardian mobile — 10 digits (tolerant of spacing / +91 / 91). */
+  var gk = STU_mobileKey(gmob);
+  if (gk.length !== 10) { STU_signupShowErr('su-gmob', 'Enter a valid 10-digit guardian mobile'); snackbar('Enter a valid guardian mobile number'); return; }
+  /* All details valid — OTP to the guardian mobile; account created on verify. */
+  state.authPurpose = 'signup';
+  state.screen = 'otp';
+  render();
+  focusOtp();
+  snackbar('Details verified · OTP sent to guardian mobile');
+}
 function screenSignup() {
   return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="STU_securebanner">' +
+      '<div class="sb-ic">' + ic('secure_link') + '</div>' +
+      '<div><div class="sb-title">Secure link signup</div>' +
+      '<div class="sb-text">You arrived via your school&#39;s secure link / secure QR (shared by Principal / Super Principal / Vice Principal / Manager). You are directly inside the school — no school code needed, no approval process. Verification code (OTP) is sent to the guardian mobile.</div></div>' +
+    '</div>' +
     '<div class="auth-brand">' +
-      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('qr') + '</div>' +
-      '<h1>Activate student account</h1>' +
-      '<p>Secure registration issued by your school</p>' +
+      '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('secure_link') + '</div>' +
+      '<h1>Student signup</h1>' +
+      '<p>Secure link · you are inside ' + student.school + '</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
-    '<div class="auth-qr">' +
-      '<div class="qr-box">' + ic('qr_code') + '</div>' +
-      '<div class="body-small" style="flex:1"><b>Scan the QR your school shared</b> or open the activation link sent by your Teacher / Principal. The link is single-use and bound to this school.</div>' +
-    '</div>' +
-    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" value="' + student.name + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY" value="14082014"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-class">Class · Section · Roll</label><div class="f-box">' + ic('groups', 'sm') + '<input id="su-class" type="text" value="' + student.className + ' · ' + (student.section || 'A') + ' · ' + student.roll + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-adm">Admission number</label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-adm" type="text" value="' + student.admission + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-gmob">Guardian mobile (OTP goes here)</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-gmob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-adm">Admission number</label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-adm" type="text" value="' + student.admission + '"></div>' +
+      '<span class="f-error" id="su-adm-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" value="' + student.name + '"></div>' +
+      '<span class="f-error" id="su-name-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="su-class">Class · Section · Roll</label><div class="f-box">' + ic('groups', 'sm') + '<input id="su-class" type="text" value="' + student.className + ' · ' + (student.section || 'A') + ' · ' + student.roll + '"></div>' +
+      '<span class="f-error" id="su-class-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY" value="14082014"></div>' +
+      '<span class="f-error" id="su-dob-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="su-gmob">Guardian mobile (OTP goes here)</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-gmob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div>' +
+      '<span class="f-error" id="su-gmob-err" hidden></span></div>' +
     '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Student account. Registration is audited (C59).</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — you arrived via your school&#39;s secure link / QR. Registration is audited (C59).</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
@@ -3369,7 +3431,7 @@ function handleAction(act, el) {
     case 'forgot': state.screen = 'forgot'; render(); break;
     case 'signup': state.screen = 'signup'; render(); break;
     case 'forgot-check': STU_forgotCheck(); break;
-    case 'signup-verify': state.authPurpose = 'signup'; state.screen = 'otp'; render(); focusOtp(); snackbar('Activation code verified · OTP sent to guardian mobile'); break;
+    case 'signup-verify': STU_signupCheck(); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }
       else if (state.authPurpose === 'signup') { state.authPurpose = ''; state.loggedIn = true; state.screen = 'student'; render(); snackbar('Account activated · welcome, ' + student.name.split(' ')[0]); }
