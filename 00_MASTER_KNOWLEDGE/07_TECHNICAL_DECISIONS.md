@@ -104,6 +104,24 @@ approval decision so history is not lost.
 
 ---
 
+## ADR-006 — Login & signup auth decision (D-021) — **APPROVED**
+
+| Field | Value |
+| --- | --- |
+| ADR ID | ADR-006 |
+| Title | Role-wise login & signup auth: login identifiers, default password, forgot-password flow, provisioning routes |
+| Status | **APPROVED (owner, 01 Dec 2026)** |
+| PRS ref | §13.5, C2, C41, C59–C62, D-021 |
+| Decision | Owner fixed per role group: **Student** login = registered mobile + School Code + Admission Number, password = DOB (DDMMYYYY); **Parent** login = mobile + School Code, password = own mobile; **Teacher/Staff/VP** login = mobile + School Code, password = DOB. Forgot-password (school roles): mobile + School Code verified server-side, **OTP sent only if the record exists**. **No open signup for school roles** — Principal-sent link/QR → direct signup (Student/Teacher/Staff/VP). **Principal/Super Principal/Owner/Manager** are created by Vendor Field Staff / Vendor / Sub Vendor / Main Vendor / Super Admin / Admin, or via public-portal signup under a Main Vendor, receiving **email + SMS login credentials after approval**; forgot-password for that group = Email + Mobile OTP. |
+| Consequences | (1) Master PRS text amendment **pending PRS §26 change control** (proposed new rule row or §13.5 amendment). (2) DOB / mobile as default password are guessable — implement as **initial credential with forced change on first login** (C59). (3) "OTP only if record found" leaks account existence — rate-limit + audit (spec v2 §14.1). (4) This does **not** authorize Phase 1 implementation. |
+
+### ADR-006 approval record (decision history)
+| Date | Status | Who | Note |
+| --- | --- | --- | --- |
+| 01 Dec 2026 | **APPROVED** | **Owner** | Owner decision D-021: role-wise login fields / default password, forgot-password record-check, no open school signup, management-role provisioning |
+
+---
+
 ## Open technical items (NOT decisions — must not be treated as approved)
 
 | Item | PRS ref | Owner |
@@ -125,6 +143,9 @@ control** and a **cross-campus student-data privacy review (C28)** is required b
 its design prototype is design-phase only and is **not** Phase 1 implementation. **ADR-005 (Vice
 Principal + School Coordinator school-side roles, D-020) is owner-approved (26 Nov 2026)** and its
 **Master PRS C23/C88/C89/C28 text update is logged via PRS §26 change control (change log v0.5)**;
-both roles are campus-scoped and Principal-subordinate and are **not** Phase 1 implementation. Every
+both roles are campus-scoped and Principal-subordinate and are **not** Phase 1 implementation. **ADR-006
+(Login & signup auth, D-021) is owner-approved (01 Dec 2026)** and its **Master PRS text amendment is
+pending PRS §26 change control**; its DOB/mobile default-password hardening (forced change at first
+login) and the forgot-password enumeration rate-limit are flagged for the build. Every
 other technical item above remains open and must not be treated as approved. Technology approval
 (C4, C5) is **not** Phase 1 authorization. This register is updated only through PRS change control (§26).

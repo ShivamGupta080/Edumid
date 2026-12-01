@@ -1,4 +1,14 @@
 EdumID / mID Card – Detailed Login & Signup Specification (v2)
+
+> **SUPERSEDED IN PART (owner, 01 Dec 2026 — D-021 / ADR-006).** The [Proposed]/[Decision needed] items
+> listed in §6 of `00_MASTER_KNOWLEDGE/14_LOGIN_SIGNUP_AUTH_DECISION.md` are overridden by the owner's
+> D-021 decision: Student login = mobile + School Code + Admission Number (password DOB DDMMYYYY);
+> Parent = mobile + School Code (password own mobile); Teacher/Staff/VP = mobile + School Code
+> (password DOB); forgot-password for school roles sends the OTP **only after** the server verifies the
+> mobile + School Code record; school roles have **no open signup** (Principal-sent link/QR → direct
+> signup); Principal/Super Principal/Owner/Manager are created by the vendor/admin chain or via
+> public-portal signup under a Main Vendor, receiving email + SMS credentials after approval.
+> Everything NOT listed in that supersession table remains reference for the build.
 Extended from the existing EdumID authentication blueprint (role hierarchy, Vendor Code routing, controlled provisioning, Super Admin override).
 Basis of this document. EdumID / mID Card is not a publicly documented product that I can look up, so everything here is built on the decisions already in your uploaded blueprint: roles, vendor hierarchy, Vendor Code routing, controlled school onboarding, Student/Parent linking and Super Admin authority. Where this version adds a number, format or rule that was not in the blueprint, it is marked [Proposed] so your team can confirm or change it. Items marked [Decision needed] are listed again in the last section.
 1. Core principles (unchanged, restated as testable rules)
