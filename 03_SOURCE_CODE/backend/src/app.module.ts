@@ -27,6 +27,9 @@ import { ComplaintsModule } from './modules/complaints/complaints.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { CommissionModule } from './modules/commission/commission.module';
+import { SettlementModule } from './modules/finance/settlement.module';
+import { ReprintModule } from './modules/reprint/reprint.module';
+import { PublicModule } from './modules/public/public.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -96,6 +99,9 @@ const sessionConfig = () => ({
         AttendanceModule,
         TasksModule,
         CommissionModule,
+        SettlementModule,
+        ReprintModule,
+        PublicModule,
       ],
 })
 export class AppModule {}

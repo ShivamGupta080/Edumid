@@ -1,0 +1,493 @@
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ReprintService } from './reprint.service';
+
+/**
+ * Reprint workflow specs (C31/C38/C57) — mock the pg pool and assert on the SQL +
+ * params the service issues (same style as commission/attendance specs). No real
+ * student data; every fixture is synthetic.
+ *
+ * Coverage:
+ *  • C57 rate scoping — a Sub Vendor is offered its Main Vendor's approved rate and
+ *    cannot set a rate of its own; a Main Vendor rate is capped by the platform max.
+ *  • C38 responsibility — production defect → free to the school (billable=false);
+ *    operational mistakes → the responsible party (not the school); unclear →
+ *    'held' + status 'hold' with charges NOT finalised.
+ *  • C57 billable gate — a school-responsible reprint is billable ONLY once the
+ *    school has been told the charge + reason (charge_communicated), and is only
+ *    BILLED after the school confirms (school_confirmed).
+ *  • Audit — approve / rate.change / adjustment rows written to reprint_audit.
+ *  • C38 report — customer billing kept SEPARATE from internal cost liability.
+ */
+describe('ReprintService', () => {
+  type Handler = (sql: string, params: any[]) => { rows?: any[]; rowCount?: number } | undefined;
+
+  function mockPool(handlers: Handler[] = []) {
+    const calls: { sql: string; params: any[] }[] = [];
+    const query = jest.fn(async (sql: string, params: any[] = []) => {
+      calls.push({ sql, params });
+      for (const h of handlers) {
+        const r = h(sql, params);
+        if (r) return { rows: r.rows ?? [], rowCount: r.rowCount ?? (r.rows ? r.rows.length : 0) };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    return { query, calls };
+  }
+
+  const superAdmin = { sub: 'user-sa', role: 'super_admin', vendor: null, client: null };
+  const mainVendor = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
+  const subVendor = { sub: 'user-sv', role: 'sub_vendor', vendor: 'subvendor-1', client: null };
+  const principal = { sub: 'user-p', role: 'principal', vendor: null, client: 'client-1' };
+
+  /** Common resolve wiring: reprint row + client/owner + vendor kind + rate + UPDATE echo. */
+  function resolveHandlers(
+    opts: {
+      reason?: string;
+      quantity?: number;
+      responsibility?: string | null;
+      billable?: boolean;
+      total_charge?: string | null;
+      status?: string;
+      ownerVendor?: string;
+      vendorKind?: string;
+      parentVendor?: string;
+      rateUnitPrice?: string | null; // first active rate found (null → no rate configured)
+      rateScope?: string; // scope of that first rate row
+    } = {},
+  ): Handler[] {
+    const qty = opts.quantity ?? 3;
+    return [
+      // load the reprint (scoped through order→project→client)
+      (sql: string) =>
+        sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+          ? {
+              rows: [
+                {
+                  id: 'rp-1', order_id: 'order-1', project_id: 'project-1',
+                  original_student_id: 'student-1', reason: opts.reason ?? 'school_data_error',
+                  quantity: qty, charge_responsibility: opts.responsibility ?? null,
+                  billable: opts.billable ?? false, total_charge: opts.total_charge ?? null,
+                  status: opts.status ?? 'pending',
+                  owner_vendor_id: opts.ownerVendor ?? 'vendor-1',
+                },
+              ],
+            }
+          : undefined,
+      // producing vendor kind/parent (drives the C57 rate-source chain)
+      (sql: string) =>
+        sql.includes('FROM vendors WHERE id = $1')
+          ? { rows: [{ kind: opts.vendorKind ?? 'main_vendor', parent_vendor_id: opts.parentVendor ?? null }] }
+          : undefined,
+      // first active rate in the C57 chain (matched on the scope placeholder)
+      (sql: string) =>
+        sql.includes('FROM reprint_rates') && sql.includes('($2::uuid IS NULL OR vendor_id = $2)')
+          ? opts.rateUnitPrice === null
+            ? { rows: [] }
+            : { rows: [{ unit_price: opts.rateUnitPrice ?? '10', scope: opts.rateScope ?? 'vendor' }] }
+          : undefined,
+      // the UPDATE persisting the resolve — echo params so assertions validate
+      // COMPUTED values, not fixtures.
+      (sql: string, params: any[]) =>
+        sql.includes('UPDATE reprint_requests') && sql.includes('charge_responsibility = $1')
+          ? {
+              rows: [
+                {
+                  id: 'rp-1', reason: opts.reason, quantity: params[5],
+                  charge_responsibility: params[0], rate_source: params[1],
+                  unit_price: params[2] === null ? null : String(params[2]),
+                  total_charge: params[3] === null ? null : String(params[3]),
+                  billable: params[4], status: params[7],
+                },
+              ],
+            }
+          : undefined,
+    ];
+  }
+
+  // ── C57 rate setting + limits ──
+
+  it('a Super Admin sets the PLATFORM default rate and its max_price cap (C57)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('INTO reprint_rates')
+          ? { rows: [{ id: 'rate-1', scope: 'platform', vendor_id: null, unit_price: '10', max_price: '20', set_by: 'user-sa' }] }
+          : undefined,
+    ]);
+    const svc = new ReprintService(pool as any);
+    const res = await svc.setRate(superAdmin, { unit_price: 10, max_price: 20 });
+    const ins = pool.calls.find((c) => c.sql.includes('INTO reprint_rates'))!;
+    expect(ins.params).toContain('platform');
+    expect(ins.params).toContain(null); // no vendor_id on a platform rate
+    expect(ins.params).toContain('user-sa'); // set_by
+    expect(res.data.max_price).toBe(20);
+    // C57: rate changes are audited.
+    expect(pool.calls.some((c) => c.sql.includes('INTO reprint_audit') && c.params[1] === 'rate.change')).toBe(true);
+  });
+
+  it('rejects a Main Vendor rate above the platform max_price; accepts one within it (C57)', async () => {
+    const handlers: Handler[] = [
+      (sql: string) =>
+        sql.includes("scope = 'platform' AND active = TRUE") ? { rows: [{ max_price: '20' }] } : undefined,
+      (sql: string) =>
+        sql.includes('FROM vendors WHERE id = $1') ? { rows: [{ kind: 'main_vendor', parent_vendor_id: null }] } : undefined,
+      (sql: string) =>
+        sql.includes('INTO reprint_rates')
+          ? { rows: [{ id: 'rate-v', scope: 'vendor', vendor_id: 'vendor-1', unit_price: '15', max_price: '20' }] }
+          : undefined,
+    ];
+    const over = mockPool(handlers);
+    await expect(new ReprintService(over as any).setRate(mainVendor, { unit_price: 25 }))
+      .rejects.toThrow(BadRequestException);
+    expect(over.calls.some((c) => c.sql.includes('INTO reprint_rates'))).toBe(false);
+
+    const within = mockPool(handlers);
+    const res = await new ReprintService(within as any).setRate(mainVendor, { unit_price: 15 });
+    const ins = within.calls.find((c) => c.sql.includes('INTO reprint_rates'))!;
+    expect(ins.params).toContain('vendor-1'); // own org, from the token
+    expect(ins.params).not.toContain('vendor-2');
+    expect(res.data.max_price).toBe(20); // capped by the platform max
+  });
+
+  it('a Sub Vendor cannot set a rate (uses its Main Vendor’s, C57)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM vendors WHERE id = $1') ? { rows: [{ kind: 'sub_vendor', parent_vendor_id: 'vendor-1' }] } : undefined,
+    ]);
+    const svc = new ReprintService(pool as any);
+    await expect(svc.setRate(subVendor, { unit_price: 5 })).rejects.toThrow(ForbiddenException);
+    expect(pool.calls.some((c) => c.sql.includes('INTO reprint_rates'))).toBe(false);
+  });
+
+  it('rate scoping — a Sub Vendor is offered its MAIN VENDOR’S approved rate (C57)', async () => {
+    // Resolve a sub-vendor-fulfilled reprint: the first rate in the chain is the
+    // Main Vendor's 'mainvendor' rate.
+    const pool = mockPool(
+      resolveHandlers({
+        reason: 'school_data_error',
+        ownerVendor: 'subvendor-1',
+        vendorKind: 'sub_vendor',
+        parentVendor: 'vendor-1',
+        rateUnitPrice: '12',
+        rateScope: 'mainvendor',
+      }),
+    );
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    expect(res.data.rate_source).toBe('mainvendor'); // Sub Vendor uses its Main Vendor's rate
+    expect(res.data.unit_price).toBe(12);
+    // The first rate lookup targeted the Main Vendor's 'mainvendor' rate.
+    const rateCall = pool.calls.find((c) => c.sql.includes('($2::uuid IS NULL OR vendor_id = $2)'))!;
+    expect(rateCall.params[0]).toBe('mainvendor');
+    expect(rateCall.params[1]).toBe('vendor-1'); // the Main Vendor, not the Sub Vendor
+  });
+
+  it('listRates — a Sub Vendor sees its MAIN VENDOR’S rates + platform (C57)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM vendors WHERE id = $1') ? { rows: [{ kind: 'sub_vendor', parent_vendor_id: 'vendor-1' }] } : undefined,
+      (sql: string) =>
+        sql.includes('FROM reprint_rates')
+          ? { rows: [{ id: 'r-p', scope: 'platform' }, { id: 'r-m', scope: 'mainvendor', vendor_id: 'vendor-1' }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).listRates(subVendor, {});
+    expect(res.data.map((r: any) => r.id)).toEqual(['r-p', 'r-m']);
+    const list = pool.calls.find((c) => c.sql.includes('FROM reprint_rates'))!;
+    expect(list.params).toContain('vendor-1'); // the MAIN vendor's rates, not the sub's own
+    expect(list.params).not.toContain('subvendor-1');
+  });
+
+  // ── C38 responsibility cost table ──
+
+  it('production_defect → the operational party and NOT charged to the school (C38, free replacement)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'production_defect', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(upd.params[0]).toBe('vendor'); // internal cost on the producer
+    expect(upd.params[4]).toBe(false); // billable=false → free replacement for the school
+    expect(res.data.charge_responsibility).toBe('vendor');
+    expect(res.data.billable).toBe(false);
+    // approval audited (C57)
+    expect(pool.calls.some((c) => c.sql.includes('INTO reprint_audit') && c.params[1] === 'approve')).toBe(true);
+  });
+
+  it('operational mistakes (edumid/vendor/subvendor) are NOT charged to the school (C38/C57)', async () => {
+    for (const [reason, resp] of [
+      ['edumid_mistake', 'edumid'],
+      ['vendor_mistake', 'vendor'],
+      ['subvendor_mistake', 'subvendor'],
+    ] as const) {
+      const pool = mockPool(resolveHandlers({ reason, rateUnitPrice: '10' }));
+      const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+      expect(res.data.charge_responsibility).toBe(resp);
+      expect(res.data.billable).toBe(false);
+    }
+  });
+
+  it('courier damage/loss → logistics (never the school); approver may override to edumid only (C38)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    expect(res.data.charge_responsibility).toBe('logistics');
+    expect(res.data.billable).toBe(false);
+
+    // C38 tie: the approver may assign it to EdumID instead — but not to the school.
+    const poolEdumid = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
+    const resEdumid = await new ReprintService(poolEdumid as any).resolve(superAdmin, 'rp-1', {
+      charge_responsibility: 'edumid',
+    });
+    expect(resEdumid.data.charge_responsibility).toBe('edumid');
+
+    const poolSchool = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
+    await expect(
+      new ReprintService(poolSchool as any).resolve(superAdmin, 'rp-1', { charge_responsibility: 'school' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('unclear responsibility ("other") → held + status hold, charges NOT finalised (C38)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'other', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(upd.params[0]).toBe('held');
+    expect(upd.params[2]).toBe(null); // unit_price NOT finalised
+    expect(upd.params[3]).toBe(null); // total_charge NOT finalised
+    expect(upd.params[4]).toBe(false); // not billable
+    expect(upd.params[7]).toBe('hold');
+    expect(res.data.status).toBe('hold');
+    expect(res.data.total_charge).toBe(null);
+    // No rate lookup is even needed — charges are not finalised for a held reprint.
+    expect(pool.calls.some((c) => c.sql.includes('($2::uuid IS NULL OR vendor_id = $2)'))).toBe(false);
+  });
+
+  it('an explicit decision="hold" is held for investigation without finalising charges (C38)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { decision: 'hold' });
+    const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(upd.params[0]).toBe('held');
+    expect(upd.params[7]).toBe('hold');
+    expect(res.data.total_charge).toBe(null);
+  });
+
+  it('school_data_error → school; billable ONLY once the school was told charge+reason (C57)', async () => {
+    // Told → billable, priced from the rate source, total = unit_price x quantity.
+    const told = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
+    const resTold = await new ReprintService(told as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    const updTold = told.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(updTold.params[0]).toBe('school');
+    expect(updTold.params[4]).toBe(true); // billable
+    expect(updTold.params[2]).toBe(10); // unit_price
+    expect(updTold.params[3]).toBe(30); // total_charge = 10 x 3
+    expect(resTold.data.billable).toBe(true);
+
+    // NOT told → resolved but billable=false (school must still be told, C57).
+    const notTold = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
+    const resNotTold = await new ReprintService(notTold as any).resolve(superAdmin, 'rp-1', {});
+    const updNotTold = notTold.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(updNotTold.params[0]).toBe('school');
+    expect(updNotTold.params[4]).toBe(false); // NOT billable yet
+    expect(resNotTold.message).toMatch(/tell the school the charge/i);
+  });
+
+  it('lost_damaged / changed_photo / duplicate_request are the school’s responsibility (C38)', async () => {
+    for (const reason of ['lost_damaged', 'changed_photo', 'duplicate_request'] as const) {
+      const pool = mockPool(resolveHandlers({ reason, rateUnitPrice: '10' }));
+      const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+      expect(res.data.charge_responsibility).toBe('school');
+      expect(res.data.billable).toBe(true);
+    }
+  });
+
+  it('a school-responsible reprint cannot be resolved with no rate configured (C57)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: null }));
+    await expect(new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true }))
+      .rejects.toThrow(BadRequestException);
+  });
+
+  // ── C57 bill gate ──
+
+  it('bills a school reprint only after the school confirms the charge + reason (C57)', async () => {
+    const billableRow = {
+      id: 'rp-1', status: 'approved', billable: true, total_charge: '30', quantity: 3,
+    };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...billableRow, status: 'billed', billed_at: 'now' }] } : undefined),
+    ]);
+    const res = await new ReprintService(pool as any).bill(superAdmin, 'rp-1', { school_confirmed: true });
+    expect(res.data.status).toBe('billed');
+    expect(pool.calls.some((c) => c.sql.includes('INTO reprint_audit') && c.params[1] === 'bill')).toBe(true);
+
+    // Without the school's confirmation → rejected (C57).
+    const noConfirm = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
+    ]);
+    await expect(new ReprintService(noConfirm as any).bill(superAdmin, 'rp-1', { school_confirmed: false }))
+      .rejects.toThrow(BadRequestException);
+
+    // A non-billable (free) reprint is never billed to the school.
+    const freeRow = { id: 'rp-2', status: 'approved', billable: false, total_charge: null, quantity: 2 };
+    const freePool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [freeRow] } : undefined),
+    ]);
+    await expect(new ReprintService(freePool as any).bill(superAdmin, 'rp-2', { school_confirmed: true }))
+      .rejects.toThrow(BadRequestException);
+  });
+
+  // ── audit on adjustment (C31/C57) ──
+
+  it('re-resolving a decided reprint is an audited ADJUSTMENT capturing the quantity change (C31)', async () => {
+    const pool = mockPool(
+      resolveHandlers({ reason: 'school_data_error', status: 'approved', quantity: 3, rateUnitPrice: '10', responsibility: 'school' }),
+    );
+    await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { quantity: 5, charge_communicated: true });
+    const audit = pool.calls.find((c) => c.sql.includes('INTO reprint_audit'))!;
+    expect(audit.params[1]).toBe('adjustment'); // not 'approve' — it is a re-decision
+    const detail = JSON.parse(audit.params[5]);
+    expect(detail.quantity_changed).toBe(true);
+    expect(detail.previous_quantity).toBe(3);
+    expect(detail.quantity).toBe(5);
+    const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(upd.params[5]).toBe(5); // adjusted quantity persisted
+    expect(upd.params[3]).toBe(50); // total recomputed = 10 x 5
+  });
+
+  it('rejecting a reprint requires a reason and is audited (C38)', async () => {
+    const base = resolveHandlers({ reason: 'school_data_error' });
+    const noReason = mockPool(base);
+    await expect(new ReprintService(noReason as any).resolve(superAdmin, 'rp-1', { decision: 'rejected' }))
+      .rejects.toThrow(BadRequestException);
+    expect(noReason.calls.some((c) => c.sql.includes('UPDATE reprint_requests'))).toBe(false);
+
+    const withReason = mockPool([
+      ...base,
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ id: 'rp-1', status: 'rejected', reject_reason: 'not eligible' }] } : undefined),
+    ]);
+    const res = await new ReprintService(withReason as any).resolve(superAdmin, 'rp-1', {
+      decision: 'rejected',
+      reject_reason: 'not eligible',
+    });
+    expect(res.data.status).toBe('rejected');
+    expect(withReason.calls.some((c) => c.sql.includes('INTO reprint_audit') && c.params[1] === 'reject')).toBe(true);
+  });
+
+  it('a school-side caller cannot resolve or set rates (server-side authz)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error' }));
+    const svc = new ReprintService(pool as any);
+    await expect(svc.resolve(principal, 'rp-1', { charge_communicated: true })).rejects.toThrow(ForbiddenException);
+    await expect(svc.setRate(principal, { unit_price: 10 })).rejects.toThrow(ForbiddenException);
+  });
+
+  it('a billed reprint cannot be re-resolved', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error', status: 'billed' }));
+    await expect(new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {})).rejects.toThrow(BadRequestException);
+  });
+
+  // ── create + tenant scoping ──
+
+  it('create references the original order/student and stamps the token requester (C31/C38)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM print_orders po') && sql.includes('JOIN clients c')
+          ? { rows: [{ order_id: 'order-1', project_id: 'project-1', client_id: 'client-1', owner_vendor_id: 'vendor-1', servicing_vendor_id: null }] }
+          : undefined,
+      (sql: string) =>
+        sql.includes('INTO reprint_requests')
+          ? { rows: [{ id: 'rp-9', order_id: 'order-1', project_id: 'project-1', original_student_id: 'student-1', reason: 'school_data_error', quantity: 2, requester_id: 'user-p', status: 'pending' }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).create(principal, {
+      order_id: 'order-1',
+      original_student_id: 'student-1',
+      reason: 'school_data_error',
+      quantity: 2,
+    });
+    const ins = pool.calls.find((c) => c.sql.includes('INTO reprint_requests'))!;
+    expect(ins.params).toContain('order-1');
+    expect(ins.params).toContain('student-1');
+    expect(ins.params).toContain('user-p'); // requester from the token, not the body
+    expect(res.data.status).toBe('pending');
+
+    // Cross-tenant order → not visible (empty-not-leak 404).
+    const otherSchool = { sub: 'u2', role: 'principal', vendor: null, client: 'client-OTHER' };
+    const crossPool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM print_orders po') && sql.includes('JOIN clients c')
+          ? { rows: [{ order_id: 'order-1', project_id: 'project-1', client_id: 'client-1', owner_vendor_id: 'vendor-1', servicing_vendor_id: null }] }
+          : undefined,
+    ]);
+    await expect(
+      new ReprintService(crossPool as any).create(otherSchool as any, {
+        order_id: 'order-1',
+        original_student_id: 'student-1',
+        reason: 'school_data_error',
+        quantity: 2,
+      }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('list is scoped — a school sees only its own reprints', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM reprint_requests r') ? { rows: [{ id: 'rp-1', status: 'approved' }] } : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).list(principal, {});
+    expect(res.data.length).toBe(1);
+    const q = pool.calls[0];
+    expect(q.sql).toContain('c.id = $1'); // scoped to the caller's client
+    expect(q.params).toContain('client-1');
+  });
+
+  // ── C38 report: customer billing vs internal cost ──
+
+  it('report keeps CUSTOMER BILLING separate from INTERNAL COST LIABILITY and includes free replacements (C38)', async () => {
+    const vendorPool = mockPool([
+      (sql: string) =>
+        sql.includes('COALESCE(SUM(r.total_charge) FILTER (WHERE r.billable),0) AS customer_billing_total')
+          ? {
+              rows: [
+                {
+                  total_reprints: 3, total_quantity: 8,
+                  billable_count: 1, customer_billing_total: '30',
+                  free_replacement_count: 2, free_replacement_quantity: 5,
+                  internal_cost_liability_total: '50',
+                  held_count: 0, held_quantity: 0,
+                },
+              ],
+            }
+          : undefined,
+      (sql: string) => (sql.includes('GROUP BY r.charge_responsibility') ? { rows: [] } : undefined),
+    ]);
+    const res = await new ReprintService(vendorPool as any).report(mainVendor, {});
+    expect(res.data.scope).toBe('vendor');
+    expect(res.data.customer_billing.total).toBe(30); // charged to the school (separate)
+    expect(res.data.internal_cost_liability.total).toBe(50); // internal cost (separate)
+    expect(res.data.free_replacements.count).toBe(2); // free replacements included (C38)
+    expect(res.data.free_replacements.quantity).toBe(5);
+    // customer billing and internal cost are distinct ledgers — never summed together.
+    expect(res.data.customer_billing.total).not.toBe(res.data.internal_cost_liability.total);
+    // the vendor sees only its own scope (tenant predicate present).
+    const totalsQuery = vendorPool.calls.find((c) => c.sql.includes('customer_billing_total'))!;
+    expect(totalsQuery.sql).toContain('c.owner_vendor_id = $1');
+    expect(totalsQuery.params).toContain('vendor-1');
+
+    // Super Admin is platform-wide (no tenant predicate).
+    const saPool = mockPool([
+      (sql: string) =>
+        sql.includes('customer_billing_total')
+          ? { rows: [{ total_reprints: 0, total_quantity: 0, billable_count: 0, customer_billing_total: '0', free_replacement_count: 0, free_replacement_quantity: 0, internal_cost_liability_total: '0', held_count: 1, held_quantity: 2 }] }
+          : undefined,
+      (sql: string) => (sql.includes('GROUP BY r.charge_responsibility') ? { rows: [] } : undefined),
+    ]);
+    const saRes = await new ReprintService(saPool as any).report(superAdmin, {});
+    expect(saRes.data.scope).toBe('platform');
+    expect(saPool.calls.find((c) => c.sql.includes('customer_billing_total'))!.sql).not.toContain('c.owner_vendor_id = $1');
+    expect(saRes.data.held.count).toBe(1); // held reprints reported on their own
+  });
+
+  it('a non-scope caller (no vendor/client) is blocked from reprint data (server-side authz)', async () => {
+    const pool = mockPool();
+    const svc = new ReprintService(pool as any);
+    await expect(svc.list({ sub: 'u', role: 'teacher', vendor: null, client: null } as any, {}))
+      .rejects.toThrow(ForbiddenException);
+    await expect(svc.report({ sub: 'u', role: 'teacher', vendor: null, client: null } as any, {}))
+      .rejects.toThrow(ForbiddenException);
+  });
+});

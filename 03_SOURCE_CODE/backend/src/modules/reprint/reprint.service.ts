@@ -1,0 +1,814 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+import {
+  BillReprintDto,
+  CHARGE_RESPONSIBILITIES,
+  ChargeResponsibility,
+  CreateReprintDto,
+  ListReprintsQuery,
+  RateSource,
+  REPRINT_REASONS,
+  ReprintReason,
+  ResolveReprintDto,
+  SetReprintRateDto,
+} from './reprint.dto';
+
+/**
+ * Reprint workflow (PRS §3.7 C31/C38/C57; school-side approval C25).
+ *
+ * Implemented EXACTLY as approved — no invented reasons, responsibilities, rates
+ * or states.
+ *
+ *  • C31  A QC failure is recorded (Production Manager / authorised QC Inspector)
+ *         with reason, affected quantity, evidence and responsible stage, and a
+ *         disposition of Rework|Reprint|Scrap|Hold. A REPRINT REQUEST therefore
+ *         REFERENCES an already-recorded failure (order + original student); it
+ *         never re-records the QC decision. Failed quantities cannot be marked
+ *         completed/dispatched (enforced in the production module). Every quantity
+ *         adjustment is audited (reprint_audit.action='adjustment').
+ *  • C38  COST TABLE — Printing/production defect = FREE replacement for the
+ *         school. EdumID/Vendor/Sub Vendor mistake = the responsible operational
+ *         party. School/Teacher data error after proof approval = the school.
+ *         Lost/damaged card, changed photo, duplicate request = school (or
+ *         student). Courier damage/loss = EdumID OR the logistics party.
+ *         Responsibility UNCLEAR = HOLD for investigation and DO NOT finalise
+ *         charges. Record reason, quantity, requester, approver; include FREE
+ *         replacements in reports; track CUSTOMER BILLING separately from
+ *         INTERNAL COST LIABILITY.
+ *  • C57  PRICING — Super Admin sets platform default rates + rules. A Main
+ *         Vendor sets its OWN rates WITHIN Super Admin limits (unit_price <=
+ *         platform max_price). A Sub Vendor uses its Main Vendor's approved
+ *         rates and sets NONE. The school must be TOLD the charge + reason
+ *         BEFORE confirming a billable reprint. Verified production defects and
+ *         operational mistakes are NOT charged to the school. Approvals, rate
+ *         changes and adjustments are audited.
+ *
+ * MIXED-ACTOR ISOLATION (C51 tasks/commission precedent): these routes are used by
+ * Super Admin (platform), Main Vendor, Sub Vendor AND school-side callers. Vendor
+ * tokens carry `client: null` and school tokens carry `vendor: null`, so a
+ * ScopeGuard `@RequireScope(...)` would 403 one side or the other — therefore NO
+ * scope decorator is declared and ALL tenant/authority rules are enforced HERE,
+ * server-side, on the VERIFIED token role/claims. A body/query client_id or
+ * vendor_id is NEVER trusted for scoping.
+ *
+ * RESPONSIBILITY→BILLABLE MAP (C38, implemented in responsibilityForReason):
+ *   production_defect  → vendor   , billable=false (free to school)
+ *   edumid_mistake     → edumid   , billable=false
+ *   vendor_mistake     → vendor   , billable=false
+ *   subvendor_mistake  → subvendor, billable=false
+ *   school_data_error  → school   , billable=true  (only once school told charge+reason)
+ *   lost_damaged       → school   , billable=true  (school-or-student → school)
+ *   changed_photo      → school   , billable=true
+ *   duplicate_request  → school   , billable=true
+ *   courier_damage     → logistics, billable=false (C38 tie: edumid OR logistics)
+ *   courier_loss       → logistics, billable=false (C38 tie: edumid OR logistics)
+ *   other / unclear    → held     , billable=false, charges NOT finalised (status=hold)
+ * Only a school-responsible reprint is ever billable, and ONLY once the school has
+ * been told the charge + reason (C57) via `charge_communicated`.
+ *
+ * AMBIGUITY (documented, not invented): C38 makes courier damage/loss either
+ * EdumID's or the logistics party's liability without fixing which. The service
+ * DEFAULTS to 'logistics' and permits the approver to override to 'edumid' (and
+ * only that) — never to the school. C25's school-side Principal approval is a
+ * separate school-side step recorded upstream in the requester flow; THIS resolve
+ * endpoint performs the C38 charge-liability + C57 rate assignment, which needs
+ * vendor/platform rate context, so it is restricted to Super Admin + vendor-side
+ * approvers. If the owner wants the Principal to perform charge assignment too,
+ * that is a change to record — not invented here.
+ */
+@Injectable()
+export class ReprintService {
+  /** Roles allowed to RESOLVE (assign C38 liability) / BILL / set rates. */
+  private static readonly APPROVER_ROLES = [
+    'super_admin',
+    'main_vendor',
+    'vendor_admin',
+    'sub_vendor',
+    'production_manager',
+  ];
+
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  // ───────────────────────── actor helpers ─────────────────────────
+
+  private isSuperAdmin(user: AuthedUser): boolean {
+    return user?.role === 'super_admin';
+  }
+
+  /** A vendor caller is detected by the `vendor` claim (owner_vendor_id). */
+  private isVendor(user: AuthedUser): boolean {
+    return !!user?.vendor;
+  }
+
+  /** A school-side caller is detected by the `client` claim. */
+  private isClient(user: AuthedUser): boolean {
+    return !!user?.client;
+  }
+
+  private isApprover(user: AuthedUser): boolean {
+    return (
+      this.isSuperAdmin(user) ||
+      this.isVendor(user) ||
+      (ReprintService.APPROVER_ROLES as readonly string[]).includes(user?.role ?? '')
+    );
+  }
+
+  /**
+   * Shared FROM: a reprint is scoped through order → project → client (robust even
+   * when reprint_requests.project_id is null, since order_id is NOT NULL).
+   */
+  private static readonly BASE_FROM = `
+    FROM reprint_requests r
+    JOIN print_orders po ON po.id = r.order_id
+    JOIN projects p ON p.id = COALESCE(r.project_id, po.project_id)
+    JOIN clients c ON c.id = p.client_id`;
+
+  /**
+   * Server-side tenant predicate on the VERIFIED token (C51/C59). Super Admin → all;
+   * a vendor → its own clients + view-only its Sub Vendors' clients (C11); a school
+   * → its own client. Anything else → Forbidden. Returns the predicate + params.
+   */
+  private scopePredicate(user: AuthedUser): { sql: string; params: unknown[] } {
+    if (this.isSuperAdmin(user)) return { sql: 'TRUE', params: [] };
+    if (this.isVendor(user)) {
+      // Own clients, plus VIEW-ONLY the Sub Vendors under this Main Vendor (C11).
+      return {
+        sql: `(c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1
+               OR c.owner_vendor_id IN (SELECT id FROM vendors WHERE parent_vendor_id = $1))`,
+        params: [user.vendor],
+      };
+    }
+    if (this.isClient(user)) return { sql: 'c.id = $1', params: [user.client] };
+    throw new ForbiddenException({
+      code: 'REPRINT_NOT_PERMITTED',
+      message: 'This caller has no reprint scope (C38/C57)',
+    });
+  }
+
+  /** Tenant check for a single order's client context (create path). */
+  private assertCanAccessClient(
+    user: AuthedUser,
+    ctx: { client_id: string; owner_vendor_id: string; servicing_vendor_id: string | null },
+  ): void {
+    if (this.isSuperAdmin(user)) return;
+    if (this.isVendor(user)) {
+      // A vendor may raise a request against its OWN or SERVICED clients. Viewing a
+      // Sub Vendor's client (C11) is view-only and does NOT extend to raising
+      // operational reprint requests.
+      if (ctx.owner_vendor_id === user.vendor || ctx.servicing_vendor_id === user.vendor) {
+        return;
+      }
+      throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
+    }
+    if (this.isClient(user)) {
+      if (ctx.client_id === user.client) return;
+      throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
+    }
+    throw new ForbiddenException({ code: 'REPRINT_NOT_PERMITTED', message: 'No reprint scope' });
+  }
+
+  // ───────────────────── C38 cost table (verbatim) ─────────────────────
+
+  /**
+   * C38 cost table: reason → charge_responsibility. `billable` (charged to the
+   * SCHOOL) is derived separately — only a SCHOOL responsibility can be billable,
+   * and only once the school has been told the charge + reason (C57).
+   */
+  private responsibilityForReason(reason: ReprintReason): ChargeResponsibility {
+    switch (reason) {
+      case 'production_defect':
+        return 'vendor'; // printing/production defect → FREE to the school; internal cost on the producer
+      case 'edumid_mistake':
+        return 'edumid';
+      case 'vendor_mistake':
+        return 'vendor';
+      case 'subvendor_mistake':
+        return 'subvendor';
+      case 'school_data_error':
+        return 'school';
+      case 'lost_damaged':
+      case 'changed_photo':
+      case 'duplicate_request':
+        return 'school'; // C38: school or student → billed to the school
+      case 'courier_damage':
+      case 'courier_loss':
+        return 'logistics'; // C38 tie: EdumID OR logistics; default logistics (override to edumid allowed)
+      case 'other':
+      default:
+        return 'held'; // responsibility unclear → hold, do NOT finalise charges
+    }
+  }
+
+  private assertReason(reason: string): void {
+    if (!(REPRINT_REASONS as readonly string[]).includes(reason)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: `reason must be one of ${REPRINT_REASONS.join(', ')}`,
+      });
+    }
+  }
+
+  // ───────────────────── C57 rate resolution ─────────────────────
+
+  /**
+   * Resolve the applicable unit price for a reprint against a client's PRODUCING
+   * vendor (clients.owner_vendor_id), per C57:
+   *   • Sub Vendor's client → its Main Vendor's approved rate (rate_source
+   *     'mainvendor', then that Main Vendor's 'vendor' rate, then platform).
+   *   • Main Vendor's direct client → its own 'vendor' rate, then 'mainvendor',
+   *     then platform.
+   * Returns null when no active rate is configured at all (C57: the school cannot
+   * be billed without a rate, enforced by the caller).
+   */
+  private async resolveRate(producingVendorId: string): Promise<{ unit_price: number; rate_source: RateSource } | null> {
+    const v = await this.pool.query(
+      `SELECT kind, parent_vendor_id FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
+      [producingVendorId],
+    );
+    const vend = v.rows[0];
+    const isSub = vend?.kind === 'sub_vendor';
+    const mainId = isSub ? vend.parent_vendor_id : producingVendorId;
+    const chain: Array<{ scope: RateSource; vendor_id: string | null }> = isSub
+      ? [
+          { scope: 'mainvendor', vendor_id: mainId },
+          { scope: 'vendor', vendor_id: mainId },
+          { scope: 'platform', vendor_id: null },
+        ]
+      : [
+          { scope: 'vendor', vendor_id: producingVendorId },
+          { scope: 'mainvendor', vendor_id: mainId },
+          { scope: 'platform', vendor_id: null },
+        ];
+    for (const step of chain) {
+      const r = await this.pool.query(
+        `SELECT unit_price FROM reprint_rates
+          WHERE active = TRUE AND scope = $1 AND ($2::uuid IS NULL OR vendor_id = $2)
+          ORDER BY updated_at DESC LIMIT 1`,
+        [step.scope, step.vendor_id],
+      );
+      if (r.rows[0]) {
+        return { unit_price: Number(r.rows[0].unit_price), rate_source: step.scope };
+      }
+    }
+    return null;
+  }
+
+  /** The active PLATFORM cap a Main Vendor's rate must respect (C57). */
+  private async platformMaxPrice(): Promise<number | null> {
+    const r = await this.pool.query(
+      `SELECT max_price FROM reprint_rates
+        WHERE scope = 'platform' AND active = TRUE AND max_price IS NOT NULL
+        ORDER BY created_at DESC LIMIT 1`,
+    );
+    return r.rows[0] ? Number(r.rows[0].max_price) : null;
+  }
+
+  // ───────────────────────── audit (C31/C57) ─────────────────────────
+
+  private async audit(
+    reprintId: string | null,
+    action: string,
+    actorId: string,
+    fromStatus: string | null,
+    toStatus: string | null,
+    detail: Record<string, unknown>,
+  ): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO reprint_audit (reprint_id, action, actor_id, from_status, to_status, detail)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [reprintId, action, actorId, fromStatus, toStatus, JSON.stringify(detail)],
+    );
+  }
+
+  // ───────────────────────── C57 rates ─────────────────────────
+
+  /**
+   * POST /reprint/rates — Super Admin sets the PLATFORM default rate (+ max_price
+   * cap); a Main Vendor sets its OWN rate (scope 'vendor' for its direct clients,
+   * 'mainvendor' for the rate its Sub Vendors inherit) WITHIN the platform cap.
+   * A Sub Vendor sets NO rate (C57 — it uses its Main Vendor's). Rate changes are
+   * audited (C57).
+   */
+  async setRate(user: AuthedUser, dto: SetReprintRateDto) {
+    let scope: RateSource;
+    let vendorId: string | null = null;
+    let maxPrice: number | null = null;
+
+    if (this.isSuperAdmin(user)) {
+      scope = dto.scope ?? 'platform';
+      if (scope !== 'platform') {
+        throw new BadRequestException({
+          code: 'VALIDATION',
+          message: 'A Super Admin sets PLATFORM default rates (C57); vendors set their own',
+        });
+      }
+      if (dto.vendor_id) {
+        throw new BadRequestException({
+          code: 'VALIDATION',
+          message: 'a platform rate must not carry a vendor_id',
+        });
+      }
+      maxPrice = dto.max_price ?? null;
+    } else if (this.isVendor(user)) {
+      const v = await this.pool.query(
+        `SELECT kind FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
+        [user.vendor],
+      );
+      if (v.rows[0]?.kind === 'sub_vendor') {
+        // C57: a Sub Vendor uses its Main Vendor's approved rates and sets NONE.
+        throw new ForbiddenException({
+          code: 'RATE_NOT_PERMITTED',
+          message: 'A Sub Vendor uses its Main Vendor’s approved rates (C57)',
+        });
+      }
+      scope = dto.scope === 'mainvendor' ? 'mainvendor' : 'vendor';
+      vendorId = user.vendor!;
+      // C57 limit: a Main Vendor's rate is bounded by the active platform max_price.
+      const cap = await this.platformMaxPrice();
+      if (cap !== null && Number(dto.unit_price) > cap) {
+        throw new BadRequestException({
+          code: 'RATE_EXCEEDS_PLATFORM_MAX',
+          message: 'A Main Vendor rate may not exceed the platform max_price (C57)',
+        });
+      }
+      maxPrice = cap;
+    } else {
+      throw new ForbiddenException({
+        code: 'RATE_NOT_PERMITTED',
+        message: 'Only a Super Admin or a Main Vendor may set reprint rates (C57)',
+      });
+    }
+
+    const r = await this.pool.query(
+      `INSERT INTO reprint_rates (scope, vendor_id, unit_price, max_price, set_by, active)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [scope, vendorId, dto.unit_price, maxPrice, user.sub, dto.active ?? true],
+    );
+    // C57: rate changes are audited (reprint_id NULL — a rate is not tied to one reprint).
+    await this.audit(null, 'rate.change', user.sub, null, null, {
+      scope,
+      vendor_id: vendorId,
+      unit_price: dto.unit_price,
+      max_price: maxPrice,
+    });
+    return { data: this.projectRate(r.rows[0]) };
+  }
+
+  /**
+   * GET /reprint/rates — ACTIVE rates in the caller's scope (C57). Super Admin sees
+   * every active rate; a Main Vendor sees the platform rates PLUS its own; a Sub
+   * Vendor sees the platform rates PLUS its MAIN VENDOR's approved rates (it uses
+   * those). Inactive rates are never surfaced.
+   */
+  async listRates(user: AuthedUser, query: { vendor_id?: string }) {
+    if (this.isSuperAdmin(user)) {
+      const r = query.vendor_id
+        ? await this.pool.query(
+            `SELECT * FROM reprint_rates WHERE active = TRUE AND (vendor_id = $1 OR scope = 'platform')
+             ORDER BY scope, created_at DESC`,
+            [query.vendor_id],
+          )
+        : await this.pool.query(
+            `SELECT * FROM reprint_rates WHERE active = TRUE ORDER BY scope, created_at DESC`,
+          );
+      return { data: r.rows.map((row) => this.projectRate(row)) };
+    }
+    if (this.isVendor(user)) {
+      // Which vendor's rates apply to me? A Sub Vendor → its Main Vendor's (C57).
+      const v = await this.pool.query(
+        `SELECT kind, parent_vendor_id FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
+        [user.vendor],
+      );
+      const vend = v.rows[0];
+      const applicableVendorId = vend?.kind === 'sub_vendor' ? vend.parent_vendor_id : user.vendor;
+      const r = await this.pool.query(
+        `SELECT * FROM reprint_rates
+          WHERE active = TRUE AND (scope = 'platform' OR vendor_id = $1)
+          ORDER BY scope, created_at DESC`,
+        [applicableVendorId],
+      );
+      return { data: r.rows.map((row) => this.projectRate(row)) };
+    }
+    throw new ForbiddenException({
+      code: 'RATES_NOT_PERMITTED',
+      message: 'Only a Super Admin or a vendor may read reprint rates (C57)',
+    });
+  }
+
+  // ───────────────────── C31/C38 create request ─────────────────────
+
+  /**
+   * POST /reprint — raise a reprint request referencing an ALREADY-RECORDED QC
+   * failure (C31). Records reason, quantity and the requester (C38); the ORIGINAL
+   * order + student are referenced, never re-recorded. Tenant scope is enforced on
+   * the VERIFIED token: a school may only request against its own orders, a vendor
+   * against its own/serviced clients.
+   */
+  async create(user: AuthedUser, dto: CreateReprintDto) {
+    this.assertReason(dto.reason);
+    const ord = await this.pool.query(
+      `SELECT po.id AS order_id, po.project_id, p.client_id, c.owner_vendor_id, c.servicing_vendor_id
+         FROM print_orders po
+         JOIN projects p ON p.id = po.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE po.id = $1`,
+      [dto.order_id],
+    );
+    const o = ord.rows[0];
+    if (!o) throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
+    this.assertCanAccessClient(user, o);
+
+    const projectId = dto.project_id ?? o.project_id ?? null;
+    const r = await this.pool.query(
+      `INSERT INTO reprint_requests
+         (order_id, project_id, original_student_id, reason, quantity, requester_id, status)
+       VALUES ($1,$2,$3,$4,$5,$6,'pending') RETURNING *`,
+      [dto.order_id, projectId, dto.original_student_id, dto.reason, dto.quantity, user.sub],
+    );
+    return { data: this.projectRequest(r.rows[0]) };
+  }
+
+  // ───────────────── C38 resolve (liability + C57 price) ─────────────────
+
+  /**
+   * POST /reprint/:id/resolve — the APPROVER assigns the C38 charge responsibility
+   * (from the cost table), the C57 unit price (from the applicable rate source) and
+   * the billable flag, then records the approver + audits the decision.
+   *
+   *  • production defect / operational mistake → NOT charged to the school
+   *    (billable=false, free replacement).
+   *  • school_data_error / lost_damaged / changed_photo / duplicate → school, and
+   *    billable ONLY once `charge_communicated` attests the school has been told
+   *    the charge + reason (C57).
+   *  • courier → EdumID or logistics (never the school), billable=false.
+   *  • unclear / 'other' → responsibility 'held', status 'hold', charges NOT
+   *    finalised (unit_price/total stay null) — C38 "hold for investigation".
+   * Re-resolving an already-decided reprint is an ADJUSTMENT and is audited (C31).
+   */
+  async resolve(user: AuthedUser, id: string, dto: ResolveReprintDto) {
+    if (!this.isApprover(user)) {
+      throw new ForbiddenException({
+        code: 'RESOLVE_NOT_PERMITTED',
+        message: 'Only a Super Admin or a vendor-side approver may resolve a reprint (C38/C57)',
+      });
+    }
+    const scope = this.scopePredicate(user);
+    const idParam = scope.params.length + 1;
+    const rr = await this.pool.query(
+      `SELECT r.*, c.id AS client_id, c.owner_vendor_id, c.servicing_vendor_id
+         ${ReprintService.BASE_FROM}
+        WHERE r.id = $${idParam} AND ${scope.sql}`,
+      [...scope.params, id],
+    );
+    const row = rr.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (row.status === 'billed') {
+      throw new BadRequestException({
+        code: 'ALREADY_BILLED',
+        message: 'A billed reprint cannot be re-resolved',
+      });
+    }
+    const reason = row.reason as ReprintReason;
+    const fromStatus = row.status as string;
+    const decision = dto.decision ?? 'approved';
+
+    if (decision === 'rejected') {
+      if (!dto.reject_reason?.trim()) {
+        throw new BadRequestException({
+          code: 'REJECT_REASON_REQUIRED',
+          message: 'A rejection requires a reject_reason (C38 records the reason)',
+        });
+      }
+      const upd = await this.pool.query(
+        `UPDATE reprint_requests
+            SET status = 'rejected', reject_reason = $1, approver_id = $2, approved_at = now()
+          WHERE id = $3 RETURNING *`,
+        [dto.reject_reason.trim(), user.sub, id],
+      );
+      await this.audit(id, 'reject', user.sub, fromStatus, 'rejected', {
+        reject_reason: dto.reject_reason.trim(),
+      });
+      return { data: this.projectRequest(upd.rows[0]) };
+    }
+
+    // Quantity adjustment (C31) — defaults to the recorded quantity.
+    const quantity = dto.quantity ?? row.quantity;
+    const quantityChanged = dto.quantity !== undefined && dto.quantity !== row.quantity;
+
+    // Responsibility: computed from reason; only the genuine C38 courier tie may be
+    // overridden (courier_* → 'edumid' | 'logistics'), never onto the school.
+    let responsibility = this.responsibilityForReason(reason);
+    const override = dto.charge_responsibility;
+    if (override && override !== responsibility) {
+      const isCourier = reason === 'courier_damage' || reason === 'courier_loss';
+      const allowed = isCourier && (override === 'edumid' || override === 'logistics');
+      if (!allowed) {
+        throw new BadRequestException({
+          code: 'RESPONSIBILITY_NOT_PERMITTED',
+          message: 'C38 fixes the responsible party for this reason (C38 cost table)',
+        });
+      }
+      responsibility = override;
+    }
+    // An explicit hold, or an unclear responsibility, is held for investigation and
+    // charges are NOT finalised (C38).
+    if (decision === 'hold') responsibility = 'held';
+
+    let unitPrice: number | null = null;
+    let totalCharge: number | null = null;
+    let rateSource: RateSource | null = null;
+    let status: string;
+    let billable = false;
+
+    if (responsibility === 'held') {
+      // C38: hold for investigation, DO NOT finalise charges.
+      status = 'hold';
+    } else {
+      const rate = await this.resolveRate(row.owner_vendor_id);
+      if (rate) {
+        unitPrice = rate.unit_price;
+        rateSource = rate.rate_source;
+        totalCharge = Math.round(unitPrice * quantity * 100) / 100;
+      } else if (responsibility === 'school') {
+        // C57: the school must be told the CHARGE; without a configured rate we
+        // cannot compute one, so a school-responsible reprint cannot be resolved.
+        throw new BadRequestException({
+          code: 'NO_REPRINT_RATE',
+          message: 'No active reprint rate configured to compute the school charge (C57)',
+        });
+      }
+      status = 'approved';
+      // C57: billable ONLY for a school responsibility AND only once the school has
+      // been told the charge + reason. Verified defects/operational mistakes are not
+      // charged to the school (billable=false).
+      billable = responsibility === 'school' && dto.charge_communicated === true;
+    }
+
+    const upd = await this.pool.query(
+      `UPDATE reprint_requests
+          SET charge_responsibility = $1,
+              rate_source = $2,
+              unit_price = $3,
+              total_charge = $4,
+              billable = $5,
+              quantity = $6,
+              approver_id = $7,
+              status = $8,
+              approved_at = CASE WHEN $8 = 'approved' THEN now() ELSE approved_at END
+        WHERE id = $9 RETURNING *`,
+      [responsibility, rateSource, unitPrice, totalCharge, billable, quantity, user.sub, status, id],
+    );
+
+    // C57/C31: approvals AND adjustments are audited. Re-resolving a decided reprint
+    // is an adjustment capturing the prior → new liability/price/quantity.
+    const isAdjustment = fromStatus !== 'pending';
+    await this.audit(id, isAdjustment ? 'adjustment' : 'approve', user.sub, fromStatus, status, {
+      reason,
+      responsibility,
+      previous_responsibility: row.charge_responsibility ?? null,
+      quantity,
+      previous_quantity: row.quantity,
+      quantity_changed: quantityChanged,
+      rate_source: rateSource,
+      unit_price: unitPrice,
+      total_charge: totalCharge,
+      billable,
+      charge_communicated: dto.charge_communicated === true,
+    });
+
+    return {
+      data: this.projectRequest(upd.rows[0]),
+      // C57: the school must be told the charge + reason before confirming a billable reprint.
+      message:
+        responsibility === 'school' && !billable
+          ? 'School-responsible reprint resolved but NOT yet billable — tell the school the charge + reason (C57), then bill after they confirm.'
+          : undefined,
+    };
+  }
+
+  // ───────────────────── C57 bill (school confirmed) ─────────────────────
+
+  /**
+   * POST /reprint/:id/bill — mark a reprint BILLED only AFTER the school has
+   * confirmed the charge + reason (C57). Requires the reprint to already be
+   * billable (i.e. a school responsibility resolved WITH the charge communicated);
+   * free replacements and held reprints are never billed to the school.
+   */
+  async bill(user: AuthedUser, id: string, dto: BillReprintDto) {
+    if (!this.isApprover(user)) {
+      throw new ForbiddenException({
+        code: 'BILL_NOT_PERMITTED',
+        message: 'Only a Super Admin or a vendor-side approver may bill a reprint (C57)',
+      });
+    }
+    if (dto.school_confirmed !== true) {
+      throw new BadRequestException({
+        code: 'SCHOOL_CONFIRMATION_REQUIRED',
+        message: 'The school must confirm the charge + reason before billing (C57)',
+      });
+    }
+    const scope = this.scopePredicate(user);
+    const idParam = scope.params.length + 1;
+    const rr = await this.pool.query(
+      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
+      [...scope.params, id],
+    );
+    const row = rr.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (row.status === 'billed') {
+      throw new BadRequestException({ code: 'ALREADY_BILLED', message: 'Reprint already billed' });
+    }
+    if (!row.billable) {
+      // Not billable = a free replacement (defect/operational mistake) or a held
+      // reprint whose charges are not finalised — nothing to bill the school (C38/C57).
+      throw new BadRequestException({
+        code: 'NOT_BILLABLE',
+        message:
+          'This reprint is not chargeable to the school (free replacement or held); the school must first be told the charge + reason (C57)',
+      });
+    }
+    const upd = await this.pool.query(
+      `UPDATE reprint_requests
+          SET status = 'billed', billed_at = now(), approver_id = COALESCE(approver_id, $1)
+        WHERE id = $2 RETURNING *`,
+      [user.sub, id],
+    );
+    await this.audit(id, 'bill', user.sub, row.status, 'billed', {
+      total_charge: row.total_charge === null ? null : Number(row.total_charge),
+      school_confirmed: true,
+    });
+    return { data: this.projectRequest(upd.rows[0]) };
+  }
+
+  // ───────────────────────── C38 listing + report ─────────────────────────
+
+  /** GET /reprint — scoped list (school own; vendor own + view-only subs; SA all). */
+  async list(user: AuthedUser, query: ListReprintsQuery) {
+    const scope = this.scopePredicate(user);
+    const params: unknown[] = [...scope.params];
+    const filters: string[] = [];
+    if (query.status) {
+      params.push(query.status);
+      filters.push(`r.status = $${params.length}`);
+    }
+    if (query.order_id) {
+      params.push(query.order_id);
+      filters.push(`r.order_id = $${params.length}`);
+    }
+    if (query.project_id) {
+      params.push(query.project_id);
+      filters.push(`r.project_id = $${params.length}`);
+    }
+    const where = [scope.sql, ...filters].join(' AND ');
+    const r = await this.pool.query(
+      `SELECT r.* ${ReprintService.BASE_FROM} WHERE ${where}
+        ORDER BY r.created_at DESC`,
+      params,
+    );
+    return { data: r.rows.map((row) => this.projectRequest(row)) };
+  }
+
+  /**
+   * GET /reprint/report — C38 report, scoped to the caller. CUSTOMER BILLING
+   * (billable, charged to the school) is tracked SEPARATELY from INTERNAL COST
+   * LIABILITY (non-billable, borne by EdumID/vendor/subvendor/logistics), and FREE
+   * replacements are included explicitly. Held reprints (charges not finalised) are
+   * reported on their own.
+   */
+  async report(user: AuthedUser, query: { date_from?: string; date_to?: string }) {
+    const scope = this.scopePredicate(user);
+    const params: unknown[] = [...scope.params];
+    const dateFilter = (col: string) => {
+      const parts: string[] = [];
+      if (query.date_from) {
+        params.push(query.date_from);
+        parts.push(`${col} >= $${params.length}::date`);
+      }
+      if (query.date_to) {
+        params.push(query.date_to);
+        parts.push(`${col} <= $${params.length}::date`);
+      }
+      return parts.length ? ` AND ${parts.join(' AND ')}` : '';
+    };
+    const where = scope.sql;
+
+    const totals = await this.pool.query(
+      `SELECT
+         COUNT(*)::int AS total_reprints,
+         COALESCE(SUM(r.quantity),0)::int AS total_quantity,
+         COUNT(*) FILTER (WHERE r.billable)::int AS billable_count,
+         COALESCE(SUM(r.total_charge) FILTER (WHERE r.billable),0) AS customer_billing_total,
+         COUNT(*) FILTER (WHERE NOT r.billable AND r.charge_responsibility <> 'held')::int
+           AS free_replacement_count,
+         COALESCE(SUM(r.quantity) FILTER (WHERE NOT r.billable AND r.charge_responsibility <> 'held'),0)::int
+           AS free_replacement_quantity,
+         COALESCE(SUM(r.total_charge) FILTER (WHERE NOT r.billable AND r.charge_responsibility <> 'held'),0)
+           AS internal_cost_liability_total,
+         COUNT(*) FILTER (WHERE r.charge_responsibility = 'held')::int AS held_count,
+         COALESCE(SUM(r.quantity) FILTER (WHERE r.charge_responsibility = 'held'),0)::int AS held_quantity
+        ${ReprintService.BASE_FROM}
+        WHERE ${where}${dateFilter('r.created_at')}`,
+      params,
+    );
+    const t = totals.rows[0] ?? {};
+
+    const byResponsibility = await this.pool.query(
+      `SELECT r.charge_responsibility,
+              COUNT(*)::int AS count,
+              COALESCE(SUM(r.quantity),0)::int AS quantity,
+              COALESCE(SUM(r.total_charge),0) AS total_charge,
+              BOOL_OR(r.billable) AS billable
+         ${ReprintService.BASE_FROM}
+        WHERE ${where}${dateFilter('r.created_at')}
+        GROUP BY r.charge_responsibility
+        ORDER BY r.charge_responsibility NULLS LAST`,
+      params,
+    );
+
+    const scopeName = this.isSuperAdmin(user) ? 'platform' : this.isVendor(user) ? 'vendor' : 'client';
+    return {
+      data: {
+        scope: scopeName,
+        // C38: CUSTOMER BILLING (charged to the school) — separate ledger.
+        customer_billing: {
+          billable_count: Number(t.billable_count ?? 0),
+          total: Number(t.customer_billing_total ?? 0),
+        },
+        // C38: FREE replacements (defects + operational mistakes) — included in reports.
+        free_replacements: {
+          count: Number(t.free_replacement_count ?? 0),
+          quantity: Number(t.free_replacement_quantity ?? 0),
+        },
+        // C38: INTERNAL COST LIABILITY (not charged to the school) — separate ledger.
+        internal_cost_liability: {
+          count: Number(t.free_replacement_count ?? 0),
+          quantity: Number(t.free_replacement_quantity ?? 0),
+          total: Number(t.internal_cost_liability_total ?? 0),
+        },
+        // C38: held for investigation — charges NOT finalised.
+        held: {
+          count: Number(t.held_count ?? 0),
+          quantity: Number(t.held_quantity ?? 0),
+        },
+        totals: {
+          reprints: Number(t.total_reprints ?? 0),
+          quantity: Number(t.total_quantity ?? 0),
+        },
+        by_responsibility: byResponsibility.rows.map((r) => ({
+          charge_responsibility: r.charge_responsibility,
+          count: Number(r.count ?? 0),
+          quantity: Number(r.quantity ?? 0),
+          total_charge: Number(r.total_charge ?? 0),
+          billable: !!r.billable,
+        })),
+      },
+    };
+  }
+
+  // ───────────────────────── projections ─────────────────────────
+
+  private projectRate(row: any) {
+    return {
+      id: row.id,
+      scope: row.scope,
+      vendor_id: row.vendor_id ?? null,
+      unit_price: Number(row.unit_price),
+      max_price: row.max_price === null || row.max_price === undefined ? null : Number(row.max_price),
+      set_by: row.set_by ?? null,
+      active: row.active,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  }
+
+  private projectRequest(row: any) {
+    return {
+      id: row.id,
+      order_id: row.order_id,
+      project_id: row.project_id ?? null,
+      original_student_id: row.original_student_id,
+      reason: row.reason,
+      quantity: row.quantity,
+      charge_responsibility: row.charge_responsibility ?? null,
+      rate_source: row.rate_source ?? null,
+      unit_price: row.unit_price === null || row.unit_price === undefined ? null : Number(row.unit_price),
+      total_charge: row.total_charge === null || row.total_charge === undefined ? null : Number(row.total_charge),
+      billable: !!row.billable,
+      requester_id: row.requester_id ?? null,
+      approver_id: row.approver_id ?? null,
+      status: row.status,
+      reject_reason: row.reject_reason ?? null,
+      created_at: row.created_at,
+      approved_at: row.approved_at ?? null,
+      billed_at: row.billed_at ?? null,
+    };
+  }
+}
