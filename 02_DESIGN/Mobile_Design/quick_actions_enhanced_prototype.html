@@ -230,6 +230,19 @@ button{font-family:inherit}
 .stage-title{position:fixed;top:16px;left:50%;transform:translateX(-50%);font-size:12px;color:#4a545e;
   background:#fff;border:1px solid #d9dfe6;border-radius:20px;padding:6px 16px;box-shadow:var(--elev-1);z-index:5;white-space:nowrap}
 @media (max-width:900px){.device-frame:nth-child(2){display:none}}
+/* live incoming-call preview (voice) */
+.call-mock{background:linear-gradient(160deg,#1d2330,#12161f);border-radius:var(--r-lg);padding:22px 18px 18px;text-align:center;color:#fff;margin-bottom:12px}
+.call-mock .cm-app{font-size:10.5px;letter-spacing:.5px;color:#9aa3b2;display:flex;align-items:center;justify-content:center;gap:5px}
+.call-mock .cm-label{font-size:12.5px;font-weight:600;color:#cfd5df;margin-top:14px}
+.call-mock .cm-avatar{width:64px;height:64px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;margin:14px auto 10px}
+.call-mock .cm-school{font-size:15.5px;font-weight:700}
+.call-mock .cm-stu{font-size:12px;color:#b6becb;margin-top:3px}
+.call-mock .cm-chip{display:inline-block;background:var(--brand);color:#fff;font-size:11px;font-weight:700;border-radius:20px;padding:5px 13px;margin-top:10px}
+.call-mock .cm-note{font-size:11px;color:#9aa3b2;margin-top:10px;line-height:1.4}
+.call-mock .cm-actions{display:flex;justify-content:center;gap:22px;margin-top:16px}
+.call-mock .cm-dec,.call-mock .cm-acc{flex:0 0 auto;min-width:92px;padding:9px 16px;border-radius:24px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.call-mock .cm-dec{background:#e5484d;color:#fff}
+.call-mock .cm-acc{background:#2e9e5b;color:#fff}
 </style>
 </head>
 <body>
@@ -293,7 +306,9 @@ var ED_IC={
   bolt:'<path d="M7 2v11h3v9l7-12h-4l4-8z"/>',
   bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
   sliders:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
-  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>'
+  lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>',
+  phone:'<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>',
+  person:'<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>'
 };
 function ED_ic(n,s){var p=ED_IC[n];s=s||22;
   return p?'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="currentColor"><path d="'+p.replace(/<path d="|"\/>/g,'')+'"/></svg>':'<svg width="'+s+'"></svg>';}
@@ -303,8 +318,8 @@ function ED_esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 var ED_state={
   n:{step:1,title:'',desc:'',date:'Today',dateLabel:'Nov 25, 2026',aud:'everyone',
      classes:['Class 10A'],push:true,voice:true,rec:false,schedule:false,attach:false},
-  v:{sel:null,clips:{Present:null,Absent:null,Leave:null}},
-  at:{master:true,on:{Present:false,Absent:true,Leave:true},
+  v:{sel:null,clips:{Present:null,Absent:null,Late:null,Leave:null}},
+  at:{master:true,on:{Present:false,Absent:true,Late:true,Leave:true},
       callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,
       sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,
       appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true},
@@ -439,11 +454,11 @@ function ED_vRender(){
         '<span style="color:var(--brand);flex:0 0 auto">'+ED_ic('info',20)+'</span>'+
         '<span style="font-size:12.5px;color:var(--brand-dark);line-height:1.45">Upload one recording per attendance status. Parents hear it as an incoming call.</span></div>';
   // progress
-  h+='<div class="section-h"><h2>Clips ready</h2><span class="count">'+done+' of 3</span></div>'+
-     '<div class="progress"><i style="width:'+Math.round(done/3*100)+'%"></i></div>';
+  h+='<div class="section-h"><h2>Clips ready</h2><span class="count">'+done+' of 4</span></div>'+
+     '<div class="progress"><i style="width:'+Math.round(done/4*100)+'%"></i></div>';
   // rows
   h+='<div class="section-h"><h2>Attendance statuses</h2><span class="count">tap a row to preview</span></div>';
-  h+='<div class="card">'+['Present','Absent','Leave'].map(function(k){
+  h+='<div class="card">'+['Present','Absent','Late','Leave'].map(function(k){
     var clip=st.clips[k];
     var badge=clip?'<span class="badge ok">'+ED_ic('check',12)+'Uploaded</span>'
                   :'<span class="badge none">No clip yet</span>';
@@ -458,6 +473,19 @@ function ED_vRender(){
       '<button class="btn primary sm" data-act="vupload" data-v="'+k+'">'+ED_ic(clip?'mic':'upload',16)+(clip?'Re-record':'Upload')+'</button>'+
     '</div>';
   }).join('')+'</div>';
+  // live incoming-call preview (dark mock) — re-renders with the selected status
+  var sel=st.sel||'Present', selClip=st.clips[sel];
+  h+='<div class="section-h"><h2>Live preview</h2><span class="count">'+sel+' call</span></div>'+
+     '<div class="call-mock">'+
+       '<div class="cm-app">'+ED_ic('phone',12)+' Sunrise Public School &middot; EdumID</div>'+
+       '<div class="cm-label">Incoming call</div>'+
+       '<div class="cm-avatar">'+ED_ic('person',32)+'</div>'+
+       '<div class="cm-school">Sunrise Public School</div>'+
+       '<div class="cm-stu">Aarav Sharma &middot; Class 8-A</div>'+
+       '<div class="cm-chip">Attendance: '+sel+'</div>'+
+       '<div class="cm-note">'+(selClip?('Playing &ldquo;'+ED_esc(selClip.name)+'&rdquo; &middot; '+ED_esc(selClip.dur)):'No clip for '+sel+' yet &mdash; upload to hear it here')+'</div>'+
+       '<div class="cm-actions"><span class="cm-dec">'+ED_ic('close',16)+'Decline</span><span class="cm-acc">'+ED_ic('phone',16)+'Accept</span></div>'+
+     '</div>';
   // quick defaults
   h+='<div class="section-h"><h2>Quick start</h2></div><div class="card">'+
     '<div class="toggle-row"><span class="tr-t"><b>Use default school clips</b><span>Generic Present / Absent / Leave voices</span></span>'+
@@ -470,7 +498,7 @@ function ED_vRender(){
   var canSave=done>0;
   document.getElementById('ED_vActions').innerHTML=
     '<button class="btn text" data-act="vcancel">Reset</button>'+
-    '<button class="btn primary" data-act="vsave" '+(canSave?'':'disabled')+'>'+ED_ic('check',18)+'Save clips ('+done+'/3)</button>';
+    '<button class="btn primary" data-act="vsave" '+(canSave?'':'disabled')+'>'+ED_ic('check',18)+'Save clips ('+done+'/4)</button>';
 }
 
 /* ---------- SMS format preview (locked EdumID branding) ---------- */
@@ -514,8 +542,9 @@ function ED_aRender(){
   h+='<div class="section-h"><h2>Notify on status</h2><span class="count">per attendance status</span></div>'+
      '<div class="card" style="'+dim+'">'+
        trow('Present','Call when marked present','on.Present',at.on.Present)+
-       trow('Absent','Call when marked absent','on.Absent',at.on.Absent)+
-       trow('Leave','Call when leave is approved','on.Leave',at.on.Leave)+
+       trow('Absent','Call parents when marked absent','on.Absent',at.on.Absent)+
+       trow('Late','Call parents when marked late','on.Late',at.on.Late)+
+       trow('Leave','Call parents when on leave','on.Leave',at.on.Leave)+
      '</div>';
   // delivery options
   h+='<div class="section-h"><h2>Delivery</h2><span class="count">free channels</span></div><div class="card" style="'+dim+'">'+
@@ -547,11 +576,11 @@ function ED_aRender(){
      trow('Quiet hours','No calls 9 PM – 7 AM','quiet',at.quiet)+'</div>';
   h+='<div class="hint" style="margin-top:12px">Settings apply to the Principal &amp; Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.</div>';
   s.innerHTML=h;
-  var onCount=['Present','Absent','Leave'].filter(function(k){return at.on[k];}).length;
+  var onCount=['Present','Absent','Late','Leave'].filter(function(k){return at.on[k];}).length;
   document.getElementById('ED_aActions').innerHTML=
     '<button class="btn text" data-act="atreset">Reset</button>'+
     '<button class="btn primary" data-act="atsave" '+(at.master?'':'disabled')+'>'+ED_ic('check',18)+
-      'Save ('+onCount+' of 3 statuses)</button>';
+      'Save ('+onCount+' of 4 statuses)</button>';
 }
 
 /* ---------- snackbars ---------- */
@@ -630,7 +659,7 @@ function ED_notifOpen(){
 function ED_notifClose(){ var s=document.getElementById('ED_notifScrim'); if(s) s.remove(); }
 
 /* ---------- voice: mock upload ---------- */
-var ED_MOCKS={Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},Leave:{name:'leave-clip.mp3',dur:'0:07'}};
+var ED_MOCKS={Present:{name:'present-clip.mp3',dur:'0:08'},Absent:{name:'absent-clip.mp3',dur:'0:06'},Late:{name:'late-clip.mp3',dur:'0:05'},Leave:{name:'leave-clip.mp3',dur:'0:07'}};
 
 /* ---------------- events ---------------- */
 document.addEventListener('click',function(e){
@@ -674,22 +703,22 @@ document.addEventListener('click',function(e){
     else { ED_state.at[kk]=!(t.getAttribute('aria-checked')==='true'); }
     ED_aRender(); return;
   }
-  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
+  if(a==='atreset'){ ED_state.at={master:true,on:{Present:false,Absent:true,Late:true,Leave:true},callClip:true,dailySummary:true,summaryTime:'4:30 PM',quiet:false,sms:true,smsDaily:true,smsTime:'5:00 PM',smsFree:true,smsCount:0,appName:'Sunrise Public School EdumID',appLink:'edumid.app/s/sunrise-public',smsIncludeLink:true}; ED_aRender(); ED_snack('ED_atFrame','Attendance settings reset'); return; }
   if(a==='atstime'){ var times=['5:00 PM','5:30 PM','6:00 PM','Right after attendance']; var ci=times.indexOf(ED_state.at.smsTime); ED_state.at.smsTime=times[(ci+1)%times.length]; ED_aRender(); ED_snack('ED_atFrame','SMS time set to '+ED_state.at.smsTime); return; }
   if(a==='atsmscount'){ ED_snack('ED_atFrame','Free SMS: no per-message charge. Daily attendance summary goes to every parent.'); return; }
   if(a==='atbrand'){ ED_snack('ED_atFrame','Powered by EdumID is mandatory branding and cannot be removed or edited.'); return; }
   if(a==='atcopylink'){ ED_snack('ED_atFrame','App link copied: '+ED_state.at.appLink); return; }
-  if(a==='atsave'){ var oc=['Present','Absent','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
+  if(a==='atsave'){ var oc=['Present','Absent','Late','Leave'].filter(function(k){return ED_state.at.on[k];}).length;
     var ch=[]; if(ED_state.at.callClip) ch.push('voice call'); if(ED_state.at.smsDaily) ch.push('free SMS'); if(ED_state.at.dailySummary) ch.push('summary');
-    ED_snack('ED_atFrame','Saved · '+oc+' of 3 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
+    ED_snack('ED_atFrame','Saved · '+oc+' of 4 statuses via '+(ch.length?ch.join(' + '):'no channel')); return; }
   // voice
   if(a==='vsel'){ ED_state.v.sel=(ED_state.v.sel===t.getAttribute('data-v'))?null:t.getAttribute('data-v'); ED_vRender(); return; }
   if(a==='vupload'){ var k=t.getAttribute('data-v'); ED_state.v.clips[k]={name:ED_MOCKS[k].name,dur:ED_MOCKS[k].dur};
     ED_vRender(); ED_snack('ED_voiceFrame',k+' clip uploaded','Remove',function(){ ED_state.v.clips[k]=null; ED_vRender(); }); return; }
   if(a==='vplay'){ ED_snack('ED_voiceFrame','Playing '+t.getAttribute('data-v')+' clip…'); return; }
-  if(a==='vdefault'){ ['Present','Absent','Leave'].forEach(function(k){ ED_state.v.clips[k]=ED_MOCKS[k]; }); ED_vRender(); ED_snack('ED_voiceFrame','Default school clips applied to all 3'); return; }
+  if(a==='vdefault'){ ['Present','Absent','Late','Leave'].forEach(function(k){ ED_state.v.clips[k]=ED_MOCKS[k]; }); ED_vRender(); ED_snack('ED_voiceFrame','Default clips loaded for all statuses'); return; }
   if(a==='vrec'){ var k2=ED_state.v.sel||'Present'; ED_state.v.clips[k2]={name:'live-'+k2.toLowerCase()+'.m4a',dur:'0:05'}; ED_vRender(); ED_snack('ED_voiceFrame','Recorded live clip for '+k2); return; }
-  if(a==='vcancel'){ ED_state.v.clips={Present:null,Absent:null,Leave:null}; ED_state.v.sel=null; ED_vRender(); return; }
+  if(a==='vcancel'){ ED_state.v.clips={Present:null,Absent:null,Late:null,Leave:null}; ED_state.v.sel=null; ED_vRender(); return; }
   if(a==='vsave'){ var d=Object.keys(ED_state.v.clips).filter(function(k){return ED_state.v.clips[k];}).length;
     ED_snack('ED_voiceFrame',d+' call clip'+(d>1?'s':'')+' saved'); return; }
 });
