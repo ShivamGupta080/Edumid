@@ -1428,6 +1428,18 @@ const student = {
     ] },
   qrToken: 'EYJhbGciOiJIUzI1NiJ9.eyJzdHVkZW50IjoiYWRtLTIwMjQtMDg3MSIsImV4cCI6MTc4MTYwMDAwMH0.Ks8dQ2fT1mR9aB4v',
 };
+/* D-021-A canonical login identifier for the demo student — the registered mobile
+   the login screen pre-fills. student.guardian is not defined in this mock, so the
+   literal fallback IS the canonical value; kept in ONE place so login and forgot
+   always validate against the same number. */
+function STU_regMobile() {
+  return (student.guardian && student.guardian[0] ? student.guardian[0][1] : '9898 010 210');
+}
+/* Normalise a phone input to digits, tolerant of spacing / +91 / '91' prefixes. */
+function STU_mobileKey(s) {
+  var d = String(s == null ? '' : s).replace(/\D/g, '');
+  return (d.length === 12 && d.slice(0, 2) === '91') ? d.slice(2) : d;
+}
 /* School-configurable V-card extras (school sets once via settings store 'vcard_extras'). */
 const schoolExtras = {
   upiId: 'gvps@upi', feeAmount: '2500', paymentLink: 'https://razorpay.me/greenvalley',
@@ -2233,7 +2245,7 @@ function screenLogin() {
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
     '<div class="field"><label class="f-label" for="f-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + (student.guardian && student.guardian[0] ? student.guardian[0][1] : '9898 010 210') + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + STU_regMobile() + '"></div></div>' +
     '<div class="field"><label class="f-label" for="f-adm">Admission number</label><div class="f-box">' + ic('badge', 'sm') + '<input id="f-adm" type="text" placeholder="e.g. GVPS-2026-0142" value="' + student.admission + '"></div></div>' +
     '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="DDMMYYYY · date of birth" value="14082014"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
     '<span class="f-helper">Default password is your date of birth (DDMMYYYY). Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
@@ -2244,18 +2256,71 @@ function screenLogin() {
   '</div></section>';
 }
 
-/* ---------- Screen: Forgot password (D-021) ---------- */
+/* ---------- Screen: Forgot password (D-021-A) ---------- */
+/* D-021-A: the forgot screen collects the SAME login identifiers as the role's
+   login (registered mobile + school code + admission number) and validates ALL
+   of them. The OTP is sent ONLY when every credential matches the record; the
+   FIRST wrong one is named in a specific error (never a generic 'record not
+   found'). Errors render as the app's inline .f-error under the offending field
+   plus a snackbar. */
+function STU_forgotShowErr(id, msg) {
+  var e = document.getElementById(id + '-err');
+  if (e) { e.textContent = msg; e.hidden = false; }
+  var box = document.getElementById(id);
+  if (box) box.focus();
+}
+function STU_forgotClearErrs() {
+  ['fg-mobile', 'fg-school', 'fg-adm'].forEach(function (id) {
+    var e = document.getElementById(id + '-err');
+    if (e) { e.hidden = true; e.textContent = ''; }
+  });
+}
+function STU_forgotCheck() {
+  var mobile = (document.getElementById('fg-mobile') || {}).value || '';
+  var school = (document.getElementById('fg-school') || {}).value || '';
+  var adm    = (document.getElementById('fg-adm')    || {}).value || '';
+  STU_forgotClearErrs();
+  /* 1. Registered mobile — digits-only, tolerant of spacing / +91 / '91'. */
+  if (STU_mobileKey(mobile) !== STU_mobileKey(STU_regMobile())) {
+    STU_forgotShowErr('fg-mobile', 'Mobile number not found');
+    snackbar('Mobile number not found — check the registered mobile number');
+    return;
+  }
+  /* 2. School code. */
+  if (school.trim() !== student.schoolCode) {
+    STU_forgotShowErr('fg-school', 'School Code incorrect');
+    snackbar('School Code incorrect — check the school code');
+    return;
+  }
+  /* 3. Admission number. */
+  if (adm.trim() !== student.admission) {
+    STU_forgotShowErr('fg-adm', 'Admission number incorrect');
+    snackbar('Admission number incorrect — check the admission number');
+    return;
+  }
+  /* All identifiers valid — only now is the OTP sent. */
+  state.authPurpose = 'forgot';
+  state.screen = 'otp';
+  render();
+  focusOtp();
+  snackbar('All credentials verified · 6-digit code sent to +91 ' +
+    STU_mobileKey(STU_regMobile()).slice(0, 2) + '••• ••' + STU_mobileKey(STU_regMobile()).slice(-3));
+}
 function screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your mobile and school code</p>' +
+      '<p>Enter your registered mobile, school code and admission number</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div>' +
+      '<span class="f-error" id="fg-mobile-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div>' +
+      '<span class="f-error" id="fg-school-err" hidden></span></div>' +
+    '<div class="field"><label class="f-label" for="fg-adm">Admission number</label><div class="f-box">' + ic('badge', 'sm') + '<input id="fg-adm" type="text" placeholder="e.g. ADM-2024-0871"></div>' +
+      '<span class="f-error" id="fg-adm-err" hidden></span></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> your registered mobile + school code + admission number all match a record. The first wrong credential is named so you can fix it — nothing else is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -3287,7 +3352,7 @@ function handleAction(act, el) {
     case 'login': state.authPurpose = 'login'; state.screen = 'otp'; render(); focusOtp(); break;
     case 'forgot': state.screen = 'forgot'; render(); break;
     case 'signup': state.screen = 'signup'; render(); break;
-    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); focusOtp(); snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': STU_forgotCheck(); break;
     case 'signup-verify': state.authPurpose = 'signup'; state.screen = 'otp'; render(); focusOtp(); snackbar('Activation code verified · OTP sent to guardian mobile'); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }

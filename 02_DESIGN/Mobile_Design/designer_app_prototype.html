@@ -1534,6 +1534,12 @@ const D_AUTH_ICONS_EXTRA = {
   phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
 };
 Object.assign(D_ICONS, D_AUTH_ICONS_EXTRA);
+/* D-021-A: Vendor/Admin-code field icon — added as a NEW key in a separate extra container
+   (never reuse an existing key; `key` is not already in D_ICONS). */
+const D_AUTH_ICONS_EXTRA2 = {
+  key: "M21 10h-8.35A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.76 0 5.06-1.87 5.73-4.4H16V16h2v-3h1.5c.28 0 .5-.22.5-.5v-2c0-.28-.22-.5-.5-.5zM7 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"
+};
+Object.assign(D_ICONS, D_AUTH_ICONS_EXTRA2);
 
 /* ---------- Config ---------- */
 const D_SEEDS = ['#0F766E','#4F46E5','#1D4ED8','#16A34A','#F59E0B','#E11D48','#7C3AED','#6750A4'];
@@ -1544,7 +1550,9 @@ const D_TAB_SCREENS = { home:'home', queue:'queue', project:'queue', templates:'
 
 /* ---------- Mock data ---------- */
 const D_ME = { name:'Ravi Menon', role:'Designer / Pre-Press', school:'Greenwood Public School', id:'DSN-1042',
-  email:'ravi.menon@greenwood.edu.in', mobile:'9810021042' };
+  email:'ravi.menon@greenwood.edu.in', mobile:'9810021042',
+  /* D-021-A login identifiers — raw 10-digit mobile + Vendor/Admin code, and the demo password */
+  mobileRaw:'9810021042', orgCode:'VD-1042', pass:'edumid@2026' };
 
 const D_PROJECTS = [
   { id:'PRJ-2401', title:'Student ID Cards · Class 6–8', status:'Artwork', due:'28 Nov', prio:'High',
@@ -1790,21 +1798,33 @@ function D_scrBadge(screen){
   return i<0?'':'<span class="scr-num">DS'+(i+1)+'</span>';
 }
 
-/* ================= D-021 Management auth flow (Designer) =================
+/* ================= D-021-A Management auth flow (Designer) =================
    Mirrors the verified Principal pattern, on the D_ namespace.
-   · LOGIN: User ID or registered email + Password (NO school code, no OTP).
-   · FORGOT: registered email + mobile -> OTP to BOTH -> set new password.
+   · LOGIN: Registered mobile number + Vendor/Admin code + Password (no email /
+     user-id, no OTP). Password is the credential issued by the admin / vendor
+     chain (or from the portal approval email + SMS).
+   · FORGOT: Registered mobile number + Vendor/Admin code (the identifier
+     fields, NOT the password) -> OTP sent to mobile/email ONLY if BOTH match
+     the mock record; any wrong field is named specifically ('Mobile number not
+     found' / 'Vendor/Admin code incorrect') — never a generic 'record not found'.
    · SIGNUP: no in-app open signup — public-portal web-flow entry point only.
    · PROFILE: Security & password -> Change password dialog (min 10 chars).
    App boots LOGGED-IN; the login screen is reached via Sign out (logout).
-   Namespace: D_ · own esc helper · own icon container (D_AUTH_ICONS_EXTRA).
+   Namespace: D_ · own esc helper · own icon container (D_AUTH_ICONS_EXTRA / _EXTRA2).
    ======================================================================== */
 function D_AUTH_esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-/* ---------- Auth screen: Login (D-021) — User ID / email + Password, no school code ---------- */
+/* D-021-A: validate BOTH identifier fields (registered mobile + Vendor/Admin code) against the mock record.
+   Returns null when both are correct, else a SPECIFIC error naming the wrong field — never a generic 'record not found'. */
+function D_authCheckIdentity(mobile, orgCode) {
+  if (String(mobile).trim() !== String(D_ME.mobileRaw).trim()) return 'Mobile number not found';
+  if (String(orgCode).trim() !== String(D_ME.orgCode).trim()) return 'Vendor/Admin code incorrect';
+  return null;
+}
+/* ---------- Auth screen: Login (D-021-A) — Registered mobile + Vendor/Admin code + Password, no OTP ---------- */
 function D_screenLogin() {
   return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -1813,8 +1833,9 @@ function D_screenLogin() {
       '<p>Management sign in · admin-issued credentials</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
-    '<div class="field"><label class="f-label" for="f-userid">User ID or registered email</label><div class="f-box">' + D_ic('person', 'sm') + '<input id="f-userid" type="text" placeholder="e.g. DSN-1042 / name@greenwood.edu.in" value="' + D_AUTH_esc(D_ME.email) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + D_ic('visibility') + '</button></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + D_AUTH_esc(D_ME.mobileRaw) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-orgcode">Vendor / Admin code</label><div class="f-box">' + D_ic('key', 'sm') + '<input id="f-orgcode" type="text" placeholder="e.g. VD-1042" value="' + D_AUTH_esc(D_ME.orgCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="' + D_AUTH_esc(D_ME.pass) + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + D_ic('visibility') + '</button></div>' +
     '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
     '<div class="auth-note">' + D_ic('verified_user', 'sm') + '<div class="body-small"><b>Management access</b> — credentials issued after Main Vendor chain approval (C73 · web-only role). No open signup inside the app.</div></div>' +
@@ -1822,18 +1843,18 @@ function D_screenLogin() {
     '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
   '</div></section>';
 }
-/* ---------- Auth screen: Forgot password (D-021) — registered email + mobile OTP, no school code ---------- */
+/* ---------- Auth screen: Forgot password (D-021-A) — registered mobile + Vendor/Admin code, OTP to mobile/email ---------- */
 function D_screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + D_ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your registered email and mobile</p>' +
+      '<p>Enter your registered mobile and vendor/admin code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-email">Registered email</label><div class="f-box">' + D_ic('mail', 'sm') + '<input id="fg-email" type="email" placeholder="name@greenwood.edu.in" value="' + D_AUTH_esc(D_ME.email) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + D_AUTH_esc(D_ME.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + D_AUTH_esc(D_ME.mobileRaw) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-orgcode">Vendor / Admin code</label><div class="f-box">' + D_ic('key', 'sm') + '<input id="fg-orgcode" type="text" placeholder="e.g. VD-1042" value="' + D_AUTH_esc(D_ME.orgCode) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + D_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the email + mobile match a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + D_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>your registered mobile and email</b> — only if the mobile number + vendor/admin code both match a record (server-checked). A wrong field is named; nothing else is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -2646,10 +2667,22 @@ function D_handleAction(act,el){
     case 'submit-review': D_snackbar('Submitted for review · routed to Principal / approvers (84·17)'); break;
     case 'ticket-send': D_snackbar('Support ticket submitted · routed to platform team'); break;
     /* --- Auth flow (D-021 management) --- */
-    case 'login': D_state.authPurpose=''; D_state.loggedIn=true; D_state.screen='home'; D_render(); D_snackbar('Signed in · welcome back, '+D_ME.name); break;
+    case 'login': {
+      const lMob = (document.getElementById('f-mobile') || {}).value || '';
+      const lOrg = (document.getElementById('f-orgcode') || {}).value || '';
+      const lErr = D_authCheckIdentity(lMob, lOrg);
+      if (lErr) { D_snackbar(lErr); break; }
+      D_state.authPurpose=''; D_state.loggedIn=true; D_state.screen='home'; D_render(); D_snackbar('Signed in · welcome back, '+D_ME.name); break;
+    }
     case 'forgot': D_state.screen='forgot'; D_render(); break;
     case 'signup': D_state.screen='signup'; D_render(); break;
-    case 'forgot-check': D_state.authPurpose='forgot'; D_state.screen='otp'; D_render(); D_focusOtp(); D_snackbar('Record matched · verification code sent to your registered email + mobile'); break;
+    case 'forgot-check': {
+      const fMob = (document.getElementById('fg-mobile') || {}).value || '';
+      const fOrg = (document.getElementById('fg-orgcode') || {}).value || '';
+      const fErr = D_authCheckIdentity(fMob, fOrg);
+      if (fErr) { D_snackbar(fErr); break; }
+      D_state.authPurpose='forgot'; D_state.screen='otp'; D_render(); D_focusOtp(); D_snackbar('Record matched · verification code sent to your registered mobile + email'); break;
+    }
     case 'portal-signup': D_snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if (D_state.authPurpose==='forgot') { D_state.screen='resetpass'; D_render(); }
