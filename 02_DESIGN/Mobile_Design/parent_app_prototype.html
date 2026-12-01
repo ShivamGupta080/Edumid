@@ -1323,6 +1323,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
 .PAR_idc-tl-time{font-size:10.5px;color:var(--md-on-surface-variant);margin-top:2px;font-weight:600}
 .PAR_dob-warn{color:var(--md-error);font-weight:700;white-space:nowrap}
 .PAR_idc-acts{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+/* D-021-A (Parent): specific wrong-credential field state for the forgot screen.
+   Own PAR_-namespaced style — only paints the offending .f-box; the inline error
+   text reuses the base .field .f-error rule. */
+.field.PAR_auth-err .f-box{border-bottom:2px solid var(--md-error)}
+.field.PAR_auth-err .f-box .ic{color:var(--md-error)}
 </style>
 </head>
 <body>
@@ -1758,6 +1763,11 @@ const parent = {
   name: 'Rakesh Sharma',
   relation: 'Father / Guardian 1',
   phone: '+91 98••• ••543',
+  // D-021-A: canonical credentials the forgot-password flow validates each field
+  // against. `mobileRaw` is the un-masked 10-digit mobile (mirrors `phone` tail 543);
+  // `schoolCode` mirrors the guardian's linked ward (wards[0].schoolCode).
+  mobileRaw: '9812345543',
+  schoolCode: 'GVPS-1102',
   email: 'rakesh.sharma@example.com',
   student: 'Aarav Sharma',
 };
@@ -2840,7 +2850,7 @@ function screenForgot() {
     '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
     '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + student.schoolCode + '"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a guardian record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We check <b>each field</b> against your guardian record and send a 6-digit code <b>only if</b> the mobile <i>and</i> school code are both correct. A wrong field is called out specifically — no code is sent, and nothing else is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -3238,6 +3248,66 @@ function render() {
   _prevScreen = state.screen;
 }
 
+/* ---------- D-021-A: forgot-password per-field credential validation ----------
+   The mock guardian record (`parent`) carries canonical `mobileRaw` (10-digit) and
+   `schoolCode`. Each identifier the user submits is compared to the record and the
+   FIRST wrong field is reported with a SPECIFIC error (inline under that field +
+   snackbar). The OTP is sent only when every field is valid — no generic
+   "record not found". These helpers are PAR_-namespaced and mutate only the
+   already-rendered forgot screen so the typed values are preserved. */
+function PAR_canonMobile(v) {
+  const d = String(v == null ? '' : v).replace(/\D/g, '');
+  // Tolerate +91 / 0 / spaces / dashes — canonical form is the trailing 10 digits.
+  return d.length > 10 ? d.slice(-10) : d;
+}
+function PAR_clearForgotErrors() {
+  ['fg-mobile', 'fg-school'].forEach(function (id) {
+    const inp = document.getElementById(id);
+    const field = inp && inp.closest ? inp.closest('.field') : null;
+    if (!field) return;
+    const e = field.querySelector('.f-error');
+    if (e) e.remove();
+    field.classList.remove('PAR_auth-err');
+  });
+}
+function PAR_fieldError(inputId, msg) {
+  const inp = document.getElementById(inputId);
+  const field = inp && inp.closest ? inp.closest('.field') : null;
+  if (!field) { snackbar(msg); return; }
+  const e = field.querySelector('.f-error');
+  if (e) e.remove();
+  const span = document.createElement('span');
+  span.className = 'f-error';
+  span.textContent = msg;               // textContent — no HTML injection of any value
+  field.appendChild(span);
+  field.classList.add('PAR_auth-err');
+}
+function PAR_forgotCheck() {
+  const mIn = document.getElementById('fg-mobile');
+  const sIn = document.getElementById('fg-school');
+  const mobile = PAR_canonMobile(mIn && mIn.value);
+  const school = String((sIn && sIn.value) || '').trim().toUpperCase();
+  PAR_clearForgotErrors();
+  // Compare entered mobile first, then school code — first wrong field wins and
+  // is named specifically.
+  if (mobile !== parent.mobileRaw) {
+    PAR_fieldError('fg-mobile', 'Mobile number not found');
+    snackbar('Mobile number not found');
+    return;
+  }
+  if (school !== String(parent.schoolCode).trim().toUpperCase()) {
+    PAR_fieldError('fg-school', 'School Code incorrect');
+    snackbar('School Code incorrect');
+    return;
+  }
+  // All identifiers valid -> OTP.
+  state.authPurpose = 'forgot';
+  state.screen = 'otp';
+  render();
+  focusOtp();
+  snackbar('Details verified · verification code sent to your registered mobile');
+}
+
 /* ---------- Actions ---------- */
 function handleAction(act, el) {
   switch (act) {
@@ -3250,7 +3320,7 @@ function handleAction(act, el) {
     /* --- D-021: parent login (mobile + school code) → OTP; forgot → OTP → reset --- */
     case 'login': state.authPurpose = 'login'; state.screen = 'otp'; render(); focusOtp(); break;
     case 'forgot': state.screen = 'forgot'; render(); break;
-    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); focusOtp(); snackbar('Record matched · verification code sent to your registered mobile'); break;
+    case 'forgot-check': PAR_forgotCheck(); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }
       else { state.authPurpose = ''; state.loggedIn = true; state.screen = 'home'; render(); snackbar('Signed in · welcome back, ' + parent.name.split(' ')[0]); }

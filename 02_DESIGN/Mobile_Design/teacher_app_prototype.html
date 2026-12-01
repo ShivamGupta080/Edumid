@@ -1560,7 +1560,7 @@ function T_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').rep
 const T_teacher = {
   name: 'Priya Verma', employeeId: 'EMP-GVPS-0421', school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
   campus: 'Main Campus', designation: 'Senior Teacher', department: 'Mathematics',
-  gender: 'Female', dob: '12 Apr 1988', mobile: '+91 98765 43210', altMobile: '+91 91234 56780',
+  gender: 'Female', dob: '12 Apr 1988', mobile: '+91 98765 43210', mobileRaw: '9876543210', altMobile: '+91 91234 56780',
   email: 'priya.verma@gvps.edu', address: '42 Rosewood Lane, Indiranagar, Bengaluru', pin: '560038',
   emergName: 'Rahul Verma', emergMobile: '+91 99887 76655', emergRelation: 'Spouse',
   employmentType: 'Permanent', joiningDate: '01 Jun 2015', employmentStatus: 'Active',
@@ -2978,10 +2978,10 @@ function T_screenForgot(){
       '<h1>Reset password</h1>' +
       '<p>Enter your mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + T_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + T_ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + T_esc(T_teacher.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + T_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div><span class="f-error" id="fg-mobile-err" style="display:none"></span></div>' +
+    '<div class="field"><label class="f-label" for="fg-school">School code</label><div class="f-box">' + T_ic('school', 'sm') + '<input id="fg-school" type="text" placeholder="e.g. GVPS-1102" value="' + T_esc(T_teacher.schoolCode) + '"></div><span class="f-error" id="fg-school-err" style="display:none"></span></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + T_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + T_ic('info', 'sm') + '<div class="body-small">We send a 6-digit code <b>only if</b> this mobile + school code matches a record. If either is wrong, that field is flagged so you can correct it.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -3057,6 +3057,37 @@ function T_startOtpTimer(){
   clearInterval(T_startOtpTimer._t);
   const tick = () => { s--; if (el) el.textContent = '0:' + String(Math.max(s, 0)).padStart(2, '0'); if (s <= 0) clearInterval(T_startOtpTimer._t); };
   T_startOtpTimer._t = setInterval(tick, 1000);
+}
+
+/* ---------- D-021-A: forgot-password identifier check (mobile + school code) ---------- */
+function T_setForgotErr(id, msg){
+  const el = document.getElementById(id);
+  if (el){ el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; }
+}
+/* Validate ALL login identifiers against the mock teacher record. Returns the specific
+   wrong-credential error for the FIRST invalid one (mobile first, then school code).
+   OTP proceeds ONLY when every credential is valid. */
+function T_forgotCheck(){
+  const mob = ((document.getElementById('fg-mobile') || {}).value || '').replace(/\D/g, '');
+  const sch = ((document.getElementById('fg-school') || {}).value || '').trim();
+  const mobRaw = String(T_teacher.mobileRaw || '').replace(/\D/g, '');
+  const schRaw = String(T_teacher.schoolCode || '').trim();
+  const last10 = mob.length > 10 ? mob.slice(-10) : mob;   /* canonical 10-digit mobile */
+  let errId = '', errMsg = '';
+  if (last10 !== mobRaw){ errId = 'fg-mobile-err'; errMsg = 'Mobile number not found'; }
+  else if (sch.toUpperCase() !== schRaw.toUpperCase()){ errId = 'fg-school-err'; errMsg = 'School Code incorrect'; }
+  /* clear any previous inline errors before re-evaluating */
+  T_setForgotErr('fg-mobile-err', '');
+  T_setForgotErr('fg-school-err', '');
+  if (errId){
+    T_setForgotErr(errId, errMsg);
+    T_snackbar(errMsg);
+    const inp = document.getElementById(errId === 'fg-mobile-err' ? 'fg-mobile' : 'fg-school');
+    if (inp) inp.focus();
+    return;
+  }
+  T_state.authPurpose = 'forgot'; T_state.screen = 'otp'; T_render(); T_focusOtp();
+  T_snackbar('Verification code sent to registered mobile');
 }
 
 function T_screenFor(s){
@@ -3610,7 +3641,7 @@ function T_handleAction(act,el){
     case 'login': T_state.authPurpose='login'; T_state.screen='otp'; T_render(); T_focusOtp(); break;
     case 'forgot': T_state.screen='forgot'; T_render(); break;
     case 'signup': T_state.screen='signup'; T_render(); break;
-    case 'forgot-check': T_state.authPurpose='forgot'; T_state.screen='otp'; T_render(); T_focusOtp(); T_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': T_forgotCheck(); break;
     case 'signup-verify': T_state.authPurpose='signup'; T_state.screen='otp'; T_render(); T_focusOtp(); T_snackbar('Activation code verified · OTP sent to your mobile'); break;
     case 'verify-otp':
       if (T_state.authPurpose==='forgot') { T_state.screen='resetpass'; T_render(); }
