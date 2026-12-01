@@ -49,6 +49,13 @@ export class AttendanceController {
     return this.attendance.classRoster(req.user as AuthedUser, classId);
   }
 
+  /** GET /attendance/records — per-student attendance rows (with record ids) for a class+date (C16). */
+  @Get('records')
+  @RequireScope('client')
+  async records(@Req() req: any, @Query() query: { class_id?: string; att_date?: string }) {
+    return this.attendance.records(req.user as AuthedUser, query);
+  }
+
   /** PATCH /attendance/:id/override — Principal audited override (C16). */
   @Patch(':id/override')
   @RequireScope('client')

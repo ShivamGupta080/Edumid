@@ -138,6 +138,67 @@ export class AttendanceService {
   }
 
   /**
+   * GET /attendance/records?class_id=&att_date= — per-student attendance rows
+   * for ONE class + date, with the attendance record id so a school-wide caller
+   * can run an audited override (C16). Scope: same as classRoster (school-wide
+   * or the caller's assigned class; unassigned 403). Unmarked students appear
+   * with status null (no record yet). C28 projection — no parent PII.
+   */
+  async records(user: AuthedUser, query: { class_id?: string; att_date?: string }) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!query.class_id || !query.att_date) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'class_id and att_date are required',
+      });
+    }
+
+    const classRow = await this.pool.query(
+      `SELECT c.id FROM classes c
+         JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND p.deleted_at IS NULL AND c.deleted_at IS NULL`,
+      [query.class_id, clientId],
+    );
+    if (!classRow.rows[0]) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+
+    const allowed = new Set(await this.resolveMarkableClasses(user, clientId));
+    if (!allowed.has(query.class_id)) {
+      throw new ForbiddenException({
+        code: 'CLASS_NOT_ASSIGNED',
+        message: 'You are not assigned to this class (C16)',
+      });
+    }
+
+    const r = await this.pool.query(
+      `SELECT s.id AS student_id, s.admission_no, s.roll_no, s.full_name,
+              a.id AS attendance_id, a.status, a.previous_status,
+              a.overridden_by, a.overridden_at, a.override_reason
+         FROM students s
+         LEFT JOIN attendance a
+           ON a.student_id = s.id AND a.class_id = s.class_id
+          AND a.att_date = $3 AND a.deleted_at IS NULL
+        WHERE s.client_id = $1 AND s.class_id = $2 AND s.deleted_at IS NULL
+        ORDER BY s.roll_no NULLS LAST, s.full_name`,
+      [clientId, query.class_id, query.att_date],
+    );
+    return {
+      data: r.rows.map((row) => ({
+        studentId: row.student_id,
+        admissionNo: row.admission_no,
+        rollNo: row.roll_no,
+        fullName: row.full_name,
+        status: row.status, // null = unmarked
+        attendanceId: row.attendance_id, // null = no record to override yet
+        previousStatus: row.previous_status,
+        overriddenBy: row.overridden_by,
+        overriddenAt: row.overridden_at,
+        overrideReason: row.override_reason,
+      })),
+    };
+  }
+
+  /**
    * POST /attendance/bulk — bulk-mark a class for a date (daily) or a period.
    * Idempotent per student/date/period (upsert); marked_by is the caller.
    * C16: marks for a class the caller is not assigned to are REJECTED (404 when
