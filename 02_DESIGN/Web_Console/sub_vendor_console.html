@@ -1163,6 +1163,22 @@ tr.sv-drill:focus-visible { outline: 2px solid var(--primary); outline-offset: -
   </div>
 </div>
 
+<div class="modal-scrim" id="svModalWithdraw" role="dialog" aria-modal="true" aria-labelledby="svWithdrawTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="svWithdrawTitle">Request a withdrawal</div>
+        <div class="card-sub">C77 · raised through my Main Vendor · decided by Super Admin at platform level</div>
+      </div>
+    </div>
+    <div class="modal-body" id="svWithdrawBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-withdraw">Cancel</button>
+      <button class="btn btn-primary" data-act="submit-withdraw">Request via Main Vendor</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="svToast"></div>
 
 <div class="modal-scrim" id="svModalAssign" role="dialog" aria-modal="true" aria-labelledby="svAssignTitle">
@@ -2275,6 +2291,7 @@ function ic(name, cls) {
     { id: 'support', label: 'Support', icon: 'messageSquare', group: 'Commercial', badge: 1, badgeTone: 'warn' },
     { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
     { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Finance' },
+    { id: 'settlement', label: 'Settlement', icon: 'creditCard', group: 'Finance' },
     { id: 'profile', label: 'My Profile', icon: 'building', group: 'Finance' },
     { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Insights' },
         { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
@@ -2933,6 +2950,103 @@ function ic(name, cls) {
       '</div>';
   }
 
+  /* ---- Settlement & withdrawal (C77) · separate settlement ledger; Sub Vendor
+     requests withdrawals THROUGH its Main Vendor; Super Admin decides (C77).
+     Platform fees, commissions, refunds and adjustments are deducted BEFORE
+     settlement; only verified, eligible funds are payable. Mock data only. ---- */
+  var SV_SETTLE_MIN = 50000; /* Super Admin rule (settings key finance.settlement.min_payout_threshold) */
+  var SV_SETTLE = [
+    { period: '2026-11', gross: 728400, fees: 21852, commission: 36420, refunds: 260400, adjust: 0, net: 409728, status: 'Open', updated: '26 Nov 2026' },
+    { period: '2026-10', gross: 615200, fees: 18456, commission: 30760, refunds: 0, adjust: -12000, net: 553984, status: 'Paid', updated: '05 Nov 2026' },
+    { period: '2026-09', gross: 498000, fees: 14940, commission: 24900, refunds: 15000, adjust: 0, net: 443160, status: 'Paid', updated: '03 Oct 2026' }
+  ];
+  var SV_WITHDRAWALS = [
+    { id: 'WD-88012', period: '2026-10', amount: 300000, via: SV_me.parentName + ' (' + SV_me.parent + ')', requested: '02 Nov 2026', decided: '05 Nov 2026', status: 'Paid', note: 'NEFT payout · settled' },
+    { id: 'WD-87940', period: '2026-09', amount: 200000, via: SV_me.parentName + ' (' + SV_me.parent + ')', requested: '02 Oct 2026', decided: '03 Oct 2026', status: 'Paid', note: 'NEFT payout · settled' },
+    { id: 'WD-87710', period: '2026-08', amount: 100000, via: SV_me.parentName + ' (' + SV_me.parent + ')', requested: '04 Sep 2026', decided: '—', status: 'Held', note: 'Disputed amount held pending investigation (C77)' }
+  ];
+  function SV_settleTone(s) {
+    return s === 'Paid' || s === 'Approved' ? 'success' : (s === 'Held' || s === 'Rejected') ? 'danger' : (s === 'Pending' || s === 'Requested via Main Vendor') ? 'warn' : 'info';
+  }
+  function SV_settleDeductions(l) {
+    return (Number(l.fees) || 0) + (Number(l.commission) || 0) + (Number(l.refunds) || 0) + (Number(l.adjust) || 0);
+  }
+  function SV_screenSettlement() {
+    var cur = SV_SETTLE[0] || { period: '—', gross: 0, fees: 0, commission: 0, refunds: 0, adjust: 0, net: 0, status: 'Open' };
+    var eligible = Number(cur.net) > 0;
+    var ledgerRows = SV_SETTLE.map(function (l) {
+      return '<tr><td class="num cell-main">' + SV_es(l.period) + '</td><td class="num">' + SV_inr(l.gross) + '</td>' +
+        '<td class="num">' + SV_inr(SV_settleDeductions(l)) + '</td><td class="num">' + SV_inr(l.net) + '</td>' +
+        '<td>' + SV_chip(l.status, SV_settleTone(l.status)) + '</td><td class="cell-sub">' + SV_es(l.updated) + '</td></tr>';
+    }).join('');
+    var wRows = SV_WITHDRAWALS.map(function (w) {
+      return '<tr><td><div class="cell-main">' + SV_es(w.id) + '</div><div class="cell-sub num">' + SV_es(w.period) + '</div></td>' +
+        '<td class="num">' + SV_inr(w.amount) + '</td>' +
+        '<td class="cell-sub">' + SV_es(w.via) + '</td>' +
+        '<td class="cell-sub">' + SV_es(w.requested) + '</td><td class="cell-sub">' + SV_es(w.decided) + '</td>' +
+        '<td>' + SV_chip(w.status, SV_settleTone(w.status)) + '</td>' +
+        '<td class="cell-sub">' + SV_es(w.note) + '</td></tr>';
+    }).join('');
+    return SV_pageHead('Settlement & withdrawal', 'My settlement ledger (C77) · platform fees, commissions, refunds and adjustments deducted before settlement; only verified, eligible funds are payable.',
+      '<button class="btn btn-primary" data-act="open-withdraw">' + ic('creditCard') + 'Request withdrawal</button>') +
+      '<div class="sv-stack" style="margin-top:20px">' +
+      SV_banner('info', 'Requested through my Main Vendor ' + SV_es(SV_me.parent) + ' (' + SV_es(SV_me.parentName) + ')', 'I do not self-approve payouts — the request is raised through my Main Vendor and decided by Super Admin at platform level (C77). Minimum payout threshold ' + SV_inr(SV_SETTLE_MIN) + ' (Super Admin rule).') +
+      '<div class="grid-12">' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Current period · ' + SV_es(cur.period) + '</div>' + SV_chip(cur.status, SV_settleTone(cur.status)) + '</div>' +
+      '<div class="kpi" style="box-shadow:none;border:0;padding:0"><div class="kpi-value num">' + SV_inr(cur.gross) + '</div><div class="kpi-label">Gross collections</div></div>' +
+      '<div class="stat-row" style="margin-top:12px"><span class="stat-label">Platform fees</span><span class="stat-val num">− ' + SV_inr(cur.fees) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Commission</span><span class="stat-val num">− ' + SV_inr(cur.commission) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Refunds</span><span class="stat-val num">− ' + SV_inr(cur.refunds) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Adjustments</span><span class="stat-val num">' + (Number(cur.adjust) ? ((Number(cur.adjust) > 0 ? '− ' : '+ ') + SV_inr(Math.abs(cur.adjust))) : '—') + '</span></div>' +
+      '<div class="stat-row" style="border-top:1px solid var(--outline-variant);padding-top:8px;margin-top:8px"><span class="stat-label">Net payable (verified eligible)</span><span class="stat-val num cell-main">' + SV_inr(cur.net) + '</span></div>' +
+      '</div>' +
+      '<div class="card span-6"><div class="card-head"><div class="card-title">Eligibility (C77)</div></div>' +
+      SV_kvRows([['Minimum payout threshold', SV_inr(SV_SETTLE_MIN)], ['Verified eligible funds', SV_inr(cur.net)], ['Above threshold', eligible ? 'Yes' : 'No'], ['Period status', SV_es(cur.status)]]) +
+      (eligible
+        ? SV_banner('success', 'Eligible to request', 'A withdrawal request must be at least ' + SV_inr(SV_SETTLE_MIN) + ' and no more than ' + SV_inr(cur.net) + ' (C77).')
+        : SV_banner('warn', 'No eligible funds', 'No verified eligible funds are payable for this period (C77).')) +
+      '</div></div>' +
+      '<div class="sv-table-head"><h2>Withdrawal requests · via Main Vendor</h2><span class="chip primary">' + SV_WITHDRAWALS.length + ' requests</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Request', 'Amount', 'Via', 'Requested', 'Decided', 'Status', 'Note']) + '<tbody>' + wRows + '</tbody></table></div>' +
+      '<div class="sv-table-head"><h2>Settlement ledger · history</h2><span class="chip primary">' + SV_SETTLE.length + ' periods</span></div>' +
+      '<div class="table-wrap"><table class="data">' + SV_tableHead(['Period', 'Gross', 'Deductions', 'Net payable', 'Status', 'Updated']) + '<tbody>' + ledgerRows + '</tbody></table></div>' +
+      SV_locked('Approve a payout', 'Payout approval is Super Admin at platform level · a Sub Vendor only requests through its Main Vendor (C77).', 'Super Admin only') +
+      '</div>';
+  }
+  function SV_openWithdraw() {
+    var cur = SV_SETTLE[0] || { period: '—', net: 0 };
+    var body = document.getElementById('svWithdrawBody');
+    if (!body) return;
+    body.innerHTML =
+      SV_banner('warn', 'Requested via Main Vendor', 'This request is raised through my Main Vendor ' + SV_es(SV_me.parent) + ' (' + SV_es(SV_me.parentName) + ') and stays pending Main Vendor / Super Admin decision (C77). It is not self-approved.') +
+      '<dl class="kv" style="margin-top:12px"><dt>Period</dt><dd>' + SV_es(cur.period) + '</dd>' +
+      '<dt>Verified eligible funds</dt><dd>' + SV_inr(cur.net) + '</dd>' +
+      '<dt>Minimum payout (Super Admin)</dt><dd>' + SV_inr(SV_SETTLE_MIN) + '</dd></dl>' +
+      '<div class="field" style="margin-top:12px"><label>Amount (INR)</label><input id="svWdAmt" type="number" min="' + SV_SETTLE_MIN + '" max="' + cur.net + '" placeholder="Between ' + SV_inr(SV_SETTLE_MIN) + ' and ' + SV_inr(cur.net) + '"></div>' +
+      '<div class="field"><label>Destination note</label><input id="svWdNote" placeholder="Bank / settlement reference for the Main Vendor"></div>';
+    window.W_openModal('svModalWithdraw');
+  }
+  function SV_submitWithdraw() {
+    var cur = SV_SETTLE[0] || { period: '—', net: 0 };
+    var amt = Number((document.getElementById('svWdAmt') || {}).value) || 0;
+    if (!amt) { window.W_toast('Enter a withdrawal amount'); return; }
+    if (amt < SV_SETTLE_MIN) { window.W_toast('Amount must be at least the minimum payout threshold ' + SV_inr(SV_SETTLE_MIN) + ' (C77)'); return; }
+    if (amt > Number(cur.net)) { window.W_toast('Amount exceeds verified eligible funds ' + SV_inr(cur.net) + ' (C77)'); return; }
+    var note = (document.getElementById('svWdNote') || {}).value || '—';
+    SV_WITHDRAWALS.unshift({
+      id: 'WD-' + (88013 + SV_WITHDRAWALS.length),
+      period: cur.period, amount: amt,
+      via: SV_me.parentName + ' (' + SV_me.parent + ')',
+      requested: '26 Nov 2026', decided: '—',
+      status: 'Requested via Main Vendor',
+      note: 'Awaiting Main Vendor ' + SV_me.parent + ' review · ' + note
+    });
+    window.W_closeModal('svModalWithdraw');
+    window.W_toast('Withdrawal requested through Main Vendor ' + SV_me.parent + ' · pending approval (C77)');
+    SV_state.route = 'settlement';
+    SV_renderNav(); SV_render();
+  }
+
   /* ------------------------- drill-down details ------------------------- */
   function SV_statusChip(entity, rec) {
     if (!rec) return SV_chip('Not found', 'warn');
@@ -3520,12 +3634,14 @@ function ic(name, cls) {
         SV_kpi('Cards', 'printer', SV_num(d.cards), 'Cards in this dispatch', 0, [1, 1, 1, 1, 1, 1], ''),
         SV_kpi('ETA', 'history', d.eta, d.status === 'Delivered' ? 'Delivered' : 'In transit', 0, [1, 1, 2, 2, 2, 2], ''),
         SV_kpi('Dispatched by', 'user', d.by, 'My own-scope dispatch', 0, [0, 0, 1, 1, 1, 1], '')
-      ]) + SV_tabs(['Overview', 'Linked order'], tab);
+      ]) + SV_tabs(['Overview', 'Shipment', 'Linked order'], tab);
     var body = '';
     if (tab === 'overview') {
       body = '<div class="card"><div class="card-head"><div class="card-title">Delivery facts</div>' + SV_chip(d.status, d.status === 'Delivered' ? 'success' : 'info') + '</div>' +
         SV_kvRows([['Delivery', SV_es(d.id)], ['Tracking', SV_es(d.tracking)], ['Print order', SV_es(d.po)], ['School', SV_es(d.school)], ['Cards', SV_num(d.cards)], ['Dispatched by', SV_es(d.by)], ['ETA', SV_es(d.eta)], ['Status', SV_es(d.status)], ['Scope', 'My own dispatches + parent-fulfilled restocks (read-only)']]) +
         SV_locked('Re-prioritise dispatch', 'Vendor / Super Admin only — I view dispatch status, I do not change it.', 'Vendor / Admin only') + '</div>';
+    } else if (tab === 'shipment') {
+      body = SV_shipmentCard(d);
     } else {
       body = '<div class="card"><div class="card-head"><div class="card-title">Linked print order</div></div>' +
         SV_kvRows([['Print order', SV_es(d.po)], ['School', SV_es(d.school)], ['Cards', SV_num(d.cards)], ['Status', SV_es(d.status)]]) +
@@ -3999,6 +4115,66 @@ function ic(name, cls) {
     { id: 'DLV-88003', po: 'SO-4402', school: 'St. Anne’s High School', cards: 120, by: 'Me (mID1013)', eta: 'Delivered 15 Nov 2026', status: 'Delivered', tracking: 'DLV-88003' },
     { id: 'DLV-87122', po: 'SO-4399', school: 'Nalanda Vidyalaya', cards: 860, by: 'Parent mID1012 logistics', eta: 'Delivered 08 Nov 2026', status: 'Delivered', tracking: 'DLV-87122' }
   ];
+  /* ---- Shiprocket shipment + AWB tracking (per delivery) · mock scan data.
+     Courier channel Shiprocket; AWB, shipment id, tracking ref and scan events
+     (Order Placed → Picked Up → In Transit → Out for Delivery → Delivered). ---- */
+  var SV_SHIP_STAGES = ['Order Placed', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered'];
+  var SV_SHIPMENTS = {
+    'DLV-90214': { courier: 'Shiprocket', awb: 'SR-AWB-77812', orderRef: 'SO-4408', trackingNo: 'SR-TRK-90214', status: 'In Transit', scans: [
+      { s: 'Order Placed', at: '25 Nov 2026 · 09:14', loc: 'Secunderabad Hub' },
+      { s: 'Picked Up', at: '25 Nov 2026 · 14:40', loc: 'Secunderabad Hub' },
+      { s: 'In Transit', at: '26 Nov 2026 · 08:05', loc: 'Hyderabad Sorting Centre' }
+    ] },
+    'DLV-88213': { courier: 'Shiprocket', awb: 'SR-AWB-77510', orderRef: 'PO-2201', trackingNo: 'SR-TRK-88213', status: 'Delivered', scans: [
+      { s: 'Order Placed', at: '18 Nov 2026 · 10:00', loc: 'Secunderabad Hub' },
+      { s: 'Picked Up', at: '18 Nov 2026 · 15:30', loc: 'Secunderabad Hub' },
+      { s: 'In Transit', at: '19 Nov 2026 · 07:00', loc: 'Hyderabad Sorting Centre' },
+      { s: 'Out for Delivery', at: '20 Nov 2026 · 08:45', loc: 'St. Anne’s High School' },
+      { s: 'Delivered', at: '20 Nov 2026 · 13:20', loc: 'St. Anne’s High School · signed by office' }
+    ] },
+    'DLV-88710': { courier: 'Shiprocket', awb: 'SR-AWB-77390', orderRef: 'SO-4405', trackingNo: 'SR-TRK-88710', status: 'Delivered', scans: [
+      { s: 'Order Placed', at: '19 Nov 2026 · 11:20', loc: 'Secunderabad Hub' },
+      { s: 'Picked Up', at: '19 Nov 2026 · 16:10', loc: 'Secunderabad Hub' },
+      { s: 'In Transit', at: '20 Nov 2026 · 06:40', loc: 'Warangal Hub' },
+      { s: 'Out for Delivery', at: '21 Nov 2026 · 08:15', loc: 'Nalanda Vidyalaya' },
+      { s: 'Delivered', at: '21 Nov 2026 · 12:50', loc: 'Nalanda Vidyalaya · signed by office' }
+    ] },
+    'DLV-88003': { courier: 'Shiprocket', awb: 'SR-AWB-76990', orderRef: 'SO-4402', trackingNo: 'SR-TRK-88003', status: 'Delivered', scans: [
+      { s: 'Order Placed', at: '12 Nov 2026 · 10:05', loc: 'Secunderabad Hub' },
+      { s: 'Picked Up', at: '12 Nov 2026 · 15:00', loc: 'Secunderabad Hub' },
+      { s: 'In Transit', at: '13 Nov 2026 · 07:30', loc: 'Hyderabad Sorting Centre' },
+      { s: 'Out for Delivery', at: '15 Nov 2026 · 08:20', loc: 'St. Anne’s High School' },
+      { s: 'Delivered', at: '15 Nov 2026 · 14:05', loc: 'St. Anne’s High School · signed by office' }
+    ] },
+    'DLV-87122': { courier: 'Shiprocket', awb: 'SR-AWB-76540', orderRef: 'SO-4399', trackingNo: 'SR-TRK-87122', status: 'Delivered', scans: [
+      { s: 'Order Placed', at: '05 Nov 2026 · 09:50', loc: 'Secunderabad Hub' },
+      { s: 'Picked Up', at: '05 Nov 2026 · 14:30', loc: 'Secunderabad Hub' },
+      { s: 'In Transit', at: '06 Nov 2026 · 07:10', loc: 'Warangal Hub' },
+      { s: 'Out for Delivery', at: '08 Nov 2026 · 08:00', loc: 'Nalanda Vidyalaya' },
+      { s: 'Delivered', at: '08 Nov 2026 · 11:45', loc: 'Nalanda Vidyalaya · signed by office' }
+    ] }
+  };
+  function SV_shipTimeline(sh) {
+    var cur = SV_SHIP_STAGES.indexOf(sh.status);
+    var h = '<div class="timeline">';
+    SV_SHIP_STAGES.forEach(function (s, i) {
+      var cls = i < cur ? 'success' : (i === cur ? 'info' : '');
+      var ev = null;
+      for (var k = 0; k < (sh.scans || []).length; k++) { if (sh.scans[k].s === s) { ev = sh.scans[k]; break; } }
+      var meta = ev ? SV_es(ev.at) + (ev.loc ? ' · ' + SV_es(ev.loc) : '') : (i < cur ? 'Completed' : '—');
+      h += '<div class="tl-item"><span class="tl-dot ' + cls + '"></span><div class="tl-title">' + SV_es(s) + (i === cur ? ' · current' : '') + '</div><div class="tl-meta">' + meta + '</div></div>';
+    });
+    return h + '</div>';
+  }
+  function SV_shipmentCard(d) {
+    var sh = SV_SHIPMENTS[d.id];
+    if (!sh) return '<div class="card"><div class="card-head"><div class="card-title">Shipment · AWB tracking</div></div>' + SV_empty('package', 'No shipment yet', 'This delivery has no Shiprocket shipment record.') + '</div>';
+    return '<div class="card"><div class="card-head"><div class="card-title">' + ic('package') + ' Shipment · AWB tracking</div>' + SV_chip(sh.status, sh.status === 'Delivered' ? 'success' : (sh.status === 'In Transit' || sh.status === 'Out for Delivery') ? 'info' : 'warn') + '</div>' +
+      SV_kvRows([['Courier', SV_es(sh.courier)], ['AWB number', SV_es(sh.awb)], ['Shipment ID', SV_es(sh.orderRef)], ['Tracking ref', SV_es(sh.trackingNo)], ['Current status', SV_es(sh.status)], ['Channel', 'Shiprocket · mock scan data']]) +
+      '<div style="margin-top:14px"><div class="card-sub" style="margin-bottom:10px">Scan events</div>' + SV_shipTimeline(sh) + '</div>' +
+      '</div>';
+  }
+
   var SV_EXCEPTIONS = [
     { id: 'EXC-101', po: 'PO-3341', school: 'St. Anne’s High School', type: 'QC hold', msg: 'Card stock sheen variance at printing — QC hold, awaiting parent decision', tone: 'warn', status: 'Open', age: '1d' },
     { id: 'EXC-102', po: 'PO-2205', school: 'Nalanda Vidyalaya', type: 'Payment', msg: 'Advance not received — order cannot be confirmed for release', tone: 'danger', status: 'Open', age: '2d' },
@@ -4326,6 +4502,7 @@ function ic(name, cls) {
     'my-orders': SV_screenMyOrders,
     rates: SV_screenRates,
     wallet: SV_screenWallet,
+    settlement: SV_screenSettlement,
     profile: SV_screenProfile,
     students: SV_screenStudents,
     production: SV_screenProduction,
@@ -4724,6 +4901,9 @@ function ic(name, cls) {
       case 'save-vcard-fee': SV_saveVcardFee(); break;
       case 'close-order': window.W_closeModal('svModalOrder'); break;
       case 'open-refund': SV_openRefund(); break;
+      case 'open-withdraw': SV_openWithdraw(); break;
+      case 'submit-withdraw': SV_submitWithdraw(); break;
+      case 'close-withdraw': window.W_closeModal('svModalWithdraw'); break;
       case 'submit-refund': SV_submitRefund(); break;
       case 'close-refund': window.W_closeModal('svModalRefund'); break;
       case 'open-place': SV_openPlaceOrder(); break;

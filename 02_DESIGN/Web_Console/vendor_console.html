@@ -1330,6 +1330,22 @@ tr[data-drill]:hover .row-chev { color: var(--primary); }
   </div>
 </div>
 
+<div class="modal-scrim" id="vnModalWithdraw" role="dialog" aria-modal="true" aria-labelledby="vnWdTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="vnWdTitle">Request withdrawal</div>
+        <div class="card-sub">Settlement ledger withdrawal (C77) · amount must be ≥ minimum payout threshold and ≤ verified eligible funds</div>
+      </div>
+    </div>
+    <div class="modal-body" id="vnWdBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-text" data-act="close-withdraw">Cancel</button>
+      <button class="btn btn-primary" data-act="submit-withdraw">Submit withdrawal request</button>
+    </div>
+  </div>
+</div>
+
 <script src="design_studio.js"></script>
 <script>
 /* ============================================================================
@@ -2019,6 +2035,67 @@ function ic(name, cls) {
     { id: 'R-776', client: 'C-2211', name: 'Sujal Foods Pvt Ltd', amount: 1800, reason: 'Duplicate card set delivered', status: 'Approved', tone: 'success', requested: 'Accountant U-611, 20 Nov' }
   ];
 
+  /* ---- C77 vendor settlement + withdrawal (mock; Super Admin sets the
+         minimum payout threshold, ledger deducts platform fees + commissions
+         + refunds + adjustments before settlement; only verified eligible
+         funds are payable). Matches backend modules/finance/settlement.service.ts. ---- */
+  var VN_SETTLE = {
+    period: '2026-11',
+    periodLabel: 'November 2026',
+    gross: 845000,
+    platformFee: 25350,
+    commission: 42250,
+    refunds: 4300,
+    adjustments: 1200,
+    disputed: 0,
+    threshold: 25000,
+    status: 'Open'
+  };
+  function VN_settleNet() {
+    return VN_SETTLE.gross - VN_SETTLE.platformFee - VN_SETTLE.commission - VN_SETTLE.refunds - VN_SETTLE.adjustments;
+  }
+  var VN_wdSeq = 1013;
+  var VN_withdrawals = [
+    { id: 'WD-1012', when: '20 Nov 2026', amount: 50000, to: 'HDFC Bank · ··3456 · Shree Balaji Print Solutions', status: 'Approved', tone: 'success', kind: 'Vendor settlement', period: '2026-10' },
+    { id: 'WD-1004', when: '28 Oct 2026', amount: 38000, to: 'SBI · ··2210 · Balaji Laminators (mID1009)', status: 'Paid', tone: 'success', kind: 'Sub Vendor payout', period: '2026-10' },
+    { id: 'WD-0990', when: '02 Oct 2026', amount: 26000, to: 'HDFC Bank · ··3456 · Shree Balaji Print Solutions', status: 'Held', tone: 'danger', kind: 'Vendor settlement', period: '2026-09' }
+  ];
+
+  /* ---- Shiprocket shipment + AWB tracking (mock; manual fallback until
+         SHIPROCKET_ENABLED=true — matches backend modules/delivery/shiprocket.gateway.ts). ---- */
+  var VN_SHIPMENTS = {
+    'BCH-2026-88431': {
+      courier: 'Balaji Courier Hub', awb: 'AWB-77812345678', trackingNo: 'SH-552199', status: 'In Transit', tone: 'info',
+      scans: [
+        { label: 'Order Placed', when: '25 Nov 09:10', tone: 'success', detail: 'Shiprocket adhoc order created' },
+        { label: 'Picked Up', when: '25 Nov 15:40', tone: 'success', detail: 'Pune hub · 12 parcels' },
+        { label: 'In Transit', when: '26 Nov 07:22', tone: 'info', detail: 'Departed Mumbai hub' },
+        { label: 'Out for Delivery', when: '—', tone: '', detail: 'Awaiting' },
+        { label: 'Delivered', when: '—', tone: '', detail: 'Awaiting' }
+      ]
+    },
+    'BCH-2026-88430': {
+      courier: '—', awb: '—', trackingNo: '—', status: 'Partial dispatch', tone: 'warn',
+      scans: [
+        { label: 'Order Placed', when: '24 Nov 11:05', tone: 'success', detail: 'Awaiting AWB — partial dispatch in progress' },
+        { label: 'Picked Up', when: '—', tone: '', detail: 'Awaiting' },
+        { label: 'In Transit', when: '—', tone: '', detail: 'Awaiting' },
+        { label: 'Out for Delivery', when: '—', tone: '', detail: 'Awaiting' },
+        { label: 'Delivered', when: '—', tone: '', detail: 'Awaiting' }
+      ]
+    },
+    'BCH-2026-88412': {
+      courier: 'BlueDart', awb: 'AWB-77120004567', trackingNo: 'SH-551033', status: 'Delivered', tone: 'success',
+      scans: [
+        { label: 'Order Placed', when: '22 Nov 10:02', tone: 'success', detail: 'Shiprocket adhoc order created' },
+        { label: 'Picked Up', when: '22 Nov 17:26', tone: 'success', detail: 'Mumbai hub · 20 parcels' },
+        { label: 'In Transit', when: '23 Nov 06:14', tone: 'success', detail: 'Departed Mumbai hub' },
+        { label: 'Out for Delivery', when: '24 Nov 08:51', tone: 'success', detail: 'With delivery agent' },
+        { label: 'Delivered', when: '24 Nov 14:03', tone: 'success', detail: 'Received by school office' }
+      ]
+    }
+  };
+
   /* ------------------------------ routes ------------------------------ */
   var VN_routes = [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Overview' },
@@ -2699,6 +2776,14 @@ function ic(name, cls) {
         '<td class="cell-sub">' + VN_es(r.requested) + '</td><td>' + VN_chip(r.status, r.tone) + '</td>' +
         '<td><div class="row-actions">' + (r.status === 'Pending' ? '<button class="btn btn-sm btn-primary" data-act="refund-approve" data-id="' + r.id + '">Approve</button>' : '<button class="btn btn-sm btn-outline disabled" disabled>Settled</button>') + '<span class="row-chev">' + ic('chevronRight') + '</span></div></td></tr>';
     }).join('');
+    var wdRows = VN_withdrawals.map(function (w) {
+      return '<tr><td><div class="cell-main num">' + VN_es(w.id) + '</div><div class="cell-sub num">' + VN_es(w.period) + '</div></td>' +
+        '<td class="cell-sub num">' + VN_es(w.when) + '</td>' +
+        '<td class="num">' + VN_inr(w.amount) + '</td>' +
+        '<td class="cell-sub">' + VN_es(w.to) + '</td>' +
+        '<td>' + VN_chip(w.kind, w.kind === 'Sub Vendor payout' ? 'info' : 'primary') + '</td>' +
+        '<td>' + VN_chip(w.status, w.tone) + '</td></tr>';
+    }).join('');
     return VN_pageHead('Wallet & payments', 'Wallet ledger, credit limit and refund requests for your own direct clients. The credit limit blocks new orders once reached (BR-093).') +
       '<div class="vn-stack">' +
       '<div class="grid-12"><div class="card span-6"><div class="card-head"><div class="card-title">Credit limit (BR-093)</div>' +
@@ -2716,6 +2801,26 @@ function ic(name, cls) {
       '<div class="stat-row"><span class="stat-label">Refunds approved</span><span class="stat-val num">' + VN_inr(1800) + '</span></div>' +
       '<div class="stat-row"><span class="stat-label">Sub Vendor payouts</span><span class="stat-val num">' + VN_inr(38000) + '</span></div></div>' +
       '<div style="margin-top:14px"><button class="btn btn-outline" data-act="topup">' + ic('plus') + 'Request top-up</button></div></div></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Settlement · ' + VN_es(VN_SETTLE.periodLabel) + '</div>' +
+      '<span class="card-action chip ' + (VN_SETTLE.status === 'Open' ? 'info' : 'success') + '">' + VN_es(VN_SETTLE.status) + ' period</span></div>' +
+      '<div class="grid-12">' +
+      '<div class="span-6"><div class="card-title" style="margin-bottom:10px">Settlement ledger (C77)</div>' +
+      '<div class="stat-list">' +
+      '<div class="stat-row"><span class="stat-label">Gross collections</span><span class="stat-val num">' + VN_inr(VN_SETTLE.gross) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Platform fees</span><span class="stat-val num">− ' + VN_inr(VN_SETTLE.platformFee) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Commissions</span><span class="stat-val num">− ' + VN_inr(VN_SETTLE.commission) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Refunds</span><span class="stat-val num">− ' + VN_inr(VN_SETTLE.refunds) + '</span></div>' +
+      '<div class="stat-row"><span class="stat-label">Adjustments</span><span class="stat-val num">− ' + VN_inr(VN_SETTLE.adjustments) + '</span></div>' +
+      '<div class="stat-row" style="border-top:1px solid var(--outline-variant);margin-top:6px;padding-top:8px"><span class="stat-label" style="font-weight:700">Net payable</span><span class="stat-val num" style="font-weight:700">' + VN_inr(VN_settleNet()) + '</span></div>' +
+      '</div></div>' +
+      '<div class="span-6">' + VN_facts([['Minimum payout threshold', '<span class="num">' + VN_inr(VN_SETTLE.threshold) + '</span> (set by Super Admin)'], ['Verified eligible funds', '<span class="num">' + VN_inr(VN_settleNet()) + '</span>'], ['Disputed amount held', '<span class="num">' + VN_inr(VN_SETTLE.disputed) + '</span>'], ['Status', VN_chip(VN_SETTLE.status, VN_SETTLE.status === 'Open' ? 'info' : 'success')]]) +
+      VN_banner('info', 'Only verified, eligible funds are payable (C77)', 'Platform fees, commissions, refunds and adjustments are deducted before settlement. A withdrawal must be ≥ the minimum payout threshold and ≤ net payable.') +
+      '<div style="margin-top:14px"><button class="btn btn-primary" data-act="open-withdraw">' + ic('wallet') + 'Request withdrawal</button></div></div>' +
+      '</div>' +
+      '<div class="card-head" style="margin-top:22px"><div class="card-title">Withdrawal history</div>' +
+      '<span class="card-action chip">' + VN_num(VN_withdrawals.length) + ' requests</span></div>' +
+      '<div class="table-wrap"><table class="data">' + VN_th('Request', 'Date', 'Amount', 'Destination', 'Type', 'Status') + '<tbody>' + wdRows + '</tbody></table></div>' +
+      '</div>' +
       '<div class="card"><div class="card-head"><div class="card-title">Refund requests (own direct clients)</div>' +
       '<span class="card-action chip warn">1 pending</span></div>' +
       '<div class="table-wrap"><table class="data">' + VN_th('Refund', 'Client', 'Amount', 'Reason', 'Requested by', 'Status', '') +
@@ -3007,7 +3112,11 @@ function ic(name, cls) {
         VN_banner('warn', 'View-only role (BR-005)', 'You cannot edit or delete a Sub Vendor’s records. Any change needs Super Admin approval — use “Request change”.') + '</div></div>' +
         '<div class="vn-owner" style="margin-top:20px"><div class="card-head" style="margin-bottom:8px"><div class="card-title">Ownership / Hierarchy</div>' +
         '<span class="card-action chip warn">View-only (BR-005)</span></div>' +
-        VN_kv([['Owned by', VN_es(VN_ME.name) + ' · ' + VN_es(VN_ME.code)], ['Manages', VN_num(s.clients) + ' clients · ' + VN_num(s.projects) + ' projects'], ['Change authority', 'Super Admin approval required (BR-005)']]) + '</div>';
+        VN_kv([['Owned by', VN_es(VN_ME.name) + ' · ' + VN_es(VN_ME.code)], ['Manages', VN_num(s.clients) + ' clients · ' + VN_num(s.projects) + ' projects'], ['Change authority', 'Super Admin approval required (BR-005)']]) + '</div>' +
+        (s.outstanding > 0 ? '<div class="card" style="margin-top:16px"><div class="card-head"><div class="card-title">Outstanding payout</div>' +
+        '<span class="card-action chip warn">' + VN_inr(s.outstanding) + '</span></div>' +
+        VN_banner('info', 'Sub Vendor requests through their Main Vendor (C77)', 'This settles the Sub Vendor’s agreed amount. It is deducted from your settlement ledger and recorded in the withdrawal history (C80 money flow).') +
+        '<div style="margin-top:14px"><button class="btn btn-primary" data-act="open-withdraw" data-id="' + VN_es(s.id) + '">' + ic('wallet') + 'Settle payout</button></div></div>' : '');
     } else if (tab === 1) {
       var seen = {};
       var list = [];
@@ -3384,6 +3493,66 @@ function ic(name, cls) {
     VN_state.profReqHistory.unshift({ id: rid, field: field, from: 'Shree Balaji Print Solutions', to: to, status: 'Pending', by: 'Super Admin (pending)', note: 'Awaiting review', date: '25 Nov 2026' });
     window.W_closeModal('vnModalProfReq');
     window.W_toast('Profile update request ' + rid + ' submitted · Super Admin approval pending');
+    VN_render();
+  }
+
+  /* ---- C77 withdrawal request (settlement ledger) ---- */
+  function VN_openWithdraw(id) {
+    var body = document.getElementById('vnWdBody');
+    if (!body) return;
+    var net = VN_settleNet();
+    var ctx = { kind: 'Vendor settlement', max: net, prefill: '', dest: 'HDFC Bank · ··3456 · Shree Balaji Print Solutions' };
+    if (id) {
+      var s = VN_find(VN_subs, id);
+      if (s) {
+        ctx.kind = 'Sub Vendor payout';
+        ctx.max = Math.min(s.outstanding || 0, net);
+        ctx.prefill = s.outstanding || 0;
+        ctx.dest = 'SBI · ··2210 · ' + s.name;
+      }
+    }
+    body.setAttribute('data-kind', ctx.kind);
+    body.setAttribute('data-max', String(ctx.max));
+    body.innerHTML =
+      VN_banner('info', ctx.kind + ' · C77', 'The request is created as “Requested” and moves to “Pending approval” until a Super Admin decides. Only verified, eligible funds are payable.') +
+      '<dl class="kv" style="margin-top:14px"><dt>Period</dt><dd>' + VN_es(VN_SETTLE.periodLabel) + ' (open)</dd>' +
+      '<dt>Net payable</dt><dd class="num">' + VN_inr(net) + '</dd>' +
+      '<dt>Minimum payout threshold</dt><dd class="num">' + VN_inr(VN_SETTLE.threshold) + '</dd></dl>' +
+      '<div class="form-row" style="margin-top:12px">' +
+      '<div class="field"><label>Amount to withdraw</label><input id="vnWdAmt" class="num" type="number" value="' + VN_num(ctx.prefill) + '" min="' + VN_SETTLE.threshold + '" max="' + net + '" placeholder="' + VN_inr(VN_SETTLE.threshold) + ' – ' + VN_inr(net) + '"></div>' +
+      '<div class="field"><label>Destination account</label><select id="vnWdDest">' +
+      ['HDFC Bank · ··3456 · Shree Balaji Print Solutions', 'ICICI · ··9087 · Shree Balaji Print Solutions', ctx.dest].filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (v) {
+        return '<option' + (v === ctx.dest ? ' selected' : '') + '>' + VN_es(v) + '</option>';
+      }).join('') + '</select></div></div>' +
+      '<div class="field"><label>Reference / note (optional)</label><input id="vnWdNote" placeholder="e.g. November settlement"></div>' +
+      '<div class="cell-sub" id="vnWdHint" style="margin-top:6px;color:var(--danger);min-height:16px"></div>';
+    window.W_openModal('vnModalWithdraw');
+  }
+  function VN_submitWithdraw() {
+    var body = document.getElementById('vnWdBody');
+    if (!body) return;
+    var amt = Number((document.getElementById('vnWdAmt') || {}).value);
+    var dest = ((document.getElementById('vnWdDest') || {}).value || '').trim();
+    var note = ((document.getElementById('vnWdNote') || {}).value || '').trim();
+    var net = Number(body.getAttribute('data-max'));
+    if (!(net > 0)) net = VN_settleNet();
+    var kind = body.getAttribute('data-kind') || 'Vendor settlement';
+    var err = document.getElementById('vnWdHint');
+    if (!(amt > 0)) { if (err) err.textContent = 'Enter an amount greater than zero.'; return; }
+    if (amt < VN_SETTLE.threshold) { if (err) err.textContent = 'Amount must be at least the minimum payout threshold (' + VN_inr(VN_SETTLE.threshold) + ').'; return; }
+    if (amt > net) { if (err) err.textContent = 'Amount exceeds the verified eligible funds (' + VN_inr(net) + ').'; return; }
+    if (!dest) { if (err) err.textContent = 'Choose a destination account.'; return; }
+    VN_withdrawals.unshift({ id: 'WD-' + VN_wdSeq++, when: 'Just now', amount: amt, to: dest + (note ? ' · ' + note : ''), status: 'Requested', tone: 'warn', kind: kind, period: VN_SETTLE.period });
+    window.W_closeModal('vnModalWithdraw');
+    window.W_toast('Withdrawal requested · ' + VN_inr(amt) + ' · status Requested → pending Super Admin approval (C77)');
+    VN_render();
+  }
+  /* Withdraw a PENDING profile update request before Super Admin review (§9.2). */
+  function VN_withdrawProfReq(id) {
+    var hit = null;
+    (VN_state.profReqHistory || []).concat(VN_PROFILE_REQS).forEach(function (r) { if (String(r.id) === String(id)) hit = r; });
+    if (hit && hit.status === 'Pending') { hit.status = 'Withdrawn'; hit.by = 'You'; hit.note = 'Withdrawn before review'; }
+    window.W_toast('Profile update request ' + (id || '') + ' withdrawn before review · audited');
     VN_render();
   }
 
@@ -4225,7 +4394,7 @@ function ic(name, cls) {
       icon: 'truck', name: b.id + ' · ' + b.client, code: b.order + ' · ' + b.when,
       chip: VN_chip(b.status, b.tone),
       facts: '<div class="span-6">' + VN_facts([['Batch', '<span class="num">' + VN_es(b.id) + '</span>'], ['Order', '<span class="num">' + VN_es(b.order) + '</span>'], ['Client', VN_es(b.client)], ['Quantity', '<span class="num">' + VN_num(b.qty) + '</span>']]) + '</div>' +
-        '<div class="span-6">' + VN_facts([['Packed', '<span class="num">' + VN_num(b.packed) + '</span>'], ['Courier', VN_es(b.courier)], ['ETA', VN_es(b.eta)], ['Status', VN_chip(b.status, b.tone)]]) + '</div>',
+        '<div class="span-6">' + VN_facts([['Packed', '<span class="num">' + VN_num(b.packed) + '</span>'], ['Courier', VN_es(b.courier)], ['AWB', '<span class="num">' + VN_es((VN_SHIPMENTS[b.id] || {}).awb || '—') + '</span>'], ['ETA', VN_es(b.eta)], ['Status', VN_chip(b.status, b.tone)]]) + '</div>',
       kpis: VN_mKpi('Packed', 'packageCheck', pct + '%', b.packed + ' of ' + b.qty) +
         VN_mKpi('Mode', 'truck', b.partial ? 'Partial' : 'Full', b.courier) +
         VN_mKpi('Confirmed', 'checkCircle', b.confirmed ? 'Yes' : 'No', b.confirmed ? 'By school' : 'Awaiting')
@@ -4242,9 +4411,26 @@ function ic(name, cls) {
         '<div class="progress ' + (pct >= 100 ? 'success' : 'warn') + '"><span style="width:' + pct + '%"></span></div>' +
         '<div class="cell-sub" style="margin-top:8px">' + VN_num(b.packed) + ' of ' + VN_num(b.qty) + ' cards packed' + (b.partial ? ' · partial dispatch in progress' : '') + '</div></div>';
     } else {
-      body = '<div class="timeline"><div class="tl-item"><span class="tl-dot success"></span><div class="tl-title">Batch created</div><div class="tl-meta num">' + VN_es(b.when) + ' · ' + VN_es(b.order) + '</div></div>' +
-        '<div class="tl-item"><span class="tl-dot ' + (b.packed >= b.qty ? 'success' : 'warn') + '"></span><div class="tl-title">' + (b.packed >= b.qty ? 'Packing complete' : 'Packing in progress') + '</div><div class="tl-meta num">' + VN_num(b.packed) + ' / ' + VN_num(b.qty) + '</div></div>' +
-        '<div class="tl-item"><span class="tl-dot ' + (b.status === 'Delivered' ? 'success' : '') + '"></span><div class="tl-title">' + (b.status === 'Delivered' ? 'Delivered' : b.status === 'Dispatched' ? 'Dispatched · ' + VN_es(b.courier) : 'Awaiting dispatch') + '</div><div class="tl-meta num">' + VN_es(b.eta) + '</div></div></div>';
+      var ship = VN_SHIPMENTS[b.id] || null;
+      if (!ship) {
+        body = VN_empty('truck', 'No Shiprocket shipment', 'This batch has no Shiprocket shipment record yet — manual dispatch fallback until the channel is configured.');
+      } else {
+        var scans = ship.scans.map(function (sc) {
+          return '<div class="tl-item"><span class="tl-dot ' + (sc.tone || '') + '"></span>' +
+            '<div class="tl-title">' + VN_es(sc.label) + '</div>' +
+            '<div class="tl-meta num">' + VN_es(sc.when) + (sc.detail ? ' · ' + VN_es(sc.detail) : '') + '</div></div>';
+        }).join('');
+        body = '<div class="card"><div class="card-head"><div class="card-title">Shipment · Shiprocket</div>' +
+          '<span class="card-action chip ' + (ship.tone || '') + '">' + VN_es(ship.status) + '</span></div>' +
+          VN_kv([['Courier', VN_es(ship.courier)], ['AWB number', '<span class="num">' + VN_es(ship.awb) + '</span>'],
+            ['Tracking no', '<span class="num">' + VN_es(ship.trackingNo) + '</span>'], ['Order', '<span class="num">' + VN_es(b.order) + '</span>'],
+            ['Client', VN_es(b.client)], ['Channel', VN_chip('Shiprocket', 'info')]]) +
+          '</div>' +
+          '<div class="card" style="margin-top:16px"><div class="card-head"><div class="card-title">Tracking timeline</div>' +
+          '<span class="card-action chip">' + VN_num(ship.scans.filter(function (s) { return s.tone; }).length) + ' events</span></div>' +
+          '<div class="timeline">' + scans + '</div></div>' +
+          VN_banner('info', 'Manual fallback until configured', 'Tracking is mocked for this prototype. When SHIPROCKET_ENABLED=true the gateway calls Shiprocket’s track endpoint and normalises delivered / out_for_delivery / in_transit / dispatched.');
+      }
     }
     return VN_detailFrame(VN_crumbTrail(VN_state.drill || []), head + body);
   }
@@ -5108,7 +5294,10 @@ function ic(name, cls) {
       case 'close-prof-req': window.W_closeModal('vnModalProfReq'); break;
       case 'send-prof-req': VN_sendProfReq(); break;
       case 'prof-track': window.W_toast('Request ' + (id || '') + ' · status Pending with Super Admin · you are notified on decision'); break;
-      case 'prof-withdraw': window.W_toast('Withdraw requested for ' + (id || '') + ' · withdrawn before review (audited)'); break;
+      case 'prof-withdraw': VN_withdrawProfReq(id); break;
+      case 'open-withdraw': VN_openWithdraw(id); break;
+      case 'close-withdraw': window.W_closeModal('vnModalWithdraw'); break;
+      case 'submit-withdraw': VN_submitWithdraw(); break;
       case 'open-priority': VN_openPriority(i); break;
       case 'close-priority': window.W_closeModal('vnModalPriority'); break;
       case 'save-priority': VN_savePriority(); break;
