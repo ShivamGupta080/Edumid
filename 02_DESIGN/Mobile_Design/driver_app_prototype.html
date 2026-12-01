@@ -1261,6 +1261,7 @@ function D_ic(name, cls) { return '<svg class="ic ' + (cls || '') + '" viewBox="
 /* ---------- Mock data (design-only, no real student data) ---------- */
 const D_driver = {
   name: 'Rakesh Kumar', first: 'Rakesh', id: 'DRV-2019-045', school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
+  mobileRaw: '9898312312', password: 'Drive@2026',
   mobile: '+91 98••• ••312', altMobile: '+91 97••• ••415', email: 'rakesh.k@transport.gvps.edu',
   gender: 'Male', dob: '12 Jun 1987', address: 'H.No 23, Station Road, Pune 411001',
   emp: { joinDate: '01 Apr 2019', status: 'Active', licenseNo: 'MH12 2019 004521', licenseExpiry: '31 Mar 2028', licenseDoc: 'Uploaded · 2.1 MB', verification: 'Verified' },
@@ -1438,6 +1439,28 @@ function D_snackbar(msg, action, fn) {
 }
 function D_kv(k, v, muted) {
   return '<div class="dr-kv"><span class="k">' + k + '</span><span class="v' + (muted ? ' muted' : '') + '">' + v + '</span></div>';
+}
+/* ---------- D-021-A: credential validation (mobile + School Code) ---------- */
+/* Raw-10-digit normaliser — accepts "98983 12312", "+91 98983 12312", "9898312312". */
+function D_normMobile(v) {
+  var d = String(v || '').replace(/\D/g, '');
+  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  if (d.length === 11 && d.indexOf('0') === 0) d = d.slice(1);
+  return d;
+}
+/* Validates the identifier fields (mobile + School Code) against the mock driver record.
+   Returns { ok:true } or { ok:false, error:'<specific field-naming message>' }.
+   OTP is only ever sent when ok===true (validate-all-then-OTP). */
+function D_checkCredentials(mobileVal, codeVal) {
+  var m = D_normMobile(mobileVal);
+  var c = String(codeVal || '').trim().toUpperCase();
+  var recM = D_normMobile(D_driver.mobileRaw);
+  var recC = String(D_driver.schoolCode || '').trim().toUpperCase();
+  if (!m) return { ok: false, error: 'Enter your registered mobile number' };
+  if (!c) return { ok: false, error: 'Enter your school code' };
+  if (m !== recM) return { ok: false, error: 'Mobile number not found' };
+  if (c !== recC) return { ok: false, error: 'School Code incorrect' };
+  return { ok: true };
 }
 function D_stat(v, k) { return '<div class="dr-stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>'; }
 /* Tappable stat card — deep-links to the screen that resolves this count (B8). */
@@ -2151,9 +2174,13 @@ function D_screenLogin() {
       '<h1>EdumID Transport</h1>' +
       '<p>Driver / transport staff sign-in for ' + D_driver.school + '.</p>' +
     '</div>' +
+    /* D-021-A: Registered mobile + School Code + Password (replaces the mobile + OTP login). */
     '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="98983 12312"></div></div>' +
-    '<span class="f-helper">A one-time password is sent to this mobile. Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span>' +
+    '<div class="field"><label class="f-label" for="f-code">School code</label><div class="f-box">' + D_ic('school', 'sm') + '<input id="f-code" type="text" placeholder="e.g. GVPS-1102" autocapitalize="characters" autocomplete="off"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + D_ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Enter your password" autocomplete="current-password"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + D_ic('visibility') + '</button></div>' +
+    '<span class="f-helper">Mobile + School Code + Password · password set by the school / vendor admin</span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
+    '<span class="f-helper t-center" style="margin-top:14px">Forgot it? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span>' +
     '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('verified_user', 'sm') + '<div class="body-small t-muted" style="flex:1"><b>Account is created by the vendor admin / portal</b> — no open signup.</div></div></div>' +
     '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (C42)</p>' +
   '</div></section>';
@@ -2163,11 +2190,13 @@ function D_screenForgot() {
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + D_ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your registered mobile number</p>' +
+      '<p>Enter your registered mobile number and school code</p>' +
     '</div>' +
+    /* D-021-A: forgot collects the identifier fields (mobile + School Code), NOT the password. */
     '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + D_ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-code">School code</label><div class="f-box">' + D_ic('school', 'sm') + '<input id="fg-code" type="text" placeholder="e.g. GVPS-1102" autocapitalize="characters" autocomplete="off"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We send a 6-digit code <b>only if</b> this mobile matches a record (server-checked). No record — no code, and nothing is revealed.</div></div></div>' +
+    '<div class="card outlined" style="margin-top:16px"><div class="row">' + D_ic('info', 'sm') + '<div class="body-small t-muted" style="flex:1">We check <b>every</b> entered credential against your record. A 6-digit code is sent <b>only if</b> all of them match (server-checked). Nothing is revealed if they don\u2019t.</div></div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -2352,9 +2381,29 @@ function D_handleAction(act, el) {
     case 'device-phone': D_state.device = 'phone'; D_render(); break;
     case 'device-tablet': D_state.device = 'tablet'; D_render(); break;
     case 'home': D_state.screen = 'home'; D_render(); break;
-    case 'login': D_state.authPurpose = 'login'; D_state.screen = 'otp'; D_render(); D_focusOtp(); break;
+    case 'login': {
+      /* D-021-A: mobile + School Code + Password, straight in (no OTP on login). */
+      const m = (document.getElementById('f-mobile') || {}).value || '';
+      const c = (document.getElementById('f-code') || {}).value || '';
+      const p = (document.getElementById('f-pass') || {}).value || '';
+      const chk = D_checkCredentials(m, c);
+      if (!chk.ok) { D_snackbar(chk.error); break; }
+      if (!p) { D_snackbar('Enter your password'); break; }
+      if (p !== D_driver.password) { D_snackbar('Password incorrect'); break; }
+      D_state.loggedIn = true; D_state.authPurpose = ''; D_state.screen = 'home'; D_render();
+      D_snackbar('Signed in · welcome, ' + D_driver.first);
+      break; }
     case 'forgot': D_state.screen = 'forgot'; D_render(); break;
-    case 'forgot-check': D_state.authPurpose = 'forgot'; D_state.screen = 'otp'; D_render(); D_focusOtp(); D_snackbar('Record matched · verification code sent to registered mobile'); break;
+    case 'forgot-check': {
+      /* D-021-A: validate ALL entered credentials; OTP only if every one is valid,
+         otherwise a specific error naming the wrong credential. */
+      const m = (document.getElementById('fg-mobile') || {}).value || '';
+      const c = (document.getElementById('fg-code') || {}).value || '';
+      const chk = D_checkCredentials(m, c);
+      if (!chk.ok) { D_snackbar(chk.error); break; }
+      D_state.authPurpose = 'forgot'; D_state.screen = 'otp'; D_render(); D_focusOtp();
+      D_snackbar('Record matched · verification code sent to registered mobile');
+      break; }
     case 'verify-otp':
       if (D_state.authPurpose === 'forgot') { D_state.screen = 'resetpass'; D_render(); }
       else { D_state.loggedIn = true; D_state.screen = 'home'; D_render(); D_snackbar('Signed in · welcome, ' + D_driver.first); }
