@@ -409,6 +409,102 @@ export const adminApi = {
     }),
 };
 
+/* ============================================================================
+ * School / client portal endpoints (Wave 4). Routes map to modules/school/*
+ * (school-data + school-proof), orders (client quote accept) and finance
+ * (client invoices/payments). Scope is the caller's OWN school, enforced
+ * server-side — a caller never names another campus (PRS C22).
+ * ========================================================================== */
+export const schoolApi = {
+  // school/school-data.controller.ts
+  overview: (token: string) =>
+    request<{ data: Record<string, unknown> }>('/school/overview', {
+      headers: auth(token),
+    }),
+
+  students: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/students', {
+      headers: auth(token),
+    }),
+
+  createStudent: (token: string, body: Record<string, unknown>) =>
+    request<{ data?: Record<string, unknown> }>('/school/students', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  updateStudent: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ data?: Record<string, unknown> }>(`/school/students/${id}`, {
+      method: 'PATCH',
+      headers: auth(token),
+      json: body,
+    }),
+
+  classes: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/classes', {
+      headers: auth(token),
+    }),
+
+  teachers: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/teachers', {
+      headers: auth(token),
+    }),
+
+  staff: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/staff', {
+      headers: auth(token),
+    }),
+
+  proofs: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/proofs', {
+      headers: auth(token),
+    }),
+
+  signOffProof: (token: string, proofId: string) =>
+    request<{ data?: { status?: string } }>(`/school/proofs/${proofId}/sign-off`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+
+  notices: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/notices', {
+      headers: auth(token),
+    }),
+
+  complaints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/complaints', {
+      headers: auth(token),
+    }),
+
+  updateComplaint: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ data?: Record<string, unknown> }>(`/school/complaints/${id}`, {
+      method: 'PATCH',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // finance/finance.controller.ts — client-scoped invoices + payment intent
+  clientInvoices: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/client/invoices', {
+      headers: auth(token),
+    }),
+
+  initiateClientPayment: (token: string, body: Record<string, unknown>) =>
+    request<{ status?: string; paymentUrl?: string }>('/client/payments/initiate', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  // orders/orders.controller.ts — client accepts the vendor's quote
+  acceptQuote: (token: string, quoteId: string) =>
+    request<{ data?: Record<string, unknown> }>(`/client/quotes/${quoteId}/accept`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+};
+
 export interface Student {
   id: string;
   admission_no: string;
