@@ -1647,6 +1647,7 @@ const S_AUTH_ICONS_EXTRA = {
   visibility: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
   verified_user: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
   lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
   key: "M21 10h-2V7h-4v3h-2V7H9.5A4.5 4.5 0 1 0 9 11.5V14h2v2h2v2h2v2h4v-6h2v-4zM5.5 10A2.5 2.5 0 1 1 8 7.5 2.5 2.5 0 0 1 5.5 10z",
   cake: "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0 10.29 2.97c-.19.3-.29.65-.29 1.03a2 2 0 0 0 2 2zm-2 16h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-8-7h14v-2H6v2z",
   qr_code: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z",
@@ -2846,18 +2847,13 @@ function S_screenSignup(){
       '<p>Secure registration issued by your Principal</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast on"></span><span class="ast"></span></div>' +
-    '<div class="auth-qr">' +
-      '<div class="qr-box">' + S_ic('qr_code') + '</div>' +
-      '<div class="body-small" style="flex:1"><b>Scan the QR your Principal shared</b> or open the activation link sent to you. The link is single-use and bound to this school.</div>' +
-    '</div>' +
-    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + S_ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
+    '<div class="auth-note" id="su-secure-note">' + S_ic('link', 'sm') + '<div class="body-small"><b>Secure link signup</b> — You arrived via your school&rsquo;s secure link / secure QR (shared by Principal / Super Principal / Vice Principal / Manager). You are directly inside the school — no school code needed, no approval process. Verification code (OTP) is sent to your mobile.</div></div>' +
     '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + S_ic('person', 'sm') + '<input id="su-name" type="text" value="' + S_esc(S_staff.name) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + S_ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="14031990"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-school">School code</label><div class="f-box">' + S_ic('school', 'sm') + '<input id="su-school" type="text" value="' + S_esc(S_staff.schoolCode) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + S_ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + S_esc(S_staff.mobile) + '"></div></div>' +
     '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + S_ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + S_esc(S_staff.designation) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + S_ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Staff account. Registration is audited (C59).</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + S_ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school&rsquo;s secure link / QR can create a Staff account, and the account is created right away once the OTP is verified (no approval step). Registration is audited (C59).</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
@@ -3086,7 +3082,20 @@ function S_handleAction(act,el){
     case 'forgot': S_state.screen='forgot'; S_render(); break;
     case 'signup': S_state.screen='signup'; S_render(); break;
     case 'forgot-check': S_forgotCheck(); break;
-    case 'signup-verify': S_state.authPurpose='signup'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Activation code verified · OTP sent to your mobile'); break;
+    case 'signup-verify': {
+      /* Secure-link signup: no school code / school name to check. Require name,
+         designation, DOB and mobile — each with its own specific snackbar. */
+      const suName = ((document.getElementById('su-name')||{}).value||'').trim();
+      const suDesig = ((document.getElementById('su-desig')||{}).value||'').trim();
+      const suDob = ((document.getElementById('su-dob')||{}).value||'').trim();
+      const suMob = ((document.getElementById('su-mob')||{}).value||'').trim();
+      if(!suName){ S_snackbar('Enter your full name'); break; }
+      if(!suDesig){ S_snackbar('Enter your designation / roll'); break; }
+      if(!suDob){ S_snackbar('Enter your date of birth (DDMMYYYY)'); break; }
+      if(!suMob){ S_snackbar('Enter your mobile number'); break; }
+      if(String(suMob).replace(/[^0-9]/g,'').length < 10){ S_snackbar('Enter a valid 10-digit mobile number'); break; }
+      S_state.authPurpose='signup'; S_state.screen='otp'; S_render(); S_focusOtp(); S_snackbar('Details verified · OTP sent to your mobile'); break;
+    }
     case 'verify-otp':
       if (S_state.authPurpose==='forgot') { S_state.screen='resetpass'; S_render(); }
       else if (S_state.authPurpose==='signup') { S_state.authPurpose=''; S_state.loggedIn=true; S_state.screen='home'; S_render(); S_snackbar('Account activated · welcome, ' + S_staff.name.split(' ')[0]); }

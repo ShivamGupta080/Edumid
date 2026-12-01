@@ -755,6 +755,12 @@ details[open] > .acc-sum::after { transform:rotate(180deg); }
 .auth-note { display:flex; gap:8px; align-items:flex-start; background:var(--md-surface-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:16px 0; }
 .auth-note .body-small { color:var(--md-on-surface-variant); }
 .auth-qr { display:flex; gap:14px; align-items:center; background:var(--md-surface-container); border:1px dashed var(--md-outline); border-radius:14px; padding:16px; margin:16px 0; }
+/* D-021 secure-link signup banner: the VP arrives via the school's secure link / QR,
+   so no school code / name / approval. Own class + own icon so nothing is reused. */
+.vpr-secure-banner { display:flex; gap:10px; align-items:flex-start; background:var(--md-secondary-container); color:var(--md-on-secondary-container); border:1px solid var(--md-outline-variant); border-radius:12px; padding:12px 14px; margin:0 0 16px; }
+.vpr-secure-banner .ic { width:20px; height:20px; flex-shrink:0; margin-top:1px; }
+.vpr-secure-banner .vpr-sb-title { font-weight:600; font-size:14px; margin:0 0 2px; }
+.vpr-secure-banner .body-small { color:inherit; }
 .auth-qr .qr-box { width:72px; height:72px; border-radius:10px; background:var(--md-surface); border:1px solid var(--md-outline-variant); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 .auth-qr .qr-box svg { width:56px; height:56px; }
 
@@ -3075,7 +3081,8 @@ Object.assign(ICONS, VPR_PROFILE_ICONS_EXTRA);
 const VPR_AUTH_ICONS_EXTRA = {
   lock_reset: "M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   qr_code: "M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v3h-3v-3zm-3 0h2v3h-2v-3zm0 4h2v2h-2v-2zm3 0h3v2h-3v-2z",
-  cake: "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0 10.29 2.97c-.19.3-.29.65-.29 1.03a2 2 0 0 0 2 2zm-2 16h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-8-7h14v-2H6v2z"
+  cake: "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0 10.29 2.97c-.19.3-.29.65-.29 1.03a2 2 0 0 0 2 2zm-2 16h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-4-5h4v-4h-4v4zm-4 0h4v-4H6v4zm8 0h4v-4h-4v4zm-8-7h14v-2H6v2z",
+  link_secure: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"
 };
 Object.assign(ICONS, VPR_AUTH_ICONS_EXTRA);
 
@@ -5772,9 +5779,57 @@ function VPR_maskMobile(raw){
   return '+91 ' + d.slice(-6, -3) + '••• ••' + d.slice(-3);
 }
 
-/* ---------- Screen: Signup / activation (D-021) — no open signup ---------- */
+/* ---------- D-021 secure-link signup: field validation ----------
+   The VP arrives via the school's secure link / QR, so there is NO school code,
+   NO school name and NO approval step — only the VP's own details are required.
+   Each missing field is flagged with its own message (same .field.invalid pattern
+   as the forgot-password flow) plus its specific snackbar. */
+function VPR_signupClearErrors(){
+  ['su-name','su-desig','su-dob','su-mob'].forEach(function (fid) {
+    var fld = document.getElementById(fid);
+    var field = fld ? fld.closest('.field') : null;
+    if (field) field.classList.remove('invalid');
+    var err = document.getElementById(fid + '-err');
+    if (err) { err.textContent = ''; err.style.display = 'none'; }
+  });
+}
+function VPR_signupSetError(fid, msg){
+  var fld = document.getElementById(fid);
+  var field = fld ? fld.closest('.field') : null;
+  if (field) field.classList.add('invalid');
+  var err = document.getElementById(fid + '-err');
+  if (err) { err.textContent = msg; err.style.display = 'block'; }
+  if (fld) fld.focus();
+}
+/* signup-verify: secure-link signup — require only name / designation / DOB /
+   mobile. No school code or school name is read or checked. Account is created
+   immediately on OTP verify (existing behaviour, no approval step). */
+function VPR_signupVerify(){
+  VPR_signupClearErrors();
+  var name  = ((document.getElementById('su-name')  || {}).value || '').trim();
+  var desig = ((document.getElementById('su-desig') || {}).value || '').trim();
+  var dob   = ((document.getElementById('su-dob')   || {}).value || '').trim();
+  var mob   = ((document.getElementById('su-mob')   || {}).value || '').trim();
+  if (!name)  { VPR_signupSetError('su-name',  'Enter your full name');      snackbar('Enter your full name — name is required'); return; }
+  if (!desig) { VPR_signupSetError('su-desig', 'Enter your designation');    snackbar('Enter your designation / roll — required to set the role'); return; }
+  if (!dob)   { VPR_signupSetError('su-dob',   'Enter your date of birth');  snackbar('Enter your date of birth (DDMMYYYY) — your default password'); return; }
+  if (!mob)   { VPR_signupSetError('su-mob',   'Enter your mobile number');  snackbar('Enter your mobile number — the OTP is sent here'); return; }
+  /* All four present -> OTP only (no approval step). */
+  VPR_signupClearErrors();
+  state.authPurpose = 'signup';
+  state.screen = 'otp';
+  render();
+  VPR_focusOtp();
+  snackbar('Details verified · OTP sent to your mobile');
+}
+
+/* ---------- Screen: Signup / activation (D-021) — secure-link arrival, no open signup ---------- */
 function VPR_screenSignup(){
   return '<section class="screen" data-screen="signup"><div class="auth-wrap">' +
+    '<div class="vpr-secure-banner">' + ic('link_secure') +
+      '<div><p class="vpr-sb-title">Secure link signup</p>' +
+      '<div class="body-small">You arrived via your school&rsquo;s secure link / secure QR (shared by Principal / Super Principal / Vice Principal / Manager). You are directly inside the school — no school code needed, no approval process. Verification code (OTP) is sent to your mobile.</div></div>' +
+    '</div>' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">' + ic('qr') + '</div>' +
       '<h1>Activate Vice Principal account</h1>' +
@@ -5785,14 +5840,12 @@ function VPR_screenSignup(){
       '<div class="qr-box">' + ic('qr_code') + '</div>' +
       '<div class="body-small" style="flex:1"><b>Scan the QR your Principal shared</b> or open the activation link sent to you. The link is single-use and bound to this school.</div>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="su-code">Activation code (from the link / slip)</label><div class="f-box">' + ic('key', 'sm') + '<input id="su-code" type="text" placeholder="8-character code" value="G7K2M9Q4"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" value="' + VPR_esc(principal.name) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="08031974"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-school">School code</label><div class="f-box">' + ic('school', 'sm') + '<input id="su-school" type="text" value="' + VPR_esc(principal.schoolCode) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + VPR_esc(principalProfile.personal['Mobile number']) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + VPR_esc(principal.role.split('·')[0].trim()) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="su-name">Full name</label><div class="f-box">' + ic('person', 'sm') + '<input id="su-name" type="text" value="' + VPR_esc(principal.name) + '"></div>' + VPR_fieldErr('su-name') + '</div>' +
+    '<div class="field"><label class="f-label" for="su-dob">Date of birth</label><div class="f-box">' + ic('cake', 'sm') + '<input id="su-dob" type="text" placeholder="DDMMYYYY · default password" value="08031974"></div>' + VPR_fieldErr('su-dob') + '</div>' +
+    '<div class="field"><label class="f-label" for="su-mob">Mobile (OTP goes here)</label><div class="f-box">' + ic('phone', 'sm') + '<input id="su-mob" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + VPR_esc(principalProfile.personal['Mobile number']) + '"></div>' + VPR_fieldErr('su-mob') + '</div>' +
+    '<div class="field"><label class="f-label" for="su-desig">Designation</label><div class="f-box">' + ic('badge', 'sm') + '<input id="su-desig" type="text" value="' + VPR_esc(principal.role.split('·')[0].trim()) + '"></div>' + VPR_fieldErr('su-desig') + '</div>' +
     '<button class="btn filled block lg" data-act="signup-verify" style="margin-top:8px">Verify &amp; register</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — only a school-issued code/link can create a Vice Principal account. Registration is audited (C59).</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('lock', 'sm') + '<div class="body-small"><b>Secure route:</b> no open signup — access is only via a school-issued secure link / QR shared by the Principal / Super Principal / Vice Principal / Manager. Registration is audited (C59).</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px">Already have an account? <b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Sign in</b></p>' +
   '</div></section>';
 }
@@ -6224,7 +6277,7 @@ function handleAction(act, el) {
     case 'forgot': state.screen='forgot'; render(); break;
     case 'signup': state.screen='signup'; render(); break;
     case 'forgot-check': VPR_forgotCheck(); break;
-    case 'signup-verify': state.authPurpose='signup'; state.screen='otp'; render(); VPR_focusOtp(); snackbar('Activation code verified · OTP sent to your mobile'); break;
+    case 'signup-verify': VPR_signupVerify(); break;
     case 'verify-otp':
       if (state.authPurpose==='forgot') { state.screen='resetpass'; render(); }
       else if (state.authPurpose==='signup') { state.authPurpose=''; state.loggedIn=true; state.screen='principal'; render(); snackbar('Account activated · welcome, ' + principal.name.split(' ')[0]); }
