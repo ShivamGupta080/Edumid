@@ -1565,7 +1565,7 @@ function T_esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').rep
 const T_teacher = {
   name: 'Priya Verma', employeeId: 'EMP-GVPS-0421', school: 'Green Valley Public School', schoolCode: 'GVPS-1102',
   campus: 'Main Campus', designation: 'Senior Teacher', department: 'Mathematics',
-  gender: 'Female', dob: '12 Apr 1988', mobile: '+91 98765 43210', mobileRaw: '9876543210', altMobile: '+91 91234 56780',
+  gender: 'Female', dob: '12 Apr 1988', password: '12041988', mobile: '+91 98765 43210', mobileRaw: '9876543210', altMobile: '+91 91234 56780',
   email: 'priya.verma@gvps.edu', address: '42 Rosewood Lane, Indiranagar, Bengaluru', pin: '560038',
   emergName: 'Rahul Verma', emergMobile: '+91 99887 76655', emergRelation: 'Spouse',
   employmentType: 'Permanent', joiningDate: '01 Jun 2015', employmentStatus: 'Active',
@@ -3098,6 +3098,26 @@ function T_forgotCheck(){
   T_snackbar('Verification code sent to registered mobile');
 }
 
+/* ---------- D-021-B: login credential check (mobile + school code + password) ----------
+   Validates in order — mobile, then school code, then password — with a specific
+   snackbar for each failure. On success signs the teacher in directly (no OTP). */
+function T_loginCheck(){
+  const mob = ((document.getElementById('f-mobile') || {}).value || '').replace(/\D/g, '');
+  const sch = ((document.getElementById('f-school') || {}).value || '').trim();
+  const pass = (document.getElementById('f-pass') || {}).value || '';
+  const mobRaw = String(T_teacher.mobileRaw || '').replace(/\D/g, '');
+  const schRaw = String(T_teacher.schoolCode || '').trim();
+  const last10 = mob.length > 10 ? mob.slice(-10) : mob;   /* canonical 10-digit mobile */
+  if (last10 === ''){ T_snackbar('Enter your registered mobile number'); const f=document.getElementById('f-mobile'); if (f) f.focus(); return; }
+  if (last10 !== mobRaw){ T_snackbar('Mobile number not found'); const f=document.getElementById('f-mobile'); if (f) f.focus(); return; }
+  if (sch === ''){ T_snackbar('Enter your school code'); const f=document.getElementById('f-school'); if (f) f.focus(); return; }
+  if (sch.toUpperCase() !== schRaw.toUpperCase()){ T_snackbar('School Code incorrect'); const f=document.getElementById('f-school'); if (f) f.focus(); return; }
+  if (pass === ''){ T_snackbar('Enter your password'); const f=document.getElementById('f-pass'); if (f) f.focus(); return; }
+  if (pass !== String(T_teacher.password || '')){ T_snackbar('Password incorrect'); const f=document.getElementById('f-pass'); if (f) f.focus(); return; }
+  T_state.authPurpose = ''; T_state.loggedIn = true; T_state.screen = 'home'; T_render();
+  T_snackbar('Signed in · welcome back, ' + T_teacher.name.split(' ')[0]);
+}
+
 function T_screenFor(s){
   switch(s){
     case 'home': return T_screenHome();
@@ -3646,7 +3666,7 @@ function T_handleAction(act,el){
   switch(act){
     case 'theme': T_state.theme=T_state.theme==='dark'?'light':'dark'; T_applyScheme(); T_render(); break;
     /* --- Auth flow (D-021) --- */
-    case 'login': T_state.authPurpose='login'; T_state.screen='otp'; T_render(); T_focusOtp(); break;
+    case 'login': T_loginCheck(); break;
     case 'forgot': T_state.screen='forgot'; T_render(); break;
     case 'signup': T_state.screen='signup'; T_render(); break;
     case 'forgot-check': T_forgotCheck(); break;
