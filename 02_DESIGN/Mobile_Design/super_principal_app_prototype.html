@@ -6103,8 +6103,8 @@ function SP_nsSave(goBack){
    D-021 MANAGEMENT auth flow — Super Principal (MANAGEMENT group).
    Mirrors the verified Principal pattern. Namespace: SP_ · own esc
    helper · own icon EXTRA container (SP_AUTH_ICONS_EXTRA).
-   LOGIN  = User ID or registered email + Password (NO school code).
-   FORGOT = registered email + mobile → OTP to BOTH (no school code).
+   LOGIN  = Registered mobile number + School Code + Password (NO OTP on login).
+   FORGOT = registered mobile + School Code → OTP to BOTH (validate ALL first).
    SIGNUP = NO in-app open signup — portal entry point + explanation.
    These screens render NO appbar (chrome is gated on state.loggedIn).
    ================================================================ */
@@ -6113,7 +6113,26 @@ function SP_AUTH_esc(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-/* ---------- Auth screen: Login (D-021) — User ID / email + Password, no school code ---------- */
+/* ---------- D-021-A mock identity (design-only) ----------
+   The management credential record that login / forgot validation compare
+   against. Single source: SP_profile (live profile) + principal (school code).
+   mobile / schoolCode / email / password mirror what the app shows. */
+var SP_AUTH_ID = (function () {
+  var p = SP_profile.personal;
+  return {
+    mobile: p['Mobile number'],       /* +91 98100 12345 */
+    schoolCode: principal.schoolCode, /* GVPS-1102 */
+    email: p.Email,                   /* principal@gvps.edu.in */
+    password: 'edumid@2026'
+  };
+})();
+/* Normalise an Indian mobile: strip separators/whitespace + optional IN code. */
+function SP_normPhone(s) {
+  var d = String(s == null ? '' : s).replace(/\D/g, '');
+  if (d.length > 10 && d.slice(0, 2) === '91') d = d.slice(2);
+  return d;
+}
+/* ---------- Auth screen: Login (D-021-A) — Registered mobile + School Code + Password, no OTP ---------- */
 function SP_screenLogin() {
   return '<section class="screen" data-screen="login"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
@@ -6122,8 +6141,9 @@ function SP_screenLogin() {
       '<p>Management sign in · admin-issued credentials</p>' +
     '</div>' +
     '<div class="auth-steps"><span class="ast on"></span><span class="ast"></span><span class="ast"></span></div>' +
-    '<div class="field"><label class="f-label" for="f-userid">User ID or registered email</label><div class="f-box">' + ic('person', 'sm') + '<input id="f-userid" type="text" placeholder="e.g. SPR-GVPS-001 / name@school.edu.in" value="' + SP_AUTH_esc(SP_profile.personal.Email) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="edumid@2026"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
+    '<div class="field"><label class="f-label" for="f-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="f-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + SP_AUTH_esc(SP_AUTH_ID.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-schoolcode">School Code</label><div class="f-box">' + ic('school', 'sm') + '<input id="f-schoolcode" type="text" placeholder="e.g. GVPS-1102" value="' + SP_AUTH_esc(SP_AUTH_ID.schoolCode) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="f-pass">Password</label><div class="f-box">' + ic('lock', 'sm') + '<input id="f-pass" type="password" placeholder="Password issued by admin / vendor" value="' + SP_AUTH_esc(SP_AUTH_ID.password) + '"><button class="icon-btn" data-act="toggle-pass" style="width:44px;height:44px" aria-label="Show password">' + ic('visibility') + '</button></div>' +
     '<span class="f-helper">Credential admin / vendor chain ne issue kiya — ya public-portal approval ke baad email + SMS me mila. Forgot? <b style="color:var(--md-primary);cursor:pointer" data-act="forgot">Reset password</b></span></div>' +
     '<button class="btn filled block lg" data-act="login" style="margin-top:8px">Sign in</button>' +
     '<div class="auth-note">' + ic('verified_user', 'sm') + '<div class="body-small"><b>Management access</b> — credentials issued after Main Vendor chain approval. No open signup inside the app.</div></div>' +
@@ -6131,18 +6151,18 @@ function SP_screenLogin() {
     '<p class="label-small t-muted t-center" style="margin-top:20px">Rooted or modified devices are blocked (PRS §15.1 · C42)</p>' +
   '</div></section>';
 }
-/* ---------- Auth screen: Forgot password (D-021) — registered email + mobile OTP, no school code ---------- */
+/* ---------- Auth screen: Forgot password (D-021-A) — registered mobile + School Code → OTP ---------- */
 function SP_screenForgot() {
   return '<section class="screen" data-screen="forgot"><div class="auth-wrap">' +
     '<div class="auth-brand">' +
       '<div class="a-logo" style="background:var(--md-secondary-container);color:var(--md-on-secondary-container)">' + ic('lock_reset') + '</div>' +
       '<h1>Reset password</h1>' +
-      '<p>Enter your registered email and mobile</p>' +
+      '<p>Enter your registered mobile and school code</p>' +
     '</div>' +
-    '<div class="field"><label class="f-label" for="fg-email">Registered email</label><div class="f-box">' + ic('mail', 'sm') + '<input id="fg-email" type="email" placeholder="name@school.edu.in" value="' + SP_AUTH_esc(SP_profile.personal.Email) + '"></div></div>' +
-    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + SP_AUTH_esc(SP_profile.personal['Mobile number']) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-mobile">Registered mobile number</label><div class="f-box">' + ic('phone', 'sm') + '<input id="fg-mobile" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" value="' + SP_AUTH_esc(SP_AUTH_ID.mobile) + '"></div></div>' +
+    '<div class="field"><label class="f-label" for="fg-schoolcode">School Code</label><div class="f-box">' + ic('school', 'sm') + '<input id="fg-schoolcode" type="text" placeholder="e.g. GVPS-1102" value="' + SP_AUTH_esc(SP_AUTH_ID.schoolCode) + '"></div></div>' +
     '<button class="btn filled block lg" data-act="forgot-check" style="margin-top:8px">Send verification code</button>' +
-    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the email + mobile match a record (server-checked). No record — no code, and nothing is revealed.</div></div>' +
+    '<div class="auth-note" style="margin-top:16px">' + ic('info', 'sm') + '<div class="body-small">We send a 6-digit code to <b>both your registered email and mobile</b> — only if the <b>mobile + school code</b> match a record (server-checked). Any wrong field is named, so nothing is revealed.</div></div>' +
     '<p class="body-small t-center" style="margin-top:16px"><b style="color:var(--md-primary);cursor:pointer" data-act="back-login">Back to sign in</b></p>' +
   '</div></section>';
 }
@@ -7036,10 +7056,28 @@ function handleAction(act, el) {
     /* Reports (K) */
     case 'export-reports': snackbar('Export started · school-scoped report (K)'); break;
     /* --- Auth flow (D-021 management) --- */
-    case 'login': state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, ' + SP_ID.name); break;
+    case 'login': {
+      var __lm = (document.getElementById('f-mobile') || {}).value || '';
+      var __lsc = (document.getElementById('f-schoolcode') || {}).value || '';
+      var __lp = (document.getElementById('f-pass') || {}).value || '';
+      if (!__lm.trim()) { snackbar('Enter your registered mobile number'); break; }
+      if (!__lsc.trim()) { snackbar('Enter your school code'); break; }
+      if (!__lp) { snackbar('Enter your password'); break; }
+      state.authPurpose = ''; state.loggedIn = true; state.screen = 'principal'; render(); snackbar('Signed in · welcome back, ' + SP_ID.name); break;
+    }
     case 'forgot': state.screen = 'forgot'; render(); break;
     case 'signup': state.screen = 'signup'; render(); break;
-    case 'forgot-check': state.authPurpose = 'forgot'; state.screen = 'otp'; render(); SP_focusOtp(); snackbar('Record matched · verification code sent to your registered email + mobile'); break;
+    case 'forgot-check': {
+      var __fm = (document.getElementById('fg-mobile') || {}).value || '';
+      var __fsc = (document.getElementById('fg-schoolcode') || {}).value || '';
+      if (!__fm.trim()) { snackbar('Enter your registered mobile number'); break; }
+      if (!__fsc.trim()) { snackbar('Enter your school code'); break; }
+      /* D-021-A: validate ALL credentials first — OTP only if every one is valid.
+         Any wrong field is named specifically (no generic 'record not found'). */
+      if (SP_normPhone(__fm) !== SP_normPhone(SP_AUTH_ID.mobile)) { snackbar('Mobile number not found'); break; }
+      if (__fsc.trim().toUpperCase() !== String(SP_AUTH_ID.schoolCode).toUpperCase()) { snackbar('School Code incorrect'); break; }
+      state.authPurpose = 'forgot'; state.screen = 'otp'; render(); SP_focusOtp(); snackbar('Record matched · verification code sent to your registered email + mobile'); break;
+    }
     case 'portal-signup': snackbar('Portal signup opens on web — front public portal se signup hota hai (web flow)'); break;
     case 'verify-otp':
       if (state.authPurpose === 'forgot') { state.screen = 'resetpass'; render(); }

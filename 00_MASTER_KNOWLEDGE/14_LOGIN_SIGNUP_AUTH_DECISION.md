@@ -90,3 +90,39 @@ The following [Proposed]/[Decision needed] items of the draft spec are **overrid
 - Decision **D-021** restated verbatim from the owner's instruction (01 Dec 2026); no requirement invented, no decision modified.
 - Approved decisions C2, C41, C59–C62 are not contradicted; the Master PRS text amendment for the new auth rules is **pending PRS §26 change control** and must be added there as a new rule row (proposed **C91**) or a §13.5/§14 amendment.
 - This is a **documentation/governance record** — no code, no migration, no production schema, and it does **not** authorize Phase 1 implementation.
+
+---
+
+## 8. Amendment — D-021-A (owner, 01 Dec 2026)
+
+> Status: **APPROVED (owner, 01 Dec 2026)** · Decision **D-021-A** · Supersedes §2 and §4 rows for the roles named below. The rest of D-021 (provisioning routes §3, security flags §5) is unchanged.
+
+### 8.1 Login fields (updated, supersedes §2)
+
+| Role group | Login identifier(s) | Password | Platform |
+| --- | --- | --- | --- |
+| **Principal / Super Principal / Owner / Manager** | **Registered mobile number + School Code** | Login credential issued after approval | Web + mobile |
+| **Vendor Field Staff** | **Vendor Code + Registered mobile number** | Login credential issued by vendor admin | Mobile |
+| **Driver** | **Registered mobile number + School Code** | Login credential issued | Mobile |
+| **Operator / Designer / Accountant** | **Registered mobile number + Vendor Code / Admin Code / Super Admin Code** | Login credential issued | Web / tablet |
+| **Super Admin / Admin** | **User ID / Email / Mobile number + Password + OTP** | Login credential issued; **OTP on every login** (second factor) | Web + mobile |
+
+### 8.2 Forgot-password (updated, supersedes §4 — applies to ALL roles)
+
+- Channel: **Mobile or Email OTP** (per role's registered contact).
+- **OTP is sent ONLY when every credential the user enters is valid.** If any entered credential is wrong, **no OTP is sent** and the app **shows an error naming the specific credential** that is wrong (e.g. "School Code incorrect", "Mobile number not found").
+- The forgot screen collects the same identifier fields as that role's login (mobile + school code for school/management roles; vendor code + mobile for vendor field staff; mobile + vendor/admin code for operator/designer/accountant), validates all of them, then sends the OTP.
+
+### 8.3 Rules
+
+1. The school-code / vendor-code / admission-number identifiers stay part of identity; a wrong one is reported specifically (unlike the generic invalid-credentials result on the login screen — forgot-password may name the wrong credential per the owner's explicit instruction).
+2. Super Admin / Admin login now requires **Password + OTP** (two-step). This is an MFA-lite flow consistent with C60 (MFA mandatory for Super Admin/Main Vendor/Vendor Admin).
+3. This amendment does not change the no-open-signup provisioning routes (§3), the default-password values (§2, unchanged for the school roles), or the security flags (§5).
+
+---
+
+## 9. Verification (D-021-A)
+
+- **D-021-A** restated verbatim from the owner's instruction (01 Dec 2026); no requirement invented, no decision modified.
+- Supersedes the §2 login rows and §4 forgot rows for the roles named; the Master PRS text amendment remains **pending PRS §26 change control** (same C91 row, updated).
+- Documentation/governance record only — no code, no migration, no production schema.
