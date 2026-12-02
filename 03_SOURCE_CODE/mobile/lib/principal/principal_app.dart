@@ -74,6 +74,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
   String _productId = 'p1';
   String _invoiceNo = 'INV-2041';
   String _quoteNo = 'Q-7788';
+  Map<String, dynamic>? _student;
   final List<String> _stack = [];
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
@@ -116,7 +117,11 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onOpenStudio: () => _go('studio')),
         'studio' => const StudioScreen(),
         'datahome' => DataHomeScreen(api: widget.api, onOpen: _go),
-        'data' => IdCardTrackerScreen(api: widget.api),
+        'data' => IdCardTrackerScreen(api: widget.api,
+            onOpenStudent: (s) {
+              _student = s;
+              _go('student');
+            }),
         'classes' =>
             ClassesScreen(api: widget.api, onAddClass: () => _go('addclass')),
         'addclass' => AddClassScreen(api: widget.api),
@@ -124,7 +129,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'qrcode' => const QrCodeScreen(),
         'assignct' => const AssignClassTeacherScreen(),
         'sharelink' => const ShareWebAppLinkScreen(),
-        'student' => StudentDetailScreen(api: widget.api, onBack: _back),
+        'student' => StudentDetailScreen(
+            api: widget.api,
+            onBack: _back,
+            student: _student ?? const <String, dynamic>{}),
         'attendance' => AttendanceScreen(api: widget.api),
         'attdetail' => AttDetailScreen(onBack: _back),
         'proofs' => ProofsScreen(api: widget.api),
