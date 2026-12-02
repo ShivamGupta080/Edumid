@@ -45,7 +45,7 @@
 
 ### P-123 · M2 Student mgmt — studio sub-workflows + custom fields
 - **Deliverable:** design/rule/proof studio wiring per design module; custom-field add/del/toggle persisted.
-- **Deps:** P-121. **Status:** NOT_STARTED. **Next:** P-131.
+- **Deps:** P-121. **Files:** `principal_studio.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors. **Evidence:** commit `f6b6b30` (studio) — the mobile StudioScreen is a faithful project overview + step navigator (real design wizard is the web Design Studio, C21-C29; step placeholders honest). Wired the dead "Continue to designs →" chip → selects project + advances to Designs. **Custom fields: honest-blocked via P-115** — `students.custom_fields` JSONB exists but **no endpoint writes it** (`profileFromDto` C28-safe only), `form_settings` read-only; prototype custom-field dialog is part of the Form Settings builder (already `_showBlocked`). No fake persistence. **Next:** P-131.
 
 ### P-131 · M3 Commerce/checkout — B5 school order flow (directive §10)
 - **Deliverable:** `POST /client/orders` school-scoped (reuse `/public/checkout` insert template re-scoped to school client; REUSE `/client/payments/initiate`); `client_orders`+`client_order_items` additive migration; NOT `/public/checkout` retail client.
