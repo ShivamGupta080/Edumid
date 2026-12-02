@@ -6,6 +6,50 @@ import '../m3/m3_theme.dart';
 import 'principal_data.dart';
 import 'principal_widgets.dart';
 
+/// Honest blocked-state dialog (P-113): a control whose backend/business rule is
+/// genuinely unresolved shows a clear reason — never a fake success, never a
+/// silently-dead button (§13, §19).
+Future<void> _showBlocked(BuildContext context, String title, String reason) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(reason),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+      ],
+    ),
+  );
+}
+
+/// Bulk proof sign-off (P-141): no batch sign-off endpoint exists — only the
+/// single `POST /school/proofs/:proofId/sign-off` (C89 gate). A client-side
+/// fan-out would mask the missing batch semantics, so the bulk control is
+/// honestly blocked and each proof is approved individually.
+const String _bulkSignOffBlockedReason =
+    'Bulk sign-off needs a batch endpoint, but only the single '
+    'POST /school/proofs/:id/sign-off exists (C89 gate). Select a pending proof '
+    "and tap 'Approve proof' to sign it off one at a time.";
+
+/// Reprint approve/reject (P-141): C38/C57 assigns reprint resolution
+/// (liability + price + billable) to a vendor-side approver or Super Admin —
+/// the school Principal raises a reprint (C31) and observes but is NOT the
+/// resolving approver, so no Principal-scoped approve/reject endpoint exists.
+/// The prototype's C25 "Principal final approval" step is not a backend rule.
+const String _reprintApproveBlockedReason =
+    'Reprint resolution (approve/reject) is a C38/C57 action for the vendor-side '
+    'approver or Super Admin. The school Principal raises and observes a reprint '
+    '(C31) but is not the resolving approver, so no Principal-scoped approve/'
+    'reject endpoint exists.';
+
+/// A reprint "awaiting a decision" — the prototype's 'With Principal' (sample
+/// fallback) or the real backend 'pending' status. Resolution belongs to a
+/// vendor-side approver / Super Admin (C38/C57); the Principal only observes.
+bool _awaitingReprintDecision(String status) {
+  final s = status.toLowerCase();
+  return s == 'pending' || s == 'with principal';
+}
+
 /// PROJECTS: client project cards (sample data).
 class ProjectsScreen extends StatelessWidget {
   const ProjectsScreen({super.key, required this.onOpenOrders, required this.onOpenStudio});
@@ -177,6 +221,11 @@ class _ProofsScreenState extends State<ProofsScreen> {
   String _filter = 'pending';
   String? _busyId;
 
+  /// Selected pending proof ids for the bulk sign-off bar (prototype 'bulk-bar').
+  /// Bulk sign-off is honest-blocked (no batch endpoint) — selection is visual
+  /// state only; the Approve-selected action explains the reason on tap.
+  final Set<String> _bulkSel = {};
+
   @override
   void initState() {
     super.initState();
@@ -188,7 +237,7 @@ class _ProofsScreenState extends State<ProofsScreen> {
     try {
       final r = await widget.api.schoolProofs();
       if (!mounted) return;
-      setState(() { _items = r; _loading = false; });
+      setState(() { _items = r; _loading = false; _bulkSel.clear(); });
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load proofs.'; _loading = false; });
@@ -293,6 +342,13 @@ class _ProofsScreenState extends State<ProofsScreen> {
               ],
             ),
           ),
+          // Bulk sign-off bar (prototype 'bulk-bar'). No batch sign-off endpoint
+          // exists, so the bar is honest-blocked (P-113) — it explains the reason
+          // on tap rather than faking a batch approval.
+          if (pending > 0) ...[
+            const SizedBox(height: 8),
+            _bulkBar(context),
+          ],
         ],
       ),
     );
@@ -309,6 +365,34 @@ class _ProofsScreenState extends State<ProofsScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Bulk-select checkbox (prototype 'bulk-check'), shown only on
+            // pending proofs. Selection is visual state; the bulk action itself
+            // is honest-blocked in the bulk bar (no batch endpoint).
+            if (pending) ...[
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: Icon(
+                  _bulkSel.contains('${p['id']}')
+                      ? Icons.check_box
+                      : Icons.check_box_outline_blank,
+                  size: 22,
+                  color: _bulkSel.contains('${p['id']}')
+                      ? cs.primary
+                      : cs.onSurfaceVariant,
+                ),
+                onPressed: () => setState(() {
+                  final id = '${p['id']}';
+                  if (_bulkSel.contains(id)) {
+                    _bulkSel.remove(id);
+                  } else {
+                    _bulkSel.add(id);
+                  }
+                }),
+              ),
+              const SizedBox(width: 4),
+            ],
             Container(
               width: 48, height: 48, alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -388,6 +472,69 @@ class _ProofsScreenState extends State<ProofsScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Bulk sign-off bar (prototype 'bulk-bar'): select-all + "Approve selected".
+  /// No batch sign-off endpoint exists, so Approve-selected is honest-blocked
+  /// (P-113) — it shows the reason on tap instead of faking a batch success.
+  Widget _bulkBar(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pendItems = _items
+        .where((p) =>
+            '${(p as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending')
+        .toList();
+    final sel = _bulkSel
+        .where((id) => pendItems.any((p) => '${(p as Map<String, dynamic>)['id']}' == id))
+        .toSet();
+    final nSel = sel.length;
+    final disabled = nSel == 0;
+    final allOn = pendItems.isNotEmpty && nSel == pendItems.length;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            onTap: () => setState(() {
+              if (allOn) {
+                _bulkSel.clear();
+              } else {
+                _bulkSel
+                  ..clear()
+                  ..addAll(
+                      pendItems.map((p) => '${(p as Map<String, dynamic>)['id']}'));
+              }
+            }),
+            borderRadius: BorderRadius.circular(6),
+            child: Icon(
+              allOn ? Icons.check_box : Icons.check_box_outline_blank,
+              color: cs.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Approving $nSel of ${pendItems.length} pending proof${pendItems.length == 1 ? '' : 's'}',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+            ),
+          ),
+          PrButton(
+            'Approve selected',
+            icon: Icons.thumb_up_outlined,
+            onTap: disabled
+                ? null
+                : () => _showBlocked(context, 'Bulk sign-off', _bulkSignOffBlockedReason),
+            small: true,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -778,7 +925,7 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
                 'qty': r['quantity'] ?? '—',
                 'date': '${r['created_at'] ?? '—'}'.split('T').first,
                 'by': '—',
-                'note': '${r['charge_responsibility'] ?? '—'}',
+                'note': '${r['reject_reason'] ?? r['charge_responsibility'] ?? '—'}',
               },
         ];
       });
@@ -789,14 +936,16 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final list = (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.reprints;
-    final withP = list.where((r) => r['status'] == 'With Principal').length;
+    final withP = list.where((r) => _awaitingReprintDecision('${r['status']}')).length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Reprint requests',
-            trailing: StatusChip('$withP with you',
+            trailing: StatusChip('$withP awaiting',
                 tone: withP > 0 ? PillTone.warn : PillTone.ok, dot: true)),
-        Text('C25: Student → Teacher → Principal final approval. Printing starts only after approval.',
+        Text('C31: the school raises a reprint after a recorded QC failure. Resolution '
+            '(approve/reject) is a C38/C57 vendor-side approver / Super Admin action — '
+            'the Principal raises and observes only.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         for (final r in list) ...[
@@ -810,22 +959,25 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
                   Container(
                     width: 44, height: 44, alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: r['status'] == 'Approved'
-                          ? cs.secondaryContainer
-                          : r['status'] == 'With Principal'
-                              ? cs.primaryContainer
+                      color: _awaitingReprintDecision('${r['status']}')
+                          ? cs.primaryContainer
+                          : '${r['status']}'.toLowerCase() == 'approved' ||
+                                  '${r['status']}'.toLowerCase() == 'billed'
+                              ? cs.secondaryContainer
                               : cs.errorContainer,
                       borderRadius: BorderRadius.circular(13)),
                     child: Icon(
-                        r['status'] == 'Approved'
-                            ? Icons.check
-                            : r['status'] == 'With Principal'
-                                ? Icons.pending_outlined
+                        _awaitingReprintDecision('${r['status']}')
+                            ? Icons.pending_outlined
+                            : '${r['status']}'.toLowerCase() == 'approved' ||
+                                    '${r['status']}'.toLowerCase() == 'billed'
+                                ? Icons.check
                                 : Icons.schedule_outlined,
-                        color: r['status'] == 'Approved'
-                            ? cs.onSecondaryContainer
-                            : r['status'] == 'With Principal'
-                                ? cs.onPrimaryContainer
+                        color: _awaitingReprintDecision('${r['status']}')
+                            ? cs.onPrimaryContainer
+                            : '${r['status']}'.toLowerCase() == 'approved' ||
+                                    '${r['status']}'.toLowerCase() == 'billed'
+                                ? cs.onSecondaryContainer
                                 : cs.onErrorContainer),
                   ),
                   const SizedBox(width: 12),
@@ -866,13 +1018,23 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
                 child: Text(r['note'],
                     style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
               ),
-              if (r['status'] == 'With Principal') ...[
+              if (_awaitingReprintDecision('${r['status']}')) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: PrButton('Reject', onTap: () {}, outlined: true)),
+                    Expanded(
+                      child: PrButton('Reject',
+                          outlined: true,
+                          onTap: () => _showBlocked(
+                              context, 'Reject reprint', _reprintApproveBlockedReason)),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: PrButton('Approve', icon: Icons.check, onTap: () {})),
+                    Expanded(
+                      child: PrButton('Approve',
+                          icon: Icons.check,
+                          onTap: () => _showBlocked(
+                              context, 'Approve reprint', _reprintApproveBlockedReason)),
+                    ),
                   ],
                 ),
               ],
@@ -893,9 +1055,13 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
               Icon(Icons.check_circle_outline, color: cs.primary),
               const SizedBox(width: 10),
               Expanded(
-                  child: Text('$withP awaiting your final approval (C25)',
+                  child: Text('$withP awaiting approver decision (C38)',
                       style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
-              PrButton('Approve all', icon: Icons.check, onTap: () {}, small: true),
+              PrButton('Approve all',
+                  icon: Icons.check,
+                  small: true,
+                  onTap: () => _showBlocked(
+                      context, 'Approve all reprints', _reprintApproveBlockedReason)),
             ],
           ),
         ),
