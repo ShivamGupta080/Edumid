@@ -9,8 +9,8 @@ function isUniqueViolation(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
 }
 
-/** Complaints lifecycle (contract §6): open → resolved / closed. */
-const COMPLAINT_STATUSES = ['open', 'resolved', 'closed'] as const;
+/** Complaints lifecycle (contract §6): open → resolved / closed; escalated = SLA-escalated (C44). */
+const COMPLAINT_STATUSES = ['open', 'resolved', 'closed', 'escalated'] as const;
 
 /**
  * Client-scoped school data for SCHOOL roles (Principal=school_admin,

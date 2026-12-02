@@ -962,6 +962,24 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     }
   }
 
+  /// Reopen a closed/resolved complaint (C37) — real PATCH /school/complaints/:id (status='open').
+  Future<void> _reopen(Map<String, dynamic> c) async {
+    final id = '${c['id']}';
+    setState(() => _busyId = id);
+    try {
+      await widget.api.updateComplaintStatus(id, 'open');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Complaint $id reopened (C37).')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not reopen the complaint.')));
+      setState(() => _busyId = null);
+    }
+  }
+
   /// Escalate (SLA) — real PATCH /school/complaints/:id (status='escalated').
   Future<void> _escalate(Map<String, dynamic> c) async {
     final id = '${c['id']}';
@@ -1030,6 +1048,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     final cs = Theme.of(context).colorScheme;
     final status = '${c['status']}'.toLowerCase();
     final closed = status == 'closed';
+    final reopenable = status == 'closed' || status == 'resolved';
     final slaPct = ((c['slaPct'] as num?)?.toDouble() ?? 0).clamp(0, 100);
     final prio = '${c['priority']}'.toLowerCase();
     return SectionCard(
@@ -1095,7 +1114,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
         const SizedBox(height: 4),
         Text('SLA response window · due ${c['slaDue']} · ${slaPct.round()}% elapsed',
             style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-        if (!closed) ...[
+        if (!reopenable) ...[
           const SizedBox(height: 12),
           Row(
             children: [
@@ -1105,6 +1124,18 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                 child: PrButton('Close (C37)',
                     icon: Icons.check,
                     onTap: _busyId == c['id'] ? null : () => _close(c)),
+              ),
+            ],
+          ),
+        ] else ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: PrButton('Reopen (C37)',
+                    icon: Icons.refresh,
+                    outlined: true,
+                    onTap: _busyId == c['id'] ? null : () => _reopen(c)),
               ),
             ],
           ),

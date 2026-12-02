@@ -1,0 +1,80 @@
+# EdumID — Four-Day Task Queue (authoritative execution queue)
+
+> Single authoritative queue. Statuses: NOT_STARTED · READY · IN_PROGRESS · BLOCKED · IMPLEMENTED · TESTING · VERIFIED · DEFERRED_WITH_REASON.
+> Master: `FOUR_DAY_EXECUTION_MASTER.md`. Each task: ID · module · deliverable · deps · files · status · tests · evidence · blocker · next.
+
+## Principal App — Cycle 01–24
+
+### P-101 · M0 Auth & scope foundation — verify + harden
+- **Deliverable:** principal auth gate + tenant/campus isolation verified; no cross-tenant read; permission 403.
+- **Deps:** none. **Files:** `backend/src/modules/school-data/*`, `common/guards/*`, `mobile/lib/login_screen.dart`, `api.dart`.
+- **Status:** READY (mostly built; verify + close gaps). **Tests:** permission + tenant-isolation jest. **Next:** P-111.
+
+### P-111 · M1 Core ops — complaints close/reopen
+- **Deliverable:** `close` + `reopen` complaint actions wired to real `PATCH /school/complaints/:id`; **fix: `escalated` was rejected (400) — added to allowed status set** (additive); Reopen button added for closed/resolved.
+- **Deps:** P-101. **Files:** `mobile/lib/principal/principal_ops.dart`, `backend/src/modules/school/school-data.service.ts`, `backend/src/modules/school/school-data.service.spec.ts`.
+- **Status:** VERIFIED. **Tests:** 4/4 jest (status validation), backend tsc clean, flutter analyze 0 errors. **Evidence:** commit `feat/principal` (P-111). **Next:** P-112.
+
+### P-112 · M1 Core ops — class assign students (assign-class)
+- **Deliverable:** wire class student assignment to `POST /school/students/assign` (endpoint exists).
+- **Deps:** P-101. **Files:** `principal_members.dart`, `school-data.service.ts`.
+- **Status:** READY. **Tests:** service. **Next:** P-113.
+
+### P-113 · M1 Core ops — staff/teacher assignment (assign-role/assign-subject)
+- **Deliverable:** wire assign-role + assign-subject to `createStaff`/`createTeacher` where backed; hide if no backing (OD-8).
+- **Deps:** P-101. **Status:** READY. **Next:** P-114.
+
+### P-114 · M1 Core ops — notifications centre + mark-read
+- **Deliverable:** notification list + per-item mark-read wired to `notifications/*` (centre exists).
+- **Deps:** P-101. **Status:** READY. **Next:** P-115.
+
+### P-115 · M1 Core ops — formset Save/Required/Show toggles
+- **Deliverable:** honest disposition — wire to `forms`/`form_settings` if a write path exists; else HIDE (no fake success).
+- **Deps:** P-101. **Status:** READY. **Next:** P-121.
+
+### P-121 · M2 Student mgmt — new-student create/edit
+- **Deliverable:** `createStudent`/`updateStudent` wired end-to-end (endpoints exist).
+- **Deps:** P-101. **Files:** `principal_forms.dart`, `school-data.service.ts`. **Status:** READY. **Next:** P-122.
+
+### P-122 · M2 Student mgmt — bulk import + photo
+- **Deliverable:** bulk import path + photo capture/upload where backed; honest fallback otherwise.
+- **Deps:** P-121. **Status:** READY. **Next:** P-123.
+
+### P-123 · M2 Student mgmt — studio sub-workflows + custom fields
+- **Deliverable:** design/rule/proof studio wiring per design module; custom-field add/del/toggle persisted.
+- **Deps:** P-121. **Status:** NOT_STARTED. **Next:** P-131.
+
+### P-131 · M3 Commerce/checkout — B5 school order flow (directive §10)
+- **Deliverable:** `POST /client/orders` school-scoped (reuse `/public/checkout` insert template re-scoped to school client; REUSE `/client/payments/initiate`); `client_orders`+`client_order_items` additive migration; NOT `/public/checkout` retail client.
+- **Deps:** P-101. **Files:** `commerce/*`, `04_DATABASE/migrations/0029_client_orders.sql`, `mobile/lib/principal/principal_vorder.dart`.
+- **Status:** NOT_STARTED. **Blockers:** OD-3 GST (config default), OD-4, OD-5 C75, R-3 webhook. **Tests:** e2e on healthy DB (B4). **Next:** P-132.
+
+### P-132 · M4 Payments/orders — order lifecycle + payment intent reuse
+- **Deliverable:** lifecycle Requested→…→Delivered (C36·C26) enforced; payment via reused finance path; production blocked until verified advance (C87).
+- **Deps:** P-131. **Status:** NOT_STARTED. **Next:** P-141.
+
+### P-141 · M5 Proof/production — bulk sign-off + reprint approve/reject + signature
+- **Deliverable:** bulk sign-off, reprint approve/reject single+bulk, signature APIs; honest hide where no endpoint.
+- **Deps:** P-101. **Status:** NOT_STARTED. **Next:** P-151.
+
+### P-151 · M6 Staff/access — RBAC/ABAC toggle persist or hide; user status actions; delegation (R-2)
+- **Deliverable:** toggles persist (write API) or honestly hidden; deactivate/reactivate/restore/restrict/force-logout wired; delegation per ruled model.
+- **Deps:** P-101. **Blockers:** R-2 (delegate — do not invent). **Status:** NOT_STARTED. **Next:** P-161.
+
+### P-161 · M7 Reports/exports — real export endpoint + file
+- **Deliverable:** export to real file (PDF/CSV) via real endpoint; no sample-only.
+- **Deps:** P-101. **Status:** NOT_STARTED. **Next:** P-171.
+
+### P-171 · M8 Profile/settings — profile/signature/lock persist + real logout
+- **Deliverable:** profile PATCH/PUT, signature/lock/correction where backed; sign-out is real.
+- **Deps:** P-101. **Status:** NOT_STARTED. **Blockers:** R-1 (approve/reject-correction). **Next:** P-201.
+
+## Teacher → Cross-role (Cycle 25–48) — queued in stage order per master §2
+- P-201 Teacher (25–28) · P-301 Staff+Coordinator (29–31) · P-401 VP+SuperP (32–34) · P-501 Owner+SuperAdmin (35–37) · P-601 Vendor (38–40) · P-701 Field (41–42) · P-801 Designer/Prod (43–44) · P-901 Accountant (45) · P-1001 Driver (46) · P-1101 Student+Parent (47) · P-1201 Integration/security (48).
+- Each NOT_STARTED, DEFERRED until the prior stage's Principal tasks are VERIFIED (directive §7 order).
+
+## Acceptance audit
+- **P-1301 · Final 96-hour acceptance** (directive §20) — all roles attempted/completed, screens/interactions, APIs, migrations, permission matrix, cross-role tests, security, commits, startup instructions. **Status:** NOT_STARTED. **Next:** none.
+
+## Non-finality
+Queue is the execution plan; no task is complete until its evidence is recorded and its tests run. B4/B2/B3/GST/R-1/R-2/R-3 isolated per `FOUR_DAY_BLOCKERS.md`.
