@@ -32,15 +32,16 @@
 
 ### P-115 · M1 Core ops — formset Save/Required/Show toggles
 - **Deliverable:** honest disposition — wire to `forms`/`form_settings` if a write path exists; else HIDE (no fake success).
-- **Deps:** P-101. **Status:** READY. **Next:** P-121.
+- **Deps:** P-101. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors (235 pre-existing info lints only). **Evidence:** commit `487ac6f` — `GET /forms` read exists but NO `form_settings` write endpoint anywhere → honest blocked-state dialog on Add field/Edit/Preview form (P-113 pattern), no fake success. **Next:** P-121.
 
 ### P-121 · M2 Student mgmt — new-student create/edit
 - **Deliverable:** `createStudent`/`updateStudent` wired end-to-end (endpoints exist).
-- **Deps:** P-101. **Files:** `principal_forms.dart`, `school-data.service.ts`. **Status:** READY. **Next:** P-122.
+- **Deps:** P-101. **Files:** `principal_forms.dart`, `school-data.service.ts`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors; live `PATCH /school/students/:id` → HTTP 200 (student `3cc01aa5`). **Evidence:** commit `8de0669` — CREATE (NewStudentScreen→createStudent) was wired; UPDATE built: roster row tap → real student detail (was orphan hardcoded) → Edit dialog → `updateStudent`; admissionNo immutable (C24). **Next:** P-122.
 
 ### P-122 · M2 Student mgmt — bulk import + photo
 - **Deliverable:** bulk import path + photo capture/upload where backed; honest fallback otherwise.
-- **Deps:** P-121. **Status:** READY. **Next:** P-123.
+- **Deps:** P-121. **Files:** `principal_forms.dart`, `principal_extras.dart`, `principal_widgets.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors. **Evidence:** commit `5e87bf7` — audit: bulk import (`POST /clients/:clientId/imports/students`) and ALL photo routes (`clients/:clientId/photos/*`) are **vendor-scoped** (`@RequireScope('vendor')`, `user.vendor` gate); prototype `PR-ns-import` is a mock (`snackbar('... imported (mock)')`); **NO principal endpoint exists** → honest blocked-state (P-113): "Bulk import (CSV)" chip in NewStudentScreen + "Photo" quick-link in StudentDetailScreen → shared `showBlockedDialog` reason dialog. No fake success. **Next:** P-123.
+- **Status:** VERIFIED. **Next:** P-123.
 
 ### P-123 · M2 Student mgmt — studio sub-workflows + custom fields
 - **Deliverable:** design/rule/proof studio wiring per design module; custom-field add/del/toggle persisted.
