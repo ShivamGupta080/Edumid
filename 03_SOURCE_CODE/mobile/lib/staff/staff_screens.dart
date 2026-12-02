@@ -1,0 +1,1762 @@
+/// Staff role screens — faithful Material You port of the EdumID
+/// `staff_app_prototype.html` A–E screens. Shared M3 components live in
+/// `../m3/`; live data comes from [Api] where a staff endpoint exists (gate
+/// scan, bus manifest), with an honest sample fallback to [SData] elsewhere —
+/// never fabricated success.
+///
+/// Primary screens: Home, Data home, Tasks, Students, Student detail,
+/// Corrections, Notices, Schedule, Staff ID, Notifications, Profile. The
+/// secondary / utility screens (invoices, invoice, routes, route, gallery,
+/// products, product, social, more) live in `staff_ops.dart`.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_motion.dart';
+import '../m3/m3_theme.dart';
+import '../principal/principal_widgets.dart';
+import 'staff_data.dart';
+
+String _inr(num n) {
+  final s = n.toInt().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+    buf.write(s[i]);
+  }
+  return '\u20b9$buf';
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// A. Dashboard / Home
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffHomeScreen extends StatelessWidget {
+  const StaffHomeScreen({super.key, required this.onOpen});
+  final void Function(String route) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final greet = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _hero(context, greet),
+        const SizedBox(height: 14),
+        StatGrid(
+          columns: 2,
+          cards: [
+            StatCard(
+              icon: Icons.assignment_outlined,
+              value: '${SData.tasks.length}',
+              label: 'Assigned tasks',
+              tone: 0,
+              onTap: () => onOpen('tasks'),
+            ),
+            StatCard(
+              icon: Icons.task_alt_outlined,
+              value: '${SData.pendingTasks}',
+              label: 'Pending tasks',
+              tone: 1,
+              onTap: () => onOpen('tasks'),
+            ),
+            if (SData.hasPerm('students'))
+              StatCard(
+                icon: Icons.groups_outlined,
+                value: '${SData.studentsInScope}',
+                label: 'Students in scope',
+                tone: 2,
+                onTap: () => onOpen('students'),
+              ),
+            if (SData.hasPerm('invoices'))
+              StatCard(
+                icon: Icons.receipt_long_outlined,
+                value: '${SData.pendingInvoices}',
+                label: 'Invoices pending',
+                tone: 0,
+                onTap: () => onOpen('invoices'),
+              ),
+            if (SData.hasPerm('routes') || SData.hasPerm('manifest'))
+              StatCard(
+                icon: Icons.directions_bus_outlined,
+                value: '${SData.activeRoutes}',
+                label: 'Active routes',
+                tone: 1,
+                onTap: () => onOpen('routes'),
+              ),
+            StatCard(
+              icon: Icons.notifications_none_outlined,
+              value: '${SData.unreadAll}',
+              label: 'Notifications',
+              tone: 3,
+              onTap: () => onOpen('notifications'),
+            ),
+          ],
+        ),
+        SectionHead('Quick actions', marginTop: 22),
+        const SizedBox(height: 6),
+        _quickRow(context),
+        SectionHead('Today\u2019s schedule', marginTop: 20),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (final r in SData.todaySchedule) _ttRow(context, r),
+          ],
+        ),
+        SectionHead('Notifications', marginTop: 18),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (final n in SData.notifs.take(3)) _notifRow(context, n),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _hero(BuildContext context, String greet) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: M3Vibrant.heroGradient(cs),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: M3Shadow.card(cs.shadow),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.onPrimaryContainer,
+            ),
+            child: Text(
+              m3Initials(SData.name),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: cs.primaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  greet,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onPrimaryContainer.withOpacity(0.8),
+                  ),
+                ),
+                Text(
+                  SData.name,
+                  style: TextStyle(
+                    fontSize: M3Type.heroName,
+                    fontWeight: FontWeight.w600,
+                    height: 30 / 28,
+                    color: cs.onPrimaryContainer,
+                  ),
+                ),
+                Text(
+                  '${SData.designation} \u00b7 ${SData.employeeId}',
+                  style: TextStyle(
+                    fontSize: M3Type.heroSub,
+                    color: cs.onPrimaryContainer.withOpacity(0.85),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: cs.onPrimaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified_user,
+                          size: 15, color: cs.primaryContainer),
+                      const SizedBox(width: 5),
+                      Text(
+                        SData.school,
+                        style: TextStyle(
+                          fontSize: M3Type.chip,
+                          fontWeight: FontWeight.w500,
+                          color: cs.primaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: cs.onPrimaryContainer.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    SData.roleName,
+                    style: TextStyle(
+                      fontSize: M3Type.chip,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickRow(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final q = (String route, IconData icon, String title, String sub) =>
+        M3Pressable(
+          pressedScale: 0.97,
+          radius: 14,
+          child: Material(
+            color: cs.surfaceContainerLow,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: cs.outlineVariant),
+            ),
+            child: InkWell(
+              onTap: () => onOpen(route),
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: M3Vibrant.container(cs, 0),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(icon,
+                          size: 22, color: M3Vibrant.onContainer(cs, 0)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          Text(
+                            sub,
+                            style: TextStyle(
+                              fontSize: M3Type.small,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+    // Exactly the prototype's quick-action set, role-gated, capped at 4.
+    final qa = <(String, IconData, String, String)>[
+      ('gallery', Icons.storefront_outlined, 'Product Gallery', 'Browse & suggest'),
+      ('social', Icons.share_outlined, 'Recognition', 'Share achievements'),
+      ('products', Icons.shopping_cart_outlined, 'Product Updates', 'Suggestions for you'),
+    ];
+    if (SData.hasPerm('students')) {
+      qa.add(('students', Icons.groups_outlined, 'Student Search', 'Find & view profile'));
+    }
+    if (SData.hasPerm('invoices')) {
+      qa.add(('invoices', Icons.receipt_long_outlined, 'Invoices', 'Fee & payment ledger'));
+    }
+    if (SData.hasPerm('routes')) {
+      qa.add(('routes', Icons.route_outlined, 'Routes', 'Transport coordination'));
+    }
+    if (SData.hasPerm('manifest')) {
+      qa.add(('manifest', Icons.directions_bus_outlined, 'Bus Manifest', 'Boarding checklist'));
+    }
+    if (SData.hasPerm('gate')) {
+      qa.add(('gate', Icons.qr_code_scanner, 'Gate Scanner', 'Entry / exit logging'));
+    }
+    if (SData.hasPerm('corrections')) {
+      qa.add(('corrections', Icons.history_outlined, 'Corrections', 'Review data changes'));
+    }
+    if (SData.hasPerm('notices')) {
+      qa.add(('notices', Icons.school_outlined, 'Notices', 'School announcements'));
+    }
+    qa.add(('tasks', Icons.assignment_outlined, 'My Tasks', '${SData.pendingTasks} pending'));
+    qa.add(('staffid', Icons.badge_outlined, 'Staff ID', 'Digital identity'));
+    final shown = qa.take(4).toList();
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: q(shown[0].$1, shown[0].$2, shown[0].$3, shown[0].$4)),
+            const SizedBox(width: 10),
+            Expanded(child: q(shown[1].$1, shown[1].$2, shown[1].$3, shown[1].$4)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(child: q(shown[2].$1, shown[2].$2, shown[2].$3, shown[2].$4)),
+            const SizedBox(width: 10),
+            Expanded(child: q(shown[3].$1, shown[3].$2, shown[3].$3, shown[3].$4)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _ttRow(BuildContext context, List<String> r) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[0],
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                Text(r[1],
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[2],
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w500,
+                        color: cs.onSurface)),
+                if (r[3] != '\u2014')
+                  Text(r[3],
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Text(r[5],
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _notifRow(BuildContext context, Map<String, dynamic> n) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_iconForType('${n['type']}'),
+              size: 20,
+              color: n['unread'] == true ? cs.primary : cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${n['title']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${n['body']}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${n['time']}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared notification-type → icon map (prototype `n.type`).
+IconData _iconForType(String t) => switch (t) {
+      'warn' || 'warning' => Icons.warning_amber_outlined,
+      'badge' => Icons.badge_outlined,
+      'check' => Icons.check_circle_outline,
+      'school' => Icons.school_outlined,
+      'assignment' => Icons.assignment_outlined,
+      'fact_check' => Icons.fact_check_outlined,
+      _ => Icons.notifications_outlined,
+    };
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// School Data landing (data home) — role-scoped (C23 · C24)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffDataHomeScreen extends StatelessWidget {
+  const StaffDataHomeScreen({super.key, required this.onOpen});
+  final void Function(String route) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: M3Vibrant.container(cs, 0),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(Icons.school_outlined,
+                      color: M3Vibrant.onContainer(cs, 0)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(SData.school,
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text('${SData.campus} \u00b7 ${SData.roleName}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _stat(context, '${SData.studentsInScope}', 'Students'),
+                _stat(context, SData.department, 'Dept'),
+                _stat(context, SData.roleName.split(' ').first, 'Role'),
+              ],
+            ),
+          ],
+        ),
+        SectionHead('Data Sections', marginTop: 18),
+        const SizedBox(height: 6),
+        if (SData.hasPerm('students'))
+          _card(context, 'students', Icons.groups_outlined, 'Students',
+              '${SData.studentsInScope}', () => onOpen('students')),
+        if (SData.hasPerm('gate'))
+          _card(context, 'gate', Icons.qr_code_scanner, 'Gate Scanner', '',
+              () => onOpen('gate')),
+        if (SData.hasPerm('manifest'))
+          _card(context, 'manifest', Icons.work_outline, 'Bus Manifest', '',
+              () => onOpen('manifest')),
+        Text(
+          'Role-scoped data (${SData.roleName} \u00b7 C23) \u00b7 assigned-scope '
+          'students only (C24) \u00b7 C28 privacy fields hidden \u00b7 staff '
+          'management is Principal authority.',
+          style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.kpiNumber,
+                  fontWeight: FontWeight.w700,
+                  color: cs.primary)),
+          Text(l,
+              style: TextStyle(fontSize: M3Type.kpiLabel, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, String route, IconData icon, String title,
+      String count, VoidCallback onTap) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: M3Pressable(
+        pressedScale: 0.97,
+        radius: 16,
+        child: Material(
+          color: cs.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: M3Vibrant.container(cs, 0),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: M3Vibrant.onContainer(cs, 0)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(title,
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                  ),
+                  StatusChip(count, dot: true),
+                  const SizedBox(width: 6),
+                  Icon(Icons.chevron_right,
+                      size: 20, color: cs.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// E. Tasks (assigned to me · audited per §14.12)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffTasksScreen extends StatelessWidget {
+  const StaffTasksScreen({super.key, required this.onBlocked});
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tasks = SData.tasks;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Assigned tasks',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${SData.pendingTasks} pending \u00b7 ${tasks.length} total \u00b7 '
+                          'status updates are audited (PRS \u00a714.12)',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 44,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: M3Vibrant.container(cs, 1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(m3Initials(SData.name),
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 1))),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < tasks.length; i++) ...[
+          _taskCard(context, tasks[i]),
+          const SizedBox(height: 12),
+        ],
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Tasks are assigned by authorised school / vendor users within a '
+              'project (PRS \u00a714.12). A staff member updates only their own '
+              'assigned tasks. Start / complete / report have no staff '
+              'endpoint yet — status updates are honest blocked-state.'),
+        ),
+      ],
+    );
+  }
+
+  Widget _taskCard(BuildContext context, Map<String, dynamic> t) {
+    final cs = Theme.of(context).colorScheme;
+    final prio = '${t['prio']}';
+    final done = t['status'] == 'Completed';
+    final prioColor = prio == 'high'
+        ? cs.error
+        : prio == 'med'
+            ? cs.tertiary
+            : cs.secondary;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.circle, size: 10, color: prioColor),
+                      const SizedBox(width: 5),
+                      Text('$prio priority',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              fontWeight: FontWeight.w700,
+                              color: prioColor)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${t['title']}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ],
+              ),
+            ),
+            PrPill('${t['status']}'),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text('${t['desc']}',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            _meta(context, Icons.calendar_today_outlined, '${t['due']}'),
+            _meta(context, Icons.person_outline, '${t['assignee']}'),
+            _meta(context, Icons.badge_outlined, '${t['module']}'),
+          ],
+        ),
+        if (t['report'] != null && '${t['report']}'.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline,
+                    size: 16, color: cs.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text('Report: ${t['report']}',
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant))),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (!done) ...[
+              PrActionChip('Start',
+                  icon: Icons.play_arrow_outlined,
+                  onTap: () => onBlocked('Start task',
+                      'No POST /staff/tasks/:id/start endpoint exists; task status updates are not backend-backed (honest blocked-state).')),
+              PrActionChip('Mark completed',
+                  icon: Icons.task_alt_outlined,
+                  onTap: () => onBlocked('Mark task completed',
+                      'No POST /staff/tasks/:id/complete endpoint exists; task status updates are not backend-backed (honest blocked-state).')),
+              PrActionChip('Submit report',
+                  icon: Icons.send_outlined,
+                  onTap: () => onBlocked('Submit report',
+                      'No POST /staff/tasks/:id/report endpoint exists; task reports are not backend-backed (honest blocked-state).')),
+            ],
+            PrActionChip('History',
+                icon: Icons.history_outlined,
+                onTap: () => onBlocked('Task history',
+                    'No GET /staff/tasks/:id/history endpoint exists; task history is not backend-backed (honest blocked-state).')),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _meta(BuildContext context, IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        const SizedBox(width: 4),
+        Text(text,
+            style: TextStyle(
+                fontSize: M3Type.small,
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ],
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// D. Office Staff — student search (C28: identification + emergency only)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffStudentsScreen extends StatefulWidget {
+  const StaffStudentsScreen({super.key, required this.onOpenStudent});
+  final void Function(String studentId) onOpenStudent;
+
+  @override
+  State<StaffStudentsScreen> createState() => _StaffStudentsScreenState();
+}
+
+class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
+  String _query = '';
+  String _filter = 'all';
+
+  List<Map<String, dynamic>> get _filtered {
+    var list = SData.inScope;
+    if (_filter == 'not') {
+      list = list.where((s) => (s['stage'] as int) < 5).toList();
+    } else if (_filter == 'print') {
+      list = list.where((s) => (s['stage'] as int) >= 5).toList();
+    }
+    if (_query.trim().isNotEmpty) {
+      final q = _query.trim().toLowerCase();
+      list = list
+          .where((s) =>
+              '${s['name']}'.toLowerCase().contains(q) ||
+              '${s['adm']}'.toLowerCase().contains(q) ||
+              '${s['roll']}'.toLowerCase().contains(q))
+          .toList();
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final rows = _filtered;
+    final all = SData.inScope;
+    final notPrinted = all.where((s) => (s['stage'] as int) < 5).length;
+    final printing = all.where((s) => (s['stage'] as int) >= 5).length;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Column(
+            children: [
+              SectionHead('Students',
+                  trailing: StatusChip('${rows.length} of ${all.length}', dot: true)),
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Search name / admission no. / roll no.',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _query = ''),
+                        )
+                      : null,
+                  isDense: true,
+                  filled: true,
+                  fillColor: cs.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final (f, l, c) in [
+                    ('all', 'All cards', '$all.length'),
+                    ('not', 'Not Printed', '$notPrinted'),
+                    ('print', 'Printing', '$printing'),
+                  ])
+                    M3Chip(
+                      '$l ($c)',
+                      selected: _filter == f,
+                      onTap: () => setState(() => _filter = f),
+                    ),
+                ],
+              ),
+              PrActionChip('Need action (${SData.needActionCount})',
+                  icon: Icons.warning_amber_outlined,
+                  onTap: () => setState(() => _filter = 'not')),
+            ],
+          ),
+        ),
+        Expanded(
+          child: rows.isEmpty
+              ? PrEmpty(
+                  icon: Icons.search_off,
+                  title: 'No students found',
+                  sub: 'Try a name, admission number or roll number.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  children: [
+                    SectionCard(
+                      children: [
+                        for (var i = 0; i < rows.length; i++)
+                          RosterItem(
+                            name: '${rows[i]['name']}',
+                            meta:
+                                '${rows[i]['cls']} ${rows[i]['sec']} \u00b7 ${rows[i]['roll']} \u00b7 ${rows[i]['adm']}',
+                            status: '${rows[i]['dataStatus']}',
+                            tone: i % 3,
+                            onTap: () =>
+                                widget.onOpenStudent('${rows[i]['id']}'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    PrBanner(
+                      icon: Icons.lock_outline,
+                      child: Text(
+                          'C28: this view is limited to identification and '
+                          'emergency fields. National ID, income and fee balances '
+                          'are removed server-side. Parent contact is visible only '
+                          'when the Principal grants it.'),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// D. Student detail (C28-masked · honest blocked actions)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffStudentDetailScreen extends StatelessWidget {
+  const StaffStudentDetailScreen({
+    super.key,
+    required this.studentId,
+    required this.onBlocked,
+  });
+  final String studentId;
+  final void Function(String title, String reason) onBlocked;
+
+  Map<String, dynamic> get _s => SData.studentById(studentId);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final s = _s;
+    final stage = (s['stage'] as num).toInt();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: M3Vibrant.container(cs, 0),
+                  ),
+                  child: Text(m3Initials('${s['name']}'),
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 0))),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${s['name']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${s['cls']} ${s['sec']} \u00b7 ${s['roll']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                PrPill('${s['status']}'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                PrPill('Data ${s['dataStatus']}'),
+                PrPill('Photo ${s['photoStatus']}'),
+                PrPill('Stage $stage / 8'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            PrProgress(value: (stage / 8 * 100).toDouble()),
+            const SizedBox(height: 6),
+            Text(SData.stageLabel(stage),
+                style: TextStyle(fontSize: M3Type.small, color: cs.primary)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Admission record and parent contact require Principal-granted '
+              'permission (C28). Correction requests go through the two-tier '
+              'workflow (PRS \u00a715.3). Proof/reprint approval (C36) and '
+              'permanent delete (C6) are not granted to Staff.'),
+        ),
+        SectionHead('Academic record', marginTop: 18),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Admission number', '${s['adm']}', readOnly: true),
+            _kv(context, 'Enrolment status', '${s['status']}'),
+            _kv(context, 'Class & section', '${s['cls']} ${s['sec']}'),
+            _kv(context, 'Roll number', '${s['roll']}'),
+            _kv(context, 'Date of birth', '${s['dob']}'),
+            _kv(context, 'Gender', '${s['gender']}'),
+            _kv(context, 'Blood group', '${s['blood']}'),
+          ],
+        ),
+        SectionHead('Parent / guardian', marginTop: 14),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Guardian', '${s['guardian']}'),
+            _kv(context, 'Guardian mobile', '${s['guardianMobile']}'),
+          ],
+        ),
+        SectionHead('Documents & status', marginTop: 14),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Data status', '${s['dataStatus']}'),
+            _kv(context, 'Photo status', '${s['photoStatus']}'),
+            _kv(context, 'Documents',
+                'Birth certificate \u00b7 Aadhaar (masked, permission-gated)'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PrButton('Contact parent',
+            icon: Icons.phone_outlined,
+            onTap: () => onBlocked('Contact parent',
+                'No dialer/call contract exists for the staff app; calling the '
+                'guardian is a device action, not backend-backed.')),
+        const SizedBox(height: 8),
+        PrButton('Correction',
+            icon: Icons.edit_outlined,
+            outlined: true,
+            onTap: () => onBlocked('Request correction',
+                'No POST /staff/students/:id/correction endpoint exists; '
+                'corrections flow through the two-tier workflow (PRS \u00a715.3) '
+                'which has no staff route yet.')),
+      ],
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v, {bool readOnly = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+              child: Text(k,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: M3Type.listSub,
+                  fontWeight: FontWeight.w500,
+                  color: readOnly ? cs.onSurfaceVariant : cs.onSurface,
+                )),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// E. Office clerk — corrections (§14.13)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffCorrectionsScreen extends StatelessWidget {
+  const StaffCorrectionsScreen({super.key, required this.onBlocked});
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final list = SData.corrections;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Correction requests',
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            Text('Office clerks review corrections, capture / replace photos, '
+                'verify delivery receipts (\u00a714.13)',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < list.length; i++) ...[
+          _corrCard(context, list[i]),
+          const SizedBox(height: 12),
+        ],
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Approve / Return have no staff endpoint; corrections sync to the '
+              'school record through the two-tier workflow (PRS \u00a715.3).'),
+        ),
+      ],
+    );
+  }
+
+  Widget _corrCard(BuildContext context, Map<String, dynamic> c) {
+    final cs = Theme.of(context).colorScheme;
+    final pending = c['status'] == 'Pending';
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${c['id']} \u00b7 ${c['field']}',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 2),
+                  Text('${c['student']}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  const SizedBox(height: 4),
+                  Text('${c['from']} \u2192 ${c['to']}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text('${c['reason']}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text('${c['requestedBy']}',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            PrPill('${c['status']}'),
+          ],
+        ),
+        if (pending) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              PrActionChip('Approve',
+                  icon: Icons.check_outlined,
+                  onTap: () => onBlocked('Approve correction',
+                      'No POST /staff/corrections/:id/approve endpoint exists; '
+                      'corrections sync through the two-tier workflow (PRS \u00a715.3).')),
+              PrActionChip('Return',
+                  icon: Icons.replay_outlined,
+                  onTap: () => onBlocked('Return correction',
+                      'No POST /staff/corrections/:id/return endpoint exists; '
+                      'corrections sync through the two-tier workflow (PRS \u00a715.3).')),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Notices (read-only)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffNoticesScreen extends StatelessWidget {
+  const StaffNoticesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final list = SData.notices;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Notices',
+            trailing: StatusChip('${list.length} notices', dot: true)),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (var i = 0; i < list.length; i++) _noticeRow(context, list[i], i),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Notices are published by the school administration; the staff '
+              'view is read-only (no POST /staff/notices).'),
+        ),
+      ],
+    );
+  }
+
+  Widget _noticeRow(BuildContext context, Map<String, dynamic> n, int i) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (n['pinned'] == true)
+            Icon(Icons.push_pin_outlined, size: 16, color: cs.primary)
+          else
+            const SizedBox(width: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text('${n['cat']}'.toUpperCase(),
+                      style: TextStyle(
+                          fontSize: M3Type.tiny,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          color: cs.onSurfaceVariant)),
+                ),
+                const SizedBox(height: 4),
+                Text('${n['title']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${n['body']}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${n['time']}${n['pinned'] == true ? ' \u00b7 Pinned' : ''}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Today's / weekly schedule (assigned shifts only)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffScheduleScreen extends StatelessWidget {
+  const StaffScheduleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('This week', trailing: StatusChip('My shifts', dot: true)),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (final r in SData.schedule) _row(context, r),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: Text(
+              'Your schedule is assigned by the school administration. Only '
+              'your own shifts are visible.'),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, List<String> r) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 56,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[0],
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+                Text('${r[1]}\n${r[2]}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[3],
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w500,
+                        color: cs.onSurface)),
+                Text(r[4],
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Text(r[5],
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Staff ID (digital identity with QR · share/PDF honest-blocked)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffStaffIdScreen extends StatelessWidget {
+  const StaffStaffIdScreen({super.key, required this.onBlocked});
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: M3Vibrant.container(cs, 0),
+              ),
+              child: Text(m3Initials(SData.name),
+                  style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: M3Vibrant.onContainer(cs, 0))),
+            ),
+            const SizedBox(height: 10),
+            Text(SData.name,
+                style: TextStyle(
+                    fontSize: M3Type.listTitle,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            Text('${SData.designation} \u00b7 ${SData.department}',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            Text(SData.school,
+                style: TextStyle(
+                    fontSize: M3Type.small,
+                    fontWeight: FontWeight.w600,
+                    color: cs.primary)),
+            const SizedBox(height: 12),
+            Container(
+              width: 96,
+              height: 96,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.qr_code_2, size: 72, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 6),
+            Text('HMAC-signed token \u00b7 never a raw ID',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Share',
+                  icon: Icons.send_outlined,
+                  expanded: true,
+                  onTap: () => onBlocked('Share staff ID',
+                      'No share/document endpoint exists; sharing the digital '
+                      'staff ID is not backend-backed (honest blocked-state).')),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PrButton('PDF',
+                  icon: Icons.picture_as_pdf_outlined,
+                  outlined: true,
+                  expanded: true,
+                  onTap: () => onBlocked('Staff ID PDF',
+                      'No PDF export endpoint exists; printing/reprint is the '
+                      'vendor/P-141 flow, not a staff action.')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Every school staff member has a digital staff ID with QR, '
+              'notifications and assigned tasks (PRS \u00a714.13). The QR encodes '
+              'an HMAC-signed token, never a raw ID.'),
+        ),
+      ],
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Notifications (mark-all-read honest-blocked)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffNotificationsScreen extends StatelessWidget {
+  const StaffNotificationsScreen({super.key, required this.onBlocked});
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final unread = SData.unreadCount;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Notifications',
+            trailing: unread > 0
+                ? PrActionChip('Mark all read ($unread)',
+                    icon: Icons.task_alt_outlined,
+                    onTap: () => onBlocked('Mark all read',
+                        'No staff notification endpoint exists; read-state is '
+                        'server-side and not backend-backed.'))
+                : StatusChip('All read', dot: true)),
+        Text('Task assignments, corrections, transport alerts, announcements.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          children: [
+            for (final n in SData.notifs)
+              _row(context, n, unread: n['unread'] == true),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, Map<String, dynamic> n,
+      {required bool unread}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: unread ? cs.surfaceContainerLow : null,
+        borderRadius: unread ? BorderRadius.circular(12) : null,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_iconForType('${n['type']}'),
+              size: 20, color: unread ? cs.primary : cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${n['title']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${n['body']}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${n['time']}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          if (unread)
+            Icon(Icons.circle, size: 9, color: cs.primary),
+        ],
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// C. Profile (read-only + honest-blocked edit/lock/send/print/change-password)
+/// ─────────────────────────────────────────────────────────────────────────────
+class StaffProfileScreen extends StatelessWidget {
+  const StaffProfileScreen({super.key, required this.onBlocked});
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: M3Vibrant.heroGradient(cs),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: M3Shadow.card(cs.shadow),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: cs.onPrimaryContainer,
+                ),
+                child: Text(m3Initials(SData.name),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: cs.primaryContainer)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(SData.name,
+                        style: TextStyle(
+                            fontSize: M3Type.heroName,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onPrimaryContainer)),
+                    Text('${SData.designation} \u00b7 ${SData.department}',
+                        style: TextStyle(
+                            fontSize: M3Type.heroSub,
+                            color: cs.onPrimaryContainer.withOpacity(0.85))),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: cs.onPrimaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_user,
+                              size: 15, color: cs.primaryContainer),
+                          const SizedBox(width: 5),
+                          Text(SData.school,
+                              style: TextStyle(
+                                  fontSize: M3Type.chip,
+                                  fontWeight: FontWeight.w500,
+                                  color: cs.primaryContainer)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PrButton('Edit Profile',
+                icon: Icons.edit_outlined,
+                expanded: false,
+                onTap: () => onBlocked('Edit profile',
+                    'No PATCH /staff/profile endpoint exists; staff profile '
+                    'editing is not backend-backed (honest blocked-state).')),
+            PrButton('Lock',
+                icon: Icons.lock_outline, outlined: true, expanded: false,
+                onTap: () => onBlocked('Lock profile',
+                    'No profile-lock endpoint exists; locking the staff profile '
+                    'is not backend-backed.')),
+            PrActionChip('Send',
+                icon: Icons.send_outlined,
+                onTap: () => onBlocked('Send profile',
+                    'No profile-share endpoint exists.')),
+            PrActionChip('Print',
+                icon: Icons.print_outlined,
+                onTap: () => onBlocked('Print profile',
+                    'No profile print/share contract exists for the staff app.')),
+          ],
+        ),
+        SectionHead('Personal details', marginTop: 18),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Full name', SData.name),
+            _kv(context, 'Gender', SData.gender),
+            _kv(context, 'Date of birth', SData.dob),
+            _kv(context, 'Mobile', SData.mobile),
+            _kv(context, 'Alternate mobile', SData.altMobile),
+            _kv(context, 'Email', SData.email),
+            _kv(context, 'Address', '${SData.address} \u00b7 ${SData.pin}'),
+            _kv(context, 'Emergency contact',
+                '${SData.emergName} \u00b7 ${SData.emergRelation} \u00b7 ${SData.emergMobile}'),
+          ],
+        ),
+        SectionHead('Employment details', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Employee ID', SData.employeeId, readOnly: true),
+            _kv(context, 'School', SData.school),
+            _kv(context, 'Campus', SData.campus),
+            _kv(context, 'Designation', SData.designation),
+            _kv(context, 'Department', SData.department),
+            _kv(context, 'Staff role', SData.roleName),
+            _kv(context, 'Employment type', SData.employmentType),
+            _kv(context, 'Joining date', SData.joiningDate),
+            _kv(context, 'Employment status', SData.employmentStatus),
+          ],
+        ),
+        SectionHead('Assigned permissions', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            for (final pr in SData.permsAll)
+              _permRow(context, pr[0], pr[1] == 'allow'),
+          ],
+        ),
+        SectionHead('Security & password', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Mobile (registered)', SData.mobile),
+            _kv(context, 'Password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        PrButton('Change password',
+            icon: Icons.lock_reset_outlined,
+            outlined: true,
+            onTap: () => onBlocked('Change password',
+                'No change-password route exists; password change is not '
+                'backend-backed (honest blocked-state).')),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'This ${SData.roleName} role is assigned by the Principal. Access '
+              'is server-side enforced (C23 \u00b7 C28) \u2014 hiding buttons is '
+              'never enough. Staff is a separate role from Vendor Field '
+              'Executive (C35).'),
+        ),
+      ],
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v, {bool readOnly = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+              child: Text(k,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: M3Type.listSub,
+                  fontWeight: FontWeight.w500,
+                  color: readOnly ? cs.onSurfaceVariant : cs.onSurface,
+                )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _permRow(BuildContext context, String label, bool allow) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurface))),
+          Text(allow ? 'Allowed' : 'Not granted',
+              style: TextStyle(
+                fontSize: M3Type.small,
+                fontWeight: FontWeight.w600,
+                color: allow ? cs.primary : cs.onSurfaceVariant,
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small shared helpers used by [Api]-backed live screens in staff_ops.
+String cleanErr(Object e) => e.toString().replaceFirst('Exception: ', '');

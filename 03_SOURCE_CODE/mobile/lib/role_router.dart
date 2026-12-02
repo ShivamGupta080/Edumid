@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
-import 'dashboards/staff_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
 import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
 import 'roster_screen.dart';
 import 'sp/sp_app.dart';
+import 'staff/staff_app.dart';
 import 'teacher/teacher_app.dart';
 import 'vice_principal/vice_principal_app.dart';
 
@@ -47,7 +47,7 @@ class RoleRouter {
       case 'super_principal':
         return const SuperPrincipalApp();
       case 'staff':
-        return StaffDashboard(api: api);
+        return StaffApp(api: api);
       case 'driver':
         return const DriverDashboard();
       case 'vendor_admin':
