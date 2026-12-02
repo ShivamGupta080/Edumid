@@ -2216,7 +2216,9 @@ class TeacherProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         PrButton('Change password',
-            icon: Icons.lock_reset_outlined, outlined: true),
+            icon: Icons.lock_reset_outlined, outlined: true,
+            onTap: () => showBlockedDialog(context, 'Change password',
+                'No change-password route exists (auth.service changePassword has no controller route); password change is not backend-backed.')),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.lock_outline,
