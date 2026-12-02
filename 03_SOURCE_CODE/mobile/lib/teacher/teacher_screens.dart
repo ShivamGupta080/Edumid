@@ -1,87 +1,985 @@
-/// Teacher role screens — demo data, Material You, single-campus.
+/// Teacher role screens — faithful Material You port of the EdumID
+/// `teacher_app_prototype.html` A–J screens. Shared M3 components live in
+/// `../m3/`; live data comes from [Api] where a read endpoint exists, with an
+/// honest fallback to [TData] sample data (never fabricated).
+///
+/// Primary screens: Home, Classes, Students, Student detail, Attendance,
+/// Verify, Proof, Timetable, Notifications, Profile, Data home. The secondary
+/// / utility screens (reprints, corrections, reports, support, products,
+/// social, add-student, SMS, QR, notice) live in `teacher_ops.dart`.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../api.dart';
-import '../school/school_data.dart';
-import '../school/school_screens.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_motion.dart';
+import '../m3/m3_theme.dart';
+import '../principal/principal_widgets.dart';
+import 'teacher_data.dart';
 
-/// Dashboard: classes + today's attendance quick view.
+/// Weekday name for a [DateTime] (Mon..Sun, ISO). Guards the `days`/`tt` maps
+/// which only carry Mon–Fri.
+String _dayName(DateTime d) =>
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];
+
+/// Mon..Fri day key for today (clamps weekend to Monday so `tt` lookups are
+/// always in range).
+String _schoolDay(DateTime d) =>
+    d.weekday <= 5 ? _dayName(d) : 'Mon';
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// A. Dashboard / Home
+/// ─────────────────────────────────────────────────────────────────────────────
 class TeacherHomeScreen extends StatelessWidget {
-  const TeacherHomeScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+  const TeacherHomeScreen({
+    super.key,
+    required this.onOpen,
+    required this.attPending,
+    required this.verPending,
+    required this.proofPending,
+    this.live = false,
+  });
+
+  /// Route opener (navigates to attendance/students/verify/proof/...).
+  final void Function(String route) onOpen;
+  final int attPending;
+  final int verPending;
+  final int proofPending;
+
+  /// True when the backend responded (overview live); false = sample fallback.
+  final bool live;
+
+  int get _todayCount => TData.assignedClasses.length;
+  int get _inScope => TData.inScope.length;
+  int get _missPhoto => TData.inScope
+      .where((s) => '${s['photoStatus']}'.toLowerCase().contains('pending'))
+      .length;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final greet = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final dateStr = _fmtDate(now);
+    final dayDone = TData.assignedClasses
+        .where((c) => c['attendance'] != 'Pending')
+        .length;
+    final dayPct = TData.assignedClasses.isEmpty
+        ? 0
+        : (dayDone / TData.assignedClasses.length * 100).round();
+    final tt = TData.tt[_schoolDay(now)]!;
+
     return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _hero(context, greet, dateStr),
+        const SizedBox(height: 14),
+        _dayProgress(context, dayDone, dayPct, attPending),
+        const SizedBox(height: 14),
+        StatGrid(
+          columns: 2,
+          cards: [
+            StatCard(
+              icon: Icons.today_outlined,
+              value: '$_todayCount',
+              label: 'Today\u2019s classes',
+              tone: 0,
+              onTap: () => onOpen('attendance'),
+            ),
+            StatCard(
+              icon: Icons.groups_outlined,
+              value: '$_inScope',
+              label: 'Assigned students',
+              tone: 1,
+              onTap: () => onOpen('students'),
+            ),
+            StatCard(
+              icon: Icons.fact_check_outlined,
+              value: '$attPending',
+              label: 'Attendance pending',
+              tone: 2,
+              onTap: () => onOpen('attendance'),
+            ),
+            StatCard(
+              icon: Icons.badge_outlined,
+              value: '$proofPending',
+              label: 'Proof review pending',
+              tone: 3,
+              onTap: () => onOpen('proof'),
+            ),
+            StatCard(
+              icon: Icons.photo_camera_outlined,
+              value: '$_missPhoto',
+              label: 'Missing photos',
+              tone: 0,
+              onTap: () => onOpen('reports'),
+            ),
+          ],
+        ),
+        SectionHead('Quick actions', marginTop: 22),
+        const SizedBox(height: 6),
+        _quickRow(context),
+        const SizedBox(height: 18),
+        SectionHead('Today\u2019s timetable', marginTop: 0),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (final r in tt) _ttRow(context, r),
+          ],
+        ),
+        SectionHead('Notifications', marginTop: 18),
+        const SizedBox(height: 6),
+        SectionCard(
+          children: [
+            for (final n in TData.notifs.take(3)) _notifRow(context, n),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _fmtDate(DateTime d) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December',
+    ];
+    const days = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+    ];
+    return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  Widget _hero(BuildContext context, String greet, String dateStr) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: M3Vibrant.heroGradient(cs),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: M3Shadow.card(cs.shadow),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.onPrimaryContainer,
+            ),
+            child: Text(
+              m3Initials(TData.name),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: cs.primaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  greet,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onPrimaryContainer.withOpacity(0.8),
+                  ),
+                ),
+                Text(
+                  TData.name,
+                  style: TextStyle(
+                    fontSize: M3Type.heroName,
+                    fontWeight: FontWeight.w600,
+                    height: 30 / 28,
+                    color: cs.onPrimaryContainer,
+                  ),
+                ),
+                Text(
+                  '${TData.designation} \u00b7 ${TData.employeeId}',
+                  style: TextStyle(
+                    fontSize: M3Type.heroSub,
+                    color: cs.onPrimaryContainer.withOpacity(0.85),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: cs.onPrimaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified_user,
+                          size: 15, color: cs.primaryContainer),
+                      const SizedBox(width: 5),
+                      Text(
+                        TData.school,
+                        style: TextStyle(
+                          fontSize: M3Type.chip,
+                          fontWeight: FontWeight.w500,
+                          color: cs.primaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayProgress(BuildContext context, int done, int pct, int pending) {
+    final cs = Theme.of(context).colorScheme;
+    return SectionCard(
+      flat: true,
       padding: const EdgeInsets.all(12),
       children: [
-        Text('My Classes', style: theme.textTheme.titleLarge),
+        PrProgress(value: pct.toDouble()),
         const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.class_),
-            title: Text('Class ${agg.c.classes} — Section A'),
-            subtitle: Text('Demo · ${(agg.totalStudents / agg.totalClasses).round()} students'),
+        Text(
+          pending > 0
+              ? '$done/${TData.assignedClasses.length} classes taken \u00b7 '
+                  '$pending attendance pending'
+              : '${TData.assignedClasses.length}/${TData.assignedClasses.length} '
+                  'classes done for today',
+          style: TextStyle(
+            fontSize: M3Type.small,
+            color: cs.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
-        Text('Today', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.fact_check),
-            title: const Text('Attendance'),
-            subtitle: Text('${agg.presentToday}/${agg.totalStudents} present (demo)'),
-            trailing: const Icon(Icons.chevron_right),
+      ],
+    );
+  }
+
+  Widget _quickRow(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final q = (String route, IconData icon, String title, String sub) =>
+        M3Pressable(
+          pressedScale: 0.97,
+          radius: 14,
+          child: Material(
+            color: cs.surfaceContainerLow,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: cs.outlineVariant),
+            ),
+            child: InkWell(
+              onTap: () => onOpen(route),
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: M3Vibrant.container(cs, 0),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(icon,
+                          size: 22, color: M3Vibrant.onContainer(cs, 0)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          Text(
+                            sub,
+                            style: TextStyle(
+                              fontSize: M3Type.small,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
+        );
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+                child: q('attendance', Icons.today_outlined, 'Take Attendance',
+                    'Mark 10A & 10B')),
+            const SizedBox(width: 10),
+            Expanded(
+                child: q('students', Icons.groups_outlined, 'View Students',
+                    'Assigned roster')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+                child: q('verify', Icons.fact_check_outlined, 'Verify Students',
+                    '$verPending pending')),
+            const SizedBox(width: 10),
+            Expanded(
+                child: q('proof', Icons.badge_outlined, 'Review Proof',
+                    '$proofPending pending')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+                child: q('products', Icons.storefront_outlined,
+                    'Product Gallery', 'Browse & order')),
+            const SizedBox(width: 10),
+            Expanded(
+                child: q('social', Icons.share_outlined, 'Recognition',
+                    'Share achievements')),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _ttRow(BuildContext context, List<String> r) {
+    final cs = Theme.of(context).colorScheme;
+    final isFree = r[2] == '\u2014';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[0],
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                Text(r[1],
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isFree ? 'Free' : r[4],
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                if (!isFree)
+                  Text('${r[2]} ${r[3]}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          if (!isFree && r[5] != '\u2014')
+            Text('Room ${r[5]}',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _notifRow(BuildContext context, Map<String, dynamic> n) {
+    final cs = Theme.of(context).colorScheme;
+    final unread = n['unread'] == true;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_notifIcon('${n['type']}'),
+              size: 20,
+              color: unread ? cs.primary : cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${n['title']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${n['body']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${n['time']}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static IconData _notifIcon(String type) => switch (type) {
+        'warn' => Icons.warning_amber_outlined,
+        'badge' => Icons.badge_outlined,
+        'check' => Icons.check_circle_outline,
+        'school' => Icons.school_outlined,
+        'assignment' => Icons.assignment_outlined,
+        'fact_check' => Icons.fact_check_outlined,
+        _ => Icons.notifications_outlined,
+      };
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// C. Assigned Classes
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherClassesScreen extends StatelessWidget {
+  const TeacherClassesScreen({
+    super.key,
+    required this.onOpen,
+    required this.classes,
+    this.live = false,
+  });
+
+  final void Function(String route, {String? cls}) onOpen;
+  final List<dynamic> classes;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final list = classes.isEmpty ? TData.assignedClasses : classes;
+    final count = list.length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Assigned Classes',
+            trailing: StatusChip('$count classes', dot: true)),
+        Text('Only your assigned classes appear here (BR-046). Class actions '
+            'respect your permissions.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        for (var i = 0; i < list.length; i++) ...[
+          _classTile(context, list[i], i),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _classTile(BuildContext context, dynamic c, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (c is Map) ? c.cast<String, dynamic>() : <String, dynamic>{};
+    final cls = '${m['cls'] ?? m['name'] ?? m['classScope'] ?? '10A'}';
+    final sec = '${m['sec'] ?? 'A'}';
+    final total = '${m['total'] ?? 7}';
+    final att = '${m['attendance'] ?? 'Pending'}';
+    final photos = '${m['photos'] ?? 'Complete'}';
+    final verification = '${m['verification'] ?? 'Pending'}';
+    final proof = '${m['proof'] ?? 'Pending'}';
+    final classTeacher = '${m['classTeacher'] ?? TData.name}';
+    final subjectTeacher = '${m['subjectTeacher'] ?? 'Maths \u00b7 Statistics'}';
+
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: M3Vibrant.container(cs, i),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(Icons.school_outlined,
+                  color: M3Vibrant.onContainer(cs, i)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Class $cls',
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text(
+                      'Section $sec \u00b7 $total students \u00b7 Class Teacher $classTeacher',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            PrPill(att),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            _miniStat(context, 'Photos', photos),
+            _miniStat(context, 'Verification', verification),
+            _miniStat(context, 'Proof', proof),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(subjectTeacher,
+            style:
+                TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PrActionChip('Open Class',
+                icon: Icons.open_in_new, onTap: () => onOpen('students', cls: cls)),
+            PrActionChip('Take Attendance',
+                icon: Icons.today_outlined, onTap: () => onOpen('attendance', cls: cls)),
+            PrActionChip('Verify Data',
+                icon: Icons.fact_check_outlined, onTap: () => onOpen('verify', cls: cls)),
+            PrActionChip('Review Proof',
+                icon: Icons.badge_outlined, onTap: () => onOpen('proof', cls: cls)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _miniStat(BuildContext context, String label, String value) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: M3Type.listTitle,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface)),
+          Text(label,
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// ─────────────────────────────────────────────────────────────────────────────
+/// D. Student List (class-scoped roster)
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherStudentsScreen extends StatefulWidget {
+  const TeacherStudentsScreen({
+    super.key,
+    required this.onOpenStudent,
+    this.classFilter,
+    this.liveStudents,
+  });
+
+  final void Function(String studentId) onOpenStudent;
+
+  /// Optional class-scope filter (from a class tile). Null = all assigned.
+  final String? classFilter;
+
+  /// Live students from `/school/students` (null = sample fallback).
+  final List<dynamic>? liveStudents;
+
+  @override
+  State<TeacherStudentsScreen> createState() => _TeacherStudentsScreenState();
+}
+
+class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
+  String _query = '';
+  String _filter = 'All';
+
+  List<Map<String, dynamic>> get _students {
+    // Prefer live rows when the backend returned them.
+    final live = widget.liveStudents;
+    if (live != null && live.isNotEmpty) {
+      return [
+        for (final r in live)
+          if (r is Map) r.cast<String, dynamic>(),
+      ];
+    }
+    return TData.inScope;
+  }
+
+  List<Map<String, dynamic>> get _filtered {
+    var list = _students;
+    if (widget.classFilter != null && widget.classFilter!.isNotEmpty) {
+      list = list
+          .where((s) => '${s['cls'] ?? ''}' == widget.classFilter)
+          .toList();
+    }
+    if (_filter != 'All') {
+      list = list
+          .where((s) =>
+              '${s['dataStatus'] ?? ''}' == _filter ||
+              '${s['photoStatus'] ?? ''}' == _filter ||
+              '${s['proofStatus'] ?? ''}' == _filter)
+          .toList();
+    }
+    if (_query.trim().isNotEmpty) {
+      final q = _query.trim().toLowerCase();
+      list = list
+          .where((s) =>
+              '${s['name'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['adm'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['roll'] ?? ''}'.toLowerCase().contains(q))
+          .toList();
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final rows = _filtered;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Column(
+            children: [
+              SectionHead('Student List',
+                  trailing:
+                      StatusChip('${rows.length} students', dot: true)),
+              if (widget.classFilter != null)
+                Text('Class ${widget.classFilter} \u00b7 assigned scope (BR-046)',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Search name / admission / roll',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _query = ''),
+                        )
+                      : null,
+                  isDense: true,
+                  filled: true,
+                  fillColor: cs.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final f in ['All', 'Verified', 'Pending', 'Incomplete'])
+                    M3Chip(
+                      f,
+                      selected: _filter == f,
+                      onTap: () => setState(() => _filter = f),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: rows.isEmpty
+              ? PrEmpty(
+                  icon: Icons.search_off,
+                  title: 'No students found',
+                  sub: widget.classFilter != null
+                      ? 'No students in class ${widget.classFilter}.'
+                      : 'No students match your search.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  children: [
+                    SectionCard(
+                      children: [
+                        for (var i = 0; i < rows.length; i++)
+                          RosterItem(
+                            name: '${rows[i]['name']}',
+                            meta:
+                                '${rows[i]['adm']} \u00b7 ${rows[i]['cls']}-${rows[i]['sec']} \u00b7 Roll ${rows[i]['roll']}',
+                            status: '${rows[i]['dataStatus']}',
+                            tone: i % 3,
+                            onTap: () =>
+                                widget.onOpenStudent('${rows[i]['id']}'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
         ),
       ],
     );
   }
 }
 
-/// Classes list.
-class TeacherClassesScreen extends StatelessWidget {
-  const TeacherClassesScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+/// ─────────────────────────────────────────────────────────────────────────────
+/// E. Student Detail (connected · C28 privacy)
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherStudentDetailScreen extends StatelessWidget {
+  const TeacherStudentDetailScreen({super.key, required this.studentId});
+  final String studentId;
+
+  Map<String, dynamic> get _s => TData.byId(studentId);
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Classes',
-        icon: Icons.class_,
-        agg: agg,
-        subtitle: (a) => '${a.totalClasses} classes · ${a.totalStudents} students (demo)',
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final s = _s;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: M3Vibrant.container(cs, 0),
+                  ),
+                  child: Text(m3Initials('${s['name']}'),
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 0))),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${s['name']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${s['adm']} \u00b7 ${s['cls']}-${s['sec']} \u00b7 Roll ${s['roll']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                PrPill('${s['dataStatus']}'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                PrPill('Data ${s['dataStatus']}'),
+                PrPill('Photo ${s['photoStatus']}'),
+                PrPill('Proof ${s['proofStatus']}'),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'C28 privacy: national ID, income, fee balance and vendor margin '
+              'are never shown (server DTO projection).'),
+        ),
+        SectionHead('Student', marginTop: 18),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Date of birth', '${s['dob']}'),
+            _kv(context, 'Gender', '${s['gender']}'),
+            _kv(context, 'Blood group', '${s['blood']}'),
+            _kv(context, 'Mobile', '${s['mob']}'),
+            _kv(context, 'Address', '${s['addr']}'),
+            _kv(context, 'Admission no.', '${s['adm']}', readOnly: true),
+          ],
+        ),
+        SectionHead('Guardian', marginTop: 14),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, '${s['grel']}', '${s['g']} \u00b7 ${s['gm']}'),
+            _kv(context, 'Father', '${s['fg']} \u00b7 ${s['fgm']}'),
+            _kv(context, 'Mother', '${s['mg']} \u00b7 ${s['mgm']}'),
+          ],
+        ),
+        SectionHead('Academic', marginTop: 14),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Class / Section', '${s['cls']}-${s['sec']}'),
+            _kv(context, 'Session', '${s['session']}'),
+            _kv(context, 'Class teacher', '${s['classTeacher']}'),
+            _kv(context, 'Enrollment', '${s['enroll']}'),
+            _kv(context, 'Valid till', '${s['validTill']}'),
+          ],
+        ),
+        SectionHead('Permissions', marginTop: 14),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _perm(context, Icons.visibility_outlined, 'View', 'Permitted'),
+            _perm(context, Icons.edit_outlined, 'Edit', 'Permitted'),
+            _perm(context, Icons.block_outlined, 'Change admission no.',
+                'Not permitted', err: true),
+            _perm(context, Icons.fact_check_outlined, 'Verify data', 'Permitted'),
+            _perm(context, Icons.badge_outlined, 'Verify proof', 'Permitted'),
+            _perm(context, Icons.gavel_outlined, 'Approve final proof',
+                'Not permitted (unless delegated)', err: true),
+            _perm(context, Icons.priority_high_outlined, 'Request correction',
+                'Permitted'),
+            _perm(context, Icons.delete_outline, 'Soft delete', 'Permitted'),
+            _perm(context, Icons.delete_forever_outlined, 'Permanent delete',
+                'Not permitted', err: true),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PrButton('Verify data', icon: Icons.fact_check_outlined,
+            onTap: () => showBlockedDialog(context, 'Verify data',
+                'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
+        const SizedBox(height: 8),
+        PrButton('Request correction',
+            icon: Icons.priority_high_outlined, outlined: true,
+            onTap: () => showBlockedDialog(context, 'Request correction',
+                'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+      ],
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v, {bool readOnly = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+              child: Text(k,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: M3Type.listSub,
+                  fontWeight: FontWeight.w500,
+                  color: readOnly ? cs.onSurfaceVariant : cs.onSurface,
+                )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _perm(BuildContext context, IconData icon, String label, String value,
+      {bool err = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon,
+              size: 20,
+              color: err ? cs.error : cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurface))),
+          Text(value,
+              style: TextStyle(
+                fontSize: M3Type.small,
+                fontWeight: FontWeight.w600,
+                color: err ? cs.error : cs.primary,
+              )),
+        ],
+      ),
+    );
+  }
 }
 
-/// Students list.
-class TeacherStudentsScreen extends StatelessWidget {
-  const TeacherStudentsScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Students',
-        icon: Icons.school,
-        agg: agg,
-        subtitle: (a) => '${a.totalStudents} students · ${a.totalClasses} classes (demo)',
-      );
-}
-
-/// Attendance marking (C16/C34) — contract-backed via [Api].
+/// ─────────────────────────────────────────────────────────────────────────────
+/// F. Attendance (contract-backed · C16/C34) — restyled to M3.
 ///
 /// The Class Teacher picks an assigned class + date (default today), loads the
-/// real roster, marks each student P/A/L (default Present), and submits via
-/// POST /attendance/bulk. A class the caller is not assigned to is rejected by
-/// the backend (CLASS_NOT_ASSIGNED 403) and the real error is surfaced to the
-/// UI — never faked. Today's counts come from GET /attendance/summary when the
-/// backend returns them (best-effort).
+/// real roster via `/attendance/roster/:classId`, marks P/A/L (default Present)
+/// and submits via POST /attendance/bulk. A class the caller is not assigned
+/// to is rejected by the backend (CLASS_NOT_ASSIGNED 403) and the real error
+/// is surfaced — never faked. Today's counts come from GET /attendance/summary
+/// when the backend returns them (best-effort).
 class TeacherAttendanceScreen extends StatefulWidget {
-  const TeacherAttendanceScreen({super.key, required this.api});
+  const TeacherAttendanceScreen({
+    super.key,
+    required this.api,
+    this.initialClass,
+  });
   final Api api;
+
+  /// Optional class-scope filter (from a class tile).
+  final String? initialClass;
 
   @override
   State<TeacherAttendanceScreen> createState() =>
@@ -196,8 +1094,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
       if (classes is List && classes.isNotEmpty) {
         final c = classes.first;
         setState(() {
-          _summaryText = 'Present ${c['present'] ?? 0} · '
-              'Absent ${c['absent'] ?? 0} · Late ${c['late'] ?? 0} · '
+          _summaryText = 'Present ${c['present'] ?? 0} \u00b7 '
+              'Absent ${c['absent'] ?? 0} \u00b7 Late ${c['late'] ?? 0} \u00b7 '
               'Total ${c['total'] ?? 0}';
         });
       } else {
@@ -255,146 +1153,146 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final cs = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        Text('Attendance', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
+        SectionHead('Attendance',
+            trailing: StatusChip('${_rows.length} students', dot: true)),
+        Text('Mark P / A / L for your assigned class (C16). Only present, '
+            'absent and late are valid statuses.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
         if (_loadingClasses)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const PrSkeletonList(rows: 3)
         else if (_classes.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                _error ?? 'No classes found. Check your connection and retry.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
+          PrEmpty(
+            icon: Icons.school_outlined,
+            title: 'No classes found',
+            sub: _error ?? 'Check your connection and retry.',
           )
         else ...[
-          DropdownButtonFormField<String>(
-            value: _classId,
-            decoration: const InputDecoration(
-              labelText: 'Class',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final c in _classes)
-                DropdownMenuItem<String>(
-                  value: '${c['id']}',
-                  child: Text(
-                    '${c['name'] ?? c['classScope'] ?? c['id']}',
-                  ),
+          SectionCard(
+            padding: const EdgeInsets.all(12),
+            children: [
+              DropdownButtonFormField<String>(
+                value: _classId,
+                decoration: const InputDecoration(
+                  labelText: 'Class',
+                  border: OutlineInputBorder(),
                 ),
-            ],
-            onChanged: (v) {
-              setState(() => _classId = v);
-              _loadRoster();
-            },
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _dateCtrl,
-            readOnly: true,
-            onTap: _pickDate,
-            decoration: const InputDecoration(
-              labelText: 'Date',
-              border: OutlineInputBorder(),
-              suffixIcon: Icon(Icons.calendar_today),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (_summaryText != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_summaryText!, style: theme.textTheme.bodySmall),
-            ),
-          if (_loadingRoster)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_error != null)
-            Card(
-              color: theme.colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                items: [
+                  for (final c in _classes)
+                    DropdownMenuItem<String>(
+                      value: '${c['id']}',
+                      child: Text(
+                        '${c['name'] ?? c['classScope'] ?? c['id']}',
+                      ),
+                    ),
+                ],
+                onChanged: (v) {
+                  setState(() => _classId = v);
+                  _loadRoster();
+                },
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _dateCtrl,
+                readOnly: true,
+                onTap: _pickDate,
+                decoration: const InputDecoration(
+                  labelText: 'Date',
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
                 ),
               ),
+              if (_summaryText != null) ...[
+                const SizedBox(height: 8),
+                Text(_summaryText!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w600,
+                        color: cs.primary)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_loadingRoster)
+            const PrSkeletonList(rows: 4)
+          else if (_error != null)
+            PrBanner(
+              icon: Icons.cloud_off_outlined,
+              child: Text(_error!),
             )
           else if (_rows.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('No students in this class.'),
-              ),
+            PrEmpty(
+              icon: Icons.people_outline,
+              title: 'No students in this class',
+              sub: 'The roster is empty for this class.',
             )
           else ...[
-            for (final r in _rows)
-              Card(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(r.name, style: theme.textTheme.bodyLarge),
-                            Text(
-                              'Roll ${r.roll ?? '—'} · ${r.admission ?? ''}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SegmentedButton<String>(
-                        segments: [
-                          for (final (label, value) in _statusOptions)
-                            ButtonSegment<String>(
-                              value: value,
-                              label: Text(label),
-                            ),
-                        ],
-                        selected: {r.status},
-                        onSelectionChanged: (s) {
-                          if (s.isNotEmpty) {
-                            setState(() => r.status = s.first);
-                          }
-                        },
-                        showSelectedIcon: false,
-                        style: const ButtonStyle(
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _submitting ? null : _submit,
-              icon: _submitting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: Text(_submitting ? 'Saving…' : 'Submit attendance'),
+            SectionCard(
+              children: [
+                for (final r in _rows) _markRow(context, r),
+              ],
+            ),
+            const SizedBox(height: 12),
+            PrButton(
+              _submitting ? 'Saving\u2026' : 'Submit attendance',
+              icon: Icons.save_outlined,
+              onTap: _submitting ? null : _submit,
             ),
           ],
         ],
       ],
+    );
+  }
+
+  Widget _markRow(BuildContext context, _MarkRow r) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.name,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w500,
+                        color: cs.onSurface)),
+                Text('Roll ${r.roll ?? '\u2014'} \u00b7 ${r.admission ?? ''}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          SegmentedButton<String>(
+            segments: [
+              for (final (label, value) in _statusOptions)
+                ButtonSegment<String>(
+                  value: value,
+                  label: Text(label),
+                ),
+            ],
+            selected: {r.status},
+            onSelectionChanged: (s) {
+              if (s.isNotEmpty) {
+                setState(() => r.status = s.first);
+              }
+            },
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -414,240 +1312,1093 @@ class _MarkRow {
   String status = 'present';
 }
 
-/// Attendance detail drill-down.
-class TeacherAttDetailScreen extends StatelessWidget {
-  const TeacherAttDetailScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+/// ─────────────────────────────────────────────────────────────────────────────
+/// G. Verify Students (data verification queue)
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherVerifyScreen extends StatefulWidget {
+  const TeacherVerifyScreen({super.key, required this.onOpenStudent});
+  final void Function(String studentId) onOpenStudent;
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Attendance Detail',
-        icon: Icons.fact_check,
-        agg: agg,
-        subtitle: (a) => '${a.presentToday}/${a.totalStudents} today (demo)',
-      );
+  State<TeacherVerifyScreen> createState() => _TeacherVerifyScreenState();
 }
 
-/// Corrections queue.
-class TeacherCorrectionsScreen extends StatelessWidget {
-  const TeacherCorrectionsScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
+  int _idx = 0;
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Corrections',
-        icon: Icons.edit,
-        agg: agg,
-        subtitle: (a) => '${a.totalStudents ~/ 50} pending (demo)',
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final q = TData.verifyQueue;
+    if (q.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Verify Students',
+              trailing: StatusChip('0 pending', dot: true)),
+          PrEmpty(
+            icon: Icons.check_circle_outline,
+            title: 'Verification queue empty',
+            sub: 'All students in your classes are verified.',
+          ),
+        ],
       );
+    }
+    final cur = q[_idx];
+    final s = TData.byId('${cur['sid']}');
+    final complete = (cur['completeness'] as num?)?.toInt() ?? 0;
+    final gOk = complete >= 70;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Verify Students',
+            trailing: StatusChip('${q.length} pending', dot: true)),
+        Text('Assigned classes only. Verify collected student data before '
+            'proof generation.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: M3Vibrant.container(cs, 0),
+                  ),
+                  child: Text(m3Initials('${s['name']}'),
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: M3Vibrant.onContainer(cs, 0))),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${s['name']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text('Adm ${s['adm']} \u00b7 ${s['cls']}-${s['sec']}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                      const SizedBox(height: 8),
+                      PrPill('${cur['status']}'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                    child: Text('Data completeness',
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            color: cs.onSurface))),
+                Text('$complete%',
+                    style: TextStyle(
+                        fontSize: M3Type.listTitle,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            PrProgress(value: complete.toDouble()),
+            const SizedBox(height: 14),
+            _steps(context, gOk),
+          ],
+        ),
+        SectionHead('Review sections', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _reviewRow(context, 'Personal details', 'Complete'),
+            _reviewRow(context, 'Guardian details',
+                gOk ? 'Complete' : 'Pending'),
+            _reviewRow(context, 'Address', gOk ? 'Complete' : 'Pending'),
+            _reviewRow(context, 'Academic details', 'Complete'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          maxLines: 2,
+          decoration: InputDecoration(
+            labelText: 'Verification remarks',
+            hintText: 'Optional remarks',
+            isDense: true,
+            filled: true,
+            fillColor: cs.surfaceContainerLow,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PrButton('Verify', icon: Icons.check, expanded: true,
+                onTap: () => showBlockedDialog(context, 'Verify',
+                    'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
+            PrButton('Request Correction',
+                icon: Icons.priority_high_outlined, outlined: true,
+                onTap: () => showBlockedDialog(context, 'Request Correction',
+                    'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            PrActionChip('Previous',
+                icon: Icons.chevron_left,
+                onTap: _idx > 0 ? () => setState(() => _idx--) : null),
+            PrActionChip('Next Student',
+                icon: Icons.chevron_right,
+                onTap: _idx < q.length - 1
+                    ? () => setState(() => _idx++)
+                    : null),
+          ],
+        ),
+        Text(
+            'Workflow: Data Collected \u2192 Teacher Review \u2192 Verify \u2192 '
+            'Record verified. Correction returns for changes.',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        SectionHead('Verification queue (${q.length})', marginTop: 16),
+        SectionCard(
+          children: [
+            for (var i = 0; i < q.length; i++)
+              RosterItem(
+                name: '${TData.byId('${q[i]['sid']}')['name']}',
+                meta:
+                    '${q[i]['completeness']}% \u00b7 ${TData.byId('${q[i]['sid']}')['adm']}',
+                status: '${q[i]['status']}',
+                tone: i % 3,
+                onTap: () => setState(() => _idx = i),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _steps(BuildContext context, bool gOk) {
+    final cs = Theme.of(context).colorScheme;
+    final steps = [
+      ('Personal', true),
+      ('Guardian', gOk),
+      ('Address', gOk),
+      ('Academic', true),
+      ('Review', false),
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          Column(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: steps[i].$2
+                      ? cs.primary
+                      : cs.surfaceContainerHighest,
+                ),
+                child: steps[i].$2
+                    ? Icon(Icons.check, size: 16, color: cs.onPrimary)
+                    : Text('${i + 1}',
+                        style: TextStyle(
+                            fontSize: M3Type.tiny,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant)),
+              ),
+              const SizedBox(height: 4),
+              Text(steps[i].$1,
+                  style: TextStyle(
+                      fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _reviewRow(BuildContext context, String k, String v) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+              child: Text(k,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurface))),
+          PrPill(v),
+        ],
+      ),
+    );
+  }
 }
 
-/// Correction detail.
-class TeacherCorrDetailScreen extends StatelessWidget {
-  const TeacherCorrDetailScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Correction',
-        icon: Icons.edit,
-        agg: agg,
-        subtitle: (a) => 'Demo · photo/name correction request',
-      );
-}
-
-/// Proof review.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// H. Proof Review
+/// ─────────────────────────────────────────────────────────────────────────────
 class TeacherProofScreen extends StatelessWidget {
-  const TeacherProofScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+  const TeacherProofScreen({
+    super.key,
+    required this.onOpenStudent,
+    required this.proofs,
+    this.live = false,
+  });
+  final void Function(String studentId) onOpenStudent;
+  final List<dynamic> proofs;
+  final bool live;
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Proof',
-        icon: Icons.verified_user,
-        agg: agg,
-        subtitle: (a) => '${a.totalStudents ~/ 40} to review (demo)',
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final q = proofs.isEmpty ? TData.proofQueue : proofs;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Proof Review',
+            trailing: StatusChip('${q.length} pending', dot: true)),
+        Text('Limited to assigned classes. Final approval remains with the '
+            'Principal or a delegated approver (C36).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        for (var i = 0; i < q.length; i++) ...[
+          _proofCard(context, q[i], i),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _proofCard(BuildContext context, dynamic p, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (p is Map) ? p.cast<String, dynamic>() : <String, dynamic>{};
+    final sid = '${m['sid'] ?? 'st4'}';
+    final s = TData.byId(sid);
+    final version = '${m['version'] ?? 'v1'}';
+    final status = '${m['status'] ?? 'Pending'}';
+
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.badge_outlined,
+                  color: cs.onErrorContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('$version \u00b7 ${s['cls']}-${s['sec']}',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant)),
+                      const SizedBox(width: 8),
+                      PrPill(status),
+                    ],
+                  ),
+                  Text('${s['name']} \u00b7 Adm ${s['adm']}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('${m['card'] ?? 'CR80 front+back'}',
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _cr80Preview(context, s),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PrActionChip('Open',
+                icon: Icons.open_in_new,
+                onTap: () => onOpenStudent(sid)),
+            PrButton('Approve',
+                icon: Icons.check,
+                onTap: () => showBlockedDialog(context, 'Approve proof',
+                    'R-4: final proof approval is the Principal (C89)/vendor approver; the teacher verifies data/proof but does not approve (Not permitted unless delegated).'),
+                expanded: false),
+            PrButton('Reject',
+                icon: Icons.close, outlined: true, expanded: false,
+                onTap: () => showBlockedDialog(context, 'Reject proof',
+                    'R-4: proof rejection is the Principal (C89)/vendor approver flow; the teacher does not reject (Not permitted unless delegated).')),
+            PrActionChip('Request Correction',
+                icon: Icons.priority_high_outlined,
+                onTap: () => showBlockedDialog(context, 'Request Correction',
+                    'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Mini CR80 preview (navy header, fields, signed-QR placeholder).
+  Widget _cr80Preview(BuildContext context, Map<String, dynamic> s) {
+    final cs = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        width: 230,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1B2A5E),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text('ED',
+                        style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF1B2A5E))),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      TData.school,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 8, color: Colors.white.withOpacity(0.9)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(Icons.person, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _cfField('Student Name', '${s['name']}'),
+                      _cfField('Class & Section', '${s['cls']} ${s['sec']}'),
+                      _cfField('Roll Number', '${s['roll']}'),
+                      _cfField('Admission No.', '${s['adm']}'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: Colors.black12),
+                  ),
+                  child: Icon(Icons.qr_code_2,
+                      size: 30, color: Colors.black87),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Principal',
+                          style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Container(height: 1, color: cs.outline),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cfField(String k, String v) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 54,
+            child: Text(k,
+                style: TextStyle(
+                    fontSize: 6.5, color: Colors.grey.shade600)),
+          ),
+          Expanded(
+            child: Text(v,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 7.5, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Verify screen.
-class TeacherVerifyScreen extends StatelessWidget {
-  const TeacherVerifyScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+/// ─────────────────────────────────────────────────────────────────────────────
+/// I. Timetable
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherTimetableScreen extends StatefulWidget {
+  const TeacherTimetableScreen({super.key});
+  @override
+  State<TeacherTimetableScreen> createState() => _TeacherTimetableScreenState();
+}
+
+class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
+  String _day = _schoolDay(DateTime.now());
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Verify',
-        icon: Icons.qr_code_scanner,
-        agg: agg,
-        subtitle: (a) => 'Demo · scan a student QR to verify',
-      );
+  Widget build(BuildContext context) {
+    final rows = TData.tt[_day] ?? [];
+    final todayName = _dayName(DateTime.now());
+    final now = DateTime.now();
+    int nowIdx = -1;
+    if (_day == todayName) {
+      final cur = now.hour * 60 + now.minute;
+      for (var i = 0; i < rows.length; i++) {
+        final sm = _hm(rows[i][0]);
+        final en = _hm(rows[i][1]);
+        if (cur >= sm && cur < en) {
+          nowIdx = i;
+          break;
+        }
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Timetable',
+            trailing: StatusChip('Week', dot: true)),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final d in TData.days)
+              M3Chip(d,
+                  selected: _day == d, onTap: () => setState(() => _day = d)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          children: [
+            for (var i = 0; i < rows.length; i++)
+              _row(context, rows[i], isNow: i == nowIdx),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static int _hm(String t) {
+    final p = t.split(':');
+    return (int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p[1]) ?? 0);
+  }
+
+  Widget _row(BuildContext context, List<String> r, {required bool isNow}) {
+    final cs = Theme.of(context).colorScheme;
+    final isFree = r[2] == '\u2014';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: isNow ? cs.primaryContainer : null,
+        borderRadius: isNow ? BorderRadius.circular(12) : null,
+        border: Border(
+          bottom: BorderSide(
+            color: isNow ? Colors.transparent : cs.outlineVariant,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r[0],
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                Text(r[1],
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isNow)
+                  Row(
+                    children: [
+                      Icon(Icons.schedule, size: 13, color: cs.primary),
+                      const SizedBox(width: 4),
+                      Text('Now',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny,
+                              fontWeight: FontWeight.w700,
+                              color: cs.primary)),
+                    ],
+                  ),
+                Text(isFree ? 'Free period' : r[4],
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                if (!isFree)
+                  Text('Class ${r[2]} ${r[3]} \u00b7 ${r[4]}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          if (!isFree && r[5] != '\u2014')
+            Text('Room ${r[5]}',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
 }
 
-/// Reprint requests.
-class TeacherReprintScreen extends StatelessWidget {
-  const TeacherReprintScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+/// ─────────────────────────────────────────────────────────────────────────────
+/// J. Notifications
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherNotificationsScreen extends StatefulWidget {
+  const TeacherNotificationsScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<TeacherNotificationsScreen> createState() =>
+      _TeacherNotificationsScreenState();
+}
+
+class _TeacherNotificationsScreenState
+    extends State<TeacherNotificationsScreen> {
+  bool _allRead = false;
+
+  /// Mark all of the caller's school notices read — real PATCH /school/notices/read-all (0028).
+  Future<void> _markAllRead() async {
+    try {
+      await widget.api.markAllNoticesRead();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('All notices marked as read.')));
+      setState(() => _allRead = true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not mark notices as read.')));
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Reprint',
-        icon: Icons.content_copy,
-        agg: agg,
-        subtitle: (a) => '${a.totalStudents ~/ 60} requests (demo)',
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final list = TData.notifs;
+    final unread = _allRead ? 0 : TData.unreadCount();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Notifications',
+            trailing: unread > 0
+                ? PrActionChip('Mark all read',
+                    icon: Icons.task_alt,
+                    onTap: _markAllRead)
+                : StatusChip('All read', dot: true)),
+        Text(
+            'Attendance, verification, proof review, timetable, class changes, '
+            'announcements and urgent alerts.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          children: [
+            for (final n in list)
+              _notifRow(context, n, unread: unread > 0 && n['unread'] == true),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _notifRow(BuildContext context, Map<String, dynamic> n,
+      {required bool unread}) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: unread ? cs.surfaceContainerLow : null,
+        borderRadius: unread ? BorderRadius.circular(12) : null,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_icon('${n['type']}'),
+              size: 20,
+              color: unread ? cs.primary : cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${n['title']}',
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${n['body']}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('${n['time']}',
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          if (unread)
+            Icon(Icons.check_circle_outline,
+                size: 18, color: cs.onSurfaceVariant),
+        ],
+      ),
+    );
+  }
+
+  static IconData _icon(String t) => switch (t) {
+        'warn' => Icons.warning_amber_outlined,
+        'badge' => Icons.badge_outlined,
+        'check' => Icons.check_circle_outline,
+        'school' => Icons.school_outlined,
+        'assignment' => Icons.assignment_outlined,
+        'fact_check' => Icons.fact_check_outlined,
+        _ => Icons.notifications_outlined,
+      };
 }
 
-/// Reprint detail.
-class TeacherReprintDetailScreen extends StatelessWidget {
-  const TeacherReprintDetailScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Reprint Detail',
-        icon: Icons.content_copy,
-        agg: agg,
-        subtitle: (a) => 'Demo · reprint request detail',
-      );
-}
-
-/// Products.
-class TeacherProductsScreen extends StatelessWidget {
-  const TeacherProductsScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Products',
-        icon: Icons.inventory_2,
-        agg: agg,
-        subtitle: (a) => '${(a.totalStudents ~/ 10) + 4} SKUs (demo)',
-      );
-}
-
-/// Product detail.
-class TeacherProductScreen extends StatelessWidget {
-  const TeacherProductScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Product',
-        icon: Icons.inventory_2,
-        agg: agg,
-        subtitle: (a) => 'Demo · ID card · ₹110',
-      );
-}
-
-/// Reports.
-class TeacherReportsScreen extends StatelessWidget {
-  const TeacherReportsScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Reports',
-        icon: Icons.bar_chart,
-        agg: agg,
-        subtitle: (a) => 'Attendance ${a.attendancePct.toStringAsFixed(1)}% (demo)',
-      );
-}
-
-/// Timetable.
-class TeacherTimetableScreen extends StatelessWidget {
-  const TeacherTimetableScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Timetable',
-        icon: Icons.calendar_today,
-        agg: agg,
-        subtitle: (a) => 'Demo · ${a.totalClasses} periods today',
-      );
-}
-
-/// Social.
-class TeacherSocialScreen extends StatelessWidget {
-  const TeacherSocialScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Social',
-        icon: Icons.share,
-        agg: agg,
-        subtitle: (a) => 'Demo · class posts',
-      );
-}
-
-/// Support.
-class TeacherSupportScreen extends StatelessWidget {
-  const TeacherSupportScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Support',
-        icon: Icons.support_agent,
-        agg: agg,
-        subtitle: (a) => 'Demo · help & contact',
-      );
-}
-
-/// Notifications.
-class TeacherNotificationsScreen extends StatelessWidget {
-  const TeacherNotificationsScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Notifications',
-        icon: Icons.notifications,
-        agg: agg,
-        subtitle: (a) => 'Demo · ${a.totalClasses ~/ 4} new',
-      );
-}
-
-/// Data home.
-class TeacherDataHomeScreen extends StatelessWidget {
-  const TeacherDataHomeScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
-  @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Data',
-        icon: Icons.storage,
-        agg: agg,
-        subtitle: (a) => 'Demo · ${a.totalStudents} records',
-      );
-}
-
-/// Profile.
+/// ─────────────────────────────────────────────────────────────────────────────
+/// B. Profile
+/// ─────────────────────────────────────────────────────────────────────────────
 class TeacherProfileScreen extends StatelessWidget {
-  const TeacherProfileScreen({super.key, required this.agg});
-  final SchoolAgg agg;
-
+  const TeacherProfileScreen({super.key});
   @override
-  Widget build(BuildContext context) => SchoolListScreen(
-        title: 'Profile',
-        icon: Icons.person,
-        agg: agg,
-        subtitle: (a) => 'Demo · ${a.c.principal}',
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = TData.profile['personal']!;
+    final e = TData.profile['employment']!;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: M3Vibrant.heroGradient(cs),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: M3Shadow.card(cs.shadow),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: cs.onPrimaryContainer,
+                ),
+                child: Text(m3Initials(TData.name),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: cs.primaryContainer)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(TData.name,
+                        style: TextStyle(
+                            fontSize: M3Type.heroName,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onPrimaryContainer)),
+                    Text('${e['Designation']} \u00b7 ${e['Department']}',
+                        style: TextStyle(
+                            fontSize: M3Type.heroSub,
+                            color: cs.onPrimaryContainer.withOpacity(0.85))),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: cs.onPrimaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_user,
+                              size: 15, color: cs.primaryContainer),
+                          const SizedBox(width: 5),
+                          Text(e['School']!,
+                              style: TextStyle(
+                                  fontSize: M3Type.chip,
+                                  fontWeight: FontWeight.w500,
+                                  color: cs.primaryContainer)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PrButton('Edit personal details',
+                icon: Icons.edit_outlined, expanded: false,
+                onTap: () => showBlockedDialog(context, 'Edit personal details',
+                    'No PATCH /school/profile endpoint exists; teacher profile editing is not backend-backed.')),
+            PrButton('Lock profile',
+                icon: Icons.lock_outline, outlined: true, expanded: false,
+                onTap: () => showBlockedDialog(context, 'Lock profile',
+                    'No profile-lock endpoint exists; locking the teacher profile is not backend-backed.')),
+            PrActionChip('Send', icon: Icons.send_outlined,
+                onTap: () => showBlockedDialog(context, 'Send profile',
+                    'No profile-share endpoint exists.')),
+            PrActionChip('Print', icon: Icons.print_outlined,
+                onTap: () => showBlockedDialog(context, 'Print profile',
+                    'No profile print/share contract exists for the teacher app; printing/reprint is the vendor/P-141 flow.')),
+          ],
+        ),
+        SectionHead('Personal details', marginTop: 18),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Full name', p['Full name']!),
+            _kv(context, 'Gender', p['Gender']!),
+            _kv(context, 'Date of birth', p['Date of birth']!),
+            _kv(context, 'Mobile', p['Mobile']!),
+            _kv(context, 'Alternate mobile', p['Alternate mobile']!),
+            _kv(context, 'Email', p['Email']!),
+            _kv(context, 'Address', p['Address']!),
+            _kv(context, 'PIN code', p['PIN code']!),
+            _kv(context, 'Emergency contact', p['Emergency contact']!),
+          ],
+        ),
+        SectionHead('Employment details', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Employee ID', e['Employee ID']!),
+            _kv(context, 'School', e['School']!),
+            _kv(context, 'Campus', e['Campus']!),
+            _kv(context, 'Designation', e['Designation']!),
+            _kv(context, 'Department', e['Department']!),
+            _kv(context, 'Employment type', e['Employment type']!),
+            _kv(context, 'Joining date', e['Joining date']!),
+            _kv(context, 'Status', e['Status']!),
+          ],
+        ),
+        SectionHead('Assignments', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Assigned classes', TData.classes.join(', ')),
+            _kv(context, 'Assigned sections', 'A, B'),
+            _kv(context, 'Subjects', TData.subjects.join(', ')),
+            _kv(context, 'Class teacher',
+                TData.isClassTeacher ? 'Yes (10A)' : 'No'),
+            _kv(context, 'Academic session', TData.session),
+          ],
+        ),
+        SectionHead('Security & password', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _kv(context, 'Mobile (registered)', p['Mobile']!),
+            _kv(context, 'Password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        PrButton('Change password',
+            icon: Icons.lock_reset_outlined, outlined: true),
+        const SizedBox(height: 12),
+        PrBanner(
+          icon: Icons.lock_outline,
+          child: Text(
+              'Assignments (classes, sections, subjects) are controlled by '
+              'authorized school / vendor management. A teacher cannot '
+              'independently access unassigned classes.'),
+        ),
+      ],
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+              child: Text(k,
+                  style: TextStyle(
+                      fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w500,
+                    color: cs.onSurface)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Add student (demo form).
-class TeacherAddStudentScreen extends StatelessWidget {
-  const TeacherAddStudentScreen({super.key, required this.agg});
-  final SchoolAgg agg;
+/// ─────────────────────────────────────────────────────────────────────────────
+/// Data Home (school data landing — assigned-classes scope)
+/// ─────────────────────────────────────────────────────────────────────────────
+class TeacherDataHomeScreen extends StatelessWidget {
+  const TeacherDataHomeScreen({super.key, required this.onOpen});
+  final void Function(String route) onOpen;
 
   @override
-  Widget build(BuildContext context) => const SchoolFormScreen(
-        title: 'Add Student',
-        icon: Icons.person_add,
-        fields: ['Full name', 'Class', 'Section', 'Guardian'],
-        submitLabel: 'Add student',
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final nStudents = TData.inScope.length;
+    final nClasses = TData.assignedClasses.length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: M3Vibrant.container(cs, 0),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(Icons.school_outlined,
+                      color: M3Vibrant.onContainer(cs, 0)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(TData.school,
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                      Text(
+                          '${TData.campus} \u00b7 ${TData.classes.join(', ')}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _stat(context, '$nStudents', 'Students'),
+                _stat(context, '$nClasses', 'Classes'),
+                _stat(context, '${TData.classes.length}', 'My Classes'),
+              ],
+            ),
+          ],
+        ),
+        SectionHead('Data Sections', marginTop: 18),
+        const SizedBox(height: 6),
+        _card(context, 'classes', Icons.school_outlined, 'Classes', '$nClasses',
+            () => onOpen('classes')),
+        const SizedBox(height: 10),
+        _card(context, 'students', Icons.groups_outlined, 'Students',
+            '$nStudents', () => onOpen('students')),
+        Text(
+            'Assigned-classes scope only (C24 \u00b7 BR-047) \u00b7 students of your '
+            'classes \u00b7 C28 privacy fields hidden.',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
+
+  Widget _stat(BuildContext context, String v, String l) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(v,
+              style: TextStyle(
+                  fontSize: M3Type.kpiNumber,
+                  fontWeight: FontWeight.w700,
+                  color: cs.primary)),
+          Text(l,
+              style: TextStyle(fontSize: M3Type.kpiLabel, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, String route, IconData icon, String title,
+      String count, VoidCallback onTap) {
+    final cs = Theme.of(context).colorScheme;
+    return M3Pressable(
+      pressedScale: 0.97,
+      radius: 16,
+      child: Material(
+        color: cs.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: cs.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: M3Vibrant.container(cs, 0),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: M3Vibrant.onContainer(cs, 0)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(title,
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                ),
+                StatusChip(count, dot: true),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right,
+                    size: 20, color: cs.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

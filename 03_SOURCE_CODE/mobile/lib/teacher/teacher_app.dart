@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
-import '../school/school_data.dart';
-import '../school/school_theme.dart';
+import '../m3/m3_scaffold.dart';
+import 'teacher_data.dart';
+import 'teacher_ops.dart';
 import 'teacher_screens.dart';
 
-/// Teacher app — single-campus, Material You (seed #4F46E5).
+/// Material You Teacher app — a faithful port of the EdumID
+/// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
+/// toolkit (seed #4F46E5, RobotoFlex, enhanced type scale + vibrant surfaces).
 ///
-/// Contract-backed attendance (C16/C34) loads live via [api]; the remaining
-/// screens use faithful demo data from [SchoolAgg].
+/// Contract-backed screens (attendance via `/attendance/*`, students via
+/// `/school/students`, proofs via `/school/proofs`, notices via
+/// `/school/notices`, profile via `/school/profile`) load LIVE from the
+/// backend and fall back to [TData] sample data when the endpoint returns
+/// `[]` / a 403 — the honest fallback, never fabricated data. The teacher's
+/// JWT carries `client` (their school), so `@RequireScope('client')` school
+/// reads resolve; class-scoping is client-side via [TData.classes] / the
+/// assigned-classes contract.
 class TeacherApp extends StatefulWidget {
   const TeacherApp({super.key, required this.api});
   final Api api;
+
   static const String roleLabel = 'Teacher';
 
   @override
@@ -19,138 +29,282 @@ class TeacherApp extends StatefulWidget {
 }
 
 class _TeacherAppState extends State<TeacherApp> {
-  String _current = 'home';
-  final SchoolAgg _agg = SchoolAgg(gvpsMain);
-
-  static const List<String> _core = ['home', 'classes', 'attendance'];
-  static const List<String> _allScreens = [
-    'home', 'classes', 'students', 'attendance', 'attdetail', 'corrections',
-    'corrdetail', 'proof', 'verify', 'reprint', 'reprintdetail', 'products',
-    'product', 'reports', 'timetable', 'social', 'support', 'notifications',
-    'datahome', 'profile', 'more', 'addstudent',
+  /// The prototype's SCREENS order (authoritative, sections A–J).
+  static const List<String> _screens = [
+    'home', 'classes', 'datahome', 'students', 'student', 'attendance',
+    'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
+    'corrdetail', 'timetable', 'reports', 'support', 'notifications',
+    'profile', 'more', 'products', 'product', 'social', 'addstudent',
+    'smssend', 'qrscan', 'noticenew',
   ];
 
-  static const Map<String, String> _titles = {
-    'home': 'Home',
-    'classes': 'Classes',
-    'students': 'Students',
-    'attendance': 'Attendance',
-    'attdetail': 'Attendance Detail',
-    'corrections': 'Corrections',
-    'corrdetail': 'Correction',
-    'proof': 'Proof',
-    'verify': 'Verify',
-    'reprint': 'Reprint',
-    'reprintdetail': 'Reprint Detail',
-    'products': 'Products',
-    'product': 'Product',
-    'reports': 'Reports',
-    'timetable': 'Timetable',
-    'social': 'Social',
-    'support': 'Support',
-    'notifications': 'Notifications',
-    'datahome': 'Data',
-    'profile': 'Profile',
-    'more': 'More',
-    'addstudent': 'Add Student',
-  };
+  /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
+  static const List<M3Destination> _nav = [
+    M3Destination('home', 'Home', Icons.home_outlined),
+    M3Destination('classes', 'Classes', Icons.school_outlined),
+    M3Destination('datahome', 'Data', Icons.storage_outlined),
+    M3Destination('attendance', 'Attendance', Icons.event_available_outlined),
+    M3Destination('__more', 'More', Icons.apps_outlined),
+  ];
 
-  void _openMore() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final s in _allScreens)
-              if (!_core.contains(s))
-                ListTile(
-                  leading: const Icon(Icons.chevron_right),
-                  title: Text(_titles[s] ?? s),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _current = s);
-                  },
-                ),
-          ],
-        ),
-      ),
-    );
+  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  static const List<M3Destination> _moreSheet = [
+    M3Destination('verify', 'Verify students', Icons.fact_check_outlined),
+    M3Destination('proof', 'Proof review', Icons.badge_outlined),
+    M3Destination('reprint', 'Reprint requests', Icons.print_disabled_outlined),
+    M3Destination('corrections', 'Corrections', Icons.edit_outlined),
+    M3Destination('timetable', 'Timetable', Icons.calendar_today_outlined),
+    M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
+    M3Destination('support', 'Support', Icons.support_agent_outlined),
+    M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
+    M3Destination('profile', 'Profile', Icons.person_outline),
+    M3Destination('products', 'Products', Icons.storefront_outlined),
+    M3Destination('social', 'Recognition', Icons.share_outlined),
+    M3Destination('addstudent', 'Add student', Icons.person_add_alt_outlined),
+  ];
+
+  String _route = 'home';
+  String _studentId = 'st1';
+  String _classFilter = '';
+  String _requestId = '';
+  int _productId = 1;
+  final List<String> _stack = [];
+
+  // Live contract-backed collections (best-effort; empty -> TData fallback).
+  List<dynamic> _liveStudents = const [];
+  List<dynamic> _liveProofs = const [];
+  List<dynamic> _liveClasses = const [];
+  bool _liveFetched = false;
+
+  int get _screenNumber => _screens.indexOf(_route) + 1;
+
+  void _go(String id) {
+    if (id == _route) return;
+    setState(() {
+      _stack.add(_route);
+      _route = id;
+    });
   }
 
-  Widget _bodyFor(String id) {
-    switch (id) {
-      case 'home':
-        return TeacherHomeScreen(agg: _agg);
-      case 'classes':
-        return TeacherClassesScreen(agg: _agg);
-      case 'students':
-        return TeacherStudentsScreen(agg: _agg);
-      case 'attendance':
-        return TeacherAttendanceScreen(api: widget.api);
-      case 'attdetail':
-        return TeacherAttDetailScreen(agg: _agg);
-      case 'corrections':
-        return TeacherCorrectionsScreen(agg: _agg);
-      case 'corrdetail':
-        return TeacherCorrDetailScreen(agg: _agg);
-      case 'proof':
-        return TeacherProofScreen(agg: _agg);
-      case 'verify':
-        return TeacherVerifyScreen(agg: _agg);
-      case 'reprint':
-        return TeacherReprintScreen(agg: _agg);
-      case 'reprintdetail':
-        return TeacherReprintDetailScreen(agg: _agg);
-      case 'products':
-        return TeacherProductsScreen(agg: _agg);
-      case 'product':
-        return TeacherProductScreen(agg: _agg);
-      case 'reports':
-        return TeacherReportsScreen(agg: _agg);
-      case 'timetable':
-        return TeacherTimetableScreen(agg: _agg);
-      case 'social':
-        return TeacherSocialScreen(agg: _agg);
-      case 'support':
-        return TeacherSupportScreen(agg: _agg);
-      case 'notifications':
-        return TeacherNotificationsScreen(agg: _agg);
-      case 'datahome':
-        return TeacherDataHomeScreen(agg: _agg);
-      case 'profile':
-        return TeacherProfileScreen(agg: _agg);
-      case 'addstudent':
-        return TeacherAddStudentScreen(agg: _agg);
-      default:
-        return const SizedBox();
-    }
+  /// Navigate with an optional class scope (from a class tile).
+  void _goClass(String id, {String? cls}) {
+    if (cls != null && cls.isNotEmpty) _classFilter = cls;
+    _go(id);
   }
+
+  void _back() {
+    setState(() {
+      if (_stack.isNotEmpty) _route = _stack.removeLast();
+    });
+  }
+
+  bool get _isHome {
+    const homeTabs = {'home', 'classes', 'datahome', 'attendance'};
+    return homeTabs.contains(_route) || !_screens.contains(_route);
+  }
+
+  Widget _body() => switch (_route) {
+        'home' => _HomeHost(
+            api: widget.api,
+            onOpen: _go,
+            onLive: _onLive),
+        'classes' => TeacherClassesScreen(
+            onOpen: _goClass,
+            classes: _liveClasses,
+            live: _liveFetched && _liveClasses.isNotEmpty),
+        'datahome' => TeacherDataHomeScreen(onOpen: _go),
+        'students' => TeacherStudentsScreen(
+            onOpenStudent: _openStudent,
+            classFilter: _classFilter.isEmpty ? null : _classFilter,
+            liveStudents: _liveFetched ? _liveStudents : null),
+        'student' => TeacherStudentDetailScreen(studentId: _studentId),
+        'attendance' => TeacherAttendanceScreen(
+            api: widget.api,
+            initialClass: _classFilter.isEmpty ? null : _classFilter),
+        'attdetail' => const TeacherAttDetailScreen(),
+        'verify' => TeacherVerifyScreen(onOpenStudent: _openStudent),
+        'proof' => TeacherProofScreen(
+            onOpenStudent: _openStudent,
+            proofs: _liveProofs,
+            live: _liveFetched && _liveProofs.isNotEmpty),
+        'reprint' => TeacherReprintScreen(onOpenDetail: (id) {
+            _requestId = id;
+            _go('reprintdetail');
+          }),
+        'corrections' => TeacherCorrectionsScreen(onOpenDetail: (id) {
+            _requestId = id;
+            _go('corrdetail');
+          }),
+        'reprintdetail' => TeacherReprintDetailScreen(requestId: _requestId),
+        'corrdetail' => TeacherCorrDetailScreen(requestId: _requestId),
+        'timetable' => const TeacherTimetableScreen(),
+        'reports' => const TeacherReportsScreen(),
+        'support' => const TeacherSupportScreen(),
+        'notifications' => TeacherNotificationsScreen(api: widget.api),
+        'profile' => const TeacherProfileScreen(),
+        'products' => TeacherProductsScreen(onOpenProduct: (id) {
+            _productId = id;
+            _go('product');
+          }),
+        'product' => TeacherProductScreen(productId: _productId),
+        'social' => const TeacherSocialScreen(),
+        'addstudent' => const TeacherAddStudentScreen(),
+        'smssend' => const TeacherSmsSendScreen(),
+        'qrscan' => const TeacherQrScanScreen(),
+        'noticenew' => const TeacherNoticeNewScreen(),
+        _ => _HomeHost(
+            api: widget.api,
+            onOpen: _go,
+            onLive: _onLive),
+      };
+
+  void _onLive(List<dynamic> students, List<dynamic> proofs,
+      List<dynamic> classes) {
+    _liveStudents = students;
+    _liveProofs = proofs;
+    _liveClasses = classes;
+    _liveFetched = true;
+  }
+
+  void _openStudent(String id) {
+    _studentId = id;
+    _go('student');
+  }
+
+  (String, String) _titleFor(String id) => switch (id) {
+        'home' => ('Home', 'Green Valley Public School'),
+        'classes' => ('Classes', 'Assigned classes'),
+        'datahome' => ('Data', 'Data & documents'),
+        'students' => ('Students', 'Assigned roster'),
+        'student' => ('Student record', ''),
+        'attendance' => ('Attendance', 'Mark P / A / L'),
+        'attdetail' => ('Attendance record', ''),
+        'verify' => ('Verify students', 'Data verification'),
+        'proof' => ('Proof review', 'Correction approvals'),
+        'reprint' => ('Reprint requests', 'Class-scoped'),
+        'corrections' => ('Corrections', 'Data corrections'),
+        'reprintdetail' => ('Reprint request', ''),
+        'corrdetail' => ('Correction request', ''),
+        'timetable' => ('Timetable', 'My week'),
+        'reports' => ('Reports', 'Class completeness'),
+        'support' => ('Support', 'Help desk'),
+        'notifications' => ('Notifications', ''),
+        'profile' => ('My profile', ''),
+        'products' => ('Products', 'EdumID catalogue'),
+        'product' => ('Product', ''),
+        'social' => ('Recognition', 'Growth posts'),
+        'addstudent' => ('Add student', ''),
+        'smssend' => ('Send SMS', ''),
+        'qrscan' => ('Scan QR', ''),
+        'noticenew' => ('New notice', ''),
+        _ => ('Home', 'Green Valley Public School'),
+      };
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: SchoolTheme.fromSeed(0xFF4F46E5),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('EdumID · ${TeacherApp.roleLabel} — ${_titles[_current] ?? _current}'),
-        ),
-        body: _bodyFor(_current),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _core.contains(_current) ? _core.indexOf(_current) : 2,
-          onDestinationSelected: (i) {
-            if (i == 2) {
-              _openMore();
-            } else {
-              setState(() => _current = _core[i]);
-            }
-          },
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.class_), label: 'Classes'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
-          ],
-        ),
+    final t = _titleFor(_route);
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop && _stack.isNotEmpty) _back();
+      },
+      child: AppScaffold(
+        screenId: _route,
+        screenNumber: 'T$_screenNumber',
+        title: t.$1,
+        body: _body(),
+        destinations: _nav,
+        selectedId: _isHome ? _route : null,
+        onDestinationSelected: _go,
+        onMoreSelected: _go,
+        moreDestinations: _moreSheet,
+        moreTitle: 'More',
+        unreadCount: TData.unreadCount(),
+        onNotifications: () => _go('notifications'),
+      ),
+    );
+  }
+}
+
+/// Home host: fetches the REAL /school/overview + /school/students +
+/// /school/proofs + /school/classes and passes them to the presentational
+/// [TeacherHomeScreen] / the shared live collections (contract-backed home
+/// numbers with honest fallback to [TData] sample data).
+class _HomeHost extends StatefulWidget {
+  const _HomeHost({
+    required this.api,
+    required this.onOpen,
+    required this.onLive,
+  });
+  final Api api;
+  final ValueChanged<String> onOpen;
+  final void Function(List<dynamic>, List<dynamic>, List<dynamic>) onLive;
+
+  @override
+  State<_HomeHost> createState() => _HomeHostState();
+}
+
+class _HomeHostState extends State<_HomeHost> {
+  Map<String, dynamic>? _overview;
+  List<dynamic> _proofs = const [];
+  List<dynamic> _classes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    Map<String, dynamic>? ov;
+    List<dynamic> st = const [];
+    List<dynamic> pf = const [];
+    List<dynamic> cl = const [];
+    try {
+      ov = await widget.api.schoolOverview();
+    } catch (_) {
+      ov = null;
+    }
+    try {
+      st = await widget.api.schoolStudents();
+    } catch (_) {
+      // students: best-effort; fall back to TData.
+    }
+    try {
+      pf = await widget.api.schoolProofs();
+    } catch (_) {
+      // proofs: best-effort; fall back to TData.
+    }
+    try {
+      cl = await widget.api.schoolClasses();
+    } catch (_) {
+      // classes: best-effort; fall back to TData.
+    }
+    if (!mounted) return;
+    widget.onLive(st, pf, cl);
+    setState(() {
+      _overview = ov;
+      _proofs = pf;
+      _classes = cl;
+    });
+  }
+
+  int get _attPending =>
+      _classes.isEmpty ? TData.assignedClasses.length : _classes.length;
+  int get _verPending => TData.verifyQueue.length;
+  int get _proofPending =>
+      _proofs.isEmpty ? TData.proofQueue.length : _proofs.length;
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: TeacherHomeScreen(
+        onOpen: widget.onOpen,
+        attPending: _attPending,
+        verPending: _verPending,
+        proofPending: _proofPending,
+        live: _overview != null,
       ),
     );
   }
