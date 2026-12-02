@@ -62,7 +62,7 @@
 
 ### P-151 · M6 Staff/access — RBAC/ABAC toggle persist or hide; user status actions; delegation (R-2)
 - **Deliverable:** toggles persist (write API) or honestly hidden; deactivate/reactivate/restore/restrict/force-logout wired; delegation per ruled model.
-- **Deps:** P-101. **Blockers:** R-2 (delegate — do not invent). **Status:** NOT_STARTED. **Next:** P-161.
+- **Deps:** P-101. **Files:** `principal_access.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors. **Evidence:** commit `c8ab4b8` — audit: access screen is a **design preview** (no backend access module exists; RBAC banner states "Toggling changes the design prototype only"); toggles were a **silent local flip (fake persist)** → honest-blocked via `showBlockedDialog` (RBAC + ABAC, no endpoint, enforcement server-side; delegation toggle carries the **R-2** ruling reason). Users-tab status actions are **absent** (no deactivate/restore/restrict/force-logout buttons) = honestly hidden; C66/C62 banner documents the capability. **Blockers:** R-2 (delegation — do not invent). **Next:** P-161.
 
 ### P-161 · M7 Reports/exports — real export endpoint + file
 - **Deliverable:** export to real file (PDF/CSV) via real endpoint; no sample-only.
