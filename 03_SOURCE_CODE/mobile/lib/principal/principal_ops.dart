@@ -8,8 +8,9 @@ import 'principal_widgets.dart';
 
 /// PROJECTS: client project cards (sample data).
 class ProjectsScreen extends StatelessWidget {
-  const ProjectsScreen({super.key, required this.onOpenOrders});
+  const ProjectsScreen({super.key, required this.onOpenOrders, required this.onOpenStudio});
   final VoidCallback onOpenOrders;
+  final VoidCallback onOpenStudio;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +78,11 @@ class ProjectsScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PrActionChip('Open Design Studio', icon: Icons.arrow_forward_outlined, onTap: onOpenStudio),
               ),
             ],
           ),
@@ -169,6 +175,7 @@ class _ProofsScreenState extends State<ProofsScreen> {
   bool _loading = true;
   String? _error;
   String _filter = 'pending';
+  String? _busyId;
 
   @override
   void initState() {
@@ -186,6 +193,55 @@ class _ProofsScreenState extends State<ProofsScreen> {
       if (!mounted) return;
       setState(() { _error = 'Could not load proofs.'; _loading = false; });
     }
+  }
+
+  /// Principal sign-off (C89 gate) — real POST /school/proofs/:id/sign-off.
+  Future<void> _approve(Map<String, dynamic> p) async {
+    final id = '${p['id']}';
+    setState(() => _busyId = id);
+    try {
+      await widget.api.signOffProof(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Proof signed off (approved).')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not approve proof: $e')));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  /// Proof history (versions + dates) from the already-loaded record — real
+  /// metadata, no fabricated preview.
+  void _showHistory(Map<String, dynamic> p) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Proof history'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Student: ${p['student'] ?? '—'} · ${p['cls'] ?? ''}'),
+            const SizedBox(height: 8),
+            Text('Version ${p['version'] ?? '1'} · ${p['created_at'] ?? '—'}'),
+            const SizedBox(height: 8),
+            Text('Status: ${p['status'] ?? '—'}',
+                style: TextStyle(
+                    color: Theme.of(ctx).colorScheme.primary,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   List<dynamic> get _filtered {
@@ -312,18 +368,23 @@ class _ProofsScreenState extends State<ProofsScreen> {
         ],
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          PrActionChip('View proof', icon: Icons.visibility_outlined),
-          PrActionChip('Zoom', icon: Icons.zoom_in_outlined),
-          PrActionChip('History', icon: Icons.history_outlined),
+          // History is real (loaded record metadata). View/Zoom are omitted:
+          // the proof model carries no image URL — a fake preview would be a
+          // fabricated result, so no dead chips are rendered.
+          PrActionChip('History',
+              icon: Icons.history_outlined, onTap: () => _showHistory(p)),
         ]),
         if (pending) ...[
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: PrButton('Request changes', onTap: () {}, outlined: true)),
-              const SizedBox(width: 8),
-              Expanded(child: PrButton('Approve', icon: Icons.thumb_up_outlined, onTap: () {})),
-            ],
+          // Approve is a real client-scoped sign-off (C89 gate). Request
+          // changes is omitted: no reject/revision endpoint exists yet.
+          SizedBox(
+            width: double.infinity,
+            child: PrButton(
+              'Approve proof',
+              icon: Icons.thumb_up_outlined,
+              onTap: _busyId == '${p['id']}' ? null : () => _approve(p),
+            ),
           ),
         ],
       ],
@@ -332,13 +393,47 @@ class _ProofsScreenState extends State<ProofsScreen> {
 }
 
 /// ORDERS: project order progress (sample data).
-class OrdersScreen extends StatelessWidget {
-  const OrdersScreen({super.key});
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  Map<String, dynamic>? _order;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() {
+        _order = rows.isNotEmpty && rows.first is Map
+            ? Map<String, dynamic>.from(rows.first as Map)
+            : null;
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = PrData.projects.first;
+    final base = PrData.projects.first;
+    final p = (_order != null)
+        ? <String, dynamic>{
+            ...base,
+            'name': _order!['projectName'] ?? base['name'],
+            'status': _order!['status'] ?? base['status'],
+            'orderNo': _order!['orderNo'] ?? '—',
+          }
+        : base;
     final pr = PrData.stageProgress(p);
     final stages = ['Queued', 'Printing', 'Finishing', 'QC', 'Dispatched', 'Delivered'];
     final doneCards = ['Queued', 'Printing', 'Finishing', 'QC']
@@ -505,13 +600,59 @@ class OrdersScreen extends StatelessWidget {
 }
 
 /// DELIVERY (C26): receipt acknowledgement (sample data).
-class DeliveryScreen extends StatelessWidget {
-  const DeliveryScreen({super.key});
+class DeliveryScreen extends StatefulWidget {
+  const DeliveryScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<DeliveryScreen> createState() => _DeliveryScreenState();
+}
+
+class _DeliveryScreenState extends State<DeliveryScreen> {
+  List<Map<String, Object>>? _rows;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _st(dynamic s) {
+    final v = '${s ?? ''}'.toLowerCase();
+    if (v == 'delivered' || v == 'received') return 'Delivered';
+    if (v == 'partial' || v == 'discrepancy' || v == 'short') return 'Partial';
+    return 'In transit';
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await widget.api.clientShipments();
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in rows)
+            if (r is Map)
+              <String, Object>{
+                'project': '${r['projectName'] ?? r['orderNo']}',
+                'orderNo': '${r['orderNo'] ?? '—'}',
+                'courier': '${r['carrierName'] ?? '—'}',
+                'awb': '${r['trackingNo'] ?? '—'}',
+                'date': '${r['dispatchDate'] ?? '—'}'.split('T').first,
+                'status': _st(r['status']),
+                'qtySent': (r['dispatchedQty'] as num?) ?? 0,
+                'qtyDelivered': (r['receivedQty'] as num?) ?? 0,
+                'by': '',
+              },
+        ];
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final pending = PrData.deliveries.where((d) => d['status'] == 'Partial').length;
+    final list = (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.deliveries;
+    final pending = list.where((d) => d['status'] == 'Partial').length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -521,7 +662,7 @@ class DeliveryScreen extends StatelessWidget {
         Text('Multi-level acknowledgement (C26): Production Manager dispatch → Vendor status → Principal receipt → Teacher distribution.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (final d in PrData.deliveries) ...[
+        for (final d in list) ...[
           SectionCard(
             flat: false,
             padding: const EdgeInsets.all(16),
@@ -603,13 +744,52 @@ class DeliveryScreen extends StatelessWidget {
 }
 
 /// REPRINTS (C25): final approval (sample data).
-class ReprintsScreen extends StatelessWidget {
-  const ReprintsScreen({super.key});
+class ReprintsScreen extends StatefulWidget {
+  const ReprintsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<ReprintsScreen> createState() => _ReprintsScreenState();
+}
+
+class _ReprintsScreenState extends State<ReprintsScreen> {
+  List<Map<String, Object>>? _rows;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await widget.api.reprintRequests();
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in rows)
+            if (r is Map)
+              <String, Object>{
+                'id': '${r['id']}'.split('-').first.toUpperCase(),
+                'status': '${r['status'] ?? '—'}',
+                'student': '${r['student_name'] ?? '—'}',
+                'cls': '—',
+                'reason': '${r['reason'] ?? '—'}',
+                'qty': r['quantity'] ?? '—',
+                'date': '${r['created_at'] ?? '—'}'.split('T').first,
+                'by': '—',
+                'note': '${r['charge_responsibility'] ?? '—'}',
+              },
+        ];
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final withP = PrData.reprints.where((r) => r['status'] == 'With Principal').length;
+    final list = (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.reprints;
+    final withP = list.where((r) => r['status'] == 'With Principal').length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -619,7 +799,7 @@ class ReprintsScreen extends StatelessWidget {
         Text('C25: Student → Teacher → Principal final approval. Printing starts only after approval.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (final r in PrData.reprints) ...[
+        for (final r in list) ...[
           SectionCard(
             flat: false,
             padding: const EdgeInsets.all(16),

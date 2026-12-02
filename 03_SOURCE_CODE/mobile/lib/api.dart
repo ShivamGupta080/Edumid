@@ -19,6 +19,9 @@ class Api {
   Future<http.Response> _post(String path, Map<String, dynamic> body) =>
       http.post(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
 
+  Future<http.Response> _put(String path, Map<String, dynamic> body) =>
+      http.put(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
+
   Future<http.Response> _get(String path) =>
       http.get(Uri.parse('$baseUrl$path'), headers: _auth);
 
@@ -62,11 +65,26 @@ class Api {
     throw Exception('schoolOverview ${r.statusCode}');
   }
 
+  /// Report-group breakdowns for the report drill (K). Client-scoped.
+  /// GET /school/reports -> `data.groups`
+  /// {student:[{classId,className,count}], teacher:[{id,name,roleName,classes}],
+  ///  attendance:[{classId,className,present,absent,total}], idcard:[]}.
+  Future<Map<String, dynamic>> schoolReports() async {
+    final r = await _get('/school/reports');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('schoolReports ${r.statusCode}');
+  }
+
   /// Full roster of the caller's own school. Client-scoped server-side.
   /// GET /school/students -> the `data` list
-  /// ({id, admissionNo, fullName, rollNo, gender, guardian, bloodGroup, status}).
-  Future<List<dynamic>> schoolStudents() async {
-    final r = await _get('/school/students');
+  /// ({id, admissionNo, fullName, rollNo, gender, guardian, bloodGroup, status,
+  ///  classId, className}); `unassigned:true` returns only students with no class.
+  Future<List<dynamic>> schoolStudents({bool unassigned = false}) async {
+    final r = await _get('/school/students${unassigned ? '?unassigned=1' : ''}');
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       final data = body is Map ? body['data'] : null;
@@ -135,6 +153,13 @@ class Api {
     }
   }
 
+  /// DELETE a client-scoped school resource; returns true on 2xx.
+  Future<bool> _schoolDelete(String path) async {
+    final r = await _delete(path);
+    if (r.statusCode >= 200 && r.statusCode < 300) return true;
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
   /// Teachers of the caller's own school.
   /// GET /school/teachers -> [{id,fullName,email,phone,status}]
   Future<List<dynamic>> schoolTeachers() => _schoolList('/school/teachers');
@@ -150,15 +175,54 @@ class Api {
   Future<Map<String, dynamic>> createStaff(Map<String, dynamic> body) =>
       _schoolPost('/school/staff', body);
 
-  /// Classes of the caller's own school. GET /school/classes -> [{id,name,classScope}].
-  Future<List<dynamic>> schoolClasses() => _schoolList('/school/classes');
+  /// Classes of the caller's own school. GET /school/classes ->
+  /// [{id,name,classScope,studentCount}]; `deleted:true` returns the Deleted
+  /// Classes section [{id,name,classScope,deletedAt,deletedBy,restoredAt,restoredBy}].
+  Future<List<dynamic>> schoolClasses({bool deleted = false}) =>
+      _schoolList('/school/classes${deleted ? '?deleted=1' : ''}');
+
+  /// Impact assessment BEFORE class deletion. GET /school/classes/:id/impact ->
+  /// {id, studentCount}.
+  Future<Map<String, dynamic>> classImpact(String id) =>
+      _schoolMap('/school/classes/$id/impact');
+
+  /// POST /school/classes/:id/restore -> {data:{id,name,classScope}}.
+  /// Never touches student assignments.
+  Future<Map<String, dynamic>> restoreClass(String id) =>
+      _schoolPost('/school/classes/$id/restore', {});
+
+  /// POST /school/students/assign — bulk reassign students to a class.
+  Future<Map<String, dynamic>> assignStudents(
+          List<String> studentIds, String classId) =>
+      _schoolPost('/school/students/assign',
+          {'studentIds': studentIds, 'classId': classId});
 
   /// POST /school/classes -> {data:{id,...}}.
   Future<Map<String, dynamic>> createClass(Map<String, dynamic> body) =>
       _schoolPost('/school/classes', body);
 
+  /// PATCH /school/classes/:id -> {data:{id,name,classScope}}.
+  Future<Map<String, dynamic>> updateClass(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/school/classes/$id', body);
+
+  /// DELETE /school/classes/:id -> true (soft-deleted).
+  Future<bool> deleteClass(String id) => _schoolDelete('/school/classes/$id');
+
   /// Proofs of the caller's own school. GET /school/proofs.
   Future<List<dynamic>> schoolProofs() => _schoolList('/school/proofs');
+
+  /// Principal sign-off on a proof. POST /school/proofs/:proofId/sign-off.
+  /// Client-scoped, `proof.approve` permission (C89 gate). Returns the
+  /// updated proof record; throws on non-2xx.
+  Future<Map<String, dynamic>> signOffProof(String proofId) async {
+    final r = await _post('/school/proofs/$proofId/sign-off', {});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('signOffProof ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
 
   /// Notices of the caller's own school. GET /school/notices -> [{id,title,body,createdAt}].
   Future<List<dynamic>> schoolNotices() => _schoolList('/school/notices');
@@ -169,6 +233,24 @@ class Api {
 
   /// Complaints of the caller's own school. GET /school/complaints.
   Future<List<dynamic>> schoolComplaints() => _schoolList('/school/complaints');
+
+  /// LIVE GPS — latest fix per driver for the caller's school. Client-scoped.
+  /// GET /transport/locations -> `data` list
+  /// ({id,name,driver_code,vehicle,route,status,gps_enabled,lat,lng,speed,
+  ///   heading,ts,stale}). Poll this for live bus movement on the map.
+  Future<List<dynamic>> transportLocations() => _schoolList('/transport/locations');
+
+  /// Report a live GPS fix for a driver (driver device / demo simulator).
+  /// POST /transport/locations {driverId,lat,lng,speed,heading}.
+  Future<Map<String, dynamic>> reportDriverLocation(String driverId, double lat,
+          double lng, {double? speed, double? heading}) async =>
+      _schoolPost('/transport/locations', {
+        'driverId': driverId,
+        'lat': lat,
+        'lng': lng,
+        if (speed != null) 'speed': speed,
+        if (heading != null) 'heading': heading,
+      });
 
   /// PATCH /school/complaints/:id {status} -> {data:{...}}.
   Future<Map<String, dynamic>> updateComplaintStatus(
@@ -314,4 +396,60 @@ class Api {
     }
     throw Exception('attendance/records ${r.statusCode} ${_errText(r)}');
   }
+
+  // ─── Profile + Settings (C59) ─────────────────────────────────────────────
+
+  /// GET /school/profile — the caller's own profile: {id, fullName, email,
+  /// phone, status, schoolName, schoolCode} (fills the Profile screen's live
+  /// fields; DOB/address/designation have no column and stay sample).
+  Future<Map<String, dynamic>> schoolProfile() => _schoolMap('/school/profile');
+
+  /// GET /settings/:scope — the caller's scope settings rows [{key,value}].
+  /// Principal (client scope) reads school-level notification prefs (C59).
+  Future<List<dynamic>> settingsGet(String scope) async {
+    final r = await _get('/settings/$scope');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('settings/$scope ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PUT /settings/:scope — upsert one setting {key, value} (JSONB server-side).
+  Future<Map<String, dynamic>> settingsPut(
+          String scope, String key, dynamic value) async {
+    final r = await _put('/settings/$scope', {'key': key, 'value': value});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('settings/$scope ${r.statusCode} ${_errText(r)}');
+  }
+
+  // ─── Commerce reads (C70 · C73 · C76 · C82 · C88 · C95) ────────────────────
+
+  /// GET /client/orders — the caller's OWN school print orders.
+  Future<List<dynamic>> clientOrders() => _schoolList('/client/orders');
+
+  /// GET /client/quotes — the caller's OWN school quotes.
+  Future<List<dynamic>> clientQuotes() => _schoolList('/client/quotes');
+
+  /// GET /client/shipments — the caller's OWN school deliveries.
+  Future<List<dynamic>> clientShipments() => _schoolList('/client/shipments');
+
+  /// GET /forms — the caller's OWN school form definitions.
+  Future<List<dynamic>> forms() => _schoolList('/forms');
+
+  /// GET /client/invoices — the caller's OWN school invoices (finance module).
+  Future<List<dynamic>> clientInvoices() => _schoolList('/client/invoices');
+
+  /// GET /reprint — the caller's OWN school reprint requests (reprint module).
+  Future<List<dynamic>> reprintRequests() => _schoolList('/reprint');
+
+  /// GET /public/catalog — the product catalogue (seeded; read-only).
+  Future<List<dynamic>> catalog() => _schoolList('/public/catalog');
 }
