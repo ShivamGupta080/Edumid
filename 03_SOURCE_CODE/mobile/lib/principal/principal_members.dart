@@ -728,7 +728,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('School reports',
-            trailing: PrActionChip('Export', icon: Icons.download_outlined)),
+            trailing: PrActionChip('Export', icon: Icons.download_outlined,
+                onTap: () => _showBlocked(context, 'Export',
+                    'Only GET /school/reports exists (no export endpoint) — no file is generated. Export is pending an M7 report-export endpoint.'))),
         Text('All reports are scoped to your authorized school (K).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
