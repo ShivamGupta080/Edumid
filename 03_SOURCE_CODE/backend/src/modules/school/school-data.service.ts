@@ -765,6 +765,19 @@ export class SchoolDataService {
     return { data: { id: n.id, title: n.title, body: n.body, createdAt: n.created_at } };
   }
 
+  /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
+  async markAllNoticesRead(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `UPDATE notices SET read_at = now()
+        WHERE client_id = $1 AND read_at IS NULL
+        RETURNING id`,
+      [clientId],
+    );
+    return { data: { marked: r.rowCount } };
+  }
+
   /** GET /school/complaints — the caller's own school complaints (newest first). */
   async complaints(user: AuthedUser) {
     const clientId = await this.resolveClient(user);

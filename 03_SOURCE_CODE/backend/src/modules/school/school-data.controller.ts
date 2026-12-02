@@ -1,0 +1,206 @@
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  SchoolDataService,
+  CreateStudentDto,
+  UpdateStudentDto,
+  CreateUserDto,
+  CreateClassDto,
+  CreateNoticeDto,
+  UpdateComplaintDto,
+  AssignStudentsDto,
+} from './school-data.service';
+import { RequireScope } from '../../common/guards/permissions.decorator';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * Client-scoped school data (client role contract): dashboard overview, full
+ * student roster and the Principal CRUD surface — students, teachers, staff,
+ * classes, proofs, notices and complaints — for SCHOOL roles
+ * (Principal=school_admin, vice_principal, super_principal). Every route is
+ * tenant-scoped to the caller's OWN school via the `client` claim on the
+ * verified token — never a body/query-supplied id (empty-not-leak).
+ * Guard chain (AuthGuard → PermissionsGuard → ScopeGuard('client') → AbacGuard)
+ * is composed globally in GuardsModule.
+ */
+@Controller('school')
+export class SchoolDataController {
+  constructor(private readonly schoolData: SchoolDataService) {}
+
+  /** GET /school/overview — dashboard summary for the caller's own school. */
+  @Get('overview')
+  @RequireScope('client')
+  async overview(@Req() req: any) {
+    return this.schoolData.overview(req.user as AuthedUser);
+  }
+
+  /** GET /school/reports — report-group breakdowns for the report drill (K). */
+  @Get('reports')
+  @RequireScope('client')
+  async reports(@Req() req: any) {
+    return this.schoolData.reports(req.user as AuthedUser);
+  }
+
+  /** GET /school/profile — the caller's own profile (name/email/phone/status + school). */
+  @Get('profile')
+  @RequireScope('client')
+  async profile(@Req() req: any) {
+    return this.schoolData.profile(req.user as AuthedUser);
+  }
+
+  /** GET /school/students — full roster of the caller's own school.
+   *  `?unassigned=1` returns only students with no current class
+   *  (Students → Unassigned Students, from the class-deletion policy). */
+  @Get('students')
+  @RequireScope('client')
+  async students(@Req() req: any, @Query('unassigned') unassigned?: string) {
+    return this.schoolData.students(req.user as AuthedUser, unassigned === '1');
+  }
+
+  /** POST /school/students/assign — bulk reassign students to one of the
+   *  caller's OWN classes (Unassigned Students → class). */
+  @Post('students/assign')
+  @RequireScope('client')
+  async assignStudents(@Req() req: any, @Body() dto: AssignStudentsDto) {
+    return this.schoolData.assignStudents(req.user as AuthedUser, dto);
+  }
+
+  /** POST /school/students — add a student to the caller's own school. */
+  @Post('students')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createStudent(@Req() req: any, @Body() dto: CreateStudentDto) {
+    return this.schoolData.createStudent(req.user as AuthedUser, dto);
+  }
+
+  /** PATCH /school/students/:id — update the caller's own student. */
+  @Patch('students/:id')
+  @RequireScope('client')
+  async updateStudent(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateStudentDto) {
+    return this.schoolData.updateStudent(req.user as AuthedUser, id, dto);
+  }
+
+  /** GET /school/teachers — the caller's own school teachers. */
+  @Get('teachers')
+  @RequireScope('client')
+  async teachers(@Req() req: any) {
+    return this.schoolData.roleUsers(req.user as AuthedUser, 'teacher');
+  }
+
+  /** POST /school/teachers — create a teacher for the caller's own school. */
+  @Post('teachers')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createTeacher(@Req() req: any, @Body() dto: CreateUserDto) {
+    return this.schoolData.createRoleUser(req.user as AuthedUser, 'teacher', dto);
+  }
+
+  /** GET /school/staff — the caller's own school staff. */
+  @Get('staff')
+  @RequireScope('client')
+  async staff(@Req() req: any) {
+    return this.schoolData.roleUsers(req.user as AuthedUser, 'staff');
+  }
+
+  /** POST /school/staff — create a staff member for the caller's own school. */
+  @Post('staff')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createStaff(@Req() req: any, @Body() dto: CreateUserDto) {
+    return this.schoolData.createRoleUser(req.user as AuthedUser, 'staff', dto);
+  }
+
+  /** GET /school/classes — the caller's own school classes.
+   *  `?deleted=1` returns the Deleted Classes section (name, deleted_at,
+   *  deleted_by, restore). Active classes carry `studentCount`. */
+  @Get('classes')
+  @RequireScope('client')
+  async classes(@Req() req: any, @Query('deleted') deleted?: string) {
+    return this.schoolData.classes(req.user as AuthedUser, deleted === '1');
+  }
+
+  /** POST /school/classes — create a class for the caller's own school. */
+  @Post('classes')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createClass(@Req() req: any, @Body() dto: CreateClassDto) {
+    return this.schoolData.createClass(req.user as AuthedUser, dto);
+  }
+
+  /** PATCH /school/classes/:id — rename / re-scope the caller's own class. */
+  @Patch('classes/:id')
+  @RequireScope('client')
+  async updateClass(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() dto: CreateClassDto,
+  ) {
+    return this.schoolData.updateClass(req.user as AuthedUser, id, dto);
+  }
+
+  /** GET /school/classes/:id/impact — students affected BEFORE class deletion. */
+  @Get('classes/:id/impact')
+  @RequireScope('client')
+  async classImpact(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.classImpact(req.user as AuthedUser, id);
+  }
+
+  /** DELETE /school/classes/:id — soft-delete the caller's own class.
+   *  Students are NOT deleted; their current class assignment is removed
+   *  (they become Unassigned Students). Audited. */
+  @Delete('classes/:id')
+  @RequireScope('client')
+  async deleteClass(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.deleteClass(req.user as AuthedUser, id);
+  }
+
+  /** POST /school/classes/:id/restore — restore a soft-deleted class WITHOUT
+   *  touching student assignments (never overwrites newer assignments). */
+  @Post('classes/:id/restore')
+  @RequireScope('client')
+  async restoreClass(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.restoreClass(req.user as AuthedUser, id);
+  }
+
+  /** GET /school/proofs — the caller's own school card proofs. */
+  @Get('proofs')
+  @RequireScope('client')
+  async proofs(@Req() req: any) {
+    return this.schoolData.proofs(req.user as AuthedUser);
+  }
+
+  /** GET /school/notices — the caller's own school notices. */
+  @Get('notices')
+  @RequireScope('client')
+  async notices(@Req() req: any) {
+    return this.schoolData.notices(req.user as AuthedUser);
+  }
+
+  /** POST /school/notices — publish a notice to the caller's own school. */
+  @Post('notices')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async createNotice(@Req() req: any, @Body() dto: CreateNoticeDto) {
+    return this.schoolData.createNotice(req.user as AuthedUser, dto);
+  }
+
+  /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
+  @Patch('notices/read-all')
+  @RequireScope('client')
+  async markAllNoticesRead(@Req() req: any) {
+    return this.schoolData.markAllNoticesRead(req.user as AuthedUser);
+  }
+
+  /** GET /school/complaints — the caller's own school complaints. */
+  @Get('complaints')
+  @RequireScope('client')
+  async complaints(@Req() req: any) {
+    return this.schoolData.complaints(req.user as AuthedUser);
+  }
+
+  /** PATCH /school/complaints/:id — set a complaint's status (own school only). */
+  @Patch('complaints/:id')
+  @RequireScope('client')
+  async updateComplaintStatus(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateComplaintDto) {
+    return this.schoolData.updateComplaintStatus(req.user as AuthedUser, id, dto);
+  }
+}

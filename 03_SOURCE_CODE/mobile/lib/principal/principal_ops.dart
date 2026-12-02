@@ -1164,6 +1164,21 @@ class _NoticesScreenState extends State<NoticesScreen> {
     }
   }
 
+  /// Mark all of the caller's school notices read — real PATCH /school/notices/read-all (0028).
+  Future<void> _markAllRead() async {
+    try {
+      await widget.api.markAllNoticesRead();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('All notices marked as read.')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not mark notices as read.')));
+    }
+  }
+
   void _compose() {
     showModalBottomSheet<void>(
       context: context,
@@ -1210,7 +1225,12 @@ class _NoticesScreenState extends State<NoticesScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Notices',
-              trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: _compose)),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                PrActionChip('Mark read',
+                    icon: Icons.done_all_outlined, onTap: _markAllRead),
+                const SizedBox(width: 8),
+                PrActionChip('New', icon: Icons.add_outlined, onTap: _compose),
+              ])),
           Text('GET/POST /school/notices · announcements broadcast to all roles.',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
