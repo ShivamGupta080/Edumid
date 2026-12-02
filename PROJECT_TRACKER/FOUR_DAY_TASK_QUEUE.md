@@ -66,11 +66,11 @@
 
 ### P-161 · M7 Reports/exports — real export endpoint + file
 - **Deliverable:** export to real file (PDF/CSV) via real endpoint; no sample-only.
-- **Deps:** P-101. **Status:** NOT_STARTED. **Next:** P-171.
+- **Deps:** P-101. **Files:** `principal_members.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors. **Evidence:** commit `33be32f` — report data is **LIVE** (`GET /school/reports`, `api.schoolReports`); the **Export chip was a dead button** and **no export endpoint exists** (no `/school/reports/export`, no reports module) → honest-blocked via the P-113 reason dialog (no fake file). **Next:** P-171.
 
 ### P-171 · M8 Profile/settings — profile/signature/lock persist + real logout
 - **Deliverable:** profile PATCH/PUT, signature/lock/correction where backed; sign-out is real.
-- **Deps:** P-101. **Status:** NOT_STARTED. **Blockers:** R-1 (approve/reject-correction). **Next:** P-201.
+- **Deps:** P-101. **Files:** `api.dart`, `principal_extras.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors; live `POST /auth/logout` → **HTTP 204** (refresh token revoked, C61). **Evidence:** commit `c8bd056` — **real sign-out**: `Api` stores the refresh token (login response) + `logout()` posts `POST /auth/logout`; ProfileScreen Sign out wired + returns to login. Honest-blocks: Edit (no `PATCH /school/profile`), Change password (`changePassword` service exists but **no route**), Notification settings (no endpoint). **Blockers:** R-1 (approve/reject-correction). **Next:** P-201.
 
 ## Teacher → Cross-role (Cycle 25–48) — queued in stage order per master §2
 - P-201 Teacher (25–28) · P-301 Staff+Coordinator (29–31) · P-401 VP+SuperP (32–34) · P-501 Owner+SuperAdmin (35–37) · P-601 Vendor (38–40) · P-701 Field (41–42) · P-801 Designer/Prod (43–44) · P-901 Accountant (45) · P-1001 Driver (46) · P-1101 Student+Parent (47) · P-1201 Integration/security (48).
