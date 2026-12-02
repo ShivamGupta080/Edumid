@@ -9,6 +9,11 @@
 - **B3 — live GPS movement**: transport map + `transport_drivers`/`driver_locations` (migration
   0026) + endpoints are built; continuous movement needs a real driver app or GPS simulator feeding
   fixes. Map is functional; live movement is a feed dependency.
+- **B4 — Postgres `data` cluster crash (0xC0000142)**: the portable cluster at
+  `C:/Users/shiva/AppData/Local/pg/data` (port 5433) starts ("ready to accept connections") then a
+  child backend process dies with `STATUS_DLL_INIT_FAILED (0xC0000142)` on connection. Backend on
+  :3000 cannot serve DB-backed routes while the cluster is down. Code writing continues; live
+  end-to-end testing is blocked until the cluster recovers (Windows DLL/AV or process-env issue).
 
 ## Decisions honored (latest approved owner decision wins — Command §2)
 - PostgreSQL approved. Flutter approved (existing-repo audit done).

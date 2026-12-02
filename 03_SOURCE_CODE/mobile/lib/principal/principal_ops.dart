@@ -962,6 +962,24 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     }
   }
 
+  /// Escalate (SLA) — real PATCH /school/complaints/:id (status='escalated').
+  Future<void> _escalate(Map<String, dynamic> c) async {
+    final id = '${c['id']}';
+    setState(() => _busyId = id);
+    try {
+      await widget.api.updateComplaintStatus(id, 'escalated');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Complaint $id escalated (SLA).')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not escalate the complaint.')));
+      setState(() => _busyId = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -972,7 +990,9 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Complaints',
-              trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: () {})),
+              // 'New' complaint is omitted: no POST /school/complaints endpoint
+              // exists yet — a dead create chip would violate no-dead-button.
+              trailing: const StatusChip('SLA', dot: true)),
           Text('School-level (C37 · C44) · SLA-aware, priority-tagged; overdue escalates.',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
@@ -1079,7 +1099,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: PrButton('Escalate', onTap: () {}, outlined: true)),
+              Expanded(child: PrButton('Escalate', onTap: _busyId == '${c['id']}' ? null : () => _escalate(c), outlined: true)),
               const SizedBox(width: 8),
               Expanded(
                 child: PrButton('Close (C37)',
