@@ -660,6 +660,65 @@ export class SchoolDataService {
   }
 
   /**
+   * PATCH /school/teachers/:id/classes — set an existing teacher's assigned
+   * class set (user_classes) for the caller's OWN school. Replace semantics:
+   * the provided list becomes the teacher's full assignment. Every class id is
+   * validated as the caller's own (tenant isolation — a foreign class is
+   * rejected, never silently dropped). Audited.
+   */
+  async setTeacherClasses(user: AuthedUser, teacherId: string, dto: SetTeacherClassesDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!Array.isArray(dto.classIds)) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'classIds[] is required' });
+    }
+    const ids = dto.classIds.filter((x): x is string => typeof x === 'string' && x.length > 0);
+    // Teacher must be the caller's own school user with the teacher role.
+    const t = await this.pool.query(
+      `SELECT DISTINCT u.id FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles ro ON ro.id = ur.role_id
+        WHERE u.id = $1 AND u.client_id = $2 AND u.deleted_at IS NULL AND ro.key = 'teacher'`,
+      [teacherId, clientId],
+    );
+    if (!t.rows.length) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
+    // Validate every class id is the caller's own (tenant isolation).
+    if (ids.length) {
+      const own = await this.pool.query(
+        `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = ANY($1::uuid[]) AND p.client_id = $2 AND c.deleted_at IS NULL`,
+        [ids, clientId],
+      );
+      if (own.rows.length !== ids.length) {
+        throw new NotFoundException({ code: 'CLASS_NOT_FOUND', message: 'One or more classes are not in your school' });
+      }
+    }
+    const conn = await this.pool.connect();
+    try {
+      await conn.query('BEGIN');
+      await conn.query(`DELETE FROM user_classes WHERE user_id = $1`, [teacherId]);
+      for (const cid of ids) {
+        await conn.query(
+          `INSERT INTO user_classes (user_id, class_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [teacherId, cid],
+        );
+      }
+      await conn.query(
+        `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [user.sub, 'teacher.classes.set', teacherId, String(clientId), JSON.stringify({ classIds: ids })],
+      );
+      await conn.query('COMMIT');
+      return { data: { id: teacherId, classIds: ids } };
+    } catch (e) {
+      try { await conn.query('ROLLBACK'); } catch { /* already rolled back */ }
+      throw e;
+    } finally {
+      conn.release();
+    }
+  }
+
+  /**
    * POST /school/classes/:id/restore — restore a soft-deleted class, preserving
    * its ORIGINAL id. Never touches student assignments (policy: a restore must
    * not overwrite newer assignments). Rejects if an ACTIVE class in the same
@@ -891,6 +950,11 @@ export interface CreateClassDto {
 export interface AssignStudentsDto {
   studentIds: string[];
   classId: string;
+}
+
+/** Set an existing teacher's assigned class set (user_classes) — replace semantics. */
+export interface SetTeacherClassesDto {
+  classIds: string[];
 }
 
 export interface CreateNoticeDto {

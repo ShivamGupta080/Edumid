@@ -41,6 +41,65 @@ class _TeachersScreenState extends State<TeachersScreen> {
     }
   }
 
+  /// Assign class (P-112) — real PATCH /school/teachers/:id/classes (set class set).
+  Future<void> _assignClass(Map<String, dynamic> t) async {
+    final id = '${t['id']}';
+    final name = '${t['fullName'] ?? 'Teacher'}';
+    try {
+      final classes = await widget.api.schoolClasses();
+      if (!mounted) return;
+      final selected = <String>{};
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            title: Text('Assign classes — $name'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: classes.isEmpty
+                  ? const Text('No classes yet. Create a class first.')
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final c in classes)
+                          CheckboxListTile(
+                            dense: true,
+                            value: selected.contains('${(c as Map)['id']}'),
+                            title: Text('${(c as Map)['name'] ?? 'Class'}'),
+                            onChanged: (v) => setDlg(() {
+                              if (v == true) {
+                                selected.add('${(c as Map)['id']}');
+                              } else {
+                                selected.remove('${(c as Map)['id']}');
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: classes.isEmpty ? null : () => Navigator.pop(ctx, true),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true) return;
+      await widget.api.assignTeacherClasses(id, selected.toList());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Assigned ${selected.length} class(es) to $name.')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not assign classes.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -137,7 +196,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   children: [
                     StatusChip(status, dot: true),
                     PrActionChip('View', icon: Icons.visibility_outlined),
-                    PrActionChip('Assign class', icon: Icons.school_outlined),
+                    PrActionChip('Assign class', icon: Icons.school_outlined,
+                        onTap: () => _assignClass(m)),
                   ],
                 ),
               ],

@@ -8,6 +8,7 @@ import {
   CreateNoticeDto,
   UpdateComplaintDto,
   AssignStudentsDto,
+  SetTeacherClassesDto,
 } from './school-data.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -92,6 +93,13 @@ export class SchoolDataController {
   @RequireScope('client')
   async createTeacher(@Req() req: any, @Body() dto: CreateUserDto) {
     return this.schoolData.createRoleUser(req.user as AuthedUser, 'teacher', dto);
+  }
+
+  /** PATCH /school/teachers/:id/classes — set a teacher's assigned classes (replace). */
+  @Patch('teachers/:id/classes')
+  @RequireScope('client')
+  async setTeacherClasses(@Req() req: any, @Param('id') id: string, @Body() dto: SetTeacherClassesDto) {
+    return this.schoolData.setTeacherClasses(req.user as AuthedUser, id, dto);
   }
 
   /** GET /school/staff — the caller's own school staff. */

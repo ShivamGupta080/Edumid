@@ -197,6 +197,11 @@ class Api {
       _schoolPost('/school/students/assign',
           {'studentIds': studentIds, 'classId': classId});
 
+  /// PATCH /school/teachers/:id/classes — set a teacher's assigned classes (replace).
+  Future<Map<String, dynamic>> assignTeacherClasses(
+          String id, List<String> classIds) =>
+      _schoolPatch('/school/teachers/$id/classes', {'classIds': classIds});
+
   /// POST /school/classes -> {data:{id,...}}.
   Future<Map<String, dynamic>> createClass(Map<String, dynamic> body) =>
       _schoolPost('/school/classes', body);

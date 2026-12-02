@@ -15,10 +15,10 @@
 - **Deps:** P-101. **Files:** `mobile/lib/principal/principal_ops.dart`, `backend/src/modules/school/school-data.service.ts`, `backend/src/modules/school/school-data.service.spec.ts`.
 - **Status:** VERIFIED. **Tests:** 4/4 jest (status validation), backend tsc clean, flutter analyze 0 errors. **Evidence:** commit `feat/principal` (P-111). **Next:** P-112.
 
-### P-112 · M1 Core ops — class assign students (assign-class)
-- **Deliverable:** wire class student assignment to `POST /school/students/assign` (endpoint exists).
-- **Deps:** P-101. **Files:** `principal_members.dart`, `school-data.service.ts`.
-- **Status:** READY. **Tests:** service. **Next:** P-113.
+### P-112 · M1 Core ops — class assign (teacher→class, screen 23)
+- **Deliverable:** `Assign class` stub → **real** `PATCH /school/teachers/:id/classes` (new, additive) + class-picker dialog + `api.assignTeacherClasses`; sets a teacher's full class set in `user_classes`, tenant-scoped (foreign class → CLASS_NOT_FOUND), audited (`teacher.classes.set`).
+- **Deps:** P-101. **Files:** `mobile/lib/principal/principal_members.dart`, `mobile/lib/api.dart`, `backend/src/modules/school/school-data.service.ts`, `school-data.controller.ts`, `school-data.teacher-assign.spec.ts`.
+- **Status:** VERIFIED. **Tests:** 8/8 jest (4 P-111 + 4 P-112), backend tsc clean, flutter analyze 0 errors. **Evidence:** commit `fix(principal)` P-112. **Next:** P-113.
 
 ### P-113 · M1 Core ops — staff/teacher assignment (assign-role/assign-subject)
 - **Deliverable:** wire assign-role + assign-subject to `createStaff`/`createTeacher` where backed; hide if no backing (OD-8).
