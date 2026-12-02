@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_data.dart';
@@ -585,6 +586,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
+  /// Real sign-out (P-171): revoke the refresh token server-side
+  /// (`POST /auth/logout`, C61) and return to the login screen.
+  Future<void> _signOut() async {
+    await widget.api.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
+      (r) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -610,7 +622,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('My profile', trailing: PrActionChip('Edit', icon: Icons.edit_outlined)),
+        SectionHead('My profile', trailing: PrActionChip('Edit', icon: Icons.edit_outlined,
+            onTap: () => showBlockedDialog(context, 'Edit profile',
+                'Only GET /school/profile exists (no PATCH) — profile editing is pending an M8 profile-update endpoint.'))),
         Text('C58: Your profile and password are managed from here.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
@@ -654,9 +668,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              PrActionChip('Change password', icon: Icons.lock_outline),
-              PrActionChip('Notification settings', icon: Icons.notifications_outlined),
-              PrActionChip('Sign out', icon: Icons.logout),
+              PrActionChip('Change password', icon: Icons.lock_outline,
+                  onTap: () => showBlockedDialog(context, 'Change password',
+                      'The changePassword service exists but has no route — password change is pending an M8 change-password endpoint.')),
+              PrActionChip('Notification settings', icon: Icons.notifications_outlined,
+                  onTap: () => showBlockedDialog(context, 'Notification settings',
+                      'Notification settings have no backend endpoint — no preference is persisted.')),
+              PrActionChip('Sign out', icon: Icons.logout, onTap: _signOut),
             ]),
           ],
         ),

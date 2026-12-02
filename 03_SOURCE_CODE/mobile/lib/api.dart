@@ -9,6 +9,7 @@ class Api {
   Api({this.baseUrl = 'http://192.168.29.233:3000/api/v1'});
   final String baseUrl;
   String? _accessToken;
+  String? _refreshToken;
 
   void setToken(String token) => _accessToken = token;
   Map<String, String> get _auth => {
@@ -35,10 +36,28 @@ class Api {
       final body = jsonDecode(r.body);
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
+        _refreshToken = body['refreshToken'] as String?;
         return Map<String, dynamic>.from(body);
       }
     }
     return null;
+  }
+
+  /// Logout — revoke the refresh token server-side (`POST /auth/logout`, C61)
+  /// and clear the local session. Best-effort: the local session clears even if
+  /// the server call fails (the refresh token expires regardless).
+  Future<void> logout() async {
+    final rt = _refreshToken;
+    _accessToken = null;
+    _refreshToken = null;
+    if (rt == null) return;
+    try {
+      await http.post(Uri.parse('$baseUrl/auth/logout'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refreshToken': rt}));
+    } catch (_) {
+      // best-effort — the server token is revoked by expiry anyway.
+    }
   }
 
   /// Fetch the student roster for a client (tenant-scoped server-side).
