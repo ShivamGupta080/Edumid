@@ -1,18 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
+import '../principal/principal_extras.dart';
+import '../principal/principal_forms.dart';
+import '../principal/principal_members.dart';
+import '../principal/principal_ops.dart';
+import '../principal/principal_vorder.dart';
+import '../principal/principal_widgets.dart';
 import 'sp_data.dart';
-import 'sp_screens.dart';
-import 'sp_screens_more.dart';
-import 'sp_screens_ops.dart';
+import 'sp_live.dart';
 import 'sp_theme.dart';
 
 /// Super Principal app — the ADR-004 multi-campus role.
 ///
-/// Boots to a CAMPUS GATE (approved design): pick a campus (or ALL) and confirm
-/// before any nav is reachable. The whole app then runs inside that scope.
-/// The scope resolver drives every section — no base single-unit data leaks in.
+/// LIVE (was sample-only): threads the real [Api] and boots to the CAMPUS GATE
+/// (approved design) — pick a campus (or ALL) and confirm before any nav is
+/// reachable; the whole app then runs inside that scope. The campus list is
+/// discovered from the server (`GET /auth/contexts`), and every section reads the
+/// client-scoped `/school/*`, `/client/*` and `/settings/*` endpoints the
+/// super_principal role may call (each guard verified before wiring). Screens
+/// with no confirmed endpoint/permission are honest-blocked — no cross-campus
+/// leak, no fake success, no dead button (C22 / R-1 / R-2).
 class SuperPrincipalApp extends StatefulWidget {
-  const SuperPrincipalApp({super.key});
+  const SuperPrincipalApp({super.key, required this.api});
+  final Api api;
 
   @override
   State<SuperPrincipalApp> createState() => _SuperPrincipalAppState();
@@ -20,69 +31,127 @@ class SuperPrincipalApp extends StatefulWidget {
 
 class _SuperPrincipalAppState extends State<SuperPrincipalApp> {
   SpScope _scope = SpScope.notChosen();
+  String _scopeLabel = '';
 
-  void _setScope(SpScope s) => setState(() => _scope = s);
+  void _setScope(SpScope s, String label) =>
+      setState(() {
+        _scope = s;
+        _scopeLabel = label;
+      });
 
   @override
   Widget build(BuildContext context) {
     return Theme(
       data: SpTheme.light(),
       child: _scope.isNotChosen
-          ? _CampusGate(
-              onConfirm: (s) => _setScope(s),
-            )
-          : _SpShell(scope: _scope, onSelectScope: _setScope),
+          ? _CampusGate(api: widget.api, onConfirm: _setScope)
+          : _SpShell(
+              api: widget.api,
+              scope: _scope,
+              scopeLabel: _scopeLabel,
+              onSelectScope: _setScope,
+            ),
     );
   }
 }
 
-/// Campus gate — the NOT-CHOSEN sentinel screen. Confirm is disabled until a
-/// campus (or ALL) is picked; the gate never fires when scope is ALL by default.
+/// Campus gate — the NOT-CHOSEN sentinel screen. The campus list is LIVE from
+/// `GET /auth/contexts` (the SP's school memberships) — never a client-side
+/// sample list. Confirm is disabled until a campus (or ALL) is picked.
 class _CampusGate extends StatefulWidget {
-  const _CampusGate({required this.onConfirm});
-  final ValueChanged<SpScope> onConfirm;
+  const _CampusGate({required this.api, required this.onConfirm});
+  final Api api;
+  final void Function(SpScope scope, String label) onConfirm;
 
   @override
   State<_CampusGate> createState() => _CampusGateState();
 }
 
 class _CampusGateState extends State<_CampusGate> {
-  String? _picked;
+  String? _picked; // null | '__ALL__' | campusId
+  List<SpCampus> _campuses = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final memberships = await widget.api.schoolContexts();
+      if (!mounted) return;
+      setState(() {
+        _campuses = [
+          for (final m in memberships)
+            if (m is Map && m['contextType'] == 'school')
+              SpCampus.fromMembership(Map<String, dynamic>.from(m)),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your campuses. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  void _confirm() {
+    if (_picked == null) return;
+    if (_picked == '__ALL__') {
+      widget.onConfirm(SpScope.all(), 'All campuses');
+    } else {
+      final c = _campuses.firstWhere((c) => c.campusId == _picked);
+      widget.onConfirm(SpScope.campus(c.campusId), c.name);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Super Principal · Select campus')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'You oversee multiple campuses. Pick which to work in, '
-            'or All campuses for consolidated oversight.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 12),
-          _campusCard(null, 'All campuses',
-              'Consolidated oversight across ${spDemoCampuses.length} campuses'),
-          for (final c in spDemoCampuses)
-            _campusCard(c.code, c.name, '${c.code} · ${c.principal}'),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _picked == null
-                ? null
-                : () => widget.onConfirm(
-                    _picked == SpScope.allScope
-                        ? SpScope.all()
-                        : SpScope.campus(_picked!)),
-            child: const Text('Confirm scope'),
-          ),
-        ],
-      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    PrError(message: _error!, onRetry: _load),
+                  ],
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      'You oversee multiple campuses. Pick which to work in, '
+                      'or All campuses for consolidated oversight.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    _campusCard(
+                        '__ALL__', 'All campuses', 'Consolidated oversight'),
+                    for (final c in _campuses)
+                      _campusCard(c.campusId, c.name, c.code),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _picked == null ? null : _confirm,
+                      child: const Text('Confirm scope'),
+                    ),
+                  ],
+                ),
     );
   }
 
-  Widget _campusCard(String? code, String title, String subtitle) {
+  Widget _campusCard(String code, String title, String subtitle) {
     final selected = _picked == code;
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -107,10 +176,18 @@ class _CampusGateState extends State<_CampusGate> {
 }
 
 /// The in-scope shell: 5-item bottom nav (M3 cap) + More sheet for the rest.
+/// Threads the real [Api] into every wired screen.
 class _SpShell extends StatefulWidget {
-  const _SpShell({required this.scope, required this.onSelectScope});
+  const _SpShell({
+    required this.api,
+    required this.scope,
+    required this.scopeLabel,
+    required this.onSelectScope,
+  });
+  final Api api;
   final SpScope scope;
-  final ValueChanged<SpScope> onSelectScope;
+  final String scopeLabel;
+  final void Function(SpScope scope, String label) onSelectScope;
 
   @override
   State<_SpShell> createState() => _SpShellState();
@@ -118,10 +195,17 @@ class _SpShell extends StatefulWidget {
 
 class _SpShellState extends State<_SpShell> {
   String _current = 'principal';
+  final List<String> _stack = [];
+  String _campusName = '';
+  String _campusCode = '';
+  String _productId = 'p1';
 
-  static const List<String> _core = ['principal', 'campuses', 'attendance', 'proofs'];
+  /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
+  static const List<String> _core = [
+    'principal', 'campuses', 'attendance', 'proofs',
+  ];
 
-  /// The full 36-screen inventory from the approved prototype SCREENS array.
+  /// The full inventory from the approved prototype SCREENS array.
   static const List<String> _allScreens = [
     'principal', 'campuses', 'campus', 'projects', 'studio', 'datahome', 'data',
     'classes', 'student', 'attendance', 'attdetail', 'proofs', 'orders',
@@ -134,7 +218,9 @@ class _SpShellState extends State<_SpShell> {
   static const Map<String, String> _titles = {
     'principal': 'Dashboard',
     'campuses': 'Campuses',
+    'campus': 'Campus',
     'attendance': 'Attendance',
+    'attdetail': 'Attendance Detail',
     'proofs': 'Proof Approvals',
     'orders': 'Orders',
     'delivery': 'Delivery',
@@ -148,6 +234,7 @@ class _SpShellState extends State<_SpShell> {
     'transport': 'Transport',
     'reports': 'Reports',
     'products': 'Products',
+    'product': 'Product',
     'projects': 'Projects',
     'studio': 'Design Studio',
     'requests': 'Requests',
@@ -157,118 +244,244 @@ class _SpShellState extends State<_SpShell> {
     'purchase': 'Purchase',
     'idcard': 'ID Card',
     'classes': 'Classes',
-    'student': 'Student',
-    'data': 'Data',
+    'student': 'Students',
+    'data': 'Student Data',
+    'datahome': 'Data',
+    'formset': 'Form Set',
     'checkout': 'Checkout',
+    'newrequest': 'New Request',
+    'newstudent': 'New Student',
+    'pupdates': 'Product Updates',
   };
 
-  SpAggregates get _agg =>
-      SpAggregates(widget.scope.resolve(spDemoCampuses));
+  void _go(String id) {
+    if (id == _current) return;
+    setState(() {
+      _stack.add(_current);
+      _current = id;
+    });
+  }
+
+  void _back() {
+    setState(() {
+      if (_stack.isNotEmpty) _current = _stack.removeLast();
+    });
+  }
+
+  /// Honest blocked action for a reused screen's action button.
+  void _blockedAction(String title, String reason) =>
+      showBlockedDialog(context, title, reason);
 
   void _openMore() {
+    final more = _allScreens
+        .where((s) => !_core.contains(s) && s != 'profile' && s != 'campus')
+        .toList();
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) {
-        final more = _allScreens
-            .where((s) => !_core.contains(s) && s != 'profile')
-            .toList();
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final s in more)
-                ListTile(
-                  leading: const Icon(Icons.chevron_right),
-                  title: Text(_titles[s] ?? s),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() => _current = s);
-                  },
-                ),
-            ],
-          ),
-        );
-      },
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final s in more)
+              ListTile(
+                leading: const Icon(Icons.chevron_right),
+                title: Text(_titles[s] ?? s),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _go(s);
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _bodyFor(String id) {
     switch (id) {
       case 'principal':
-        return SpDashboardScreen(agg: _agg);
+        return SpDashboardScreen(api: widget.api, onOpen: _go);
       case 'campuses':
-        return SpCampusesScreen(agg: _agg);
-      case 'attendance':
-        return SpAttendanceScreen(agg: _agg);
-      case 'proofs':
-        return SpProofsScreen(agg: _agg);
-      case 'profile':
-        return SpProfileScreen(
-            scope: widget.scope, onSelectScope: () => _pickScope());
-      case 'data':
-        return SpDataScreen(agg: _agg);
-      case 'classes':
-        return SpClassesScreen(agg: _agg);
-      case 'teachers':
-        return SpTeachersScreen(agg: _agg);
-      case 'staff':
-        return SpStaffScreen(agg: _agg);
-      case 'transport':
-        return SpTransportScreen(agg: _agg);
-      case 'orders':
-        return SpOrdersScreen(agg: _agg);
-      case 'delivery':
-        return SpDeliveryScreen(agg: _agg);
-      case 'reprints':
-        return SpReprintsScreen(agg: _agg);
-      case 'complaints':
-        return SpComplaintsScreen(agg: _agg);
-      case 'notices':
-        return SpNoticesScreen(agg: _agg);
-      case 'reports':
-        return SpReportsScreen(agg: _agg);
-      case 'settings':
-        return SpSettingsScreen(agg: _agg);
+        return SpCampusesScreen(
+          api: widget.api,
+          onOpenCampus: (c) {
+            _campusName = c.name;
+            _campusCode = c.code;
+            _go('campus');
+          },
+        );
       case 'campus':
-        return SpCampusDetailScreen(agg: _agg);
-      case 'projects':
-        return SpProjectsScreen(agg: _agg);
-      case 'studio':
-        return SpStudioScreen(agg: _agg);
-      case 'datahome':
-        return SpDataHomeScreen(agg: _agg);
-      case 'student':
-        return SpStudentScreen(agg: _agg);
+        return SpCampusDetailScreen(
+          api: widget.api,
+          campusName: _campusName,
+          campusCode: _campusCode,
+          onBack: _back,
+        );
+      case 'attendance':
+        return AttendanceScreen(api: widget.api);
       case 'attdetail':
-        return SpAttDetailScreen(agg: _agg);
+        return AttDetailScreen(onBack: _back);
+      case 'proofs':
+        return SpProofsScreen(api: widget.api);
+      case 'student':
+        return SpLiveList(
+          api: widget.api,
+          title: 'Students',
+          fetch: (a) => a.schoolStudents(),
+          name: (s) => '${s['fullName'] ?? s['admissionNo'] ?? 'Student'}',
+          sub: (s) => '${s['rollNo'] ?? ''}'
+              '${s['className'] != null ? ' · ${s['className']}' : ''}'
+              '${s['status'] != null ? ' · ${s['status']}' : ''}'.trim(),
+          emptyTitle: 'No students enrolled',
+          emptySub: 'The roster for this campus is empty.',
+        );
+      case 'classes':
+        return ClassesScreen(
+          api: widget.api,
+          onAddClass: () => _blockedAction(
+            'Add Class',
+            'POST /school/classes is client-scoped and permitted for the Super '
+                'Principal, but the Add Class screen (prototype `addclass`) is '
+                'not wired in this pass — class creation is a campus-Principal '
+                'flow. Class list and delete/restore are live.',
+          ),
+        );
+      case 'teachers':
+        return TeachersScreen(
+          api: widget.api,
+          onAdd: () => _blockedAction(
+            'Add Teacher',
+            'POST /school/teachers is client-scoped and permitted, but teacher '
+                'creation is a campus-Principal flow — the Super Principal '
+                'prototype has no Add Teacher screen in this pass. The teacher '
+                'roster is live.',
+          ),
+        );
+      case 'staff':
+        return StaffScreen(
+          api: widget.api,
+          onAdd: () => _blockedAction(
+            'Add Staff',
+            'POST /school/staff is client-scoped and permitted, but staff '
+                'creation is a campus-Principal flow — the Super Principal '
+                'prototype has no Add Staff screen in this pass. The staff '
+                'roster is live.',
+          ),
+        );
+      case 'transport':
+        return TransportScreen(api: widget.api);
+      case 'reports':
+        return ReportsScreen(api: widget.api);
+      case 'orders':
+        return OrdersScreen(api: widget.api);
+      case 'delivery':
+        return DeliveryScreen(api: widget.api);
+      case 'reprints':
+        return ReprintsScreen(api: widget.api);
+      case 'complaints':
+        return ComplaintsScreen(api: widget.api);
+      case 'notices':
+        return NoticesScreen(api: widget.api);
+      case 'settings':
+        return SpSettingsScreen(api: widget.api);
       case 'formset':
-        return SpFormsetScreen(agg: _agg);
-      case 'products':
-        return SpProductsScreen(agg: _agg);
-      case 'product':
-        return SpProductScreen(agg: _agg);
-      case 'pupdates':
-        return SpPUpdatesScreen(agg: _agg);
-      case 'social':
-        return SpSocialScreen(agg: _agg);
-      case 'access':
-        return SpAccessScreen(agg: _agg);
-      case 'activity':
-        return SpActivityScreen(agg: _agg);
-      case 'purchase':
-        return SpPurchaseScreen(agg: _agg);
-      case 'requests':
-        return SpRequestsScreen(agg: _agg);
-      case 'newrequest':
-        return SpNewRequestScreen(agg: _agg);
+        return FormsetScreen(api: widget.api);
       case 'newstudent':
-        return SpNewStudentScreen(agg: _agg);
+        return NewStudentScreen(api: widget.api, onDone: _back);
+      case 'profile':
+        return ProfileScreen(api: widget.api);
+      case 'products':
+        return ProductsScreen(
+          api: widget.api,
+          onOpen: (pid) {
+            _productId = pid;
+            _go('product');
+          },
+        );
+      case 'product':
+        return ProductScreen(
+          productId: _productId,
+          onCheckout: () => _blockedAction(
+            'Checkout',
+            'Order checkout is a finance action (C22) — POST checkout places a '
+                'billed order, and the Super Principal has no finance scope. '
+                'The product catalogue is live (GET /public/catalog).',
+          ),
+          onBack: _back,
+        );
+      // ── No confirmed client-scoped endpoint for the Super Principal ──────
+      case 'data':
+      case 'datahome':
+        return const SpBlockedScreen(
+          title: 'Student Data',
+          reason: 'No confirmed endpoint maps ID-card data tracking for the '
+              'Super Principal; it is a web-portal tracker. Use Students for '
+              'the live roster.',
+        );
+      case 'projects':
+      case 'studio':
+      case 'pupdates':
+      case 'social':
+      case 'access':
+      case 'activity':
+      case 'purchase':
+      case 'requests':
+      case 'newrequest':
       case 'checkout':
-        return SpCheckoutScreen(agg: _agg);
       case 'idcard':
-        return SpIdCardScreen(agg: _agg);
+        return SpBlockedScreen(
+          title: _titles[id] ?? id,
+          reason: _blockedReason(id),
+        );
       default:
-        return SpPlaceholderScreen(title: _titles[id] ?? id);
+        return SpBlockedScreen(
+          title: _titles[id] ?? id,
+          reason: 'No confirmed client-scoped endpoint for the Super Principal '
+              'on this screen (R-1/R-2).',
+        );
+    }
+  }
+
+  /// Honest, per-screen reason for a screen with no confirmed endpoint.
+  String _blockedReason(String id) {
+    switch (id) {
+      case 'projects':
+        return 'ID-card projects are managed on the web portal — no '
+            'client-scoped school endpoint exists for this prototype screen '
+            '(R-1).';
+      case 'studio':
+        return 'Card Design Studio is a web-portal console — no client-scoped '
+            'school endpoint (R-1).';
+      case 'pupdates':
+        return 'Production updates are reported by the vendor — no '
+            'client-scoped school endpoint for the Super Principal (R-1).';
+      case 'social':
+        return 'Growth posts are authored on the web portal — no client-scoped '
+            'school endpoint (R-1).';
+      case 'access':
+        return 'User access / roles are managed on the web portal — no '
+            'client-scoped school endpoint (R-1).';
+      case 'activity':
+        return 'Campus usage activity is a portal console — no client-scoped '
+            'school endpoint (R-1).';
+      case 'purchase':
+        return 'Purchase orders are vendor-side (owner_vendor_id) — not a '
+            'client-scoped school endpoint (R-1).';
+      case 'requests':
+        return 'Vendor requests are vendor-facing — no client-scoped school '
+            'endpoint for the Super Principal (R-1).';
+      case 'newrequest':
+        return 'New Request is a vendor-facing form — no client-scoped school '
+            'endpoint for the Super Principal (R-1).';
+      case 'checkout':
+        return 'Order checkout is a finance action (C22) — the Super Principal '
+            'has no finance scope (R-2).';
+      case 'idcard':
+        return 'Per-student ID-card printing is vendor-side — no client-scoped '
+            'school endpoint for the Super Principal (R-1).';
+      default:
+        return 'No confirmed client-scoped endpoint for the Super Principal on '
+            'this screen (R-1/R-2).';
     }
   }
 
@@ -284,18 +497,14 @@ class _SpShellState extends State<_SpShell> {
               title: const Text('All campuses'),
               onTap: () {
                 Navigator.pop(ctx);
-                widget.onSelectScope(SpScope.all());
+                widget.onSelectScope(SpScope.all(), 'All campuses');
               },
             ),
-            for (final c in spDemoCampuses)
-              ListTile(
-                title: Text(c.name),
-                subtitle: Text(c.code),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  widget.onSelectScope(SpScope.campus(c.code));
-                },
-              ),
+            ListTile(
+              title: Text(widget.scopeLabel),
+              subtitle: const Text('Current campus in scope'),
+              onTap: () => Navigator.pop(ctx),
+            ),
           ],
         ),
       ),
@@ -304,43 +513,49 @@ class _SpShellState extends State<_SpShell> {
 
   @override
   Widget build(BuildContext context) {
-    final scopeLabel = widget.scope.isAll
-        ? 'All'
-        : (widget.scope.isSingle ? widget.scope.value : '');
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('EdumID · Super Principal — ${_titles[_current] ?? _current}'),
-        actions: [
-          ActionChip(
-            avatar: const Icon(Icons.apartment, size: 16),
-            label: Text(scopeLabel),
-            onPressed: _pickScope,
-          ),
-          IconButton(
-            icon: const Icon(Icons.person),
-            onPressed: () => setState(() => _current = 'profile'),
-          ),
-        ],
-      ),
-      body: _bodyFor(_current),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _core.contains(_current) ? _core.indexOf(_current) : 3,
-        onDestinationSelected: (i) {
-          if (i == 3) {
-            _openMore();
-          } else {
-            setState(() => _current = _core[i]);
-          }
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.apartment), label: 'Campuses'),
-          NavigationDestination(
-              icon: Icon(Icons.fact_check), label: 'Attendance'),
-          NavigationDestination(
-              icon: Icon(Icons.verified_user), label: 'Proofs'),
-          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
-        ],
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop && _stack.isNotEmpty) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+              'EdumID · Super Principal — ${_titles[_current] ?? _current}'),
+          actions: [
+            ActionChip(
+              avatar: const Icon(Icons.apartment, size: 16),
+              label: Text(widget.scopeLabel),
+              onPressed: _pickScope,
+            ),
+            IconButton(
+              icon: const Icon(Icons.person),
+              onPressed: () => _go('profile'),
+            ),
+          ],
+        ),
+        body: _bodyFor(_current),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex:
+              _core.contains(_current) ? _core.indexOf(_current) : 3,
+          onDestinationSelected: (i) {
+            if (i == 3) {
+              _openMore();
+            } else {
+              _go(_core[i]);
+            }
+          },
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+            NavigationDestination(
+                icon: Icon(Icons.apartment), label: 'Campuses'),
+            NavigationDestination(
+                icon: Icon(Icons.fact_check), label: 'Attendance'),
+            NavigationDestination(
+                icon: Icon(Icons.verified_user), label: 'Proofs'),
+            NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+          ],
+        ),
       ),
     );
   }

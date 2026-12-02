@@ -46,7 +46,7 @@ class RoleRouter {
       case 'vice_principal':
         return VicePrincipalApp(api: api);
       case 'super_principal':
-        return const SuperPrincipalApp();
+        return SuperPrincipalApp(api: api);
       case 'staff':
         return StaffApp(api: api);
       case 'school_coordinator':

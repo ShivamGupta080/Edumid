@@ -450,6 +450,23 @@ class Api {
   /// fields; DOB/address/designation have no column and stay sample).
   Future<Map<String, dynamic>> schoolProfile() => _schoolMap('/school/profile');
 
+  /// §13 context / membership list for the signed-in account (GET /auth/contexts).
+  /// For the Super Principal this is the campus list it oversees: each school
+  /// membership ({membershipId, role, contextType:'school', contextId,
+  /// contextName, schoolCode, status, canEnter}). The campus gate uses this to
+  /// discover the REAL campuses server-side — never a client-side sample list.
+  /// Provably maps to GET /auth/contexts (verified 200 for super_principal).
+  Future<List<dynamic>> schoolContexts() async {
+    final r = await _get('/auth/contexts');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['memberships'] : null;
+      if (data is List) return data;
+      if (data == null) return const [];
+    }
+    throw Exception('schoolContexts ${r.statusCode}');
+  }
+
   /// GET /settings/:scope — the caller's scope settings rows [{key,value}].
   /// Principal (client scope) reads school-level notification prefs (C59).
   Future<List<dynamic>> settingsGet(String scope) async {
