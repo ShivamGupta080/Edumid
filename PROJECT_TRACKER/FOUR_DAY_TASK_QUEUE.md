@@ -84,6 +84,12 @@
 - **Honest-blocked (no teacher-scoped backend / R-1 / R-4):** reprint Approve/Reject ×2 (R-4 — reprint approval is vendor/Super Admin per C38/C57; corrected misleading "C25 → Principal" banner), corrections Endorse/Reject ×2 (R-1 — no corrections/endorse endpoint), proof Verify data ×2 (no teacher verify endpoint; `POST proofs/:proofId/review` is `@RequireScope(vendor)`), proof Request correction ×3 (R-1), proof Approve/Reject (R-4 — final approval is Principal C89/vendor; fixed miswire where "Approve" opened the student), Send enquiry (no endpoint), Generate link (no endpoint), Send SMS (vendor-scoped), profile Edit/Lock/Send/Print/Change password (no PATCH profile / lock / share / print / change-password route).
 - **R-4 note:** same C25-vs-C38/C57 reprint-approval conflict as P-141 — recorded in `FOUR_DAY_BLOCKERS.md`.
 
+### P-301 · Staff + Coordinator (Cycle 29–31) — scoped, IN PROGRESS
+- **Deliverable:** Staff role app faithful to `staff_app_prototype.html` (~19 screens) + Coordinator app faithful to `school_coordinator_app_prototype.html` (~19 screens).
+- **Current state:** Staff routes to `dashboards/staff_dashboard.dart` (a minimal 3-tile dashboard, NOT the full prototype port); Coordinator app does NOT exist. Real staff endpoints: `POST /staff/gate-scan`, `GET /staff/bus-manifest/:routeId`, `GET+POST /school/staff` (gate-scan + bus-manifest screens are already LIVE, C28 server-side withholding respected). **Status:** PARTIAL — Profile honest-blocked (`P-113` pattern: no `PATCH /staff/profile` / change-password route; was an "Edit coming soon" placeholder). Evidence: commit (staff dashboard).
+- **Remaining:** full faithful port of the Staff prototype (nav + quick actions + schedule + tasks + students + invoices + routes + corrections + notices + staffid + gallery + products + profile) and the Coordinator app build. Sample-data screens render faithful data (counts derived from records); every action with no endpoint gets the P-113 honest-block (no fake success).
+- **Note:** `school/` is the shared Principal/VP campus shell (C22 single-campus), NOT the Coordinator app.
+
 ## Acceptance audit
 - **P-1301 · Final 96-hour acceptance** (directive §20) — all roles attempted/completed, screens/interactions, APIs, migrations, permission matrix, cross-role tests, security, commits, startup instructions. **Status:** NOT_STARTED. **Next:** none.
 
