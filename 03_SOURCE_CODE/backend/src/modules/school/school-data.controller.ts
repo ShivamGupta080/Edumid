@@ -198,6 +198,13 @@ export class SchoolDataController {
     return this.schoolData.markAllNoticesRead(req.user as AuthedUser);
   }
 
+  /** PATCH /school/notices/:id/read — mark ONE of the caller's own notices read (0028). */
+  @Patch('notices/:id/read')
+  @RequireScope('client')
+  async markNoticeRead(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.markNoticeRead(req.user as AuthedUser, id);
+  }
+
   /** GET /school/complaints — the caller's own school complaints. */
   @Get('complaints')
   @RequireScope('client')

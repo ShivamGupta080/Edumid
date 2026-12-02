@@ -247,6 +247,17 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
   }
 
+  /// PATCH /school/notices/:id/read -> {data:{id,readAt}}. Marks ONE of the
+  /// caller's own school notices read (migration 0028). Throws on non-2xx.
+  Future<Map<String, dynamic>> markNoticeRead(String id) async {
+    final r = await _patch('/school/notices/$id/read', {});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('markNoticeRead ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
+
   /// Complaints of the caller's own school. GET /school/complaints.
   Future<List<dynamic>> schoolComplaints() => _schoolList('/school/complaints');
 

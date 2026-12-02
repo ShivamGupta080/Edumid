@@ -797,14 +797,14 @@ export class SchoolDataService {
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
-      `SELECT id, title, body, created_at
+      `SELECT id, title, body, created_at, read_at
          FROM notices
         WHERE client_id = $1 AND deleted_at IS NULL
         ORDER BY created_at DESC`,
       [clientId],
     );
     return {
-      data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at })),
+      data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, readAt: n.read_at ?? null })),
     };
   }
 
@@ -835,6 +835,21 @@ export class SchoolDataService {
       [clientId],
     );
     return { data: { marked: r.rowCount } };
+  }
+
+  /** PATCH /school/notices/:id/read — mark ONE of the caller's own notices read (0028). */
+  async markNoticeRead(user: AuthedUser, noticeId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `UPDATE notices SET read_at = now()
+        WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL AND read_at IS NULL
+        RETURNING id, read_at`,
+      [noticeId, clientId],
+    );
+    const n = r.rows[0];
+    if (!n) throw new NotFoundException({ code: 'NOTICE_NOT_FOUND' });
+    return { data: { id: n.id, readAt: n.read_at } };
   }
 
   /** GET /school/complaints — the caller's own school complaints (newest first). */

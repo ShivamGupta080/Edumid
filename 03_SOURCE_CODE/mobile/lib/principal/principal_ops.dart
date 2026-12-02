@@ -1210,6 +1210,22 @@ class _NoticesScreenState extends State<NoticesScreen> {
     }
   }
 
+  /// Mark ONE notice read — real PATCH /school/notices/:id/read (0028).
+  Future<void> _markRead(Map<String, dynamic> n) async {
+    final id = '${n['id']}';
+    try {
+      await widget.api.markNoticeRead(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Notice marked as read.')));
+      _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not mark the notice as read.')));
+    }
+  }
+
   void _compose() {
     showModalBottomSheet<void>(
       context: context,
@@ -1292,6 +1308,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
   Widget _noticeRow(BuildContext context, dynamic n) {
     final cs = Theme.of(context).colorScheme;
     final m = (n as Map<String, dynamic>).cast<String, dynamic>();
+    final rawRead = m['readAt'];
+    final isRead = rawRead != null && '$rawRead'.isNotEmpty && '$rawRead' != 'null';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
       child: Row(
@@ -1299,7 +1317,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
         children: [
           Container(
             width: 8, height: 8, margin: const EdgeInsets.only(top: 6),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary)),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isRead ? cs.outlineVariant : cs.primary)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1318,6 +1338,17 @@ class _NoticesScreenState extends State<NoticesScreen> {
                     style: TextStyle(
                         fontSize: M3Type.tiny,
                         color: cs.onSurfaceVariant.withOpacity(0.8))),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    StatusChip(isRead ? 'Read' : 'Unread', dot: true),
+                    if (!isRead)
+                      PrActionChip('Mark read', icon: Icons.done,
+                          onTap: () => _markRead(m)),
+                  ],
+                ),
               ],
             ),
           ),

@@ -48,7 +48,7 @@ Screen list = `PROTOTYPE_COMPLIANCE.md` rows 1–49. Status key: `present` / `pa
 | 5 | attendance | principal_app_prototype | principal_members.dart | present | date meta-tile (minor) |
 | 6 | proofs | principal_app_prototype | principal_studio.dart | partial | bulk-approve bar; C36 audit note; photo thumb icon |
 | 7 | orders | principal_app_prototype | principal_vorder.dart | present | read-only "＋ Stage" |
-| 8 | notices | principal_app_prototype | principal_ops.dart | partial | per-notice read/unread dot + tag |
+| 8 | notices | principal_app_prototype | principal_ops.dart | partial→in-progress | **per-notice read/unread dot + Read/Unread tag + per-item Mark read (P-114, done)**; `PATCH /school/notices/:id/read` added |
 | 9 | complaints | principal_app_prototype | principal_ops.dart | present | — (Escalate/Close/Reopen P-111 done) |
 | 10 | reports | principal_app_prototype | principal_extras.dart | partial | Export stub; spinner vs skeleton |
 | 11 | formset | principal_app_prototype | principal_forms.dart | partial | Save stub; Required/Show toggles; admission card; custom-field list |

@@ -25,9 +25,10 @@
 - **Deps:** P-101. **Files:** `mobile/lib/principal/principal_members.dart` (`_showBlocked` helper + 2 chips).
 - **Status:** VERIFIED (honest blocked). **Tests:** flutter analyze 0 errors. **Evidence:** commit `fix(principal)` P-113. **Blockers:** OD-8/C73 (assign-role), subject-model (assign-subject) — both DEFERRED_WITH_REASON. **Next:** P-114.
 
-### P-114 · M1 Core ops — notifications centre + mark-read
-- **Deliverable:** notification list + per-item mark-read wired to `notifications/*` (centre exists).
-- **Deps:** P-101. **Status:** READY. **Next:** P-115.
+### P-114 · M1 Core ops — notifications per-item read/unread (screen 8)
+- **Deliverable:** per-notice **read/unread dot** + **Read/Unread tag** + **per-item Mark read** → real `PATCH /school/notices/:id/read` (new, additive, tenant-scoped, 0028) + `readAt` in `GET /school/notices` projection + `api.markNoticeRead`.
+- **Deps:** P-101. **Files:** `mobile/lib/principal/principal_ops.dart`, `mobile/lib/api.dart`, `backend/src/modules/school/school-data.service.ts`, `school-data.controller.ts`, `school-data.notice-read.spec.ts`.
+- **Status:** VERIFIED. **Tests:** 11/11 jest (3 specs), backend tsc clean, flutter analyze 0 errors. **Evidence:** commit `feat(principal)` P-114. **Next:** P-115.
 
 ### P-115 · M1 Core ops — formset Save/Required/Show toggles
 - **Deliverable:** honest disposition — wire to `forms`/`form_settings` if a write path exists; else HIDE (no fake success).
