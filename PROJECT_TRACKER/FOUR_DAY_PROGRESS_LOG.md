@@ -13,3 +13,11 @@
 
 ## Non-finality
 Checkpoint is durable state; work continues. No task is marked complete without its recorded evidence + tests.
+
+## Checkpoint — 2026-12-03 ~00:30 IST (Cycle 02 · B4 RESOLVED)
+
+- **B4 (Postgres) — RESOLVED.** Root cause: `pg_ctl start` spawns the postmaster with an env/working-dir that breaks the **child backend's DLL resolution** (postmaster reaches "ready"; the FIRST connection's child dies `0xC0000142` and the cluster shuts down). NOT a data issue, NOT VC-runtime version mismatch (postmaster loads 14.38 fine), NOT Defender, NOT config. **Fix: start via direct `postgres.exe`** (`postgres.exe -D <pgdata> -p 5433`), never `pg_ctl`.
+- **Verified end-to-end:** `data` cluster on :5433 (fully migrated — users=4397, students=755, `payment_events` present); login `principal@demo.edumid` → accessToken; `GET /school/overview` → real school data; `GET /school/students` → real student rows; cluster survives repeated connections (no `0xC0000142`).
+- **Durable recipe:** `C:/Users/shiva/AppData/Local/pg/start-pg.bat` + `start-pg.sh` (direct postgres.exe); `edumid-backend-e2e` skill §Start-the-DB updated with the B4 fix. Cleanup: test cluster `C:/edumid_pgtest` (diagnostic) stopped; `pgdata` cluster stopped; `data` cluster is the active one.
+- **Backend :3000** (PID 7888) now serves real DB-backed data (was 500 on DB routes before B4).
+- **Next:** P-115 formset Save/Required/Show → P-121 students. With B4 resolved, DB-backed verification (e2e, API-200 proofs) is now possible.

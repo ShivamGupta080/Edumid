@@ -13,7 +13,7 @@
 | Modified (tracked) | 16 (12 pre-existing source + 4 tracker) |
 | Untracked | 53 (incl. 4-day files + audit/spec/readiness + prior untracked) |
 | Backend | **RUNNING** on :3000 (PID 7888), health `{"status":"ok"}` |
-| Postgres | **DOWN** — B4 (child backend `0xC0000142` DLL-init, environmental; VC runtime present; minimal-PATH recovery failed; last clean shutdown 2026-11-29) |
+| Postgres | **RUNNING** on :5433 (`data` cluster, fully migrated — users=4397, students=755, `payment_events` present), **B4 RESOLVED 2026-12-03**: start via direct `postgres.exe`, never `pg_ctl` (pg_ctl's spawn broke child-backend DLL resolution → `0xC0000142`) |
 | Mobile | Flutter app under `03_SOURCE_CODE/mobile` |
 | Web | console apps under `02_DESIGN/Web_Console` |
 
@@ -36,7 +36,17 @@ M0 Auth/scope · M1 Core school ops · M2 Student mgmt · M3 Commerce/checkout �
 
 **B4 Postgres** (environmental, no safe fix found) · **B5 checkout** (architecture approved in directive §10 — build school-specific order flow, reuse `/client/payments/initiate`, do NOT use `/public/checkout` retail client) · **B2 D-014** (isolate) · **B1 seed** (data-ops) · **B3 GPS** (C75 privacy NOT approved — stay disabled) · **GST/D-005** (isolate; config default) · **R-1/R-2** (3 UNCERTAIN — don't invent).
 
-## 5. Cycle-01 deliverable inventory (directive §22-J) — status
+## 5. §23 Prototype-first mandate (owner directive, applies to ALL 48 cycles)
+
+- **Primary UI reference = owner's Hermes-created prototypes.** No generic dashboards/admin templates, no independent redesign, no simplified screens to finish faster, no invented navigation.
+- **Inventory:** 22 mobile role prototypes + 13 web consoles + 4 login + shared design system — see `PROTOTYPE_TO_PRODUCTION_TRACEBILITY.md` §1 (actual paths).
+- **Traceability matrix (§23.3):** `PROJECT_TRACKER/PROTOTYPE_TO_PRODUCTION_TRACEBILITY.md` — every prototype screen mapped to production file + API + backend + tests + status. Live; updated per cycle.
+- **Fidelity (§23.4):** reproduce layout/nav/header/cards/spacing/typography/color/radius/shadow/icons/dialogs/responsive + interaction model (buttons, dropdowns, filters, tabs, dialogs, drawers, validation, confirmation, status changes). Visual-only without interactions is NOT done.
+- **Visual verification (§23.6):** per screen, prototype screenshot vs production screenshot at the same viewport; correct significant differences; desktop/tablet/mobile. Playwright if installed, else existing browser/screenshot tools.
+- **Acceptance gate (§23.9):** a role is UI-complete only when all its prototype screens are inventoried + implemented + interactions wired + APIs integrated + responsive checked + screenshots compared + remaining differences documented.
+- **Change authority (§23.8):** fix genuine defects/responsive/accessibility; do NOT change workflow/hierarchy/business-meaning/IA/visual direction. Prototype vs approved-requirement conflict → follow the requirement, preserve visual design, document the discrepancy.
+
+## 6. Cycle-01 deliverable inventory (directive §22-J) — status
 
 1. Repository tree inventory — ✅ (git + surface recovered) · 2. Authoritative doc inventory — ✅ (PRS, decision register, OWNER_REVIEW_DECISIONS, reconciliation, toolchain) · 3. Prototype inventory — ✅ (49 Principal screens + role prototypes under `02_DESIGN`) · 4. Architecture map — ✅ (NestJS backend 191 routes, Flutter mobile, Web_Console) · 5. DB/migration map — ✅ (108 tables, migrations 0001–0028) · 6. Test/build command inventory — ✅ (`jest`, `jest --config test/jest-e2e.json`, `node-pg-migrate -m ../../04_DATABASE/migrations up`, `flutter analyze/test`, `npm run build`) · 7. Toolchain inventory — ✅ (see `EDUMID_ENGINEERING_TOOLCHAIN_RECOMMENDATION.md`; Flutter 3.24.5, Node ~26, NestJS 10, pg 16.16, Gitleaks 8.30.1) · 8. Git baseline — ✅ (above) · 9. Principal file-to-feature map — ✅ (audit §16) · 10. Persistent execution verification — ✅ (kanban + checkpoint files).
 
