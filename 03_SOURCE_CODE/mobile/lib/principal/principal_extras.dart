@@ -538,7 +538,9 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               PrActionChip('Attendance', icon: Icons.event_available_outlined),
               PrActionChip('Proofs', icon: Icons.fact_check_outlined),
-              PrActionChip('Photo', icon: Icons.photo_outlined),
+              PrActionChip('Photo', icon: Icons.photo_outlined,
+                  onTap: () => showBlockedDialog(context, 'Change photo',
+                      'Photo capture runs through the vendor/client flow (clients/:clientId/photos/*). The school app has no photo upload for the principal, so no photo is changed.')),
               PrActionChip('Edit',
                   icon: Icons.edit_outlined,
                   onTap: _saving ? null : _editStudent),
