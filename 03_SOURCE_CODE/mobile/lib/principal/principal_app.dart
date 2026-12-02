@@ -10,7 +10,13 @@ import 'principal_home.dart';
 import 'principal_members.dart';
 import 'principal_ops.dart';
 import 'principal_quick.dart';
+import 'principal_quick_flows.dart';
+import 'principal_qrcode.dart';
 import 'principal_activity.dart';
+import 'principal_access.dart';
+import 'principal_addclass.dart';
+import 'principal_studio.dart';
+import 'principal_social.dart';
 import 'principal_vorder.dart';
 
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
@@ -30,7 +36,8 @@ class PrincipalApp extends StatefulWidget {
 class _PrincipalAppState extends State<PrincipalApp> {
   /// The 39 screens in the prototype's SCREENS order (authoritative).
   static const List<String> _screens = [
-    'principal', 'projects', 'studio', 'datahome', 'data', 'classes', 'student',
+    'principal', 'projects', 'studio', 'datahome', 'data', 'classes', 'addclass',
+    'attalerts', 'qrcode', 'assignct', 'sharelink', 'student',
     'attendance', 'attdetail', 'proofs', 'orders', 'delivery', 'reprints',
     'complaints', 'notices', 'settings', 'formset', 'profile', 'teachers',
     'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
@@ -59,6 +66,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
     M3Destination('staff', 'Staff', Icons.groups_outlined),
     M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
     M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
+    M3Destination('access', 'User Access', Icons.admin_panel_settings_outlined),
+    M3Destination('activity', 'App Activity', Icons.timeline_outlined),
   ];
 
   String _route = 'principal';
@@ -102,30 +111,37 @@ class _PrincipalAppState extends State<PrincipalApp> {
 
   Widget _body() => switch (_route) {
         'principal' => _HomeHost(api: widget.api, onOpen: _go),
-        'projects' => ProjectsScreen(onOpenOrders: () => _go('orders')),
-        'studio' => const _StubScreen(
-            title: 'Studio',
-            sub: 'Card design studio (C21-C29) is managed on the portal.'),
-        'datahome' || 'data' => DataHomeScreen(onOpen: _go),
-        'classes' => ClassesScreen(api: widget.api),
+        'projects' => ProjectsScreen(
+            onOpenOrders: () => _go('orders'),
+            onOpenStudio: () => _go('studio')),
+        'studio' => const StudioScreen(),
+        'datahome' => DataHomeScreen(api: widget.api, onOpen: _go),
+        'data' => IdCardTrackerScreen(api: widget.api),
+        'classes' =>
+            ClassesScreen(api: widget.api, onAddClass: () => _go('addclass')),
+        'addclass' => AddClassScreen(api: widget.api),
+        'attalerts' => AttendanceAlertsScreen(api: widget.api),
+        'qrcode' => const QrCodeScreen(),
+        'assignct' => const AssignClassTeacherScreen(),
+        'sharelink' => const ShareWebAppLinkScreen(),
         'student' => StudentDetailScreen(api: widget.api, onBack: _back),
         'attendance' => AttendanceScreen(api: widget.api),
         'attdetail' => AttDetailScreen(onBack: _back),
         'proofs' => ProofsScreen(api: widget.api),
-        'orders' => const OrdersScreen(),
-        'delivery' => const DeliveryScreen(),
-        'reprints' => const ReprintsScreen(),
+        'orders' => OrdersScreen(api: widget.api),
+        'delivery' => DeliveryScreen(api: widget.api),
+        'reprints' => ReprintsScreen(api: widget.api),
         'complaints' => ComplaintsScreen(api: widget.api),
         'notices' => NoticesScreen(api: widget.api),
-        'settings' => const SettingsScreen(),
-        'formset' => const FormsetScreen(),
-        'profile' => const ProfileScreen(),
+        'settings' => SettingsScreen(api: widget.api),
+        'formset' => FormsetScreen(api: widget.api),
+        'profile' => ProfileScreen(api: widget.api),
         'teachers' =>
             TeachersScreen(api: widget.api, onAdd: () => _go('newteacher')),
         'staff' => StaffScreen(api: widget.api, onAdd: () => _go('newstaff')),
-        'transport' => const TransportScreen(),
-        'reports' => const ReportsScreen(),
-        'products' => ProductsScreen(onOpen: (id) {
+        'transport' => TransportScreen(api: widget.api),
+        'reports' => ReportsScreen(api: widget.api),
+        'products' => ProductsScreen(api: widget.api, onOpen: (id) {
             _productId = id;
             _go('product');
           }),
@@ -135,12 +151,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onBack: _back),
         'pupdates' => const PupdatesScreen(),
         'social' => SocialScreen(onBack: _back),
-        'access' => const _StubScreen(
-            title: 'Access',
-            sub: 'Role permission & account access console (C66) - read-only view.'),
+        'access' => const AccessScreen(),
         'activity' => ActivityScreen(),
         'purchase' => const PurchaseScreen(),
-        'invoices' => InvoicesScreen(onOpen: (no) {
+        'invoices' => InvoicesScreen(api: widget.api, onOpen: (no) {
             _invoiceNo = no;
             _go('invoice');
           }),
@@ -153,7 +167,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'newstaff' =>
             NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back),
         'checkout' => const CheckoutScreen(),
-        'quotes' => QuotesScreen(onOpen: (no) {
+        'quotes' => QuotesScreen(api: widget.api, onOpen: (no) {
             _quoteNo = no;
             _go('quote');
           }),
@@ -168,6 +182,11 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'datahome' => ('Data', 'Data & documents'),
         'data' => ('Data', 'Data & documents'),
         'classes' => ('Classes', 'Roster & enrollment'),
+        'addclass' => ('Add class', 'Class · section · course · batch'),
+        'attalerts' => ('Attendance alerts', 'SMS, call, summary'),
+        'qrcode' => ('Generate QR', 'School-branded QR'),
+        'assignct' => ('Assign class teacher', 'Class to teacher map'),
+        'sharelink' => ('Share web app link', 'Invite via link'),
         'student' => ('Student record', ''),
         'attendance' => ('Attendance', 'School-wide monitor'),
         'attdetail' => ('Attendance record', ''),

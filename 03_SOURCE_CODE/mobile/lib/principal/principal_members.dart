@@ -1,0 +1,964 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_theme.dart';
+import 'principal_data.dart';
+import 'principal_widgets.dart';
+import 'principal_transport_flows.dart';
+import 'principal_live_tracking.dart';
+
+/// TEACHERS (H): `GET /school/teachers`, live-wired.
+class TeachersScreen extends StatefulWidget {
+  const TeachersScreen({super.key, required this.api, required this.onAdd});
+  final Api api;
+  final VoidCallback onAdd;
+
+  @override
+  State<TeachersScreen> createState() => _TeachersScreenState();
+}
+
+class _TeachersScreenState extends State<TeachersScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolTeachers();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load teachers.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SectionHead('Teachers',
+                    trailing: StatusChip('${_items.length} teachers', dot: true)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PrActionChip('Add teacher', icon: Icons.person_add_outlined, onTap: widget.onAdd),
+          ),
+          const SizedBox(height: 6),
+          Text('GET/POST /school/teachers · assignments follow the approved permission model.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.supervisor_account_outlined,
+            emptyTitle: 'No teachers yet',
+            emptySub: 'Add your first faculty member.',
+            emptyAction: PrButton('Add teacher', icon: Icons.person_add_outlined, onTap: widget.onAdd),
+            builder: (context, items) => SectionCard(
+              flat: true,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: cs.outlineVariant),
+                  _teacherRow(context, items[i], i),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _teacherRow(BuildContext context, dynamic t, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (t as Map).cast<String, dynamic>();
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(m['fullName']);
+    final status = s(m['status']).isEmpty ? 'Active' : s(m['status']);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: M3Vibrant.container(cs, i),
+            ),
+            child: Text(m3Initials(name),
+                style: TextStyle(
+                    fontSize: M3Type.rosterName,
+                    fontWeight: FontWeight.w600,
+                    color: M3Vibrant.onContainer(cs, i))),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: TextStyle(
+                        fontSize: M3Type.rosterName,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text(
+                  '${s(m['email'])} · ${s(m['phone'])}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: M3Type.rosterMeta, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    StatusChip(status, dot: true),
+                    PrActionChip('View', icon: Icons.visibility_outlined),
+                    PrActionChip('Assign class', icon: Icons.school_outlined),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// SCHOOL STAFF (I): `GET /school/staff`, live-wired.
+class StaffScreen extends StatefulWidget {
+  const StaffScreen({super.key, required this.api, required this.onAdd});
+  final Api api;
+  final VoidCallback onAdd;
+
+  @override
+  State<StaffScreen> createState() => _StaffScreenState();
+}
+
+class _StaffScreenState extends State<StaffScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolStaff();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load staff.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('School staff', trailing: StatusChip('${_items.length} staff', dot: true)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PrActionChip('Add staff', icon: Icons.add_outlined, onTap: widget.onAdd),
+          ),
+          const SizedBox(height: 6),
+          Text('School staff roles and channel access (C73): photographers/data collectors mobile-only.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.badge_outlined,
+            emptyTitle: 'No staff yet',
+            emptySub: 'Add your first staff member.',
+            emptyAction: PrButton('Add staff', icon: Icons.add_outlined, onTap: widget.onAdd),
+            builder: (context, items) => SectionCard(
+              flat: true,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: cs.outlineVariant),
+                  _staffRow(context, items[i], i),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _staffRow(BuildContext context, dynamic t, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (t as Map).cast<String, dynamic>();
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(m['fullName']);
+    final status = s(m['status']).isEmpty ? 'Active' : s(m['status']);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: M3Vibrant.container(cs, i + 1),
+            ),
+            child: Text(m3Initials(name),
+                style: TextStyle(
+                    fontSize: M3Type.rosterName,
+                    fontWeight: FontWeight.w600,
+                    color: M3Vibrant.onContainer(cs, i + 1))),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: TextStyle(
+                        fontSize: M3Type.rosterName,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text('${s(m['email'])} · ${s(m['phone'])}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: M3Type.rosterMeta, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 4),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  StatusChip(status, dot: true),
+                  PrActionChip('View', icon: Icons.visibility_outlined),
+                  PrActionChip('Assign role', icon: Icons.supervisor_account_outlined),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// CLASSES (T4/T5): `GET /school/classes`, live-wired.
+class ClassesScreen extends StatefulWidget {
+  const ClassesScreen(
+      {super.key, required this.api, required this.onAddClass});
+  final Api api;
+  final VoidCallback onAddClass;
+
+  @override
+  State<ClassesScreen> createState() => _ClassesScreenState();
+}
+
+class _ClassesScreenState extends State<ClassesScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load classes.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Classes', trailing: StatusChip('${_items.length} classes', dot: true)),
+          Text('ID-card workflow by class (T4/T5) · tap Student List to open that class roster.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          // Prototype `.goto-addclass` — the primary action on this screen.
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: widget.onAddClass,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Class'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.menu_book_outlined,
+            emptyTitle: 'No classes yet',
+            emptySub: 'Classes appear here once the school record has them.',
+            builder: (context, items) => Column(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  _classTile(context, items[i], i),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _classTile(BuildContext context, dynamic t, int i) {
+    final cs = Theme.of(context).colorScheme;
+    final m = (t as Map).cast<String, dynamic>();
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(m['name']).isEmpty ? s(m['id']) : s(m['name']);
+    final scope = s(m['classScope']).isEmpty ? 'Section A' : s(m['classScope']);
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: M3Vibrant.container(cs, i),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(Icons.school_outlined, color: M3Vibrant.onContainer(cs, i)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Class $name',
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('$scope · Class Teacher ${PrData.classes.isNotEmpty ? PrData.classes[i % PrData.classes.length]['teacher'] : '\u2014'}',
+                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            PrPill('Active'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _miniStat(context, 'Cards', '\u2014'),
+            _miniStat(context, 'In production', '\u2014'),
+            _miniStat(context, 'Pending', '\u2014'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PrActionChip('Student List', icon: Icons.list_alt_outlined),
+        ),
+      ],
+    );
+  }
+
+  Widget _miniStat(BuildContext context, String label, String value) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text(label,
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+/// TRANSPORT (J): drivers & routes + LIVE GPS tracking (real `/transport/*`).
+class TransportScreen extends StatefulWidget {
+  const TransportScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<TransportScreen> createState() => _TransportScreenState();
+}
+
+class _TransportScreenState extends State<TransportScreen> {
+  // Mutable copy so assign-vehicle / assign-route update the cards live.
+  late List<Map<String, dynamic>> _drivers =
+      List<Map<String, dynamic>>.from(PrData.drivers);
+
+  void _assignVehicle(String id, String vehicle) {
+    setState(() {
+      final i = _drivers.indexWhere((d) => d['id'] == id);
+      if (i >= 0) _drivers[i] = {..._drivers[i], 'vehicle': vehicle};
+    });
+  }
+
+  void _assignRoute(String id, String? routeId) {
+    setState(() {
+      final i = _drivers.indexWhere((d) => d['id'] == id);
+      if (i >= 0) _drivers[i] = {..._drivers[i], 'route': routeId};
+    });
+  }
+
+  /// LIVE GPS — push the real map (OpenStreetMap + polling), not a mock.
+  void _openLiveGps() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => LiveTrackingScreen(api: widget.api),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Drivers & transport',
+            trailing: StatusChip('${_drivers.length} drivers', dot: true)),
+        Text('Driver, vehicle, route assignment; LIVE GPS tracking on a real map.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 4),
+          child: FilledButton.icon(
+            onPressed: _openLiveGps,
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Open live GPS map'),
+          ),
+        ),
+        SectionHead('Routes'),
+        SectionCard(
+          flat: true,
+          children: [
+            for (final r in PrData.routes)
+              M3ListItem(
+                icon: Icons.route_outlined,
+                title: r['name'],
+                subtitle: '${r['bus']} · stop: ${r['stop']}',
+                tone: 2,
+                trailing: StatusChip(
+                    '${_drivers.where((d) => d['route'] == r['id']).length} driver'),
+              ),
+          ],
+        ),
+        SectionHead('Drivers'),
+        for (final d in _drivers) ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: cs.secondaryContainer,
+                    child: Text(m3Initials(d['name']),
+                        style: TextStyle(
+                            fontSize: M3Type.rosterName,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSecondaryContainer)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(d['name'],
+                            style: TextStyle(
+                                fontSize: M3Type.listTitle,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text('${d['driverID']} · ${d['mobile']} · ${d['vehicle']}',
+                            style: TextStyle(
+                                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  PrPill(d['status']),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                StatusChip('License: ${d['license']}', dot: true),
+                StatusChip('${d['trips']} trips', dot: true),
+                StatusChip('GPS ${d['gps'] == true ? 'on' : 'off'}', dot: true),
+              ]),
+              const SizedBox(height: 10),
+              // The 6 transport actions (prototype driver-card chips).
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.visibility_outlined, size: 18),
+                    label: const Text('View'),
+                    onPressed: () => openDriverProfile(context, d),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.directions_bus_outlined, size: 18),
+                    label: const Text('Vehicle'),
+                    onPressed: () => openAssignVehicle(
+                        context, d, (v) => _assignVehicle(d['id'] as String, v)),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.route_outlined, size: 18),
+                    label: const Text('Route'),
+                    onPressed: () => openAssignRoute(
+                        context, d, (rid) => _assignRoute(d['id'] as String, rid)),
+                  ),
+                  ActionChip(
+                    avatar: Icon(Icons.my_location,
+                        size: 18, color: d['gps'] == true ? cs.primary : cs.outline),
+                    label: const Text('Live GPS'),
+                    onPressed: _openLiveGps,
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.timeline_outlined, size: 18),
+                    label: const Text('Trips'),
+                    onPressed: () => openTrips(context, d),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.groups_outlined, size: 18),
+                    label: const Text('Students'),
+                    onPressed: () => openTransportStudents(context, d),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+/// SCHOOL REPORTS (K): report group cards (sample data).
+class ReportsScreen extends StatefulWidget {
+  const ReportsScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  Map<String, dynamic>? _reports;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; });
+    try {
+      final r = await widget.api.schoolReports();
+      if (!mounted) return;
+      setState(() { _reports = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _loading = false; });
+    }
+  }
+
+  List<dynamic> _group(String id) =>
+      ((_reports?['groups'] as Map?)?[id] as List?) ?? [];
+
+  int _studentTotal() => _group('student')
+      .fold(0, (a, r) => a + (((r as Map)['count'] as num?)?.toInt() ?? 0));
+  int _teacherTotal() => _group('teacher').length;
+  String _attPct() {
+    final a = _group('attendance');
+    if (a.isEmpty) return '${PrData.schoolPct}%';
+    final total = a.fold<int>(
+        0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
+    final present = a.fold<int>(
+        0, (s, r) => s + (((r as Map)['present'] as num?)?.toInt() ?? 0));
+    return total == 0 ? '0%' : '${(present / total * 100).round()}%';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final live = _reports != null;
+    final groups = [
+      ('student', 'Student reports', 'Enrolment, data & photo completion', live ? '${_studentTotal()}' : '${PrData.schoolTotal}', Icons.groups_outlined),
+      ('teacher', 'Teacher reports', 'Assignments & teacher attendance', live ? '${_teacherTotal()}' : '${PrData.seedTeachers.length}', Icons.supervisor_account_outlined),
+      ('attendance', 'Attendance reports', 'Daily, class, student & monthly', live ? _attPct() : '${PrData.schoolPct}%', Icons.calendar_month_outlined),
+      ('idcard', 'ID card reports', 'Production, dispatch & delivery', '${PrData.projects.fold<int>(0, (a, p) => a + (p['qty'] as int))}', Icons.badge_outlined),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('School reports',
+            trailing: PrActionChip('Export', icon: Icons.download_outlined)),
+        Text('All reports are scoped to your authorized school (K).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        for (var i = 0; i < groups.length; i++) ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ReportDrillScreen(
+                        group: groups[i].$1, reports: _reports))),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: M3Vibrant.container(cs, i),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(groups[i].$5, color: M3Vibrant.onContainer(cs, i)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(groups[i].$2,
+                              style: TextStyle(
+                                  fontSize: M3Type.listTitle,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface)),
+                          Text(groups[i].$3,
+                              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    Text(groups[i].$4,
+                        style: TextStyle(
+                            fontSize: M3Type.kpiNumber,
+                            fontWeight: FontWeight.w700,
+                            color: cs.primary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        PrBanner(
+          icon: Icons.info_outline,
+          child: const Text(
+            'K · Reporting: deleted-student and attendance-correction reports are restricted; proof and ID-card statuses reflect the live production pipeline.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// REPORT DRILL (K): `screenReportDrill` — tap a report group on Reports to
+/// see the class / teacher / attendance / production breakdown table.
+/// Sample data (PrData) mirrors the prototype's mock collections.
+class ReportDrillScreen extends StatelessWidget {
+  const ReportDrillScreen({super.key, required this.group, this.reports});
+  final String group;
+  final Map<String, dynamic>? reports;
+
+  List<dynamic> _live(String id) =>
+      ((reports?['groups'] as Map?)?[id] as List?) ?? [];
+
+  static const _titles = {
+    'student': 'Student reports',
+    'teacher': 'Teacher reports',
+    'attendance': 'Attendance reports',
+    'idcard': 'ID card reports',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final title = _titles[group] ?? 'Report';
+    final rows = _rows(group);
+    final header = _header(group);
+    final showTotal = group == 'student' || group == 'attendance';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          IconButton(onPressed: () {}, icon: const Icon(Icons.download_outlined)),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text('All reports are scoped to your authorized school (K).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(12),
+            children: [
+              Table(
+                border: TableBorder(horizontalInside: BorderSide(color: cs.outlineVariant)),
+                columnWidths: const {
+                  0: FlexColumnWidth(1.6),
+                },
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  TableRow(
+                    decoration: BoxDecoration(color: cs.surfaceContainerHighest),
+                    children: [
+                      for (final h in header)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                          child: Text(h,
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurfaceVariant)),
+                        ),
+                    ],
+                  ),
+                  for (final r in rows)
+                    TableRow(
+                      children: [
+                        for (var i = 0; i < r.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+                            child: Text(r[i],
+                                style: TextStyle(
+                                    fontSize: M3Type.small,
+                                    fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                                    color: i == 0 ? cs.onSurface : cs.onSurfaceVariant)),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+          if (showTotal) ...[
+            const SizedBox(height: 10),
+            SectionCard(
+              flat: false,
+              padding: const EdgeInsets.all(14),
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('School total',
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
+                    Text(_totalText(),
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.primary)),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'K · Reporting: deleted-student and attendance-correction reports are restricted; proof and ID-card statuses reflect the live production pipeline.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<String> _header(String g) {
+    switch (g) {
+      case 'student':
+        return ['Class', 'Students', 'Present', '%'];
+      case 'teacher':
+        return ['Teacher', 'Designation', 'Classes', 'Class teacher'];
+      case 'attendance':
+        return ['Class', 'Total', 'Present', 'Absent', '%'];
+      default:
+        return ['Project', 'Qty', 'In production', 'Dispatched', 'Delivered'];
+    }
+  }
+
+  List<List<String>> _rows(String g) {
+    final pct = (int p, int t) => t == 0 ? '0%' : '${(p / t * 100).round()}%';
+    if (g == 'idcard') return _idcardRows();
+    final live = _live(g);
+    if (live.isNotEmpty) {
+      switch (g) {
+        case 'student':
+          final att = {
+            for (final r in _live('attendance'))
+              ((r as Map)['className'] as String): ((r['present'] as num?)?.toInt() ?? 0),
+          };
+          return [
+            for (final r in live)
+              _row([
+                (r as Map)['className'] as String,
+                '${r['count'] ?? 0}',
+                att[(r['className'] as String)] == null
+                    ? '—'
+                    : '${att[(r['className'] as String)]}',
+                _pctP((r['count'] as num?)?.toInt() ?? 0,
+                    att[(r['className'] as String)]),
+              ]),
+          ];
+        case 'teacher':
+          return [
+            for (final r in live)
+              _row([
+                (r as Map)['name'] as String,
+                (r['roleName'] as String?) ?? 'Teacher',
+                ((r['classes'] as List?)?.join(', ') ?? '—'),
+                '—',
+              ]),
+          ];
+        default: // attendance
+          return [
+            for (final r in live)
+              _row([
+                (r as Map)['className'] as String,
+                '${r['total'] ?? 0}',
+                '${r['present'] ?? 0}',
+                '${r['absent'] ?? 0}',
+                pct((r['present'] as num?)?.toInt() ?? 0,
+                    (r['total'] as num?)?.toInt() ?? 0),
+              ]),
+          ];
+      }
+    }
+    switch (g) {
+      case 'student':
+        return [
+          for (final c in PrData.classes)
+            _row([c['id'] as String, '${c['total']}', '${c['present']}',
+              pct(c['present'] as int, c['total'] as int)]),
+        ];
+      case 'teacher':
+        return [
+          for (final t in PrData.seedTeachers)
+            _row([
+              t['name'] as String,
+              t['designation'] as String,
+              ((t['classes'] as List?)?.join(', ') ?? '—'),
+              (t['classTeacher'] == true) ? 'Yes' : 'No',
+            ]),
+        ];
+      case 'attendance':
+        return [
+          for (final c in PrData.classes)
+            _row([
+              c['id'] as String,
+              '${c['total']}',
+              '${c['present']}',
+              '${(c['total'] as int) - (c['present'] as int)}',
+              pct(c['present'] as int, c['total'] as int),
+            ]),
+        ];
+      default:
+        return _idcardRows();
+    }
+  }
+
+  List<String> _row(List<String> v) => v;
+
+  String _totalText() {
+    final att = _live('attendance');
+    if (att.isNotEmpty) {
+      final total = att.fold<int>(
+          0, (s, r) => s + (((r as Map)['total'] as num?)?.toInt() ?? 0));
+      final present = att.fold<int>(
+          0, (s, r) => s + (((r as Map)['present'] as num?)?.toInt() ?? 0));
+      return total == 0
+          ? '${PrData.schoolPresent}/${PrData.schoolTotal} · ${PrData.schoolPct}%'
+          : '$present/$total · ${(present / total * 100).round()}%';
+    }
+    return '${PrData.schoolPresent}/${PrData.schoolTotal} · ${PrData.schoolPct}%';
+  }
+
+  String _pctP(int present, int? total) =>
+      total == null || total == 0 ? '—' : '${(present / total * 100).round()}%';
+
+  List<List<String>> _idcardRows() => [
+        for (final p in PrData.projects)
+          _row([
+            p['name'] as String,
+            '${p['qty']}',
+            _inProduction(p),
+            '${_stage(p, 'Dispatched')}',
+            '${_stage(p, 'Delivered')}',
+          ]),
+      ];
+
+  int _stage(Map<String, dynamic> p, String k) =>
+      ((p['stages'] as Map?)?[k] as num?)?.toInt() ?? 0;
+
+  String _inProduction(Map<String, dynamic> p) {
+    final s = (p['stages'] as Map?)?.cast<String, dynamic>() ?? {};
+    final n = (s['Printing'] ?? 0) + (s['Finishing'] ?? 0) + (s['Queued'] ?? 0);
+    return '${n as num}';
+  }
+}
