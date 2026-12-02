@@ -76,6 +76,14 @@
 - P-201 Teacher (25–28) · P-301 Staff+Coordinator (29–31) · P-401 VP+SuperP (32–34) · P-501 Owner+SuperAdmin (35–37) · P-601 Vendor (38–40) · P-701 Field (41–42) · P-801 Designer/Prod (43–44) · P-901 Accountant (45) · P-1001 Driver (46) · P-1101 Student+Parent (47) · P-1201 Integration/security (48).
 - Each NOT_STARTED, DEFERRED until the prior stage's Principal tasks are VERIFIED (directive §7 order).
 
+### P-201 · Teacher app (M1–M8) — faithful prototype port, honest-block audit + real mark-all-read
+- **Deliverable:** Teacher role app wired to real endpoints where backed; honest-blocked where not.
+- **Deps:** P-171. **Files:** `teacher_app.dart`, `teacher_screens.dart`, `teacher_ops.dart`. **Status:** VERIFIED. **Tests:** flutter analyze 0 errors, 0 warnings. **Evidence:** commit `ba6898b` + follow-up.
+- **Already real (contract-backed):** attendance (`POST /attendance/bulk` + roster), students, proofs list, notices, profile (live data); proof approval "Not permitted (unless delegated)" honest.
+- **Wired to real endpoint:** notifications "Mark all read" → `api.markAllNoticesRead()` (PATCH `/school/notices/read-all`, migration 0028) — was a local-only fake flip.
+- **Honest-blocked (no teacher-scoped backend / R-1 / R-4):** reprint Approve/Reject ×2 (R-4 — reprint approval is vendor/Super Admin per C38/C57; corrected misleading "C25 → Principal" banner), corrections Endorse/Reject ×2 (R-1 — no corrections/endorse endpoint), proof Verify data ×2 (no teacher verify endpoint; `POST proofs/:proofId/review` is `@RequireScope(vendor)`), proof Request correction ×3 (R-1), proof Approve/Reject (R-4 — final approval is Principal C89/vendor; fixed miswire where "Approve" opened the student), Send enquiry (no endpoint), Generate link (no endpoint), Send SMS (vendor-scoped), profile Edit/Lock/Send/Print/Change password (no PATCH profile / lock / share / print / change-password route).
+- **R-4 note:** same C25-vs-C38/C57 reprint-approval conflict as P-141 — recorded in `FOUR_DAY_BLOCKERS.md`.
+
 ## Acceptance audit
 - **P-1301 · Final 96-hour acceptance** (directive §20) — all roles attempted/completed, screens/interactions, APIs, migrations, permission matrix, cross-role tests, security, commits, startup instructions. **Status:** NOT_STARTED. **Next:** none.
 
