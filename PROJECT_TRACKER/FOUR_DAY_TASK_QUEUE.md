@@ -58,7 +58,7 @@
 
 ### P-141 · M5 Proof/production — bulk sign-off + reprint approve/reject + signature
 - **Deliverable:** bulk sign-off, reprint approve/reject single+bulk, signature APIs; honest hide where no endpoint.
-- **Deps:** P-101. **Status:** NOT_STARTED. **Next:** P-151.
+- **Deps:** P-101. **Files:** `principal_ops.dart`. **Status:** VERIFIED (worker `deleg_2a09a46c`). **Tests:** backend tsc 0 errors; `reprint.service.spec.ts` 22/22; `school-data.service.spec.ts` 4/4; flutter analyze 0 errors (independently re-confirmed). **Evidence:** commit `6c4c687` — bulk sign-off honest-blocked (no batch endpoint, only single `POST /school/proofs/:id/sign-off`); reprint approve/reject honest-blocked (**C38/C57**: `isApprover` = super_admin/main_vendor/vendor_admin/sub_vendor/production_manager — `school_admin` is NOT the reprint approver); `signOffProof` wired (pre-existing). **Blockers:** R-4 (C25-vs-C38/C57 conflict — needs owner ruling). **Next:** P-151.
 
 ### P-151 · M6 Staff/access — RBAC/ABAC toggle persist or hide; user status actions; delegation (R-2)
 - **Deliverable:** toggles persist (write API) or honestly hidden; deactivate/reactivate/restore/restrict/force-logout wired; delegation per ruled model.

@@ -13,6 +13,7 @@
 | **R-2** | `delegate` — permission model NOT confirmed (`proof.delegate` vs new table) | spec §2.3; `delegations` table exists (0012) | Delegation | **UNCERTAIN — do not invent** | R-2 owner ruling |
 | **R-3** | Razorpay webhook link-id vs pay-id correlation — capture flagged `NO_PAYMENT_INTENT` | `public.service.ts:161-166` | Payment confirmation | **Recorded gap** | R-3 owner ruling |
 | **B1** | Demo commerce tables empty (0 rows) — honest-sample fallback until seeded | audit | Commerce LIVE proof | **Data-ops, not code** | Seeding decision |
+| **R-4** | Reprint approval **code-vs-PRS conflict** — prototype/UI claims C25 "Student → Teacher → Principal final approval"; backend **C38/C57** makes the resolver the **vendor-side approver / Super Admin** (`isApprover` = super_admin/main_vendor/vendor_admin/sub_vendor/production_manager), so **`school_admin` (Principal) is NOT the reprint approver** — raises (C31) and observes only | `reprint.service.ts` `isApprover`; P-141 subagent finding | M5 proof/production | **UNCERTAIN — honest-blocked in app (no fake approve); not papered over** | R-4 owner ruling (C25 vs C38/C57) |
 
 ## Non-finality
 No blocker is resolved here. Each is isolated; independent development continues. None is silently resolved or invented.
