@@ -1,0 +1,890 @@
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import * as argon2 from 'argon2';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/** Postgres unique-violation → 409 (email/phone/admission_no). */
+function isUniqueViolation(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
+}
+
+/** Complaints lifecycle (contract §6): open → resolved / closed. */
+const COMPLAINT_STATUSES = ['open', 'resolved', 'closed'] as const;
+
+/**
+ * Client-scoped school data for SCHOOL roles (Principal=school_admin,
+ * vice_principal, super_principal). Every query is scoped to the caller's OWN
+ * school via the `client` claim on the verified token (never a body/query id —
+ * tenant isolation, C59/C-1). Read-only projections; PII is limited to guardian
+ * NAME + bloodGroup (C28/§15.4 — no parent phone/address/DOB).
+ *
+ * Data-layer notes:
+ *  • `attendanceToday` is null — there is NO `attendance` table yet; we do not
+ *    invent one.
+ *  • `counts.classes` is 0 — `classes` is project-scoped and not seeded.
+ */
+@Injectable()
+export class SchoolDataService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** Resolve the caller's own live school id (empty-not-leak if none). */
+  private async resolveClient(user: AuthedUser): Promise<string | null> {
+    if (!user?.client) return null;
+    const r = await this.pool.query(
+      `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+      [user.client],
+    );
+    return r.rows[0]?.id ?? null;
+  }
+
+  /** Fetch a school row (id + school_code) for the caller's own client. */
+  private async schoolRow(user: AuthedUser): Promise<{ id: string; name: string; school_code: string } | null> {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) return null;
+    const r = await this.pool.query(
+      `SELECT id, name, school_code FROM clients WHERE id = $1`,
+      [clientId],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  /**
+   * GET /school/overview — dashboard summary for the caller's own school.
+   */
+  async overview(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const school = await this.pool.query(
+      `SELECT name, school_code FROM clients WHERE id = $1`,
+      [clientId],
+    );
+    const row = school.rows[0];
+
+    const [students, staff, pendingProofs, principal] = await Promise.all([
+      this.pool.query(
+        `SELECT count(*)::int AS n FROM students
+          WHERE client_id = $1 AND deleted_at IS NULL`,
+        [clientId],
+      ),
+      // Best-effort staff headcount: users in this client holding a
+      // school-side staff/teacher role.
+      this.pool.query(
+        `SELECT count(DISTINCT u.id)::int AS n
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           JOIN roles r ON r.id = ur.role_id
+          WHERE u.client_id = $1 AND u.deleted_at IS NULL
+            AND r.key IN ('teacher','staff')`,
+        [clientId],
+      ),
+      // Best-effort pending proofs: card proofs of this client's projects that
+      // are not yet signed off.
+      this.pool.query(
+        `SELECT count(*)::int AS n
+           FROM proofs p
+           JOIN projects pr ON pr.id = p.project_id
+          WHERE pr.client_id = $1
+            AND p.status <> 'approved'`,
+        [clientId],
+      ),
+      // Caller's own display name — the principal (school_admin) acting on
+      // this client. Never fabricate; null when the user row is missing.
+      this.pool.query(`SELECT full_name FROM users WHERE id = $1`, [user.sub]),
+    ]);
+
+    return {
+      data: {
+        schoolName: row?.name ?? null,
+        schoolCode: row?.school_code ?? null,
+        // The signed-in principal's display name; null if the user row is
+        // missing — never fabricate a fallback like 'Principal'.
+        principalName: principal.rows[0]?.full_name ?? null,
+        academicYear: SchoolDataService.currentAcademicYear(),
+        counts: {
+          students: students.rows[0]?.n ?? 0,
+          staff: staff.rows[0]?.n ?? 0,
+          classes: 0, // classes table needs project_id; not seeded
+        },
+        // NO attendance table exists yet — return null, never fabricate.
+        attendanceToday: null,
+        pendingProofs: pendingProofs.rows[0]?.n ?? 0,
+      },
+    };
+  }
+
+  /**
+   * GET /school/students — full roster of the caller's own school, ordered by
+   * roll_no. gender/guardian/bloodGroup are projected from the `profile` jsonb.
+   */
+  async students(user: AuthedUser, unassigned = false) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status,
+              s.class_id, c.name AS class_name,
+              COALESCE(s.profile->>'gender', '')        AS gender,
+              COALESCE(s.profile->>'guardian', '')      AS guardian,
+              COALESCE(s.profile->>'bloodGroup', '')    AS blood_group
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+        WHERE s.client_id = $1 AND s.deleted_at IS NULL
+          AND ($2::boolean = false OR s.class_id IS NULL)
+        ORDER BY s.roll_no NULLS LAST, s.admission_no`,
+      [clientId, unassigned],
+    );
+
+    return {
+      data: r.rows.map((s) => ({
+        id: s.id,
+        admissionNo: s.admission_no,
+        fullName: s.full_name,
+        rollNo: s.roll_no,
+        gender: s.gender,
+        guardian: s.guardian,
+        bloodGroup: s.blood_group,
+        status: s.status,
+        classId: s.class_id,
+        className: s.class_name ?? null,
+      })),
+    };
+  }
+
+  /**
+   * POST /school/students — add a student to the caller's own school.
+   * client_id is ALWAYS the caller's client (never body-supplied). profile
+   * jsonb holds gender/guardian/bloodGroup. admission_no is unique per client
+   * → 409 on duplicate. C28: projection carries no parent phone/address/DOB.
+   */
+  async createStudent(user: AuthedUser, dto: CreateStudentDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.admissionNo || !dto.fullName) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'admissionNo and fullName are required' });
+    }
+
+    const profile = this.profileFromDto(dto);
+    try {
+      const r = await this.pool.query(
+        `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile)
+         VALUES ($1,$2,$3,$4,$5)
+         RETURNING id, admission_no, full_name, roll_no, status`,
+        [clientId, dto.admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile)],
+      );
+      return { data: this.projectStudent(r.rows[0], profile) };
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new ConflictException({ code: 'ADMISSION_TAKEN', message: 'admissionNo already exists for this school' });
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * PATCH /school/students/:id — update the caller's OWN student. A foreign
+   * student id (or one of a different school) → 404, never another tenant's row.
+   */
+  async updateStudent(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const cur = await this.pool.query(
+      `SELECT * FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    // Class assignment (reassign / unassign). The target class must belong to
+    // the caller's OWN school — never a foreign class (empty-not-leak).
+    let className: string | null = row.class_id
+      ? (await this._className(clientId, row.class_id)) ?? null
+      : null;
+    if (dto.classId !== undefined) {
+      if (dto.classId === null || dto.classId === '') {
+        className = null;
+      } else {
+        const cls = await this.pool.query(
+          `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
+            WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
+          [dto.classId, clientId],
+        );
+        if (!cls.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+        className = cls.rows[0].name;
+      }
+    }
+
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    if (dto.fullName !== undefined) { sets.push(`full_name = $${values.length + 1}`); values.push(dto.fullName); }
+    if (dto.rollNo !== undefined) { sets.push(`roll_no = $${values.length + 1}`); values.push(dto.rollNo); }
+    if (dto.status !== undefined) { sets.push(`status = $${values.length + 1}`); values.push(dto.status); }
+    if (dto.classId !== undefined) {
+      sets.push(`class_id = $${values.length + 1}`);
+      values.push(dto.classId === '' ? null : dto.classId);
+    }
+
+    // Merge profile fields (gender/guardian/bloodGroup) into the existing jsonb.
+    const profile = { ...(row.profile ?? {}), ...this.profileFromDto(dto) };
+    sets.push(`profile = $${values.length + 1}`);
+    values.push(JSON.stringify(profile));
+
+    values.push(studentId, clientId);
+    const r = await this.pool.query(
+      `UPDATE students SET ${sets.join(', ')}, updated_at = now()
+        WHERE id = $${values.length - 1} AND client_id = $${values.length} AND deleted_at IS NULL
+        RETURNING id, admission_no, full_name, roll_no, status`,
+      values,
+    );
+    return {
+      data: { ...this.projectStudent(r.rows[0], profile), classId: dto.classId === undefined ? (row.class_id ?? null) : (dto.classId === '' ? null : dto.classId), className },
+    };
+  }
+
+  /** Resolve a class name (null if missing) for a class owned by the client. */
+  private async _className(clientId: string, classId: string): Promise<string | null> {
+    const r = await this.pool.query(
+      `SELECT c.name FROM classes c JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 LIMIT 1`,
+      [classId, clientId],
+    );
+    return r.rows[0]?.name ?? null;
+  }
+
+  /** GET /school/teachers | /school/staff — the caller's own school staff by role. */
+  async roleUsers(user: AuthedUser, roleKey: 'teacher' | 'staff') {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT DISTINCT u.id, u.full_name, u.email, u.phone, u.status
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles ro ON ro.id = ur.role_id
+        WHERE u.client_id = $1 AND u.deleted_at IS NULL AND ro.key = $2
+        ORDER BY u.full_name`,
+      [clientId, roleKey],
+    );
+    return {
+      data: r.rows.map((u) => ({
+        id: u.id,
+        fullName: u.full_name,
+        email: u.email,
+        phone: u.phone,
+        status: u.status,
+      })),
+    };
+  }
+
+  /**
+   * GET /school/reports — report-group breakdowns for the caller's own school
+   * (report drill, K). Computed live from the tenant-scoped tables:
+   *   • student    — students per class (students.class_id → classes.project → client)
+   *   • attendance — per-class present/absent/total for today
+   *   • teacher    — teachers + role + assigned classes (user_classes)
+   *   • idcard     — empty: the production pipeline (qty/stages) is not exposed
+   *                  by any read endpoint yet; the client falls back to sample.
+   */
+  async reports(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const stu = await this.pool.query(
+      `SELECT c.id AS class_id, c.name AS class_name, count(s.id)::int AS count
+         FROM classes c
+         LEFT JOIN students s ON s.class_id = c.id AND s.deleted_at IS NULL
+        WHERE c.deleted_at IS NULL
+          AND c.project_id IN (SELECT id FROM projects WHERE client_id = $1)
+        GROUP BY c.id, c.name ORDER BY c.name`,
+      [clientId],
+    );
+
+    const att = await this.pool.query(
+      `SELECT c.id AS class_id, c.name AS class_name,
+              count(*) FILTER (WHERE a.status = 'present')::int AS present,
+              count(*) FILTER (WHERE a.status = 'absent')::int  AS absent,
+              count(*)::int AS total
+         FROM attendance a
+         JOIN classes c ON c.id = a.class_id
+        WHERE a.client_id = $1 AND a.att_date = CURRENT_DATE AND a.deleted_at IS NULL
+        GROUP BY c.id, c.name ORDER BY c.name`,
+      [clientId],
+    );
+
+    const t = await this.pool.query(
+      `SELECT DISTINCT u.id, u.full_name, u.status, ro.name AS role_name
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles ro ON ro.id = ur.role_id
+        WHERE u.client_id = $1 AND u.deleted_at IS NULL AND ro.key = 'teacher'
+        ORDER BY u.full_name`,
+      [clientId],
+    );
+    const teacherIds = t.rows.map((x) => x.id);
+    const uc = teacherIds.length
+      ? await this.pool.query(
+          `SELECT uc.user_id, c.name AS class_name
+             FROM user_classes uc JOIN classes c ON c.id = uc.class_id
+            WHERE uc.user_id = ANY($1)`,
+          [teacherIds],
+        )
+      : { rows: [] as { user_id: string; class_name: string }[] };
+    const classesByUser = new Map<string, string[]>();
+    for (const r of uc.rows) {
+      const arr = classesByUser.get(r.user_id) ?? [];
+      arr.push(r.class_name);
+      classesByUser.set(r.user_id, arr);
+    }
+
+    return {
+      data: {
+        groups: {
+          student: stu.rows.map((r) => ({
+            classId: r.class_id,
+            className: r.class_name,
+            count: r.count,
+          })),
+          teacher: t.rows.map((x) => ({
+            id: x.id,
+            name: x.full_name,
+            roleName: x.role_name,
+            classes: classesByUser.get(x.id) ?? [],
+          })),
+          attendance: att.rows.map((r) => ({
+            classId: r.class_id,
+            className: r.class_name,
+            present: r.present,
+            absent: r.absent,
+            total: r.total,
+          })),
+          idcard: [],
+        },
+      },
+    };
+  }
+
+  /**
+   * GET /school/profile — the caller's own profile (name/email/phone/status +
+   * school identity). Fills the Profile screen's live fields; the rest of the
+   * profile (DOB, address, designation, joining date) has no column and stays
+   * sample in the client.
+   */
+  async profile(user: AuthedUser) {
+    const r = await this.pool.query(
+      `SELECT u.id, u.full_name, u.email, u.phone, u.status,
+              c.name AS school_name, c.school_code
+         FROM users u
+         LEFT JOIN clients c ON c.id = u.client_id
+        WHERE u.id = $1`,
+      [user.sub],
+    );
+    const u = r.rows[0];
+    return {
+      data: u
+        ? {
+            id: u.id,
+            fullName: u.full_name,
+            email: u.email,
+            phone: u.phone,
+            status: u.status,
+            schoolName: u.school_name,
+            schoolCode: u.school_code,
+          }
+        : null,
+    };
+  }
+
+  /**
+   * POST /school/teachers | /school/staff — create a school user with the
+   * given role. client_id = caller's client, role resolved server-side (never a
+   * body role). Password hashed with argon2 (never stored in plaintext).
+   * User + role are atomic in one transaction. Duplicate email/phone → 409.
+   */
+  async createRoleUser(user: AuthedUser, roleKey: 'teacher' | 'staff', dto: CreateUserDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.fullName || !dto.email || !dto.phone || !dto.password) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'fullName, email, phone and password are required' });
+    }
+
+    const role = await this.pool.query('SELECT id FROM roles WHERE key = $1', [roleKey]);
+    if (!role.rows[0]) throw new NotFoundException({ code: 'ROLE_NOT_FOUND', message: `No role '${roleKey}'` });
+
+    const passwordHash = await argon2.hash(dto.password);
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      let inserted;
+      try {
+        inserted = await client.query(
+          `INSERT INTO users (client_id, email, phone, password_hash, full_name, status,
+                              email_verified, phone_verified, created_by)
+           VALUES ($1,$2,$3,$4,$5,'active',TRUE,TRUE,$6)
+           RETURNING id, full_name, email, phone, status`,
+          [clientId, dto.email, dto.phone, passwordHash, dto.fullName, user.sub],
+        );
+      } catch (err) {
+        await client.query('ROLLBACK');
+        if (isUniqueViolation(err)) {
+          throw new ConflictException({ code: 'ACCOUNT_EXISTS', message: 'An account with this email or phone already exists' });
+        }
+        throw err;
+      }
+      const u = inserted.rows[0];
+      await client.query(
+        `INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
+        [u.id, role.rows[0].id],
+      );
+      await client.query('COMMIT');
+      return {
+        data: { id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, status: u.status },
+      };
+    } catch (err) {
+      try { await client.query('ROLLBACK'); } catch { /* already rolled back */ }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** GET /school/classes — the caller's own school classes (project-scoped). */
+  async classes(user: AuthedUser, deleted = false) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (deleted) {
+      // Deleted Classes section (policy §7): name, deletion date, deleted by, restore.
+      const r = await this.pool.query(
+        `SELECT c.id, c.name, c.class_scope, c.deleted_at, c.restored_at,
+                u.full_name AS deleted_by_name, ur.full_name AS restored_by_name
+           FROM classes c
+           JOIN projects p ON p.id = c.project_id
+           LEFT JOIN users u  ON u.id  = c.deleted_by
+           LEFT JOIN users ur ON ur.id = c.restored_by
+          WHERE p.client_id = $1 AND p.deleted_at IS NULL AND c.deleted_at IS NOT NULL
+          ORDER BY c.deleted_at DESC`,
+        [clientId],
+      );
+      return {
+        data: r.rows.map((c) => ({
+          id: c.id,
+          name: c.name,
+          classScope: c.class_scope,
+          deletedAt: c.deleted_at,
+          deletedBy: c.deleted_by_name ?? null,
+          restoredAt: c.restored_at,
+          restoredBy: c.restored_by_name ?? null,
+        })),
+      };
+    }
+    const r = await this.pool.query(
+      `SELECT c.id, c.name, c.class_scope, count(s.id)::int AS student_count
+         FROM classes c
+         JOIN projects p ON p.id = c.project_id
+         LEFT JOIN students s ON s.class_id = c.id AND s.deleted_at IS NULL
+        WHERE p.client_id = $1 AND p.deleted_at IS NULL AND c.deleted_at IS NULL
+        GROUP BY c.id, c.name, c.class_scope
+        ORDER BY c.name`,
+      [clientId],
+    );
+    return { data: r.rows.map((c) => ({ id: c.id, name: c.name, classScope: c.class_scope, studentCount: c.student_count })) };
+  }
+
+  /**
+   * POST /school/classes — create a class for the caller's own school.
+   * A class needs a project_id; we create-or-reuse ONE project named
+   * "Classes <schoolCode>" for the caller's client (never a foreign project).
+   */
+  async createClass(user: AuthedUser, dto: CreateClassDto) {
+    const school = await this.schoolRow(user);
+    if (!school) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.name) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'name is required' });
+    }
+
+    const projName = `Classes ${school.school_code}`;
+    const existing = await this.pool.query(
+      `SELECT id FROM projects WHERE client_id = $1 AND name = $2 AND deleted_at IS NULL LIMIT 1`,
+      [school.id, projName],
+    );
+    let projectId = existing.rows[0]?.id;
+    if (!projectId) {
+      const ins = await this.pool.query(
+        `INSERT INTO projects (client_id, name, product_kind, status, created_by)
+         VALUES ($1,$2,'id_card','active',$3) RETURNING id`,
+        [school.id, projName, user.sub],
+      );
+      projectId = ins.rows[0].id;
+    }
+
+    const r = await this.pool.query(
+      `INSERT INTO classes (project_id, name, class_scope)
+       VALUES ($1,$2,$3) RETURNING id, name, class_scope`,
+      [projectId, dto.name, dto.classScope ?? null],
+    );
+    return { data: { id: r.rows[0].id, name: r.rows[0].name, classScope: r.rows[0].class_scope } };
+  }
+
+  /**
+   * PATCH /school/classes/:id — rename / re-scope a class owned by the caller's
+   * school. Only touches classes whose project belongs to the caller's client.
+   */
+  async updateClass(user: AuthedUser, classId: string, dto: CreateClassDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const own = await this.pool.query(
+      `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
+      [classId, clientId],
+    );
+    if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    const r = await this.pool.query(
+      `UPDATE classes SET name = COALESCE($2, name), class_scope = $3
+        WHERE id = $1 RETURNING id, name, class_scope`,
+      [classId, dto.name ?? null, dto.classScope ?? null],
+    );
+    return { data: { id: r.rows[0].id, name: r.rows[0].name, classScope: r.rows[0].class_scope } };
+  }
+
+  /**
+   * GET /school/classes/:id/impact — impact assessment shown BEFORE a class is
+   * deleted: how many active students it holds (student deletion is INDEPENDENT
+   * of class deletion — this number is what the confirmation dialog reports).
+   */
+  async classImpact(user: AuthedUser, classId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const own = await this.pool.query(
+      `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
+      [classId, clientId],
+    );
+    if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    const cnt = await this.pool.query(
+      `SELECT count(*)::int AS n FROM students WHERE class_id = $1 AND deleted_at IS NULL`,
+      [classId],
+    );
+    return { data: { id: classId, studentCount: cnt.rows[0].n } };
+  }
+
+  /**
+   * DELETE /school/classes/:id — FINAL class deletion policy.
+   * A class may be soft-deleted ONLY when it has ZERO active students. If any
+   * active student is assigned, deletion is BLOCKED (no auto-delete, no
+   * auto-reassign, no detach) with a clear count message. Student deletion is an
+   * INDEPENDENT soft-delete lifecycle and is never triggered here. Runs in a
+   * transaction with a row lock so a concurrent assignment can't slip in.
+   */
+  async deleteClass(user: AuthedUser, classId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const conn = await this.pool.connect();
+    try {
+      await conn.query('BEGIN');
+      const own = await conn.query(
+        `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL
+          FOR UPDATE`,
+        [classId, clientId],
+      );
+      if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+      const className = own.rows[0].name;
+      const cnt = await conn.query(
+        `SELECT count(*)::int AS n FROM students WHERE class_id = $1 AND deleted_at IS NULL`,
+        [classId],
+      );
+      const studentCount = cnt.rows[0].n;
+      if (studentCount > 0) {
+        await conn.query('ROLLBACK');
+        throw new ConflictException({
+          code: 'CLASS_HAS_STUDENTS',
+          studentCount,
+          message: `Cannot delete this class because ${studentCount} active students are currently assigned to it. Please reassign or remove all active student assignments before deleting this class.`,
+        });
+      }
+      await conn.query(
+        `UPDATE classes SET deleted_at = now(), deleted_by = $2 WHERE id = $1`,
+        [classId, user.sub],
+      );
+      await conn.query(
+        `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [user.sub, 'class.deleted', classId, String(clientId), JSON.stringify({ className, studentCount: 0 })],
+      );
+      await conn.query('COMMIT');
+      return { data: { id: classId, deleted: true, className, studentCount: 0 } };
+    } catch (e) {
+      try { await conn.query('ROLLBACK'); } catch (_) { /* already rolled back */ }
+      throw e;
+    } finally {
+      conn.release();
+    }
+  }
+
+  /**
+   * POST /school/students/assign — bulk (or single) reassignment of students to
+   * one of the caller's OWN classes. Serializes with class deletion via a row
+   * lock on the class: if the class was deleted concurrently, this rejects with
+   * CLASS_NOT_FOUND (no orphaned active assignments). Foreign ids are ignored.
+   */
+  async assignStudents(user: AuthedUser, dto: AssignStudentsDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const ids = Array.isArray(dto.studentIds) ? dto.studentIds.filter(Boolean) : [];
+    if (!ids.length || !dto.classId) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'studentIds[] and classId are required' });
+    }
+    const conn = await this.pool.connect();
+    try {
+      await conn.query('BEGIN');
+      const cls = await conn.query(
+        `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL
+          FOR UPDATE`,
+        [dto.classId, clientId],
+      );
+      if (!cls.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+      const r = await conn.query(
+        `UPDATE students SET class_id = $1, updated_at = now()
+          WHERE id = ANY($2::uuid[]) AND client_id = $3 AND deleted_at IS NULL`,
+        [dto.classId, ids, clientId],
+      );
+      await conn.query('COMMIT');
+      return { data: { classId: dto.classId, assigned: r.rowCount } };
+    } catch (e) {
+      try { await conn.query('ROLLBACK'); } catch (_) { /* already rolled back */ }
+      throw e;
+    } finally {
+      conn.release();
+    }
+  }
+
+  /**
+   * POST /school/classes/:id/restore — restore a soft-deleted class, preserving
+   * its ORIGINAL id. Never touches student assignments (policy: a restore must
+   * not overwrite newer assignments). Rejects if an ACTIVE class in the same
+   * school already has the same name (naming conflict). Audited.
+   */
+  async restoreClass(user: AuthedUser, classId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const conn = await this.pool.connect();
+    try {
+      await conn.query('BEGIN');
+      const own = await conn.query(
+        `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NOT NULL
+          FOR UPDATE`,
+        [classId, clientId],
+      );
+      if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+      const className = own.rows[0].name;
+      const clash = await conn.query(
+        `SELECT count(*)::int AS n FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE p.client_id = $1 AND c.name = $2 AND c.deleted_at IS NULL AND c.id <> $3`,
+        [clientId, className, classId],
+      );
+      if (clash.rows[0].n > 0) {
+        await conn.query('ROLLBACK');
+        throw new ConflictException({
+          code: 'CLASS_NAME_CONFLICT',
+          message: `A class named "${className}" already exists. Rename it before restoring.`,
+        });
+      }
+      const r = await conn.query(
+        `UPDATE classes SET deleted_at = NULL, restored_at = now(), restored_by = $2
+          WHERE id = $1 RETURNING id, name, class_scope`,
+        [classId, user.sub],
+      );
+      await conn.query(
+        `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [user.sub, 'class.restored', classId, String(clientId), JSON.stringify({ className })],
+      );
+      await conn.query('COMMIT');
+      return { data: { id: r.rows[0].id, name: r.rows[0].name, classScope: r.rows[0].class_scope } };
+    } catch (e) {
+      try { await conn.query('ROLLBACK'); } catch (_) { /* already rolled back */ }
+      throw e;
+    } finally {
+      conn.release();
+    }
+  }
+
+  /** GET /school/proofs — the caller's own school card proofs (newest first). */
+  async proofs(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT p.id, p.status, p.version, p.created_at
+         FROM proofs p
+         JOIN projects pr ON pr.id = p.project_id
+        WHERE pr.client_id = $1 AND pr.deleted_at IS NULL
+        ORDER BY p.created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((p) => ({
+        id: p.id,
+        status: p.status,
+        version: p.version,
+        createdAt: p.created_at,
+      })),
+    };
+  }
+
+  /** GET /school/notices — the caller's own school notices (newest first). */
+  async notices(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT id, title, body, created_at
+         FROM notices
+        WHERE client_id = $1 AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at })),
+    };
+  }
+
+  /** POST /school/notices — publish a notice to the caller's own school. */
+  async createNotice(user: AuthedUser, dto: CreateNoticeDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.title) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'title is required' });
+    }
+    const r = await this.pool.query(
+      `INSERT INTO notices (client_id, title, body, created_by)
+       VALUES ($1,$2,$3,$4) RETURNING id, title, body, created_at`,
+      [clientId, dto.title, dto.body ?? null, user.sub],
+    );
+    const n = r.rows[0];
+    return { data: { id: n.id, title: n.title, body: n.body, createdAt: n.created_at } };
+  }
+
+  /** GET /school/complaints — the caller's own school complaints (newest first). */
+  async complaints(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT id, subject, detail, status, created_at
+         FROM complaints
+        WHERE client_id = $1 AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((c) => ({
+        id: c.id,
+        subject: c.subject,
+        detail: c.detail,
+        status: c.status,
+        createdAt: c.created_at,
+      })),
+    };
+  }
+
+  /**
+   * PATCH /school/complaints/:id — set the status of the caller's OWN
+   * complaint. Only rows of the caller's school are touchable; a foreign id →
+   * 404. Status validated against the open/resolved/closed lifecycle.
+   */
+  async updateComplaintStatus(user: AuthedUser, complaintId: string, dto: UpdateComplaintDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!dto.status || !(COMPLAINT_STATUSES as readonly string[]).includes(dto.status)) {
+      throw new BadRequestException({ code: 'VALIDATION', message: `status must be one of ${COMPLAINT_STATUSES.join(', ')}` });
+    }
+    const r = await this.pool.query(
+      `UPDATE complaints SET status = $1, updated_at = now()
+        WHERE id = $2 AND client_id = $3 AND deleted_at IS NULL
+        RETURNING id, subject, detail, status, created_at`,
+      [dto.status, complaintId, clientId],
+    );
+    const c = r.rows[0];
+    if (!c) throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
+    return { data: { id: c.id, subject: c.subject, detail: c.detail, status: c.status, createdAt: c.created_at } };
+  }
+
+  /** Build a `profile` jsonb fragment from the student DTO (C28-safe fields only). */
+  private profileFromDto(dto: CreateStudentDto | UpdateStudentDto): Record<string, unknown> {
+    const profile: Record<string, unknown> = {};
+    if (dto.gender !== undefined) profile.gender = dto.gender;
+    if (dto.guardian !== undefined) profile.guardian = dto.guardian;
+    if (dto.bloodGroup !== undefined) profile.bloodGroup = dto.bloodGroup;
+    return profile;
+  }
+
+  /** Student projection — never exposes parent phone/address/DOB (C28/§15.4). */
+  private projectStudent(row: any, profile: Record<string, unknown>) {
+    return {
+      id: row.id,
+      admissionNo: row.admission_no,
+      fullName: row.full_name,
+      rollNo: row.roll_no,
+      gender: profile.gender ?? '',
+      guardian: profile.guardian ?? '',
+      bloodGroup: profile.bloodGroup ?? '',
+      status: row.status,
+    };
+  }
+
+  /**
+   * Indian academic year (April–March), e.g. Dec 2026 → "2026-27".
+   */
+  private static currentAcademicYear(): string {
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const start = now.getUTCMonth() + 1 >= 4 ? y : y - 1;
+    return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+  }
+}
+
+export interface CreateStudentDto {
+  admissionNo?: string;
+  fullName?: string;
+  rollNo?: number;
+  gender?: string;
+  guardian?: string;
+  bloodGroup?: string;
+}
+
+export interface UpdateStudentDto {
+  fullName?: string;
+  rollNo?: number;
+  gender?: string;
+  guardian?: string;
+  bloodGroup?: string;
+  status?: string;
+  classId?: string;
+}
+
+export interface CreateUserDto {
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  password?: string;
+}
+
+export interface CreateClassDto {
+  name?: string;
+  classScope?: string;
+}
+
+/** Bulk-assign a list of students to one class (Unassigned Students → class). */
+export interface AssignStudentsDto {
+  studentIds: string[];
+  classId: string;
+}
+
+export interface CreateNoticeDto {
+  title?: string;
+  body?: string;
+}
+
+export interface UpdateComplaintDto {
+  status?: string;
+}
