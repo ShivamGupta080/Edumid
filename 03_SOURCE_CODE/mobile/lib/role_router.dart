@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'coordinator/coordinator_app.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
@@ -48,6 +49,8 @@ class RoleRouter {
         return const SuperPrincipalApp();
       case 'staff':
         return StaffApp(api: api);
+      case 'school_coordinator':
+        return CoordinatorApp(api: api);
       case 'driver':
         return const DriverDashboard();
       case 'vendor_admin':
