@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../principal/principal_widgets.dart' show showBlockedDialog;
 import '../staff/bus_manifest_screen.dart';
 import '../staff/gate_scan_screen.dart';
 import 'edumid_drawer.dart';
@@ -51,8 +52,10 @@ class StaffDashboard extends StatelessWidget {
                 child: const Icon(Icons.person),
               ),
               title: const Text('Profile'),
-              subtitle: const Text('Name: — · Role: Staff · Edit coming soon'),
+              subtitle: const Text('Name: — · Role: Staff · Edit not backend-backed'),
               trailing: const Icon(Icons.chevron_right),
+              onTap: () => showBlockedDialog(context, 'Profile',
+                  'No PATCH /staff/profile or change-password route exists; profile editing is not backend-backed (honest blocked-state).'),
             ),
           ),
           const SizedBox(height: 24),
