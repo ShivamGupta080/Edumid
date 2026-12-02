@@ -64,7 +64,7 @@ Screen list = `PROTOTYPE_COMPLIANCE.md` rows 1–49. Status key: `present` / `pa
 | 21 | settings | principal_app_prototype | principal_extras.dart | divergent | only notification card; theme/bio/language/delegation/formset/sign-out missing |
 | 22 | profile | principal_app_prototype | principal_extras.dart | partial | 4 action chips stubs (incl Sign out); lock banner + sign blocks + security missing |
 | 23 | teachers | principal_app_prototype | principal_members.dart | partial→in-progress | **Assign-class → real PATCH /school/teachers/:id/classes (P-112, done)**; View stub + 3 mini-chips remain |
-| 24 | staff | principal_app_prototype | principal_members.dart | partial | Assign-role stub (P-113) + View stub |
+| 24 | staff | principal_app_prototype | principal_members.dart | partial→in-progress | **Assign-role → honest blocked-reason dialog (P-113, C73 pending)**; View stub remains |
 | 25 | transport | principal_app_prototype | principal_transport_flows.dart | present | live-GPS button (addition, B3-gated) |
 | 26 | products | principal_app_prototype | principal_vorder.dart | partial | cart badge + conn-banner; header copy divergent |
 | 27 | product | principal_app_prototype | principal_vorder.dart | partial | cover media, gallery, feature chips, description missing |

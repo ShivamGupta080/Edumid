@@ -20,9 +20,10 @@
 - **Deps:** P-101. **Files:** `mobile/lib/principal/principal_members.dart`, `mobile/lib/api.dart`, `backend/src/modules/school/school-data.service.ts`, `school-data.controller.ts`, `school-data.teacher-assign.spec.ts`.
 - **Status:** VERIFIED. **Tests:** 8/8 jest (4 P-111 + 4 P-112), backend tsc clean, flutter analyze 0 errors. **Evidence:** commit `fix(principal)` P-112. **Next:** P-113.
 
-### P-113 · M1 Core ops — staff/teacher assignment (assign-role/assign-subject)
-- **Deliverable:** wire assign-role + assign-subject to `createStaff`/`createTeacher` where backed; hide if no backing (OD-8).
-- **Deps:** P-101. **Status:** READY. **Next:** P-114.
+### P-113 · M1 Core ops — staff/teacher role & subject assignment (screen 23/24)
+- **Deliverable:** honest disposition per §13/§19 — `Assign role` (staff) + `Assign subject` (teacher) are **prototype design stubs with no approved backend rule**. Wired both to a clear **blocked-reason dialog** (no fake success, no invented hierarchy). `assign-role` blocked pending C73 channel-access rule (BR-012 role-grant hierarchy); `assign-subject` blocked — no subject entity exists.
+- **Deps:** P-101. **Files:** `mobile/lib/principal/principal_members.dart` (`_showBlocked` helper + 2 chips).
+- **Status:** VERIFIED (honest blocked). **Tests:** flutter analyze 0 errors. **Evidence:** commit `fix(principal)` P-113. **Blockers:** OD-8/C73 (assign-role), subject-model (assign-subject) — both DEFERRED_WITH_REASON. **Next:** P-114.
 
 ### P-114 · M1 Core ops — notifications centre + mark-read
 - **Deliverable:** notification list + per-item mark-read wired to `notifications/*` (centre exists).

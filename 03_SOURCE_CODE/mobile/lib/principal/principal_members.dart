@@ -8,6 +8,22 @@ import 'principal_widgets.dart';
 import 'principal_transport_flows.dart';
 import 'principal_live_tracking.dart';
 
+/// Honest blocked-state dialog (P-113): a control whose backend/business rule is
+/// genuinely unresolved shows a clear reason — never a fake success, never a
+/// silently-dead button (§13, §19).
+Future<void> _showBlocked(BuildContext context, String title, String reason) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(reason),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+      ],
+    ),
+  );
+}
+
 /// TEACHERS (H): `GET /school/teachers`, live-wired.
 class TeachersScreen extends StatefulWidget {
   const TeachersScreen({super.key, required this.api, required this.onAdd});
@@ -198,6 +214,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
                     PrActionChip('View', icon: Icons.visibility_outlined),
                     PrActionChip('Assign class', icon: Icons.school_outlined,
                         onTap: () => _assignClass(m)),
+                    PrActionChip('Assign subject', icon: Icons.menu_book_outlined,
+                        onTap: () => _showBlocked(context, 'Assign subject',
+                            'Subject-wise assignment is not yet modeled (no subject entity). Subject assignment is pending an approved subject model.')),
                   ],
                 ),
               ],
@@ -325,7 +344,9 @@ class _StaffScreenState extends State<StaffScreen> {
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   StatusChip(status, dot: true),
                   PrActionChip('View', icon: Icons.visibility_outlined),
-                  PrActionChip('Assign role', icon: Icons.supervisor_account_outlined),
+                  PrActionChip('Assign role', icon: Icons.supervisor_account_outlined,
+                      onTap: () => _showBlocked(context, 'Assign role',
+                          'Role assignment is pending the C73 channel-access rule (owner decision). No role is changed.')),
                 ]),
               ],
             ),
