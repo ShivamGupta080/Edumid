@@ -14,6 +14,14 @@
   child backend process dies with `STATUS_DLL_INIT_FAILED (0xC0000142)` on connection. Backend on
   :3000 cannot serve DB-backed routes while the cluster is down. Code writing continues; live
   end-to-end testing is blocked until the cluster recovers (Windows DLL/AV or process-env issue).
+- **B5 — checkout is a NEW direct-order concept (owner decision needed)**: the prototype checkout
+  (cart → address → bill → pay → done, `PR_ecPlaced={id,total,eta}`) is a cart-based direct
+  purchase. The backend has NO direct-order model — `print_orders` is tied to projects/quotes, and
+  `commerce/` exposes only read-only `client/orders|quotes|shipments` + `forms`. The honest full fix
+  is a new `client_orders` + `client_order_items` model, `POST /client/orders`, tenant isolation,
+  audit, and a 5-step UI. This is the largest single gap; NOT fake-implemented (a fake "Place order"
+  SnackBar would violate the no-fake-success rule). Deferred pending owner sign-off on the new
+  direct-order concept.
 
 ## Decisions honored (latest approved owner decision wins — Command §2)
 - PostgreSQL approved. Flutter approved (existing-repo audit done).
