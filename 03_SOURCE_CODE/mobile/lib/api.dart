@@ -532,4 +532,52 @@ class Api {
   /// GET /transport/drivers — drivers + routes of the caller's own school
   /// (client-scoped). Backs the Owner "Transport" screen (J).
   Future<List<dynamic>> transportDrivers() => _schoolList('/transport/drivers');
+
+  // ─── Vendor / Field-Executive (vendor-scoped) reads ────────────────────────
+  //
+  // These map to controller routes guarded by `@RequireScope('vendor')`, i.e.
+  // they require the JWT `vendor` claim. Verified against the backend modules:
+  //   GET    /clients                                   (clients.controller)
+  //   GET    /clients/:clientId/students                (data/students.controller)
+  //   GET    /clients/:clientId/students/roster-counts  (data/students.controller)
+  //   PATCH  /clients/:clientId/students/:studentId     (data/students.controller)
+  // ScopeGuard denies any caller without a vendor tenant (403 SCOPE), so these
+  // are only reachable for vendor roles carrying a `vendor` claim.
+
+  /// GET /clients — the caller's vendor assigned clients (schools).
+  /// Returns `{id, school_code, name}` rows. Backs "Assigned schools".
+  Future<List<dynamic>> vendorClients() => _schoolList('/clients');
+
+  /// GET /clients/:clientId/students — the roster of ONE assigned client.
+  /// Returns `{id, admission_no, roll_no, full_name, class_id, status, profile,
+  /// custom_fields}`. A foreign client id yields 404 (never another tenant).
+  Future<List<dynamic>> vendorStudents(String clientId) =>
+      _schoolList('/clients/$clientId/students');
+
+  /// GET /clients/:clientId/students/roster-counts — per-class counts
+  /// `[{class_id, class_name, student_count}]`. Backs the class filter chips.
+  Future<List<dynamic>> vendorRosterCounts(String clientId) =>
+      _schoolList('/clients/$clientId/students/roster-counts');
+
+  /// PATCH /clients/:clientId/students/:studentId — collect permitted fields.
+  /// Body matches UpdateStudentDto: {full_name?, admission_no?, roll_no?,
+  /// class_id?, profile?, custom_fields?}. Returns the updated student row.
+  Future<Map<String, dynamic>> vendorUpdateStudent(
+          String clientId, String studentId, Map<String, dynamic> body) =>
+      _schoolPatch('/clients/$clientId/students/$studentId', body);
+
+  // ─── Notifications (user-scoped, any authenticated role) ────────────────────
+
+  /// GET /notifications — the signed-in user's in-app notifications.
+  /// Returns `{data:{unread:int, notifications:[{id,event_key,title,body,status,
+  /// read_at,created_at}]}}`; we surface the `data` map.
+  Future<Map<String, dynamic>> notifications() => _schoolMap('/notifications');
+
+  /// POST /notifications/:id/read — mark ONE notification read. Returns true
+  /// on 2xx. There is no mark-all endpoint (see honest-block on the screen).
+  Future<bool> markNotificationRead(String id) async {
+    final r = await _post('/notifications/$id/read', {});
+    if (r.statusCode >= 200 && r.statusCode < 300) return true;
+    throw Exception('notifications/$id/read ${r.statusCode} ${_errText(r)}');
+  }
 }

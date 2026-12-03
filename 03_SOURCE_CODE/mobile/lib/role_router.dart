@@ -8,22 +8,25 @@ import 'dashboards/student_dashboard.dart';
 import 'owner/owner_app.dart';
 import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
-import 'roster_screen.dart';
 import 'sp/sp_app.dart';
 import 'staff/staff_app.dart';
 import 'teacher/teacher_app.dart';
+import 'vendor/vendor_app.dart';
 import 'vice_principal/vice_principal_app.dart';
 
 /// Maps the server-resolved role string (from the login response) to the right
 /// dashboard widget. The app NEVER decides role itself — it only routes to UI
 /// for whatever role the backend returned (§9/§13.5).
 ///
-/// Vendor roles (vendor_admin, main_vendor, production_manager) all route to
-/// the existing field-staff RosterScreen, since the field staff IS the vendor.
+/// Vendor roles (vendor_admin, main_vendor, production_manager) all route to the
+/// vendor Field-Executive app ([VendorApp]), a faithful port of
+/// `vendor_fe_app_prototype.html`. The app threads the [Api] and loads only
+/// vendor-scoped endpoints (`@RequireScope('vendor')`); anything without a
+/// confirmed endpoint/permission renders the honest blocked-state.
 class RoleRouter {
   RoleRouter._();
 
-  /// Roles that use the offline vendor roster/capture/sync flow.
+  /// Roles that use the vendor Field-Executive collection/production app.
   static const Set<String> vendorRoles = {
     'vendor_admin',
     'main_vendor',
@@ -62,7 +65,7 @@ class RoleRouter {
       case 'vendor_admin':
       case 'main_vendor':
       case 'production_manager':
-        return RosterScreen(api: api, clientId: clientId);
+        return VendorApp(api: api);
       case 'pending_applicant':
       default:
         return PendingApprovalScreen(role: r.isEmpty ? null : r);
