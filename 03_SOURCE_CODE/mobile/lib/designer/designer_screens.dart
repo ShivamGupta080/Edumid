@@ -58,7 +58,7 @@ enum DsAct {
   applyCorrection, resolveCorrection, replyCorrection, resubmit,
   batchClass, batchSingle, toggleCut, tick, handoff,
   downloadBrief, viewSnapshot, submitReview, ticketSend,
-  signIn, forgot, verifyOtp, resetDone, backLogin, changePassword,
+  signIn, forgot, verifyOtp, resetDone, backLogin, changePassword, editProfile,
   logout,
 }
 
@@ -2165,6 +2165,9 @@ class DsProfileScreen extends StatelessWidget {
                 MapEntry('Password', '••••••••'),
               ]),
               const SizedBox(height: 10),
+              PrButton('Edit profile', icon: Icons.edit_outlined,
+                  onTap: () => onAct(DsAct.editProfile, null), outlined: true),
+              const SizedBox(height: 8),
               PrButton('Change password', icon: Icons.lock_reset,
                   onTap: () => onAct(DsAct.changePassword, null), outlined: true),
             ],

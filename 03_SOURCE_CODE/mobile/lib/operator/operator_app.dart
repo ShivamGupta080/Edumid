@@ -204,6 +204,11 @@ class _OperatorAppState extends State<OperatorApp> {
         builder: (_) => ChangePasswordDialog(api: widget.api),
       );
 
+  void _editProfile() => showDialog<void>(
+        context: context,
+        builder: (_) => EditProfileDialog(api: widget.api),
+      );
+
   Future<void> _signOut() async {
     var serverOk = true;
     try {
@@ -307,7 +312,8 @@ class _OperatorAppState extends State<OperatorApp> {
           onSubmit: _submitIssue,
           onBlocked: _blocked),
       'activity' => OpActivityScreen(jobs: _jobs, queueLen: _queueLen),
-      'profile' => OpProfileScreen(onChangePwd: _changePwd, onSignOut: _signOut),
+      'profile' => OpProfileScreen(
+          onEditProfile: _editProfile, onChangePwd: _changePwd, onSignOut: _signOut),
       _ => OpHomeScreen(
           jobs: _jobs, issues: _issues, onNav: _go, onBlocked: _blocked),
     };

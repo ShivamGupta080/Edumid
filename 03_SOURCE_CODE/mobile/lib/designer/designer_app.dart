@@ -225,6 +225,11 @@ class _DesignerAppState extends State<DesignerApp> {
           context: context,
           builder: (_) => ChangePasswordDialog(api: widget.api),
         );
+      case DsAct.editProfile:
+        showDialog<void>(
+          context: context,
+          builder: (_) => EditProfileDialog(api: widget.api),
+        );
       case DsAct.signIn:
         _blocked('Sign in',
             'No in-app re-auth endpoint — the app is already authenticated via '

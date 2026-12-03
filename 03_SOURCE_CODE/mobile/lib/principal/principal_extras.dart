@@ -623,8 +623,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('My profile', trailing: PrActionChip('Edit', icon: Icons.edit_outlined,
-            onTap: () => showBlockedDialog(context, 'Edit profile',
-                'Only GET /school/profile exists (no PATCH) — profile editing is pending an M8 profile-update endpoint.'))),
+            onTap: () async {
+              final changed = await showDialog<bool>(
+                context: context,
+                builder: (_) => EditProfileDialog(
+                  api: widget.api,
+                  initialName: (p?['fullName'] as String?) ?? '',
+                ),
+              );
+              if (changed == true) await _load();
+            })),
         Text('C58: Your profile and password are managed from here.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),

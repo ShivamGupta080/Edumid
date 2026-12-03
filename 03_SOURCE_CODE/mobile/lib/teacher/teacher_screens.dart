@@ -2152,8 +2152,10 @@ class TeacherProfileScreen extends StatelessWidget {
           children: [
             PrButton('Edit personal details',
                 icon: Icons.edit_outlined, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Edit personal details',
-                    'No PATCH /school/profile endpoint exists; teacher profile editing is not backend-backed.')),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => EditProfileDialog(api: api),
+                )),
             PrButton('Lock profile',
                 icon: Icons.lock_outline, outlined: true, expanded: false,
                 onTap: () => showBlockedDialog(context, 'Lock profile',

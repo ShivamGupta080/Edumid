@@ -320,7 +320,11 @@ class VendorProfileScreen extends StatelessWidget {
         ),
         const DemoBanner(message: 'Demo data — no vendor profile endpoint'),
         const SizedBox(height: 14),
-        PrButton('Edit', icon: Icons.edit_outlined, outlined: true, onTap: () => blocked('Edit profile')),
+        PrButton('Edit', icon: Icons.edit_outlined, outlined: true,
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => EditProfileDialog(api: api),
+            )),
         const SizedBox(height: 8),
         PrButton('Lock', icon: Icons.lock_outline, outlined: true, onTap: () => blocked('Lock profile')),
         const SizedBox(height: 8),

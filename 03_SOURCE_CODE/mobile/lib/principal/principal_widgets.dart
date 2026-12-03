@@ -123,6 +123,96 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
   }
 }
 
+/// Self-service edit of the user's own display name (P-171, PATCH /auth/profile).
+/// Pops `true` on success so the caller refreshes the displayed name.
+class EditProfileDialog extends StatefulWidget {
+  const EditProfileDialog({super.key, required this.api, this.initialName = ''});
+  final Api api;
+  final String initialName;
+
+  @override
+  State<EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<EditProfileDialog> {
+  late final TextEditingController _name;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Name cannot be empty.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final err = await widget.api.updateProfile(name);
+      if (!mounted) return;
+      if (err == null) {
+        Navigator.pop(context, true);
+      } else {
+        setState(() => _error = err);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('Edit profile'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(
+              labelText: 'Display name',
+              helperText: 'Your name as shown across the app',
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_error!, style: TextStyle(color: cs.error)),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Loading skeleton rows (used while a school collection loads).
 class PrSkeletonList extends StatelessWidget {
   const PrSkeletonList({super.key, this.rows = 5});

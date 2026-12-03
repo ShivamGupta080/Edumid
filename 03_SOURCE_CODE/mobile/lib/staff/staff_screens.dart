@@ -1621,9 +1621,10 @@ class StaffProfileScreen extends StatelessWidget {
             PrButton('Edit Profile',
                 icon: Icons.edit_outlined,
                 expanded: false,
-                onTap: () => onBlocked('Edit profile',
-                    'No PATCH /staff/profile endpoint exists; staff profile '
-                    'editing is not backend-backed (honest blocked-state).')),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => EditProfileDialog(api: api),
+                )),
             PrButton('Lock',
                 icon: Icons.lock_outline, outlined: true, expanded: false,
                 onTap: () => onBlocked('Lock profile',

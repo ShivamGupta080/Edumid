@@ -84,6 +84,25 @@ class Api {
     return 'Password change failed (${r.statusCode})';
   }
 
+  /// Update the signed-in user's own display name (P-171). Returns null on
+  /// success, or a user-facing error message string on failure.
+  Future<String?> updateProfile(String fullName) async {
+    final r = await _patch('/auth/profile', {'fullName': fullName});
+    if (r.statusCode == 200) return null;
+    try {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        final msg = body['message'];
+        if (msg is String && msg.isNotEmpty) return msg;
+        final code = body['code'];
+        if (code is String) return code;
+      }
+    } catch (_) {
+      // fall through to the generic message.
+    }
+    return 'Profile update failed (${r.statusCode})';
+  }
+
   /// Fetch the student roster for a client (tenant-scoped server-side).
   Future<List<dynamic>> students(String clientId) async {
     final r = await _get('/clients/$clientId/students');

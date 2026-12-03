@@ -1289,9 +1289,11 @@ class OpActivityScreen extends StatelessWidget {
 class OpProfileScreen extends StatelessWidget {
   const OpProfileScreen({
     super.key,
+    required this.onEditProfile,
     required this.onChangePwd,
     required this.onSignOut,
   });
+  final VoidCallback onEditProfile;
   final VoidCallback onChangePwd;
   final VoidCallback onSignOut;
 
@@ -1377,6 +1379,13 @@ class OpProfileScreen extends StatelessWidget {
               MapEntry('Email (registered)', me.email),
               MapEntry('Password', '••••••••'),
             ]),
+          ),
+        ),
+        _pad(
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: PrButton('Edit profile',
+                icon: Icons.edit_outlined, outlined: true, onTap: onEditProfile),
           ),
         ),
         _pad(
