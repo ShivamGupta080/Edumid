@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'accountant/accountant_app.dart';
 import 'coordinator/coordinator_app.dart';
 import 'designer/designer_app.dart';
 import 'driver/driver_app.dart';
@@ -88,6 +89,13 @@ class RoleRouter {
         return SuperPrincipalApp(api: api);
       case 'staff':
         return StaffApp(api: api);
+      case 'accountant':
+        // School Accountant (C15, amended by D-ACCOUNTANT-MOBILE): school-side
+        // billing. LIVE wires are `GET /client/invoices` (+ derived KPIs); the
+        // settlement/expenses/periods/reconcile/P&L screens are honest-blocked
+        // vendor/platform finance (C83/C85/C77) and payment actions are
+        // gateway-webhook-only (C87/BR-090). See accountant_app.dart.
+        return AccountantApp(api: api);
       case 'school_coordinator':
         return CoordinatorApp(api: api);
       case 'operator':
