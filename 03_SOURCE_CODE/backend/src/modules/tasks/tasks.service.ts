@@ -138,11 +138,23 @@ export class TasksService {
         throw new BadRequestException({ code: 'VALIDATION', message: 'client_id is required for this scope' });
       }
       clientId = dto.client_id;
-      const c = await this.pool.query(
-        `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
-        [clientId],
-      );
-      if (!c.rows[0]) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+      if (this.isSuperAdmin(user)) {
+        // Platform scope: any existing client.
+        const c = await this.pool.query(
+          `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+          [clientId],
+        );
+        if (!c.rows[0]) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+      } else {
+        // Vendor scope: the client MUST belong to the caller's vendor (owner or
+        // servicing) — fixes M9 IDOR (vendor-supplied client_id was only
+        // existence-checked, never matched against user.vendor → cross-tenant write).
+        const c = await this.pool.query(
+          `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
+          [clientId, user.vendor],
+        );
+        if (!c.rows[0]) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+      }
     } else {
       // School caller: tenant isolation — client_id is the caller's OWN client.
       const own = await this.resolveClient(user);
