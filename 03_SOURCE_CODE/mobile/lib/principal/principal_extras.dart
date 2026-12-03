@@ -682,8 +682,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     builder: (_) => ChangePasswordDialog(api: widget.api),
                   )),
               PrActionChip('Notification settings', icon: Icons.notifications_outlined,
-                  onTap: () => showBlockedDialog(context, 'Notification settings',
-                      'Notification settings have no backend endpoint — no preference is persisted.')),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => NotificationPrefsScreen(api: widget.api),
+                  ))),
               PrActionChip('Sign out', icon: Icons.logout, onTap: _signOut),
             ]),
           ],

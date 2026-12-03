@@ -213,6 +213,194 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   }
 }
 
+/// C55 notification preferences screen (shared): real GET/POST
+/// /notifications/preferences. Every category x channel toggle reflects the
+/// caller's OWN preferences; `in_app` is locked ON (C55 mandatory), sms is
+/// shown only for the SMS categories, email only for the email categories, and
+/// enabling whatsapp requires explicit consent (C55).
+class NotificationPrefsScreen extends StatefulWidget {
+  const NotificationPrefsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<NotificationPrefsScreen> createState() => _NotificationPrefsScreenState();
+}
+
+class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
+  static const List<String> _categories = [
+    'approval', 'proof', 'quote', 'invoice', 'payment', 'complaint',
+    'account_event', 'otp', 'security_alert', 'urgent_approval', 'delivery_update',
+  ];
+  static const Set<String> _emailCats = {
+    'approval', 'proof', 'quote', 'invoice', 'payment', 'complaint', 'account_event',
+  };
+  static const Set<String> _smsCats = {
+    'otp', 'security_alert', 'urgent_approval', 'delivery_update',
+  };
+
+  /// event_key -> {channel -> enabled}. Absent = default on (C55).
+  Map<String, Map<String, bool>> _prefs = {};
+  bool _loading = true;
+  String? _error;
+  String? _savingKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await widget.api.notificationPreferences();
+      final m = <String, Map<String, bool>>{};
+      for (final r in rows) {
+        final e = (r as Map<String, dynamic>)['event_key'] as String? ?? '';
+        final c = r['channel'] as String? ?? '';
+        if (e.isEmpty || c.isEmpty) continue;
+        m.putIfAbsent(e, () => {})[c] = r['enabled'] == true;
+      }
+      if (!mounted) return;
+      setState(() { _prefs = m; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load notification preferences.'; _loading = false; });
+    }
+  }
+
+  bool _enabled(String eventKey, String channel) =>
+      _prefs[eventKey]?[channel] ?? true;
+
+  Future<void> _toggle(String eventKey, String channel, bool value) async {
+    if (channel == 'in_app') return; // C55 mandatory — never off.
+    // Revert optimistically on cancel/error so the UI never lies.
+    final previous = _enabled(eventKey, channel);
+    setState(() {
+      _prefs.putIfAbsent(eventKey, () => {})[channel] = value;
+      _savingKey = '$eventKey:$channel';
+    });
+    try {
+      var consent = false;
+      if (value && channel == 'whatsapp') {
+        if (!mounted) return;
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Enable WhatsApp notifications?'),
+            content: const Text(
+                'WhatsApp delivery requires your explicit consent (C55). '
+                'Notifications may be sent to your registered phone number.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Consent & enable')),
+            ],
+          ),
+        );
+        consent = ok == true;
+        if (!consent) {
+          if (mounted) setState(() {
+            _prefs[eventKey]?[channel] = previous;
+            _savingKey = null;
+          });
+          return;
+        }
+      }
+      await widget.api.setNotificationPreference(
+          eventKey, channel, value, whatsappConsent: consent ? true : null);
+      if (!mounted) return;
+      setState(() { _savingKey = null; });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('$eventKey · $channel ${value ? 'enabled' : 'disabled'}.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _prefs[eventKey]?[channel] = previous;
+        _savingKey = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save preference: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notification preferences')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(onPressed: _load, child: const Text('Retry')),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    PrBanner(
+                      icon: Icons.info_outline,
+                      child: const Text(
+                          'C55: in-app is always on. Email, SMS and WhatsApp '
+                          'follow category rules; WhatsApp needs your consent.'),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final cat in _categories) ...[
+                      _categoryCard(context, cat),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                ),
+    );
+  }
+
+  Widget _categoryCard(BuildContext context, String category) {
+    final cs = Theme.of(context).colorScheme;
+    final channels = <String>[
+      'in_app',
+      if (_emailCats.contains(category)) 'email',
+      if (_smsCats.contains(category)) 'sms',
+      'whatsapp',
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: cs.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(category.replaceAll('_', ' '),
+                style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface)),
+            const SizedBox(height: 4),
+            for (final ch in channels)
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(ch == 'in_app' ? 'In-app (always on)' : ch),
+                value: ch == 'in_app' ? true : _enabled(category, ch),
+                onChanged: ch == 'in_app'
+                    ? null
+                    : _savingKey == '$category:$ch'
+                        ? null
+                        : (v) => _toggle(category, ch, v),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Loading skeleton rows (used while a school collection loads).
 class PrSkeletonList extends StatelessWidget {
   const PrSkeletonList({super.key, this.rows = 5});

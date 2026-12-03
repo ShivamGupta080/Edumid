@@ -637,6 +637,28 @@ class Api {
     throw Exception('notifications/$id/read ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /notifications/preferences — the caller's own per-event per-channel
+  /// preferences (C55). Returns [{event_key, channel, enabled, updated_at}].
+  Future<List<dynamic>> notificationPreferences() =>
+      _schoolList('/notifications/preferences');
+
+  /// POST /notifications/preferences — set one per-event per-channel preference
+  /// (C55). `whatsappConsent` must be true to enable the whatsapp channel.
+  /// Throws on non-2xx.
+  Future<void> setNotificationPreference(
+      String eventKey, String channel, bool enabled,
+      {bool? whatsappConsent}) async {
+    final r = await _post('/notifications/preferences', {
+      'event_key': eventKey,
+      'channel': channel,
+      'enabled': enabled,
+      if (whatsappConsent != null) 'whatsapp_consent': whatsappConsent,
+    });
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('notifications/preferences ${r.statusCode} ${_errText(r)}');
+    }
+  }
+
   // ─── Ops / Machine-Operator (C45 stage progress) ───────────────────────────
   //
   // Verified against backend/src/modules/ops/ops.controller.ts + ops.service.ts
