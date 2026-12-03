@@ -58,10 +58,19 @@ void main() {
     expect(find.text('Priya Menon'), findsOneWidget);
     expect(find.text('Accountant'), findsWidgets);
     expect(find.text('Green Valley Public School'), findsOneWidget);
-    // live ledger: billed 13,500 · collected 6,500 · outstanding 7,000
-    expect(find.text('\u20b913,500'), findsOneWidget);
-    expect(find.text('\u20b96,500'), findsOneWidget);
-    expect(find.text('\u20b97,000'), findsOneWidget);
+    // Prototype Home cards (accountant_app_prototype.html L2173-2176):
+    // Outstanding · Collected · Net payable to vendors · Net profit.
+    // "Total billed" is NOT a Home card — it lives on the Invoices screen only.
+    // live ledger: outstanding 7,000 · collected 6,500.
+    expect(find.text('Outstanding'), findsWidgets);
+    expect(find.text('Collected'), findsWidgets);
+    expect(find.text('Net payable to vendors'), findsWidgets);
+    expect(find.text('Net profit'), findsWidgets);
+    expect(find.text('\u20b97,000'), findsOneWidget); // Outstanding
+    expect(find.text('\u20b96,500'), findsOneWidget); // Collected
+    // Net payable to vendors + Net profit are honest-blocked for the
+    // client-scoped School Accountant (vendor/super_admin-only finance) -> '—'.
+    expect(find.text('\u2014'), findsNWidgets(2));
   });
 
   testWidgets('settlement action opens the honest-blocked screen',

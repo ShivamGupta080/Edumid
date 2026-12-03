@@ -206,7 +206,6 @@ class AccountantHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final rows = live ? invoices : AData.invoices;
-    final billed = AData.totalBilled(rows);
     final collected = AData.collected(rows);
     final outstanding = AData.outstanding(rows);
     return ListView(
@@ -270,16 +269,16 @@ class AccountantHomeScreen extends StatelessWidget {
               onTap: () => onOpen('payments'),
             ),
             StatCard(
-              icon: Icons.receipt_outlined,
-              value: '\u20b9${AData.inr(billed)}',
-              label: 'Total billed',
-              onTap: () => onOpen('invoices'),
-            ),
-            StatCard(
               icon: Icons.account_balance_outlined,
               value: '\u2014',
               label: 'Net payable to vendors',
               onTap: () => onOpen('settlement'),
+            ),
+            StatCard(
+              icon: Icons.trending_up_outlined,
+              value: '\u2014',
+              label: 'Net profit',
+              onTap: () => onOpen('profit'),
             ),
           ],
         ),
