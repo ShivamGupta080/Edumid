@@ -1,0 +1,169 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import * as argon2 from 'argon2';
+import { Pool } from 'pg';
+import { createApp } from '../src/main';
+import { uniqueEmail, uniquePhone } from './helpers/unique';
+
+/**
+ * Transport driver linkage (NEXT_SCOPE_PACKAGE §5, owner-ruled backend build).
+ *
+ * The owner ruling AUTHORIZES the backend half: a users account (role=driver) linked to a
+ * transport_drivers row (migration 0031) so report() server-resolves the caller's OWN driver —
+ * a driver can never post a fix for, or overwrite, another driver's row. A school admin can bind
+ * route/vehicle on a driver in their OWN school (C22 — no cross-campus). All driver actions audited.
+ *
+ * The driver MOBILE app and LIVE GPS tracking stay EXCLUDED (no Flutter change, B3/C75 privacy
+ * unapproved) — this spec is backend-only.
+ *
+ *   POST /transport/locations — driver token: server-resolves own driver_id (body driverId ignored
+ *                               if absent, 403 if it mismatches own). School-admin token: client path.
+ *   PATCH /transport/drivers/:id — school admin binds route/vehicle (school-scoped).
+ */
+describe('Transport driver linkage (e2e)', () => {
+  let app: INestApplication;
+  let pool: Pool;
+  const password = 'Str0ngPass!23';
+
+  beforeAll(async () => {
+    app = await createApp(); await app.init();
+    pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://edumid:***@localhost:5432/edumid' });
+  });
+  afterAll(async () => { await app.close(); await pool.end(); });
+
+  async function roleId(key: string): Promise<string> {
+    const r = await pool.query('SELECT id FROM roles WHERE key = $1', [key]);
+    return r.rows[0].id as string;
+  }
+
+  async function seedSchool(schoolCode: string) {
+    const v = await pool.query(
+      `INSERT INTO vendors (vendor_code, name, kind, status) VALUES ($1,$2,'sub_vendor','active')
+       ON CONFLICT (vendor_code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [schoolCode, `V ${schoolCode}`],
+    );
+    const vendorId = v.rows[0].id;
+    const c = await pool.query(
+      `INSERT INTO clients (school_code, name, owner_vendor_id, status) VALUES ($1,$2,$3,'active') RETURNING id, name`,
+      [`${schoolCode}-${Date.now()}`, 'Test School', vendorId],
+    );
+    return { clientId: c.rows[0].id as string, clientName: c.rows[0].name as string };
+  }
+
+  async function seedSchoolUser(clientId: string, roleKey: string, fixedId?: string) {
+    const email = uniqueEmail(roleKey);
+    const hash = await argon2.hash(password);
+    const u = await pool.query(
+      `INSERT INTO users (id, email, phone, password_hash, full_name, status, email_verified, phone_verified, client_id)
+       VALUES (COALESCE($5, gen_random_uuid()), $1,$2,$3,$4,'active',TRUE,TRUE,$6) RETURNING id`,
+      [email, uniquePhone(), hash, roleKey, fixedId ?? null, clientId],
+    );
+    const userId = u.rows[0].id as string;
+    await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, await roleId(roleKey)]);
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    return { token: login.body.accessToken as string, userId };
+  }
+
+  /** Seed a transport_drivers row optionally linked to a user (migration 0031 user_id). */
+  async function seedDriver(clientId: string, id: string, name: string, userId?: string) {
+    await pool.query(
+      `INSERT INTO transport_drivers (id, client_id, name, driver_code, mobile, vehicle, route, status, gps_enabled, user_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'Active',TRUE,$8)
+       ON CONFLICT (id) DO UPDATE SET
+         client_id = EXCLUDED.client_id, user_id = EXCLUDED.user_id, name = EXCLUDED.name,
+         driver_code = EXCLUDED.driver_code, mobile = EXCLUDED.mobile, vehicle = EXCLUDED.vehicle,
+         route = EXCLUDED.route`,
+      [id, clientId, name, `DRV-${id.toUpperCase()}`, '+91 90000 00000', 'UP-16-B-9999', 'r1', userId ?? null],
+    );
+  }
+
+  async function driverRow(id: string) {
+    const r = await pool.query('SELECT id, route, vehicle, user_id, client_id FROM transport_drivers WHERE id = $1', [id]);
+    return r.rows[0];
+  }
+
+  it('driver posts a fix for its OWN row (server-resolved, no body driverId needed)', async () => {
+    const school = await seedSchool('TL-A');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld1', 'Driver One');
+    // link the driver login to the registry row (server resolves own driver via user_id)
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld1'`, [userId]);
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5355, lng: 77.3910, speed: 8.3, heading: 45 });
+    expect(res.status).toBe(200);
+    expect(res.body.data.driver_id).toBe('tld1');
+    const row = await driverRow('tld1');
+    expect(row.user_id).toBe(userId);
+  });
+
+  it('driver CANNOT spoof another driver row (mismatched body driverId -> 403)', async () => {
+    const school = await seedSchool('TL-B');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld2', 'Driver Two');
+    await seedDriver(school.clientId, 'tld3', 'Driver Three');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld2'`, [userId]);
+    // clear any stale fix from a prior run (the DB persists between runs)
+    await pool.query(`DELETE FROM driver_locations WHERE driver_id='tld3'`);
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ driverId: 'tld3', lat: 28.5, lng: 77.4 });
+    expect(res.status).toBe(403);
+    // tld3 must NOT have received a fix
+    const other = await pool.query(`SELECT lat FROM driver_locations WHERE driver_id='tld3'`);
+    expect(other.rows.length).toBe(0);
+  });
+
+  it('a driver with no linked registry row is rejected (403, not a spoofable path)', async () => {
+    const school = await seedSchool('TL-C');
+    const { token } = await seedSchoolUser(school.clientId, 'driver');
+    // no transport_drivers row linked to this user
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5, lng: 77.4 });
+    expect(res.status).toBe(403);
+  });
+
+  it('a school admin can PATCH bind route/vehicle on a driver in its OWN school', async () => {
+    const school = await seedSchool('TL-D');
+    const { token } = await seedSchoolUser(school.clientId, 'school_admin');
+    await seedDriver(school.clientId, 'tld4', 'Driver Four');
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld4').set('Authorization', `Bearer ${token}`)
+      .send({ route: 'r2', vehicle: 'UP-16-C-1234' });
+    expect(res.status).toBe(200);
+    const row = await driverRow('tld4');
+    expect(row.route).toBe('r2');
+    expect(row.vehicle).toBe('UP-16-C-1234');
+    // audited
+    const audit = await pool.query(
+      `SELECT action FROM audit_events WHERE target='transport_drivers:tld4' ORDER BY id DESC LIMIT 1`);
+    expect(audit.rows[0]?.action).toBe('transport.driver.bind');
+  });
+
+  it('a school admin CANNOT bind another school\'s driver (isolation, 404)', async () => {
+    const a = await seedSchool('TL-E');
+    const b = await seedSchool('TL-F');
+    const { token } = await seedSchoolUser(b.clientId, 'school_admin'); // school B
+    await seedDriver(a.clientId, 'tld5', 'Driver Five');                // school A's driver
+    const res = await request(app.getHttpServer())
+      .patch('/api/v1/transport/drivers/tld5').set('Authorization', `Bearer ${token}`)
+      .send({ route: 'r9' });
+    expect(res.status).toBe(404);
+  });
+
+  it('a driver fix report is audited', async () => {
+    const school = await seedSchool('TL-G');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld6', 'Driver Six');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld6'`, [userId]);
+    await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5, lng: 77.4 });
+    const audit = await pool.query(
+      `SELECT action FROM audit_events WHERE target='transport_drivers:tld6' ORDER BY id DESC LIMIT 1`);
+    expect(audit.rows[0]?.action).toBe('transport.fix.report');
+  });
+});
