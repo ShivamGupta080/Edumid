@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'auth_screens.dart';
 import 'otp_login_screen.dart';
 import 'role_router.dart';
 
@@ -113,6 +114,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     ));
                   },
             child: const Text('Sign in with OTP instead'),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ForgotScreen(api: widget.api))),
+                child: const Text('Forgot password?'),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SignupScreen())),
+                child: const Text('Create account'),
+              ),
+            ],
           ),
           if (kDebugMode) ...[
             const SizedBox(height: 20),

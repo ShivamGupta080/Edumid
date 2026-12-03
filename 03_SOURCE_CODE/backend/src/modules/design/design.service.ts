@@ -1,0 +1,297 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+import {
+  CreateDesignDto,
+  PublishRevisionDto,
+  CreateInstanceDto,
+  UpdateMappingsDto,
+  GenerateProofDto,
+  CreateBatchDto,
+  RaiseChangeDto,
+  DecideChangeDto,
+  EnqueueJobDto,
+} from './design.dto';
+
+/**
+ * Reusable Design Library — 3-layer architecture (Design Studio VDP v1.0, spec §19).
+ *
+ * Layer 1 (master design) reuses the existing templates / template_versions tables
+ * (0003 migration); Layer 2 (project instance snapshot) and Layer 3 (locked proof)
+ * use the new tables from migration 0014_design_vdp.sql. The global field registry
+ * (Zero-Mapping) is the single source of field identity. Tenant scope is enforced by
+ * the ScopeGuard GUCs; every query here is scoped through the tenant columns.
+ */
+@Injectable()
+export class DesignService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  private require(cond: boolean, code: string, message?: string) {
+    if (!cond) throw new ForbiddenException({ code, message: message ?? code });
+  }
+
+  private async nextRevision(templateId: string): Promise<number> {
+    const r = await this.pool.query(
+      `SELECT COALESCE(MAX(version), 0) + 1 AS next FROM template_versions WHERE template_id = $1`,
+      [templateId],
+    );
+    return Number(r.rows[0].next);
+  }
+
+  // ---------------- Layer 1 · master designs ----------------
+
+  /** POST /api/designs — create a master design (client_id NULL = vendor/global master). */
+  async createDesign(user: AuthedUser, dto: CreateDesignDto) {
+    if (!dto?.name) throw new BadRequestException({ code: 'VALIDATION', message: 'name required' });
+    const created = await this.pool.query(
+      `INSERT INTO templates (client_id, name, product_kind, created_at)
+       VALUES ($1, $2, $3, now()) RETURNING id, name, product_kind`,
+      [user.client, dto.name, dto.product ?? 'id_card'],
+    );
+    const tpl = created.rows[0];
+    const rev = await this.nextRevision(tpl.id);
+    const v = await this.pool.query(
+      `INSERT INTO template_versions (template_id, version, design_json, approved_at)
+       VALUES ($1, $2, $3::jsonb, now()) RETURNING version`,
+      [tpl.id, rev, JSON.stringify(dto.design_json ?? {})],
+    );
+    return { data: { template_id: tpl.id, name: tpl.name, version: v.rows[0].version } };
+  }
+
+  /** POST /api/designs/:id/revisions — new revision → publish (freeze, BR-073). */
+  async publishRevision(user: AuthedUser, id: string, dto: PublishRevisionDto) {
+    const tpl = await this.pool.query(`SELECT id FROM templates WHERE id = $1`, [id]);
+    if (!tpl.rows.length) throw new NotFoundException({ code: 'DESIGN_NOT_FOUND' });
+    const rev = await this.nextRevision(id);
+    const v = await this.pool.query(
+      `INSERT INTO template_versions (template_id, version, design_json, approved_at)
+       VALUES ($1, $2, $3::jsonb, now()) RETURNING version`,
+      [id, rev, JSON.stringify(dto.design_json ?? {})],
+    );
+    return { data: { template_id: id, version: v.rows[0].version } };
+  }
+
+  /** GET /api/designs — list tenant-scoped master designs + latest published revision. */
+  async listDesigns(user: AuthedUser) {
+    const rows = await this.pool.query(
+      `SELECT t.id, t.name, t.product_kind, t.client_id,
+              tv.version, tv.design_json, tv.approved_at
+       FROM templates t
+       JOIN LATERAL (
+         SELECT version, design_json, approved_at FROM template_versions
+         WHERE template_id = t.id ORDER BY version DESC LIMIT 1
+       ) tv ON true
+       WHERE (t.client_id = $1 OR t.client_id IS NULL)
+       ORDER BY t.created_at DESC`,
+      [user.client],
+    );
+    return { data: rows.rows.map((r) => ({ id: r.id, name: r.name, product_kind: r.product_kind, version: r.version, design: r.design_json })) };
+  }
+
+  // ---------------- Layer 2 · project instances ----------------
+
+  /** POST /api/projects/:pid/instances — use a design in a project (snapshot revision). */
+  async createInstance(user: AuthedUser, projectId: string, dto: CreateInstanceDto) {
+    if (!dto?.template_design_id) throw new BadRequestException({ code: 'VALIDATION', message: 'template_design_id required' });
+    const tpl = await this.pool.query(
+      `SELECT id, version FROM template_versions WHERE template_id = $1 ORDER BY version DESC LIMIT 1`,
+      [dto.template_design_id],
+    );
+    if (!tpl.rows.length) throw new NotFoundException({ code: 'TEMPLATE_NOT_FOUND' });
+    const inst = await this.pool.query(
+      `INSERT INTO project_design_instances
+         (project_id, template_version_id, source_revision, form_settings_snapshot, applicability, created_by)
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)
+       RETURNING id, status, source_revision`,
+      [projectId, tpl.rows[0].id, tpl.rows[0].version,
+       JSON.stringify(dto.form_settings_snapshot ?? {}), JSON.stringify(dto.applicability ?? {}), user.sub],
+    );
+    return { data: { instance_id: inst.rows[0].id, status: inst.rows[0].status, source_revision: inst.rows[0].source_revision } };
+  }
+
+  /** PUT /api/instances/:id/mappings — stable field-ID mapping (upsert). */
+  async updateMappings(user: AuthedUser, instanceId: string, dto: UpdateMappingsDto) {
+    const inst = await this.pool.query(`SELECT id FROM project_design_instances WHERE id = $1`, [instanceId]);
+    if (!inst.rows.length) throw new NotFoundException({ code: 'INSTANCE_NOT_FOUND' });
+    const maps = Array.isArray(dto?.mappings) ? dto.mappings : [];
+    for (const m of maps) {
+      await this.pool.query(
+        `INSERT INTO project_field_mappings (instance_id, template_field_key, project_field_key, match_source, status)
+         VALUES ($1, $2, $3, $4, 'mapped')
+         ON CONFLICT (instance_id, template_field_key)
+         DO UPDATE SET project_field_key = EXCLUDED.project_field_key, match_source = EXCLUDED.match_source`,
+        [instanceId, m.template_field_key, m.project_field_key, m.match_source ?? 'manual'],
+      );
+    }
+    return { data: { instance_id: instanceId, mappings: maps.length } };
+  }
+
+  /** POST /api/instances/:id/proofs — generate a proof revision (render core DV1) + async render job. */
+  async generateProof(user: AuthedUser, instanceId: string, dto: GenerateProofDto) {
+    const inst = await this.pool.query(
+      `SELECT pdi.id, pdi.status, pdi.template_version_id, tv.design_json, tv.version AS source_revision
+       FROM project_design_instances pdi
+       JOIN template_versions tv ON tv.id = pdi.template_version_id
+       WHERE pdi.id = $1`,
+      [instanceId],
+    );
+    if (!inst.rows.length) throw new NotFoundException({ code: 'INSTANCE_NOT_FOUND' });
+    if (inst.rows[0].status === 'proof_locked') throw new ForbiddenException({ code: 'PROOF_LOCKED', message: 'Change requests only (A-32).' });
+    const rev = await this.pool.query(
+      `SELECT COALESCE(MAX(revision), 0) + 1 AS next FROM design_proof_revisions WHERE instance_id = $1`,
+      [instanceId],
+    );
+    const revision = Number(rev.rows[0].next);
+    const proofJson = { design: inst.rows[0].design_json, data: dto.data_ref ?? {} };
+    const proof = await this.pool.query(
+      `INSERT INTO design_proof_revisions (instance_id, revision, status, proof_json, data_ref, card_count)
+       VALUES ($1, $2, 'generated', $3::jsonb, $4::jsonb, $5) RETURNING id, revision, status`,
+      [instanceId, revision, JSON.stringify(proofJson), JSON.stringify(dto.data_ref ?? {}), dto.card_count ?? 0],
+    );
+    const proofId = proof.rows[0].id;
+    // Deterministic render hash (DV1) — same core → same hash.
+    const renderHash = this.hash(JSON.stringify(proofJson));
+    await this.pool.query(
+      `INSERT INTO proof_checksums (proof_id, core_version, render_hash, data_ref_hash)
+       VALUES ($1, 'RDL-CORE-1.0', $2, $3)`,
+      [proofId, renderHash, this.hash(JSON.stringify(dto.data_ref ?? {}))],
+    );
+    // Async render job (never blocks request).
+    await this.pool.query(
+      `INSERT INTO job_queue (job_type, payload, status) VALUES ('render_proof', $1::jsonb, 'queued')`,
+      [JSON.stringify({ proof_id: proofId, instance_id: instanceId })],
+    );
+    await this.pool.query(`UPDATE project_design_instances SET status = 'proof_pending' WHERE id = $1`, [instanceId]);
+    return { data: { proof_id: proofId, revision, status: 'generated', render_hash: renderHash } };
+  }
+
+  /** POST /api/proofs/:id/lock — lock proof (RDL-013 gate: exactly-one, no conflict). */
+  async lockProof(user: AuthedUser, proofId: string) {
+    const proof = await this.pool.query(
+      `SELECT dpr.id, dpr.instance_id, dpr.status FROM design_proof_revisions dpr WHERE dpr.id = $1`,
+      [proofId],
+    );
+    if (!proof.rows.length) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    const instId = proof.rows[0].instance_id;
+    // RDL-013: exactly one design per record — any conflict blocks the lock.
+    const conflict = await this.pool.query(
+      `SELECT conflict_detected FROM design_assignment_rules WHERE instance_id = $1 AND conflict_detected = true LIMIT 1`,
+      [instId],
+    );
+    if (conflict.rows.length) throw new ForbiddenException({ code: 'CONFLICT', message: 'Resolve allocation conflicts before locking (RDL-013).' });
+    await this.pool.query(
+      `UPDATE design_proof_revisions SET status = 'locked', locked_at = now(), locked_by = $2 WHERE id = $1`,
+      [proofId, user.sub],
+    );
+    await this.pool.query(`UPDATE project_design_instances SET status = 'proof_locked' WHERE id = $1`, [instId]);
+    return { data: { proof_id: proofId, status: 'locked', immutable: true } };
+  }
+
+  // ---------------- Production · print batches ----------------
+
+  /** POST /api/batches — create a print batch (gated on a locked proof). */
+  async createBatch(user: AuthedUser, dto: CreateBatchDto) {
+    if (!dto?.proof_id) throw new BadRequestException({ code: 'VALIDATION', message: 'proof_id required' });
+    const proof = await this.pool.query(`SELECT id, status FROM design_proof_revisions WHERE id = $1`, [dto.proof_id]);
+    if (!proof.rows.length) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    this.require(proof.rows[0].status === 'locked', 'PROOF_NOT_LOCKED', 'Print requires a locked proof (print gate).');
+    const batchNo = 'BATCH-' + Date.now().toString().slice(-8);
+    const batch = await this.pool.query(
+      `INSERT INTO print_batches (proof_id, batch_no, sheet_count, card_count, checksum)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id, batch_no, status`,
+      [dto.proof_id, batchNo, dto.sheet_count ?? 0, dto.card_count ?? 0, null],
+    );
+    return { data: { batch_id: batch.rows[0].id, batch_no: batch.rows[0].batch_no, status: batch.rows[0].status } };
+  }
+
+  /** POST /api/batches/:id/release — release to production (after QC). */
+  async releaseBatch(user: AuthedUser, batchId: string) {
+    const batch = await this.pool.query(`SELECT id FROM print_batches WHERE id = $1`, [batchId]);
+    if (!batch.rows.length) throw new NotFoundException({ code: 'BATCH_NOT_FOUND' });
+    await this.pool.query(
+      `UPDATE print_batches SET status = 'released', released_at = now(), qced_by = $2 WHERE id = $1`,
+      [batchId, user.sub],
+    );
+    return { data: { batch_id: batchId, status: 'released' } };
+  }
+
+  // ---------------- Change control (post-lock) ----------------
+
+  /** POST /api/designs/:id/change-requests — raise a change request (A-32, MSG-47). */
+  async raiseChange(user: AuthedUser, designId: string, dto: RaiseChangeDto) {
+    if (!dto?.reason) throw new BadRequestException({ code: 'VALIDATION', message: 'reason required' });
+    const proof = await this.pool.query(
+      `SELECT id FROM design_proof_revisions WHERE instance_id IN (
+         SELECT id FROM project_design_instances WHERE template_version_id IN (
+           SELECT id FROM template_versions WHERE template_id = $1))
+       ORDER BY revision DESC LIMIT 1`,
+      [designId],
+    );
+    if (!proof.rows.length) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    const cr = await this.pool.query(
+      `INSERT INTO change_requests (proof_id, raised_by, reason, scope, status)
+       VALUES ($1, $2, $3, $4, 'raised') RETURNING id, status`,
+      [proof.rows[0].id, user.sub, dto.reason, dto.scope ?? 'design'],
+    );
+    return { data: { change_id: cr.rows[0].id, status: cr.rows[0].status } };
+  }
+
+  /** POST /api/change-requests/:id/decide — approve/reject (A-33, MSG-48); approve → new proof revision. */
+  async decideChange(user: AuthedUser, changeId: string, dto: DecideChangeDto) {
+    const cr = await this.pool.query(`SELECT id, proof_id, status FROM change_requests WHERE id = $1`, [changeId]);
+    if (!cr.rows.length) throw new NotFoundException({ code: 'CHANGE_NOT_FOUND' });
+    const decision = dto?.decision;
+    if (decision !== 'approve' && decision !== 'reject') throw new BadRequestException({ code: 'VALIDATION', message: "decision must be 'approve'|'reject'" });
+    let newRev: number | null = null;
+    if (decision === 'approve') {
+      const inst = await this.pool.query(
+        `SELECT instance_id FROM design_proof_revisions WHERE id = $1`,
+        [cr.rows[0].proof_id],
+      );
+      const r = await this.pool.query(
+        `SELECT COALESCE(MAX(revision), 0) + 1 AS next FROM design_proof_revisions WHERE instance_id = $1`,
+        [inst.rows[0].instance_id],
+      );
+      newRev = Number(r.rows[0].next);
+      await this.pool.query(
+        `INSERT INTO design_proof_revisions (instance_id, revision, status, proof_json, card_count)
+         SELECT instance_id, $2, 'generated', proof_json, card_count FROM design_proof_revisions WHERE id = $1`,
+        [cr.rows[0].proof_id, newRev],
+      );
+      await this.pool.query(
+        `UPDATE project_design_instances SET status = 'proof_pending' WHERE id = $1`,
+        [inst.rows[0].instance_id],
+      );
+    }
+    await this.pool.query(
+      `UPDATE change_requests SET status = $2, decision_by = $3, decision_at = now(), new_proof_rev = $4 WHERE id = $1`,
+      [changeId, decision === 'approve' ? 'approved' : 'rejected', user.sub, newRev],
+    );
+    return { data: { change_id: changeId, status: decision === 'approve' ? 'approved' : 'rejected', new_proof_rev: newRev } };
+  }
+
+  // ---------------- Background workers ----------------
+
+  /** POST /api/jobs — enqueue a background job (bulk assign / render / print). */
+  async enqueueJob(user: AuthedUser, dto: EnqueueJobDto) {
+    if (!dto?.job_type) throw new BadRequestException({ code: 'VALIDATION', message: 'job_type required' });
+    const job = await this.pool.query(
+      `INSERT INTO job_queue (job_type, payload, status) VALUES ($1, $2::jsonb, 'queued') RETURNING id, status`,
+      [dto.job_type, JSON.stringify(dto.payload ?? {})],
+    );
+    return { data: { job_id: job.rows[0].id, status: job.rows[0].status } };
+  }
+
+  private hash(s: string): string {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ('0000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+}

@@ -1,0 +1,136 @@
+import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * Client-scoped commerce reads for SCHOOL roles (Principal). The caller's OWN
+ * school (verified token client claim) — orders/quotes/shipments/forms. The
+ * underlying tables exist; these fill the M3 commerce screens' list endpoints
+ * (Orders, Quotes/Requests, Delivery, Formset). Invoices/Reprints/Catalog/
+ * Notifications are already served by their own modules.
+ */
+@Injectable()
+export class CommerceService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  private async resolveClient(user: AuthedUser): Promise<string | null> {
+    if (!user?.client) return null;
+    const r = await this.pool.query(
+      `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+      [user.client],
+    );
+    return r.rows[0]?.id ?? null;
+  }
+
+  /** GET /client/orders — print_orders of the caller's own school. */
+  async orders(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT po.id, po.order_no, po.version, po.status, po.confirmed_at,
+              po.released_at, po.created_at, p.name AS project_name,
+              p.product_kind
+         FROM print_orders po
+         JOIN projects p ON p.id = po.project_id
+        WHERE p.client_id = $1
+        ORDER BY po.created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((o) => ({
+        id: o.id,
+        orderNo: o.order_no,
+        version: o.version,
+        status: o.status,
+        projectName: o.project_name,
+        productKind: o.product_kind,
+        confirmedAt: o.confirmed_at,
+        releasedAt: o.released_at,
+        createdAt: o.created_at,
+      })),
+    };
+  }
+
+  /** GET /client/quotes — quotes of the caller's own school. */
+  async quotes(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT q.id, q.version, q.status, q.total_amount, q.currency,
+              q.accepted_at, q.created_at, p.name AS project_name,
+              p.product_kind
+         FROM quotes q
+         JOIN projects p ON p.id = q.project_id
+        WHERE p.client_id = $1
+        ORDER BY q.created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((q) => ({
+        id: q.id,
+        version: q.version,
+        status: q.status,
+        totalAmount: q.total_amount,
+        currency: q.currency,
+        projectName: q.project_name,
+        productKind: q.product_kind,
+        acceptedAt: q.accepted_at,
+        createdAt: q.created_at,
+      })),
+    };
+  }
+
+  /** GET /client/shipments — deliveries of the caller's own school. */
+  async shipments(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT s.id, s.channel_code, s.carrier_name, s.tracking_no, s.status,
+              s.dispatched_qty, s.received_qty, s.dispatch_date, s.delivered_at,
+              s.created_at, po.order_no, p.name AS project_name
+         FROM shipments s
+         JOIN print_orders po ON po.id = s.print_order_id
+         JOIN projects p ON p.id = po.project_id
+        WHERE p.client_id = $1
+        ORDER BY s.created_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((s) => ({
+        id: s.id,
+        orderNo: s.order_no,
+        projectName: s.project_name,
+        channelCode: s.channel_code,
+        carrierName: s.carrier_name,
+        trackingNo: s.tracking_no,
+        status: s.status,
+        dispatchedQty: s.dispatched_qty,
+        receivedQty: s.received_qty,
+        dispatchDate: s.dispatch_date,
+        deliveredAt: s.delivered_at,
+        createdAt: s.created_at,
+      })),
+    };
+  }
+
+  /** GET /forms — form definitions of the caller's own school. */
+  async forms(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT id, settings, updated_at
+         FROM form_settings
+        WHERE client_id = $1
+        ORDER BY updated_at DESC`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((f) => ({
+        id: f.id,
+        settings: f.settings,
+        updatedAt: f.updated_at,
+      })),
+    };
+  }
+}

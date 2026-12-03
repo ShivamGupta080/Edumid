@@ -19,11 +19,13 @@ import { CardsModule } from './modules/cards/cards.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { SchoolModule } from './modules/school/school.module';
+import { CommerceModule } from './modules/commerce/commerce.module';
 import { StudentIdentityModule } from './modules/student-identity/student-identity.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { DesignModule } from './modules/design/design.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
+import { TransportModule } from './modules/transport/transport.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { CommissionModule } from './modules/commission/commission.module';
@@ -101,11 +103,13 @@ const sessionConfig = () => ({
         DeliveryModule,
         SettingsModule,
         SchoolModule,
+        CommerceModule,
         StudentIdentityModule,
         StaffModule,
         DesignModule,
         QueueModule,
         ComplaintsModule,
+        TransportModule,
         AttendanceModule,
         TasksModule,
         CommissionModule,

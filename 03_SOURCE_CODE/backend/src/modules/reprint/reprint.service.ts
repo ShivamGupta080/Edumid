@@ -129,7 +129,8 @@ export class ReprintService {
     FROM reprint_requests r
     JOIN print_orders po ON po.id = r.order_id
     JOIN projects p ON p.id = COALESCE(r.project_id, po.project_id)
-    JOIN clients c ON c.id = p.client_id`;
+    JOIN clients c ON c.id = p.client_id
+    LEFT JOIN students s ON s.id = r.original_student_id`;
 
   /**
    * Server-side tenant predicate on the VERIFIED token (C51/C59). Super Admin → all;
@@ -669,7 +670,7 @@ export class ReprintService {
     }
     const where = [scope.sql, ...filters].join(' AND ');
     const r = await this.pool.query(
-      `SELECT r.* ${ReprintService.BASE_FROM} WHERE ${where}
+      `SELECT r.*, s.full_name AS student_name ${ReprintService.BASE_FROM} WHERE ${where}
         ORDER BY r.created_at DESC`,
       params,
     );
@@ -805,6 +806,7 @@ export class ReprintService {
       requester_id: row.requester_id ?? null,
       approver_id: row.approver_id ?? null,
       status: row.status,
+      student_name: row.student_name ?? null,
       reject_reason: row.reject_reason ?? null,
       created_at: row.created_at,
       approved_at: row.approved_at ?? null,
