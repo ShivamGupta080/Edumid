@@ -580,4 +580,25 @@ class Api {
     if (r.statusCode >= 200 && r.statusCode < 300) return true;
     throw Exception('notifications/$id/read ${r.statusCode} ${_errText(r)}');
   }
+
+  // ─── Ops / Machine-Operator (C45 stage progress) ───────────────────────────
+  //
+  // Verified against backend/src/modules/ops/ops.controller.ts + ops.service.ts
+  // (no @RequireScope on these routes; authorisation is enforced IN the
+  // service). For the `operator` role the ONLY permitted route is
+  // POST /ops/stages/:assignmentId/progress, which C45 restricts to the
+  // operator ASSIGNED to that stage (`stage_assignments.operator_id ===
+  // token.sub`) within the caller's own vendor scope. Every other ops route is
+  // Super-Admin / Production-Manager / client-scoped only (verified in
+  // ops.service.spec.ts), so the operator app honest-blocks them — never
+  // invents a permission.
+
+  /// POST /ops/stages/:assignmentId/progress — the ASSIGNED operator records
+  /// stage progress (C45). Body matches StageProgressDto:
+  /// `{startedAt?, completedAt?, quantity?, remarks?, wastage?}`. Returns the
+  /// created progress row. A non-assigned or foreign-tenant caller is rejected
+  /// 403/404 server-side — never faked client-side.
+  Future<Map<String, dynamic>> opsRecordStageProgress(
+          String assignmentId, Map<String, dynamic> body) =>
+      _schoolPost('/ops/stages/$assignmentId/progress', body);
 }

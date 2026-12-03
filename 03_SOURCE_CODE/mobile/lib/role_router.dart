@@ -5,6 +5,7 @@ import 'coordinator/coordinator_app.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
+import 'operator/operator_app.dart';
 import 'owner/owner_app.dart';
 import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
@@ -55,6 +56,13 @@ class RoleRouter {
         return StaffApp(api: api);
       case 'school_coordinator':
         return CoordinatorApp(api: api);
+      case 'operator':
+        // Machine Operator (C44/C45/C46 ops): the ops controller has NO
+        // @RequireScope — authorisation is enforced in OpsService. For this
+        // role the only permitted route is POST /ops/stages/:id/progress (the
+        // ASSIGNED operator, C45); the app honest-blocks every other ops
+        // action. Verified in ops.service.spec.ts.
+        return OperatorApp(api: api);
       case 'super_admin':
         // Top-level Owner (platform principal). AbacService.canAccessCampus
         // returns true for super_admin and PermissionsGuard bypasses per-key
