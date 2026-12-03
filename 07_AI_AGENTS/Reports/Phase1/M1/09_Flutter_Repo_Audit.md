@@ -83,9 +83,9 @@ fake-success paths; dead buttons are removed, not stubbed (see the accountant co
 | G-1 | Test coverage ≈ 1% (517 LOC vs 54,198 LOC); 5 test files | **High** | Add unit + widget tests per role app; target the finance/auth/scoping paths first |
 | G-2 | No `integration_test/` e2e suite | **High** | Add a role-login → core-flow smoke suite (F7 gate before M7) |
 | G-3 | `school_app.dart` = 1,066 LOC single file | Medium | Split into shell + screens before M7 grows it |
-| G-4 | API endpoint coverage vs backend not inventoried | Medium | Cross-check `api.dart` methods against the NestJS controllers (M2+ as endpoints land) |
+| G-4 | API endpoint coverage vs backend not inventoried | Medium | **VERIFIED 03 Dec 2026:** all 35 `api.dart` paths resolve to real backend controller routes (120 routes across `src/**/*.controller.ts`) — no fabricated/mock-only endpoint in the mobile client. `/client/invoices`, all `/school/*`, all `/finance/*` present; access is scope-gated (client vs vendor/super_admin), matching the honest-blocked design. |
 | G-5 | Prototype track (`02_DESIGN/`) not owner-audited for reuse | **High** | Owner reuse decision (Pre-M1 review R-5 / deliverable 05) before prototypes drive production UI |
-| G-6 | `school_accountant` role-key fix committed; verify the migration applies cleanly on a fresh DB | Medium | Confirm `0030_accountant_role.sql` is additive and idempotent (ON CONFLICT DO NOTHING) |
+| G-6 | `school_accountant` role-key fix committed; verify the migration applies cleanly on a fresh DB | Medium | **VERIFIED 03 Dec 2026 (SQL/schema level):** `0030_accountant_role.sql` is `INSERT … VALUES ('school_accountant',…) ON CONFLICT (key) DO NOTHING`; `roles.key` is `VARCHAR(60) NOT NULL UNIQUE` (migration 0001 L44), so re-apply is provably a no-op — additive, idempotent, no existing row altered, no permission keys added (client-scope routes check no grant). |
 
 ## 10. Relationship to the roadmap
 
