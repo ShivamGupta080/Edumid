@@ -145,6 +145,12 @@ class _OperatorAppState extends State<OperatorApp> {
       await widget.api.opsRecordStageProgress(assignmentId, {'quantity': 50});
       if (!mounted) return;
       final next = (j.qty + 50).clamp(0, j.target);
+      if (next == j.qty) {
+        // Already at target: the batch would not change the displayed qty, so
+        // no log/toast claims a +50 that did not land (honest).
+        _toast('Already at target ($next) — no change logged.');
+        return;
+      }
       setState(() {
         j.qty = next;
         j.log.add(OpLogBatch(t: _now(), n: 50, synced: true));
@@ -199,15 +205,20 @@ class _OperatorAppState extends State<OperatorApp> {
       'sign-in.');
 
   Future<void> _signOut() async {
+    var serverOk = true;
     try {
       await widget.api.logout();
-    } catch (_) {}
+    } catch (_) {
+      serverOk = false;
+    }
     if (!mounted) return;
     setState(() {
       _loggedIn = false;
       _route = 'login';
     });
-    _toast('Signed out · 365-day persistent login revoked (C61)');
+    _toast(serverOk
+        ? 'Signed out · 365-day persistent login revoked (C61)'
+        : 'Signed out locally — server logout failed; token may still be valid.');
   }
 
   void _authSubmit(String title, String reason) => _blocked(title, reason);

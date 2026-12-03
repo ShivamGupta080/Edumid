@@ -273,6 +273,8 @@ class OpHomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
+            'today strip / tasks / job detail / activity are the faithful seed.'),
         _pad(
           _opCard(
             context,
@@ -485,6 +487,8 @@ class OpTasksScreen extends StatelessWidget {
           _secHead(context, 'My tasks',
               trailing: PrActionChip('${jobs.length} assigned')),
         ),
+        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
+            'these tasks are the faithful seed.'),
         _pad(
           _opCard(context,
               outlined: true,
@@ -536,6 +540,8 @@ class OpJobScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
+            'this job is the faithful seed.'),
         _pad(
           _opCard(
             context,
@@ -713,6 +719,9 @@ class OpExecScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const DemoBanner(message: 'Sample job — the assignment ID is not a real server row; '
+            'no operator job-list GET endpoint exists, so +50 will fail (403/404) until one '
+            'does. Setup/end checklist state is design-local.'),
         _pad(
           _secHead(context, 'Execution',
               trailing: PrActionChip('${job.id} ▾', onTap: onCycle)),
@@ -1205,6 +1214,8 @@ class OpActivityScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
+            'activity is the faithful seed.'),
         _pad(_secHead(context, 'My activity')),
         _pad(_vsec(context, 'Completed')),
         _pad(
@@ -1253,8 +1264,8 @@ class OpActivityScreen extends StatelessWidget {
                             color: cs.onSurface)),
                     const SizedBox(height: 4),
                     Text(
-                        'Quantity logged offline is queued and synced later; '
-                        'duplicate batches are rejected on sync.',
+                        'Quantity is logged live to the server (POST /ops/stages/:id/progress); '
+                        'this port has no offline queue to sync.',
                         style: TextStyle(
                             fontSize: M3Type.small, color: cs.onSurfaceVariant)),
                     const SizedBox(height: 6),
@@ -1431,11 +1442,11 @@ class OpLoginScreen extends StatelessWidget {
           context,
           label: 'Password',
           icon: Icons.lock_outline,
-          controller: TextEditingController(text: 'edumid@2026'),
+          controller: TextEditingController(),
           obscure: true,
           trailing: IconButton(
             icon: Icon(Icons.visibility_outlined, color: cs.onSurfaceVariant),
-            onPressed: () {},
+            onPressed: null,
           ),
         ),
         Padding(
