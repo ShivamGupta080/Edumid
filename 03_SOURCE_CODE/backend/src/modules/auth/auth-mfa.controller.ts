@@ -1,8 +1,9 @@
-import { Body, Controller, Post, Get, HttpCode, HttpStatus, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Patch, Get, HttpCode, HttpStatus, Req, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
 import { MfaVerifyDto } from './dto/mfa.dto';
 import { ChangePasswordDto } from './dto/password.dto';
+import { UpdateProfileDto } from './dto/profile.dto';
 import { ContextSelectDto } from './dto/flows.dto';
 
 /**
@@ -63,6 +64,19 @@ export class AuthMfaController {
     const userId = this.requiredUserId(req);
     await this.auth.changePassword(userId, dto.currentPassword, dto.newPassword);
     return { changed: true };
+  }
+
+  /**
+   * Self-service profile update (P-171). Updates the caller's own display
+   * name; the login identifier (phone) is not editable here (needs OTP
+   * verification). Authenticated (non-restricted) token required.
+   */
+  @Patch('profile')
+  @HttpCode(HttpStatus.OK)
+  async updateProfile(@Req() req: any, @Body() dto: UpdateProfileDto) {
+    const userId = this.requiredUserId(req);
+    await this.auth.updateProfile(userId, dto.fullName);
+    return { updated: true };
   }
 
   // ─── §13 role / context selection ─────────────────────────────────────────

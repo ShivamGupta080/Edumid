@@ -469,4 +469,18 @@ export class AuthService {
     await this.revokeAllSessions(userId);
     await this.audit.write({ actorId: userId, action: 'auth.password_change', meta: { changed: true } });
   }
+
+  /**
+   * Self-service profile update (P-171). Updates the caller's own display
+   * name. The login identifier (phone) is intentionally NOT editable here —
+   * it requires OTP verification. Audits `auth.profile_update`.
+   */
+  async updateProfile(userId: string, fullName: string): Promise<void> {
+    const u = await this.pool.query('SELECT id FROM users WHERE id = $1', [userId]);
+    if (!u.rows[0]) {
+      throw new NotFoundException({ code: 'NO_USER', message: 'User not found' });
+    }
+    await this.pool.query('UPDATE users SET full_name = $1, updated_at = now() WHERE id = $2', [fullName, userId]);
+    await this.audit.write({ actorId: userId, action: 'auth.profile_update', meta: { field: 'full_name' } });
+  }
 }
