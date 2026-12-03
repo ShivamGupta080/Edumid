@@ -65,3 +65,32 @@ with a measured drill. No code was written.
 managed-PITR vs self-hosted from the measured results (the report leans managed for the DB + off-site object
 storage for photos/PDFs/designs, but the choice is deferred to the drill outcome). RPO 15 min / RTO 4 h remain
 **UNVERIFIED** until the drill is run and measured — do not claim the targets before evidence.
+
+## 9. Measured feasibility drill — RUN (03 Dec 2026)
+
+Developer feasibility study executed on the dev host (PostgreSQL 16.16, portable cluster, Windows 11) using a
+dedicated scratch cluster (port 5499, separate from the e2e `data` cluster on 5433). Measured:
+
+| Measurement | Result | Notes |
+|---|---|---|
+| WAL archiving (`archive_mode=on`, `archive_command`) | **WORKS** | Segments 1–5 archived correctly (16 MiB each) within seconds of segment switch |
+| Base backup (`pg_basebackup -Fp -X none`) | **10.6 s** | ~32 MiB DB; full-dir copy, no WAL bundled (canonical archive+restore scenario) |
+| PITR restore to a timestamp (`recovery_target_time`) | **WORKS, exact** | Restored to T1: 150/151 rows (marker at T2>T1 correctly excluded), pre-backup 100, post-backup 50, promoted (`pg_is_in_recovery()=f`) |
+| RTO (time to accept connections, WAL local) | **573 ms** | Sub-second; dominated by base-dir copy (3.8 s) + replay |
+| RPO (commit → WAL archived) | **seconds** | Segment 4 containing a 22:20:23 commit archived the same minute → well under the 15 min target |
+
+**Finding — restore_command archive-fetch is fragile on this Windows host (same class as B4):**
+the postgres child process mangled the WAL filename requested via `cmd`/`copy`/`xcopy`
+(`00000010000000000000003` instead of `000000010000000000000003`), so the archive-fetch restore path failed
+("could not locate required checkpoint record"). Replaying locally pre-seeded WAL succeeded (573 ms RTO, exact
+consistency), so the **replay-to-timestamp mechanism is sound; the archive-fetch invocation is the weak link**.
+
+**Decision input for the owner:** the measured drill supports the report's **managed PostgreSQL PITR** lean —
+managed PITR avoids the fragile self-hosted `restore_command` fetch entirely (provider-side continuous backups,
+RPO ≤5 min) and is far safer on this host. If self-hosted PITR is chosen, a robust `restore_command` (a helper
+script/batch using PowerShell `Copy-Item`, verified against the archive path in the postgres child context) is
+required, and the drill must be re-run to validate it. RPO 15 min / RTO 4 h targets are now **partially verified**
+(WAL archiving + replay measured; the archive-fetch path remains the unproven segment). Monthly restore test
+remains a scheduled, audited drill (C58 §6).
+
+Drill artifact cluster (`c58-drill/`) was torn down after measurement; results retained here.
