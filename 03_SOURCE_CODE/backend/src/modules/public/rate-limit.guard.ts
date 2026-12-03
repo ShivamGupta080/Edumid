@@ -41,7 +41,13 @@ export class PublicRateLimitGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
     const ip = (req?.ip ?? req?.socket?.remoteAddress ?? 'unknown').toString();
     const now = Date.now();
-    const key = `${ip}`;
+    // Bucket key = IP + method + route PATTERN (not the full URL, so
+    // /product/123 and /product/456 share one bucket). Scoping by route makes
+    // each @RateLimit cap independently enforced: a burst on GET /catalog
+    // (max 120) no longer starves POST /checkout (max 10) — the money action
+    // keeps its own tight bucket. Fixes RATE_LIMIT_SHARED_BUCKET (M8 report).
+    const routePath = req?.route?.path ?? req?.originalUrl ?? 'unknown';
+    const key = `${ip}:${req?.method ?? '?'}:${routePath}`;
 
     // Sliding window: keep only timestamps inside the window.
     const hits = (this.buckets.get(key) ?? []).filter((t) => now - t < spec.windowMs);
