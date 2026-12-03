@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../m3/m3_components.dart';
@@ -714,6 +716,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return total == 0 ? '0%' : '${(present / total * 100).round()}%';
   }
 
+  /// REAL export (C28): pull the live CSV, write it to a temp file, and open
+  /// the Android share sheet so the user can save/send the file.
+  Future<void> _export() async {
+    try {
+      final csv = await widget.api.exportSchoolReportsCsv();
+      final f = File('${Directory.systemTemp.path}/school-reports-'
+          '${DateTime.now().millisecondsSinceEpoch}.csv');
+      await f.writeAsString(csv);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report exported — opening share sheet…')),
+      );
+      await Share.shareXFiles([XFile(f.path)], text: 'School reports CSV');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -729,8 +752,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       children: [
         SectionHead('School reports',
             trailing: PrActionChip('Export', icon: Icons.download_outlined,
-                onTap: () => _showBlocked(context, 'Export',
-                    'Only GET /school/reports exists (no export endpoint) — no file is generated. Export is pending an M7 report-export endpoint.'))),
+                onTap: _export)),
         Text('All reports are scoped to your authorized school (K).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),

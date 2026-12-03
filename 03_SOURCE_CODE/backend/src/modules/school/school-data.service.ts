@@ -365,6 +365,55 @@ export class SchoolDataService {
   }
 
   /**
+   * GET /school/reports/export?format=csv|json — REAL report file (C28: exports
+   * need explicit permission + audit). Reuses the SAME live data as reports()
+   * and serializes it; `csv` (default) returns { format, csv, filename },
+   * `json` returns { format, data }. Audits `reports.exported` per call.
+   */
+  async exportReports(user: AuthedUser, format = 'csv') {
+    const f = (format || 'csv').toLowerCase();
+    if (f !== 'csv' && f !== 'json') {
+      throw new BadRequestException({ code: 'BAD_FORMAT', message: `Unsupported export format: ${format}` });
+    }
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const { data } = await this.reports(user);
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'reports.exported', `school:${clientId}`, String(clientId), JSON.stringify({ format: f })],
+    );
+    if (f === 'json') return { format: 'json' as const, data: data.groups };
+    return {
+      format: 'csv' as const,
+      csv: this.toCsv(data.groups),
+      filename: `school-reports-${new Date().toISOString().slice(0, 10)}.csv`,
+    };
+  }
+
+  /** Serialize the report groups into a readable, parseable CSV (sections). */
+  private toCsv(groups: any): string {
+    const esc = (v: any) => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines: string[] = [];
+    lines.push('Students per class');
+    lines.push(['class_name', 'count'].map(esc).join(','));
+    for (const r of groups.student ?? []) lines.push([r.className, r.count].map(esc).join(','));
+    lines.push('');
+    lines.push('Teachers');
+    lines.push(['name', 'role_name', 'classes'].map(esc).join(','));
+    for (const r of groups.teacher ?? []) lines.push([r.name, r.roleName, (r.classes ?? []).join('; ')].map(esc).join(','));
+    lines.push('');
+    lines.push('Attendance today');
+    lines.push(['class_name', 'present', 'absent', 'total'].map(esc).join(','));
+    for (const r of groups.attendance ?? []) lines.push([r.className, r.present, r.absent, r.total].map(esc).join(','));
+    return lines.join('\r\n');
+  }
+
+  /**
    * GET /school/profile — the caller's own profile (name/email/phone/status +
    * school identity). Fills the Profile screen's live fields; the rest of the
    * profile (DOB, address, designation, joining date) has no column and stays

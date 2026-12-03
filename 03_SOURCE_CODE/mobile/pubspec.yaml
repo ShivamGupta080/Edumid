@@ -42,6 +42,8 @@ dependencies:
   uuid: ^4.6.0
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+  # Share the exported report CSV via the Android share sheet (real file, C28).
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:

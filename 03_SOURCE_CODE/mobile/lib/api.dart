@@ -141,6 +141,15 @@ class Api {
     throw Exception('schoolReports ${r.statusCode}');
   }
 
+  /// REAL report file (C28 — exports need explicit permission + audit).
+  /// GET /school/reports/export?format=csv -> raw CSV text (Content-Type
+  /// text/csv). Throws on 403 (no report.view_scoped) or any non-200.
+  Future<String> exportSchoolReportsCsv() async {
+    final r = await _get('/school/reports/export?format=csv');
+    if (r.statusCode == 200) return r.body;
+    throw Exception('exportSchoolReportsCsv ${r.statusCode}');
+  }
+
   /// Full roster of the caller's own school. Client-scoped server-side.
   /// GET /school/students -> the `data` list
   /// ({id, admissionNo, fullName, rollNo, gender, guardian, bloodGroup, status,

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import {
   SchoolDataService,
   CreateStudentDto,
@@ -10,7 +10,7 @@ import {
   AssignStudentsDto,
   SetTeacherClassesDto,
 } from './school-data.service';
-import { RequireScope } from '../../common/guards/permissions.decorator';
+import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
 /**
@@ -39,6 +39,26 @@ export class SchoolDataController {
   @RequireScope('client')
   async reports(@Req() req: any) {
     return this.schoolData.reports(req.user as AuthedUser);
+  }
+
+  /**
+   * GET /school/reports/export?format=csv|json — REAL report file (C28):
+   * exports need explicit permission + audit. Same live data as /school/reports,
+   * serialized to CSV (default) or raw JSON, gated by `report.view_scoped`, and
+   * an `reports.exported` audit event is written. Returns text/csv with a
+   * Content-Disposition attachment filename.
+   */
+  @Get('reports/export')
+  @RequireScope('client')
+  @RequirePermission('report.view_scoped')
+  async exportReports(@Req() req: any, @Res({ passthrough: true }) res: any, @Query('format') format = 'csv') {
+    const out = await this.schoolData.exportReports(req.user as AuthedUser, format);
+    if (out.format === 'csv') {
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${out.filename}"`);
+      return out.csv;
+    }
+    return { data: out.data };
   }
 
   /** GET /school/profile — the caller's own profile (name/email/phone/status + school). */
