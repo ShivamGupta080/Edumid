@@ -197,7 +197,10 @@ class _VendorAppState extends State<VendorApp> {
             : VendorCompleteScreen(student: _student!, onPrev: _back, onNext: () => _go('students')),
         'notifications' => VendorNotificationsScreenView(
             api: widget.api, onChanged: _refreshBell, onBlocked: _blocked),
-        'more' => VendorMoreScreen(onNav: _go, onBlocked: _blocked, onSignOut: _signOut),
+        'more' => VendorMoreScreen(onNav: _go, onBlocked: _blocked, onSignOut: _signOut,
+            onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotificationPrefsScreen(api: widget.api),
+            ))),
         'social' => VendorSocialScreen(onBlocked: _blocked),
         'printjobs' => VendorPrintJobsScreen(
             schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',

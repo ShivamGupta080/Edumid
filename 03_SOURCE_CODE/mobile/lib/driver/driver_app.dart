@@ -270,11 +270,10 @@ class _DriverAppState extends State<DriverApp> {
           ),
         'profile' => DriverProfileScreen(
             locked: _profileLocked,
-            onEdit: () => _blocked('Edit personal details',
-                'Editing profile personal details is a device-local workflow in '
-                'the prototype (saved to local state and locked for print). No '
-                'profile-write endpoint is confirmed for the driver role, so the '
-                'edit sheet is honest-blocked rather than persisting a change.'),
+            onEdit: () => showDialog<void>(
+              context: context,
+              builder: (_) => EditProfileDialog(api: widget.api),
+            ),
             onLock: () => setState(() => _profileLocked = true),
             onBlocked: _blocked,
           ),
@@ -288,6 +287,9 @@ class _DriverAppState extends State<DriverApp> {
             }),
             onSignOut: _signOut,
             onBlocked: _blocked,
+            onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotificationPrefsScreen(api: widget.api),
+            )),
           ),
         'social' => DriverSocialScreen(
             consent: _socConsent,

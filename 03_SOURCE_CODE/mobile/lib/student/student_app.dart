@@ -142,6 +142,9 @@ class _StudentAppState extends State<StudentApp> {
             onBlocked: _blocked,
             onNav: _go,
             onSignOut: _signOut,
+            onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotificationPrefsScreen(api: widget.api),
+            )),
           ),
         'attendance' => StudentAttendanceScreen(
             schoolName: stu.school, onBlocked: _blocked),

@@ -1188,6 +1188,7 @@ class DriverMoreScreen extends StatelessWidget {
     required this.onPref,
     required this.onSignOut,
     required this.onBlocked,
+    required this.onNotificationPrefs,
   });
 
   final bool notifPref;
@@ -1197,6 +1198,7 @@ class DriverMoreScreen extends StatelessWidget {
   final void Function(String key, bool value) onPref;
   final VoidCallback onSignOut;
   final DriverBlocked onBlocked;
+  final VoidCallback onNotificationPrefs;
 
   @override
   Widget build(BuildContext context) {
@@ -1229,13 +1231,10 @@ class DriverMoreScreen extends StatelessWidget {
             SwitchListTile(
               secondary: const Icon(Icons.notifications_none),
               title: const Text('Notifications', style: TextStyle(fontSize: 15)),
-              subtitle: Text('Channel prefs sync via PUT /api/auth/profile (PRS §15.1)',
+              subtitle: Text('Which channels and events you receive (C55)',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
               value: notifPref,
-              onChanged: (v) => onBlocked('Notification preferences',
-                  'Channel preferences persist via PUT /api/auth/profile, which is '
-                      'not confirmed for the driver role. The toggle is a local '
-                      'design control and is not persisted.'),
+              onChanged: (v) => onNotificationPrefs(),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.lock),

@@ -1391,9 +1391,11 @@ class ParentMoreScreen extends StatelessWidget {
         child: Column(children: [
           SwitchListTile(
             title: const Text('Notifications'),
-            subtitle: const Text('Channels sync through PUT /api/auth/profile'),
+            subtitle: const Text('Which channels and events you receive (C55)'),
             value: true,
-            onChanged: (_) => _pref('Notification preference'),
+            onChanged: (_) => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotificationPrefsScreen(api: api),
+            )),
           ),
           SwitchListTile(
             title: const Text('Theme'),

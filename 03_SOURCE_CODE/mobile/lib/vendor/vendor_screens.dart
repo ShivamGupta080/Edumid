@@ -1408,10 +1408,12 @@ class VendorMoreScreen extends StatelessWidget {
     required this.onNav,
     required this.onBlocked,
     required this.onSignOut,
+    required this.onNotificationPrefs,
   });
   final void Function(String) onNav;
   final void Function(String, String) onBlocked;
   final VoidCallback onSignOut;
+  final VoidCallback onNotificationPrefs;
 
   @override
   Widget build(BuildContext context) {
@@ -1483,9 +1485,7 @@ class VendorMoreScreen extends StatelessWidget {
         _vCard(context, child: Column(children: [
           SwitchListTile(
             value: true,
-            onChanged: (_) => onBlocked('Notification preferences',
-                'Channel prefs sync via PUT /api/auth/profile (PRS §15.1) — no '
-                'confirmed endpoint for this role; preference is a local stub.'),
+            onChanged: (_) => onNotificationPrefs(),
             title: const Text('Notifications', style: TextStyle(fontSize: 14)),
             secondary: const Icon(Icons.notifications_none),
           ),

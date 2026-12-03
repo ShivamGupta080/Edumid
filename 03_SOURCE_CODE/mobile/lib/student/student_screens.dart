@@ -825,7 +825,8 @@ class StudentMoreScreen extends StatelessWidget {
       required this.schoolName,
       this.onBlocked,
       this.onNav,
-      this.onSignOut});
+      this.onSignOut,
+      this.onNotificationPrefs});
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -837,6 +838,10 @@ class StudentMoreScreen extends StatelessWidget {
 
   /// Sign out — wired to the LIVE `POST /auth/logout` endpoint (C61).
   final Future<void> Function()? onSignOut;
+
+  /// Open the C55 notification-preferences screen (live GET/POST
+  /// /notifications/preferences). Null keeps the row honest-blocked.
+  final VoidCallback? onNotificationPrefs;
 
   @override
   Widget build(BuildContext context) {
@@ -932,12 +937,7 @@ class StudentMoreScreen extends StatelessWidget {
             children: [
               SwitchListTile(
                 value: true,
-                onChanged: (_) => onBlocked?.call('Notifications preference',
-                    'Syncing notification channels needs a settings write. The '
-                    'confirmed settings route is PUT /settings/:scope, which is '
-                    'client-scoped (school roles); no student-scoped settings '
-                    'write is confirmed, so the toggle is honest-blocked rather '
-                    'than faking a saved preference.'),
+                onChanged: (_) => onNotificationPrefs?.call(),
                 title: const Text('Notifications'),
                 subtitle: const Text('Channels sync through PUT /api/auth/profile'),
               ),
