@@ -241,7 +241,7 @@ class _VendorAppState extends State<VendorApp> {
       'capture' => ('Photo capture', adm),
       'complete' => ('Collection complete', adm),
       'notifications' => ('Notifications', '$_unread unread'),
-      'social' => ('Social & Recognition', '0 shares · 12,400 reach'),
+      'social' => ('Social & Recognition', 'Sample data — no share endpoint'),
       'printjobs' => ('Print & dispatch', '${client?['name'] ?? meta['name']}'),
       'printjob' => ('Print job', '${_job?['adm'] ?? ''}'),
       'more' => ('More', 'Settings & account'),

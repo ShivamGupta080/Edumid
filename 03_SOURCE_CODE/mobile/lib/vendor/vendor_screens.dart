@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../local_db.dart';
 import '../principal/principal_widgets.dart';
+import '../sync_service.dart';
 import 'vendor_data.dart';
+import 'vendor_roster_filter.dart';
 import 'vendor_theme.dart';
 
 /// EdumID Vendor / Field-Executive screens — a faithful port of the prototype
@@ -229,9 +232,7 @@ class VendorHomeScreen extends StatelessWidget {
             _quick(context, Icons.person_outline, 'Pending Students',
                 '${VendorData.totalPending} left', () => onNav('students')),
             _quick(context, Icons.sync, 'Sync Data', 'Offline records',
-                () => onBlocked('Sync Data', 'No confirmed vendor sync endpoint. '
-                    'POST /sync/students is client-scoped and the vendor roster '
-                    'sync (C43) has no confirmed endpoint for this role.')),
+                () => onNav('students')),
             _quick(context, Icons.share_outlined, 'Recognition',
                 'Share achievements', () => onNav('social')),
             _quick(context, Icons.print_outlined, 'Print & Dispatch',
@@ -620,7 +621,7 @@ class VendorStudentsScreenView extends StatefulWidget {
 
 class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
   late Future<List<dynamic>> _future;
-  late Future<List<dynamic>> _classesFuture;
+  List<Map<String, dynamic>> _classes = [];
   String _q = '';
   int _classIdx = 0; // 0 = All classes
   int _statusIdx = 0; // aligned to _statuses; 0 = All
@@ -631,13 +632,37 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
   void initState() {
     super.initState();
     _future = widget.api.vendorStudents(widget.clientId);
-    _classesFuture = widget.api.vendorRosterCounts(widget.clientId);
+    _loadClasses();
+  }
+
+  void _loadClasses() {
+    widget.api.vendorRosterCounts(widget.clientId).then((list) {
+      if (!mounted) return;
+      setState(() => _classes = list
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList());
+    }).catchError((_) {});
   }
 
   void _reload() => setState(() {
         _future = widget.api.vendorStudents(widget.clientId);
-        _classesFuture = widget.api.vendorRosterCounts(widget.clientId);
+        _loadClasses();
       });
+
+  /// Real sync: pushes the offline queue via the vendor-scoped
+  /// `POST /sync/students` (SyncService). The vendor collection flow PATCHes
+  /// the server directly, so the offline queue is normally empty — the honest
+  /// message says so rather than claiming records were synced.
+  Future<void> _syncNow() async {
+    final result =
+        await SyncService(api: widget.api, db: LocalDb.instance).syncNow(widget.clientId);
+    if (!mounted) return;
+    final msg = result.pushed == 0
+        ? 'Nothing offline to sync — collections PATCH the server directly.'
+        : result.summary;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -651,14 +676,22 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
         final q = _q.trim().toLowerCase();
-        final rows = roster.where((s) {
-          if (q.isNotEmpty &&
-              !('${s['full_name']}'.toLowerCase().contains(q)) &&
-              !('${s['admission_no']}'.toLowerCase().contains(q))) {
-            return false;
-          }
-          return true;
-        }).toList();
+        final classLabels = [
+          'All classes',
+          ..._classes.map((e) => '${e['class_name']}'),
+        ];
+        final clsIdx = _classIdx.clamp(0, classLabels.length - 1);
+        final statusIdx = _statusIdx.clamp(0, _statuses.length - 1);
+        final selectedClassId = clsIdx == 0 || _classes.isEmpty
+            ? null
+            : '${_classes[clsIdx - 1]['class_id']}';
+        // Live class_id + status filters (both real roster fields); 'All' passes null/'All'.
+        final rows = filterRoster(
+          roster,
+          q: q,
+          classId: selectedClassId,
+          statusLabel: _statuses[statusIdx],
+        );
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
@@ -678,21 +711,17 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
             SearchField(hint: 'Search name or admission number', onChanged: (v) => setState(() => _q = v)),
             const SizedBox(height: 10),
             // Class filter — LIVE class names from roster-counts.
-            FutureBuilder<List<dynamic>>(
-              future: _classesFuture,
-              builder: (context, csnap) {
-                final classes = (csnap.data ?? const []).map((e) => '${(e as Map)['class_name']}').toList();
-                final labels = ['All classes', ...classes];
-                final idx = _classIdx.clamp(0, labels.length - 1);
-                return FilterChipRow(
-                  labels: labels,
-                  selected: idx,
-                  onSelected: (i) => setState(() => _classIdx = i),
-                );
-              },
+            FilterChipRow(
+              labels: classLabels,
+              selected: clsIdx,
+              onSelected: (i) => setState(() => _classIdx = i),
             ),
             const SizedBox(height: 10),
-            FilterChipRow(labels: _statuses, selected: _statusIdx, onSelected: (i) => setState(() => _statusIdx = i)),
+            FilterChipRow(
+              labels: _statuses,
+              selected: statusIdx,
+              onSelected: (i) => setState(() => _statusIdx = i),
+            ),
             const SizedBox(height: 12),
             if (loading) const PrSkeletonList()
             else if (error != null)
@@ -741,10 +770,7 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: PrButton('Sync offline records', icon: Icons.sync, outlined: true,
-                  onTap: () => widget.onBlocked('Sync offline records',
-                      'No confirmed vendor sync endpoint. POST /sync/students is '
-                      'client-scoped; the vendor roster sync (C43) has no '
-                      'endpoint served to this role.')),
+                  onTap: () => _syncNow()),
               ),
             ])),
           ],
@@ -838,6 +864,12 @@ class _VendorCollectScreenState extends State<VendorCollectScreen> {
     }
     return id.isEmpty || id == 'null' ? '' : id;
   }
+
+  /// Dropdown options from the LIVE roster-counts class names; falls back to
+  /// the static list only when the live list hasn't loaded.
+  List<String> get _classNames => widget.classes.isNotEmpty
+      ? widget.classes.map((c) => '${c['class_name']}').toList()
+      : _classOptions;
 
   @override
   void dispose() {
@@ -997,7 +1029,7 @@ class _VendorCollectScreenState extends State<VendorCollectScreen> {
   Widget _basic() => Column(children: [
         _field('Student full name', 'name', required: true),
         _field('Admission number', 'adm', required: true, hint: 'Unique per school'),
-        _select('Class', 'cls', _classOptions),
+        _select('Class', 'cls', _classNames),
         _select('Section', 'sec', _secOptions),
         _field('Roll number', 'roll'),
         _select('Gender', 'gender', _genderOptions),
@@ -1079,9 +1111,9 @@ class VendorCaptureScreen extends StatelessWidget {
         const DemoBanner(message: 'Design stub — camera + AI checks are mock'),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          IconButton(tooltip: 'Flip camera', onPressed: () {}, icon: const Icon(Icons.refresh)),
+          IconButton(tooltip: 'Flip camera', onPressed: null, icon: const Icon(Icons.refresh)),
           _shutter(context, blockUpload),
-          IconButton(tooltip: 'Flash', onPressed: () {}, icon: const Icon(Icons.warning_amber_rounded)),
+          IconButton(tooltip: 'Flash', onPressed: null, icon: const Icon(Icons.warning_amber_rounded)),
         ]),
         SectionTitle('Photo quality',
             trailing: Pill('AI: Needs review', tone: PillTone.bad, icon: Icons.report_problem_outlined)),
@@ -1492,7 +1524,6 @@ class VendorSocialScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final cards = VendorData.socialCards;
-    final batches = VendorData.completedProjects;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1504,11 +1535,14 @@ class VendorSocialScreen extends StatelessWidget {
         Text('Celebrate your own field achievements and share them to Instagram — '
             'every card carries the EdumID watermark, @edumid and a QR back to the '
             'school.', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        const DemoBanner(message: 'Sample data — share/reach metrics have no GET endpoint; '
+            'recognition cards are faithful sample (C28).'),
         const SizedBox(height: 12),
         Row(children: [
-          _kpi(context, '0', 'Shares'),
-          _kpi(context, '12,400', 'Est. reach'),
-          _kpi(context, '$batches', 'Batches complete'),
+          _kpi(context, '—', 'Shares'),
+          _kpi(context, '—', 'Est. reach'),
+          _kpi(context, '—', 'Batches complete'),
         ]),
         const SizedBox(height: 14),
         Container(
