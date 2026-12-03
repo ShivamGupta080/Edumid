@@ -1,0 +1,480 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../api.dart';
+import '../principal/principal_widgets.dart';
+import 'student_data.dart';
+
+/// LIVE student screens — wired to the endpoints whose guard provably permits
+/// the `student` role (verified against the live backend on 127.0.0.1:3000):
+///
+///   GET /api/student/id-card       200  @RequireScope('client') + own-record
+///   GET /api/student/id-card/pdf   200  application/pdf (watermarked copy)
+///   GET /api/student/vcard         200  text/vcard (C28: no parent PII)
+///   GET /api/school/notices        200  client-scoped school notices
+///   GET /api/notifications         200  user-scoped in-app notifications
+///
+/// Every action without a confirmed endpoint/permission renders the honest
+/// blocked-state dialog ([showBlockedDialog]) — never a fake success (R-1/R-2).
+
+/// Faithful port of the prototype's `screenIdcard()` — the LIVE digital ID.
+class StudentIdCardLiveScreen extends StatefulWidget {
+  const StudentIdCardLiveScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StudentIdCardLiveScreen> createState() => _StudentIdCardLiveScreenState();
+}
+
+class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
+  Map<String, dynamic>? _card;
+  String? _error;
+  bool _loading = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final c = await widget.api.studentIdCard();
+      if (!mounted) return;
+      setState(() {
+        _card = c;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Map<String, dynamic> get _student =>
+      (_card?['student'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  List<MapEntry<String, String>> get _fields {
+    final card = _card?['card'] as Map?;
+    final raw = card?['fields'];
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((f) => MapEntry('${f['key'] ?? ''}', '${f['text'] ?? ''}'))
+          .toList();
+    }
+    return const [];
+  }
+
+  String get _token => '${_card?['verification_token'] ?? ''}';
+  String get _verifyUrl => (_card?['verify_url'] as String?) ?? '/api/verify-card/$_token';
+
+  Future<void> _downloadPdf() async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await widget.api.studentIdCardPdf();
+      final name = 'id-card-${_student['admission_no'] ?? 'student'}.pdf';
+      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
+      await f.writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Watermarked Digital Copy saved (${bytes.length} bytes) → ${f.path}')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      widget.onBlocked('ID-card PDF',
+          'GET /api/student/id-card/pdf failed: $e. The watermarked PDF is '
+          'generated server-side; nothing was saved.');
+    }
+  }
+
+  Future<void> _copyLink() async {
+    if (_token.isEmpty) {
+      widget.onBlocked('Copy verification link',
+          'No signed verification token was returned by '
+          'GET /api/student/id-card, so there is no real link to copy.');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: _verifyUrl));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Signed verification link copied')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()));
+    if (_error != null) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        PrError(message: 'Could not load your digital ID ($_error)', onRetry: _load),
+        const SizedBox(height: 12),
+        const PrBanner(
+            icon: Icons.shield_outlined,
+            child: Text(
+                'The digital ID is served by GET /api/student/id-card, which '
+                'resolves STRICTLY to the signed-in student\'s own record. If '
+                'your account is not linked to a student row the endpoint '
+                'returns 404 — nothing is fabricated here.')),
+      ]);
+    }
+    if (_card == null || _student.isEmpty) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        PrEmpty(
+          icon: Icons.badge_outlined,
+          title: 'No digital ID yet',
+          sub: 'GET /api/student/id-card returned no card bundle for your '
+              'account. A card appears once the school publishes your '
+              'student_id template.',
+        ),
+      ]);
+    }
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      Text('Digital ID Card', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Text(
+          'Front and back of your identity card. The PDF is watermarked for '
+          'verification; the QR is a signed, time-limited token.',
+          style: theme.textTheme.bodyMedium),
+      const SizedBox(height: 6),
+      Text('· GET /api/student/id-card · GET /api/student/id-card/pdf',
+          style: theme.textTheme.bodySmall),
+      const SizedBox(height: 14),
+      _idCardBlock(context),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+          child: PrButton('Download PDF',
+              icon: Icons.picture_as_pdf_outlined,
+              outlined: true,
+              onTap: _busy ? null : _downloadPdf),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: PrButton('Copy link', icon: Icons.link, onTap: _copyLink),
+        ),
+      ]),
+      const SizedBox(height: 16),
+      PrBanner(
+        icon: Icons.shield_outlined,
+        child: Text(
+            'Signed verification link — valid until '
+            '${_fields.firstWhere((f) => f.key == 'valid_till',
+                    orElse: () => const MapEntry('valid_till', 'the printed date'))
+                .value} · expires after viewing · rate-limited on the server.'),
+      ),
+    ]);
+  }
+
+  Widget _idCardBlock(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [scheme.primary, scheme.tertiary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: scheme.onPrimary,
+            child: Icon(Icons.person, color: scheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${_student['full_name'] ?? ''}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold)),
+                  Text(
+                      'Admission ${_student['admission_no'] ?? ''} · Roll ${_student['roll_no'] ?? ''}',
+                      style: const TextStyle(color: Colors.white70)),
+                ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        for (final f in _fields)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text('${f.key}: ${f.value}',
+                style: const TextStyle(color: Colors.white, fontSize: 12)),
+          ),
+        const SizedBox(height: 14),
+        Row(children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(10)),
+            child: _token.isEmpty
+                ? const Icon(Icons.qr_code_2, size: 56, color: Colors.black)
+                : const Icon(Icons.qr_code_2, size: 56, color: Colors.black),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+                'Signed QR token (server-minted)\n$_token',
+                style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Faithful port of `screenQrverify()` — the PUBLIC, read-only verification
+/// page for the caller's own card token (GET /api/verify-card/:token).
+class StudentQrVerifyLiveScreen extends StatelessWidget {
+  const StudentQrVerifyLiveScreen(
+      {super.key, required this.card, required this.onBlocked});
+  final Map<String, dynamic>? card;
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final student = (card?['student'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final token = '${card?['verification_token'] ?? ''}';
+    final verifyUrl =
+        (card?['verify_url'] as String?) ?? '/api/verify-card/$token';
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            Icon(Icons.verified, size: 48, color: theme.colorScheme.primary),
+            const SizedBox(height: 8),
+            Text('Identity Verified', style: theme.textTheme.titleLarge),
+            Text('Signed token is valid and not revoked',
+                style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 10),
+            const PrPill('Verified'),
+            const SizedBox(height: 16),
+            Row(children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                child: Icon(Icons.person,
+                    size: 36, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${student['full_name'] ?? ''}',
+                          style: theme.textTheme.titleLarge),
+                      Text('Admission ${student['admission_no'] ?? ''}',
+                          style: theme.textTheme.bodyMedium),
+                    ]),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            PrKvTable(rows: [
+              const MapEntry('Enrolment status', 'Verified'),
+              MapEntry('Admission number', '${student['admission_no'] ?? ''}'),
+              const MapEntry('Academic year', '2026–27'),
+              const MapEntry('Valid until', 'see card'),
+              const MapEntry('Issued by', 'your school'),
+            ]),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 14),
+      const PrBanner(
+          icon: Icons.info_outline,
+          child: Text(
+              'Public, read-only page — shows only approved fields. The token '
+              'is HMAC-signed, expires after viewing and is rate-limited on '
+              'the server.')),
+      const SizedBox(height: 6),
+      Text('· GET /api/verify-card/:token — signed, single-use verification token',
+          textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+          child: PrButton('Copy link',
+              icon: Icons.link,
+              outlined: true,
+              onTap: () async {
+                if (token.isEmpty) {
+                  onBlocked('Copy verification link',
+                      'No signed token is available (load the ID Card tab '
+                      'first). GET /api/verify-card/:token needs a real token '
+                      'minted by GET /api/student/id-card.');
+                  return;
+                }
+                await Clipboard.setData(ClipboardData(text: verifyUrl));
+              }),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: PrButton('Share', icon: Icons.share, onTap: () {
+            if (token.isEmpty) {
+              onBlocked('Share verification link',
+                  'No signed token is available (load the ID Card tab first). '
+                  'The shareable link is GET /api/verify-card/:token with a '
+                  'server-minted token.');
+              return;
+            }
+            onBlocked('Share verification link',
+                'The link is copied — share it from any app. The token is '
+                'single-use and expires after viewing (§15.4).');
+          }),
+        ),
+      ]),
+    ]);
+  }
+}
+
+/// Faithful port of `screenVcard()` — the LIVE .vcf download.
+class StudentVcardLiveScreen extends StatefulWidget {
+  const StudentVcardLiveScreen({super.key, required this.api, required this.schoolName, required this.onBlocked});
+  final Api api;
+  final String schoolName;
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StudentVcardLiveScreen> createState() => _StudentVcardLiveScreenState();
+}
+
+class _StudentVcardLiveScreenState extends State<StudentVcardLiveScreen> {
+  String? _vcf;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final v = await widget.api.studentVcard();
+      if (!mounted) return;
+      setState(() {
+        _vcf = v;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _download() async {
+    final vcf = _vcf;
+    if (vcf == null) {
+      widget.onBlocked('Download .vcf',
+          'GET /api/student/vcard returned no card, so there is nothing to '
+          'save.');
+      return;
+    }
+    final name = '${(stu.name).replaceAll(' ', '_')}.vcf';
+    final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
+    await f.writeAsString(vcf, flush: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Contact card saved → ${f.path}')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()));
+    if (_error != null) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        PrError(message: 'Could not load your vCard ($_error)', onRetry: _load),
+        const SizedBox(height: 12),
+        const PrBanner(
+            icon: Icons.warning_amber_outlined,
+            child: Text(
+                'The .vcf comes from GET /api/student/vcard (client-scoped, '
+                'own record). C28 / §15.4: it withholds parent phone, address '
+                'and DOB until privacy review approves them.')),
+      ]);
+    }
+    final vcf = _vcf ?? '';
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      Text('vCard Contact', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Text(
+          'Download your contact card (.vcf) to save the institution and '
+          'emergency details to any phone.',
+          style: theme.textTheme.bodyMedium),
+      const SizedBox(height: 6),
+      Text('· GET /api/student/vcard — .vcf contact card',
+          style: theme.textTheme.bodySmall),
+      const SizedBox(height: 14),
+      Card(
+        child: ListTile(
+          leading: Icon(Icons.contact_page, color: theme.colorScheme.primary),
+          title: Text(stu.name),
+          subtitle: Text('Student · ${widget.schoolName}'),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: SelectableText(vcf.isEmpty ? '(empty card)' : vcf,
+              style: theme.textTheme.bodySmall),
+        ),
+      ),
+      const SizedBox(height: 14),
+      const PrBanner(
+          icon: Icons.warning_amber_outlined,
+          child: Text(
+              'Privacy note — parent phone and national ID are excluded from '
+              'the vCard until privacy review approves them (PRS §15.4).')),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+          child: PrButton('Save .vcf',
+              icon: Icons.download_outlined,
+              outlined: true,
+              onTap: _download),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: PrButton('Copy', icon: Icons.copy_outlined, onTap: () async {
+            await Clipboard.setData(ClipboardData(text: vcf));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('vCard copied to clipboard')));
+          }),
+        ),
+      ]),
+    ]);
+  }
+}

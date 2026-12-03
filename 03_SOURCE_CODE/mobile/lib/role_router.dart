@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'coordinator/coordinator_app.dart';
 import 'dashboards/parent_dashboard.dart';
-import 'dashboards/student_dashboard.dart';
 import 'designer/designer_app.dart';
 import 'driver/driver_app.dart';
 import 'operator/operator_app.dart';
@@ -12,6 +11,7 @@ import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
 import 'sp/sp_app.dart';
 import 'staff/staff_app.dart';
+import 'student/student_app.dart';
 import 'teacher/teacher_app.dart';
 import 'vendor/vendor_app.dart';
 import 'vice_principal/vice_principal_app.dart';
@@ -52,7 +52,16 @@ class RoleRouter {
     final r = (role ?? '').trim().toLowerCase();
     switch (r) {
       case 'student':
-        return const StudentDashboard();
+        // Faithful port of student_app_prototype.html (SCREENS + NAV + the
+        // ID-card/QR/vCard/reprint workflow). Threads the [Api]; LIVE wires are
+        // the student-scoped identity routes (GET /student/id-card[+ /pdf],
+        // GET /student/vcard), the client-scoped school notices
+        // (GET /school/notices + PATCH .../:id/read|read-all), the user-scoped
+        // GET /notifications and POST /auth/logout. Attendance, the reprint
+        // request and every other write are honest-blocked: their guards deny
+        // the student role (verified live), so no permission is invented
+        // (R-1/R-2).
+        return StudentApp(api: api);
       case 'parent':
         return const ParentDashboard();
       case 'teacher':
