@@ -21,9 +21,17 @@ import 'student_data.dart';
 
 /// Faithful port of the prototype's `screenIdcard()` — the LIVE digital ID.
 class StudentIdCardLiveScreen extends StatefulWidget {
-  const StudentIdCardLiveScreen({super.key, required this.api, required this.onBlocked});
+  const StudentIdCardLiveScreen(
+      {super.key,
+      required this.api,
+      required this.onBlocked,
+      this.onCard});
   final Api api;
   final void Function(String title, String reason) onBlocked;
+
+  /// Notifies the shell when a signed ID card is fetched, so the Verify tab
+  /// can consume the real card + verification token (not a fabricated state).
+  final void Function(Map<String, dynamic>?)? onCard;
 
   @override
   State<StudentIdCardLiveScreen> createState() => _StudentIdCardLiveScreenState();
@@ -53,6 +61,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
         _card = c;
         _loading = false;
       });
+      widget.onCard?.call(c);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -228,9 +237,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
             height: 72,
             decoration: BoxDecoration(
                 color: Colors.white, borderRadius: BorderRadius.circular(10)),
-            child: _token.isEmpty
-                ? const Icon(Icons.qr_code_2, size: 56, color: Colors.black)
-                : const Icon(Icons.qr_code_2, size: 56, color: Colors.black),
+            child: const Icon(Icons.qr_code_2, size: 56, color: Colors.black),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -259,11 +266,12 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
     final token = '${card?['verification_token'] ?? ''}';
     final verifyUrl =
         (card?['verify_url'] as String?) ?? '/api/verify-card/$token';
+    final verified = card != null && token.isNotEmpty;
     return ListView(padding: const EdgeInsets.all(12), children: [
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(children: [
+          child: Column(children: verified ? [
             Icon(Icons.verified, size: 48, color: theme.colorScheme.primary),
             const SizedBox(height: 8),
             Text('Identity Verified', style: theme.textTheme.titleLarge),
@@ -295,10 +303,20 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
             PrKvTable(rows: [
               const MapEntry('Enrolment status', 'Verified'),
               MapEntry('Admission number', '${student['admission_no'] ?? ''}'),
-              const MapEntry('Academic year', '2026–27'),
-              const MapEntry('Valid until', 'see card'),
-              const MapEntry('Issued by', 'your school'),
+              MapEntry('Academic year', '${card?['academic_year'] ?? '—'}'),
+              MapEntry('Valid until', '${card?['valid_until'] ?? '—'}'),
+              MapEntry('Issued by', '${card?['issued_by'] ?? '—'}'),
             ]),
+          ] : [
+            Icon(Icons.gpp_bad, size: 48, color: theme.colorScheme.error),
+            const SizedBox(height: 8),
+            Text('Not verified', style: theme.textTheme.titleLarge),
+            Text('No signed ID card loaded — open the ID Card tab to fetch it. '
+                'GET /student/id-card mints the signed verification token; '
+                'this tab verifies it against GET /api/verify-card/:token.',
+                style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 10),
+            const PrPill('No card loaded'),
           ]),
         ),
       ),
@@ -331,7 +349,7 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: PrButton('Share', icon: Icons.share, onTap: () {
+          child: PrButton('Share', icon: Icons.share, onTap: () async {
             if (token.isEmpty) {
               onBlocked('Share verification link',
                   'No signed token is available (load the ID Card tab first). '
@@ -339,9 +357,10 @@ class StudentQrVerifyLiveScreen extends StatelessWidget {
                   'server-minted token.');
               return;
             }
+            await Clipboard.setData(ClipboardData(text: verifyUrl));
             onBlocked('Share verification link',
-                'The link is copied — share it from any app. The token is '
-                'single-use and expires after viewing (§15.4).');
+                'Verification link copied — share it from any app. The token '
+                'is single-use and expires after viewing (§15.4).');
           }),
         ),
       ]),

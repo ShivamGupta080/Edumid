@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 
 
 import 'student_data.dart';
+import '../principal/principal_widgets.dart' show PrBanner;
+import '../vendor/vendor_theme.dart' show DemoBanner;
 
 // Shared small widgets
 // ---------------------------------------------------------------------------
@@ -155,9 +157,17 @@ class StudentHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final banner = bannerMsg != null || error != null;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
+        // ...if (banner) ...PrBanner
+        if (banner)
+          PrBanner(
+            icon: error != null ? Icons.error_outline : Icons.info_outline,
+            child: Text(error ?? bannerMsg ?? ''),
+          ),
         // Hero
         Container(
           padding: const EdgeInsets.all(16),
@@ -186,7 +196,7 @@ class StudentHomeScreen extends StatelessWidget {
                     Text('${stu.className} · Roll ${stu.roll}',
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 6),
-                    _pill(context, 'ID Verified', dot: true),
+                    _pill(context, 'ID Verified'),
                   ],
                 ),
               ),
@@ -205,7 +215,7 @@ class StudentHomeScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('ID Card Status', style: theme.textTheme.titleSmall),
-                    _pill(context, stu.idStatus, dot: true),
+                    _pill(context, stu.idStatus),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -755,6 +765,7 @@ class StudentReprintScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
@@ -860,7 +871,7 @@ class StudentMoreScreen extends StatelessWidget {
                       Text(stu.name, style: theme.textTheme.titleMedium),
                       Text(schoolName, style: theme.textTheme.bodySmall),
                       const SizedBox(height: 4),
-                      _pill(context, 'ID Verified', dot: true),
+                      _pill(context, 'ID Verified'),
                     ],
                   ),
                 ),
@@ -1035,6 +1046,7 @@ class StudentAttendanceScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
@@ -1275,6 +1287,7 @@ class StudentTimetableScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
@@ -1345,6 +1358,7 @@ class StudentProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         // Hero
         Container(
           padding: const EdgeInsets.all(16),
@@ -1557,6 +1571,7 @@ class StudentDocumentsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
@@ -1623,12 +1638,13 @@ class StudentBusScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
               child: Text('Live tracking', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, 'On time', dot: true),
+            _pill(context, 'On time (preview)'),
           ],
         ),
         const SizedBox(height: 8),
@@ -1650,7 +1666,7 @@ class StudentBusScreen extends StatelessWidget {
               children: [
                 Icon(Icons.map, size: 48, color: scheme.primary),
                 const SizedBox(height: 8),
-                _pill(context, 'LIVE · FC Road (Stop 9)', dot: true),
+                _pill(context, 'FC Road (Stop 9) — preview'),
               ],
             ),
           ),
@@ -1736,6 +1752,7 @@ class StudentSocialScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
@@ -1752,9 +1769,9 @@ class StudentSocialScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            _stat(context, '0', 'Shares'),
-            _stat(context, '8,600', 'Est. reach'),
-            _stat(context, '${socialCards.length}', 'Achievements'),
+            _stat(context, '—', 'Shares'),
+            _stat(context, '—', 'Est. reach'),
+            _stat(context, '—', 'Achievements'),
           ],
         ),
         const SizedBox(height: 14),

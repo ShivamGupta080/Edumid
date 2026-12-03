@@ -130,7 +130,8 @@ class _StudentAppState extends State<StudentApp> {
             onBlocked: _blocked,
             onNav: _go,
           ),
-        'idcard' => StudentIdCardLiveScreen(api: widget.api, onBlocked: _blocked),
+        'idcard' => StudentIdCardLiveScreen(api: widget.api, onBlocked: _blocked,
+            onCard: (c) => setState(() => _idCard = c)),
         'qrverify' => StudentQrVerifyLiveScreen(card: _idCard, onBlocked: _blocked),
         'vcard' => StudentVcardLiveScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
