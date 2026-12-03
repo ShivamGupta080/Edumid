@@ -318,7 +318,10 @@ export class FinanceService {
   async listForClient(user: AuthedUser) {
     if (!user?.client) return { data: [] };
     const res = await this.pool.query(
-      `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at
+      `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at,
+              COALESCE((SELECT SUM(p.amount) FROM payments p
+                        WHERE p.invoice_id = invoices.id
+                          AND p.status = 'successful'), 0) AS paid_amount
          FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [user.client],
     );

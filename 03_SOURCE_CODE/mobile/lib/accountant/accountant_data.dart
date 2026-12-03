@@ -39,8 +39,11 @@ class AData {
   static const String session = '2026\u201327';
 
   /// The prototype's default role. In production the role is server-side
-  /// (C23); the app does NOT ship a demo role switcher.
-  static const String assignedRole = 'accountant';
+  /// (C23); the app does NOT ship a demo role switcher. The backend role key is
+  /// `school_accountant` — the backend reserves `accountant` for the C70 vendor
+  /// refund processor (docs-wallet.service.ts REFUND_PROCESSOR_ROLES), so the
+  /// school-side role must NOT reuse it.
+  static const String assignedRole = 'school_accountant';
   static const String roleName = 'Accountant';
 
   /// School-side permission surface (C15 amended by D-ACCOUNTANT-MOBILE).
@@ -123,37 +126,72 @@ class AData {
 
   // ---- derived helpers (over the LIVE invoice list when available) ----
   /// Total billed across [list]. `list` is the live `GET /client/invoices`
-  /// rows, or the sample fallback when the endpoint is empty.
+  /// rows, or the sample fallback when the endpoint is empty. Reads through
+  /// [invTotal] so the LIVE shape (`amount`) and the sample shape (`total`)
+  /// both classify correctly.
   static int totalBilled(List<Map<String, dynamic>> list) =>
-      list.fold(0, (a, i) => a + _num(i['total']));
+      list.fold(0, (a, i) => a + invTotal(i));
 
-  /// Collected so far across [list] (paid + partial).
+  /// Collected so far across [list] (paid + partial). Reads through [invPaid]
+  /// so the LIVE shape (`paid_amount`) and the sample shape (`paid`) both work.
   static int collected(List<Map<String, dynamic>> list) =>
-      list.fold(0, (a, i) => a + _num(i['paid']));
+      list.fold(0, (a, i) => a + invPaid(i));
 
   /// Outstanding balance across [list].
   static int outstanding(List<Map<String, dynamic>> list) =>
       totalBilled(list) - collected(list);
 
-  /// Live rows only (status not Paid) — for the pending-invoice list.
+  /// Live rows only (not fully paid) — for the pending-invoice list. Uses the
+  /// case-insensitive [invIsPaid] so live lowercase statuses ('paid', 'issued',
+  /// 'partially_paid') classify correctly.
   static List<Map<String, dynamic>> pending(List<Map<String, dynamic>> list) =>
-      list.where((i) => '${i['status']}' != 'Paid').toList();
+      list.where((i) => !invIsPaid(i)).toList();
 
   static int _num(dynamic v) => v is num ? v.toInt() : 0;
 
   // ---- defensive normalizers over live `GET /client/invoices` rows ----
-  // The live row shape may use `invoice_no`/`student_name`/`amount`/`paid_amount`
-  // rather than the sample's id/name/total/paid/status — read the common keys.
+  // The live row shape is `id, invoice_no, kind, status, amount, gst_amount,
+  // currency, issued_at, paid_amount` (finance.service.listForClient). The
+  // sample rows use id/name/total/paid/status — read the common keys.
   static String invId(Map<String, dynamic> m) =>
       '${m['id'] ?? m['invoice_id'] ?? m['invoice_no'] ?? 'INV'}';
+  static String invNo(Map<String, dynamic> m) =>
+      '${m['invoice_no'] ?? m['invoice_id'] ?? m['id'] ?? 'INV'}';
+  /// Invoice kind (e.g. 'id_card') or the sample's student-name label.
+  static String invKind(Map<String, dynamic> m) {
+    final kind = '${m['kind'] ?? ''}';
+    if (kind.isNotEmpty) return kind;
+    return '${m['student_name'] ?? m['student'] ?? m['name'] ?? ''}';
+  }
   static String invName(Map<String, dynamic> m) =>
-      '${m['student_name'] ?? m['student'] ?? m['name'] ?? 'Student'}';
+      '${m['student_name'] ?? m['student'] ?? m['name'] ?? ''}';
   static int invTotal(Map<String, dynamic> m) =>
       _num(m['total'] ?? m['amount'] ?? m['gross_total']);
   static int invPaid(Map<String, dynamic> m) =>
       _num(m['paid'] ?? m['paid_amount'] ?? m['amount_paid']);
   static String invStatus(Map<String, dynamic> m) =>
       '${m['status'] ?? m['payment_status'] ?? 'Pending'}';
+  /// Friendly StatusChip label for the backend status vocabulary
+  /// ('paid' → 'Paid', 'partially_paid' → 'Partial', 'issued' → 'Pending').
+  static String invStatusLabel(Map<String, dynamic> m) {
+    switch (invStatus(m).toLowerCase()) {
+      case 'paid':
+        return 'Paid';
+      case 'partially_paid':
+      case 'partial':
+        return 'Partial';
+      case 'issued':
+        return 'Pending';
+      case 'failed':
+        return 'Failed';
+      case 'cancelled':
+      case 'canceled':
+        return 'Cancelled';
+      default:
+        final s = invStatus(m);
+        return s.isEmpty ? 'Pending' : s[0].toUpperCase() + s.substring(1);
+    }
+  }
   static bool invIsPaid(Map<String, dynamic> m) =>
       invStatus(m).toLowerCase() == 'paid' &&
       invPaid(m) >= invTotal(m);

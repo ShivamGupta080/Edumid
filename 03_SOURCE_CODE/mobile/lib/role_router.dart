@@ -89,12 +89,15 @@ class RoleRouter {
         return SuperPrincipalApp(api: api);
       case 'staff':
         return StaffApp(api: api);
-      case 'accountant':
+      case 'school_accountant':
         // School Accountant (C15, amended by D-ACCOUNTANT-MOBILE): school-side
         // billing. LIVE wires are `GET /client/invoices` (+ derived KPIs); the
         // settlement/expenses/periods/reconcile/P&L screens are honest-blocked
         // vendor/platform finance (C83/C85/C77) and payment actions are
         // gateway-webhook-only (C87/BR-090). See accountant_app.dart.
+        // NOTE: the role key is `school_accountant` — the backend reserves
+        // `accountant` for the C70 vendor refund processor (docs-wallet.service.ts
+        // REFUND_PROCESSOR_ROLES), so the school role must NOT reuse it.
         return AccountantApp(api: api);
       case 'school_coordinator':
         return CoordinatorApp(api: api);

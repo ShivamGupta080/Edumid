@@ -163,6 +163,7 @@ class _AccountantAppState extends State<AccountantApp> {
             loading: _loading,
             error: _error,
           ),
+        'datahome' => AccountantDataHomeScreen(onOpen: _go),
         'invoices' => AccountantInvoicesScreen(
             invoices: _ledger,
             live: _live,
@@ -183,7 +184,10 @@ class _AccountantAppState extends State<AccountantApp> {
           ),
         'settlement' => AccountantSettlementScreen(onBlocked: _blocked),
         'expenses' => AccountantExpensesScreen(onBlocked: _blocked),
-        'periods' => AccountantPeriodsScreen(onBlocked: _blocked),
+        'periods' => AccountantPeriodsScreen(
+            onBlocked: _blocked,
+            onOpenReconcile: () => _go('reconcile'),
+          ),
         'reconcile' => AccountantReconcileScreen(onBlocked: _blocked),
         'profit' => AccountantProfitScreen(onBlocked: _blocked),
         'tasks' => AccountantTasksScreen(onBlocked: _blocked),

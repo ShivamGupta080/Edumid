@@ -530,6 +530,20 @@ export class DocsWalletService {
         message: 'Only an Accountant prepares/processes an approved refund (C70)',
       });
     }
+    // SECURITY (review-critical): a role in REFUND_PROCESSOR_ROLES is NOT
+    // sufficient — a CLIENT-SCOPED actor (school-side user, e.g. a mis-seeded
+    // `accountant` carrying the school's client claim) must NOT process a
+    // refund across tenants. The school role is `school_accountant` and is not
+    // in REFUND_PROCESSOR_ROLES, but this guard makes the containment
+    // unconditional (defense in depth): no client-scoped user may ever process
+    // a refund, whatever their role. Vendor-scoped and platform (super_admin /
+    // platform accountant) actors keep the C70 path.
+    if (this.isClient(user)) {
+      throw new ForbiddenException({
+        code: 'REFUND_PROCESS_NOT_PERMITTED',
+        message: 'A client (school-side) user may not process a refund (C70)',
+      });
+    }
     const rr = await this.pool.query(
       `SELECT r.*, c.name AS client_name, c.owner_vendor_id FROM refund_requests r
          JOIN clients c ON c.id = r.client_id
@@ -538,6 +552,13 @@ export class DocsWalletService {
     );
     const row = rr.rows[0];
     if (!row) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
+    // Vendor containment: a vendor-scoped processor only touches its own refunds.
+    if (this.isVendor(user) && row.owner_vendor_id !== user.vendor) {
+      throw new ForbiddenException({
+        code: 'REFUND_SCOPE_MISMATCH',
+        message: 'A vendor may only process refunds for its own clients (C70)',
+      });
+    }
     if (row.status !== 'approved') {
       throw new BadRequestException({ code: 'REFUND_NOT_APPROVED', message: 'only an approved refund may be processed' });
     }

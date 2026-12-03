@@ -4,14 +4,40 @@ import 'package:edumid_app/accountant/accountant_app.dart';
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/accountant/accountant_data.dart';
 
-/// Fake Api returning a fixed school invoice ledger (no network).
+/// Fake Api returning the PRODUCTION invoice row shape (finance.service.ts
+/// listForClient: id, invoice_no, kind, status, amount, gst_amount, paid_amount)
+/// so the widget tests lock the real live wiring, not a fabricated shape.
 class _FakeApi extends Api {
   _FakeApi() : super(baseUrl: 'http://127.0.0.1:0/api/v1');
   @override
   Future<List<dynamic>> clientInvoices() async => [
-        {'id': 'INV-1', 'name': 'Aarav', 'total': 4500, 'paid': 0, 'status': 'Pending'},
-        {'id': 'INV-2', 'name': 'Diya', 'total': 4500, 'paid': 2000, 'status': 'Partial'},
-        {'id': 'INV-3', 'name': 'Kabir', 'total': 4500, 'paid': 4500, 'status': 'Paid'},
+        {
+          'id': 1,
+          'invoice_no': 'GVPS-1102-0001',
+          'kind': 'id_card',
+          'status': 'issued',
+          'amount': 4500,
+          'gst_amount': 0,
+          'paid_amount': 0,
+        },
+        {
+          'id': 2,
+          'invoice_no': 'GVPS-1102-0002',
+          'kind': 'id_card',
+          'status': 'partially_paid',
+          'amount': 4500,
+          'gst_amount': 0,
+          'paid_amount': 2000,
+        },
+        {
+          'id': 3,
+          'invoice_no': 'GVPS-1102-0003',
+          'kind': 'id_card',
+          'status': 'paid',
+          'amount': 4500,
+          'gst_amount': 0,
+          'paid_amount': 4500,
+        },
       ];
 }
 
@@ -38,7 +64,7 @@ void main() {
     expect(find.text('\u20b97,000'), findsOneWidget);
   });
 
-  testWidgets('settlement action honest-blocks with the finance scope reason',
+  testWidgets('settlement action opens the honest-blocked screen',
       (tester) async {
     await tester.pumpWidget(_wrap(_FakeApi()));
     await tester.pumpAndSettle();
@@ -51,8 +77,14 @@ void main() {
     await tester.tap(find.text('Settlements'));
     await tester.pumpAndSettle();
 
-    expect(find.text(AData.financeScopeReason), findsOneWidget);
-    expect(find.text('Why is this blocked?'), findsNothing); // dialog, not tile
+    // The dedicated screen (not a dead tile): blocked reason banner + a
+    // "Why is this blocked?" chip that opens the dialog.
+    expect(find.text(AData.financeScopeReason), findsWidgets);
+    expect(find.text('Why is this blocked?'), findsOneWidget);
+
+    await tester.tap(find.text('Why is this blocked?'));
+    await tester.pumpAndSettle();
+    expect(find.text(AData.financeScopeReason), findsWidgets);
   });
 
   testWidgets('billing nav shows the live invoice ledger rows', (tester) async {
@@ -62,9 +94,15 @@ void main() {
     await tester.tap(find.text('Billing'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Aarav'), findsOneWidget);
-    expect(find.text('Diya'), findsOneWidget);
-    expect(find.text('Kabir'), findsOneWidget);
+    // production row shape: invoice_no as title, kind as subtitle
+    expect(find.text('GVPS-1102-0001'), findsOneWidget);
+    expect(find.text('GVPS-1102-0002'), findsOneWidget);
+    expect(find.text('GVPS-1102-0003'), findsOneWidget);
+    expect(find.text('id_card'), findsNWidgets(3));
+    // friendly status labels from backend enums
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Partial'), findsOneWidget);
+    expect(find.text('Paid'), findsOneWidget);
     // sample fallback banner must NOT appear when live
     expect(find.textContaining('Sample data'), findsNothing);
   });

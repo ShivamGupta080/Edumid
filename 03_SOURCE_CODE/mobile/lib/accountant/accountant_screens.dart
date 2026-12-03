@@ -73,6 +73,116 @@ class _BlockedFinance extends StatelessWidget {
   }
 }
 
+/// Data Home — school hero + role-scoped Data Sections. The School Accountant
+/// holds no students/gate/manifest perms (C15), so the Data Sections list is
+/// honestly empty and finance lives under Home.
+class AccountantDataHomeScreen extends StatelessWidget {
+  const AccountantDataHomeScreen({super.key, required this.onOpen});
+  final void Function(String) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final sections = <(String, String, IconData, VoidCallback)>[];
+    if (AData.hasPerm('students')) {
+      sections.add(('Students', 'Assigned-scope only (C24)',
+          Icons.groups_outlined, () => onOpen('students')));
+    }
+    if (AData.hasPerm('gate')) {
+      sections.add(('Gate Scanner', 'Entry \u00b7 exit logging',
+          Icons.qr_code_scanner, () => onOpen('gate')));
+    }
+    if (AData.hasPerm('manifest')) {
+      sections.add(('Bus Manifest', 'Route 1 \u00b7 Whitefield',
+          Icons.directions_bus_outlined, () => onOpen('manifest')));
+    }
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            color: cs.primaryContainer,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.school, color: cs.onPrimaryContainer, size: 30),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AData.school,
+                            style: TextStyle(
+                                fontSize: M3Type.listTitle,
+                                fontWeight: FontWeight.w600)),
+                        Text(AData.campus, style: TextStyle(fontSize: M3Type.small)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _stat(cs, AData.department, 'Dept'),
+                  const SizedBox(width: 14),
+                  _stat(cs, AData.roleName, 'Role'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SectionHead('Data Sections'),
+        const SizedBox(height: 4),
+        SectionCard(
+          children: [
+            for (final (title, sub, icon, cb) in sections)
+              M3ListItem(
+                title: title,
+                subtitle: sub,
+                icon: icon,
+                onTap: cb,
+              ),
+            if (sections.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'No role-scoped data sections for the School Accountant '
+                  '(C15) \u2014 billing and finance live under Home. '
+                  'Assigned-scope students only (C24) \u00b7 C28 privacy fields '
+                  'hidden \u00b7 staff management is Principal authority.',
+                  style: TextStyle(fontSize: M3Type.small),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(ColorScheme cs, String value, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value,
+            style: TextStyle(
+                fontSize: M3Type.listTitle,
+                fontWeight: FontWeight.w700,
+                color: cs.onPrimaryContainer)),
+        const SizedBox(width: 6),
+        Text(label,
+            style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer)),
+      ],
+    );
+  }
+}
+
 /// Finance dashboard (live invoice KPIs + actions + pending invoices).
 class AccountantHomeScreen extends StatelessWidget {
   const AccountantHomeScreen({
@@ -169,8 +279,7 @@ class AccountantHomeScreen extends StatelessWidget {
               icon: Icons.account_balance_outlined,
               value: '\u2014',
               label: 'Net payable to vendors',
-              onTap: () =>
-                  onBlocked('Net payable to vendors', AData.financeScopeReason),
+              onTap: () => onOpen('settlement'),
             ),
           ],
         ),
@@ -203,15 +312,13 @@ class AccountantHomeScreen extends StatelessWidget {
         _actionTile(context, 'Payments', 'Receipts',
             Icons.payments_outlined, () => onOpen('payments')),
         _actionTile(context, 'Settlements', 'Vendor payouts', Icons.account_balance_outlined,
-            () => onBlocked('Settlements', AData.financeScopeReason)),
+            () => onOpen('settlement')),
         _actionTile(context, 'Expenses', 'Business expenses',
-            Icons.receipt_outlined,
-            () => onBlocked('Expenses', AData.financeScopeReason)),
+            Icons.receipt_outlined, () => onOpen('expenses')),
         _actionTile(context, 'Periods', 'Close & reconcile',
-            Icons.calendar_month_outlined,
-            () => onBlocked('Periods', AData.financeScopeReason)),
+            Icons.calendar_month_outlined, () => onOpen('periods')),
         _actionTile(context, 'Profit & Loss', 'View P&L',
-            Icons.trending_up, () => onBlocked('Profit & Loss', AData.financeScopeReason)),
+            Icons.trending_up, () => onOpen('profit')),
         const SizedBox(height: 20),
         SectionHead('Invoices pending'),
         const SizedBox(height: 4),
@@ -219,9 +326,9 @@ class AccountantHomeScreen extends StatelessWidget {
           children: [
             for (final inv in AData.pending(rows).take(3))
               M3ListItem(
-                title: AData.invName(inv),
+                title: AData.invNo(inv),
                 subtitle:
-                    '${AData.invId(inv)} \u00b7 \u20b9${AData.inr(AData.invTotal(inv))}',
+                    '${AData.invKind(inv)} \u00b7 \u20b9${AData.inr(AData.invTotal(inv))}',
                 icon: Icons.receipt_long_outlined,
                 onTap: () => onOpen('invoices'),
               ),
@@ -298,11 +405,11 @@ class AccountantInvoicesScreen extends StatelessWidget {
             child: SectionCard(
               children: [
                 M3ListItem(
-                  title: AData.invName(inv),
-                  subtitle: '${AData.invId(inv)}',
+                  title: AData.invNo(inv),
+                  subtitle: AData.invKind(inv),
                   icon: Icons.receipt_long_outlined,
                   trailing: StatusChip(
-                    AData.invStatus(inv),
+                    AData.invStatusLabel(inv),
                     tone: AData.invIsPaid(inv)
                         ? PillTone.ok
                         : AData.invPaid(inv) > 0
@@ -361,11 +468,11 @@ class AccountantInvoiceScreen extends StatelessWidget {
         SectionCard(
           children: [
             M3ListItem(
-              title: AData.invName(invoice),
-              subtitle: AData.invId(invoice),
+              title: AData.invNo(invoice),
+              subtitle: AData.invKind(invoice),
               icon: Icons.receipt_long_outlined,
               trailing: StatusChip(
-                AData.invStatus(invoice),
+                AData.invStatusLabel(invoice),
                 tone: AData.invIsPaid(invoice) ? PillTone.ok : PillTone.warn,
               ),
             ),
@@ -457,8 +564,8 @@ class AccountantPaymentsScreen extends StatelessWidget {
           children: [
             for (final r in receipts)
               M3ListItem(
-                title: AData.invName(r),
-                subtitle: '${AData.invId(r)} \u00b7 paid \u20b9${AData.inr(AData.invPaid(r))}',
+                title: AData.invNo(r),
+                subtitle: '${AData.invKind(r)} \u00b7 paid \u20b9${AData.inr(AData.invPaid(r))}',
                 icon: Icons.payments_outlined,
               ),
             if (receipts.isEmpty)
@@ -538,8 +645,13 @@ class AccountantExpensesScreen extends StatelessWidget {
 
 /// Periods — honest-blocked (platform periods C85, vendor close C84).
 class AccountantPeriodsScreen extends StatelessWidget {
-  const AccountantPeriodsScreen({super.key, required this.onBlocked});
+  const AccountantPeriodsScreen({
+    super.key,
+    required this.onBlocked,
+    this.onOpenReconcile,
+  });
   final void Function(String, String) onBlocked;
+  final VoidCallback? onOpenReconcile;
 
   @override
   Widget build(BuildContext context) => _BlockedFinance(
@@ -557,6 +669,7 @@ class AccountantPeriodsScreen extends StatelessWidget {
                     tone: '${p['status']}' == 'Open'
                         ? PillTone.warn
                         : PillTone.ok),
+                onTap: onOpenReconcile,
               ),
           ],
         ),
@@ -762,13 +875,10 @@ class AccountantMoreScreen extends StatelessWidget {
       ('invoices', 'Invoices', Icons.receipt_long_outlined, () => onOpen('invoices')),
       ('payments', 'Payments', Icons.payments_outlined, () => onOpen('payments')),
       ('settlement', 'Settlements', Icons.account_balance_outlined,
-          () => onBlocked('Settlements', AData.financeScopeReason)),
-      ('expenses', 'Expenses', Icons.receipt_outlined,
-          () => onBlocked('Expenses', AData.financeScopeReason)),
-      ('periods', 'Periods', Icons.calendar_month_outlined,
-          () => onBlocked('Periods', AData.financeScopeReason)),
-      ('profit', 'Profit & Loss', Icons.trending_up,
-          () => onBlocked('Profit & Loss', AData.financeScopeReason)),
+          () => onOpen('settlement')),
+      ('expenses', 'Expenses', Icons.receipt_outlined, () => onOpen('expenses')),
+      ('periods', 'Periods', Icons.calendar_month_outlined, () => onOpen('periods')),
+      ('profit', 'Profit & Loss', Icons.trending_up, () => onOpen('profit')),
     ];
     return ListView(
       padding: const EdgeInsets.all(20),

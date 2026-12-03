@@ -26,6 +26,23 @@ void main() {
       expect(AData.pending(ledger).map((e) => e['id']).toList(), ['INV-1', 'INV-2']);
     });
 
+    test('pending uses case-insensitive invIsPaid (live lowercase statuses)', () {
+      final live = [
+        {'id': 'a', 'status': 'issued', 'amount': 4500, 'paid_amount': 0},
+        {'id': 'b', 'status': 'partially_paid', 'amount': 4500, 'paid_amount': 2000},
+        {'id': 'c', 'status': 'paid', 'amount': 4500, 'paid_amount': 4500},
+      ];
+      // fully-paid live invoice (status 'paid') must NOT appear pending
+      expect(AData.pending(live).map((e) => e['id']).toList(), ['a', 'b']);
+    });
+
+    test('invStatusLabel maps backend enums to friendly labels', () {
+      expect(AData.invStatusLabel({'status': 'paid'}), 'Paid');
+      expect(AData.invStatusLabel({'status': 'partially_paid'}), 'Partial');
+      expect(AData.invStatusLabel({'status': 'issued'}), 'Pending');
+      expect(AData.invStatusLabel({'status': 'failed'}), 'Failed');
+    });
+
     test('inr formats Indian grouping (1,84,500 / 63,900 / 9,000)', () {
       expect(AData.inr(184500), '1,84,500');
       expect(AData.inr(63900), '63,900');
@@ -43,13 +60,13 @@ void main() {
   });
 
   group('AData normalizers over live row shapes', () {
-    test('reads invoice_no / student_name / amount / paid_amount keys', () {
+    test('reads invoice_no / kind / amount / paid_amount / status keys', () {
       final live = {
-        'invoice_no': 'INV-9', 'student_name': 'Zoya', 'amount': 8000,
-        'paid_amount': 8000, 'payment_status': 'paid',
+        'invoice_no': 'INV-9', 'kind': 'id_card', 'amount': 8000,
+        'paid_amount': 8000, 'status': 'paid',
       };
-      expect(AData.invId(live), 'INV-9');
-      expect(AData.invName(live), 'Zoya');
+      expect(AData.invNo(live), 'INV-9');
+      expect(AData.invKind(live), 'id_card');
       expect(AData.invTotal(live), 8000);
       expect(AData.invPaid(live), 8000);
       expect(AData.invStatus(live), 'paid');
@@ -58,8 +75,8 @@ void main() {
 
     test('sample keys still resolve', () {
       final s = AData.invoices.first;
-      expect(AData.invId(s), 'INV-2026-0114');
-      expect(AData.invName(s), 'Aarav Sharma');
+      expect(AData.invNo(s), 'INV-2026-0114');
+      expect(AData.invKind(s), 'Aarav Sharma');
       expect(AData.invTotal(s), 4500);
     });
   });

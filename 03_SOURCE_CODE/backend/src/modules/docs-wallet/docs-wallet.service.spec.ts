@@ -393,6 +393,27 @@ describe('DocsWalletService', () => {
     expect(res.credit_note_document_id).toBe(cn.id);
   });
 
+  it('rejects a CLIENT-scoped actor even when carrying a refund-processor role (SECURITY — cross-tenant refund)', async () => {
+    // The review-critical hole: a school-side (client-scoped) user seeded with
+    // the C70 vendor `accountant` role used to pass processRefund's role-only
+    // gate with NO scope check. The client guard must reject it regardless.
+    const clientScopedAccountant = { sub: 'user-cl', role: 'accountant', vendor: null, client: 'client-1' };
+    const handlers: Handler[] = [
+      (sql: string) =>
+        sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
+          ? { rows: [{ id: 'rr-7', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: true, transaction_reference: null, owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
+          : undefined,
+    ] as Handler[];
+    const svc = new DocsWalletService(mockPool(handlers) as any);
+    await expect(svc.processRefund(clientScopedAccountant, 'rr-7', { gateway_verified: true }))
+      .rejects.toThrow(ForbiddenException);
+    // A school-side user carrying the actual school role is rejected too (not a
+    // refund-processor role at all).
+    const schoolAccountant = { sub: 'user-cl2', role: 'school_accountant', vendor: null, client: 'client-1' };
+    await expect(svc.processRefund(schoolAccountant, 'rr-7', { gateway_verified: true }))
+      .rejects.toThrow(ForbiddenException);
+  });
+
   // ── C76: wallet ledger + production gate ──
 
   it('blocks an order above balance + permitted credit from production (C76)', async () => {
