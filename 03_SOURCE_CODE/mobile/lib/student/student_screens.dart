@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 
 
 import 'student_data.dart';
-import '../principal/principal_widgets.dart' show PrBanner;
 import '../vendor/vendor_theme.dart' show DemoBanner;
 
 // Shared small widgets
@@ -157,17 +156,10 @@ class StudentHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final banner = bannerMsg != null || error != null;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
         const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
-        // ...if (banner) ...PrBanner
-        if (banner)
-          PrBanner(
-            icon: error != null ? Icons.error_outline : Icons.info_outline,
-            child: Text(error ?? bannerMsg ?? ''),
-          ),
         // Hero
         Container(
           padding: const EdgeInsets.all(16),
