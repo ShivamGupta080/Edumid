@@ -1,0 +1,2305 @@
+import 'package:flutter/material.dart';
+
+import '../m3/m3_theme.dart' show M3Type;
+import '../principal/principal_widgets.dart';
+import 'designer_data.dart';
+
+/// Runtime state mirroring the prototype's `D_state` object.
+class DsState {
+  DsState()
+      : proofList = DesignerData.freshProofs(),
+        correctionList = DesignerData.freshCorrections(),
+        checkList = DesignerData.freshChecks(),
+        activity = DesignerData.freshActivity();
+
+  String screen = 'home';
+  bool loggedIn = true;
+  String selProject = 'PRJ-2401';
+  String selTemplate = 'TPL-ID-01';
+  String? selProof = 'PRF-771';
+  String? selCorrection = 'COR-118';
+  String selField = 'f-name';
+  String sample = 's-typical';
+  String face = 'front';
+  double zoom = 1.0;
+  bool overlays = true;
+  bool rulers = false;
+  bool validationFixed = false;
+  bool warningNoted = false;
+  String search = '';
+  String exportFmt = 'PDF/X-4';
+  String naming = '{project}_{class}_{adm}';
+  String batch = 'class';
+  bool cutlines = true;
+  bool packageBuilt = false;
+  String? packageId;
+
+  final List<DsProof> proofList;
+  final List<DsCorrection> correctionList;
+  final List<DsCheck> checkList;
+  final List<DsActivity> activity;
+  final Map<String, bool> checklist = {'ec-proof': true};
+
+  DsProof get proof =>
+      proofList.firstWhere((p) => p.id == (selProof ?? 'PRF-771'),
+          orElse: () => proofList.first);
+  DsCorrection get correction =>
+      correctionList.firstWhere((c) => c.id == (selCorrection ?? 'COR-118'),
+          orElse: () => correctionList.first);
+}
+
+/// Every app action, mirroring the prototype's `D_handleAction` switch.
+enum DsAct {
+  nav, openProject, openTemplate, openProof, openCorrection,
+  selField, selSample, cvFace, cvOverlays, cvRulers, cvZoomIn, cvZoomOut,
+  maskRounded, maskSquare, setFont, setFit, autosave, namedVersion,
+  rerunValidation, noteWarning, generateProof, sendPrincipal, viewVersion,
+  applyCorrection, resolveCorrection, replyCorrection, resubmit,
+  batchClass, batchSingle, toggleCut, tick, handoff,
+  downloadBrief, viewSnapshot, submitReview, ticketSend,
+  signIn, forgot, verifyOtp, resetDone, backLogin, changePassword,
+  logout,
+}
+
+/// Screen router + shared render helpers for the Designer / Pre-Press app.
+///
+/// Every interactive action routes through [onAct] and is resolved by the
+/// shell, which honest-blocks anything without a confirmed designer endpoint.
+class DsScreen {
+  DsScreen._();
+
+  /// The prototype's `D_screenFor` order (authoritative) — drives the `DS#`
+  /// screen badge. Auth screens follow the D-021-A management auth flow.
+  static const List<String> order = [
+    'home', 'queue', 'project', 'templates', 'template', 'proofs', 'proof',
+    'corrections', 'correction', 'export', 'validation', 'activity', 'ticket',
+    'profile', 'more', 'login', 'forgot', 'otp', 'resetpass',
+  ];
+
+  /// The prototype's `D_navbar` (5 bottom-nav destinations).
+  static const List<({String id, String label, IconData icon})> nav = [
+    (id: 'home', label: 'Dashboard', icon: Icons.home_outlined),
+    (id: 'queue', label: 'Queue', icon: Icons.assignment_outlined),
+    (id: 'templates', label: 'Templates', icon: Icons.grid_view_outlined),
+    (id: 'proofs', label: 'Proofs', icon: Icons.description_outlined),
+    (id: 'more', label: 'More', icon: Icons.more_horiz),
+  ];
+
+  static const Set<String> _navIds = {'home', 'queue', 'templates', 'proofs', 'more'};
+
+  /// The prototype's `D_nav` back map (what "back" returns to).
+  static const Map<String, String> backTarget = {
+    'project': 'queue', 'template': 'templates', 'proof': 'proofs',
+    'correction': 'corrections', 'ticket': 'more',
+  };
+
+  static bool isNavTab(String s) => _navIds.contains(s);
+
+  static bool isAuth(String s) =>
+      s == 'login' || s == 'forgot' || s == 'otp' || s == 'resetpass';
+
+  static bool needsBack(String s) => backTarget.containsKey(s);
+
+  /// The prototype's `D_metaFor` title/subtitle map.
+  static (String, String) titleFor(String id) {
+    final me = DesignerData.me;
+    return switch (id) {
+      'home' => ('Designer', '${me.school} · ${me.role}'),
+      'queue' => ('Work Queue', 'Assigned projects & tasks'),
+      'project' => ('Project', 'Brief · data · artwork'),
+      'templates' => ('Templates', 'Assigned template library'),
+      'template' => ('Template', 'Variables · binding · specs'),
+      'proofs' => ('Proofs', 'Versions & review'),
+      'proof' => ('Proof', 'Versions · send · approve'),
+      'corrections' => ('Corrections', 'From review · apply & resubmit'),
+      'correction' => ('Correction', 'Apply · resolve · resubmit'),
+      'export' => ('Export & Handoff', 'Production-ready package'),
+      'validation' => ('Validation', 'Pre-press checks'),
+      'activity' => ('Activity', 'Your task log'),
+      'ticket' => ('Help / Ticket', 'Raise a support ticket'),
+      'profile' => ('Profile', DesignerData.me.name),
+      'more' => ('More', DesignerData.me.name),
+      _ => ('Designer', '${me.school} · ${me.role}'),
+    };
+  }
+
+  static Widget bodyFor(DsState s, void Function(DsAct, String?) onAct) {
+    return switch (s.screen) {
+      'home' => DsHomeScreen(s: s, onAct: onAct),
+      'queue' => DsQueueScreen(s: s, onAct: onAct),
+      'project' => DsProjectScreen(s: s, onAct: onAct),
+      'templates' => DsTemplatesScreen(s: s, onAct: onAct),
+      'template' => DsTemplateScreen(s: s, onAct: onAct),
+      'proofs' => DsProofsScreen(s: s, onAct: onAct),
+      'proof' => DsProofScreen(s: s, onAct: onAct),
+      'corrections' => DsCorrectionsScreen(s: s, onAct: onAct),
+      'correction' => DsCorrectionScreen(s: s, onAct: onAct),
+      'export' => DsExportScreen(s: s, onAct: onAct),
+      'validation' => DsValidationScreen(s: s, onAct: onAct),
+      'activity' => DsActivityScreen(s: s, onAct: onAct),
+      'ticket' => DsTicketScreen(s: s, onAct: onAct),
+      'profile' => DsProfileScreen(s: s, onAct: onAct),
+      'more' => DsMoreScreen(s: s, onAct: onAct),
+      _ => DsHomeScreen(s: s, onAct: onAct),
+    };
+  }
+}
+
+/* ---------------- shared building blocks ---------------- */
+
+Widget _card(BuildContext context, Widget child,
+    {bool tinted = false, bool outlined = false, bool filled = false}) {
+  final cs = Theme.of(context).colorScheme;
+  return Container(
+    width: double.infinity,
+    margin: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: tinted
+          ? cs.primaryContainer
+          : filled
+              ? cs.surfaceContainerHighest
+              : cs.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      border: outlined ? Border.all(color: cs.outlineVariant) : null,
+    ),
+    child: child,
+  );
+}
+
+Widget _section(BuildContext context, String title, Widget child) {
+  return _card(
+    context,
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title,
+            style: TextStyle(
+                fontSize: M3Type.sectionHead,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface)),
+        const SizedBox(height: 10),
+        child,
+      ],
+    ),
+    outlined: true,
+  );
+}
+
+Widget _permBanner(BuildContext context, String title, String body) {
+  final cs = Theme.of(context).colorScheme;
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: cs.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.lock_outline, size: 18, color: cs.onSurfaceVariant),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              const SizedBox(height: 2),
+              Text(body,
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A locked (dashed) affordance — tapping honest-blocks with [reason]. Used for
+/// business-rule actions the Designer cannot perform (approve/reject, rates,
+/// hard delete) and for un-gated committing actions.
+Widget _lockedBtn(BuildContext context, String label, {required String reason}) {
+  final cs = Theme.of(context).colorScheme;
+  return SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      onPressed: () => showBlockedDialog(context, label, reason),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: cs.onSurfaceVariant,
+        side: BorderSide(color: cs.outline, style: BorderStyle.solid),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: const Icon(Icons.lock_outline, size: 18),
+      label: Text(label),
+    ),
+  );
+}
+
+Widget _pill(BuildContext context, String status) {
+  const ok = ['Approved', 'Locked', 'Resolved', 'Complete', 'Completed', 'Ready', 'Pass'];
+  const warn = [
+    'Pending', 'In Review', 'With Principal', 'Corrections', 'Artwork',
+    'Brief', 'Generated', 'Warning', 'Open',
+  ];
+  final cs = Theme.of(context).colorScheme;
+  final cls = ok.contains(status)
+      ? cs.primaryContainer
+      : warn.contains(status)
+          ? cs.tertiaryContainer
+          : cs.surfaceContainerHighest;
+  final fg = ok.contains(status)
+      ? cs.onPrimaryContainer
+      : warn.contains(status)
+          ? cs.onTertiaryContainer
+          : cs.onSurfaceVariant;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: cls, borderRadius: BorderRadius.circular(999)),
+    child: Text(status,
+        style: TextStyle(
+            fontSize: M3Type.chip, fontWeight: FontWeight.w600, color: fg)),
+  );
+}
+
+IconData _sdotIcon(String status) {
+  final s = status.toLowerCase();
+  if (RegExp(r'approved|verified|ok|active|resolved|complete|locked|ready|pass')
+      .hasMatch(s)) {
+    return Icons.check_circle;
+  }
+  if (RegExp(r'pending|partial|warn|review|queued|hold|progress|awaiting|'
+          r'corrections|with principal|generated|artwork|brief')
+      .hasMatch(s)) {
+    return Icons.error_outline;
+  }
+  if (RegExp(r'reject|error|critical|fail|missing|overdue|block').hasMatch(s)) {
+    return Icons.cancel;
+  }
+  return Icons.circle_outlined;
+}
+
+Widget _listItem(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String sub,
+  VoidCallback? onTap,
+  Widget? trail,
+  bool selected = false,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: selected ? cs.secondaryContainer : Colors.transparent,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 20, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontSize: M3Type.listTitle,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                const SizedBox(height: 2),
+                Text(sub,
+                    style:
+                        TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          trail ??
+              Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _taskCard(BuildContext context,
+    {required String id,
+    required String title,
+    required Widget head,
+    required List<_Meta> meta,
+    required VoidCallback onTap}) {
+  final cs = Theme.of(context).colorScheme;
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: _card(
+      context,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(id,
+                        style: TextStyle(
+                            fontSize: M3Type.chip,
+                            fontWeight: FontWeight.w700,
+                            color: cs.primary)),
+                    const SizedBox(height: 2),
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              head,
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              for (final m in meta)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(m.icon, size: 15, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text(m.label,
+                        style: TextStyle(
+                            fontSize: M3Type.chip, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+      outlined: true,
+    ),
+  );
+}
+
+class _Meta {
+  const _Meta(this.icon, this.label);
+  final IconData icon;
+  final String label;
+}
+
+/* ---------------- Dashboard ---------------- */
+
+class DsHomeScreen extends StatelessWidget {
+  const DsHomeScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final me = DesignerData.me;
+    final artw = DesignerData.projects.where((p) => p.status == 'Artwork').length;
+    final proofsReady =
+        DesignerData.projects.where((p) => p.proof != null && p.status != 'Brief').length;
+    final corr = s.correctionList.where((c) => c.status == 'Open').length;
+    final due =
+        DesignerData.projects.where((p) => p.due == '27 Nov' || p.due == '28 Nov').length;
+
+    Widget stat(IconData icon, String value, String label, DsAct act) => Expanded(
+          child: InkWell(
+            onTap: () => onAct(act, null),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 20, color: cs.primary),
+                  const SizedBox(height: 8),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: M3Type.statValue,
+                          fontWeight: FontWeight.w800,
+                          color: cs.onSurface)),
+                  Text(label,
+                      style:
+                          TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    Widget quick(IconData icon, String value, String label, DsAct act,
+            {bool tint = false}) =>
+        Expanded(
+          child: InkWell(
+            onTap: () => onAct(act, null),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tint ? cs.tertiaryContainer : cs.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon,
+                      size: 20,
+                      color: tint ? cs.onTertiaryContainer : cs.onSurfaceVariant),
+                  const SizedBox(height: 8),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: M3Type.statValue,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface)),
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          color: tint ? cs.onTertiaryContainer : cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                alignment: Alignment.center,
+                child: Text(me.initials,
+                    style: TextStyle(
+                        fontSize: M3Type.heroName,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onPrimaryContainer)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(me.name,
+                        style: TextStyle(
+                            fontSize: M3Type.heroName,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurface)),
+                    Text(me.role,
+                        style: TextStyle(
+                            fontSize: M3Type.heroSub, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: cs.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.badge_outlined, size: 13, color: cs.onSecondaryContainer),
+                          const SizedBox(width: 4),
+                          Text('Pre-press · proofs · handoff',
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSecondaryContainer)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          tinted: true,
+        ),
+        Row(children: [
+          stat(Icons.folder_outlined, '${DesignerData.projects.length}',
+              'Assigned projects', DsAct.nav),
+          const SizedBox(width: 10),
+          stat(Icons.edit_outlined, '$artw', 'Artwork tasks', DsAct.nav),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          stat(Icons.description_outlined, '$proofsReady', 'Proofs to prepare', DsAct.nav),
+          const SizedBox(width: 10),
+          stat(Icons.history, '$corr', 'Correction tasks', DsAct.nav),
+        ]),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () => onAct(DsAct.nav, 'queue'),
+          child: _card(
+            context,
+            Row(
+              children: [
+                Icon(Icons.schedule, size: 20, color: cs.onPrimaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Due in 48 h',
+                          style: TextStyle(
+                              fontSize: M3Type.body,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface)),
+                      Text('$due project${due == 1 ? '' : 's'} due · sorted by deadline & priority',
+                          style: TextStyle(
+                              fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
+              ],
+            ),
+            tinted: true,
+          ),
+        ),
+        const SizedBox(height: 14),
+        const PrSectionLabel('Quick actions'),
+        Row(children: [
+          quick(Icons.description_outlined, 'Proofs', 'Generate proof', DsAct.nav),
+          const SizedBox(width: 10),
+          quick(Icons.fact_check_outlined, 'Validate', 'Run validation', DsAct.nav),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          quick(Icons.history, 'Apply', 'Corrections', DsAct.nav),
+          const SizedBox(width: 10),
+          quick(Icons.build_outlined, 'Build', 'Export & handoff', DsAct.nav, tint: true),
+        ]),
+        _section(
+          context,
+          'Recent activity',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final a in s.activity.take(3))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.only(top: 5),
+                        decoration: BoxDecoration(
+                          color: cs.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.m,
+                                style: TextStyle(
+                                    fontSize: M3Type.body, color: cs.onSurface)),
+                            Text(a.t,
+                                style: TextStyle(
+                                    fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: () => onAct(DsAct.nav, 'activity'),
+                icon: const Icon(Icons.chevron_right, size: 16),
+                label: const Text('View all activity'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Work Queue ---------------- */
+
+class DsQueueScreen extends StatelessWidget {
+  const DsQueueScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  static const _chips = [
+    ('', 'All'), ('Artwork', 'Artwork'), ('Proof Review', 'Proof review'),
+    ('Corrections', 'Corrections'), ('Brief', 'Brief'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final list = DesignerData.projects
+        .where((p) => s.search.isEmpty || p.status == s.search)
+        .toList()
+      ..sort((a, b) => a.due.compareTo(b.due));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          decoration: InputDecoration(
+            hintText: 'Search assigned projects',
+            prefixIcon: const Icon(Icons.search),
+            filled: true,
+            fillColor: cs.surfaceContainerHighest,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          onChanged: (v) => s.search = v,
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final c in _chips)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(c.$2),
+                    selected: s.search == c.$1,
+                    onSelected: (_) => s.search = c.$1,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final p in list)
+          _taskCard(
+            context,
+            id: p.id,
+            title: p.title,
+            onTap: () => onAct(DsAct.openProject, p.id),
+            head: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: p.prio == 'High'
+                    ? cs.errorContainer
+                    : p.prio == 'Med'
+                        ? cs.tertiaryContainer
+                        : cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(p.prio,
+                  style: TextStyle(
+                      fontSize: M3Type.tiny,
+                      fontWeight: FontWeight.w700,
+                      color: p.prio == 'High'
+                          ? cs.onErrorContainer
+                          : cs.onSurfaceVariant)),
+            ),
+            meta: [
+              _Meta(_sdotIcon(p.status), p.status),
+              _Meta(Icons.schedule, 'Due ${p.due}'),
+              _Meta(Icons.person_outline, '${p.students} students'),
+            ],
+          ),
+        if (list.isEmpty)
+          PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No projects',
+            sub: 'No assigned projects match this filter.',
+          ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Project detail ---------------- */
+
+class DsProjectScreen extends StatelessWidget {
+  const DsProjectScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = DesignerData.projects.firstWhere((x) => x.id == s.selProject,
+        orElse: () => DesignerData.projects.first);
+    final proof = p.proof == null
+        ? null
+        : s.proofList.where((x) => x.id == p.proof).firstOrNull;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(p.id,
+                  style: TextStyle(
+                      fontSize: M3Type.body,
+                      fontWeight: FontWeight.w700,
+                      color: cs.primary)),
+              const SizedBox(height: 4),
+              Text(p.title,
+                  style: TextStyle(
+                      fontSize: M3Type.heroName,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _pill(context, p.status),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule, size: 14, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Text('Due ${p.due}',
+                            style: TextStyle(
+                                fontSize: M3Type.chip, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          tinted: true,
+        ),
+        _section(
+          context,
+          'Design brief (84·8)',
+          Column(
+            children: [
+              PrKvTable(
+                rows: p.brief.entries
+                    .map((e) => MapEntry(e.key, e.value))
+                    .toList(),
+              ),
+              const SizedBox(height: 10),
+              PrButton('Download brief', icon: Icons.download_outlined,
+                  onTap: () => onAct(DsAct.downloadBrief, p.id)),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Approved data source (84·9)',
+          Column(
+            children: [
+              PrKvTable(rows: [MapEntry('Snapshot', p.dataSnap)]),
+              const SizedBox(height: 10),
+              PrButton('View data snapshot', icon: Icons.visibility_outlined,
+                  onTap: () => onAct(DsAct.viewSnapshot, p.id)),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Artwork & pre-press (84·10–17)',
+          Column(
+            children: [
+              PrButton('Open artwork workspace', icon: Icons.grid_view_outlined,
+                  onTap: () => onAct(DsAct.nav, 'template')),
+              const SizedBox(height: 8),
+              PrButton('Pre-press validation', icon: Icons.fact_check_outlined,
+                  onTap: () => onAct(DsAct.nav, 'validation'), outlined: true),
+              const SizedBox(height: 8),
+              if (proof != null)
+                PrButton('Open proof ${proof.id}',
+                    icon: Icons.description_outlined,
+                    onTap: () => onAct(DsAct.openProof, proof.id), outlined: true)
+              else
+                Text('No proof yet — generate from the artwork workspace.',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Danger zone',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Project removal is restricted by role.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              _lockedBtn(context, 'Permanently delete project',
+                  reason: DsRule.harddelete),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Template library ---------------- */
+
+class DsTemplatesScreen extends StatelessWidget {
+  const DsTemplatesScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const PrSectionLabel('Assigned to you'),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1.15,
+          children: [
+            for (final t in DesignerData.templates)
+              InkWell(
+                onTap: () => onAct(DsAct.openTemplate, t.id),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.grid_view_outlined, size: 22, color: cs.primary),
+                      const Spacer(),
+                      Text(t.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: M3Type.body,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface)),
+                      Text('${t.kind} · ${t.fields} fields',
+                          style: TextStyle(
+                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        _section(
+          context,
+          'Variable data placement (84·11–12)',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  'Map data fields onto the canvas and test with sample students, including edge cases (longest name, no photo, missing optional field).',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              PrButton('Open variable-data binding', icon: Icons.edit_outlined,
+                  onTap: () => onAct(DsAct.nav, 'template')),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Template / artwork workspace ---------------- */
+
+class DsTemplateScreen extends StatelessWidget {
+  const DsTemplateScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final sample = DesignerData.samples.firstWhere((x) => x.id == s.sample,
+        orElse: () => DesignerData.samples.first);
+    final isPhoto = s.selField == 'f-photo';
+    final nophoto = sample.id == 's-nophoto';
+    final sel = DesignerData.fields.firstWhere((f) => f.id == s.selField,
+        orElse: () => DesignerData.fields.first);
+
+    Widget chip(String label, {required VoidCallback onTap, bool active = false}) =>
+        FilterChip(label: Text(label), selected: active, onSelected: (_) => onTap());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PrSegTabs(
+          tabs: const ['Front', 'Back'],
+          selected: s.face == 'back' ? 1 : 0,
+          onSelect: (i) => onAct(DsAct.cvFace, i == 1 ? 'back' : 'front'),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          height: 190,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Center(
+            child: Container(
+              width: 150,
+              height: 95,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: s.face == 'back'
+                  ? _backFace(cs)
+                  : _frontFace(context, sample.name, nophoto, sample.id, cs),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            chip('Overlays', active: s.overlays,
+                onTap: () => onAct(DsAct.cvOverlays, null)),
+            chip('Rulers', active: s.rulers,
+                onTap: () => onAct(DsAct.cvRulers, null)),
+            ActionChip(
+              avatar: const Icon(Icons.zoom_out, size: 16),
+              label: const Text('−'),
+              onPressed: () => onAct(DsAct.cvZoomOut, null),
+            ),
+            Chip(
+              label: Text('${(s.zoom * 100).round()}%'),
+              side: BorderSide.none,
+              backgroundColor: cs.surfaceContainerHighest,
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.zoom_in, size: 16),
+              label: const Text('+'),
+              onPressed: () => onAct(DsAct.cvZoomIn, null),
+            ),
+          ],
+        ),
+        _section(
+          context,
+          'Variable fields (84·11 · 84·36–39)',
+          Column(
+            children: [
+              for (final f in DesignerData.fields)
+                _listItem(
+                  context,
+                  icon: f.id == 'f-photo' ? Icons.photo_outlined : Icons.format_align_left,
+                  title: f.optional ? '${f.label}  (optional)' : f.label,
+                  sub: '${f.source} · ${f.font} · ${f.size} · ${f.fit}',
+                  selected: s.selField == f.id,
+                  onTap: () => onAct(DsAct.selField, f.id),
+                ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: PrButton('Set font', icon: Icons.format_align_left,
+                        onTap: () => onAct(DsAct.setFont, null), outlined: true, block: false, expanded: true),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PrButton('Fit rule', icon: Icons.crop_rotate,
+                        onTap: () => onAct(DsAct.setFit, null), outlined: true, block: false, expanded: true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text('Font for selected field: ${sel.font}',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        if (isPhoto)
+          _section(
+            context,
+            'Photo placement (84·41–42)',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    chip('Rounded corners',
+                        active: sel.mask == 'Rounded',
+                        onTap: () => onAct(DsAct.maskRounded, null)),
+                    chip('Square',
+                        active: sel.mask == 'Square',
+                        onTap: () => onAct(DsAct.maskSquare, null)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                    'Missing-photo fallback renders a silhouette and is flagged in validation (84·42).',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        _section(
+          context,
+          'Test sample (84·12 · 84·40)',
+          Column(
+            children: [
+              for (final sm in DesignerData.samples)
+                _listItem(
+                  context,
+                  icon: Icons.person_outline,
+                  title: sm.name,
+                  sub: sm.note,
+                  selected: s.sample == sm.id,
+                  onTap: () => onAct(DsAct.selSample, sm.id),
+                  trail: s.sample == sm.id
+                      ? Icon(Icons.check, size: 20, color: cs.primary)
+                      : null,
+                ),
+              const SizedBox(height: 8),
+              Text('Previewing: ${sample.name} — ${sample.note}',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Pre-press & proof',
+          Column(
+            children: [
+              PrButton('Generate proof files', icon: Icons.description_outlined,
+                  onTap: () => onAct(DsAct.generateProof, null)),
+              const SizedBox(height: 8),
+              PrButton('Run validation', icon: Icons.fact_check_outlined,
+                  onTap: () => onAct(DsAct.nav, 'validation'), outlined: true),
+              const SizedBox(height: 8),
+              PrButton('Submit for review', icon: Icons.send_outlined,
+                  onTap: () => onAct(DsAct.submitReview, null), outlined: true),
+              const SizedBox(height: 8),
+              Text('Submit is blocked while blocking validation items fail (84·81).',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => onAct(DsAct.autosave, null),
+                    icon: const Icon(Icons.check, size: 16),
+                    label: const Text('Autosave draft'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => onAct(DsAct.namedVersion, null),
+                    icon: const Icon(Icons.history, size: 16),
+                    label: const Text('Named version'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _frontFace(BuildContext context, String name, bool nophoto,
+      String sampleId, ColorScheme cs) {
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 40,
+                color: const Color(0xFFdfe3ea),
+                child: nophoto
+                    ? Icon(Icons.person, color: const Color(0xFFaab2c0), size: 22)
+                    : Icon(Icons.face, color: const Color(0xFF2b3a67), size: 26),
+              ),
+              const SizedBox(height: 6),
+              Text('Greenwood Public School',
+                  style: TextStyle(fontSize: 7, fontWeight: FontWeight.w700, color: cs.onSurface)),
+              const SizedBox(height: 2),
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: cs.onSurface)),
+              Text('Class 7 · B · ADM-2024-0871',
+                  style: TextStyle(fontSize: 6, color: cs.onSurfaceVariant)),
+              Text(sampleId == 's-missing' ? 'Transport: — not provided' : 'Transport: Route 4 · Whitefield',
+                  style: TextStyle(
+                      fontSize: 6,
+                      color: sampleId == 's-missing' ? cs.error : cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _backFace(ColorScheme cs) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Rules & verification',
+              style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Container(height: 1, color: cs.outlineVariant),
+          const SizedBox(height: 4),
+          Text('Card is property of the school. If found, return to the front office.',
+              style: TextStyle(fontSize: 6, color: cs.onSurfaceVariant)),
+          const Spacer(),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                border: Border.all(color: cs.outline),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: GridView.count(
+                crossAxisCount: 3,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(2),
+                children: List.generate(9, (_) => Container()),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ---------------- Proofs list ---------------- */
+
+class DsProofsScreen extends StatelessWidget {
+  const DsProofsScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final p in s.proofList)
+          _taskCard(
+            context,
+            id: '${p.id} · ${p.students} students',
+            title: p.title,
+            onTap: () => onAct(DsAct.openProof, p.id),
+            head: _pill(context, p.status),
+            meta: [
+              _Meta(_sdotIcon(p.status), p.status),
+              _Meta(Icons.history, '${p.versions.length} versions'),
+              if (p.locked) _Meta(Icons.lock_outline, 'Locked'),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Proof detail ---------------- */
+
+class DsProofScreen extends StatelessWidget {
+  const DsProofScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = s.proof;
+    final approved = p.status == 'Approved';
+    final versions = p.versions.reversed.toList();
+    final corrs = s.correctionList.where((c) => c.proof == p.id).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(p.id,
+                  style: TextStyle(
+                      fontSize: M3Type.body,
+                      fontWeight: FontWeight.w700,
+                      color: cs.primary)),
+              const SizedBox(height: 4),
+              Text(p.title,
+                  style: TextStyle(
+                      fontSize: M3Type.heroName,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _pill(context, p.status),
+                  if (p.locked)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_outline, size: 14, color: cs.onPrimaryContainer),
+                          const SizedBox(width: 4),
+                          Text('Approved · Locked',
+                              style: TextStyle(
+                                  fontSize: M3Type.chip,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onPrimaryContainer)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          tinted: true,
+        ),
+        _section(
+          context,
+          'Actions',
+          Column(
+            children: [
+              PrButton('Generate new proof version', icon: Icons.refresh,
+                  onTap: () => onAct(DsAct.generateProof, p.id)),
+              const SizedBox(height: 8),
+              PrButton('Send to Principal for review', icon: Icons.send_outlined,
+                  onTap: () => onAct(DsAct.sendPrincipal, p.id), outlined: true),
+              const SizedBox(height: 8),
+              _permBanner(
+                context,
+                'Approve / Reject is Principal-only.',
+                'You generate and send proofs; the Principal approves or rejects (C36).',
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _lockedBtn(context, 'Approve proof',
+                        reason: DsRule.approve),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _lockedBtn(context, 'Reject proof',
+                        reason: DsRule.approve),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Version history (84·62 · 84·82)',
+          Column(
+            children: [
+              for (var i = 0; i < versions.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: i == 0 ? cs.primary : cs.outlineVariant,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text('v${versions[i].v}',
+                                      style: TextStyle(
+                                          fontSize: M3Type.body,
+                                          fontWeight: FontWeight.w700,
+                                          color: cs.onSurface)),
+                                  const SizedBox(width: 8),
+                                  _pill(context, versions[i].status),
+                                ],
+                              ),
+                              Text('${versions[i].date} · ${versions[i].by}',
+                                  style: TextStyle(
+                                      fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                              Text(versions[i].summary,
+                                  style: TextStyle(
+                                      fontSize: M3Type.small, color: cs.onSurface)),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => onAct(DsAct.viewVersion, '${p.id}|${versions[i].v}'),
+                          icon: const Icon(Icons.visibility_outlined, size: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 6),
+              Text('Older versions remain viewable; a resubmit always creates a new version.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Corrections on this proof',
+          corrs.isEmpty
+              ? Text('No corrections raised.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+              : Column(
+                  children: [
+                    for (final c in corrs)
+                      _listItem(
+                        context,
+                        icon: Icons.history,
+                        title: '${c.id} · ${c.status}',
+                        sub: c.comment,
+                        onTap: () => onAct(DsAct.openCorrection, c.id),
+                      ),
+                  ],
+                ),
+        ),
+        _section(
+          context,
+          'Export',
+          approved
+              ? PrButton('Build export package', icon: Icons.build_outlined,
+                  onTap: () => onAct(DsAct.nav, 'export'))
+              : _permBanner(
+                  context,
+                  'Export builder locked.',
+                  'Available once the proof is Approved / Locked (84·63, 84·83).',
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Corrections list ---------------- */
+
+class DsCorrectionsScreen extends StatelessWidget {
+  const DsCorrectionsScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final c in s.correctionList)
+          _taskCard(
+            context,
+            id: '${c.id} · ${c.scope}',
+            title: c.comment,
+            onTap: () => onAct(DsAct.openCorrection, c.id),
+            head: _pill(context, c.status),
+            meta: [
+              _Meta(_sdotIcon(c.status), c.status),
+              _Meta(Icons.person_outline, c.raisedBy),
+              _Meta(Icons.schedule, '${c.age} ago'),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Correction detail ---------------- */
+
+class DsCorrectionScreen extends StatelessWidget {
+  const DsCorrectionScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final c = s.correction;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.history, size: 20, color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.id,
+                            style: TextStyle(
+                                fontSize: M3Type.body,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface)),
+                        Text('${c.scope} · raised by ${c.raisedBy} · ${c.age} ago',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  _pill(context, c.status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(c.comment,
+                  style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.image_outlined, size: 18, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Text('Reviewer annotated proof · view overlay',
+                        style:
+                            TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          filled: true,
+        ),
+        _section(
+          context,
+          'Apply correction (84·19 · 84·58)',
+          Column(
+            children: [
+              PrButton('Open in workspace & apply', icon: Icons.edit_outlined,
+                  onTap: () => onAct(DsAct.applyCorrection, c.id)),
+              const SizedBox(height: 8),
+              PrButton('Mark resolved', icon: Icons.done_all,
+                  onTap: () => onAct(DsAct.resolveCorrection, c.id), outlined: true),
+              const SizedBox(height: 8),
+              PrButton('Reply to reviewer', icon: Icons.send_outlined,
+                  onTap: () => onAct(DsAct.replyCorrection, c.id), outlined: true),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Resubmit (84·20 · 84·60 · 84·82)',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  'Resubmitting applies the correction and creates a new proof version; the older version stays viewable.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              PrButton('Resubmit (new version)', icon: Icons.refresh,
+                  onTap: () => onAct(DsAct.resubmit, c.id)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Export & handoff ---------------- */
+
+class DsExportScreen extends StatelessWidget {
+  const DsExportScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final p = s.proofList.firstWhere((x) => x.id == 'PRF-771',
+        orElse: () => s.proofList.first);
+    final approved = p.status == 'Approved';
+    s.checklist['ec-proof'] = approved;
+    final allDone = s.checklist.length >= DesignerData.exportChecks.length &&
+        DesignerData.exportChecks.every((c) => s.checklist[c.id] ?? false);
+    final doneCount = DesignerData.exportChecks
+        .where((c) => s.checklist[c.id] ?? false)
+        .length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.build_outlined, size: 20, color: cs.onPrimaryContainer),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Export package builder',
+                            style: TextStyle(
+                                fontSize: M3Type.body,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface)),
+                        Text('Production-ready files → Production Manager',
+                            style: TextStyle(
+                                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                  'Prerequisite · proof ${p.id}: ${p.status}${approved ? ' ✓ unlocked' : ' — locked'}',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurface)),
+            ],
+          ),
+          tinted: true,
+        ),
+        if (!approved)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _permBanner(
+              context,
+              'Builder locked (84·83).',
+              'The proof must be Approved / Locked before a package can be built (84·63).',
+            ),
+          ),
+        _section(
+          context,
+          'Output options (84·64–67)',
+          Column(
+            children: [
+              _fieldLabel(context, 'Output format'),
+              _selectBox(context, const ['PDF/X-4', 'PDF/X-1a', 'High-res PDF', 'PNG @300dpi'],
+                  s.exportFmt, (v) => s.exportFmt = v),
+              const SizedBox(height: 10),
+              _fieldLabel(context, 'File naming template'),
+              TextField(
+                controller: TextEditingController(text: s.naming),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.edit_outlined, size: 18),
+                  filled: true,
+                  fillColor: cs.surfaceContainerHighest,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: (v) => s.naming = v,
+              ),
+              const SizedBox(height: 12),
+              PrSegTabs(
+                tabs: const ['Class-wise', 'Single batch'],
+                selected: s.batch == 'class' ? 0 : 1,
+                onSelect: (i) => onAct(
+                    i == 0 ? DsAct.batchClass : DsAct.batchSingle, null),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Include cut-lines',
+                      style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
+                  Switch(value: s.cutlines, onChanged: (_) => onAct(DsAct.toggleCut, null)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Pre-press checklist (84·23 · 84·68)',
+          Column(
+            children: [
+              for (final c in DesignerData.exportChecks)
+                InkWell(
+                  onTap: () => onAct(DsAct.tick, c.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          (s.checklist[c.id] ?? false)
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          size: 20,
+                          color: (s.checklist[c.id] ?? false)
+                              ? cs.primary
+                              : cs.outline,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            c.ro ? '${c.label}  (auto)' : c.label,
+                            style: TextStyle(fontSize: M3Type.body, color: cs.onSurface),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              PrProgress(value: doneCount / DesignerData.exportChecks.length * 100),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Handoff (84·24 · 84·76–77)',
+          s.packageBuilt
+              ? Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Package ${s.packageId} — Ready for Production Manager · PM notified.',
+                        style: TextStyle(
+                            fontSize: M3Type.small,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onPrimaryContainer),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    PrButton('View activity', icon: Icons.history,
+                        onTap: () => onAct(DsAct.nav, 'activity'), outlined: true),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PrButton('Hand off to Production Manager', icon: Icons.send_outlined,
+                        onTap: () => onAct(DsAct.handoff, null)),
+                    const SizedBox(height: 6),
+                    Text(
+                        allDone
+                            ? 'All checklist items complete.'
+                            : 'Tick every checklist item to enable hand-off.',
+                        style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fieldLabel(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6, left: 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(text,
+              style: TextStyle(
+                  fontSize: M3Type.chip,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface)),
+        ),
+      );
+
+  Widget _selectBox(BuildContext context, List<String> options, String value,
+      ValueChanged<String> onChanged) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          items: [
+            for (final o in options) DropdownMenuItem(value: o, child: Text(o)),
+          ],
+          onChanged: (v) => onChanged(v ?? value),
+        ),
+      ),
+    );
+  }
+}
+
+/* ---------------- Validation ---------------- */
+
+class DsValidationScreen extends StatelessWidget {
+  const DsValidationScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final checks = s.checkList.map((c) {
+      var state = c.state;
+      if (s.validationFixed && c.id == 'chk-dpi') state = 'pass';
+      if (s.validationFixed && c.id == 'chk-photo') state = 'warn';
+      return (c: c, state: state);
+    }).toList();
+    final blockingOpen = checks
+        .any((x) => x.c.sev == 'Blocking' && x.state == 'fail');
+    final warnOpen = checks.any((x) => x.c.sev == 'Warning' && x.state == 'fail');
+
+    IconData iconFor(String state) => state == 'pass'
+        ? Icons.check
+        : state == 'warn'
+            ? Icons.warning_amber_rounded
+            : Icons.close;
+
+    Color colorFor(String state) => state == 'pass'
+        ? cs.primary
+        : state == 'warn'
+            ? cs.tertiary
+            : cs.error;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Pre-press validation (84·45–55)',
+                  style: TextStyle(
+                      fontSize: M3Type.sectionHead,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              const SizedBox(height: 4),
+              Text(
+                  'Checks run against the current proof. Blocking failures disable submit; warnings need a note.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+          outlined: true,
+        ),
+        const SizedBox(height: 8),
+        for (final x in checks)
+          _listItem(
+            context,
+            icon: iconFor(x.state),
+            title: x.c.label,
+            sub: '${x.c.sev} · ${x.state == 'pass' ? 'Pass' : x.state == 'warn' ? 'Warning (note required)' : 'Failed'}',
+            trail: Icon(iconFor(x.state), size: 18, color: colorFor(x.state)),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Re-run validation', icon: Icons.refresh,
+                  onTap: () => onAct(DsAct.rerunValidation, null),
+                  outlined: true, block: false, expanded: true),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PrButton('Add warning note', icon: Icons.edit_outlined,
+                  onTap: () => onAct(DsAct.noteWarning, null),
+                  outlined: true, block: false, expanded: true),
+            ),
+          ],
+        ),
+        if (warnOpen && !s.warningNoted)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _permBanner(
+              context,
+              'Warning needs a note before submit (84·81).',
+              'Missing photos will fall back to a silhouette.',
+            ),
+          ),
+        _section(
+          context,
+          'Submit for review',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                blockingOpen
+                    ? 'Blocked — ${checks.where((x) => x.c.sev == 'Blocking' && x.state == 'fail').length} blocking item(s) failing.'
+                    : warnOpen && !s.warningNoted
+                        ? 'No blocking failures. Add a warning note.'
+                        : 'No blocking failures. Ready to submit.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(height: 8),
+              if (blockingOpen)
+                _lockedBtn(context, 'Submit for review',
+                    reason: 'Resolve blocking validation items first (84·81)')
+              else
+                PrButton('Submit for review', icon: Icons.send_outlined,
+                    onTap: () => onAct(DsAct.submitReview, null)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Activity ---------------- */
+
+class DsActivityScreen extends StatelessWidget {
+  const DsActivityScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _section(
+          context,
+          'Task activity (84·25)',
+          Column(
+            children: [
+              for (final a in s.activity)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.only(top: 5),
+                        decoration: BoxDecoration(
+                            color: cs.primary, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.m,
+                                style: TextStyle(
+                                    fontSize: M3Type.body, color: cs.onSurface)),
+                            Text(a.t,
+                                style: TextStyle(
+                                    fontSize: M3Type.tiny,
+                                    color: cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        PrButton('Create support ticket', icon: Icons.support_outlined,
+            onTap: () => onAct(DsAct.nav, 'ticket')),
+      ],
+    );
+  }
+}
+
+/* ---------------- Ticket ---------------- */
+
+class DsTicketScreen extends StatelessWidget {
+  const DsTicketScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _section(
+          context,
+          'Help / support ticket (84·26)',
+          Text('Route a question to the production or platform team.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ),
+        _section(
+          context,
+          'Details',
+          Column(
+            children: [
+              TextField(
+                decoration: InputDecoration(
+                  labelText: 'Subject',
+                  hintText: 'e.g. Photo DPI below spec on 40 records',
+                  prefixIcon: const Icon(Icons.edit_outlined, size: 18),
+                  filled: true,
+                  fillColor: cs.surfaceContainerHighest,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: DesignerData.projects.first.id,
+                    isExpanded: true,
+                    items: [
+                      for (final p in DesignerData.projects)
+                        DropdownMenuItem(
+                            value: p.id, child: Text('${p.id} · ${p.title}')),
+                    ],
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: 'Details',
+                  hintText: 'Describe the issue, affected records, and what you tried…',
+                  prefixIcon: const Icon(Icons.info_outline, size: 18),
+                  filled: true,
+                  fillColor: cs.surfaceContainerHighest,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              PrButton('Submit ticket', icon: Icons.send_outlined,
+                  onTap: () => onAct(DsAct.ticketSend, null)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ---------------- Profile ---------------- */
+
+class DsProfileScreen extends StatelessWidget {
+  const DsProfileScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final me = DesignerData.me;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _card(
+          context,
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.person, size: 40, color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(me.name,
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurface)),
+                    Text(me.role,
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    Text(me.school,
+                        style: TextStyle(
+                            fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Identity',
+          PrKvTable(rows: [
+            MapEntry('Name', me.name),
+            MapEntry('Designer ID', me.id),
+            MapEntry('Role', me.role),
+            MapEntry('School', me.school),
+          ]),
+        ),
+        _section(
+          context,
+          'Authority',
+          _permBanner(
+            context,
+            'Designer / Pre-Press.',
+            'Prepares & generates proofs, applies corrections, builds production packages. Cannot approve proofs, set rates, or permanently delete.',
+          ),
+        ),
+        _section(
+          context,
+          'Security & password',
+          Column(
+            children: [
+              PrKvTable(rows: [
+                MapEntry('Email (registered)', me.email),
+                MapEntry('Password', '••••••••'),
+              ]),
+              const SizedBox(height: 10),
+              PrButton('Change password', icon: Icons.lock_reset,
+                  onTap: () => onAct(DsAct.changePassword, null), outlined: true),
+            ],
+          ),
+        ),
+        _section(
+          context,
+          'Principal’s authorised signature',
+          _card(
+            context,
+            Column(
+              children: [
+                Icon(Icons.edit_note, size: 30, color: cs.onSurfaceVariant),
+                const SizedBox(height: 8),
+                Text(
+                    'Principal ne signature upload nahi kiya — school ID cards par principal sign ke liye Principal app se upload karein.',
+                    textAlign: TextAlign.center,
+                    style:
+                        TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+            outlined: true,
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: PrButton('Request correction', icon: Icons.edit_note,
+                  onTap: () => showBlockedDialog(
+                      context, 'Request correction',
+                      'Profile edits are owner-confirmed; a correction request '
+                      'routes to School Admin — no designer endpoint exists for '
+                      'this role.'),
+                  outlined: true, block: false, expanded: true),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _listItem(context,
+            icon: Icons.list_alt, title: 'Activity', sub: 'Your task log',
+            onTap: () => onAct(DsAct.nav, 'activity')),
+        _listItem(context,
+            icon: Icons.logout, title: 'Sign out', sub: 'End this session',
+            onTap: () => onAct(DsAct.logout, null)),
+      ],
+    );
+  }
+}
+
+/* ---------------- More ---------------- */
+
+class DsMoreScreen extends StatelessWidget {
+  const DsMoreScreen({super.key, required this.s, required this.onAct});
+  final DsState s;
+  final void Function(DsAct, String?) onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    const tools = [
+      (Icons.history, 'Corrections', 'Apply · resolve · resubmit', 'corrections'),
+      (Icons.fact_check_outlined, 'Validation', 'Pre-press checks & submit gate', 'validation'),
+      (Icons.build_outlined, 'Export & Handoff', 'Production package builder', 'export'),
+      (Icons.folder_outlined, 'Work Queue', 'Assigned projects', 'queue'),
+      (Icons.list_alt, 'Activity', 'Your task log', 'activity'),
+      (Icons.support_outlined, 'Help / Ticket', 'Raise a support ticket', 'ticket'),
+      (Icons.person_outline, 'Profile', 'Identity & authority', 'profile'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const PrSectionLabel('Designer tools'),
+        _card(
+          context,
+          Column(
+            children: [
+              for (final t in tools)
+                _listItem(context,
+                    icon: t.$1, title: t.$2, sub: t.$3,
+                    onTap: () => onAct(DsAct.nav, t.$4)),
+            ],
+          ),
+        ),
+        const PrSectionLabel('Restricted (locked)'),
+        _card(
+          context,
+          Column(
+            children: [
+              _lockedItem(context, Icons.sell_outlined, 'Rates & pricing',
+                  'Set product / job rates', DsRule.rate),
+              _lockedItem(context, Icons.delete_outline, 'Permanently delete',
+                  'Hard-delete a project or proof', DsRule.harddelete),
+              _lockedItem(context, Icons.verified_outlined,
+                  'Approve / reject proofs', 'Final proof sign-off', DsRule.approve),
+            ],
+          ),
+        ),
+        const PrSectionLabel('Session'),
+        _card(
+          context,
+          Column(
+            children: [
+              _listItem(context,
+                  icon: Icons.logout, title: 'Sign out', sub: 'End this session',
+                  onTap: () => onAct(DsAct.logout, null)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _lockedItem(BuildContext context, IconData icon, String title,
+      String sub, String reason) {
+    final cs = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: 0.72,
+      child: InkWell(
+        onTap: () => showBlockedDialog(context, title, reason),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    Text(sub,
+                        style: TextStyle(
+                            fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Icon(Icons.lock_outline, size: 18, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'coordinator/coordinator_app.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
+import 'designer/designer_app.dart';
 import 'operator/operator_app.dart';
 import 'owner/owner_app.dart';
 import 'pending_approval_screen.dart';
@@ -32,6 +33,17 @@ class RoleRouter {
     'vendor_admin',
     'main_vendor',
     'production_manager',
+  };
+
+  /// Roles that route to the Designer / Pre-Press app. The role keys are the
+  /// plausible server-side designer identifiers (the prototype names the role
+  /// "Designer / Pre-Press"); the app honest-blocks every action because no
+  /// designer-scoped endpoint is confirmed on the live backend (see
+  /// [DesignerApp] doc).
+  static const Set<String> designerRoles = {
+    'designer',
+    'prepress',
+    'production_designer',
   };
 
   /// Returns the home widget for [role]. [api] and [clientId] are needed by the
@@ -74,6 +86,10 @@ class RoleRouter {
       case 'main_vendor':
       case 'production_manager':
         return VendorApp(api: api);
+      case 'designer':
+      case 'prepress':
+      case 'production_designer':
+        return DesignerApp(api: api);
       case 'pending_applicant':
       default:
         return PendingApprovalScreen(role: r.isEmpty ? null : r);
