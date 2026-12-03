@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'coordinator/coordinator_app.dart';
-import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
 import 'designer/designer_app.dart';
+import 'driver/driver_app.dart';
 import 'operator/operator_app.dart';
 import 'owner/owner_app.dart';
 import 'pending_approval_screen.dart';
@@ -81,7 +81,13 @@ class RoleRouter {
         // checks; ScopeGuard treats it as the platform scope.
         return OwnerApp(api: api);
       case 'driver':
-        return const DriverDashboard();
+        // Faithful port of driver_app_prototype.html (D_SCREENS + D_NAV + the
+        // route/trip/vehicle workflow + incident flow). Threads the [Api]; the
+        // only LIVE wires are the user-scoped notification routes + sign-out.
+        // Transport/GPS + bus-manifest are honest-blocked: their guard is
+        // @RequireScope('client') whose driver linkage is a documented NOT-built
+        // follow-up (migration 0026), and LIVE GPS movement is B3-blocked.
+        return DriverApp(api: api);
       case 'vendor_admin':
       case 'main_vendor':
       case 'production_manager':
