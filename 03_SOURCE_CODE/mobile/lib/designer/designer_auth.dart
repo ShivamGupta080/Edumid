@@ -169,7 +169,7 @@ class DsLoginScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final mob = TextEditingController(text: DesignerData.me.mobileRaw);
     final org = TextEditingController(text: DesignerData.me.orgCode);
-    final pass = TextEditingController(text: 'edumid@2026');
+    final pass = TextEditingController();
     var show = false;
 
     return StatefulBuilder(

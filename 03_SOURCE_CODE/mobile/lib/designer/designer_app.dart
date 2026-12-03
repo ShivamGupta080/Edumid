@@ -70,6 +70,8 @@ class _DesignerAppState extends State<DesignerApp> {
             _state.screen = t;
           });
         }
+      case DsAct.queueSearch:
+        setState(() => _state.search = id ?? '');
       case DsAct.openProject:
         setState(() {
           _state.selProject = id ?? 'PRJ-2401';

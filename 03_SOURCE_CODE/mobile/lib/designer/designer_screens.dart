@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../m3/m3_theme.dart' show M3Type;
 import '../principal/principal_widgets.dart';
+import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'designer_data.dart';
 
 /// Runtime state mirroring the prototype's `D_state` object.
@@ -50,7 +51,7 @@ class DsState {
 
 /// Every app action, mirroring the prototype's `D_handleAction` switch.
 enum DsAct {
-  nav, openProject, openTemplate, openProof, openCorrection,
+  nav, queueSearch, openProject, openTemplate, openProof, openCorrection,
   selField, selSample, cvFace, cvOverlays, cvRulers, cvZoomIn, cvZoomOut,
   maskRounded, maskSquare, setFont, setFit, autosave, namedVersion,
   rerunValidation, noteWarning, generateProof, sendPrincipal, viewVersion,
@@ -490,6 +491,7 @@ class DsHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Row(
@@ -677,6 +679,7 @@ class DsQueueScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         TextField(
           decoration: InputDecoration(
             hintText: 'Search assigned projects',
@@ -688,7 +691,7 @@ class DsQueueScreen extends StatelessWidget {
               borderSide: BorderSide.none,
             ),
           ),
-          onChanged: (v) => s.search = v,
+          onChanged: (v) => onAct(DsAct.queueSearch, v),
         ),
         const SizedBox(height: 10),
         SingleChildScrollView(
@@ -701,7 +704,7 @@ class DsQueueScreen extends StatelessWidget {
                   child: FilterChip(
                     label: Text(c.$2),
                     selected: s.search == c.$1,
-                    onSelected: (_) => s.search = c.$1,
+                    onSelected: (_) => onAct(DsAct.queueSearch, c.$1),
                   ),
                 ),
             ],
@@ -768,6 +771,7 @@ class DsProjectScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -895,6 +899,7 @@ class DsTemplatesScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         const PrSectionLabel('Assigned to you'),
         GridView.count(
           crossAxisCount: 2,
@@ -978,6 +983,7 @@ class DsTemplateScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         PrSegTabs(
           tabs: const ['Front', 'Back'],
           selected: s.face == 'back' ? 1 : 0,
@@ -1238,6 +1244,7 @@ class DsProofsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         for (final p in s.proofList)
           _taskCard(
             context,
@@ -1274,6 +1281,7 @@ class DsProofScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -1461,6 +1469,7 @@ class DsCorrectionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         for (final c in s.correctionList)
           _taskCard(
             context,
@@ -1494,6 +1503,7 @@ class DsCorrectionScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -1612,6 +1622,7 @@ class DsExportScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -1847,6 +1858,7 @@ class DsValidationScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -1941,6 +1953,7 @@ class DsActivityScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _section(
           context,
           'Task activity (84·25)',
@@ -1997,9 +2010,11 @@ class DsTicketScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    var selProj = DesignerData.projects.first.id;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _section(
           context,
           'Help / support ticket (84·26)',
@@ -2031,16 +2046,18 @@ class DsTicketScreen extends StatelessWidget {
                   color: cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: DesignerData.projects.first.id,
-                    isExpanded: true,
-                    items: [
-                      for (final p in DesignerData.projects)
-                        DropdownMenuItem(
-                            value: p.id, child: Text('${p.id} · ${p.title}')),
-                    ],
-                    onChanged: (_) {},
+                child: StatefulBuilder(
+                  builder: (context, setSel) => DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: selProj,
+                      isExpanded: true,
+                      items: [
+                        for (final p in DesignerData.projects)
+                          DropdownMenuItem(
+                              value: p.id, child: Text('${p.id} · ${p.title}')),
+                      ],
+                      onChanged: (v) => setSel(() => selProj = v ?? selProj),
+                    ),
                   ),
                 ),
               ),

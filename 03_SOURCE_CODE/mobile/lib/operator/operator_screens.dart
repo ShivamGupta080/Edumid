@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
+import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'operator_data.dart';
 import 'operator_theme.dart';
 
