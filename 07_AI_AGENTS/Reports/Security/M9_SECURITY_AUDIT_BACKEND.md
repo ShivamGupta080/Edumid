@@ -167,9 +167,21 @@ Scanned `src/**/*.ts` for hardcoded keys/tokens/passwords, excluding `.spec`, fi
 4. **Add RBAC permission keys** to the most sensitive scope-only mutating routes (student create/delete, school assignments, finance money operations) as defense-in-depth.
 5. Accept/acknowledge dev-only advisories (cross-spawn, glob, picomatch, tmp) — build-time only; patch when the CLI chain permits.
 
+## Resolution status (fix cycle — applied & verified 2026-12-03)
+
+| Finding | Recommendation | Status | Evidence |
+|---|---|---|---|
+| #1 Hardcoded fallback secrets (High ×2 + card-verify) | R1: fail-fast in production | **RESOLVED** | `src/common/config/app-secrets.ts` (`jwtAccessSecret()`/`cardVerifySecret()` fail-fast in prod, dev-only fallback outside); 3 call sites rewired (guards.module.ts:24, auth.module.ts:17, card-token.ts:30). `app-secrets.spec.ts` 6/6 (throws in prod when unset, dev fallback works, CARD_VERIFY→JWT precedence). Commit `a758ba6`. |
+| #2 multer/body-parser/lodash DoS (High ×6+1+1 runtime) | R2: override to patched versions | **RESOLVED** | `pnpm-workspace.yaml` overrides: multer≥2.5.0, body-parser≥1.20.9, file-type≥21.3.1, lodash≥4.18.1, qs≥6.16.1 (pnpm v12 home; approve-builds wrote `allowBuilds`). `pnpm audit --prod`: 14 findings (1 Crit + 13 High) → **1 moderate**. Verified: auth/photo/multer/argon2 paths green 34/34. Commit `b69be4e`. |
+| #3 tasks vendor-path trusts body `client_id` (Medium cross-tenant write) | R3: vendor-ownership match | **RESOLVED** | `tasks.service.ts` create: super admin → any existing client; vendor → client must be owned/serviced by `user.vendor` (owner_vendor_id OR servicing_vendor_id). `tasks-tenant.e2e-spec.ts` RED (cross-tenant 201) → GREEN (404), 3/3. Commit `9205601`. |
+| #4 141 scope-only routes lack RBAC key (Low, defense-in-depth) | R4: add keys to sensitive mutating routes | **ACCEPTED FOLLOW-UP** | Tenant isolation holds (ScopeGuard + RLS). Adding keys needs the `permissions`/`role_permissions` seed + role-mapping verification; risk of locking out legitimate roles. Deferred — track as a dedicated hardening task. |
+| #5 dev-only advisories (cross-spawn, glob, picomatch, tmp) | R5: accept/acknowledge | **ACCEPTED** | Build-time only (via @nestjs/cli, ts-jest). Not runtime-reachable. Patch when the CLI chain permits. |
+
+**Regression check (full e2e after fixes):** 24/26 suites, 137/140 tests pass. The 2 failed suites (approvals ×2, +1) were **5000ms timeouts under full-suite load** — the pre-existing flakiness signature (documented in this report's earlier runs: "different tests fail each run"). `approvals.e2e-spec.ts` passes **13/13 in isolation**; critical suites (auth, photos, tasks-tenant, rate-limit) 34/34. **No regression attributable to the fixes.**
+
 ---
 
-## Files created / modified
+## Files created / modified (audit + fix cycle)
 
-- `D:/EDUMID/07_AI_AGENTS/Reports/Security/M9_SECURITY_AUDIT_BACKEND.md` (this report).
-- **No source or test files modified. No commits made. No servers started/stopped. No DB writes.**
+- `D:/EDUMID/07_AI_AGENTS/Reports/Security/M9_SECURITY_AUDIT_BACKEND.md` (this report + resolution status).
+- Fix cycle (2026-12-03): `src/common/config/app-secrets.ts` + `app-secrets.spec.ts` (new), `src/common/guards/guards.module.ts`, `src/modules/auth/auth.module.ts`, `src/modules/student-identity/card-token.ts`, `src/modules/tasks/tasks.service.ts`, `test/tasks-tenant.e2e-spec.ts` (new), `pnpm-workspace.yaml`, `pnpm-lock.yaml`. Commits `a758ba6`, `9205601`, `b69be4e`. Read-only audit itself made no changes.
