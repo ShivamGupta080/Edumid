@@ -7,13 +7,14 @@ import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
 import { OtpService } from './otp.service';
 import { GeoService } from './geo.service';
+import { jwtAccessSecret } from '../../common/config/app-secrets';
 
 @Module({
   imports: [
     JwtModule.registerAsync({
       useFactory: () => ({
         // Session/JWT policy is configurable (ADR-003/D-014). Secret from env, never hard-coded.
-        secret: process.env.JWT_ACCESS_SECRET || 'dev-only-access-secret-change-me',
+        secret: jwtAccessSecret(),
         signOptions: { expiresIn: Number(process.env.SESSION_ACCESS_TTL_SECONDS || 900) },
       }),
     }),

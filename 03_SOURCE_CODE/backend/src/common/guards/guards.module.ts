@@ -7,6 +7,7 @@ import { ScopeGuard } from './scope.guard';
 import { AbacModule } from '../abac/abac.module';
 import { AbacGuard } from '../abac/abac.guard';
 import { DbClientReleaseInterceptor } from '../interceptors/db-client-release.interceptor';
+import { jwtAccessSecret } from '../config/app-secrets';
 
 /**
  * Composes the security guard chain on EVERY route (defense in depth):
@@ -20,7 +21,7 @@ import { DbClientReleaseInterceptor } from '../interceptors/db-client-release.in
     AbacModule,
     JwtModule.registerAsync({
       useFactory: () => ({
-        secret: process.env.JWT_ACCESS_SECRET || 'dev-only-access-secret-change-me',
+        secret: jwtAccessSecret(),
       }),
     }),
   ],

@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { cardVerifySecret } from '../../common/config/app-secrets';
 
 /**
  * Signed card-verification token (PRS §15.4 QR verification).
@@ -26,7 +27,7 @@ function fromB64url(s: string): Buffer {
 }
 
 function secret(): string {
-  return process.env.CARD_VERIFY_SECRET || process.env.JWT_ACCESS_SECRET || 'dev-only-card-secret';
+  return cardVerifySecret();
 }
 
 function sign(data: string): string {
