@@ -5,6 +5,7 @@ import 'coordinator/coordinator_app.dart';
 import 'dashboards/driver_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
 import 'dashboards/student_dashboard.dart';
+import 'owner/owner_app.dart';
 import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
 import 'roster_screen.dart';
@@ -51,6 +52,11 @@ class RoleRouter {
         return StaffApp(api: api);
       case 'school_coordinator':
         return CoordinatorApp(api: api);
+      case 'super_admin':
+        // Top-level Owner (platform principal). AbacService.canAccessCampus
+        // returns true for super_admin and PermissionsGuard bypasses per-key
+        // checks; ScopeGuard treats it as the platform scope.
+        return OwnerApp(api: api);
       case 'driver':
         return const DriverDashboard();
       case 'vendor_admin':

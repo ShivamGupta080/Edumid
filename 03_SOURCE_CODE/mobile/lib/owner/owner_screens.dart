@@ -1,0 +1,2328 @@
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_theme.dart';
+import '../principal/principal_widgets.dart';
+import 'owner_data.dart';
+
+// Honest reasons — each names the missing endpoint / rule. The Owner is the
+// top-level `super_admin`; the guards PERMIT it, so a block here is only used
+// where no endpoint exists at all, or where the service hard-requires a campus
+// (`client`) scope the platform token does not carry (NO_CLIENT_SCOPE).
+
+const String kProjects =
+    'No confirmed backend endpoint serves a school-facing project list. The '
+    'prototype references GET /api/client/projects, but the commerce module '
+    'exposes only /client/orders, /client/quotes, /client/shipments and /forms. '
+    'Project production data lives vendor-side, so this screen is blocked.';
+
+const String kStudio =
+    'Design & Proof Studio (design.*) endpoints DO exist and the Owner passes '
+    'the guards, but the full 7-stage workflow (design list → instance create → '
+    'field-map → proof generate → proof lock → batch release) needs a design '
+    'project context that is not wired in this port yet.';
+
+const String kAttAlerts =
+    'No backend endpoint serves Attendance Alerts (SMS / call / summary '
+    'broadcast). The notification module has no school-wide alert-send route '
+    'confirmed for the Owner, so this screen is blocked.';
+
+const String kPupdates =
+    'No backend endpoint serves product suggestions. The prototype\u2019s '
+    '"suggested to you" list has no /suggestions route in the backend, so '
+    'Product Updates is blocked (sample list shown for structure only).';
+
+const String kSocial =
+    'No backend endpoint serves Social & Recognition (share / reach). There is '
+    'no recognition or share route in the backend, so this screen is blocked '
+    '(sample posts shown for structure only).';
+
+const String kAccess =
+    'User Access needs a school user-enumeration + RBAC/ABAC admin endpoint '
+    '(list users, change role, force sign-out). The only confirmed identity '
+    'read is GET /auth/contexts (the caller\u2019s own memberships), which '
+    'cannot list or administer other users, so this screen is blocked.';
+
+const String kPurchase =
+    'No backend endpoint serves school-side purchase-order placement. Ordering '
+    'a product from the school side has no POST route (the catalog is read-only '
+    'and order creation is vendor-side), so Purchase Orders is blocked.';
+
+const String kCheckout =
+    'No backend endpoint serves school-side checkout / order placement (the '
+    'catalog is read-only; cart + payment are vendor-side). Checkout is '
+    'blocked rather than faking an order.';
+
+// ============================================================================
+// Shared small building blocks
+// ============================================================================
+
+/// The prototype's `.stat-card` (icon + value + label + optional delta).
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.value, required this.label,
+      this.delta, this.up = true, this.onTap});
+  final IconData icon;
+  final Object? value;
+  final String label;
+  final String? delta;
+  final bool up;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Row(children: [
+          Icon(icon, size: 26, color: cs.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$value', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
+            Text(label, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+            if (delta != null)
+              Text(delta!, style: TextStyle(fontSize: M3Type.tiny, color: up ? cs.primary : cs.error)),
+          ])),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A 2-up grid of [_Stat] cards (`.stat-grid`).
+class _StatGrid extends StatelessWidget {
+  const _StatGrid({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < children.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(bottom: i + 2 < children.length ? 12 : 0),
+            child: Row(children: [
+              Expanded(child: children[i]),
+              if (i + 1 < children.length) ...[
+                const SizedBox(width: 12),
+                Expanded(child: children[i + 1]),
+              ] else
+                const Expanded(child: SizedBox()),
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+/// A section header (`.screen-head`): title + optional trailing action.
+class _Head extends StatelessWidget {
+  const _Head(this.title, {this.actionLabel, this.onAction, this.top = 22});
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: top, bottom: 10),
+      child: Row(children: [
+        Expanded(child: Text(title, style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface))),
+        if (actionLabel != null)
+          PrActionChip(actionLabel!, onTap: onAction),
+      ]),
+    );
+  }
+}
+
+/// The prototype's `snap-tile` grid cell: icon + value + label, tappable.
+class _SnapTile extends StatelessWidget {
+  const _SnapTile({required this.icon, required this.value, required this.label,
+      required this.onTap});
+  final IconData icon;
+  final Object? value;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 20, color: cs.primary),
+          const SizedBox(height: 8),
+          Text('$value', style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text(label, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A 3-column grid of [_SnapTile]s (`.snap-grid`).
+class _SnapGrid extends StatelessWidget {
+  const _SnapGrid({required this.tiles});
+  final List<_SnapTile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 3) {
+      final slice = tiles.sublist(i, (i + 3).clamp(0, tiles.length));
+      while (slice.length < 3) {
+        slice.add(_SnapTile(icon: Icons.circle_outlined, value: '', label: '', onTap: () {}));
+      }
+      rows.add(Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          for (final t in slice) ...[
+            Expanded(child: t),
+            const SizedBox(width: 10),
+          ],
+        ]),
+      ));
+    }
+    return Column(children: rows);
+  }
+}
+
+/// A quick-action KPI tile (`.kpi-tile`).
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({required this.icon, required this.title, required this.sub,
+      required this.onTap});
+  final IconData icon;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: cs.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 22, color: cs.onSecondaryContainer),
+          const SizedBox(height: 8),
+          Text(title, style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSecondaryContainer)),
+          Text(sub, style: TextStyle(fontSize: M3Type.tiny, color: cs.onSecondaryContainer.withOpacity(.8))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A generic tappable list row with a trailing chevron.
+class _ListRow extends StatelessWidget {
+  const _ListRow({required this.icon, required this.title, this.sub,
+      this.trailing, this.onTap});
+  final IconData icon;
+  final String title;
+  final String? sub;
+  final String? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+      leading: Icon(icon, color: cs.primary),
+      title: Text(title, style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface)),
+      subtitle: sub == null ? null : Text(sub!, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (trailing != null) M3Badge(trailing!),
+        const Icon(Icons.chevron_right),
+      ]),
+    );
+  }
+}
+
+/// A blocked-screen hero (used for honest-block More-sheet routes).
+class _BlockedScreen extends StatelessWidget {
+  const _BlockedScreen({required this.icon, required this.title, required this.sub,
+      required this.reason, required this.onBlocked});
+  final IconData icon;
+  final String title;
+  final String sub;
+  final String reason;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: M3Vibrant.heroGradient(cs),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(children: [
+            Icon(icon, size: 30, color: cs.onPrimaryContainer),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
+              Text(sub, style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.85))),
+            ])),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        PrBanner(icon: Icons.lock_outline, child: Text(reason)),
+        const SizedBox(height: 14),
+        PrButton('Open $title', icon: Icons.lock_outline, onTap: () => onBlocked(title, reason)),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// HOME (LIVE: /school/overview) — principal
+// ============================================================================
+
+class OwnerHomeScreen extends StatefulWidget {
+  const OwnerHomeScreen({super.key, required this.api, required this.onOpen});
+  final Api api;
+  final void Function(String) onOpen;
+
+  @override
+  State<OwnerHomeScreen> createState() => _OwnerHomeScreenState();
+}
+
+class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
+  Map<String, dynamic>? _ov;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final ov = await widget.api.schoolOverview();
+      if (!mounted) return;
+      setState(() { _ov = ov; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load school overview.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final ov = _ov ?? const <String, dynamic>{};
+    final counts = ov['counts'] is Map ? ov['counts'] as Map : const {};
+    final nStudents = ov['total_students'] ?? counts['students'] ?? OData.studentsCount;
+    final nTeachers = ov['total_teachers'] ?? counts['teachers'] ?? OData.teachers.length;
+    final nClasses = ov['total_classes'] ?? counts['classes'] ?? OData.classes.length;
+
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+
+    final queue = [
+      _ListRow(icon: Icons.fact_check_outlined, title: 'Correction request pending',
+          sub: 'C36 · default final approver', trailing: '${OData.proofPending}',
+          onTap: () => widget.onOpen('proofs')),
+      _ListRow(icon: Icons.refresh_outlined, title: 'Reprints with you',
+          sub: 'C25 · final approval', trailing: '${OData.reprintsWithPrincipal}',
+          onTap: () => widget.onOpen('reprints')),
+      _ListRow(icon: Icons.local_shipping_outlined, title: 'Delivery discrepancies',
+          sub: 'C26 · receipt confirm', trailing: '${OData.deliveryDiscrepancies}',
+          onTap: () => widget.onOpen('delivery')),
+      _ListRow(icon: Icons.report_problem_outlined, title: 'Open complaints',
+          sub: 'C37 · SLA aware', trailing: '${OData.openComplaints}',
+          onTap: () => widget.onOpen('complaints')),
+    ];
+
+    final quick = [
+      _QuickTile(icon: Icons.calendar_month_outlined, title: 'Attendance', sub: 'Monitor + override', onTap: () => widget.onOpen('attendance')),
+      _QuickTile(icon: Icons.assignment_outlined, title: 'Projects', sub: '${OData.activeProjects} active', onTap: () => widget.onOpen('projects')),
+      _QuickTile(icon: Icons.palette_outlined, title: 'Design Studio', sub: 'Select · assign · lock', onTap: () => widget.onOpen('studio')),
+      _QuickTile(icon: Icons.print_outlined, title: 'Order progress', sub: 'Production summary', onTap: () => widget.onOpen('orders')),
+      _QuickTile(icon: Icons.local_shipping_outlined, title: 'Delivery', sub: 'Sign-off (C26)', onTap: () => widget.onOpen('delivery')),
+      _QuickTile(icon: Icons.refresh_outlined, title: 'Reprints', sub: '${OData.reprintsWithPrincipal} to approve', onTap: () => widget.onOpen('reprints')),
+      _QuickTile(icon: Icons.storefront_outlined, title: 'Products', sub: '${OData.products.length} published', onTap: () => widget.onOpen('products')),
+      _QuickTile(icon: Icons.share_outlined, title: 'Recognition', sub: 'Share achievements', onTap: () => widget.onOpen('social')),
+    ];
+
+    final snapshot = _SnapGrid(tiles: [
+      _SnapTile(icon: Icons.supervisor_account_outlined, value: '$nTeachers', label: 'Teachers', onTap: () => widget.onOpen('teachers')),
+      _SnapTile(icon: Icons.work_outline, value: '${OData.staff.length}', label: 'School staff', onTap: () => widget.onOpen('staff')),
+      _SnapTile(icon: Icons.directions_bus_outlined, value: '${OData.drivers.length}', label: 'Drivers', onTap: () => widget.onOpen('transport')),
+      _SnapTile(icon: Icons.school_outlined, value: '$nClasses', label: 'Classes', onTap: () => widget.onOpen('classes')),
+      _SnapTile(icon: Icons.view_list_outlined, value: '${OData.classes.length}', label: 'Sections', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.no_photography_outlined, value: '${OData.withoutPhoto}', label: 'No photo', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.pending_outlined, value: '${OData.dataIncomplete}', label: 'Data incomplete', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.fact_check_outlined, value: '${OData.proofApproved}', label: 'Proofs approved', onTap: () => widget.onOpen('proofs')),
+      _SnapTile(icon: Icons.print_outlined, value: '${OData.inProduction}', label: 'In production', onTap: () => widget.onOpen('orders')),
+      _SnapTile(icon: Icons.local_shipping_outlined, value: '${OData.dispatched}', label: 'Dispatched', onTap: () => widget.onOpen('delivery')),
+      _SnapTile(icon: Icons.check_circle_outlined, value: '${OData.deliveredTotal}', label: 'Delivered', onTap: () => widget.onOpen('delivery')),
+      _SnapTile(icon: Icons.today_outlined, value: '${OData.schoolPct}%', label: 'Attendance today', onTap: () => widget.onOpen('attendance')),
+    ]);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: M3Vibrant.heroGradient(cs),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(children: [
+            CircleAvatar(radius: 26, backgroundColor: cs.onPrimaryContainer.withOpacity(.2),
+                child: Text(OData.name.split(' ').map((w) => w[0]).take(2).join(),
+                    style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w700))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(OData.name, style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
+              Text(OData.role, style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.9))),
+              Text('Academic Year ${OData.academicYear}', style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.75))),
+            ])),
+          ]),
+        ),
+        if (_error != null)
+          Padding(padding: const EdgeInsets.only(top: 14), child: PrError(message: _error!, onRetry: _load)),
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: _StatGrid(children: [
+            _Stat(icon: Icons.assignment_outlined, value: OData.activeProjects, label: 'Active projects', delta: '+1 vs last term', onTap: () => widget.onOpen('projects')),
+            _Stat(icon: Icons.groups_outlined, value: '$nStudents', label: 'Students (school)', delta: '${OData.classes.length} classes', onTap: () => widget.onOpen('data')),
+            _Stat(icon: Icons.report_problem_outlined, value: OData.openComplaints, label: 'Open complaints', delta: '1 critical', onTap: () => widget.onOpen('complaints')),
+          ]),
+        ),
+        _Head('School snapshot'),
+        snapshot,
+        const PrBanner(
+          icon: Icons.shield_outlined,
+          child: Text('Multi-campus: every count is restricted to authorized '
+              'schools. The consolidated multi-campus school-level view is not '
+              'developed yet and is tracked as future scope (PRS \u00a715).'),
+        ),
+        _Head('Action needed', actionLabel: 'Review all', onAction: () => widget.onOpen('proofs')),
+        Container(
+          decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(16), border: Border.all(color: cs.outlineVariant)),
+          child: Column(children: queue),
+        ),
+        _Head('Quick actions'),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.9,
+          children: quick,
+        ),
+        _Head('Attendance this week', actionLabel: 'Monitor', onAction: () => widget.onOpen('attendance')),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(16), border: Border.all(color: cs.outlineVariant)),
+          child: Column(children: [
+            Row(children: [
+              Icon(Icons.today_outlined, size: 40, color: cs.primary),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${OData.schoolPct}%', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
+                Text('${OData.schoolPresent} of ${OData.schoolTotal} present today', style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+              ])),
+            ]),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              for (final d in OData.attTrend)
+                Column(children: [
+                  Text('${d['present']}', style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurface)),
+                  Container(height: 44, width: 18, alignment: Alignment.bottomCenter,
+                      child: FractionallySizedBox(heightFactor: ((d['present'] as int) / 411), child: Container(color: d['today'] == true ? cs.primary : cs.primaryContainer))),
+                  Text('${d['day']}', style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ]),
+            ]),
+          ]),
+        ),
+        _Head('Production summary', actionLabel: 'Orders', onAction: () => widget.onOpen('orders')),
+        ...OData.projects.where((p) => p['status'] == 'In Production').take(2).map((p) {
+          final pr = OData.stageProgress(p);
+          return _ListRow(icon: Icons.print_outlined, title: '${p['name']}',
+              sub: '${p['qty']} cards · $pr% · ${p['status']}', onTap: () => widget.onOpen('orders'));
+        }),
+        _Head('Notices', actionLabel: 'See all', onAction: () => widget.onOpen('notices')),
+        ...OData.notices.take(3).map((n) => _ListRow(
+            icon: Icons.notifications_none_outlined, title: '${n['title']}', sub: '${n['time']}',
+            onTap: () => widget.onOpen('notices'))),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// SCHOOL DATA (LIVE: /school/students) — datahome / data / student
+// ============================================================================
+
+class OwnerStudentsScreen extends StatefulWidget {
+  const OwnerStudentsScreen({super.key, required this.api, required this.onOpenStudent});
+  final Api api;
+  final void Function(Map<String, dynamic>) onOpenStudent;
+
+  @override
+  State<OwnerStudentsScreen> createState() => _OwnerStudentsScreenState();
+}
+
+class _OwnerStudentsScreenState extends State<OwnerStudentsScreen> {
+  List<dynamic>? _students;
+  bool _loading = true;
+  String? _error;
+  String _q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final s = await widget.api.schoolStudents();
+      if (!mounted) return;
+      setState(() { _students = s; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load school students.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = (_students ?? const [])
+        .where((s) {
+          if (_q.isEmpty) return true;
+          final m = s is Map ? s : const {};
+          final name = '${m['fullName'] ?? m['name'] ?? ''}'.toLowerCase();
+          return name.contains(_q.toLowerCase());
+        })
+        .toList();
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: items,
+      onRetry: _load,
+      emptyIcon: Icons.groups_outlined,
+      emptyTitle: 'No students',
+      emptySub: 'This school has no students yet (or the account holds no campus scope).',
+      builder: (context, list) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: TextField(
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search students'),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('${list.length} students', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+        ...list.map((s) {
+          final m = s is Map ? s.cast<String, dynamic>() : <String, dynamic>{};
+          final name = '${m['fullName'] ?? m['name'] ?? 'Student'}';
+          final cls = '${m['className'] ?? m['cls'] ?? ''}';
+          final roll = '${m['rollNo'] ?? m['roll'] ?? ''}';
+          return _ListRow(
+            icon: Icons.person_outline,
+            title: name,
+            sub: [if (cls.isNotEmpty) cls, if (roll.isNotEmpty) roll].join(' · '),
+            onTap: () => widget.onOpenStudent(m),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerStudentDetailScreen extends StatelessWidget {
+  const OwnerStudentDetailScreen({super.key, required this.student, required this.onBack,
+      required this.onBlocked});
+  final Map<String, dynamic> student;
+  final VoidCallback onBack;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = '${student['className'] ?? student['cls'] ?? '—'}';
+    final rows = <MapEntry<String, String>>[
+      MapEntry('Full name', '${student['fullName'] ?? student['name'] ?? '—'}'),
+      MapEntry('Class', cls),
+      MapEntry('Roll no.', '${student['rollNo'] ?? student['roll'] ?? '—'}'),
+      MapEntry('Admission no.', '${student['admissionNo'] ?? student['admission'] ?? '—'}'),
+      MapEntry('Gender', '${student['gender'] ?? '—'}'),
+      MapEntry('Guardian', '${student['guardian'] ?? student['father'] ?? '—'}'),
+      MapEntry('Blood group', '${student['bloodGroup'] ?? student['blood'] ?? '—'}'),
+      MapEntry('Status', '${student['status'] ?? '—'}'),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Student', actionLabel: 'Back', onAction: onBack, top: 4),
+        PrKvTable(rows: rows),
+        const SizedBox(height: 14),
+        PrButton('Edit student', icon: Icons.edit_outlined, onTap: () =>
+            onBlocked('Edit student', 'PATCH /school/students/:id exists and the Owner '
+                'passes the guard, but this port surfaces the record read-only; editing '
+                'from the Owner device is not wired yet.')),
+        const SizedBox(height: 10),
+        PrButton('Soft-delete student', icon: Icons.delete_outline, error: true, onTap: () =>
+            onBlocked('Soft-delete student', 'Student soft-delete requires '
+                'student.soft_delete (C6). The platform Owner is NOT campus-scoped, '
+                'and DELETE-by-student is restricted to the campus Principal. '
+                'super_admin is not expected to soft-delete an individual student.')),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// CLASSES (LIVE: /school/classes) + ADD CLASS (POST /school/classes)
+// ============================================================================
+
+class OwnerClassesScreen extends StatefulWidget {
+  const OwnerClassesScreen({super.key, required this.api, required this.onBlocked,
+      required this.onAddClass});
+  final Api api;
+  final void Function(String, String) onBlocked;
+  final VoidCallback onAddClass;
+
+  @override
+  State<OwnerClassesScreen> createState() => _OwnerClassesScreenState();
+}
+
+class _OwnerClassesScreenState extends State<OwnerClassesScreen> {
+  List<dynamic>? _classes;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final c = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() { _classes = c; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load classes.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _classes ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.school_outlined,
+      emptyTitle: 'No classes',
+      emptySub: 'This school has no classes yet.',
+      emptyAction: PrButton('Add class', icon: Icons.add, onTap: widget.onAddClass),
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Text('${items.length} classes', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+        ...items.map((c) {
+          final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
+          final name = '${m['name'] ?? m['id'] ?? 'Class'}';
+          final n = m['studentCount'] ?? m['count'] ?? '';
+          return _ListRow(icon: Icons.school_outlined, title: name,
+              sub: n == '' ? null : '$n students',
+              onTap: () => widget.onBlocked('Class $name',
+                  'Class detail (/school/classes/:id/impact) returns only the student '
+                  'count. Full class management is read-only here.'));
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerAddClassScreen extends StatefulWidget {
+  const OwnerAddClassScreen({super.key, required this.api, required this.onDone,
+      required this.onBlocked});
+  final Api api;
+  final VoidCallback onDone;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerAddClassScreen> createState() => _OwnerAddClassScreenState();
+}
+
+class _OwnerAddClassScreenState extends State<OwnerAddClassScreen> {
+  final _name = TextEditingController();
+  final _scope = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _scope.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Class name is required.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await widget.api.createClass({'name': _name.text.trim(), 'classScope': _scope.text.trim()});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Class created')));
+      widget.onDone();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _busy = false; _error = 'Create failed: $e'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('New class / section', actionLabel: 'Back', onAction: widget.onDone, top: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: TextField(controller: _name, decoration: const InputDecoration(labelText: 'Class name (e.g. 11A)')),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: TextField(controller: _scope, decoration: const InputDecoration(labelText: 'Class scope / section (optional)')),
+        ),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        const SizedBox(height: 14),
+        PrButton('Create class', icon: Icons.add, onTap: _busy ? null : _save),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// ATTENDANCE (LIVE: /attendance/summary) — attendance / attdetail
+// ============================================================================
+
+class OwnerAttendanceScreen extends StatefulWidget {
+  const OwnerAttendanceScreen({super.key, required this.api, required this.onOpen});
+  final Api api;
+  final void Function(String) onOpen;
+
+  @override
+  State<OwnerAttendanceScreen> createState() => _OwnerAttendanceScreenState();
+}
+
+class _OwnerAttendanceScreenState extends State<OwnerAttendanceScreen> {
+  Map<String, dynamic>? _summary;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final s = await widget.api.attendanceSummary({});
+      if (!mounted) return;
+      setState(() { _summary = s; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load attendance summary.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _summary;
+    final classes = (s?['classes'] as List?) ?? const [];
+    if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Attendance', actionLabel: 'Alerts', onAction: () => widget.onOpen('attalerts'), top: 4),
+        if (_error != null) PrError(message: _error!, onRetry: _load),
+        if (s != null && classes.isEmpty)
+          const PrEmpty(icon: Icons.calendar_month_outlined, title: 'No attendance today', sub: 'No class has submitted attendance yet (or the account holds no campus scope).'),
+        ...classes.map((c) {
+          final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
+          final total = (m['total'] ?? 0) as num;
+          final present = (m['present'] ?? 0) as num;
+          final pct = total == 0 ? 0 : (present / total * 100).round();
+          return _ListRow(icon: Icons.calendar_month_outlined,
+              title: '${m['class_name'] ?? m['classId'] ?? 'Class'}',
+              sub: '$present / $total present · $pct%',
+              onTap: () => widget.onOpen('attdetail'));
+        }),
+        const SizedBox(height: 14),
+        PrBanner(icon: Icons.info_outline, child: Text(
+            'The Owner views school-wide attendance (C34). Overrides require '
+            'attendance.override on a campus the account is scoped to; the '
+            'platform Owner monitor is read-only.')),
+      ],
+    );
+  }
+}
+
+class OwnerAttDetailScreen extends StatelessWidget {
+  const OwnerAttDetailScreen({super.key, required this.onBlocked});
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    return _BlockedScreen(
+      icon: Icons.date_range_outlined,
+      title: 'Attendance Record',
+      sub: 'Monthly · student-wise',
+      reason: 'Student-wise monthly attendance needs GET /attendance/records?'
+          'class_id=&att_date= for a specific class + date. This drill-down needs '
+          'a class + month picker wired to that endpoint; it is not connected yet.',
+      onBlocked: onBlocked,
+    );
+  }
+}
+
+// ============================================================================
+// PROOFS (LIVE: /school/proofs + sign-off)
+// ============================================================================
+
+class OwnerProofsScreen extends StatefulWidget {
+  const OwnerProofsScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerProofsScreen> createState() => _OwnerProofsScreenState();
+}
+
+class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
+  List<dynamic>? _proofs;
+  bool _loading = true;
+  String? _error;
+  final Set<String> _busy = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final p = await widget.api.schoolProofs();
+      if (!mounted) return;
+      setState(() { _proofs = p; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load correction requests.'; _loading = false; });
+    }
+  }
+
+  Future<void> _signOff(String id) async {
+    setState(() => _busy.add(id));
+    try {
+      await widget.api.signOffProof(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Proof $id signed off')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Sign-off failed', '$e');
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _proofs ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.fact_check_outlined,
+      emptyTitle: 'No correction requests',
+      emptySub: 'No ID-card proofs are pending for this school.',
+      builder: (context, items) => Column(children: [
+        ...items.map((p) {
+          final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+          final id = '${m['id'] ?? m['proofId'] ?? ''}';
+          final status = '${m['status'] ?? 'Pending'}';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('$id', style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('${m['remarks'] ?? ''}', style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+            ),
+          );
+          // sign-off is exposed on the detail affordance below for pending items.
+        }),
+        const SizedBox(height: 8),
+        ...items.where((p) => '${(p as Map)['status'] ?? ''}'.toLowerCase() == 'pending').map((p) {
+          final m = (p as Map).cast<String, dynamic>();
+          final id = '${m['id'] ?? m['proofId'] ?? ''}';
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: PrButton('Sign off $id', icon: Icons.verified_outlined,
+                small: true, onTap: _busy.contains(id) ? null : () => _signOff(id)),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// NOTICES (LIVE: /school/notices + create + read-all)
+// ============================================================================
+
+class OwnerNoticesScreen extends StatefulWidget {
+  const OwnerNoticesScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerNoticesScreen> createState() => _OwnerNoticesScreenState();
+}
+
+class _OwnerNoticesScreenState extends State<OwnerNoticesScreen> {
+  List<dynamic>? _notices;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final n = await widget.api.schoolNotices();
+      if (!mounted) return;
+      setState(() { _notices = n; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load notices.'; _loading = false; });
+    }
+  }
+
+  Future<void> _markAll() async {
+    try {
+      await widget.api.markAllNoticesRead();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('All notices marked read')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark-all-read failed', '$e');
+    }
+  }
+
+  Future<void> _compose() async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Post a notice'),
+        content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Notice title / body')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Post')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final text = ctrl.text.trim();
+    if (text.isEmpty) return;
+    try {
+      await widget.api.createNotice({'title': text, 'body': text});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notice posted')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Post notice failed', '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _notices ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.notifications_none_outlined,
+      emptyTitle: 'No notices',
+      emptySub: 'No announcements posted for this school yet.',
+      emptyAction: PrButton('Post a notice', icon: Icons.add, onTap: _compose),
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            Expanded(child: PrActionChip('Post notice', icon: Icons.add, onTap: _compose)),
+            const SizedBox(width: 10),
+            Expanded(child: PrActionChip('Mark all read', icon: Icons.done_all, onTap: _markAll)),
+          ]),
+        ),
+        ...items.map((n) {
+          final m = n is Map ? n.cast<String, dynamic>() : <String, dynamic>{};
+          return _ListRow(icon: Icons.notifications_none_outlined,
+              title: '${m['title'] ?? 'Notice'}', sub: '${m['body'] ?? ''}',
+              onTap: () {
+                final id = '${m['id'] ?? ''}';
+                if (id.isNotEmpty) widget.api.markNoticeRead(id);
+              });
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// COMPLAINTS (LIVE: /school/complaints + PATCH status)
+// ============================================================================
+
+class OwnerComplaintsScreen extends StatefulWidget {
+  const OwnerComplaintsScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerComplaintsScreen> createState() => _OwnerComplaintsScreenState();
+}
+
+class _OwnerComplaintsScreenState extends State<OwnerComplaintsScreen> {
+  List<dynamic>? _complaints;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final c = await widget.api.schoolComplaints();
+      if (!mounted) return;
+      setState(() { _complaints = c; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load complaints.'; _loading = false; });
+    }
+  }
+
+  Future<void> _close(String id) async {
+    try {
+      await widget.api.updateComplaintStatus(id, 'Closed');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Complaint $id closed')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Close failed', '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _complaints ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.report_problem_outlined,
+      emptyTitle: 'No complaints',
+      emptySub: 'No complaints logged for this school.',
+      builder: (context, items) => Column(children: [
+        ...items.map((c) {
+          final m = c is Map ? c.cast<String, dynamic>() : <String, dynamic>{};
+          final id = '${m['id'] ?? ''}';
+          final status = '${m['status'] ?? 'Open'}';
+          final closable = status.toLowerCase() != 'closed';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text('${m['subject'] ?? m['category'] ?? 'Complaint'}',
+                      style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600))),
+                  PrPill(status),
+                ]),
+                if (closable)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: PrButton('Close complaint', icon: Icons.check_circle_outline,
+                        small: true, onTap: () => _close(id)),
+                  ),
+              ]),
+            ),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// ORDERS (LIVE: /client/orders) — order progress / production summary
+// ============================================================================
+
+class OwnerOrdersScreen extends StatefulWidget {
+  const OwnerOrdersScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerOrdersScreen> createState() => _OwnerOrdersScreenState();
+}
+
+class _OwnerOrdersScreenState extends State<OwnerOrdersScreen> {
+  List<dynamic>? _orders;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final o = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() { _orders = o; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load print orders.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _orders ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.print_outlined,
+      emptyTitle: 'No print orders',
+      emptySub: 'This school has no print orders (or the account holds no campus scope).',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text('${items.length} orders', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+        ...items.map((o) {
+          final m = o is Map ? o.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'Queued'}';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('${m['order_no'] ?? m['id'] ?? 'Order'}',
+                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('${m['product'] ?? m['project'] ?? ''} · qty ${m['qty'] ?? m['quantity'] ?? '—'}',
+                  style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+            ),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// DELIVERY (LIVE: /client/shipments)
+// ============================================================================
+
+class OwnerDeliveryScreen extends StatefulWidget {
+  const OwnerDeliveryScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerDeliveryScreen> createState() => _OwnerDeliveryScreenState();
+}
+
+class _OwnerDeliveryScreenState extends State<OwnerDeliveryScreen> {
+  List<dynamic>? _ship;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final s = await widget.api.clientShipments();
+      if (!mounted) return;
+      setState(() { _ship = s; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load deliveries.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _ship ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.local_shipping_outlined,
+      emptyTitle: 'No deliveries',
+      emptySub: 'No shipments recorded for this school.',
+      builder: (context, items) => Column(children: [
+        ...items.map((s) {
+          final m = s is Map ? s.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'Pending'}';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('${m['awb'] ?? m['id'] ?? 'Shipment'}',
+                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('${m['courier'] ?? ''} · ${m['status'] ?? ''}',
+                  style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+              onTap: () => widget.onBlocked('Delivery receipt',
+                  'Receipt confirmation requires distribution.confirm (C26) on the '
+                  'caller\u2019s campus. The platform Owner is not campus-scoped, so the '
+                  'confirm action is campus-Principal scope.')),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// REPRINTS (LIVE: /reprint)
+// ============================================================================
+
+class OwnerReprintsScreen extends StatefulWidget {
+  const OwnerReprintsScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerReprintsScreen> createState() => _OwnerReprintsScreenState();
+}
+
+class _OwnerReprintsScreenState extends State<OwnerReprintsScreen> {
+  List<dynamic>? _reprints;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.reprintRequests();
+      if (!mounted) return;
+      setState(() { _reprints = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load reprint requests.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _reprints ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.refresh_outlined,
+      emptyTitle: 'No reprint requests',
+      emptySub: 'No reprints raised for this school.',
+      builder: (context, items) => Column(children: [
+        ...items.map((r) {
+          final m = r is Map ? r.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'Pending'}';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('${m['id'] ?? m['reprint_id'] ?? 'Reprint'}',
+                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('${m['reason'] ?? ''} · ${m['status'] ?? ''}',
+                  style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+            ),
+          );
+        }),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PrBanner(icon: Icons.lock_outline, child: Text(
+              'Final reprint approval requires reprint.approve on the caller\u2019s '
+              'campus. The platform Owner observes the requests; approval is the '
+              'campus Principal\u2019s authority (C25).'))),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// REPORTS (LIVE: /school/reports)
+// ============================================================================
+
+class OwnerReportsScreen extends StatefulWidget {
+  const OwnerReportsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerReportsScreen> createState() => _OwnerReportsScreenState();
+}
+
+class _OwnerReportsScreenState extends State<OwnerReportsScreen> {
+  Map<String, dynamic>? _reports;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolReports();
+      if (!mounted) return;
+      setState(() { _reports = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load reports.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    if (_error != null) return Padding(padding: const EdgeInsets.all(16), child: PrError(message: _error!, onRetry: _load));
+    final r = _reports ?? const {};
+    final groups = <MapEntry<String, dynamic>>[];
+    r.forEach((k, v) => groups.add(MapEntry(k, v)));
+    if (groups.isEmpty) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrEmpty(icon: Icons.bar_chart_outlined, title: 'No reports', sub: 'No report groups available for this school.'));
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('School Reports', top: 4),
+        ...groups.map((g) {
+          final rows = (g.value as List?) ?? const [];
+          return ExpansionTile(
+            title: Text('${g.key}', style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+            children: [
+              ...rows.map((row) {
+                final m = row is Map ? row.cast<String, dynamic>() : <String, dynamic>{};
+                final label = '${m['className'] ?? m['name'] ?? m['fullName'] ?? m['class_name'] ?? 'Row'}';
+                final count = m['count'] ?? m['present'] ?? m['total'] ?? '';
+                return ListTile(title: Text(label), trailing: Text('$count'));
+              }),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// TRANSPORT (LIVE: /transport/drivers + /transport/locations)
+// ============================================================================
+
+class OwnerTransportScreen extends StatefulWidget {
+  const OwnerTransportScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerTransportScreen> createState() => _OwnerTransportScreenState();
+}
+
+class _OwnerTransportScreenState extends State<OwnerTransportScreen> {
+  List<dynamic>? _drivers;
+  List<dynamic>? _locations;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final d = await widget.api.transportDrivers();
+      List<dynamic> loc = const [];
+      try {
+        loc = await widget.api.transportLocations();
+      } catch (_) {/* locations optional */}
+      if (!mounted) return;
+      setState(() { _drivers = d; _locations = loc; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load transport.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    final drivers = _drivers ?? const [];
+    final locs = _locations ?? const [];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Transport', top: 4),
+        if (_error != null) PrError(message: _error!, onRetry: _load),
+        if (drivers.isEmpty && locs.isEmpty)
+          const PrEmpty(icon: Icons.directions_bus_outlined, title: 'No transport', sub: 'No drivers or live locations for this school (or the account holds no campus scope).'),
+        if (locs.isNotEmpty) ...[
+          PrSectionLabel('Live locations'),
+          ...locs.map((l) {
+            final m = l is Map ? l.cast<String, dynamic>() : <String, dynamic>{};
+            return _ListRow(icon: Icons.my_location_outlined,
+                title: '${m['name'] ?? m['driver_code'] ?? 'Driver'}',
+                sub: '${m['route'] ?? ''} · ${m['status'] ?? ''} · ${m['speed'] ?? '—'} km/h');
+          }),
+        ],
+        if (drivers.isNotEmpty) ...[
+          PrSectionLabel('Drivers (${drivers.length})'),
+          ...drivers.map((d) {
+            final m = d is Map ? d.cast<String, dynamic>() : <String, dynamic>{};
+            return _ListRow(icon: Icons.badge_outlined,
+                title: '${m['name'] ?? m['fullName'] ?? 'Driver'}',
+                sub: '${m['vehicle'] ?? ''} · ${m['route'] ?? ''} · ${m['status'] ?? ''}');
+          }),
+        ],
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// INVOICES (LIVE: /client/invoices) + INVOICE DETAIL
+// ============================================================================
+
+class OwnerInvoicesScreen extends StatefulWidget {
+  const OwnerInvoicesScreen({super.key, required this.api, required this.onOpenInvoice});
+  final Api api;
+  final void Function(Map<String, dynamic>) onOpenInvoice;
+
+  @override
+  State<OwnerInvoicesScreen> createState() => _OwnerInvoicesScreenState();
+}
+
+class _OwnerInvoicesScreenState extends State<OwnerInvoicesScreen> {
+  List<dynamic>? _invoices;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final i = await widget.api.clientInvoices();
+      if (!mounted) return;
+      setState(() { _invoices = i; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load invoices.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _invoices ?? const [];
+    final outstanding = list
+        .where((i) => '${(i as Map)['status'] ?? ''}' != 'paid')
+        .fold<num>(0, (a, i) => a + (((i as Map)['amount'] ?? 0) as num));
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.receipt_long_outlined,
+      emptyTitle: 'No invoices',
+      emptySub: 'No invoices issued to this school (or the account holds no campus scope).',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: _Stat(icon: Icons.account_balance_wallet_outlined, value: '\u20b9$outstanding', label: 'Outstanding (excl. paid)'),
+        ),
+        ...items.map((i) {
+          final m = i is Map ? i.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'issued'}';
+          final amt = m['amount'] ?? 0;
+          final gst = m['gst_amount'] ?? 0;
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('${m['invoice_no'] ?? m['id'] ?? 'Invoice'}',
+                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('\u20b9$amt + GST \u20b9$gst · ${m['kind'] ?? ''}',
+                  style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+              onTap: () => widget.onOpenInvoice(m),
+            ),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerInvoiceDetailScreen extends StatelessWidget {
+  const OwnerInvoiceDetailScreen({super.key, required this.invoice, required this.onBack,
+      required this.onBlocked});
+  final Map<String, dynamic> invoice;
+  final VoidCallback onBack;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <MapEntry<String, String>>[
+      MapEntry('Invoice no.', '${invoice['invoice_no'] ?? invoice['id'] ?? '—'}'),
+      MapEntry('Kind', '${invoice['kind'] ?? '—'}'),
+      MapEntry('Status', '${invoice['status'] ?? '—'}'),
+      MapEntry('Amount', '\u20b9${invoice['amount'] ?? 0}'),
+      MapEntry('GST', '\u20b9${invoice['gst_amount'] ?? 0}'),
+      MapEntry('Currency', '${invoice['currency'] ?? 'INR'}'),
+      MapEntry('Issued', '${invoice['issued_at'] ?? '—'}'),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Invoice', actionLabel: 'Back', onAction: onBack, top: 4),
+        PrKvTable(rows: rows),
+        const SizedBox(height: 14),
+        PrButton('Pay now', icon: Icons.payment_outlined, onTap: () => onBlocked(
+            'Pay invoice', 'POST /client/payments/initiate requires the signed-in '
+            'account to carry a campus claim (the service throws NO_CLIENT_SCOPE). '
+            'The top-level Owner (super_admin) is a platform account with no single '
+            'campus, so payment initiation is campus-scoped.')),
+        const SizedBox(height: 10),
+        const PrBanner(icon: Icons.verified_user_outlined, child: Text(
+            'A payment is only marked successful by the verified gateway webhook '
+            '(C87/BR-090); the client can never set it directly.')),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// PRODUCTS (LIVE: /public/catalog) + PRODUCT DETAIL
+// ============================================================================
+
+class OwnerProductsScreen extends StatefulWidget {
+  const OwnerProductsScreen({super.key, required this.api, required this.onOpenProduct});
+  final Api api;
+  final void Function(Map<String, dynamic>) onOpenProduct;
+
+  @override
+  State<OwnerProductsScreen> createState() => _OwnerProductsScreenState();
+}
+
+class _OwnerProductsScreenState extends State<OwnerProductsScreen> {
+  List<dynamic>? _catalog;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final c = await widget.api.catalog();
+      if (!mounted) return;
+      setState(() { _catalog = c; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load catalogue.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _catalog ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.storefront_outlined,
+      emptyTitle: 'No products',
+      emptySub: 'The catalogue is empty.',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text('${items.length} published products', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+        ...items.map((p) {
+          final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+          return _ListRow(icon: Icons.storefront_outlined,
+              title: '${m['name'] ?? m['product'] ?? 'Product'}',
+              sub: '${m['price'] ?? m['rate'] ?? ''}',
+              onTap: () => widget.onOpenProduct(m));
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerProductScreen extends StatelessWidget {
+  const OwnerProductScreen({super.key, required this.product, required this.onBack,
+      required this.onBlocked});
+  final Map<String, dynamic> product;
+  final VoidCallback onBack;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final features = (product['features'] as List?) ?? const [];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('${product['name'] ?? 'Product'}', actionLabel: 'Back', onAction: onBack, top: 4),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text('${product['desc'] ?? ''}', style: TextStyle(fontSize: M3Type.body, color: Theme.of(context).colorScheme.onSurface)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text('${product['price'] ?? product['rate'] ?? ''}',
+              style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
+        ),
+        if (features.isNotEmpty) PrSectionLabel('Features'),
+        ...features.map((f) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                const Icon(Icons.check_circle_outline, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: Text('$f', style: TextStyle(fontSize: M3Type.listSub))),
+              ]),
+            )),
+        const SizedBox(height: 14),
+        PrButton('Order this product', icon: Icons.shopping_cart_outlined,
+            onTap: () => onBlocked('Order product', kCheckout)),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// ORDER REQUESTS / QUOTES (LIVE: /client/quotes)
+// ============================================================================
+
+class OwnerQuotesScreen extends StatefulWidget {
+  const OwnerQuotesScreen({super.key, required this.api, required this.onOpenQuote});
+  final Api api;
+  final void Function(Map<String, dynamic>) onOpenQuote;
+
+  @override
+  State<OwnerQuotesScreen> createState() => _OwnerQuotesScreenState();
+}
+
+class _OwnerQuotesScreenState extends State<OwnerQuotesScreen> {
+  List<dynamic>? _quotes;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final q = await widget.api.clientQuotes();
+      if (!mounted) return;
+      setState(() { _quotes = q; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load quotes.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _quotes ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.request_quote_outlined,
+      emptyTitle: 'No quotes',
+      emptySub: 'No supplier quotes for this school.',
+      builder: (context, items) => Column(children: [
+        ...items.map((q) {
+          final m = q is Map ? q.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'sent'}';
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: ListTile(
+              title: Text('${m['quote_no'] ?? m['id'] ?? 'Quote'}',
+                  style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+              subtitle: Text('\u20b9${m['amount'] ?? '—'} · ${m['project'] ?? ''}',
+                  style: TextStyle(fontSize: M3Type.listSub)),
+              trailing: PrPill(status),
+              onTap: () => widget.onOpenQuote(m),
+            ),
+          );
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerQuoteScreen extends StatelessWidget {
+  const OwnerQuoteScreen({super.key, required this.quote, required this.onBack,
+      required this.onBlocked});
+  final Map<String, dynamic> quote;
+  final VoidCallback onBack;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <MapEntry<String, String>>[
+      MapEntry('Quote no.', '${quote['quote_no'] ?? quote['id'] ?? '—'}'),
+      MapEntry('Project', '${quote['project'] ?? '—'}'),
+      MapEntry('Amount', '\u20b9${quote['amount'] ?? '—'}'),
+      MapEntry('Status', '${quote['status'] ?? '—'}'),
+      MapEntry('Valid', '${quote['valid'] ?? '—'}'),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Quote', actionLabel: 'Back', onAction: onBack, top: 4),
+        PrKvTable(rows: rows),
+        const SizedBox(height: 14),
+        PrButton('Accept quote', icon: Icons.thumb_up_outlined, onTap: () => onBlocked(
+            'Accept quote', 'POST /client/quotes/:id/accept is campus (client)-scoped '
+            'and the service resolves the caller\u2019s own school. The platform Owner '
+            '(super_admin) carries no single campus claim, so acceptance resolves to '
+            'no campus.')),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// TEACHERS (LIVE: /school/teachers) + STAFF (LIVE: /school/staff)
+// ============================================================================
+
+class OwnerTeachersScreen extends StatefulWidget {
+  const OwnerTeachersScreen({super.key, required this.api, required this.onAdd});
+  final Api api;
+  final VoidCallback onAdd;
+
+  @override
+  State<OwnerTeachersScreen> createState() => _OwnerTeachersScreenState();
+}
+
+class _OwnerTeachersScreenState extends State<OwnerTeachersScreen> {
+  List<dynamic>? _teachers;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final t = await widget.api.schoolTeachers();
+      if (!mounted) return;
+      setState(() { _teachers = t; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load teachers.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _teachers ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.supervisor_account_outlined,
+      emptyTitle: 'No teachers',
+      emptySub: 'No teachers registered for this school.',
+      emptyAction: PrButton('Add teacher', icon: Icons.person_add, onTap: widget.onAdd),
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(children: [
+            Expanded(child: Text('${items.length} teachers', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+            PrActionChip('Add teacher', icon: Icons.person_add, onTap: widget.onAdd),
+          ]),
+        ),
+        ...items.map((t) {
+          final m = t is Map ? t.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'Active'}';
+          return _ListRow(icon: Icons.person_outline,
+              title: '${m['fullName'] ?? m['name'] ?? 'Teacher'}',
+              sub: '${m['email'] ?? ''} · ${m['phone'] ?? ''}',
+              trailing: status,
+              onTap: () {});
+        }),
+      ]),
+    );
+  }
+}
+
+class OwnerStaffScreen extends StatefulWidget {
+  const OwnerStaffScreen({super.key, required this.api, required this.onAdd});
+  final Api api;
+  final VoidCallback onAdd;
+
+  @override
+  State<OwnerStaffScreen> createState() => _OwnerStaffScreenState();
+}
+
+class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
+  List<dynamic>? _staff;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final s = await widget.api.schoolStaff();
+      if (!mounted) return;
+      setState(() { _staff = s; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load staff.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _staff ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.work_outline,
+      emptyTitle: 'No staff',
+      emptySub: 'No staff registered for this school.',
+      emptyAction: PrButton('Add staff', icon: Icons.person_add, onTap: widget.onAdd),
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(children: [
+            Expanded(child: Text('${items.length} staff', style: TextStyle(fontSize: M3Type.listSub, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+            PrActionChip('Add staff', icon: Icons.person_add, onTap: widget.onAdd),
+          ]),
+        ),
+        ...items.map((s) {
+          final m = s is Map ? s.cast<String, dynamic>() : <String, dynamic>{};
+          final status = '${m['status'] ?? 'Active'}';
+          return _ListRow(icon: Icons.work_outline,
+              title: '${m['fullName'] ?? m['name'] ?? 'Staff'}',
+              sub: '${m['role'] ?? m['designation'] ?? ''} · ${m['phone'] ?? ''}',
+              trailing: status,
+              onTap: () {});
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// NEW TEACHER / STAFF / STUDENT (LIVE: POST /school/teachers|staff|students)
+// ============================================================================
+
+/// Generic onboarding form used by newteacher / newstaff / newstudent. The
+/// fields adapt to [kind]; the submit posts to the matching /school/* route.
+class OwnerNewPersonScreen extends StatefulWidget {
+  const OwnerNewPersonScreen({super.key, required this.api, required this.kind,
+      required this.onDone});
+  final Api api;
+  final String kind; // 'teacher' | 'staff' | 'student'
+  final VoidCallback onDone;
+
+  @override
+  State<OwnerNewPersonScreen> createState() => _OwnerNewPersonScreenState();
+}
+
+class _OwnerNewPersonScreenState extends State<OwnerNewPersonScreen> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _extra = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  String get _title => switch (widget.kind) {
+        'teacher' => 'New Teacher',
+        'staff' => 'New Staff',
+        _ => 'New Student',
+      };
+
+  String get _extraLabel => switch (widget.kind) {
+        'teacher' => 'Classes / subjects (optional)',
+        'staff' => 'Role / designation (optional)',
+        _ => 'Class (optional)',
+      };
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _extra.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Full name is required.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    final body = <String, dynamic>{
+      'fullName': _name.text.trim(),
+      'email': _email.text.trim(),
+      'phone': _phone.text.trim(),
+    };
+    if (_extra.text.trim().isNotEmpty) {
+      body[widget.kind == 'student' ? 'className' : 'role'] = _extra.text.trim();
+    }
+    try {
+      switch (widget.kind) {
+        case 'teacher':
+          await widget.api.createTeacher(body);
+        case 'staff':
+          await widget.api.createStaff(body);
+        default:
+          await widget.api.createStudent(body);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$_title created')));
+      widget.onDone();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _busy = false; _error = 'Create failed: $e'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head(_title, actionLabel: 'Back', onAction: widget.onDone, top: 4),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(controller: _name, decoration: const InputDecoration(labelText: 'Full name'))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email'))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(controller: _phone, decoration: const InputDecoration(labelText: 'Phone (10-digit)'))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(controller: _extra, decoration: InputDecoration(labelText: _extraLabel))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        const SizedBox(height: 14),
+        PrButton('Create', icon: Icons.person_add, onTap: _busy ? null : _save),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// PROFILE (LIVE: /school/profile) + SETTINGS (LIVE: /settings/platform)
+// ============================================================================
+
+class OwnerProfileScreen extends StatefulWidget {
+  const OwnerProfileScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerProfileScreen> createState() => _OwnerProfileScreenState();
+}
+
+class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
+  Map<String, dynamic>? _profile;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final p = await widget.api.schoolProfile();
+      if (!mounted) return;
+      setState(() { _profile = p; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load profile.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    if (_error != null) return Padding(padding: const EdgeInsets.all(16), child: PrError(message: _error!, onRetry: _load));
+    final p = _profile ?? const {};
+    final rows = <MapEntry<String, String>>[
+      MapEntry('Full name', '${p['fullName'] ?? OData.name}'),
+      MapEntry('Email', '${p['email'] ?? OData.email}'),
+      MapEntry('Phone', '${p['phone'] ?? OData.mobile}'),
+      MapEntry('School', '${p['schoolName'] ?? OData.school}'),
+      MapEntry('School code', '${p['schoolCode'] ?? OData.schoolCode}'),
+      MapEntry('Status', '${p['status'] ?? 'Active'}'),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _Head('Profile', top: 4),
+        PrKvTable(rows: rows),
+        const SizedBox(height: 14),
+        PrSectionLabel('Employment'),
+        PrKvTable(rows: [
+          MapEntry('Designation', 'School Owner · Proprietor'),
+          MapEntry('Owner ID', 'OWN-GVPS-001'),
+          MapEntry('Campus', '${OData.campus} · Noida'),
+          MapEntry('Academic session', OData.academicYear),
+        ]),
+        const SizedBox(height: 14),
+        PrSectionLabel('Capabilities'),
+        ...OData.permsAll.map((e) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Expanded(child: Text(e[0], style: TextStyle(fontSize: M3Type.listSub))),
+                PrPill(e[1] == 'allow' ? 'Approved' : 'Restricted'),
+              ]),
+            )),
+      ],
+    );
+  }
+}
+
+class OwnerSettingsScreen extends StatefulWidget {
+  const OwnerSettingsScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerSettingsScreen> createState() => _OwnerSettingsScreenState();
+}
+
+class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
+  List<dynamic>? _settings;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final s = await widget.api.settingsGet('platform');
+      if (!mounted) return;
+      setState(() { _settings = s; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load platform settings.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _settings ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.settings_outlined,
+      emptyTitle: 'No platform settings',
+      emptySub: 'No settings rows stored for the platform scope yet.',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: PrBanner(icon: Icons.info_outline, child: Text(
+              'The Owner reads/writes the platform settings scope '
+              '(GET/PUT /settings/platform) — the only scope a top-level '
+              'super_admin is permitted to reach (settings.controller.ts '
+              'permits super_admin/admin for platform).')),
+        ),
+        ...items.map((s) {
+          final m = s is Map ? s.cast<String, dynamic>() : <String, dynamic>{};
+          return _ListRow(icon: Icons.tune_outlined,
+              title: '${m['key'] ?? 'Setting'}',
+              sub: '${m['value'] ?? ''}',
+              onTap: () => widget.onBlocked('Edit ${m['key'] ?? 'setting'}',
+                  'PUT /settings/platform requires settings.manage; the Owner '
+                  'passes the guard, but editing values inline is not wired in '
+                  'this port. Set the key via the platform console.'));
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// FORM SETTINGS (LIVE read: /forms) — edit honest-blocked
+// ============================================================================
+
+class OwnerFormsetScreen extends StatefulWidget {
+  const OwnerFormsetScreen({super.key, required this.api, required this.onBack,
+      required this.onBlocked});
+  final Api api;
+  final VoidCallback onBack;
+  final void Function(String, String) onBlocked;
+
+  @override
+  State<OwnerFormsetScreen> createState() => _OwnerFormsetScreenState();
+}
+
+class _OwnerFormsetScreenState extends State<OwnerFormsetScreen> {
+  List<dynamic>? _forms;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final f = await widget.api.forms();
+      if (!mounted) return;
+      setState(() { _forms = f; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load form settings.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _forms ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.assignment_outlined,
+      emptyTitle: 'No form definitions',
+      emptySub: 'No custom ID-card form fields defined for this school.',
+      builder: (context, items) => Column(children: [
+        _Head('Form Settings', actionLabel: 'Back', onAction: widget.onBack, top: 4),
+        ...items.map((f) {
+          final m = f is Map ? f.cast<String, dynamic>() : <String, dynamic>{};
+          return _ListRow(icon: Icons.assignment_outlined,
+              title: '${m['name'] ?? m['key'] ?? 'Field'}',
+              sub: '${m['type'] ?? ''} · ${m['label'] ?? ''}',
+              onTap: () => widget.onBlocked('Edit form field',
+                  'GET /forms is available (client-scoped) but there is no '
+                  'confirmed write route to edit custom ID-card form fields, so '
+                  'editing is blocked rather than faked.'));
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// APP ACTIVITY (LIVE: /audit — platform scope, super_admin permitted)
+// ============================================================================
+
+class OwnerActivityScreen extends StatefulWidget {
+  const OwnerActivityScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerActivityScreen> createState() => _OwnerActivityScreenState();
+}
+
+class _OwnerActivityScreenState extends State<OwnerActivityScreen> {
+  List<dynamic>? _events;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final e = await widget.api.auditRecent();
+      if (!mounted) return;
+      setState(() { _events = e; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load audit events.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _events ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.timeline_outlined,
+      emptyTitle: 'No audit events',
+      emptySub: 'No login / sensitive-action audit rows yet (C59).',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: PrBanner(icon: Icons.verified_user_outlined, child: Text(
+              'GET /audit is platform-scope only (@RequireScope platform + '
+              'report.view_scoped) — the top-level Owner is the one role that '
+              'reads the cross-campus action audit (C59).')),
+        ),
+        ...items.map((e) {
+          final m = e is Map ? e.cast<String, dynamic>() : <String, dynamic>{};
+          return _ListRow(icon: Icons.timeline_outlined,
+              title: '${m['action'] ?? m['event'] ?? m['key'] ?? 'Event'}',
+              sub: '${m['actor'] ?? m['actorId'] ?? ''} · ${m['ts'] ?? m['createdAt'] ?? ''}');
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// HONEST-BLOCKED screens (no confirmed endpoint / campus-scoped service)
+// ============================================================================
+
+class OwnerBlockedScreen extends StatelessWidget {
+  const OwnerBlockedScreen({super.key, required this.icon, required this.title,
+      required this.sub, required this.reason, required this.onBlocked});
+  final IconData icon;
+  final String title;
+  final String sub;
+  final String reason;
+  final void Function(String, String) onBlocked;
+
+  @override
+  Widget build(BuildContext context) => _BlockedScreen(
+      icon: icon, title: title, sub: sub, reason: reason, onBlocked: onBlocked);
+}
+
+
+

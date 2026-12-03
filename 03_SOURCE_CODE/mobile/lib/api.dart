@@ -515,4 +515,21 @@ class Api {
 
   /// GET /public/catalog — the product catalogue (seeded; read-only).
   Future<List<dynamic>> catalog() => _schoolList('/public/catalog');
+
+  // ─── School Owner (super_admin / platform) reads ──────────────────────────
+  //
+  // The Owner is a top-level (platform) role: PermissionsGuard returns true for
+  // `super_admin` and ScopeGuard treats it as isPlatform, so it passes the
+  // platform-scope audit route and the client-scoped school/commerce reads.
+  // The client-scoped reads return EMPTY for a platform token (no `client`
+  // claim) — the app surfaces that empty/error state honestly, never fake data.
+
+  /// GET /audit — recent audit events. Platform scope only (`@RequireScope
+  /// ('platform')` + `report.view_scoped`), which `super_admin` satisfies.
+  /// Backs the Owner "App Activity" screen (C59 login & action audit).
+  Future<List<dynamic>> auditRecent() => _schoolList('/audit');
+
+  /// GET /transport/drivers — drivers + routes of the caller's own school
+  /// (client-scoped). Backs the Owner "Transport" screen (J).
+  Future<List<dynamic>> transportDrivers() => _schoolList('/transport/drivers');
 }
