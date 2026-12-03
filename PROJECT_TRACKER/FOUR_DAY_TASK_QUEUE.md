@@ -50,11 +50,11 @@
 ### P-131 · M3 Commerce/checkout — B5 school order flow (directive §10)
 - **Deliverable:** `POST /client/orders` school-scoped (reuse `/public/checkout` insert template re-scoped to school client; REUSE `/client/payments/initiate`); `client_orders`+`client_order_items` additive migration; NOT `/public/checkout` retail client.
 - **Deps:** P-101. **Files:** `commerce/*`, `04_DATABASE/migrations/0029_client_orders.sql`, `mobile/lib/principal/principal_vorder.dart`.
-- **Status:** NOT_STARTED. **Blockers:** OD-3 GST (config default), OD-4, OD-5 C75, R-3 webhook. **Tests:** e2e on healthy DB (B4). **Next:** P-132.
+- **Status:** NOT_STARTED. **OWNER-FROZEN (2026-12-03):** B5 school direct-checkout deferred by owner ruling (OPTION (b) DEFER — NO `client_orders`/`client_order_items` until explicit owner approval). **Blockers (all owner decisions):** OD-3 GST (config default), OD-4, OD-5 C75 (privacy), R-3 webhook (gateway webhook env-gated + owner approval). **Tests:** e2e on healthy DB (B4). **Next:** P-132.
 
 ### P-132 · M4 Payments/orders — order lifecycle + payment intent reuse
 - **Deliverable:** lifecycle Requested→…→Delivered (C36·C26) enforced; payment via reused finance path; production blocked until verified advance (C87).
-- **Deps:** P-131. **Status:** NOT_STARTED. **Next:** P-141.
+- **Deps:** P-131. **Status:** NOT_STARTED (OWNER-FROZEN — depends on P-131; no order lifecycle until B5 is unfrozen by owner). **Next:** P-141.
 
 ### P-141 · M5 Proof/production — bulk sign-off + reprint approve/reject + signature
 - **Deliverable:** bulk sign-off, reprint approve/reject single+bulk, signature APIs; honest hide where no endpoint.
