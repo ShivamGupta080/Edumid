@@ -7,6 +7,8 @@ import { DB_POOL } from '../db/db.module';
 import { SessionConfig } from '../../config/session.config';
 import { MfaConfig } from '../../config/mfa.config';
 import { generateTotpSecret, verifyTotp } from './totp';
+import { validatePassword, passwordMessage } from './identifier';
+import { AuditService } from '../audit/audit.service';
 import { VendorSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -31,6 +33,7 @@ export class AuthService {
     private readonly jwt: JwtService,
         private readonly sessionConfig: SessionConfig,
         private readonly mfaConfig: MfaConfig,
+        private readonly audit: AuditService,
       ) {}
 
   /**
@@ -444,13 +447,26 @@ export class AuthService {
 
   /** Change password + revoke all sessions (force re-login everywhere). */
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
-    const res = await this.pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
-    const current = res.rows[0]?.password_hash;
+    // §10.1 policy: 10..128 + blocklist + personal fields (mobile/full_name/user_id).
+    const u = await this.pool.query(
+      'SELECT password_hash, phone, full_name, user_id FROM users WHERE id = $1',
+      [userId],
+    );
+    const current = u.rows[0]?.password_hash;
     if (!current || !(await argon2.verify(current, currentPassword))) {
       throw new UnauthorizedException({ code: 'BAD_PASSWORD', message: 'Current password incorrect' });
+    }
+    const check = validatePassword(newPassword, {
+      mobile: u.rows[0]?.phone ?? null,
+      name: u.rows[0]?.full_name ?? null,
+      userId: u.rows[0]?.user_id ?? null,
+    });
+    if (!check.ok) {
+      throw new BadRequestException({ code: 'PASSWORD_POLICY', message: passwordMessage(check.code) });
     }
     const newHash = await argon2.hash(newPassword);
     await this.pool.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2', [newHash, userId]);
     await this.revokeAllSessions(userId);
+    await this.audit.write({ actorId: userId, action: 'auth.password_change', meta: { changed: true } });
   }
 }

@@ -2,6 +2,7 @@ import { Body, Controller, Post, Get, HttpCode, HttpStatus, Req, UnauthorizedExc
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
 import { MfaVerifyDto } from './dto/mfa.dto';
+import { ChangePasswordDto } from './dto/password.dto';
 import { ContextSelectDto } from './dto/flows.dto';
 
 /**
@@ -49,6 +50,19 @@ export class AuthMfaController {
     const userId = this.requiredUserId(req);
     const revoked = await this.auth.revokeAllSessions(userId);
     return { revoked };
+  }
+
+  /**
+   * Self-service password change (C61 / §13.5). Verifies the current password,
+   * enforces the §10.1 policy, revokes all sessions (force re-login), audits
+   * `auth.password_change`. Authenticated (non-restricted) token required.
+   */
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(@Req() req: any, @Body() dto: ChangePasswordDto) {
+    const userId = this.requiredUserId(req);
+    await this.auth.changePassword(userId, dto.currentPassword, dto.newPassword);
+    return { changed: true };
   }
 
   // ─── §13 role / context selection ─────────────────────────────────────────
