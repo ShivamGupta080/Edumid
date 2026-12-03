@@ -5,6 +5,7 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'owner_data.dart';
+import 'owner_home_metrics.dart';
 
 // Honest reasons — each names the missing endpoint / rule. The Owner is the
 // top-level `super_admin`; the guards PERMIT it, so a block here is only used
@@ -256,9 +257,11 @@ class _ListRow extends StatelessWidget {
       leading: Icon(icon, color: cs.primary),
       title: Text(title, style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface)),
       subtitle: sub == null ? null : Text(sub!, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+      // No chevron when the row is not navigable — never show a dead-tappable
+      // affordance. A disabled row renders as informational only.
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         if (trailing != null) M3Badge(trailing!),
-        const Icon(Icons.chevron_right),
+        if (onTap != null) const Icon(Icons.chevron_right),
       ]),
     );
   }
@@ -319,6 +322,9 @@ class OwnerHomeScreen extends StatefulWidget {
 
 class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
   Map<String, dynamic>? _ov;
+  List<dynamic>? _proofs, _complaints, _reprints, _shipments, _orders,
+      _staff, _drivers, _catalog, _notices;
+  Map<String, dynamic>? _attendance;
   bool _loading = true;
   String? _error;
 
@@ -330,24 +336,67 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
-    try {
-      final ov = await widget.api.schoolOverview();
-      if (!mounted) return;
-      setState(() { _ov = ov; _loading = false; });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() { _error = 'Could not load school overview.'; _loading = false; });
-    }
+    // Aggregation: each contract read is independent — one endpoint's 403/[]
+    // must not blank the others (per-endpoint try/catch). _schoolList already
+    // returns [] on 403/empty; the two map reads (overview / attendance) are
+    // isolated so a failure leaves an empty map, not a fabricated count.
+    final lists = await Future.wait<List<dynamic>>([
+      _safeList(widget.api.schoolProofs),
+      _safeList(widget.api.schoolComplaints),
+      _safeList(widget.api.reprintRequests),
+      _safeList(widget.api.clientShipments),
+      _safeList(widget.api.clientOrders),
+      _safeList(widget.api.schoolStaff),
+      _safeList(widget.api.transportDrivers),
+      _safeList(widget.api.catalog),
+      _safeList(widget.api.schoolNotices),
+    ]);
+    final ov = await _safeMap(widget.api.schoolOverview);
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
+    if (!mounted) return;
+    setState(() {
+      _proofs = lists[0];
+      _complaints = lists[1];
+      _reprints = lists[2];
+      _shipments = lists[3];
+      _orders = lists[4];
+      _staff = lists[5];
+      _drivers = lists[6];
+      _catalog = lists[7];
+      _notices = lists[8];
+      _ov = ov;
+      _attendance = att;
+      _loading = false;
+    });
+  }
+
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+    try { return await f(); } catch (_) { return const []; }
+  }
+
+  Future<Map<String, dynamic>> _safeMap(
+      Future<Map<String, dynamic>> Function() f) async {
+    try { return await f(); } catch (_) { return const {}; }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final ov = _ov ?? const <String, dynamic>{};
-    final counts = ov['counts'] is Map ? ov['counts'] as Map : const {};
-    final nStudents = ov['total_students'] ?? counts['students'] ?? OData.studentsCount;
-    final nTeachers = ov['total_teachers'] ?? counts['teachers'] ?? OData.teachers.length;
-    final nClasses = ov['total_classes'] ?? counts['classes'] ?? OData.classes.length;
+    // Every metric below is derived from the live rows fetched in _load() —
+    // no sample (OData) fallback, so an empty backend renders 0 / an honest '—'.
+    final m = OwnerHomeMetrics.from(
+      overview: _ov ?? const <String, dynamic>{},
+      proofs: _proofs ?? const [],
+      complaints: _complaints ?? const [],
+      reprints: _reprints ?? const [],
+      shipments: _shipments ?? const [],
+      orders: _orders ?? const [],
+      attendance: _attendance ?? const <String, dynamic>{},
+      staff: _staff ?? const [],
+      drivers: _drivers ?? const [],
+      catalog: _catalog ?? const [],
+      notices: _notices ?? const [],
+    );
 
     if (_loading) {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
@@ -355,43 +404,43 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
 
     final queue = [
       _ListRow(icon: Icons.fact_check_outlined, title: 'Correction request pending',
-          sub: 'C36 · default final approver', trailing: '${OData.proofPending}',
+          sub: 'C36 · default final approver', trailing: '${m.proofPending}',
           onTap: () => widget.onOpen('proofs')),
       _ListRow(icon: Icons.refresh_outlined, title: 'Reprints with you',
-          sub: 'C25 · final approval', trailing: '${OData.reprintsWithPrincipal}',
+          sub: 'C25 · final approval', trailing: '${m.reprintsWithPrincipal}',
           onTap: () => widget.onOpen('reprints')),
       _ListRow(icon: Icons.local_shipping_outlined, title: 'Delivery discrepancies',
-          sub: 'C26 · receipt confirm', trailing: '${OData.deliveryDiscrepancies}',
+          sub: 'C26 · receipt confirm', trailing: '${m.deliveryDiscrepancies}',
           onTap: () => widget.onOpen('delivery')),
       _ListRow(icon: Icons.report_problem_outlined, title: 'Open complaints',
-          sub: 'C37 · SLA aware', trailing: '${OData.openComplaints}',
+          sub: 'C37 · SLA aware', trailing: '${m.openComplaints}',
           onTap: () => widget.onOpen('complaints')),
     ];
 
     final quick = [
       _QuickTile(icon: Icons.calendar_month_outlined, title: 'Attendance', sub: 'Monitor + override', onTap: () => widget.onOpen('attendance')),
-      _QuickTile(icon: Icons.assignment_outlined, title: 'Projects', sub: '${OData.activeProjects} active', onTap: () => widget.onOpen('projects')),
+      _QuickTile(icon: Icons.assignment_outlined, title: 'Projects', sub: '${m.inProduction} in production', onTap: () => widget.onOpen('projects')),
       _QuickTile(icon: Icons.palette_outlined, title: 'Design Studio', sub: 'Select · assign · lock', onTap: () => widget.onOpen('studio')),
       _QuickTile(icon: Icons.print_outlined, title: 'Order progress', sub: 'Production summary', onTap: () => widget.onOpen('orders')),
       _QuickTile(icon: Icons.local_shipping_outlined, title: 'Delivery', sub: 'Sign-off (C26)', onTap: () => widget.onOpen('delivery')),
-      _QuickTile(icon: Icons.refresh_outlined, title: 'Reprints', sub: '${OData.reprintsWithPrincipal} to approve', onTap: () => widget.onOpen('reprints')),
-      _QuickTile(icon: Icons.storefront_outlined, title: 'Products', sub: '${OData.products.length} published', onTap: () => widget.onOpen('products')),
+      _QuickTile(icon: Icons.refresh_outlined, title: 'Reprints', sub: '${m.reprintsWithPrincipal} to approve', onTap: () => widget.onOpen('reprints')),
+      _QuickTile(icon: Icons.storefront_outlined, title: 'Products', sub: '${m.nProducts} published', onTap: () => widget.onOpen('products')),
       _QuickTile(icon: Icons.share_outlined, title: 'Recognition', sub: 'Share achievements', onTap: () => widget.onOpen('social')),
     ];
 
     final snapshot = _SnapGrid(tiles: [
-      _SnapTile(icon: Icons.supervisor_account_outlined, value: '$nTeachers', label: 'Teachers', onTap: () => widget.onOpen('teachers')),
-      _SnapTile(icon: Icons.work_outline, value: '${OData.staff.length}', label: 'School staff', onTap: () => widget.onOpen('staff')),
-      _SnapTile(icon: Icons.directions_bus_outlined, value: '${OData.drivers.length}', label: 'Drivers', onTap: () => widget.onOpen('transport')),
-      _SnapTile(icon: Icons.school_outlined, value: '$nClasses', label: 'Classes', onTap: () => widget.onOpen('classes')),
-      _SnapTile(icon: Icons.view_list_outlined, value: '${OData.classes.length}', label: 'Sections', onTap: () => widget.onOpen('data')),
-      _SnapTile(icon: Icons.no_photography_outlined, value: '${OData.withoutPhoto}', label: 'No photo', onTap: () => widget.onOpen('data')),
-      _SnapTile(icon: Icons.pending_outlined, value: '${OData.dataIncomplete}', label: 'Data incomplete', onTap: () => widget.onOpen('data')),
-      _SnapTile(icon: Icons.fact_check_outlined, value: '${OData.proofApproved}', label: 'Proofs approved', onTap: () => widget.onOpen('proofs')),
-      _SnapTile(icon: Icons.print_outlined, value: '${OData.inProduction}', label: 'In production', onTap: () => widget.onOpen('orders')),
-      _SnapTile(icon: Icons.local_shipping_outlined, value: '${OData.dispatched}', label: 'Dispatched', onTap: () => widget.onOpen('delivery')),
-      _SnapTile(icon: Icons.check_circle_outlined, value: '${OData.deliveredTotal}', label: 'Delivered', onTap: () => widget.onOpen('delivery')),
-      _SnapTile(icon: Icons.today_outlined, value: '${OData.schoolPct}%', label: 'Attendance today', onTap: () => widget.onOpen('attendance')),
+      _SnapTile(icon: Icons.supervisor_account_outlined, value: '${m.nTeachers}', label: 'Teachers', onTap: () => widget.onOpen('teachers')),
+      _SnapTile(icon: Icons.work_outline, value: '${m.nStaff}', label: 'School staff', onTap: () => widget.onOpen('staff')),
+      _SnapTile(icon: Icons.directions_bus_outlined, value: '${m.nDrivers}', label: 'Drivers', onTap: () => widget.onOpen('transport')),
+      _SnapTile(icon: Icons.school_outlined, value: '${m.nClasses}', label: 'Classes', onTap: () => widget.onOpen('classes')),
+      _SnapTile(icon: Icons.view_list_outlined, value: '${m.nClasses}', label: 'Sections', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.no_photography_outlined, value: '—', label: 'No photo', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.pending_outlined, value: '—', label: 'Data incomplete', onTap: () => widget.onOpen('data')),
+      _SnapTile(icon: Icons.fact_check_outlined, value: '${m.proofsApproved}', label: 'Proofs approved', onTap: () => widget.onOpen('proofs')),
+      _SnapTile(icon: Icons.print_outlined, value: '${m.inProduction}', label: 'In production', onTap: () => widget.onOpen('orders')),
+      _SnapTile(icon: Icons.local_shipping_outlined, value: '${m.dispatched}', label: 'Dispatched', onTap: () => widget.onOpen('delivery')),
+      _SnapTile(icon: Icons.check_circle_outlined, value: '${m.delivered}', label: 'Delivered', onTap: () => widget.onOpen('delivery')),
+      _SnapTile(icon: Icons.today_outlined, value: '${m.schoolPct}%', label: 'Attendance today', onTap: () => widget.onOpen('attendance')),
     ]);
 
     return ListView(
@@ -420,9 +469,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 16),
           child: _StatGrid(children: [
-            _Stat(icon: Icons.assignment_outlined, value: OData.activeProjects, label: 'Active projects', delta: '+1 vs last term', onTap: () => widget.onOpen('projects')),
-            _Stat(icon: Icons.groups_outlined, value: '$nStudents', label: 'Students (school)', delta: '${OData.classes.length} classes', onTap: () => widget.onOpen('data')),
-            _Stat(icon: Icons.report_problem_outlined, value: OData.openComplaints, label: 'Open complaints', delta: '1 critical', onTap: () => widget.onOpen('complaints')),
+            _Stat(icon: Icons.assignment_outlined, value: '${m.inProduction}', label: 'In production', delta: 'Live print orders', onTap: () => widget.onOpen('orders')),
+            _Stat(icon: Icons.groups_outlined, value: '${m.nStudents}', label: 'Students (school)', delta: '${m.nClasses} classes', onTap: () => widget.onOpen('data')),
+            _Stat(icon: Icons.report_problem_outlined, value: '${m.openComplaints}', label: 'Open complaints', delta: 'Live complaints', onTap: () => widget.onOpen('complaints')),
           ]),
         ),
         _Head('School snapshot'),
@@ -448,7 +497,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
           childAspectRatio: 1.9,
           children: quick,
         ),
-        _Head('Attendance this week', actionLabel: 'Monitor', onAction: () => widget.onOpen('attendance')),
+        _Head('Attendance today', actionLabel: 'Monitor', onAction: () => widget.onOpen('attendance')),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(16), border: Border.all(color: cs.outlineVariant)),
@@ -457,31 +506,30 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
               Icon(Icons.today_outlined, size: 40, color: cs.primary),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${OData.schoolPct}%', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
-                Text('${OData.schoolPresent} of ${OData.schoolTotal} present today', style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                Text('${m.schoolPct}%', style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onSurface)),
+                Text('${m.schoolPresent} of ${m.schoolTotal} present today', style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
               ])),
             ]),
             const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (final d in OData.attTrend)
-                Column(children: [
-                  Text('${d['present']}', style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurface)),
-                  Container(height: 44, width: 18, alignment: Alignment.bottomCenter,
-                      child: FractionallySizedBox(heightFactor: ((d['present'] as int) / 411), child: Container(color: d['today'] == true ? cs.primary : cs.primaryContainer))),
-                  Text('${d['day']}', style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                ]),
-            ]),
+            Text('Weekly trend needs per-day attendance records, which this app '
+                'does not expose live (only GET /attendance/summary is wired).',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
           ]),
         ),
         _Head('Production summary', actionLabel: 'Orders', onAction: () => widget.onOpen('orders')),
-        ...OData.projects.where((p) => p['status'] == 'In Production').take(2).map((p) {
-          final pr = OData.stageProgress(p);
-          return _ListRow(icon: Icons.print_outlined, title: '${p['name']}',
-              sub: '${p['qty']} cards · $pr% · ${p['status']}', onTap: () => widget.onOpen('orders'));
+        ...(_orders ?? const []).where((o) {
+          if (o is! Map) return false;
+          final s = '${o['status'] ?? ''}'.toLowerCase();
+          return s == 'in_production' || s == 'production' || s == 'queued';
+        }).take(2).map((o) {
+          final om = o as Map;
+          return _ListRow(icon: Icons.print_outlined, title: '${om['order_no'] ?? om['id'] ?? 'Order'}',
+              sub: 'Qty ${om['qty'] ?? '—'} · ${om['status'] ?? '—'}', onTap: () => widget.onOpen('orders'));
         }),
         _Head('Notices', actionLabel: 'See all', onAction: () => widget.onOpen('notices')),
-        ...OData.notices.take(3).map((n) => _ListRow(
-            icon: Icons.notifications_none_outlined, title: '${n['title']}', sub: '${n['time']}',
+        ...m.notices.take(3).map((n) => _ListRow(
+            icon: Icons.notifications_none_outlined, title: '${(n as Map)['title'] ?? ''}',
+            sub: '${n['time'] ?? n['created_at'] ?? ''}',
             onTap: () => widget.onOpen('notices'))),
       ],
     );
@@ -1864,7 +1912,7 @@ class _OwnerTeachersScreenState extends State<OwnerTeachersScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Teacher'}',
               sub: '${m['email'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: () {});
+              onTap: null); // no teacher-detail screen in this app; not a fake drill-in
         }),
       ]),
     );
@@ -1930,7 +1978,7 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Staff'}',
               sub: '${m['role'] ?? m['designation'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: () {});
+              onTap: null); // no staff-detail screen in this app; not a fake drill-in
         }),
       ]),
     );
