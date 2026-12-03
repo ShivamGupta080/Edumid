@@ -82,8 +82,6 @@ class _DriverAppState extends State<DriverApp> {
   bool _emergencyFlag = false;
   bool _profileLocked = false;
   bool _socConsent = false;
-  int _socShares = 0;
-  int _socReach = 12400;
   bool _notifPref = true;
   bool _bioPref = false;
 
@@ -293,8 +291,6 @@ class _DriverAppState extends State<DriverApp> {
           ),
         'social' => DriverSocialScreen(
             consent: _socConsent,
-            shares: _socShares,
-            reach: _socReach,
             onConsent: () => setState(() {
               _socConsent = !_socConsent;
               _snack(_socConsent

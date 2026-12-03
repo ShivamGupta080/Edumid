@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../principal/principal_widgets.dart';
+import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'driver_data.dart';
 
 /// EdumID Driver screens — a faithful Flutter port of the prototype
@@ -57,12 +58,8 @@ class DriverGpsChip extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.gps_fixed, size: 14, color: cs.onSecondaryContainer),
           const SizedBox(width: 5),
-          Text(on ? 'GPS Active' : 'GPS Inactive',
+          Text(on ? 'GPS preview (B3)' : 'GPS inactive',
               style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer)),
-          if (on) ...[
-            const SizedBox(width: 5),
-            Container(width: 7, height: 7, decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle)),
-          ],
         ]),
       ),
     );
@@ -111,6 +108,7 @@ class DriverHomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         HeroCard(
           name: DriverData.driverFirst,
           subtitle: 'Driver · ${DriverData.driverId} · ${DriverData.schoolCode}',
@@ -309,6 +307,7 @@ class DriverRouteScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Route', marginTop: 0, trailing: StatusChip(DriverData.routeStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text(
@@ -471,6 +470,7 @@ class DriverTripScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Trip', marginTop: 0, trailing: driverTripPill(s)),
         const SizedBox(height: 6),
         const Text(
@@ -621,6 +621,7 @@ class DriverStudentsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Students', marginTop: 0,
             trailing: StatusChip('${DriverData.studentsCount} on route', tone: PillTone.ok)),
         const SizedBox(height: 6),
@@ -765,6 +766,7 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Report incident', marginTop: 0,
             trailing: StatusChip('Submitted by ${DriverData.driverFirst}', tone: PillTone.neutral)),
         const SizedBox(height: 12),
@@ -883,6 +885,7 @@ class DriverVehicleScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Vehicle', marginTop: 0, trailing: StatusChip(DriverData.vehicleStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text('View only — a driver cannot edit the assigned vehicle or fleet information.',
@@ -1067,6 +1070,7 @@ class DriverProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         HeroCard(
           name: DriverData.driverName,
           subtitle: 'Driver · ${DriverData.driverId}',
@@ -1270,15 +1274,11 @@ class DriverSocialScreen extends StatelessWidget {
   const DriverSocialScreen({
     super.key,
     required this.consent,
-    required this.shares,
-    required this.reach,
     required this.onConsent,
     required this.onBlocked,
   });
 
   final bool consent;
-  final int shares;
-  final int reach;
   final VoidCallback onConsent;
   final DriverBlocked onBlocked;
 
@@ -1291,6 +1291,7 @@ class DriverSocialScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Recognition', marginTop: 4,
             trailing: StatusChip(consent ? 'Consent on' : 'Shareable',
                 tone: consent ? PillTone.ok : PillTone.neutral, icon: Icons.verified)),
@@ -1303,9 +1304,9 @@ class DriverSocialScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          kpi('$shares', 'Shares'),
-          kpi(reach.toString(), 'Est. reach'),
-          kpi('1,284', 'Safe trips'),
+          kpi('—', 'Shares'),
+          kpi('—', 'Est. reach'),
+          kpi('—', 'Safe trips'),
         ]),
         const SizedBox(height: 14),
         PrBanner(
