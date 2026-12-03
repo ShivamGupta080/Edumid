@@ -42,3 +42,11 @@ Advanced school-management analytics; bus tracking + live GPS; advanced parent/s
 
 ## Roadmap conclusion
 Phase 1 has 9 milestones aligned to the PRS build order (steps 0–8). The critical path is M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. The owner's approval of DB + mobile (M1) is the first blocking decision; GST/CA validation blocks M6; the retail subsidiary confirmation blocks M8.
+
+## Phase 1 status (updated 03 Dec 2026)
+
+- **Phase 1 AUTHORIZED** (owner, D-PHASE1-AUTHORIZATION, 03 Dec 2026; change-log v0.9; starting commit `4733a3a`).
+- **M1 (Step 0) — IN PROGRESS.** Entry gate satisfied: Phase 0 report owner-approved; PostgreSQL approved (C4); Flutter approved (C5); class-deletion rule approved.
+- **M1 deliverable done:** §7.2 Step 0 "audit the existing Flutter repository" — `07_AI_AGENTS/Reports/Phase1/M1/09_Flutter_Repo_Audit.md` (closes Pre-M1 finding MR-6/R-6).
+- **M1 open gates (block full closure):** D-014 session policy (UNDER REVIEW — "remains under review until separately approved"); C59 isolation approach (UNDER REVIEW); C58 backup feasibility (UNVERIFIED — RPO 15 min / RTO 4 h unproven). Pre-M1 findings MR-1…MR-12, C-1…C-4 must be resolved before the Step 1 (identity & tenancy) build.
+- **Milestone-naming note:** the roadmap numbers Step 0 as **M1** (decisions & architecture) and Step 1 as **M2** (identity & tenancy); the M1 task-breakdown doc (`Phase1/M1/08…`) uses "M1" for Step 1. **The roadmap numbering is authoritative** (derived from PRS §7.2); the breakdown doc's "M1" = roadmap M2. Flagged for reconciliation.
