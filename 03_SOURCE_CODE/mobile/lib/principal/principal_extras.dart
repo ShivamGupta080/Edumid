@@ -669,15 +669,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               PrActionChip('Change password', icon: Icons.lock_outline,
-                  onTap: () async {
-                    final changed = await showDialog<bool>(
-                      context: context,
-                      builder: (_) => ChangePasswordDialog(api: widget.api),
-                    );
-                    // The server revoked all sessions (C61) — sign out so the
-                    // user re-logs in with the new password.
-                    if (changed == true) await _signOut();
-                  }),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => ChangePasswordDialog(api: widget.api),
+                  )),
               PrActionChip('Notification settings', icon: Icons.notifications_outlined,
                   onTap: () => showBlockedDialog(context, 'Notification settings',
                       'Notification settings have no backend endpoint — no preference is persisted.')),

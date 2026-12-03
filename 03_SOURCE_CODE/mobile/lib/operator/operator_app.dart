@@ -199,10 +199,10 @@ class _OperatorAppState extends State<OperatorApp> {
       'complaint SLA routes (pause/resume/escalate) are complaint-scoped and '
       'Super-Admin/PM only — not a create, and not operator-permitted.');
 
-  void _changePwd() => _blocked('Change password',
-      'No logged-in change-password endpoint exists (only the forgot/reset '
-      'flow, which is for a lost password). Re-auth belongs to the global '
-      'sign-in.');
+  void _changePwd() => showDialog<void>(
+        context: context,
+        builder: (_) => ChangePasswordDialog(api: widget.api),
+      );
 
   Future<void> _signOut() async {
     var serverOk = true;

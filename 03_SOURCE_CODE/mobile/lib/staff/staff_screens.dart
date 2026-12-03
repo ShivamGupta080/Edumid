@@ -1536,7 +1536,8 @@ class StaffNotificationsScreen extends StatelessWidget {
 /// C. Profile (read-only + honest-blocked edit/lock/send/print/change-password)
 /// ─────────────────────────────────────────────────────────────────────────────
 class StaffProfileScreen extends StatelessWidget {
-  const StaffProfileScreen({super.key, required this.onBlocked});
+  const StaffProfileScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String title, String reason) onBlocked;
 
   @override
@@ -1688,9 +1689,10 @@ class StaffProfileScreen extends StatelessWidget {
         PrButton('Change password',
             icon: Icons.lock_reset_outlined,
             outlined: true,
-            onTap: () => onBlocked('Change password',
-                'No change-password route exists; password change is not '
-                'backend-backed (honest blocked-state).')),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => ChangePasswordDialog(api: api),
+            )),
         const SizedBox(height: 12),
         PrBanner(
           icon: Icons.lock_outline,

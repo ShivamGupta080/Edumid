@@ -162,7 +162,7 @@ class _StaffAppState extends State<StaffApp> {
         'schedule' => const StaffScheduleScreen(),
         'staffid' => StaffStaffIdScreen(onBlocked: _blocked),
         'notifications' => StaffNotificationsScreen(onBlocked: _blocked),
-        'profile' => StaffProfileScreen(onBlocked: _blocked),
+        'profile' => StaffProfileScreen(api: widget.api, onBlocked: _blocked),
         'more' => StaffMoreScreen(onOpen: _go, onSignOut: _signOut),
         'gallery' => StaffGalleryScreen(
             onOpenProduct: (id) {

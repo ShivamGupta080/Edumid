@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -61,7 +62,13 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       final err = await widget.api.changePassword(_current.text, _new.text);
       if (!mounted) return;
       if (err == null) {
-        Navigator.pop(context, true); // caller signs the user out (session revoked)
+        // Session revoked server-side (C61). Clear local tokens and return to login.
+        await widget.api.logout();
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
+          (route) => false,
+        );
       } else {
         setState(() => _error = err);
       }

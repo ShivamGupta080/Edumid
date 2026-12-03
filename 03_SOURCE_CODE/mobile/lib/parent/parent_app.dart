@@ -187,7 +187,7 @@ class _ParentAppState extends State<ParentApp> {
         ),
       'social' => ParentSocialScreen(ward: w, actions: _actions),
       'more' => ParentMoreScreen(
-          ward: w, actions: _actions, onSignOut: _signOut),
+          api: widget.api, ward: w, actions: _actions, onSignOut: _signOut),
       _ => ParentHomeScreen(
           wards: _wards,
           selected: _wardIdx,

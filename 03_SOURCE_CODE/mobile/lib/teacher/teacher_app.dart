@@ -141,7 +141,7 @@ class _TeacherAppState extends State<TeacherApp> {
         'reports' => const TeacherReportsScreen(),
         'support' => const TeacherSupportScreen(),
         'notifications' => TeacherNotificationsScreen(api: widget.api),
-        'profile' => const TeacherProfileScreen(),
+        'profile' => TeacherProfileScreen(api: widget.api),
         'products' => TeacherProductsScreen(onOpenProduct: (id) {
             _productId = id;
             _go('product');

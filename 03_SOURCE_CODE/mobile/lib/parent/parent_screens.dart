@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart' show PillTone;
 import '../principal/principal_widgets.dart';
 import 'parent_data.dart';
@@ -1308,10 +1309,12 @@ class ParentSocialScreen extends StatelessWidget {
 class ParentMoreScreen extends StatelessWidget {
   const ParentMoreScreen({
     super.key,
+    required this.api,
     required this.ward,
     required this.actions,
     required this.onSignOut,
   });
+  final Api api;
   final ParWard ward;
   final ParentActions actions;
   final VoidCallback onSignOut;
@@ -1454,7 +1457,10 @@ class ParentMoreScreen extends StatelessWidget {
             PrButton('Change password',
                 icon: Icons.lock_reset,
                 outlined: true,
-                onTap: () => _pref('Change password')),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => ChangePasswordDialog(api: api),
+                )),
           ]),
         ),
       ),

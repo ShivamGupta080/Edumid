@@ -292,7 +292,8 @@ class VendorHomeScreen extends StatelessWidget {
 /// (`GET /school/profile` is client-scoped). Edit/lock/send/print/correction and
 /// change-password are design stubs with no confirmed endpoint → honest-block.
 class VendorProfileScreen extends StatelessWidget {
-  const VendorProfileScreen({super.key, required this.onBlocked});
+  const VendorProfileScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String, String) onBlocked;
 
   @override
@@ -356,7 +357,11 @@ class VendorProfileScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: PrButton('Change password',
-                icon: Icons.lock_reset, outlined: true, onTap: () => blocked('Change password')),
+                icon: Icons.lock_reset, outlined: true,
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => ChangePasswordDialog(api: api),
+                )),
           ),
         ])),
         SectionTitle('Principal’s authorised signature'),

@@ -160,7 +160,7 @@ class _VendorAppState extends State<VendorApp> {
   Widget _body() => switch (_route) {
         'home' => VendorHomeScreen(
             schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
-        'profile' => VendorProfileScreen(onBlocked: _blocked),
+        'profile' => VendorProfileScreen(api: widget.api, onBlocked: _blocked),
         'schools' => VendorSchoolsScreenView(api: widget.api, onOpen: _openClient),
         'school' => _client == null
             ? _pickSchool()

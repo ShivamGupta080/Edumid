@@ -221,10 +221,10 @@ class _DesignerAppState extends State<DesignerApp> {
             'No confirmed support-ticket create endpoint is reachable by the '
             'designer role.');
       case DsAct.changePassword:
-        _blocked('Change password',
-            'No logged-in change-password endpoint exists (only the forgot/reset '
-            'flow, which is for a lost password). Re-auth belongs to the global '
-            'sign-in.');
+        showDialog<void>(
+          context: context,
+          builder: (_) => ChangePasswordDialog(api: widget.api),
+        );
       case DsAct.signIn:
         _blocked('Sign in',
             'No in-app re-auth endpoint — the app is already authenticated via '
