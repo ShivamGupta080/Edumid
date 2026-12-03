@@ -40,3 +40,10 @@ This **does not mark C59 approved** — the approach is proposed; owner authoriz
 
 ## 6. Non-finality
 Decision paper only. No C59 approval, no code, no policy applied. Owner authorization required.
+
+## 7. Owner ruling — C59 RULED (03 Dec 2026)
+
+**Defence-in-depth confirmed**: application-layer scoping as the C59-mandated PRIMARY enforcement point,
+with PostgreSQL RLS as the SECOND line for tenant-owned (`owner_vendor_id`) and school-owned (`client_id`)
+tables. Open items (§5) — PgBouncer/session-pool context re-set per request, RLS policy enumeration
+per table, and whether RLS applies to `audit_events` — remain to be confirmed in the DB design, not waived.

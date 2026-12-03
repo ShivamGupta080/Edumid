@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | D-001 Database (C4) | **APPROVED** | Owner confirmed "PostgreSQL APPROVED". Recorded as ADR-001 approved. |
 | D-002 Mobile (C5) | **APPROVED** | Owner confirmed "Flutter APPROVED". Recorded as ADR-002 approved (mobile only). |
-| D-014 Session policy | **UNDER REVIEW — NOT APPROVED** | Decision paper prepared; do not finalize session values or implement the final session policy without owner approval. |
+| D-014 Session policy | **RULED — APPROVED (03 Dec 2026)** | Owner ruled the session policy: Main Vendor/Vendor Admin refresh **90 d**; strict single session (**Super Admin may opt into multi**); public/field idle **14 d** / absolute **90 d**; FE idle **14 d**; school-side idle NONE (C62); 15-min access / 365-d school refresh (C61) unchanged. Values final; read from configuration (no hard-coding). |
 | D-018 Bus tracking + live GPS (C75) | **APPROVED** | Owner confirmed "YES YE PHASE 1 ME AAYEGA" (22 Nov 2026). Moves bus tracking + live GPS from Phase 2 to Phase 1, amending C75 release scope. |
 | D-019 "Super Principal" multi-campus role + `_N` school-code scheme (C22, C23, §15) | **APPROVED — Option A (23 Nov 2026)** | Owner chose "A": formally amend approved C22 (parent organisation + cross-campus access) and C23 (add Super Principal above campus Principals), plus the `_1/_2/_3` school-code suffix scheme. **Master PRS C22/C23/§15 update pending PRS §26 change control** — do not treat C22/C23 as silently rewritten. A cross-campus student-data privacy review (C28) is required before production build; the design prototype may proceed on proposed defaults. |
 | D-020 Vice Principal + School Coordinator school-side roles (C23, new C88, C89) | **APPROVED (26 Nov 2026)** | Owner confirmed "add vice principal role and school coordinator role as well, make UI of both, update PRS". Amends C23 school-side role list to add **Vice Principal** (deputy to the campus Principal; delegated proof-approval, attendance oversight, complaint triage; no permanent-delete / no ownership transfer) and **School Coordinator** (operational coordination across classes/vendors/logs; edit-scope only, never Principal authority). Both are campus-scoped, subordinate to the Principal, and cannot exceed Principal/vendor/platform permissions. New rules **C88 (Vice Principal)** and **C89 (School Coordinator)** added; **Master PRS C23/C88/C89 update via §26 change control**; recorded as ADR-005. Role UIs added to the Super Principal campus model. |
@@ -25,7 +25,7 @@
 | D-001 | C4 | Database architecture | **APPROVED.** Developer comparison submitted and owner approved | §6, §3.4 | PostgreSQL (score 106/110) vs MySQL (86) vs MongoDB (73) vs hybrid (90) | **PostgreSQL APPROVED.** Recorded as ADR-001 (approved). Gates database implementation (all data-tier). |
 | D-002 | C5 | Mobile framework | **APPROVED.** Developer comparison submitted and owner approved | §6, §3.4 | Flutter (99/110) vs React Native (86) vs native (83) vs Kotlin Multiplatform (83) | **Flutter APPROVED** (mobile implementation only). Recorded as ADR-002 (approved). Does not gate backend foundation. |
 | D-003 | C20, C29 | AI retry limits, intervals, quality thresholds | Developer to recommend, tuned on real school photos | §6 | Propose values (retry count, backoff, face-confidence threshold) | Developer to propose after tuning on sample school photos; do not hard-code arbitrary values. |
-| D-004 | C58 | Backup feasibility + cost | Developer to validate feasibility and cost for RPO 15 min / RTO 4 h | §6 | VPS vs managed DB backup, off-site encrypted copy | Developer feasibility study before build. |
+| D-004 | C58 | Backup feasibility + cost | **RULED (03 Dec 2026)** — run the developer feasibility study with a measured PITR/restore drill FIRST, then decide managed-PITR vs self-hosted from results; RPO 15 min / RTO 4 h stay UNVERIFIED until the drill is measured | §6 | VPS vs managed DB backup, off-site encrypted copy | Developer feasibility study + measured drill before build; do not claim targets before evidence. |
 | D-005 | C8, C50, C77–C79, C86 | GST invoicing, tax treatment, seller-of-record, settlement flow | Requires qualified GST professional / accountant validation | §6 | Professional design review before production deployment | Engage CA; GST design stays provisional until validated. |
 | D-006 | C67, C79 | Retail subsidiary seller-of-record | Confirmation the subsidiary's actual registration + GSTIN supports it | §6 | Legal + GST confirmation | Owner with legal + GST advice. Blocks public eCommerce (M8). |
 | D-007 | C33, C40, C64 | Retention schedules (backup expiry, personal-data retention) | Documented periods per legal advice | §6 | Legal advice | Owner with legal. Blocks data-deletion module. |
@@ -35,7 +35,7 @@
 | D-011 | §22 | Print specification (bleed, crop marks, ICC profile, PDF/X profile, imposition) | Confirmed with the printing team | §6 | Printing team sign-off | Printing team. Blocks print-engine finalization (M8). |
 | D-012 | §24 | Client-side dependencies (DB schema/sample data, teacher links, brand assets, Play Store, VPS/domains, Razorpay keys, WhatsApp creds, courier, 4K screencast) | Needed from SHRI ENTERPRISES for integration/launch | §6 | — | SHRI ENTERPRISES. Track in M9. |
 | D-013 | §13.1 | Additional legal sign-up fields (address, GSTIN, PAN, contact person) | Still Pending (question Q32) in PRS | §13.1 | Owner confirms required fields | Owner. Small but blocks sign-up form finalization. |
-| D-014 | §13.5 | Session policy | **UNDER REVIEW — NOT APPROVED.** Decision paper prepared; do not finalize session values or implement the final session policy without owner approval | §13.5 | Propose token/refresh/lifecycle values | Session policy stays provisional until owner approves D-014. See ADR-003 + decision paper. |
+| D-014 | §13.5 | Session policy | **RULED — APPROVED (03 Dec 2026).** Owner ruled: Main Vendor/Vendor Admin refresh **90 d**; strict single session (**Super Admin may opt into multi**); public/field idle **14 d** / absolute **90 d**; FE idle **14 d**; school-side idle NONE (C62); 15-min access / 365-d school refresh (C61) unchanged | §13.5 | Propose token/refresh/lifecycle values | **D-014 RULED (03 Dec 2026):** values above are final; M1-T04/T08 read them from configuration. Prior state "UNDER REVIEW — NOT APPROVED" preserved in the D-014 decision paper (`PreM1_Review/02…`). See ADR-003 + decision paper. |
 | D-015 | §14.5 | Sample-proof count (9 vs 10 in SOW) | SOW says 9 in one place, 10 in another; confirm | §14.5 | 9 or 10 | Owner confirms. Minor, non-blocking. |
 | D-016 | §16 | Guest-order recovery | Pending in PRS | §16 | Enable/disable guest order recovery | Owner decides. |
 | D-017 | §15.4 | Public fields on QR verification page + parent phone in vCard | Need privacy approval | §15.4, §15.4 | Exact public field set | Owner with privacy review. |
@@ -50,7 +50,7 @@
 | --- | --- | --- |
 | Owner approval (technical) | D-001 | Database implementation (all data-tier) |
 | Owner approval (technical) | D-002 | Mobile implementation only (NOT unrelated backend foundation) |
-| Owner approval (technical) | D-014 | Finalization of the relevant session policy (§13.5) |
+| Owner approval (technical) | D-014 | **RULED (03 Dec 2026)** — finalization of the relevant session policy (§13.5): values above |
 | Owner approval (scope) | D-018 | Bus tracking + live GPS Phase 1 scope (amends C75 release scope) |
 | Owner approval (scope + rules change) | D-019 | "Super Principal" multi-campus role + `_N` school-code scheme — **APPROVED Option A (23 Nov 2026)**: amends approved C22 + C23 and §15 scope/API. Master PRS update pending §26 change control; cross-campus student-data privacy review (C28) required before production build |
 | Owner approval (scope + rules change) | D-020 | **Vice Principal + School Coordinator school-side roles — APPROVED (26 Nov 2026)**: amends C23 role list, adds C88 (Vice Principal) + C89 (School Coordinator); recorded as ADR-005. Master PRS update via §26 change control |
@@ -65,7 +65,7 @@
 ## Required before Phase 1 starts (blocking)
 - **D-001 (PostgreSQL)** gates **database implementation** (all data-tier, including the foundation F1–F5 that needs a database to exist).
 - **D-002 (Flutter)** gates **mobile implementation only** — it does **not** block unrelated backend foundation work.
-- **D-014 (session values)** gates **finalization of the relevant session policy** (§13.5).
+- **D-014 (session values)** — **RULED (03 Dec 2026)**; gates **finalization of the relevant session policy** (§13.5) — values now final.
 - **D-008 (SOW)** before production; **D-005 (GST)** before finance; **D-006 (subsidiary)** before public ecommerce.
 
 ## What the owner should do next

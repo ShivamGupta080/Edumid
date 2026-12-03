@@ -58,3 +58,10 @@ Database (PostgreSQL), student photos, PDFs, designs, production records. Target
 ## 7. Non-finality
 Assessment only. C58 is not marked approved/achieved; targets remain unverified until a feasibility study
 with a measured drill. No code was written.
+
+## 8. Owner ruling — C58 RULED (03 Dec 2026)
+
+**Run the developer feasibility study with a measured PITR + restore drill FIRST**, then decide
+managed-PITR vs self-hosted from the measured results (the report leans managed for the DB + off-site object
+storage for photos/PDFs/designs, but the choice is deferred to the drill outcome). RPO 15 min / RTO 4 h remain
+**UNVERIFIED** until the drill is run and measured — do not claim the targets before evidence.

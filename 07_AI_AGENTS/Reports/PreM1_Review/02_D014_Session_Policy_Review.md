@@ -36,3 +36,13 @@
 ## 4. Verification
 Restates C60/C61/C62/C65/C66/BR-027. All proposed values remain **provisional** — the final policy is
 **not** set and is **not** implemented. M1-T04/T08 must read these from configuration (no hard-coding).
+
+## 5. Owner ruling — D-014 RULED (03 Dec 2026)
+
+- Main Vendor / Vendor Admin refresh lifetime: **90 days** (owner chose the tighter option over the proposed 365 d).
+- Concurrent sessions: **strict single session for all roles; Super Admin may opt into multi-session** (per proposal).
+- Public/field idle timeout (Parent/Student/Sub Vendor): **14 days**; absolute lifetime: **90 days**.
+- Field Executive idle: **14 days** (per proposal).
+- School-side roles: idle stays **NONE (C62)** — unchanged, not open.
+- Access token 15 min / school-side 365-day refresh (C61) — confirmed baseline, unchanged.
+- Values are now final for D-014; M1-T04/T08 read them from configuration (no hard-coding).
