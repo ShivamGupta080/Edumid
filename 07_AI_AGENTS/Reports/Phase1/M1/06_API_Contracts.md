@@ -20,7 +20,7 @@
 
 | Group | Endpoints | Key rules |
 | --- | --- | --- |
-| Auth | /auth/signup/vendor, /auth/verify-otp, /auth/login, /auth/refresh, /auth/logout, /auth/mfa/*, /auth/password/* | OTP+email before activation; role from server |
+| Auth | /auth/signup/vendor, /auth/signup/school, /auth/verify-otp, /auth/verify-email, /auth/login, /auth/refresh, /auth/logout, /auth/mfa/*, /auth/password/forgot, /auth/reset-password | OTP+email before activation (BR-021); role from server; **pending accounts get a restricted token** (MR-3) — no full session until approved + role assigned; Super Admin email/OTP verify every sign-in + MFA (BR-027) |
 | Tenancy | /vendors, /vendors/:id/approve, /clients, /clients/:id/transfer, /roles, /roles/:id/perms | Server-side scope; approval chain |
 | Students | /students, /students/:id, /students/import, /students/:id/soft-delete, /students/:id/perm-delete, /students/:id/lock | Soft-delete erases photo; perm-delete Super Admin only |
 | Photos | /photos/upload, /photos/match, /photos/:id/review, /photos/batch | 1:1 output; Needs Review gate |

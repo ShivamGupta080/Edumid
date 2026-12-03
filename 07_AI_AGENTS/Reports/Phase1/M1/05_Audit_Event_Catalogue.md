@@ -34,6 +34,7 @@ Every sensitive action writes an event; nothing is edited or deleted from the lo
 ## 4. Required for M1 (foundation)
 - Identity, session, MFA, role-change, tenancy events are the M1 baseline (F4 increment).
 - Finance/payment events are added when finance module builds (C87).
+- **Invoice immutability (MR-6, C8):** `invoice.issue` is terminal — an issued invoice is never overwritten; a change is `credit_note.create` + re-invoice, both audited (see `01` design rules).
 
 ## 5. Non-finality
 Catalogue proposal. No code is written; the exact event names are finalized in the M1 task.

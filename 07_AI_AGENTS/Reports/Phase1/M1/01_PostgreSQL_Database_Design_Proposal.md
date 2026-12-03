@@ -12,8 +12,8 @@ structure and rules so Phase 1 can build to it. It is **not** a migration and cr
 - PostgreSQL (self-hosted on the confirmed Hostinger KVM2 VPS, or managed if the C58 study shows it).
 - `uuid` primary keys (id UUID), `timestamptz` for created_at/updated_at/deleted_at.
 - `JSONB` for `custom_fields`, `design_json`, `mapping_profile` and other variable payloads (C4 fit).
-- Row-level security (RLS) as the primary tenant-isolation mechanism (see doc 03).
-- Point-in-time recovery (PITR) to meet RPO 15 min / RTO 4 h (C58 feasibility still open).
+- Defence-in-depth isolation: **application-layer scoping PRIMARY (C59-mandated) + PostgreSQL RLS SECOND line** (C59 RULED, owner 03 Dec 2026 — see doc 03).
+- Point-in-time recovery (PITR) to meet RPO 15 min / RTO 4 h — **C58 RULED (03 Dec 2026): measured PITR/restore drill first, then decide managed vs self-hosted; targets UNVERIFIED until the drill** (see `PreM1_Review/04` §8).
 
 ## 3. Schema groups (from PRS §17 — developers may rename, must preserve rules)
 
@@ -35,6 +35,7 @@ structure and rules so Phase 1 can build to it. It is **not** a migration and cr
 - Document types + per-seller numbering + GST settings; payment statuses Initiated/Pending/Successful/Failed/Cancelled (C81, C78, C87).
 - Separate ledgers (customer payments, vendor collections, Sub Vendor payables, platform fees, commissions, refunds, wallets); settlement requests; financial periods + adjustment entries (C80, C77, C85).
 - sales_person attribution + commission eligibility (C71, C72).
+- Verify & Lock guard (`student.lock`): after a Teacher locks a class, ordinary editing of Admission Number stops; later changes via change request (C7, C24).
 - Offline record IDs + sync status for mobile collection (C43, C68).
 
 ## 5. Design rules
@@ -43,10 +44,13 @@ structure and rules so Phase 1 can build to it. It is **not** a migration and cr
 - Append-only where the PRS requires: audit_events, wallet_ledger, production_stage_events, import_batches history.
 - Optimistic locking via a `version` field on orders, quotes, templates (PRS §20.1 Concurrency).
 - Enforce `payments.gateway_event_id` unique (idempotent webhooks, C87).
+- **Separate status fields per entity** — Project, Quote, Print Order, Production Job and Student each have their OWN status column/state machine; never one shared status field (§2.3). Print Order status line is separate from production stages (C10).
+- **Issued invoices are immutable** (C8) — never overwritten; a change is a credit note + re-invoice, both audited.
+- **Vendor code uniqueness** (mID1008+, never reused) and **school-code normalization/uniqueness** (C22 — every campus an independent school).
 
 ## 6. Open items (not decisions)
-- RLS approach finalization (row-level vs application-layer scoping) — confirm C59 before building.
-- C58 backup feasibility (self-hosted vs managed; RPO/RTO) — developer study → owner.
+- ~~RLS approach finalization~~ — **C59 RULED (owner, 03 Dec 2026): defence-in-depth — application-layer scoping PRIMARY + PostgreSQL RLS SECOND line** (see §2 + doc 03).
+- C58 backup feasibility (self-hosted vs managed; RPO/RTO) — **RULED: measured PITR/restore drill first, then decide; targets UNVERIFIED until the drill.**
 - Performance benchmark profile (C21) — before measuring.
 
 ## 7. Non-finality

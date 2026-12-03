@@ -8,11 +8,13 @@
 - Vendor hierarchy: Main Vendor → Sub Vendors; Sub Vendor single-user at launch (C54).
 - Scope chain: platform → vendor → client (school) → project → class → student.
 
-## 2. Isolation layers (defence in depth)
+## 2. Isolation layers (defence in depth — C59 RULED, owner 03 Dec 2026)
+**Order is authoritative:** the APPLICATION layer is the C59-mandated PRIMARY enforcement point; PostgreSQL
+RLS is the SECOND line. Never present RLS as the primary (contradicts C59 "backend-enforced"; Pre-M1 C-1).
 | Layer | Mechanism | Source |
 | --- | --- | --- |
-| DB | Row-level security (RLS) on tenant-owned (owner_vendor_id) and school-owned (client_id) tables | C59, §5.6 |
-| Application | Server-side scope enforcement on every handler; role + tenant from verified token, never headers | §20.1, BR-014 |
+| Application | Server-side scope enforcement on every handler; role + tenant from verified token, never headers | C59 (primary), §20.1, BR-014 |
+| DB | Row-level security (RLS) on tenant-owned (owner_vendor_id) and school-owned (client_id) tables | C59 (second line), §5.6 |
 | Query | Every query filters by the caller's vendor/client/project/assignment scope | §2.3 |
 | API | Unauthorised collections return an empty list, never another tenant's rows | §20.1 |
 | UI | Hidden controls are never a substitute for server-side checks | AGENTS.md |
@@ -39,5 +41,6 @@
 - Unassigned Teacher roster empty.
 
 ## 6. Non-finality
-Isolation strategy proposal. RLS vs application-layer scoping approach is confirmed against C59 before
-build. No code is written by this document.
+Isolation strategy proposal. **C59 RULED (owner, 03 Dec 2026)** — defence-in-depth confirmed: application-layer
+scoping PRIMARY + PostgreSQL RLS SECOND line (the §2 order above is authoritative). No code is written by
+this document.

@@ -28,8 +28,9 @@ Those are M2+.
 
 ## 3. M1 acceptance criteria (from PRS §8.1/§8.2)
 - **Tenancy**: foreign tenant IDs return no data; Sub Vendors never see parent/sibling data.
+- **Sessions/MFA**: 15-min tokens; 365-day school-side; revoke on change/suspension; mandatory MFA roles; **inactivity alone never logs out Principal/Teacher/Staff (C62)**.
+- **Pending accounts**: restricted token only — no access until approval + role assignment (MR-3).
 - **Sign-up**: no access until approval + role assignment; invalid/suspended codes rejected, no fallback.
-- **Sessions/MFA**: 15-min tokens; 365-day school-side; revoke on change/suspension; mandatory MFA roles.
 - **No foundational endpoint released without its security tests** (F6/F7 gate).
 - Code review passed; documented; no console errors; no SQLi/XSS (security audit).
 - Client sign-off on the functional requirements in scope.

@@ -43,6 +43,57 @@ permissions (BR-012); no self-promotion to Super Admin (BR-013).
 | Reports | report.view_scoped |
 | Settings | system.settings, secrets.manage |
 
+### Missing §9 keys — add (MR-11)
+| Action | Permission key | Source |
+| --- | --- | --- |
+| Assign a Production Manager | pm.assign | C47 |
+| Set reprint rates | reprint.rate | C57 |
+| View Sub Vendor billing and margins (commercial only) | vendor.billing.view | C27, C83 |
+| Suspend / deactivate a school | school.suspend, school.deactivate | C65, C63 |
+| Suspend a school user | user.suspend | C66 |
+
+### Lifecycle & scope rules (MR-9, MR-10)
+- **C66 suspension scoping:** Principal suspends Teachers/Staff in **own school only**; never another Principal or a Super Admin; Teachers suspend nobody.
+- **C62–C65 lifecycle:** school suspension (C65) and permanent deactivation (C64) are **Super Admin only**; Principal can only request deactivation (C63).
+
+### §9 full enumeration (1:1 — resolves C-4)
+The matrix restates ALL 32 PRS §9 actions. A "not granted" cell means no approved decision gives the role
+that action — developers must not add it.
+| # | Action | Who can do it | Limits |
+| --- | --- | --- | --- |
+| 1 | Approve a vendor application | Linked Main Vendor; Super Admin (override) | Super Admin alone assigns the final role (C2, C41) |
+| 2 | Appoint or remove a Super Admin | Primary Owner | No Super Admin can transfer ownership alone (C1) |
+| 3 | Set the Default Vendor | Super Admin | New registrations only (C52) |
+| 4 | Transfer client ownership | Super Admin | Audited (C53) |
+| 5 | Create vendor staff | Main Vendor (own staff); Super Admin (internal + Admins) | Sub Vendor is single-user at launch (C54) |
+| 6 | Soft-delete a student | Teacher (assigned classes); Principal (any in school); Sub/Main Vendor (own scope) | Photo erased; Main Vendor cannot soft-delete a Sub Vendor's students (C6, C39) |
+| 7 | Permanently delete a student | Super Admin only | Platform-wide, audited (C6) |
+| 8 | Edit student data | Authorised users before Verify & Lock; Teacher in assigned classes | Admission Number protected; later changes by change request (C7, C24) |
+| 9 | Approve a proof | Principal; delegates chosen by the Principal | Teachers review own classes but cannot approve unless delegated (C36) |
+| 10 | Send a quote | Vendor or Sub Vendor | Acceptance is a separate step (C18) |
+| 11 | Accept or reject a quote | Authorised school representative | Locks pricing; does not create a Print Order (C18) |
+| 12 | Confirm a Print Order | Vendor or Sub Vendor | After checking products, quantities, configuration, billing terms (C18) |
+| 13 | Release an order to production | Vendor or authorised Vendor Admin | Payment eligibility must pass first (C13, C18) |
+| 14 | Queue and start printing | Production Manager only | Operators assist but cannot start (C13) |
+| 15 | Run lamination, cutting, assembly, packing | Operators assigned to that stage by the PM | Unassigned operators cannot update stages (C45) |
+| 16 | Record a QC failure and disposition | Production Manager or authorised QC Inspector | Rework, Reprint, Scrap or Hold (C31) |
+| 17 | Mark Ready for Dispatch | Authorised Production Manager | Only QC-approved, packed quantities (C46) |
+| 18 | Record courier and tracking | Authorised dispatch staff | Partial dispatch tracked separately (C46) |
+| 19 | Confirm receipt at school | Principal | Full or partial (C26) |
+| 20 | Confirm card distribution | Teacher | Own classes (C26) |
+| 21 | Approve a reprint (school side) | Principal | Student requests go through the Teacher first (C25) |
+| 22 | Approve a refund | Super Admin (any amount); Main Vendor (own direct, within limits) | Sub Vendor submits; Accountant processes but cannot approve own (C70) |
+| 23 | Close a complaint | Principal (school-level); Super Admin (escalated) | Complainant confirms resolution first (C37) |
+| 24 | Reopen a complaint | Complainant or school rep within 7 d; Super Admin after | History and SLA kept (C56) |
+| 25 | Suspend a school | Super Admin | Data preserved, restorable (C65) |
+| 26 | Permanently deactivate a school | Super Admin | Principal can only request it (C63) |
+| 27 | Suspend a school user | Super Admin (any); Principal (Teachers/Staff own school) | Principal cannot suspend another Principal or Super Admin (C66) |
+| 28 | Assign a Production Manager | Super Admin; authorised Main Vendor within hierarchy | Removal revokes access at once (C47) |
+| 29 | Set reprint rates | Super Admin (defaults); Main Vendor within limits | Sub Vendor uses its Main Vendor's rates (C57) |
+| 30 | View Sub Vendor billing and margins | Main Vendor (commercial only); Super Admin | Never Sub Vendor internal expenses (C27, C83) |
+| 31 | Close a financial period | Super Admin; Main Vendor (own); Sub Vendor if enabled | Corrections only by adjustment entries (C85) |
+| 32 | Approve payouts | Super Admin (platform); Main Vendor (own Sales Persons, within limits) | Only verified, eligible funds (C71, C77) |
+
 ## 5. Role builder rules
 - Role builder grants only within the creator's own permissions (BR-012).
 - No role can self-promote to Super Admin (BR-013).

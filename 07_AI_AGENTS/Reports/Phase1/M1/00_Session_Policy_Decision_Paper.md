@@ -6,6 +6,13 @@
 > The identity/authentication architecture (M1) must treat every value below as **configurable** so the
 > policy can be finalized when the owner approves — no hard-coded session lifetimes.
 
+> **D-014 RULED (owner, 03 Dec 2026)** — final values (see `PreM1_Review/02_D014_Session_Policy_Review.md` §5):
+> Main Vendor/Vendor Admin refresh **90 d**; strict single session (**Super Admin may opt into multi**);
+> public/field (Parent/Student/Sub Vendor) idle **14 d**, absolute **90 d**; Field Executive idle **14 d**;
+> **school-side idle NONE (C62)**; access token 15 min / school-side 365 d refresh (C61) unchanged.
+> The proposed rows below are superseded by this ruling where they differ; the values are now final and
+> M1-T04/T08 read them from configuration.
+
 ## 1. What the PRS already sets (Confirmed — C61)
 
 | Setting | Confirmed value |
@@ -25,7 +32,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | Access-token lifetime | **15 min** (all roles) | Confirmed by C61 for all roles; background refresh. | Confirmed |
 | 2 | Refresh-token lifetime & rotation | **Rotation on every refresh**; Parent/Student/Sub Vendor: 30 days; Main Vendor: 365 days | School users 365 d (confirmed); Main Vendor is a business owner, lower churn; Parent/Student are consumer roles — shorter is safer for the public surface. | Proposed |
-| 3 | Idle session timeout | **14 days** (all roles) | A long-lived but idle session is a risk; 14 d idle expiry is a common safe default for a field-collection workforce. | Proposed |
+| 3 | Idle session timeout | **None for school-side roles (C62)** — inactivity alone never logs out Principal/Teacher/Staff; **14 d for public/field roles** (Parent/Student/Sub Vendor/Field Executive) | School-side: C62 mandates no inactivity logout. Public/field: 14 d idle expiry is a common safe default for a field-collection workforce. | Proposed (school-side per C62, public/field 14 d) |
 | 4 | Absolute session lifetime | **365 days** (Principal/Teacher/Staff, confirmed); **90 days** (Parent/Student/Sub Vendor); **365 days** (Main Vendor) | Absolute cap prevents an unexpired session persisting forever. | Proposed (school roles confirmed) |
 | 5 | Session revocation | Logout, password change, account disabled, role change, suspension, security incident → **revoke refresh token + recheck authorisation every request** | Confirmed by C61. Apply to all roles. | Confirmed |
 | 6 | Concurrent sessions | **Single active session per user** (new login revokes the previous refresh token); Super Admin may opt into multiple | Field/consumer roles are single-device; limiting concurrency reduces abuse surface. | Proposed |
@@ -35,7 +42,7 @@
 
 | Role | Access | Refresh lifetime | Idle timeout | Absolute lifetime | Concurrent |
 | --- | --- | --- | --- | --- | --- |
-| Principal / Teacher / School Staff | 15 min | 365 d (confirmed) | 14 d | 365 d (confirmed) | 1 (default) |
+| Principal / Teacher / School Staff | 15 min | 365 d (confirmed) | **None (C62)** | 365 d (confirmed) | 1 (default) |
 | Parent / Student | 15 min | 30 d | 14 d | 90 d | 1 |
 | Main Vendor / Vendor Admin | 15 min | 365 d | 14 d | 365 d | 1 |
 | Sub Vendor | 15 min | 30 d | 14 d | 90 d | 1 |

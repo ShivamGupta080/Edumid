@@ -47,5 +47,8 @@
 ## 6. Release rule (foundation)
 **No foundational endpoint is released without its security tests** (negative cross-tenant + authz + injection tests in CI). This is the F6/F7 gate from the backlog.
 
+## 6.1 Backup / restore (MR-12, C58)
+- **Monthly restore test** (C58) is part of the backup plan, not the M1 auth suite — see `PreM1_Review/04_C58_Backup_Feasibility_Report.md` §8 (C58 RULED 03 Dec 2026: measured PITR/restore drill first, then decide managed vs self-hosted; targets UNVERIFIED until the drill).
+
 ## 7. Non-finality
 Test specification proposal. Tests are written in Phase 1 against the M1 tasks. No code now.

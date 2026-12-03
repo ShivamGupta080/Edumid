@@ -23,13 +23,16 @@
 - Forgot-password with OTP end-to-end for vendor staff, vendors, Principals/company admins.
 - Demo/token-less sessions removed from production (PRS §13.5).
 - Password hashing: strong, non-reversible (never stored plaintext).
+- **Pending accounts get a restricted token** (MR-3, §20.2) — no full session until approved + role assigned; access denied before activation.
+- **C62 inactivity rule (MR-8):** inactivity alone NEVER logs out Principal/Teacher/Staff; the session stays valid.
+- **BR-027 (C-2):** Super Admin requires email/OTP verification on EVERY sign-in, plus mandatory MFA (C60).
 
 ## 4. Token and session model (CONFIGURABLE — policy pending D-014)
 - Access token: **15 min**, background refresh (C61).
 - Refresh token: rotating, stored securely (hashed at rest).
 - Revocation on: logout, password change, account disabled, role change, suspension, security incident.
 - Persistent login: **365 days for Principal, Teacher, School Staff only** (C61).
-- Parent/Student/Main/Sub Vendor values → see `00_Session_Policy_Decision_Paper.md` (UNDER REVIEW).
+- D-014 RULED (owner, 03 Dec 2026): Main Vendor/Vendor Admin refresh **90 d**; Parent/Student/Sub Vendor refresh 30 d; strict single session (**Super Admin may opt into multi**); public/field idle **14 d**, absolute **90 d**; FE idle **14 d**; **school-side idle NONE (C62)** — see `PreM1_Review/02_D014_Session_Policy_Review.md` §5. No hard-coding.
 - **Nothing hard-coded**; the architecture reads the policy from configuration.
 
 ## 5. MFA (C60)

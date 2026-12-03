@@ -56,3 +56,27 @@ All 8 M1 documents: 01 DB design, 02 identity/auth, 03 tenancy, 04 RBAC, 05 audi
 ## 6. Verdict
 M1 specs are a sound base. Resolve **MR-1…MR-12**, **C-1…C-4** before build; gate M1 start on **D-014** and the
 **separate Phase 1 authorization**. No code was written by this review.
+
+## 7. Resolution (owner, 03 Dec 2026)
+All findings resolved in the M1 spec set (docs 01–08). Where a finding is driven by an owner ruling, the
+ruling (D-014 / C59 / C58, 03 Dec 2026) is cited; the finding is closed, not merely noted.
+| ID | Resolution | Where fixed |
+| --- | --- | --- |
+| MR-1 | `POST /auth/signup/school` added to the Auth group | `06_API_Contracts` §2 |
+| MR-2 | `POST /auth/reset-password` added | `06_API_Contracts` §2 |
+| MR-3 | Pending accounts get a restricted token (no session until approved + role assigned) | `02_Identity` §3 + `06` §2 |
+| MR-4 | Verify & Lock / `student.lock` guard — Admission Number protected, later edits via change request (C7, C24) | `01_PostgreSQL` §4 (tracked as Step 2 data layer) |
+| MR-5 | Separate state machines per entity (never one shared status field, §2.3; Print Order line separate from stages, C10) | `01_PostgreSQL` §5 |
+| MR-6 | Issued invoices immutable (C8) — credit note + re-invoice, audited | `01_PostgreSQL` §5 + `05_Audit` §4 |
+| MR-7 | Vendor code uniqueness (mID1008+, never reused) + school-code normalization/uniqueness (C22) | `01_PostgreSQL` §5 |
+| MR-8 | C62 inactivity rule — school-side idle NONE, session stays valid | `02_Identity` §3 + `08` §3 |
+| MR-9 | C66 suspension scoping — Principal suspends own-school Teachers/Staff only; never another Principal/Super Admin | `04_RBAC` §4 |
+| MR-10 | C62–C65 lifecycle — school suspend/deactivate Super Admin only; Principal requests deactivation (C63) | `04_RBAC` §4 |
+| MR-11 | pm.assign (C47), reprint.rate (C57), vendor.billing.view (C27/C83) added | `04_RBAC` §4 |
+| MR-12 | Monthly restore test (C58) referenced — part of the backup plan | `07_Security` §6.1 + `04_C58` §8 |
+| C-1 | Isolation order corrected — app-layer PRIMARY (C59), RLS SECOND line | `03_Tenancy` §2 + `01` §2 (C59 RULED) |
+| C-2 | BR-027 — Super Admin email/OTP every sign-in + mandatory MFA | `02_Identity` §3 |
+| C-3 | School-side idle contradiction fixed — None (C62), not 14 d | `00_Session_Policy` §2/§3 + `02` §4 (D-014 RULED) |
+| C-4 | Full §9 (32 actions) enumerated 1:1, "not granted" preserved | `04_RBAC` §4 |
+
+C58 drill (measured PITR + restore) remains the one M1 item not yet executed — **UNVERIFIED until the drill**.
