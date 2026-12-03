@@ -22,15 +22,9 @@ Future<void> _showBlocked(BuildContext context, String title, String reason) {
   );
 }
 
-/// Bulk proof sign-off (P-141): no batch sign-off endpoint exists — only the
-/// single `POST /school/proofs/:proofId/sign-off` (C89 gate). A client-side
-/// fan-out would mask the missing batch semantics, so the bulk control is
-/// honestly blocked and each proof is approved individually.
-const String _bulkSignOffBlockedReason =
-    'Bulk sign-off needs a batch endpoint, but only the single '
-    'POST /school/proofs/:id/sign-off exists (C89 gate). Select a pending proof '
-    "and tap 'Approve proof' to sign it off one at a time.";
-
+/// Bulk proof sign-off (P-141): real `POST /school/proofs/bulk-sign-off`
+/// (C89 gate). Each proof is validated + audited individually (C36); a
+/// rejected/skipped proof is reported per-proof, never silently dropped.
 /// Reprint approve/reject (P-141): C38/C57 assigns reprint resolution
 /// (liability + price + billable) to a vendor-side approver or Super Admin —
 /// the school Principal raises a reprint (C31) and observes but is NOT the
@@ -258,6 +252,32 @@ class _ProofsScreenState extends State<ProofsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not approve proof: $e')));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  /// P-141 bulk sign-off (C89 gate) — real POST /school/proofs/bulk-sign-off.
+  /// Each proof is validated + audited individually (C36); a rejected/skipped
+  /// proof is reported, never silently dropped.
+  Future<void> _approveBulk(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    setState(() => _busyId = '__bulk__');
+    try {
+      final r = await widget.api.bulkSignOffProof(ids.toList());
+      if (!mounted) return;
+      final approved = (r['approved'] as List?)?.length ?? 0;
+      final skipped = (r['skipped'] as List?)?.length ?? 0;
+      final rejected = (r['rejected'] as List?)?.length ?? 0;
+      var msg = 'Signed off $approved proof${approved == 1 ? '' : 's'}.';
+      if (skipped > 0) msg += ' $skipped already approved.';
+      if (rejected > 0) msg += ' $rejected rejected (foreign/not found).';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not bulk approve: $e')));
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -528,9 +548,9 @@ class _ProofsScreenState extends State<ProofsScreen> {
           PrButton(
             'Approve selected',
             icon: Icons.thumb_up_outlined,
-            onTap: disabled
+            onTap: disabled || _busyId == '__bulk__'
                 ? null
-                : () => _showBlocked(context, 'Bulk sign-off', _bulkSignOffBlockedReason),
+                : () => _approveBulk(sel),
             small: true,
           ),
         ],

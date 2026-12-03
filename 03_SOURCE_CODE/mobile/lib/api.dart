@@ -291,6 +291,19 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
   }
 
+  /// P-141 Principal bulk sign-off. POST /school/proofs/bulk-sign-off with
+  /// { proofIds: [...] }. Each proof is validated + audited individually (C36);
+  /// returns { total, approved: [...], skipped: [...], rejected: [...] }.
+  /// Throws on non-2xx.
+  Future<Map<String, dynamic>> bulkSignOffProof(List<String> proofIds) async {
+    final r = await _post('/school/proofs/bulk-sign-off', { 'proofIds': proofIds });
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('bulkSignOffProof ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
+
   /// Notices of the caller's own school. GET /school/notices -> [{id,title,body,createdAt}].
   Future<List<dynamic>> schoolNotices() => _schoolList('/school/notices');
 
