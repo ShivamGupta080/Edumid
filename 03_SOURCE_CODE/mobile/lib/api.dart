@@ -60,6 +60,30 @@ class Api {
     }
   }
 
+  /// Self-service password change (POST /auth/change-password, C61/§13.5).
+  /// Verifies the current password server-side, enforces the §10.1 policy,
+  /// revokes all sessions (forces re-login). Returns null on success, or a
+  /// user-facing error message string on failure.
+  Future<String?> changePassword(String currentPassword, String newPassword) async {
+    final r = await _post('/auth/change-password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+    if (r.statusCode == 200) return null;
+    try {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        final msg = body['message'];
+        if (msg is String && msg.isNotEmpty) return msg;
+        final code = body['code'];
+        if (code is String) return code;
+      }
+    } catch (_) {
+      // fall through to the generic message.
+    }
+    return 'Password change failed (${r.statusCode})';
+  }
+
   /// Fetch the student roster for a client (tenant-scoped server-side).
   Future<List<dynamic>> students(String clientId) async {
     final r = await _get('/clients/$clientId/students');

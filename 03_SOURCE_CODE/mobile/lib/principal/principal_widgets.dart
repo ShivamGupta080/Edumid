@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
@@ -21,6 +22,98 @@ Future<void> showBlockedDialog(BuildContext context, String title, String reason
       ],
     ),
   );
+}
+
+/// Real change-password dialog (POST /auth/change-password, C61/§13.5).
+/// Replaces the P-113 honest-block now that the endpoint exists: verifies the
+/// current password server-side, enforces the §10.1 policy, and revokes all
+/// sessions (the caller must sign the user out — this pops with `true`).
+class ChangePasswordDialog extends StatefulWidget {
+  const ChangePasswordDialog({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
+  final _current = TextEditingController();
+  final _new = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    if (_new.text.length < 10) {
+      setState(() => _error = 'New password must be at least 10 characters.');
+      return;
+    }
+    if (_new.text != _confirm.text) {
+      setState(() => _error = 'New passwords do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final err = await widget.api.changePassword(_current.text, _new.text);
+      if (!mounted) return;
+      if (err == null) {
+        Navigator.pop(context, true); // caller signs the user out (session revoked)
+      } else {
+        setState(() => _error = err);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('Change password'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _current,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Current password'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _new,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'New password'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _confirm,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Confirm new password'),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_error!, style: TextStyle(color: cs.error)),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Change'),
+        ),
+      ],
+    );
+  }
 }
 
 /// Loading skeleton rows (used while a school collection loads).
