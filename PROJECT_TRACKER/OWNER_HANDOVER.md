@@ -56,6 +56,8 @@ The 48-cycle 96-hour development directive is **complete**: every approved-role 
 
 Each is documented in `PROJECT_TRACKER/FOUR_DAY_BLOCKERS.md`. Exact question + affected modules + options:
 
+> **2026-12-03 — ALL SIX RULED.** R-1 CONFIRMED (self-service attendance + auditor higher-authority + PDF report). R-2 OPTION (b) with 9 security conditions (audit: 5 met / 4 honest-blocked — see package). R-3 DEFER (evidence-based recommendation prepared). R-4 DEFER (conflict-resolution proposal prepared). B2 OPTION (b) keep configurable. B5 OPTION (b) defer. Full ruling text + pre-implementation task lists + impacts + criteria in **`PROJECT_TRACKER/NEXT_SCOPE_PACKAGE.md`**. Implementation remains FROZEN until explicit next-scope authorization.
+
 | ID | Question for owner | Affected modules | Options |
 |---|---|---|---|
 | **R-1** | ✅ **OWNER-DECIDED 2026-12-03** — attendance marking is **self-service**: Teacher marks + corrects + saves directly (no separate approval step); Principal may also mark + correct; an **Auditor** role (future — does not exist in backend yet) will also carry it. | attendance corrections (spec §2.1/2.2); teacher/principal screens | Decision given. **Implementation frozen** until next-scope authorization (the pending `approve/reject` honest-block becomes a direct save on resume). |
