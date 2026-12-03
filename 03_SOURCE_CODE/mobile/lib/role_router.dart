@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'coordinator/coordinator_app.dart';
-import 'dashboards/parent_dashboard.dart';
 import 'designer/designer_app.dart';
 import 'driver/driver_app.dart';
 import 'operator/operator_app.dart';
 import 'owner/owner_app.dart';
+import 'parent/parent_app.dart';
 import 'pending_approval_screen.dart';
 import 'principal/principal_app.dart';
 import 'sp/sp_app.dart';
@@ -63,7 +63,20 @@ class RoleRouter {
         // (R-1/R-2).
         return StudentApp(api: api);
       case 'parent':
-        return const ParentDashboard();
+        // Faithful port of parent_app_prototype.html (SCREENS + NAV +
+        // appbarFor + the multi-ward pick-a-child → ward-dash → ID-card /
+        // verify / bus / attendance / notices / correction workflow). Threads
+        // the [Api]. The ONLY LIVE wires are the user-scoped notifications
+        // (GET /notifications + POST /notifications/:id/read — no
+        // @RequireScope/permission key, so any authenticated role) and
+        // POST /auth/logout. The `parent` role is seeded but has NO dedicated
+        // controller and NO granted permission rows; ward list/detail, the ward
+        // ID-card/QR (GET /student/id-card is own-STUDENT-record only → 404 for
+        // a parent), attendance, notices, proof verification and corrections
+        // have no confirmed parent endpoint/guard, so those surfaces render the
+        // prototype's design-sample data and honest-block every write with the
+        // missing endpoint/rule named — no permission is invented (R-1/R-2).
+        return ParentApp(api: api);
       case 'teacher':
         return TeacherApp(api: api);
       case 'school_admin':
