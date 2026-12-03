@@ -601,4 +601,69 @@ class Api {
   Future<Map<String, dynamic>> opsRecordStageProgress(
           String assignmentId, Map<String, dynamic> body) =>
       _schoolPost('/ops/stages/$assignmentId/progress', body);
+
+  // ─── Student identity (PRS §15.3/§15.4 — student-scoped) ───────────────────
+  //
+  // Verified against the live backend with a `student`-role token:
+  //   GET /student/id-card      → 200 {data:{student, photo_url, template, card,
+  //                               verification_token, verify_url}}
+  //   GET /student/id-card/pdf  → 200 application/pdf (watermarked Digital Copy)
+  //   GET /student/vcard        → 200 text/vcard (.vcf, C28: no parent PII)
+  // All three are `@RequireScope('client')` and the service resolves the student
+  // STRICTLY to the caller's OWN record (user id = student id, same client) — a
+  // student cannot read another student's card (verified: `?student_id=` → 404).
+
+  /// GET /student/id-card — the caller's own render-ready digital ID + a signed,
+  /// time-limited verification token. Returns the `data` map.
+  Future<Map<String, dynamic>> studentIdCard() async {
+    final r = await _get('/student/id-card');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('student/id-card ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/id-card/pdf — the watermarked "Digital Copy" PDF bytes.
+  Future<List<int>> studentIdCardPdf() async {
+    final r = await _get('/student/id-card/pdf');
+    if (r.statusCode == 200) return r.bodyBytes;
+    throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/vcard — the caller's own .vcf contact card (raw text).
+  Future<String> studentVcard() async {
+    final r = await _get('/student/vcard');
+    if (r.statusCode == 200) return r.body;
+    throw Exception('student/vcard ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/notices — the caller's own school notices (client-scoped).
+  /// Verified live with a `student` token → 200 {data:[...]} (a student JWT
+  /// carries the `client` claim, so ScopeGuard's `@RequireScope('client')`
+  /// passes; the route declares no extra permission key).
+  Future<List<dynamic>> studentNotices() => _schoolList('/school/notices');
+
+  /// PATCH /school/notices/:id/read — mark ONE of the caller's own school
+  /// notices read (migration 0028). Verified live with a `student` token → 200.
+  Future<Map<String, dynamic>> studentMarkNoticeRead(String id) async {
+    final r = await _patch('/school/notices/$id/read', {});
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final j = jsonDecode(r.body);
+      return j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
+    }
+    throw Exception('school/notices/$id/read ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PATCH /school/notices/read-all — mark ALL of the caller's own school
+  /// notices read (migration 0028). Verified live with a `student` token → 200.
+  Future<Map<String, dynamic>> studentMarkAllNoticesRead() async {
+    final r = await _patch('/school/notices/read-all', {});
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final j = jsonDecode(r.body);
+      return j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
+    }
+    throw Exception('school/notices/read-all ${r.statusCode} ${_errText(r)}');
+  }
 }
