@@ -57,7 +57,7 @@ Legend: ✅ allowed & implemented · 🟡 allowed in PRS but **not implemented**
 |---|---|
 | Student / Parent | Raise (see OLD data → checkbox → fill correct data → evidence). |
 | Teacher | Review + approve student/parent-raised corrections (class-scoped, C24); self-initiate when the Teacher's own data-filling was the fault. |
-| Principal / Vice Principal / Super Principal / Coordinator | **Final sign-off** on the correction (owner's approver set) before it is applied. |
+| Principal / Vice Principal / Super Principal / Coordinator | **Final sign-off** on the correction — any authorized member of the set, no threshold (owner ruling 2026-12-04). |
 
 ---
 

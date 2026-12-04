@@ -112,7 +112,8 @@ implementation**. Owner-specified design (recorded 2026-12-04):
 - **Initiation:** student / parent / teacher (class-scoped).
 - **Teacher review:** student/parent-raised → assigned Class Teacher sees +
   approves. Teacher's own data-filling fault → Teacher self-initiates the same way.
-- **Final sign-off:** Principal / Vice Principal / Super Principal / Coordinator.
+- **Final sign-off:** Principal / Vice Principal / Super Principal / Coordinator
+  — **any authorized member of the set, no threshold** (owner ruling 2026-12-04).
 - **Apply:** `PUT /api/corrections/:id` applies the correction (preserves original
   record + history, per §8 student-data rules); if the locked proof is invalidated
   (C7), a revised proof goes through C36 approval before the reprint.

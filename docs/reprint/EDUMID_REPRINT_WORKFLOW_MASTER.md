@@ -100,8 +100,9 @@ vendor-side C31 production-defect path:
      If the **Teacher's own data-filling** was the fault, the Teacher raises the
      correction the same way (self-initiate).
   5. **Final sign-off:** **Principal / Vice Principal / Super Principal /
-     Coordinator** (per the owner's approver set for corrections) → then the
-     correction is applied (`PUT /api/corrections/:id`) and the reprint proceeds.
+     Coordinator** — **any authorized member of the set, no threshold** (owner
+     ruling 2026-12-04) → then the correction is applied
+     (`PUT /api/corrections/:id`) and the reprint proceeds.
 - **CRITICAL GAP:** the **correction workflow has no backend implementation**
   (no module, table, or `PUT /api/corrections/:id`). Type 2 therefore depends on
   building the correction feature too — see §4 and the readiness report.
