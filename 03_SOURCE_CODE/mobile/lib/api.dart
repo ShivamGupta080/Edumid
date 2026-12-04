@@ -363,6 +363,79 @@ class Api {
         if (heading != null) 'heading': heading,
       });
 
+  // ---------------- Design / Pre-Press (vendor designer, C15) ----------------
+  // The `designer` role is VENDOR-scoped (migration 0032 granted it these keys).
+  // Note the `/api/...` path segment: the design module mounts under the global
+  // api/v1 prefix AND its own `api/` segment -> api/v1/api/....
+
+  /// GET /api/designs — the designer's master designs (+ latest revision).
+  Future<List<dynamic>> listDesigns() => _schoolList('/api/designs');
+
+  /// POST /api/designs — create a master design (design.create).
+  Future<Map<String, dynamic>> createDesign({
+    required String name,
+    String? product,
+    String? category,
+    num? cardWmm,
+    num? cardHmm,
+    String? orientation,
+    Object? designJson,
+  }) =>
+      _schoolPost('/api/designs', {
+        'name': name,
+        if (product != null) 'product': product,
+        if (category != null) 'category': category,
+        if (cardWmm != null) 'card_w_mm': cardWmm,
+        if (cardHmm != null) 'card_h_mm': cardHmm,
+        if (orientation != null) 'orientation': orientation,
+        if (designJson != null) 'design_json': designJson,
+      });
+
+  /// POST /api/designs/:id/revisions — publish a new revision (freeze, BR-073).
+  Future<Map<String, dynamic>> publishRevision(String designId,
+          {Object? designJson}) =>
+      _schoolPost('/api/designs/$designId/revisions', {
+        if (designJson != null) 'design_json': designJson,
+      });
+
+  /// POST /api/batches — print a LOCKED proof into a production batch.
+  Future<Map<String, dynamic>> createBatch({
+    required String proofId,
+    int? sheetCount,
+    int? cardCount,
+  }) =>
+      _schoolPost('/api/batches', {
+        'proof_id': proofId,
+        if (sheetCount != null) 'sheet_count': sheetCount,
+        if (cardCount != null) 'card_count': cardCount,
+      });
+
+  /// POST /api/batches/:id/release — release a batch to production (after QC).
+  Future<Map<String, dynamic>> releaseBatch(String batchId) =>
+      _schoolPost('/api/batches/$batchId/release', {});
+
+  /// POST /api/designs/:id/change-requests — raise a change request (A-32).
+  Future<Map<String, dynamic>> raiseChangeRequest(String designId,
+          String reason,
+          {String? scope}) =>
+      _schoolPost('/api/designs/$designId/change-requests', {
+        'reason': reason,
+        if (scope != null) 'scope': scope,
+      });
+
+  /// POST /api/change-requests/:id/decide — approve/reject a change request (A-33).
+  Future<Map<String, dynamic>> decideChangeRequest(
+          String changeId, String decision) =>
+      _schoolPost('/api/change-requests/$changeId/decide',
+          {'decision': decision});
+
+  /// POST /api/jobs — enqueue a background job (render/export/...).
+  Future<Map<String, dynamic>> enqueueJob(String jobType, {Object? payload}) =>
+      _schoolPost('/api/jobs', {
+        'job_type': jobType,
+        if (payload != null) 'payload': payload,
+      });
+
   /// PATCH /school/complaints/:id {status} -> {data:{...}}.
   Future<Map<String, dynamic>> updateComplaintStatus(
           String id, String status) =>

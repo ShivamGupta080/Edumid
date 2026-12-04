@@ -18,22 +18,23 @@ import 'designer_screens.dart';
 /// flow EXACTLY.
 ///
 /// The role is server-side (login JWT); this app NEVER decides its own role.
-/// Every action whose endpoint/permission is NOT confirmed designer-accessible
-/// renders the honest blocked-state dialog ([showBlockedDialog]) — never a fake
-/// success, never a dead button, never an invented permission (R-1/R-2).
 ///
-/// VERIFIED (live backend, 127.0.0.1:3000 + DB at :5433): no `designer` /
-/// `prepress` / `production_designer` role exists in the `roles` table; no
-/// `design.*` permission key exists in the `permissions` table; the
-/// `design_permissions` ABAC table does not exist (migration 0014 unapplied);
-/// the design controller routes are all gated by an un-granted `design.*`
-/// permission + vendor/client scope, and are additionally mis-routed to
-/// `/api/v1/api/*` (double prefix). The M4 photo-flow proof endpoints
-/// (`POST /api/v1/projects/:id/proofs`, `POST /api/v1/proofs/:id/review`) are
-/// vendor+ABAC scoped and belong to the school photo flow, not the Designer
-/// VDP workflow. Therefore NO screen has a confirmed live endpoint for this
-/// role — every screen renders faithful SAMPLE data and every committing action
-/// honest-blocks.
+/// LIVE BACKEND (migrations 0014 + 0032 applied): the `designer` role now
+/// exists and holds the vendor-side design keys — design.create, design.list,
+/// design.revision.publish, design.job.enqueue, design.batch.create,
+/// design.batch.release, design.change.raise, design.change.decide. The shell
+/// therefore performs REAL reads/writes for the granted actions:
+///   • On launch it loads the designer's live designs (GET /api/designs).
+///   • Autosave / Named version / Resubmit publish a real revision
+///     (POST /api/v1/api/designs/:id/revisions — design.revision.publish).
+///   • Apply correction raises a real change request
+///     (POST /api/v1/api/designs/:id/change-requests — design.change.raise).
+/// Committing actions that are NOT granted to the vendor-side designer remain
+/// honest-blocked with accurate reasons (never a fake success, R-1/R-2):
+/// field mapping (design.instance.map) and proof generation
+/// (design.instance.proof.generate) are client-scoped; resolving a change
+/// request / releasing a print batch are granted but need a real change-request
+/// / locked-proof id that the sample-data screens do not yet supply.
 class DesignerApp extends StatefulWidget {
   const DesignerApp({super.key, required this.api});
   final Api api;
@@ -50,6 +51,78 @@ class DesignerApp extends StatefulWidget {
 class _DesignerAppState extends State<DesignerApp> {
   final DsState _state = DsState();
   final List<String> _stack = [];
+
+  /// The designer's LIVE designs, loaded from GET /api/designs (design.list)
+  /// on launch. The committing actions below target a real design id from this
+  /// list; when it is empty the action honest-blocks (nothing to act on).
+  List<dynamic> _designs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDesigns();
+  }
+
+  Future<void> _loadDesigns() async {
+    try {
+      final d = await widget.api.listDesigns();
+      if (!mounted) return;
+      setState(() => _designs = d);
+    } catch (_) {
+      // Leave _designs empty — committing actions then honest-block.
+    }
+  }
+
+  /// The id of the first live design, or null when the vendor account has none.
+  String? get _firstDesignId {
+    if (_designs.isEmpty) return null;
+    final first = _designs.first;
+    if (first is Map && first['id'] != null) return first['id'].toString();
+    return null;
+  }
+
+  /// Publish a new revision for the first live design
+  /// (POST /api/v1/api/designs/:id/revisions — design.revision.publish).
+  /// Shared by Autosave / Named version / Resubmit.
+  Future<void> _publishRevision(String label) async {
+    final designId = _firstDesignId;
+    if (designId == null) {
+      _blocked(label,
+          'No designs in your vendor account yet — create a design first '
+          '(design.create). Publishing a revision targets a real design '
+          '(POST /api/v1/api/designs/:id/revisions).');
+      return;
+    }
+    try {
+      final rev = await widget.api.publishRevision(designId);
+      if (!mounted) return;
+      final v = rev['version'];
+      _toast('$label · revision ${v ?? 'saved'} (design.revision.publish)');
+      await _loadDesigns();
+    } catch (e) {
+      _toast('$label failed: $e');
+    }
+  }
+
+  /// Raise a change request against the first live design
+  /// (POST /api/v1/api/designs/:id/change-requests — design.change.raise).
+  Future<void> _applyCorrection() async {
+    final designId = _firstDesignId;
+    if (designId == null) {
+      _blocked('Apply correction',
+          'No designs in your vendor account yet — a change request is raised '
+          'against a real design '
+          '(POST /api/v1/api/designs/:id/change-requests).');
+      return;
+    }
+    try {
+      await widget.api.raiseChangeRequest(designId, 'Correction from designer');
+      if (!mounted) return;
+      _toast('Change request raised (design.change.raise)');
+    } catch (e) {
+      _toast('Apply correction failed: $e');
+    }
+  }
 
   bool get _loggedIn => _state.loggedIn;
   String get _route => _state.screen;
@@ -153,15 +226,9 @@ class _DesignerAppState extends State<DesignerApp> {
             'No designer endpoint persists a field fit rule (see Set font — '
             'design.instance.map, un-granted).');
       case DsAct.autosave:
-        _blocked('Autosave draft',
-            'No designer endpoint persists an artwork draft — the design '
-            'library exposes only create/revision (design.create / '
-            'design.revision.publish), both gated by un-granted permissions.');
+        _publishRevision('Autosave draft');
       case DsAct.namedVersion:
-        _blocked('Named version',
-            'Named versions are saved on submit (84·44) — no standalone '
-            'designer endpoint exists; publishing a revision needs '
-            'design.revision.publish (un-granted).');
+        _publishRevision('Named version');
       case DsAct.rerunValidation:
         _blocked('Re-run validation',
             'Pre-press validation runs are recorded server-side '
@@ -185,28 +252,25 @@ class _DesignerAppState extends State<DesignerApp> {
       case DsAct.viewVersion:
         _toast('Older versions remain viewable.');
       case DsAct.applyCorrection:
-        _blocked('Apply correction',
-            'Corrections are raised via POST /api/v1/api/designs/:id/change-requests '
-            '(design.change.raise — un-granted); applying one in-workspace has no '
-            'confirmed designer endpoint.');
+        _applyCorrection();
       case DsAct.resolveCorrection:
         _blocked('Mark resolved',
             'Resolving a correction is POST /api/v1/api/change-requests/:id/decide '
-            '(design.change.decide — un-granted).');
+            '(design.change.decide — granted to the designer). This screen shows '
+            'sample corrections; resolving needs a real change-request id from '
+            'your vendor account.');
       case DsAct.replyCorrection:
         _blocked('Reply to reviewer',
             'No designer endpoint sends a correction reply — change control '
             'decide is the only post-lock route (design.change.decide, un-granted).');
       case DsAct.resubmit:
-        _blocked('Resubmit (new version)',
-            'A resubmit creates a new proof version via the design instance '
-            'proof flow (design.instance.proof.generate / design.revision.publish) '
-            '— both un-granted for this role.');
+        _publishRevision('Resubmit (new version)');
       case DsAct.handoff:
         _blocked('Hand off to Production Manager',
-            'Export handoff needs a print batch release — POST '
-            '/api/v1/api/batches/:id/release (design.batch.release, un-granted); '
-            'batch creation is design.batch.create (also un-granted).');
+            'Handoff creates + releases a print batch (design.batch.create / '
+            'design.batch.release — both granted to the designer). It needs a '
+            'real LOCKED proof id from the school photo flow; this screen shows '
+            'sample projects, so load real proofs to print a batch.');
       case DsAct.downloadBrief:
         _blocked('Download brief',
             'No confirmed designer endpoint streams a project brief file.');
