@@ -429,6 +429,13 @@ class Api {
       _schoolPost('/api/change-requests/$changeId/decide',
           {'decision': decision});
 
+  /// GET /api/batches — the vendor's print batches (production queue).
+  Future<List<dynamic>> listBatches() => _schoolList('/api/batches');
+
+  /// GET /api/change-requests — post-lock change control list.
+  Future<List<dynamic>> listChangeRequests() =>
+      _schoolList('/api/change-requests');
+
   /// POST /api/jobs — enqueue a background job (render/export/...).
   Future<Map<String, dynamic>> enqueueJob(String jobType, {Object? payload}) =>
       _schoolPost('/api/jobs', {

@@ -72,6 +72,11 @@ export class DesignController {
   @RequireScope('vendor')
   releaseBatch(@Req() req: any, @Param('id') batchId: string) { return this.design.releaseBatch(req.user, batchId); }
 
+  @Get('api/batches')
+  @RequirePermission('design.batch.list')
+  @RequireScope('vendor')
+  listBatches(@Req() req: any) { return this.design.listBatches(req.user); }
+
   // Change control (post-lock)
   @Post('api/designs/:id/change-requests')
   @RequirePermission('design.change.raise')
@@ -80,6 +85,11 @@ export class DesignController {
   @Post('api/change-requests/:id/decide')
   @RequirePermission('design.change.decide')
   decideChange(@Req() req: any, @Param('id') changeId: string, @Body() body: DecideChangeDto) { return this.design.decideChange(req.user, changeId, body); }
+
+  @Get('api/change-requests')
+  @RequirePermission('design.change.list')
+  @RequireScope('vendor')
+  listChangeRequests(@Req() req: any) { return this.design.listChangeRequests(req.user); }
 
   // Background workers
   @Post('api/jobs')

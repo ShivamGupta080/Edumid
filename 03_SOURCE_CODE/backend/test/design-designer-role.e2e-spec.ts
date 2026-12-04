@@ -165,6 +165,74 @@ describe('Designer role LIVE (e2e)', () => {
     expect(release.body.data.status).toBe('released');
   });
 
+  it('designer lists its print batches (design.batch.list)', async () => {
+    const vendorId = await seedVendor('DSG-G');
+    const clientId = await seedClient('DSG-G');
+    const { token, userId } = await seedVendorUser(vendorId, 'designer');
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/api/designs').set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Designer Master G', product: 'id_card' });
+    const designId = created.body.data.template_id as string;
+    const proj = await pool.query(
+      `INSERT INTO projects (client_id,name,product_kind,status,created_by) VALUES ($1,$2,'id_card','active',$3) RETURNING id`,
+      [clientId, 'DSG-G Project', userId],
+    );
+    const tv = await pool.query(`SELECT id FROM template_versions WHERE template_id=$1 ORDER BY version DESC LIMIT 1`, [designId]);
+    const inst = await pool.query(
+      `INSERT INTO project_design_instances (project_id,template_version_id,source_revision,instance_revision,status,created_by)
+       VALUES ($1,$2,1,1,'proof_locked',$3) RETURNING id`,
+      [proj.rows[0].id, tv.rows[0].id, userId],
+    );
+    const proof = await pool.query(
+      `INSERT INTO design_proof_revisions (instance_id,revision,status,proof_json,card_count)
+       VALUES ($1,1,'locked','{}'::jsonb,5) RETURNING id`,
+      [inst.rows[0].id],
+    );
+    const batch = await request(app.getHttpServer())
+      .post('/api/v1/api/batches').set('Authorization', `Bearer ${token}`)
+      .send({ proof_id: proof.rows[0].id, sheet_count: 1, card_count: 5 });
+    expect(batch.status).toBe(201);
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/api/batches').set('Authorization', `Bearer ${token}`);
+    expect(list.status).toBe(200);
+    const rows = (list.body.data ?? []) as Array<{ id?: string; batch_no?: string; status?: string }>;
+    expect(rows.some((r) => r.id === batch.body.data.batch_id)).toBe(true);
+  });
+
+  it('designer lists change requests (design.change.list)', async () => {
+    const vendorId = await seedVendor('DSG-H');
+    const clientId = await seedClient('DSG-H');
+    const { token, userId } = await seedVendorUser(vendorId, 'designer');
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/api/designs').set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Designer Master H', product: 'id_card' });
+    const designId = created.body.data.template_id as string;
+    const proj = await pool.query(
+      `INSERT INTO projects (client_id,name,product_kind,status,created_by) VALUES ($1,$2,'id_card','active',$3) RETURNING id`,
+      [clientId, 'DSG-H Project', userId],
+    );
+    const tv = await pool.query(`SELECT id FROM template_versions WHERE template_id=$1 ORDER BY version DESC LIMIT 1`, [designId]);
+    const inst = await pool.query(
+      `INSERT INTO project_design_instances (project_id,template_version_id,source_revision,instance_revision,status,created_by)
+       VALUES ($1,$2,1,1,'proof_locked',$3) RETURNING id`,
+      [proj.rows[0].id, tv.rows[0].id, userId],
+    );
+    const proof = await pool.query(
+      `INSERT INTO design_proof_revisions (instance_id,revision,status,proof_json,card_count)
+       VALUES ($1,1,'locked','{}'::jsonb,5) RETURNING id`,
+      [inst.rows[0].id],
+    );
+    const raise = await request(app.getHttpServer())
+      .post(`/api/v1/api/designs/${designId}/change-requests`).set('Authorization', `Bearer ${token}`)
+      .send({ reason: 'Fix header overlap' });
+    expect(raise.status).toBe(201);
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/api/change-requests').set('Authorization', `Bearer ${token}`);
+    expect(list.status).toBe(200);
+    const rows = (list.body.data ?? []) as Array<{ id?: string; reason?: string; status?: string }>;
+    expect(rows.some((r) => r.reason === 'Fix header overlap')).toBe(true);
+  });
+
   it('a role WITHOUT design grants is blocked (403, no permission bypass)', async () => {
     const vendorId = await seedVendor('DSG-F');
     const { token } = await seedVendorUser(vendorId, 'driver'); // driver has transport grants, not design

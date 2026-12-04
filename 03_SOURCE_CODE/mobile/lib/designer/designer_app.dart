@@ -57,10 +57,15 @@ class _DesignerAppState extends State<DesignerApp> {
   /// list; when it is empty the action honest-blocks (nothing to act on).
   List<dynamic> _designs = [];
 
+  /// The designer's LIVE change requests, loaded from GET /api/change-requests
+  /// (design.change.list). Resolving a correction targets a real change id.
+  List<dynamic> _changeRequests = [];
+
   @override
   void initState() {
     super.initState();
     _loadDesigns();
+    _loadChangeRequests();
   }
 
   Future<void> _loadDesigns() async {
@@ -73,10 +78,28 @@ class _DesignerAppState extends State<DesignerApp> {
     }
   }
 
+  Future<void> _loadChangeRequests() async {
+    try {
+      final c = await widget.api.listChangeRequests();
+      if (!mounted) return;
+      setState(() => _changeRequests = c);
+    } catch (_) {
+      // Leave _changeRequests empty — resolve then honest-blocks.
+    }
+  }
+
   /// The id of the first live design, or null when the vendor account has none.
   String? get _firstDesignId {
     if (_designs.isEmpty) return null;
     final first = _designs.first;
+    if (first is Map && first['id'] != null) return first['id'].toString();
+    return null;
+  }
+
+  /// The id of the first live change request, or null when there are none.
+  String? get _firstChangeId {
+    if (_changeRequests.isEmpty) return null;
+    final first = _changeRequests.first;
     if (first is Map && first['id'] != null) return first['id'].toString();
     return null;
   }
@@ -121,6 +144,28 @@ class _DesignerAppState extends State<DesignerApp> {
       _toast('Change request raised (design.change.raise)');
     } catch (e) {
       _toast('Apply correction failed: $e');
+    }
+  }
+
+  /// Resolve a correction by deciding the live change request (A-33).
+  /// POST /api/v1/api/change-requests/:id/decide — design.change.decide.
+  Future<void> _resolveCorrection() async {
+    final changeId = _firstChangeId;
+    if (changeId == null) {
+      _blocked('Mark resolved',
+          'No change requests in your vendor account yet — raise one first '
+          '(design.change.raise), then decide it '
+          '(POST /api/v1/api/change-requests/:id/decide).');
+      return;
+    }
+    try {
+      final res = await widget.api.decideChangeRequest(changeId, 'approve');
+      if (!mounted) return;
+      final s = res['status'];
+      _toast('Correction resolved · change request $s (design.change.decide)');
+      await _loadChangeRequests();
+    } catch (e) {
+      _toast('Mark resolved failed: $e');
     }
   }
 
@@ -254,11 +299,7 @@ class _DesignerAppState extends State<DesignerApp> {
       case DsAct.applyCorrection:
         _applyCorrection();
       case DsAct.resolveCorrection:
-        _blocked('Mark resolved',
-            'Resolving a correction is POST /api/v1/api/change-requests/:id/decide '
-            '(design.change.decide — granted to the designer). This screen shows '
-            'sample corrections; resolving needs a real change-request id from '
-            'your vendor account.');
+        _resolveCorrection();
       case DsAct.replyCorrection:
         _blocked('Reply to reviewer',
             'No designer endpoint sends a correction reply — change control '

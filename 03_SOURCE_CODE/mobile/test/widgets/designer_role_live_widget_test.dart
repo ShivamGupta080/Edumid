@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 class _StubApi implements Api {
   int listDesignsCalls = 0;
   int publishRevisionCalls = 0;
+  int listChangeRequestsCalls = 0;
+  int decideChangeCalls = 0;
 
   @override
   Future<List<dynamic>> listDesigns() async {
@@ -24,6 +26,21 @@ class _StubApi implements Api {
           {Object? designJson}) async {
     publishRevisionCalls++;
     return {'id': 'rev-1', 'design_id': designId, 'version': 1};
+  }
+
+  @override
+  Future<List<dynamic>> listChangeRequests() async {
+    listChangeRequestsCalls++;
+    return const [
+      {'id': 'cr-1', 'reason': 'Fix header overlap', 'status': 'raised'},
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> decideChangeRequest(
+      String changeId, String decision) async {
+    decideChangeCalls++;
+    return {'change_id': changeId, 'status': 'approved'};
   }
 
   @override
@@ -93,5 +110,36 @@ void main() {
     expect(api.publishRevisionCalls, greaterThanOrEqualTo(1),
         reason:
             'autosave must publish a revision (POST /api/designs/:id/revisions)');
+  });
+
+  testWidgets('shell loads LIVE change requests on launch (design.change.list)',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    expect(api.listChangeRequestsCalls, greaterThanOrEqualTo(1),
+        reason: 'shell must call GET /api/change-requests on launch');
+  });
+
+  testWidgets(
+      'resolve correction decides a REAL change request (design.change.decide)',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    expect(api.listChangeRequestsCalls, greaterThanOrEqualTo(1));
+
+    // Navigate: More tab -> Corrections quick action -> open a correction ->
+    // Mark resolved.
+    await tester.tap(find.text('More'));
+    await pumpAndDrain(tester);
+    await tester.tap(find.text('Corrections'));
+    await pumpAndDrain(tester);
+    await tester.tap(find.textContaining('Transfer Certificates').first);
+    await pumpAndDrain(tester);
+    await tester.tap(find.text('Mark resolved'));
+    await pumpAndDrain(tester);
+
+    expect(api.decideChangeCalls, greaterThanOrEqualTo(1),
+        reason:
+            'resolve must decide a change request (POST /api/change-requests/:id/decide)');
   });
 }

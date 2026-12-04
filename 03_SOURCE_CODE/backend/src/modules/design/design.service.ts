@@ -277,6 +277,26 @@ export class DesignService {
     return { data: { change_id: changeId, status: decision === 'approve' ? 'approved' : 'rejected', new_proof_rev: newRev } };
   }
 
+  // ---------------- Read endpoints (vendor-side production/correction views) ----------------
+
+  /** GET /api/batches — the vendor's print batches (production queue). */
+  async listBatches(user: AuthedUser) {
+    const rows = await this.pool.query(
+      `SELECT id, batch_no, proof_id, sheet_count, card_count, status, created_at, released_at
+       FROM print_batches ORDER BY created_at DESC LIMIT 100`,
+    );
+    return { data: rows.rows };
+  }
+
+  /** GET /api/change-requests — post-lock change control list. */
+  async listChangeRequests(user: AuthedUser) {
+    const rows = await this.pool.query(
+      `SELECT id, proof_id, raised_by, reason, scope, status, decision_by, decision_at, new_proof_rev
+       FROM change_requests ORDER BY id DESC LIMIT 100`,
+    );
+    return { data: rows.rows };
+  }
+
   // ---------------- Background workers ----------------
 
   /** POST /api/jobs — enqueue a background job (bulk assign / render / print). */
