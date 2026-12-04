@@ -557,6 +557,65 @@ export class ReprintService {
     return { data: this.projectRequest(upd.rows[0]) };
   }
 
+  // ─────────────── C8=A release to production (linked reprint sub-batch) ───────────────
+
+  /**
+   * POST /reprint/:id/release-production — C8=A. A vendor-side approver or Super Admin
+   * releases an APPROVED reprint (school-approved + vendor-resolved) into the existing
+   * print pipeline as a LINKED REPRINT SUB-BATCH: a production_jobs row tagged with the
+   * reprint id is created on the ORIGINAL print_order; reprint_requests.linked_order_id
+   * → original order and linked_subbatch_id → that job; the reprint moves to
+   * `in_production`. The print route is `routing_target` (vendor_self_print → the
+   * assigned vendor's own print manager; admin_print → the Admin/Platform Print Manager).
+   */
+  async releaseProduction(user: AuthedUser, id: string) {
+    if (!this.isApprover(user)) {
+      throw new ForbiddenException({
+        code: 'RELEASE_NOT_PERMITTED',
+        message: 'Only a vendor-side approver or Super Admin may release a reprint to production (C8=A)',
+      });
+    }
+    const scope = this.scopePredicate(user);
+    const r = await this.pool.query(
+      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${scope.params.length + 1} AND ${scope.sql}`,
+      [...scope.params, id],
+    );
+    const row = r.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND', message: 'Reprint not found' });
+    if (row.status !== 'approved') {
+      throw new BadRequestException({
+        code: 'NOT_APPROVED',
+        message: 'Only an approved reprint (school-approved + vendor-resolved) can be released to production (C8=A)',
+      });
+    }
+    const job = await this.pool.query(
+      `INSERT INTO production_jobs (print_order_id, status, released_at, reprint_id)
+       VALUES ($1, 'released', now(), $2) RETURNING id`,
+      [row.order_id, id],
+    );
+    const jobId = job.rows[0].id;
+    const upd = await this.pool.query(
+      `UPDATE reprint_requests
+          SET status = 'in_production', linked_order_id = $1, linked_subbatch_id = $2, updated_at = now()
+        WHERE id = $3 RETURNING *`,
+      [row.order_id, jobId, id],
+    );
+    await this.audit(id, 'production.release', user.sub, 'approved', 'in_production', {
+      print_order_id: row.order_id,
+      subbatch_id: jobId,
+      routing_target: row.routing_target ?? null,
+    });
+    return {
+      data: {
+        reprint_id: id,
+        subbatch_id: jobId,
+        print_order_id: row.order_id,
+        routing_target: row.routing_target ?? null,
+        status: 'in_production',
+      },
+    };
+  }
+
   // ─────────────── C9=B dedicated evidence storage ───────────────
 
   /**

@@ -337,6 +337,57 @@ describe('ReprintService', () => {
     expect(res.data.routing_target).toBe(null);
   });
 
+  // ── C8=A release to production (linked reprint sub-batch) ──
+
+  it('releases an approved reprint as a linked reprint sub-batch (C8=A): creates the production job + links + in_production', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+          ? {
+              rows: [{
+                id: 'rp-1', order_id: 'order-1', project_id: 'project-1', status: 'approved',
+                charge_responsibility: 'vendor', billable: false, routing_target: 'vendor_self_print',
+              }],
+            }
+          : undefined,
+      (sql: string) =>
+        sql.includes('INTO production_jobs')
+          ? { rows: [{ id: 'job-1', print_order_id: 'order-1', status: 'released', reprint_id: 'rp-1' }] }
+          : undefined,
+      (sql: string) =>
+        sql.includes("SET status = 'in_production'")
+          ? { rows: [{ id: 'rp-1', status: 'in_production', linked_order_id: 'order-1', linked_subbatch_id: 'job-1' }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).releaseProduction(mainVendor, 'rp-1');
+    expect(res.data.subbatch_id).toBe('job-1');
+    expect(res.data.status).toBe('in_production');
+    expect(res.data.routing_target).toBe('vendor_self_print');
+    const jobIns = pool.calls.find((c) => c.sql.includes('INTO production_jobs'))!;
+    expect(jobIns.params[0]).toBe('order-1'); // print_order_id = original order
+    expect(jobIns.params).toContain('rp-1');  // reprint_id tags the sub-batch
+    const upd = pool.calls.find((c) => c.sql.includes("SET status = 'in_production'"))!;
+    expect(upd.params).toContain('order-1');  // linked_order_id
+    expect(upd.params).toContain('job-1');    // linked_subbatch_id
+  });
+
+  it('refuses to release a reprint that is not yet approved (C8=A)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+          ? { rows: [{ id: 'rp-1', order_id: 'order-1', status: 'pending' }] }
+          : undefined,
+    ]);
+    const svc = new ReprintService(pool as any);
+    await expect(svc.releaseProduction(mainVendor, 'rp-1')).rejects.toThrow(BadRequestException);
+  });
+
+  it('only a vendor-side approver or Super Admin may release to production', async () => {
+    const pool = mockPool();
+    const svc = new ReprintService(pool as any);
+    await expect(svc.releaseProduction(principal, 'rp-1')).rejects.toThrow(ForbiddenException);
+  });
+
   it('an explicit decision="hold" is held for investigation without finalising charges (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
     const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { decision: 'hold' });

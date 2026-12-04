@@ -61,6 +61,13 @@ export class ReprintController {
     return this.reprint.setRate(req.user as AuthedUser, dto);
   }
 
+  /** POST /reprint/:id/release-production — C8=A release an approved reprint as a linked reprint sub-batch. */
+  @Post(':id/release-production')
+  @HttpCode(HttpStatus.OK)
+  async releaseProduction(@Req() req: any, @Param('id') id: string) {
+    return this.reprint.releaseProduction(req.user as AuthedUser, id);
+  }
+
   /** POST /reprint/evidence — C9=B upload a reprint/correction evidence file; returns an opaque evidence_ref. */
   @Post('evidence')
   @HttpCode(HttpStatus.CREATED)
