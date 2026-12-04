@@ -11,11 +11,9 @@
 > | 2 | Type-2 data-correction module — D6=A raise/teacher-approve(C24)/sign-off(any-of-4)/update(C7·C36)/reject (migration 0034) | 11/11 | `489b22a` |
 > | 3 | C9=B dedicated evidence upload — `POST /reprint/evidence`, magic-byte MIME sniff, 10 MB cap, private store, opaque `evidence_ref` (migration 0035) | 31/31 (reprint incl. 3 evidence) | `e7ded2e` |
 > | 4 | Reprint + data-correction **flow prototype** (mobile, Material You) — 5-step: raise → teacher-approve → sign-off → reprint(C38 preview) → track | UI (verified render) | `01b1619` |
+> | 5 | **C8=A release to production** — `POST /reprint/:id/release-production` creates the linked reprint sub-batch (production_jobs row tagged `reprint_id` on the original order), links `linked_order_id`/`linked_subbatch_id`, status → `in_production` (migration 0037 extends the status CHECK); vendor/SA scope, audited | 40/40 (reprint) | `1dcf268` |
 >
-> **Remaining:** C8=A linked reprint sub-batch *release action* (production-side —
-> `reprint_requests.linked_order_id`/`linked_subbatch_id` columns + `projectRequest`
-> surfacing are ready; the production-workflow release step needs a production-module
-> integration decision), full web-console screens, and the ~30-case test matrix.
+> **Remaining:** full web-console screens (principal/teacher/staff reprint + correction views), the formal ~30-case test matrix, and sync of the remaining spec docs (billing, UI, DB/API).
 
 ---
 
