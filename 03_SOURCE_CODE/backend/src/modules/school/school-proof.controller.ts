@@ -1,10 +1,11 @@
-import { Controller, Param, Post, Body, Req, HttpCode, HttpStatus, ForbiddenException, NotFoundException, Inject, Injectable } from '@nestjs/common';
+import { Controller, Param, Post, Get, Body, Req, HttpCode, HttpStatus, ForbiddenException, NotFoundException, BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { Abac } from '../../common/abac/abac.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { DB_POOL } from '../db/db.module';
 import { BulkSignOffDto } from './dto/bulk-sign-off.dto';
+import { GrantDelegationDto, DELEGABLE_AUTHORITIES } from './dto/grant-delegation.dto';
 
 /**
  * School-side proof sign-off (C36/C88/C89). RBAC lets the Principal
@@ -43,6 +44,125 @@ export class SchoolProofService {
     );
     await this.pool.query(`UPDATE proofs SET status = 'approved', updated_at = now() WHERE id = $1`, [proofId]);
     return { data: { proof_id: proofId, status: 'approved', signed_by: user.sub } };
+  }
+
+  /**
+   * R-2 delegation grant (POST /school/delegations). A campus Principal
+   * (school_admin / super_principal / admin) delegates one of the C88
+   * authorities to a VP/Coordinator, scoped to a campus (never cross-campus,
+   * C22) and optionally time-boxed (expires_at — R-2 conditions #2/#7). The
+   * grant is audited (delegation.granted). A delegate that already holds the
+   * authority natively is rejected (redundant) — a delegation is only for a
+   * NON-native actor.
+   */
+  async grantDelegation(user: AuthedUser, dto: GrantDelegationDto) {
+    const NATIVE = new Set(['school_admin', 'super_principal', 'admin']);
+    if (!NATIVE.has(user.role)) {
+      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may grant a delegation' });
+    }
+    const clientId = dto.client_id ?? user.client;
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (dto.client_id && user.client && dto.client_id !== user.client) {
+      throw new ForbiddenException({ code: 'NOT_IN_CAMPUS_SCOPE', message: 'Cannot delegate to another campus' });
+    }
+    if (dto.delegate_id === user.sub) {
+      throw new BadRequestException({ code: 'SELF_DELEGATION', message: 'A Principal cannot delegate to itself' });
+    }
+    const del = await this.pool.query(
+      `SELECT ur.user_id, r.key AS role_key, u.client_id AS user_client
+         FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+         JOIN users u ON u.id = ur.user_id
+        WHERE ur.user_id = $1 LIMIT 1`,
+      [dto.delegate_id],
+    );
+    if (!del.rows[0]) throw new NotFoundException({ code: 'DELEGATE_NOT_FOUND' });
+    // The delegate must belong to the delegation's campus (C22 — never a
+    // cross-campus grant; a delegate from another school is rejected).
+    if (del.rows[0].user_client && del.rows[0].user_client !== clientId) {
+      throw new ForbiddenException({ code: 'NOT_IN_CAMPUS_SCOPE', message: 'Delegate belongs to another campus' });
+    }
+    // A native authority holder (school_admin / super_principal / admin) never
+    // needs a delegation — it exercises the authority directly (RBAC + guard
+    // NATIVE bypass). Delegating to one is redundant.
+    if (NATIVE.has(del.rows[0].role_key)) {
+      throw new BadRequestException({ code: 'ALREADY_NATIVE', message: 'Delegate holds the authority natively; no delegation needed' });
+    }
+
+    let expiresAt: string | null = null;
+    if (dto.expires_at) {
+      const e = new Date(dto.expires_at);
+      if (Number.isNaN(e.getTime())) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'expires_at is not a valid date' });
+      }
+      if (e.getTime() <= Date.now()) {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'expires_at must be in the future' });
+      }
+      expiresAt = e.toISOString();
+    }
+
+    const ins = await this.pool.query(
+      `INSERT INTO delegations (principal_id, delegate_id, authority, client_id, expires_at)
+       VALUES ($1,$2,$3,$4,$5)
+       RETURNING id, principal_id, delegate_id, authority, client_id, is_active, granted_at, revoked_at, expires_at`,
+      [user.sub, dto.delegate_id, dto.authority, clientId, expiresAt],
+    );
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1,'delegation.granted',$2,$3,$4)`,
+      [user.sub, `delegations:${ins.rows[0].id}`, `client:${clientId}`,
+        JSON.stringify({ authority: dto.authority, delegate_id: dto.delegate_id, expires_at: expiresAt })],
+    );
+    return { data: ins.rows[0] };
+  }
+
+  /**
+   * R-2 delegation revoke (POST /school/delegations/:id/revoke). Only the
+   * delegating Principal (or a native authority holder in the same campus) may
+   * revoke. Sets is_active=FALSE + revoked_at=now() so the very next request is
+   * denied (R-2 condition #7: revocation immediately invalidates). Audited.
+   */
+  async revokeDelegation(user: AuthedUser, id: string) {
+    const row = await this.pool.query(`SELECT * FROM delegations WHERE id = $1`, [id]);
+    const d = row.rows[0];
+    if (!d) throw new NotFoundException({ code: 'DELEGATION_NOT_FOUND' });
+    const NATIVE = new Set(['school_admin', 'super_principal', 'admin']);
+    const sameCampus = !user.client || !d.client_id || d.client_id === user.client;
+    if (!(d.principal_id === user.sub || (NATIVE.has(user.role) && sameCampus))) {
+      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only the delegating Principal may revoke' });
+    }
+    const up = await this.pool.query(
+      `UPDATE delegations SET is_active = FALSE, revoked_at = now() WHERE id = $1
+       RETURNING id, principal_id, delegate_id, authority, client_id, is_active, granted_at, revoked_at, expires_at`,
+      [id],
+    );
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1,'delegation.revoked',$2,$3,$4)`,
+      [user.sub, `delegations:${id}`, `client:${user.client ?? d.client_id ?? null}`,
+        JSON.stringify({ authority: d.authority, delegate_id: d.delegate_id })],
+    );
+    return { data: up.rows[0] };
+  }
+
+  /**
+   * R-2 delegation list (GET /school/delegations). A campus Principal sees the
+   * delegations it granted + all delegations on its campus (empty-not-leak: a
+   * different campus returns nothing).
+   */
+  async listDelegations(user: AuthedUser) {
+    if (!user.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT d.id, d.principal_id, d.delegate_id, d.authority, d.client_id,
+              d.is_active, d.granted_at, d.revoked_at, d.expires_at,
+              dp.full_name AS delegate_name, pp.full_name AS principal_name
+         FROM delegations d
+         LEFT JOIN users dp ON dp.id = d.delegate_id
+         LEFT JOIN users pp ON pp.id = d.principal_id
+        WHERE d.client_id = $1 OR d.principal_id = $2
+        ORDER BY d.granted_at DESC`,
+      [user.client, user.sub],
+    );
+    return { data: r.rows };
   }
 
   /**
@@ -118,5 +238,36 @@ export class SchoolProofController {
   @Abac({ delegated: 'proof.approve' })
   async bulkSignOff(@Req() req: any, @Body() dto: BulkSignOffDto) {
     return this.school.bulkSignOff(req.user as AuthedUser, dto.proofIds);
+  }
+
+  /**
+   * R-2 delegation grant. Only a campus Principal (school_admin / super_principal
+   * / admin) may delegate one of the C88 authorities, scoped to its campus and
+   * optionally time-boxed. The grant is audited (delegation.granted).
+   */
+  @Post('delegations')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  async grantDelegation(@Req() req: any, @Body() dto: GrantDelegationDto) {
+    return this.school.grantDelegation(req.user as AuthedUser, dto);
+  }
+
+  /**
+   * R-2 delegation revoke. Only the delegating Principal (or a native authority
+   * holder in the same campus) may revoke; the very next request is denied.
+   * Audited (delegation.revoked).
+   */
+  @Post('delegations/:id/revoke')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async revokeDelegation(@Req() req: any, @Param('id') id: string) {
+    return this.school.revokeDelegation(req.user as AuthedUser, id);
+  }
+
+  /** R-2 delegation list — a campus Principal's granted + campus delegations. */
+  @Get('delegations')
+  @RequireScope('client')
+  async listDelegations(@Req() req: any) {
+    return this.school.listDelegations(req.user as AuthedUser);
   }
 }

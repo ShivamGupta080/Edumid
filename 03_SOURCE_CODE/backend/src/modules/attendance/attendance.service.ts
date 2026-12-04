@@ -434,10 +434,18 @@ export class AttendanceService {
     );
     if (r.rowCount) return true;
     const d = await this.pool.query(
-      `SELECT 1 FROM delegations
-        WHERE delegate_id = $1 AND authority = 'attendance.override'
-          AND is_active = TRUE AND revoked_at IS NULL
-          AND ($2::uuid IS NULL OR client_id = $2::uuid OR client_id IS NULL)
+      `SELECT 1 FROM delegations d
+        WHERE d.delegate_id = $1 AND d.authority = 'attendance.override'
+          AND d.is_active = TRUE AND d.revoked_at IS NULL
+          AND (d.expires_at IS NULL OR d.expires_at > now())
+          AND ($2::uuid IS NULL OR d.client_id = $2::uuid OR d.client_id IS NULL)
+          AND EXISTS (
+            SELECT 1 FROM roles ro
+              JOIN user_roles ur ON ur.role_id = ro.id
+              JOIN role_permissions rp ON rp.role_id = ro.id
+              JOIN permissions p ON p.id = rp.permission_id
+             WHERE ur.user_id = d.principal_id AND p.key = d.authority
+          )
         LIMIT 1`,
       [user.sub, clientId],
     );

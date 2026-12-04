@@ -610,7 +610,7 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     const { clientId } = await seedSchool('pwr1');
     const principal = await seedSchoolUser(clientId, 'school_admin');
     const cls = await seedClass(clientId, principal.userId, 'Class 3-A');
-    const phone = '+919876543210';
+    const phone = uniquePhone(); // per-run unique — the DB persists between runs
     const w1 = await seedWardWithParent(clientId, cls.classId, 'PWR-1001', 'Ward One', phone);
     await seedWardWithParent(clientId, cls.classId, 'PWR-1002', 'Ward Two', phone);
     const parent = await seedParent(clientId, phone);
@@ -633,7 +633,7 @@ describe('Student identity + staff + principal finance (e2e)', () => {
 
   it('a parent with no phone-matched students gets an empty ward list', async () => {
     const { clientId } = await seedSchool('pwr2');
-    const parent = await seedParent(clientId, '+919800000001'); // no student matches
+    const parent = await seedParent(clientId, uniquePhone()); // no student matches
     const res = await request(app.getHttpServer())
       .get('/api/v1/parent/wards').set('Authorization', `Bearer ${parent.token}`);
     expect(res.status).toBe(200);

@@ -220,4 +220,59 @@ describe('M6 finance (e2e)', () => {
       .get(`/api/v1/clients/${clientId}/invoices`);
     expect(unauth.status).toBe(401);
   });
+
+  /** Build a Razorpay `payment_link.paid` event. The payment entity id (pay_…)
+   *  DIFFERS from the link entity id (plink_…) — the R-3 correlation case. */
+  function linkPaidEvent(eventId: string, linkId: string, payId: string, amountPaise: number, currency = 'INR') {
+    return {
+      entity: 'event',
+      id: eventId,
+      type: 'payment_link.paid',
+      payload: {
+        payment: { entity: { id: payId, amount: amountPaise, currency, status: 'captured' } },
+        payment_link: { entity: { id: linkId, status: 'paid' } },
+      },
+    };
+  }
+
+  it('payment_link.paid correlates by the LINK id (plink_…), not the payment id (R-3)', async () => {
+    const { token, clientId } = await seedVendor('mID9006', 'sc9006');
+    const inv = await request(app.getHttpServer())
+      .post(`/api/v1/clients/${clientId}/invoices`).set('Authorization', `Bearer ${token}`)
+      .send({ amount: 30000 });
+    const invoiceId = inv.body.data.id;
+
+    // the outbound gateway stores the LINK id as gateway_ref (public.service.ts)
+    await request(app.getHttpServer())
+      .post(`/api/v1/invoices/${invoiceId}/initiate-payment`).set('Authorization', `Bearer ${token}`)
+      .send({ amount: 30000, gateway_ref: 'plink_LINK1' });
+
+    // webhook: payment.entity.id is pay_LINK1 — a DIFFERENT id space. Only the
+    // link id correlates. Must mark paid, not NO_PAYMENT_INTENT.
+    const wh = await postWebhook(linkPaidEvent('evt_LINK1', 'plink_LINK1', 'pay_LINK1', 3000000));
+    expect(wh.status).toBe(200);
+    expect(wh.body.data.status).toBe('processed');
+    expect(wh.body.data.invoice_status).toBe('paid');
+
+    const pay = await pool.query(`SELECT status FROM payments WHERE gateway_ref = $1`, ['plink_LINK1']);
+    expect(pay.rows[0].status).toBe('successful');
+  });
+
+  it('payment_link.paid with NO server intent → flagged NO_PAYMENT_INTENT, never Successful (C87 safe)', async () => {
+    const { token, clientId } = await seedVendor('mID9007', 'sc9007');
+    const inv = await request(app.getHttpServer())
+      .post(`/api/v1/clients/${clientId}/invoices`).set('Authorization', `Bearer ${token}`)
+      .send({ amount: 12000 });
+    const invoiceId = inv.body.data.id;
+    // no initiate-payment for this link — no gateway_ref row exists
+    const wh = await postWebhook(linkPaidEvent('evt_LINK2', 'plink_LINK2', 'pay_LINK2', 1200000));
+    expect(wh.status).toBe(200);
+    expect(wh.body.data.status).toBe('flagged');
+    expect(wh.body.data.reason).toBe('NO_PAYMENT_INTENT');
+    // invoice stays issued, no successful payment row for the link
+    const invStatus = await pool.query('SELECT status FROM invoices WHERE id = $1', [invoiceId]);
+    expect(invStatus.rows[0].status).toBe('issued');
+    const pay = await pool.query(`SELECT status FROM payments WHERE gateway_ref = $1`, ['plink_LINK2']);
+    expect(pay.rows.length).toBe(0);
+  });
 });

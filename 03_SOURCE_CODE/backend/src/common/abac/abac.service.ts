@@ -58,6 +58,11 @@ export class AbacService {
    * Whether a delegation grants `authority` to the delegate on a campus.
    * A VP/Coordinator only exercises a delegated authority when an ACTIVE,
    * campus-matching delegation row exists (C88/C89: delegated, audited).
+   *
+   * R-2 HARDENING (condition #2/#6/#7): the row must ALSO be un-expired
+   * (`expires_at` NULL or in the future) AND the DELEGATOR (principal_id) must
+   * STILL natively hold the authority's permission key — a stale delegation
+   * cannot outlive the delegator's own permission loss.
    */
   async hasDelegation(
     delegateId: string,
@@ -65,9 +70,17 @@ export class AbacService {
     clientId?: string | null,
   ): Promise<boolean> {
     const res = await this.pool.query(
-      `SELECT 1 FROM delegations
-        WHERE delegate_id = $1 AND authority = $2 AND is_active = TRUE AND revoked_at IS NULL
-          AND ($3::uuid IS NULL OR client_id = $3::uuid OR client_id IS NULL)
+      `SELECT 1 FROM delegations d
+        WHERE d.delegate_id = $1 AND d.authority = $2 AND d.is_active = TRUE AND d.revoked_at IS NULL
+          AND (d.expires_at IS NULL OR d.expires_at > now())
+          AND ($3::uuid IS NULL OR d.client_id = $3::uuid OR d.client_id IS NULL)
+          AND EXISTS (
+            SELECT 1 FROM roles ro
+              JOIN user_roles ur ON ur.role_id = ro.id
+              JOIN role_permissions rp ON rp.role_id = ro.id
+              JOIN permissions p ON p.id = rp.permission_id
+             WHERE ur.user_id = d.principal_id AND p.key = d.authority
+          )
         LIMIT 1`,
       [delegateId, authority, clientId ?? null],
     );
