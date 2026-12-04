@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID Console — Teacher (Reprint &amp; Corrections)</title>
+<style>
+/* EdumID Web Console — Material 3 tokens (seed #4F5BD5, web-adapted) */
+:root{
+  --primary:#4F5BD5; --on-primary:#FFFFFF; --primary-container:#E2E7FF; --on-primary-container:#00105C;
+  --secondary:#5B5D72; --on-secondary:#FFFFFF; --secondary-container:#E0E0F9; --on-secondary-container:#191A2C;
+  --tertiary:#6B52B5; --tertiary-container:#E8DDFF; --on-tertiary-container:#22005D;
+  --surface:#FBF8FF; --surface-container-lowest:#FFFFFF; --surface-container-low:#F5F2FA;
+  --surface-container:#EFEDF5; --surface-container-high:#E9E7F0; --surface-container-highest:#E3E1EA;
+  --on-surface:#1A1B21; --on-surface-variant:#45464F; --outline:#767780; --outline-variant:#C6C6D0;
+  --inverse-surface:#2F3036; --inverse-on-surface:#F1F0F7;
+  --success:#1E8E5A; --success-container:#CFF2E1; --on-success-container:#00210F;
+  --warn:#8A5A00; --warn-container:#FFDEA1; --on-warn-container:#2B1700;
+  --danger:#B3261E; --danger-container:#FCD9D6; --on-danger-container:#410001;
+  --info:#0B6BCB; --info-container:#D3E4FF; --on-info-container:#0B3D7A;
+  --r-sm:8px; --r-md:12px; --r-lg:20px; --r-full:999px;
+  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+  --elev-3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);
+  --sidebar:256px;
+}
+[data-theme="dark"]{
+  --primary:#B9C3FF; --on-primary:#232D6F; --primary-container:#39459D; --on-primary-container:#E2E7FF;
+  --secondary:#C4C5DD; --on-secondary:#2C2D42; --secondary-container:#434458; --on-secondary-container:#E0E0F9;
+  --tertiary:#D0BDFF; --tertiary-container:#52358C; --on-tertiary-container:#E8DDFF;
+  --surface:#131318; --surface-container-lowest:#0D0D11; --surface-container-low:#1B1B21;
+  --surface-container:#1F1F26; --surface-container-high:#292930; --surface-container-highest:#34343C;
+  --on-surface:#E4E1EA; --on-surface-variant:#C6C6D0; --outline:#90909A; --outline-variant:#45454E;
+  --inverse-surface:#E4E1EA; --inverse-on-surface:#2F3036;
+  --success:#8BD5AE; --success-container:#0B3D26; --on-success-container:#CFF2E1;
+  --warn:#F5C86B; --warn-container:#4A3300; --on-warn-container:#FFDEA1;
+  --danger:#F2B8B5; --danger-container:#5C1A16; --on-danger-container:#FCD9D6;
+  --info:#A8C8FF; --info-container:#0B3D7A; --on-info-container:#D3E4FF;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:Roboto,"Segoe UI",system-ui,sans-serif; background:var(--surface-container-low); color:var(--on-surface); font-size:14px; line-height:1.5}
+button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
+input,select,textarea{font:inherit; color:var(--on-surface); background:var(--surface-container-lowest); border:1px solid var(--outline-variant); border-radius:var(--r-sm); padding:10px 12px; width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary); outline-offset:1px}
+.mdl{display:flex; min-height:100vh}
+.sb{width:var(--sidebar); flex:0 0 var(--sidebar); background:var(--surface-container); border-right:1px solid var(--outline-variant); display:flex; flex-direction:column; padding:16px 12px; gap:4px; position:sticky; top:0; height:100vh}
+.sb .brand{display:flex; align-items:center; gap:10px; padding:8px 10px 16px; font-weight:600; font-size:15px}
+.sb .brand .lg{width:34px; height:34px; border-radius:10px; background:var(--primary); color:var(--on-primary); display:grid; place-items:center; font-weight:700}
+.sb .brand small{display:block; font-weight:400; color:var(--on-surface-variant); font-size:11px}
+.sb .nav{display:flex; flex-direction:column; gap:2px}
+.sb .nav .item{display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:var(--r-md); color:var(--on-surface-variant); font-weight:500}
+.sb .nav .item svg{width:20px; height:20px; flex:0 0 20px}
+.sb .nav .item:hover{background:var(--surface-container-high)}
+.sb .nav .item.on{background:var(--secondary-container); color:var(--on-secondary-container)}
+.sb .foot{margin-top:auto; font-size:11px; color:var(--on-surface-variant); padding:10px}
+.mn{flex:1; min-width:0; display:flex; flex-direction:column}
+.top{background:var(--surface); border-bottom:1px solid var(--outline-variant); padding:14px 24px; display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:5}
+.top h1{font-size:18px; font-weight:600}
+.top .crumb{color:var(--on-surface-variant); font-size:13px}
+.top .sp{flex:1}
+.user{display:flex; align-items:center; gap:10px; font-size:13px}
+.user .av{width:34px; height:34px; border-radius:50%; background:var(--tertiary-container); color:var(--on-tertiary-container); display:grid; place-items:center; font-weight:700}
+.cn{padding:24px; display:flex; flex-direction:column; gap:20px; max-width:1200px; width:100%}
+.kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:16px}
+.kpi{background:var(--surface); border-radius:var(--r-lg); padding:16px 18px; box-shadow:var(--elev-1); display:flex; flex-direction:column; gap:2px}
+.kpi .lbl{color:var(--on-surface-variant); font-size:12px; font-weight:500}
+.kpi .val{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:11px; color:var(--on-surface-variant)}
+.card{background:var(--surface); border-radius:var(--r-lg); box-shadow:var(--elev-1); overflow:hidden}
+.card .hd{padding:16px 20px; border-bottom:1px solid var(--outline-variant); display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.card .hd h2{font-size:15px; font-weight:600; flex:1}
+.bd{padding:20px}
+.bd.p0{padding:0}
+.tabs{display:flex; gap:4px; padding:4px; background:var(--surface-container-high); border-radius:var(--r-md); width:fit-content}
+.tabs .t{padding:8px 16px; border-radius:var(--r-sm); font-weight:500; color:var(--on-surface-variant)}
+.tabs .t.on{background:var(--primary); color:var(--on-primary)}
+table{width:100%; border-collapse:collapse}
+th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--on-surface-variant); padding:8px 12px; border-bottom:1px solid var(--outline-variant)}
+td{padding:12px; border-bottom:1px solid var(--outline-variant); vertical-align:middle; font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.chip{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:var(--r-full); font-size:11px; font-weight:600; white-space:nowrap}
+.chip.pending{background:var(--warn-container); color:var(--on-warn-container)}
+.chip.approved{background:var(--info-container); color:var(--on-info-container)}
+.chip.teacher_approved{background:var(--info-container); color:var(--on-info-container)}
+.chip.signed_off{background:var(--primary-container); color:var(--on-primary-container)}
+.chip.in_production{background:var(--primary-container); color:var(--on-primary-container)}
+.chip.billed{background:var(--success-container); color:var(--on-success-container)}
+.chip.rejected,.chip.cancelled{background:var(--danger-container); color:var(--on-danger-container)}
+.chip.hold{background:var(--surface-container-highest); color:var(--on-surface-variant)}
+.route{font-size:11px; font-weight:600; padding:3px 8px; border-radius:var(--r-full)}
+.route.vendor_self_print{background:var(--tertiary-container); color:var(--on-tertiary-container)}
+.route.admin_print{background:var(--info-container); color:var(--on-info-container)}
+.route.na{background:var(--surface-container-highest); color:var(--on-surface-variant)}
+.btn{display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:var(--r-sm); font-weight:600; font-size:13px}
+.btn.pri{background:var(--primary); color:var(--on-primary)}
+.btn.sec{background:var(--secondary-container); color:var(--on-secondary-container)}
+.btn.ghost{border:1px solid var(--outline-variant); color:var(--on-surface)}
+.btn.danger{background:var(--danger-container); color:var(--on-danger-container)}
+.btn.sm{padding:5px 10px; font-size:12px}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+.g{display:grid; gap:20px}
+.g2{grid-template-columns:1fr 1fr}
+.frm{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.frm .full{grid-column:1/-1}
+.fld label{display:block; font-size:12px; font-weight:600; margin-bottom:6px; color:var(--on-surface-variant)}
+.fld .hint{font-size:11px; color:var(--on-surface-variant); margin-top:4px}
+.muted{color:var(--on-surface-variant); font-size:12px}
+.badge{display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:var(--r-full); font-size:11px; font-weight:600; background:var(--surface-container-high); color:var(--on-surface-variant)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){:root{--sidebar:76px} .sb{width:76px; flex-basis:76px} .sb .brand span,.sb .nav .item span,.sb .foot{display:none} .sb .nav .item{justify-content:center}}
+@media(max-width:640px){.kpis{grid-template-columns:1fr} .g2,.frm{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="mdl">
+  <aside class="sb">
+    <div class="brand"><div class="lg">E</div><span>EdumID<small>Teacher Console</small></span></div>
+    <nav class="nav">
+      <div class="item on" data-nav="class" onclick="TC_nav('class')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg><span>My Class</span></div>
+      <div class="item" data-nav="corrections" onclick="TC_nav('corrections')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><span>Corrections</span></div>
+      <div class="item" data-nav="raise" onclick="TC_nav('raise')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><span>Raise</span></div>
+    </nav>
+    <div class="foot">Teacher · PHASE-1 · C24 class review · D6=A</div>
+  </aside>
+  <div class="mn">
+    <div class="top">
+      <h1>Teacher — Reprint &amp; Corrections</h1>
+      <span class="crumb" id="crumb">My Class</span>
+      <div class="sp"></div>
+      <div class="user"><div class="av">MK</div><div><strong>Meera Kulkarni</strong><div class="muted">Class 7-B · Sunrise Public School</div></div></div>
+    </div>
+    <main class="cn" id="app"></main>
+  </div>
+</div>
+<script>
+/* Teacher console — namespaced TC_ (class-scoped reprint + D6=A corrections) */
+var TC = {
+  nav: 'class', raiseTab: 'reprint',
+  reprints: [
+    {id:'RP-1042', student:'Aarav Sharma', reason:'school_data_error', status:'in_production', routing:'vendor_self_print', charge:'₹110', when:'02 Dec 2026'},
+    {id:'RP-1031', student:'Ananya Rao', reason:'delivery_discrepancy', status:'pending', routing:'na', charge:'FREE', when:'04 Dec 2026'},
+    {id:'RP-1028', student:'Rohan Verma', reason:'changed_photo', status:'hold', routing:'na', charge:'₹110', when:'01 Dec 2026'}
+  ],
+  corrections: [
+    {id:'CR-201', student:'Diya Patel', field:'Blood Group', old:'O+', correct:'A+', status:'pending', when:'04 Dec 2026'},
+    {id:'CR-198', student:'Kabir Singh', field:'Guardian Name', old:'Rakesh', correct:'Rajesh', status:'teacher_approved', when:'04 Dec 2026'},
+    {id:'CR-195', student:'Ishita Gupta', field:'Address', old:'12 MG Road', correct:'14 MG Road', status:'signed_off', when:'03 Dec 2026'},
+    {id:'CR-192', student:'Vivaan Joshi', field:'Date of Birth', old:'03/07/2012', correct:'03/07/2011', status:'rejected', when:'02 Dec 2026'}
+  ]
+};
+var TC_REASONS = {
+  school_data_error:'School data error (billable ₹110)', changed_photo:'Photo changed (billable ₹110)',
+  lost_damaged:'Lost / damaged (billable ₹110)', duplicate_request:'Duplicate request (billable ₹110)',
+  production_defect:'Production defect (vendor fault, FREE)', delivery_discrepancy:'Marked delivered but not received (vendor, FREE)',
+  other:'Other / unclear (hold)'
+};
+function TC_stChip(st){
+  var m={pending:'pending',teacher_approved:'teacher_approved',signed_off:'signed_off',rejected:'rejected',hold:'hold',in_production:'in_production',billed:'billed',cancelled:'cancelled',approved:'approved'};
+  var l={pending:'Pending',teacher_approved:'Teacher approved',signed_off:'Signed off',rejected:'Rejected',hold:'Hold',in_production:'In production',billed:'Billed',cancelled:'Cancelled',approved:'Approved'};
+  return '<span class="chip '+(m[st]||'hold')+'">'+(l[st]||st)+'</span>';
+}
+function TC_route(r){
+  if(r==='vendor_self_print') return '<span class="route vendor_self_print">Vendor self-print (Type-1)</span>';
+  if(r==='admin_print') return '<span class="route admin_print">Admin Print Manager (Type-2)</span>';
+  return '<span class="route na">—</span>';
+}
+function TC_app(){ return document.getElementById('app'); }
+function TC_nav(n){ TC.nav=n; document.querySelectorAll('.sb .item').forEach(function(e){e.classList.toggle('on', e.getAttribute('data-nav')===n);}); document.getElementById('crumb').textContent=({class:'My Class',corrections:'Corrections',raise:'Raise a request'})[n]; TC_render(); }
+function TC_kpis(){
+  var rp=TC.reprints, cr=TC.corrections;
+  var pend=rp.filter(function(r){return r.status==='pending';}).length;
+  var tpend=cr.filter(function(c){return c.status==='pending';}).length;
+  var so=cr.filter(function(c){return c.status==='signed_off';}).length;
+  return '<div class="kpis">'
+    +'<div class="kpi"><span class="lbl">My reprints</span><span class="val">'+rp.length+'</span><span class="sub">'+pend+' pending school approval</span></div>'
+    +'<div class="kpi"><span class="lbl">Corrections to review</span><span class="val">'+tpend+'</span><span class="sub">C24 class-scoped teacher approval</span></div>'
+    +'<div class="kpi"><span class="lbl">Signed off</span><span class="val">'+so+'</span><span class="sub">final approver: Principal/VP/Super-Principal/Coordinator</span></div>'
+    +'<div class="kpi"><span class="lbl">Class</span><span class="val">7-B</span><span class="sub">42 students</span></div>'
+    +'</div>';
+}
+function TC_classTable(){
+  var rows=TC.reprints.map(function(r){
+    return '<tr><td><strong>'+r.id+'</strong><div class="muted">'+r.when+'</div></td><td>'+r.student+'</td><td class="muted">'+TC_REASONS[r.reason].split(' (')[0]+'</td><td>'+TC_route(r.routing)+'</td><td>'+TC_stChip(r.status)+'</td><td>'+r.charge+'</td></tr>';
+  }).join('');
+  return '<div class="card"><div class="hd"><h2>My Class — Reprint requests</h2><span class="badge">Class 7-B</span></div><div class="bd p0"><table><thead><tr><th>ID</th><th>Student</th><th>Reason (C38)</th><th>Print route</th><th>Status</th><th>Charge</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function TC_corrTable(){
+  var rows=TC.corrections.map(function(c){
+    var act = c.status==='pending'
+      ? '<button class="btn pri sm" onclick="TC_act(\'approve\',\''+c.id+'\')">Approve</button> <button class="btn danger sm" onclick="TC_act(\'reject\',\''+c.id+'\')">Reject</button>'
+      : (c.status==='teacher_approved' ? '<span class="muted">→ sign-off pending</span>' : '<span class="muted">—</span>');
+    return '<tr><td><strong>'+c.id+'</strong><div class="muted">'+c.when+'</div></td><td>'+c.student+'</td><td><strong>'+c.field+'</strong><div class="muted"><s>'+c.old+'</s> → '+c.correct+'</div></td><td>'+TC_stChip(c.status)+'</td><td>'+act+'</td></tr>';
+  }).join('');
+  return '<div class="card"><div class="hd"><h2>Data-correction requests (D6=A)</h2><span class="muted">review pending · C24 class-scoped</span></div><div class="bd p0"><table><thead><tr><th>ID</th><th>Student</th><th>Field (old → correct)</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function TC_raiseView(){
+  var t=TC.raiseTab;
+  var opts=Object.keys(TC_REASONS).map(function(k){return '<option value="'+k+'">'+TC_REASONS[k]+'</option>';}).join('');
+  return '<div class="card"><div class="hd"><h2>Raise a request</h2><div class="tabs"><div class="t'+(t==='reprint'?' on':'')+'" onclick="TC_raiseTab(\'reprint\')">Reprint (Type-1)</div><div class="t'+(t==='correction'?' on':'')+'" onclick="TC_raiseTab(\'correction\')">Correction (Type-2)</div></div></div><div class="bd">'
+    +(t==='reprint'
+      ? '<div class="frm"><div class="fld"><label>Student</label><input value="Aarav Sharma"></div><div class="fld"><label>Class</label><input value="7-B" readonly></div><div class="fld full"><label>Reason (C38)</label><select>'+opts+'</select><div class="hint">Reason decides responsibility + free vs billable.</div></div><div class="fld full"><label>Evidence (C9=B)</label><input type="file"><div class="hint">JPG/PNG/WEBP/PDF, max 10 MB → opaque evidence_ref.</div></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" onclick="TC_act(\'submit\')">Submit reprint</button><span class="muted" style="align-self:center">→ school approver (Principal/VP/Super-Principal/Owner)</span></div></div>'
+      : '<div class="frm"><div class="fld"><label>Student</label><input value="Diya Patel"></div><div class="fld"><label>Class</label><input value="7-B" readonly></div><div class="fld"><label>Field to correct (D6=A)</label><select><option>Date of Birth</option><option>Blood Group</option><option>Guardian Name</option><option>Address</option></select></div><div class="fld"><label>Old value</label><input value="O+" readonly><div class="hint">Struck-through in flow prototype</div></div><div class="fld full"><label>Correct value</label><input placeholder="Enter corrected value"></div><div class="fld full"><label>Evidence</label><input type="file"></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" onclick="TC_act(\'submit\')">Submit correction</button><span class="muted" style="align-self:center">→ teacher review (C24) → sign-off any-of-4</span></div></div>')
+    +'</div></div>';
+}
+function TC_render(){
+  var a=TC_app();
+  if(TC.nav==='raise'){ a.innerHTML=TC_raiseView(); return; }
+  if(TC.nav==='corrections'){ a.innerHTML=TC_kpis()+TC_corrTable(); return; }
+  a.innerHTML=TC_kpis()+TC_classTable();
+}
+function TC_raiseTab(t){ TC.raiseTab=t; TC_render(); }
+function TC_act(kind,id){
+  var msg={approve:'Correction approved (C24) → now awaits final sign-off',reject:'Correction rejected with reason',submit:'Request submitted'}[kind]||'Action';
+  alert(msg+(id?(' ('+id+')'):''));
+}
+TC_render();
+</script>
+</body>
+</html>
