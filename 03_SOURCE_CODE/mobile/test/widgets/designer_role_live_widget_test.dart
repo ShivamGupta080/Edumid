@@ -12,6 +12,7 @@ class _StubApi implements Api {
   int publishRevisionCalls = 0;
   int listChangeRequestsCalls = 0;
   int decideChangeCalls = 0;
+  int listBatchesCalls = 0;
 
   @override
   Future<List<dynamic>> listDesigns() async {
@@ -33,6 +34,20 @@ class _StubApi implements Api {
     listChangeRequestsCalls++;
     return const [
       {'id': 'cr-1', 'reason': 'Fix header overlap', 'status': 'raised'},
+    ];
+  }
+
+  @override
+  Future<List<dynamic>> listBatches() async {
+    listBatchesCalls++;
+    return const [
+      {
+        'id': 'b-1',
+        'batch_no': 'BATCH-1001',
+        'status': 'created',
+        'card_count': 10,
+        'proof_id': 'p-1',
+      },
     ];
   }
 
@@ -157,5 +172,21 @@ void main() {
     // Sample templates are NOT shown when live designs are present.
     expect(find.text('ID Card — Front/Back'), findsNothing,
         reason: 'sample templates must be hidden when live designs exist');
+  });
+
+  testWidgets('queue screen renders LIVE production batches (design.batch.list)',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    expect(api.listBatchesCalls, greaterThanOrEqualTo(1),
+        reason: 'shell must call GET /api/batches on launch');
+
+    await tester.tap(find.text('Queue'));
+    await pumpAndDrain(tester);
+
+    expect(find.text('PRODUCTION BATCHES (LIVE)'), findsOneWidget,
+        reason: 'queue must render the live production-batch section');
+    expect(find.text('BATCH-1001'), findsOneWidget,
+        reason: 'queue must render the live batch_no');
   });
 }

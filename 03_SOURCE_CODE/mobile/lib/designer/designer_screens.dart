@@ -48,6 +48,10 @@ class DsState {
   List<Map<String, dynamic>> liveDesigns = [];
   List<Map<String, dynamic>> liveChangeRequests = [];
 
+  /// LIVE print batches (design.batch.list) — populated by the shell. The
+  /// production queue renders these real batches when present.
+  List<Map<String, dynamic>> liveBatches = [];
+
   DsProof get proof =>
       proofList.firstWhere((p) => p.id == (selProof ?? 'PRF-771'),
           orElse: () => proofList.first);
@@ -718,6 +722,24 @@ class DsQueueScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
+        if (s.liveBatches.isNotEmpty) ...[
+          const PrSectionLabel('Production batches (live)'),
+          for (final b in s.liveBatches)
+            _taskCard(
+              context,
+              id: (b['batch_no'] ?? b['id'] ?? '').toString(),
+              title: '${b['card_count'] ?? 0} cards · ${b['status'] ?? 'created'}',
+              onTap: () {}, // informational production-queue row
+              head: _pill(context, (b['status'] ?? 'created').toString()),
+              meta: [
+                _Meta(Icons.description_outlined,
+                    (b['proof_id'] ?? '—').toString()),
+                _Meta(Icons.schedule, (b['created_at'] ?? '—').toString()),
+              ],
+            ),
+          const SizedBox(height: 8),
+          const PrSectionLabel('Projects'),
+        ],
         for (final p in list)
           _taskCard(
             context,

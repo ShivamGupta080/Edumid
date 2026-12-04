@@ -66,6 +66,7 @@ class _DesignerAppState extends State<DesignerApp> {
     super.initState();
     _loadDesigns();
     _loadChangeRequests();
+    _loadBatches();
   }
 
   Future<void> _loadDesigns() async {
@@ -92,6 +93,18 @@ class _DesignerAppState extends State<DesignerApp> {
       });
     } catch (_) {
       // Leave _changeRequests empty — resolve then honest-blocks.
+    }
+  }
+
+  Future<void> _loadBatches() async {
+    try {
+      final b = await widget.api.listBatches();
+      if (!mounted) return;
+      setState(() {
+        _state.liveBatches = b.whereType<Map<String, dynamic>>().toList();
+      });
+    } catch (_) {
+      // Leave _state.liveBatches empty — queue shows sample projects.
     }
   }
 
