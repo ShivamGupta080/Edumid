@@ -70,7 +70,7 @@ communication), C7/C36 (proof locking + single approval), C24 (scope), C26
 - **R-4 / C1** — **RESOLVED (2026-12-04, Option A):** two-stage — new `reprint.school_approve` (school_admin/VP) for the C25 school-side approval; `resolve` stays vendor/SA-only for the C38/C57 charge. No longer blocking.
 - **C3** — **RESOLVED (2026-12-04, Option A):** student liability stays folded into `school`; school is the billing counterparty and recovers from the student off-system. No longer blocking.
 - **C2** — UI sub-reason→11-key mapping (non-blocking; confirm).
-- **C6** — add a `cancelled` state? (minor C38 extension).
+- **C6** — **RESOLVED (2026-12-04, Option A):** add `cancelled` state + `POST /reprint/:id/cancel` (requester, pre-release, audited).
 - **C8** — **RESOLVED (2026-12-04, Option A):** reprint is produced through the existing production pipeline as a **linked reprint sub-batch** (§14.8 line 865), linked via `linked_order_id`/`linked_subbatch_id`. No separate child order.
 - **C9** — evidence: reuse QC/photo evidence vs new storage (build-time).
 - Pre-existing: GST (OD-3, deferred), print-lock for signature, design Layer-2 (0014).

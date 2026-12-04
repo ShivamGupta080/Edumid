@@ -114,11 +114,11 @@
 - **Task proposes:** "Cancel a request before the applicable processing lock."
 - **PRS/backend says:** the C38 statuses have **no `cancelled`**; there is **no
   cancel endpoint**. Cancel-before-approval is not enumerated in C38.
-- **Options:** **(A)** treat cancel as a soft terminal state on an unapproved
-  reprint (add `cancelled` + a cancel endpoint, cancellable only by the requester
-  while `pending`/`hold` and before production release) — a small C38 extension;
-  **(B)** don't support cancel (delete/hide). **Owner decides** whether a
-  `cancelled` state is added to C38.
+- **OWNER RULING (2026-12-04): Option A.** Add `cancelled` as a terminal state on
+  the reprint record plus a `POST /reprint/:id/cancel` endpoint — cancellable only
+  by the requester while `pending`/`hold` **and** before production release; a
+  cancel records `cancelled_at`/`cancel_reason` and is audited. A minor C38
+  extension, now authorised. **RESOLVED.**
 
 ### C7 — Direct student/parent reprint submission  ‖ **NOT a conflict — preserved as-is**
 - **PRS says:** C25 line 876 — Student requests go **through the Teacher first**,
@@ -168,7 +168,7 @@
 | C3 | Student/Parent responsibility class | ~~YES~~ **RESOLVED (A)** | Fold into `school`; school recovers from student off-system |
 | C4 | "Shared responsibility" | No | Don't add; use courier tie + `held` |
 | C5 | Lifecycle status names | No | Keep C38 5; reuse production pipeline |
-| C6 | Cancel-before-lock | Minor | Add `cancelled` state? |
+| C6 | Cancel-before-lock | ~~Minor~~ **RESOLVED (A)** | Add `cancelled` state + cancel endpoint (requester, pre-release) |
 | C7 | Direct student/parent reprint | No | Preserve school-mediated (decided) |
 | C8 | Production-order generation | ~~Build-time~~ **RESOLVED (A)** | Linked reprint sub-batch in existing pipeline (§14.8) |
 | C9 | Evidence attachment | Build-time | Reuse QC/photo evidence vs new storage |
