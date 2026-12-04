@@ -54,6 +54,7 @@ describe('ReprintService', () => {
       parentVendor?: string;
       rateUnitPrice?: string | null; // first active rate found (null → no rate configured)
       rateScope?: string; // scope of that first rate row
+      canPrintSelf?: boolean; // Type-1 manufacturer (TRUE) vs Type-2 service provider (FALSE)
     } = {},
   ): Handler[] {
     const qty = opts.quantity ?? 3;
@@ -73,6 +74,11 @@ describe('ReprintService', () => {
                 },
               ],
             }
+          : undefined,
+      // producing vendor manufacturing capability (owner routing ruling 2026-12-04)
+      (sql: string) =>
+        sql.includes('can_print_self')
+          ? { rows: [{ can_print_self: opts.canPrintSelf ?? false }] }
           : undefined,
       // producing vendor kind/parent (drives the C57 rate-source chain)
       (sql: string) =>
@@ -98,6 +104,7 @@ describe('ReprintService', () => {
                   unit_price: params[2] === null ? null : String(params[2]),
                   total_charge: params[3] === null ? null : String(params[3]),
                   billable: params[4], status: params[7],
+                  routing_target: params[9] ?? null,
                 },
               ],
             }
@@ -306,6 +313,28 @@ describe('ReprintService', () => {
     const q = pool.calls.find((c) => c.sql.includes('charge_responsibility = $'))!;
     expect(q.params).toContain('vendor');
     expect(res.data[0].id).toBe('rp-1');
+  });
+
+  // ── Owner routing ruling: Type-1 manufacturer (self-print) vs Type-2 service provider (admin print) ──
+
+  it('Type-1 manufacturer (own hardware) → routing_target=vendor_self_print; its own print manager prints', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10', canPrintSelf: true }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    expect(res.data.routing_target).toBe('vendor_self_print');
+    const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
+    expect(upd.params).toContain('vendor_self_print');
+  });
+
+  it('Type-2 service provider (no hardware) → routing_target=admin_print; Admin Print Manager prints', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10', canPrintSelf: false }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    expect(res.data.routing_target).toBe('admin_print');
+  });
+
+  it('a held reprint has no routing target (route decided only on approve)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'other', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    expect(res.data.routing_target).toBe(null);
   });
 
   it('an explicit decision="hold" is held for investigation without finalising charges (C38)', async () => {

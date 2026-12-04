@@ -716,6 +716,7 @@ export class ReprintService {
     let rateSource: RateSource | null = null;
     let status: string;
     let billable = false;
+    let routingTarget: string | null = null;
 
     if (responsibility === 'held') {
       // C38: hold for investigation, DO NOT finalise charges.
@@ -739,6 +740,14 @@ export class ReprintService {
       // been told the charge + reason. Verified defects/operational mistakes are not
       // charged to the school (billable=false).
       billable = responsibility === 'school' && dto.charge_communicated === true;
+      // Owner routing ruling (2026-12-04): the assigned producing vendor decides the
+      // print route — Type-1 manufacturer (own hardware) → its OWN print manager;
+      // Type-2 service provider (no hardware) → the ADMIN/Platform Print Manager.
+      const vend = await this.pool.query(
+        `SELECT can_print_self FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
+        [row.owner_vendor_id],
+      );
+      routingTarget = vend.rows[0]?.can_print_self ? 'vendor_self_print' : 'admin_print';
     }
 
     const upd = await this.pool.query(
@@ -751,9 +760,10 @@ export class ReprintService {
               quantity = $6,
               approver_id = $7,
               status = $8,
-              approved_at = CASE WHEN $8 = 'approved' THEN now() ELSE approved_at END
+              approved_at = CASE WHEN $8 = 'approved' THEN now() ELSE approved_at END,
+              routing_target = $10
         WHERE id = $9 RETURNING *`,
-      [responsibility, rateSource, unitPrice, totalCharge, billable, quantity, user.sub, status, id],
+      [responsibility, rateSource, unitPrice, totalCharge, billable, quantity, user.sub, status, id, routingTarget],
     );
 
     // C57/C31: approvals AND adjustments are audited. Re-resolving a decided reprint
@@ -770,6 +780,7 @@ export class ReprintService {
       unit_price: unitPrice,
       total_charge: totalCharge,
       billable,
+      routing_target: routingTarget,
       charge_communicated: dto.charge_communicated === true,
     });
 
@@ -1042,6 +1053,7 @@ export class ReprintService {
       linked_order_id: row.linked_order_id ?? null,
       linked_subbatch_id: row.linked_subbatch_id ?? null,
       correction_id: row.correction_id ?? null,
+      routing_target: row.routing_target ?? null,
     };
   }
 }
