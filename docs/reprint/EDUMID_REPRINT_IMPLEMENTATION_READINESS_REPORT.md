@@ -12,8 +12,9 @@
 > | 3 | C9=B dedicated evidence upload — `POST /reprint/evidence`, magic-byte MIME sniff, 10 MB cap, private store, opaque `evidence_ref` (migration 0035) | 31/31 (reprint incl. 3 evidence) | `e7ded2e` |
 > | 4 | Reprint + data-correction **flow prototype** (mobile, Material You) — 5-step: raise → teacher-approve → sign-off → reprint(C38 preview) → track | UI (verified render) | `01b1619` |
 > | 5 | **C8=A release to production** — `POST /reprint/:id/release-production` creates the linked reprint sub-batch (production_jobs row tagged `reprint_id` on the original order), links `linked_order_id`/`linked_subbatch_id`, status → `in_production` (migration 0037 extends the status CHECK); vendor/SA scope, audited | 40/40 (reprint) | `1dcf268` |
+> | 6 | **Web-console screen** — `reprint_management_console.html`: role switcher (School/Vendor/Admin Print Manager/Super Admin), KPI strip, requests table with C38 liability + print-route badges, school-approve/release actions, D6=A corrections, C38 report buckets (verified render + DOM) | UI (verified) | `eb5b40f` |
 >
-> **Remaining:** full web-console screens (principal/teacher/staff reprint + correction views), the formal ~30-case test matrix, and sync of the remaining spec docs (billing, UI, DB/API).
+> **Remaining:** the formal ~30-case test matrix and sync of the remaining spec docs (billing, UI, DB/API).
 
 ---
 
