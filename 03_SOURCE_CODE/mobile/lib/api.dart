@@ -824,6 +824,21 @@ class Api {
     throw Exception('id-cards/classes-pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /parent/wards — the signed-in PARENT's wards, resolved by phone
+  /// (real student ids). Parent role only; 403 otherwise.
+  Future<List<dynamic>> parentWards() async {
+    final r = await _get('/parent/wards');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) {
+        final wards = data['wards'];
+        if (wards is List) return wards;
+      }
+    }
+    throw Exception('parent/wards ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /student/vcard — the caller's own .vcf contact card (raw text).
   Future<String> studentVcard() async {
     final r = await _get('/student/vcard');

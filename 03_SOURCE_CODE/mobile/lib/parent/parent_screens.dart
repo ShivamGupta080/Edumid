@@ -423,10 +423,12 @@ class ParentHomeScreen extends StatelessWidget {
 /* ------------------------------------------------------------------ */
 
 class ParentIdCardScreen extends StatelessWidget {
-  const ParentIdCardScreen({super.key, required this.ward, required this.actions, this.api});
+  const ParentIdCardScreen(
+      {super.key, required this.ward, required this.actions, this.api, this.liveWardId = ''});
   final ParWard ward;
   final ParentActions actions;
   final Api? api;
+  final String liveWardId;
 
   void _blockCard(String what) {
     actions.onBlocked(
@@ -439,18 +441,20 @@ class ParentIdCardScreen extends StatelessWidget {
   }
 
   /// GET /api/student/id-card/pdf?student_id=<ward> — the ward's watermarked
-  /// digital copy. A live ward id downloads the PDF; a demo/preview ward id
-  /// gets the honest 404 (never a fake success). QR stays blocked (no real
-  /// signed token for a preview ward).
+  /// digital copy. A live (phone-matched) ward id downloads the real PDF; a
+  /// demo/preview ward id gets the honest 404 (never a fake success). QR stays
+  /// blocked (no real signed token for a preview ward).
   Future<void> _downloadWardPdf(BuildContext context) async {
     final api = this.api;
     if (api == null) {
       _blockCard('Download ID-card PDF');
       return;
     }
+    // Real phone-matched ward id wins; otherwise the (mock) preview ward id.
+    final studentId = liveWardId.isNotEmpty ? liveWardId : ward.id;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final bytes = await api.studentIdCardPdfFor(ward.id);
+      final bytes = await api.studentIdCardPdfFor(studentId);
       final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}id-card-${ward.id}.pdf');
       await f.writeAsBytes(bytes, flush: true);
       messenger.showSnackBar(SnackBar(
@@ -458,8 +462,8 @@ class ParentIdCardScreen extends StatelessWidget {
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(
-              'Ward ID-card PDF not available: $e (live ward id required — this '
-              'screen shows a design preview).')));
+              'Ward ID-card PDF not available: $e (a live, phone-matched ward '
+              'id is required — this screen shows a design preview).')));
     }
   }
 

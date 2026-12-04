@@ -575,4 +575,76 @@ describe('Student identity + staff + principal finance (e2e)', () => {
       .set('Authorization', `Bearer ${principal.token}`);
     expect(res.status).toBe(404); // clean 404, never a PG invalid-uuid 500
   });
+
+  // ---- Parent wards (real, phone-matched) + ward PDF download ----
+
+  async function seedParent(clientId: string, phone: string) {
+    const email = uniqueEmail('parent');
+    const hash = await argon2.hash(password);
+    const u = await pool.query(
+      `INSERT INTO users (email, phone, password_hash, full_name, status, email_verified, phone_verified, client_id)
+       VALUES ($1,$2,$3,'Parent User','active',TRUE,TRUE,$4) RETURNING id`,
+      [email, phone, hash, clientId],
+    );
+    const userId = u.rows[0].id as string;
+    await pool.query(
+      `INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
+      [userId, await roleId('parent')],
+    );
+    const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
+    return { token: login.body.accessToken as string, userId };
+  }
+
+  async function seedWardWithParent(clientId: string, classId: string, admissionNo: string, name: string, phone: string) {
+    const res = await pool.query(
+      `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, status, profile, custom_fields)
+       VALUES ($1,$2,$3,1,$4,'active',$5,$6) RETURNING id`,
+      [clientId, classId, admissionNo, name,
+        JSON.stringify({ class_name: 'Class 3-A' }),
+        JSON.stringify({ parent_phone: phone })],
+    );
+    return res.rows[0].id as string;
+  }
+
+  it('parent resolves their wards by phone and downloads the ward PDF', async () => {
+    const { clientId } = await seedSchool('pwr1');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const cls = await seedClass(clientId, principal.userId, 'Class 3-A');
+    const phone = '+919876543210';
+    const w1 = await seedWardWithParent(clientId, cls.classId, 'PWR-1001', 'Ward One', phone);
+    await seedWardWithParent(clientId, cls.classId, 'PWR-1002', 'Ward Two', phone);
+    const parent = await seedParent(clientId, phone);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/parent/wards').set('Authorization', `Bearer ${parent.token}`);
+    expect(res.status).toBe(200);
+    const wards = res.body.data.wards as Array<Record<string, unknown>>;
+    expect(wards.length).toBe(2);
+    expect(wards[0].full_name).toBe('Ward One');
+    expect(wards[0].class_name).toBe('Class 3-A');
+
+    // The real ward id makes the ward PDF download work end-to-end.
+    const pdf = await request(app.getHttpServer())
+      .get(`/api/v1/student/id-card/pdf?student_id=${w1}`)
+      .set('Authorization', `Bearer ${parent.token}`);
+    expect(pdf.status).toBe(200);
+    expect(Buffer.from(pdf.body).toString('latin1')).toContain('For Verification Only');
+  });
+
+  it('a parent with no phone-matched students gets an empty ward list', async () => {
+    const { clientId } = await seedSchool('pwr2');
+    const parent = await seedParent(clientId, '+919800000001'); // no student matches
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/parent/wards').set('Authorization', `Bearer ${parent.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.wards).toEqual([]);
+  });
+
+  it('a non-parent cannot list wards (403)', async () => {
+    const { clientId } = await seedSchool('pwr3');
+    const student = await seedSchoolUser(clientId, 'student'); // no fixed id needed
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/parent/wards').set('Authorization', `Bearer ${student.token}`);
+    expect(res.status).toBe(403);
+  });
 });

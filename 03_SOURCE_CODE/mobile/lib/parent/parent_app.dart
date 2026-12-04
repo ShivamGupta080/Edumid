@@ -96,9 +96,19 @@ class _ParentAppState extends State<ParentApp> {
   final List<String> _stack = [];
   int _wardIdx = 0; // the active ward (`setWard`) — default w1.
   int _unread = 0;
+  List<dynamic> _liveWards = const []; // real wards from GET /parent/wards
 
   List<ParWard> get _wards => parWards;
   ParWard get _ward => _wards[_wardIdx.clamp(0, _wards.length - 1)];
+
+  /// The real student id for the active ward (phone-matched via the backend),
+  /// so the ward ID-card PDF download hits a real record. Empty when the
+  /// school has no phone-matched student for this parent (design preview).
+  String get _liveWardId {
+    if (_liveWards.isEmpty) return '';
+    final w = _liveWards[_wardIdx.clamp(0, _liveWards.length - 1)];
+    return w is Map ? '${w['id'] ?? ''}' : '';
+  }
 
   int get _screenNumber => ParentApp.screens.indexOf(_route) + 1;
   bool get _isNavTab => _navIds.contains(_route);
@@ -108,6 +118,16 @@ class _ParentAppState extends State<ParentApp> {
   void initState() {
     super.initState();
     _refreshBell();
+    _loadLiveWards();
+  }
+
+  /// GET /parent/wards — real, phone-matched wards (real student ids). A
+  /// failure leaves the mock preview (honest — never a fabricated ward).
+  void _loadLiveWards() {
+    widget.api.parentWards().then((w) {
+      if (!mounted) return;
+      setState(() => _liveWards = w);
+    }).catchError((_) {});
   }
 
   void _go(String id) {
@@ -165,7 +185,8 @@ class _ParentAppState extends State<ParentApp> {
           actions: _actions,
           onSelectWard: _selectWard,
         ),
-      'idcard' => ParentIdCardScreen(ward: w, actions: _actions, api: widget.api),
+      'idcard' => ParentIdCardScreen(
+          ward: w, actions: _actions, api: widget.api, liveWardId: _liveWardId),
       'verify' => ParentVerifyScreen(ward: w, actions: _actions),
       'bus' => ParentBusScreen(ward: w, actions: _actions),
       'notifications' => ParentNotificationsLiveScreen(

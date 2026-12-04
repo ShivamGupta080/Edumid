@@ -242,6 +242,45 @@ export class StudentIdentityService {
     return { pdf, filename: 'id-cards-all-classes.pdf' };
   }
 
+  /**
+   * GET /api/parent/wards — the signed-in PARENT's wards, resolved by phone:
+   * students in the parent's own school whose `custom_fields.parent_phone`
+   * matches the parent user's phone. Parent role only (403 otherwise). Real
+   * student ids make the ward ID-card PDF download work end-to-end.
+   */
+  async getParentWards(user: AuthedUser) {
+    if (!user?.client) throw new ForbiddenException({ code: 'SCOPE', message: 'School scope required' });
+    if (user.role !== 'parent') {
+      throw new ForbiddenException({ code: 'ROLE', message: 'Parent role required' });
+    }
+    const u = await this.pool.query(`SELECT phone FROM users WHERE id = $1`, [user.sub]);
+    const phone = (u.rows[0]?.phone ?? '') as string;
+    if (!phone) return { data: { wards: [] } };
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.status,
+              c.name AS class_name, s.class_id
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id
+        WHERE s.client_id = $1 AND s.deleted_at IS NULL
+          AND s.custom_fields->>'parent_phone' = $2
+        ORDER BY s.full_name`,
+      [user.client, phone],
+    );
+    return {
+      data: {
+        wards: r.rows.map((w) => ({
+          id: w.id,
+          admission_no: w.admission_no,
+          roll_no: w.roll_no,
+          full_name: w.full_name,
+          status: w.status,
+          class_name: w.class_name,
+          class_id: w.class_id,
+        })),
+      },
+    };
+  }
+
   /** GET /api/student/vcard — .vcf (C28: no parent phone/address/DOB). */
   async getVcard(user: AuthedUser, requestedStudentId?: string) {
     const studentId = await this.resolveStudentId(user, requestedStudentId);

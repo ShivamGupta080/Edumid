@@ -83,6 +83,13 @@ export class StudentIdentityController {
     });
   }
 
+  /** GET /api/parent/wards — a parent's wards, resolved by phone (real ids). */
+  @Get('parent/wards')
+  @RequireScope('client')
+  async parentWards(@Req() req: any) {
+    return this.identity.getParentWards(req.user);
+  }
+
   /** GET /api/student/vcard — .vcf download (C28: no parent phone/address/DOB). */
   @Get('student/vcard')
   @RequireScope('client')
