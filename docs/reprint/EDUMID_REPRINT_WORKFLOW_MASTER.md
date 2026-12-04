@@ -89,13 +89,19 @@ vendor-side C31 production-defect path:
   `production_defect`/`vendor_mistake`/`subvendor_mistake` if the wrong data was
   a vendor/production mistake (free to school). **Which one is an investigation
   output, not a default.**
-- **Chain:** data correction first (PRS §14.3 line 798: student/parent submits →
-  assigned Class Teacher endorses → Principal signs off → `PUT /api/corrections/:id`),
-  then a **revised proof** if the locked proof no longer reflects correct data
-  (C7), then reprint.
-- **Design/proof impact:** if the locked proof must change, C7/C36 govern — a
-  proof change sends the project back to proof approval (step 4) for a fresh
-  approval; the reprint is released only after the revised proof is approved.
+- **Chain:** data correction first, then a **revised proof** if the locked proof
+  no longer reflects correct data (C7), then reprint.
+- **Correction flow (owner design, 2026-12-04):**
+  1. **UI shows the OLD (current on-record) data** — student/teacher/parent can see it.
+  2. A **checkbox** selects which field(s) need correcting; below it the user fills
+     the **correct data**.
+  3. **Evidence** is attached (e.g. birth certificate / school record for a name correction).
+  4. **Student/Parent raise** → **Teacher sees + approves** (assigned Class Teacher, C24 scope).
+     If the **Teacher's own data-filling** was the fault, the Teacher raises the
+     correction the same way (self-initiate).
+  5. **Final sign-off:** **Principal / Vice Principal / Super Principal /
+     Coordinator** (per the owner's approver set for corrections) → then the
+     correction is applied (`PUT /api/corrections/:id`) and the reprint proceeds.
 - **CRITICAL GAP:** the **correction workflow has no backend implementation**
   (no module, table, or `PUT /api/corrections/:id`). Type 2 therefore depends on
   building the correction feature too — see §4 and the readiness report.

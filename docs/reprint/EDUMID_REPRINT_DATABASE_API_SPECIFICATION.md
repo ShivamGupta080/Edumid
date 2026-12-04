@@ -102,6 +102,26 @@ reject a second open reprint for the same student+order unless the prior is
 **Transactions:** create/resolve/bill each in a DB transaction; `reprint_audit`
 writes in the same transaction as the state change (append-only, never delete).
 
+### 3.3 Corrections module (Type-2 prerequisite — owner design 2026-12-04)
+
+The PRS correction flow (§14.3 line 798, `PUT /api/corrections/:id`) has **no
+implementation**. Owner-specified design (recorded 2026-12-04):
+
+- **UI:** shows the **old (current on-record) data**; a **checkbox** selects the
+  field(s) to correct; **correct data** filled below; **evidence** attached.
+- **Initiation:** student / parent / teacher (class-scoped).
+- **Teacher review:** student/parent-raised → assigned Class Teacher sees +
+  approves. Teacher's own data-filling fault → Teacher self-initiates the same way.
+- **Final sign-off:** Principal / Vice Principal / Super Principal / Coordinator.
+- **Apply:** `PUT /api/corrections/:id` applies the correction (preserves original
+  record + history, per §8 student-data rules); if the locked proof is invalidated
+  (C7), a revised proof goes through C36 approval before the reprint.
+- **Entities (proposed, additive):** `correction_requests` (`id, student_id,
+  field, old_value, new_value, evidence_ref, raised_by, teacher_approved_by/at,
+  final_approver_id, status, created_at`), `correction_audit`.
+- **Reuses:** existing student record (never a new student), photo/evidence (C29),
+  audit (`audit_events`), RBAC/tenancy. No duplicate architecture.
+
 ---
 
 ## 4. Request/response contracts (existing — authoritative)

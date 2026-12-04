@@ -51,6 +51,14 @@ Legend: ✅ allowed & implemented · 🟡 allowed in PRS but **not implemented**
 | **Accountant** | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ (C38 financial report, scoped) | Needs read access to C38 financial records (paid/free, liabilities, charges) — see billing doc. |
 | **Machine Operator** | ⛔ (raises via PM/QC flow) | ⛔ | ⛔ | ⛔ | ⛔ | 🟡 (production side) | Operator works the linked production sub-batch, not the reprint record. |
 
+## 2.1 Correction-flow roles (Type-2 — owner design 2026-12-04)
+
+| Role | Correction action |
+|---|---|
+| Student / Parent | Raise (see OLD data → checkbox → fill correct data → evidence). |
+| Teacher | Review + approve student/parent-raised corrections (class-scoped, C24); self-initiate when the Teacher's own data-filling was the fault. |
+| Principal / Vice Principal / Super Principal / Coordinator | **Final sign-off** on the correction (owner's approver set) before it is applied. |
+
 ---
 
 ## 3. Permission keys
