@@ -99,10 +99,10 @@ void main() {
     await boot(tester, api);
     expect(api.listDesignsCalls, greaterThanOrEqualTo(1));
 
-    // Navigate: Templates tab -> open the first template -> Autosave draft.
+    // Navigate: Templates tab -> open the LIVE design -> Autosave draft.
     await tester.tap(find.text('Templates'));
     await pumpAndDrain(tester);
-    await tester.tap(find.text('ID Card — Front/Back').first);
+    await tester.tap(find.text('Class ID Card v1').first);
     await pumpAndDrain(tester);
     await tester.tap(find.text('Autosave draft'));
     await pumpAndDrain(tester);
@@ -127,13 +127,13 @@ void main() {
     await boot(tester, api);
     expect(api.listChangeRequestsCalls, greaterThanOrEqualTo(1));
 
-    // Navigate: More tab -> Corrections quick action -> open a correction ->
+    // Navigate: More tab -> Corrections quick action -> open a live correction ->
     // Mark resolved.
     await tester.tap(find.text('More'));
     await pumpAndDrain(tester);
     await tester.tap(find.text('Corrections'));
     await pumpAndDrain(tester);
-    await tester.tap(find.textContaining('Transfer Certificates').first);
+    await tester.tap(find.textContaining('Fix header overlap').first);
     await pumpAndDrain(tester);
     await tester.tap(find.text('Mark resolved'));
     await pumpAndDrain(tester);
@@ -141,5 +141,21 @@ void main() {
     expect(api.decideChangeCalls, greaterThanOrEqualTo(1),
         reason:
             'resolve must decide a change request (POST /api/change-requests/:id/decide)');
+  });
+
+  testWidgets('templates screen renders LIVE designs (design.list)',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+
+    await tester.tap(find.text('Templates'));
+    await pumpAndDrain(tester);
+
+    // The live design name from listDesigns is rendered in the template grid.
+    expect(find.text('Class ID Card v1'), findsOneWidget,
+        reason: 'templates screen must render the live design name');
+    // Sample templates are NOT shown when live designs are present.
+    expect(find.text('ID Card — Front/Back'), findsNothing,
+        reason: 'sample templates must be hidden when live designs exist');
   });
 }

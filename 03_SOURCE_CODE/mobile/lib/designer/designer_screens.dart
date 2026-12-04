@@ -41,6 +41,13 @@ class DsState {
   final List<DsActivity> activity;
   final Map<String, bool> checklist = {'ec-proof': true};
 
+  /// LIVE rows from the backend (design.list / design.change.list) — populated
+  /// by the shell. When non-empty the list screens render these REAL rows
+  /// instead of the sample statics; the committing actions already target real
+  /// ids via the shell.
+  List<Map<String, dynamic>> liveDesigns = [];
+  List<Map<String, dynamic>> liveChangeRequests = [];
+
   DsProof get proof =>
       proofList.firstWhere((p) => p.id == (selProof ?? 'PRF-771'),
           orElse: () => proofList.first);
@@ -899,7 +906,9 @@ class DsTemplatesScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
+        DemoBanner(message: s.liveDesigns.isNotEmpty
+            ? 'Live designs (design.list) — tap to open, autosave publishes a real revision'
+            : 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         const PrSectionLabel('Assigned to you'),
         GridView.count(
           crossAxisCount: 2,
@@ -909,9 +918,40 @@ class DsTemplatesScreen extends StatelessWidget {
           mainAxisSpacing: 10,
           childAspectRatio: 1.15,
           children: [
-            for (final t in DesignerData.templates)
-              InkWell(
-                onTap: () => onAct(DsAct.openTemplate, t.id),
+            if (s.liveDesigns.isNotEmpty)
+              for (final d in s.liveDesigns)
+                InkWell(
+                  onTap: () => onAct(DsAct.openTemplate, d['id']?.toString() ?? ''),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.grid_view_outlined, size: 22, color: cs.primary),
+                        const Spacer(),
+                        Text((d['name'] ?? 'Untitled').toString(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: M3Type.body,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface)),
+                        Text('${d['product_kind'] ?? 'id_card'} · v${d['version'] ?? '?'}',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ),
+            if (s.liveDesigns.isEmpty)
+              for (final t in DesignerData.templates)
+                InkWell(
+                  onTap: () => onAct(DsAct.openTemplate, t.id),
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -1469,20 +1509,42 @@ class DsCorrectionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        for (final c in s.correctionList)
-          _taskCard(
-            context,
-            id: '${c.id} · ${c.scope}',
-            title: c.comment,
-            onTap: () => onAct(DsAct.openCorrection, c.id),
-            head: _pill(context, c.status),
-            meta: [
-              _Meta(_sdotIcon(c.status), c.status),
-              _Meta(Icons.person_outline, c.raisedBy),
-              _Meta(Icons.schedule, '${c.age} ago'),
-            ],
-          ),
+        DemoBanner(message: s.liveChangeRequests.isNotEmpty
+            ? 'Live change requests (design.change.list) — raise/decide against real ids'
+            : 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
+        if (s.liveChangeRequests.isNotEmpty)
+          for (final c in s.liveChangeRequests)
+            _taskCard(
+              context,
+              id: (c['id']?.toString() ?? '') +
+                  ' · ' +
+                  (c['scope']?.toString() ?? 'design'),
+              title: (c['reason'] ?? c['status'] ?? 'Change request').toString(),
+              onTap: () => onAct(DsAct.openCorrection, c['id']?.toString()),
+              head: _pill(context, (c['status'] ?? 'raised').toString()),
+              meta: [
+                _Meta(_sdotIcon((c['status'] ?? 'raised').toString()),
+                    (c['status'] ?? 'raised').toString()),
+                _Meta(Icons.person_outline,
+                    (c['raised_by'] ?? '—').toString()),
+                _Meta(Icons.schedule,
+                    (c['decision_at'] ?? 'pending').toString()),
+              ],
+            ),
+        if (s.liveChangeRequests.isEmpty)
+          for (final c in s.correctionList)
+            _taskCard(
+              context,
+              id: '${c.id} · ${c.scope}',
+              title: c.comment,
+              onTap: () => onAct(DsAct.openCorrection, c.id),
+              head: _pill(context, c.status),
+              meta: [
+                _Meta(_sdotIcon(c.status), c.status),
+                _Meta(Icons.person_outline, c.raisedBy),
+                _Meta(Icons.schedule, '${c.age} ago'),
+              ],
+            ),
       ],
     );
   }

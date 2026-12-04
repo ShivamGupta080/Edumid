@@ -72,7 +72,10 @@ class _DesignerAppState extends State<DesignerApp> {
     try {
       final d = await widget.api.listDesigns();
       if (!mounted) return;
-      setState(() => _designs = d);
+      setState(() {
+        _designs = d;
+        _state.liveDesigns = d.whereType<Map<String, dynamic>>().toList();
+      });
     } catch (_) {
       // Leave _designs empty — committing actions then honest-block.
     }
@@ -82,7 +85,11 @@ class _DesignerAppState extends State<DesignerApp> {
     try {
       final c = await widget.api.listChangeRequests();
       if (!mounted) return;
-      setState(() => _changeRequests = c);
+      setState(() {
+        _changeRequests = c;
+        _state.liveChangeRequests =
+            c.whereType<Map<String, dynamic>>().toList();
+      });
     } catch (_) {
       // Leave _changeRequests empty — resolve then honest-blocks.
     }
