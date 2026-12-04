@@ -1,9 +1,21 @@
 # EDUMID Reprint — Implementation Readiness Report
 
-> **STATUS: PREPARATION ONLY.** Phase 1 implementation UNAUTHORIZED.
+> **STATUS: PREPARATION → PHASE-1 BUILD (AUTHORIZED 2026-12-04).**
 > Grounded in the live codebase/DB as inspected 2026-12-04 and the MASTER PRS.
-> **No implementation has been done.** This report quantifies readiness and lists
-> what an authorized build would still require.
+> Phase-1 implementation was **AUTHORIZED by the owner (2026-12-04)**; the build is
+> under way slice-by-slice. Completed so far (all TDD + `tsc --noEmit` clean):
+>
+> | Slice | Scope (owner ruling) | Backend | Commit |
+> |---|---|---|---|
+> | 1 | School-side reprint — C1 two-stage school-approve, C6 cancel, C2 sub_reason, C8 linked sub-batch cols (migration 0033) | 28/28 | `5979239` |
+> | 2 | Type-2 data-correction module — D6=A raise/teacher-approve(C24)/sign-off(any-of-4)/update(C7·C36)/reject (migration 0034) | 11/11 | `489b22a` |
+> | 3 | C9=B dedicated evidence upload — `POST /reprint/evidence`, magic-byte MIME sniff, 10 MB cap, private store, opaque `evidence_ref` (migration 0035) | 31/31 (reprint incl. 3 evidence) | `e7ded2e` |
+> | 4 | Reprint + data-correction **flow prototype** (mobile, Material You) — 5-step: raise → teacher-approve → sign-off → reprint(C38 preview) → track | UI (verified render) | `01b1619` |
+>
+> **Remaining:** C8=A linked reprint sub-batch *release action* (production-side —
+> `reprint_requests.linked_order_id`/`linked_subbatch_id` columns + `projectRequest`
+> surfacing are ready; the production-workflow release step needs a production-module
+> integration decision), full web-console screens, and the ~30-case test matrix.
 
 ---
 
