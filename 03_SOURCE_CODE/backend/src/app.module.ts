@@ -31,6 +31,7 @@ import { TasksModule } from './modules/tasks/tasks.module';
 import { CommissionModule } from './modules/commission/commission.module';
 import { SettlementModule } from './modules/finance/settlement.module';
 import { ReprintModule } from './modules/reprint/reprint.module';
+import { CorrectionsModule } from './modules/corrections/corrections.module';
 import { PublicModule } from './modules/public/public.module';
 import { OpsModule } from './modules/ops/ops.module';
 import { DocsWalletModule } from './modules/docs-wallet/docs-wallet.module';
@@ -115,6 +116,7 @@ const sessionConfig = () => ({
         CommissionModule,
         SettlementModule,
         ReprintModule,
+        CorrectionsModule,
         PublicModule,
         OpsModule,
         DocsWalletModule,
