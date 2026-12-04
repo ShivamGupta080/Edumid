@@ -75,11 +75,10 @@
 - **Conflict:** distinguishing a **student** charge responsibility (and a
   "shared" class) is **not** in the approved C38 enum or the backend. It affects
   who is invoiced and how the C38 ledger splits.
-- **Options:** **(A)** keep student folded into `school` (school is the billing
-  counterparty; the school may then recover from the student off-system) — no PRS
-  change; **(B)** add a `student` responsibility (and a "shared" split) — a **C38
-  change** requiring owner sign-off + billing-ledger work. **Recommended: (A)**
-  unless the owner explicitly wants student-level invoicing.
+- **OWNER RULING (2026-12-04): Option A.** Student liability stays **folded into
+  `school`** — the school is the billing counterparty; the school recovers from
+  the student off-system. No `student` responsibility class, no `shared` class,
+  no C38 enum change. **RESOLVED — C3 no longer blocks the build.**
 
 ### C4 — "Shared responsibility" class  ‖ **non-blocking**
 - **PRS says:** C38 defines a single genuine tie — *"Courier damage or loss:
@@ -167,7 +166,7 @@
 |---|---|---|---|
 | C1 | School-side approval missing (R-4) | ~~YES~~ **RESOLVED (A)** | Two-stage: new `reprint.school_approve` + school-approve endpoint |
 | C2 | Reason granularity 30 vs 11 | No | Confirm UI sub-reason→11-key mapping |
-| C3 | Student/Parent responsibility class | **YES** (billing) | Fold into `school` (A) or add `student` (B) |
+| C3 | Student/Parent responsibility class | ~~YES~~ **RESOLVED (A)** | Fold into `school`; school recovers from student off-system |
 | C4 | "Shared responsibility" | No | Don't add; use courier tie + `held` |
 | C5 | Lifecycle status names | No | Keep C38 5; reuse production pipeline |
 | C6 | Cancel-before-lock | Minor | Add `cancelled` state? |

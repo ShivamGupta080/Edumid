@@ -68,7 +68,7 @@ communication), C7/C36 (proof locking + single approval), C24 (scope), C26
 
 ## 5. Unresolved owner decisions (block build)
 - **R-4 / C1** — **RESOLVED (2026-12-04, Option A):** two-stage — new `reprint.school_approve` (school_admin/VP) for the C25 school-side approval; `resolve` stays vendor/SA-only for the C38/C57 charge. No longer blocking.
-- **C3** — Student/Parent as a distinct charge responsibility (fold into `school` (A) vs add `student` (B)). **BLOCKING for billing.**
+- **C3** — **RESOLVED (2026-12-04, Option A):** student liability stays folded into `school`; school is the billing counterparty and recovers from the student off-system. No longer blocking.
 - **C2** — UI sub-reason→11-key mapping (non-blocking; confirm).
 - **C6** — add a `cancelled` state? (minor C38 extension).
 - **C8** — linked sub-batch vs child production order (build-time architecture).
@@ -95,10 +95,9 @@ Created under `docs/reprint/`:
 ## 8. Implementation blocked?
 **YES — blocked by:**
 1. **Phase-1 authorization** (this task is prep-only).
-2. **C3 student-liability decision** (blocking for billing).
-3. **Type-2 corrections dependency** (no corrections module).
+2. **Type-2 corrections dependency** (no corrections module).
 
-*(R-4/C1 was blocking but is **RESOLVED** — Option A two-stage, see §5.)*
+*(R-4/C1 and C3 were blocking but are **RESOLVED** — see §5.)*
 
-Once 1–3 are adjudicated, the school-side build can proceed; the vendor-side half
+Once 1–2 are adjudicated, the school-side build can proceed; the vendor-side half
 is already production-ready.
