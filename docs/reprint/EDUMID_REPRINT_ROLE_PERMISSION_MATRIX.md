@@ -21,7 +21,7 @@ root of the R-4 conflict (see the conflict report, C1):
 
 | Axis | What it decides | Who (PRS) | Implemented? |
 |---|---|---|---|
-| **School-side approval (C25)** | "Should this reprint happen?" — the school authorises the request. Student→Teacher→Principal; Teacher→Principal; Principal may self-approve school-side. | `school_admin` (Principal); VP **only within limits the Principal sets** (C88) | **NO — GAP.** No school-side endpoint; `school_admin` not in `APPROVER_ROLES`. |
+| **School-side approval (C25)** | "Should this reprint happen?" — the school authorises the request. Student→Teacher→Principal; Teacher→Principal; Principal may self-approve school-side. | `school_admin` (Principal); VP **only within limits the Principal sets** (C88) | **GAP — build as Option A** (owner ruling 2026-12-04): new `POST /reprint/:id/school-approve` + `reprint.school_approve` permission. |
 | **Charge-liability + pricing approval (C38/C57)** | "Who pays, how much, is it billable?" — assigns C38 responsibility, C57 unit price, `billable`, records `charge_communicated`. | Super Admin + vendor-side | **YES** — `POST /reprint/:id/resolve`, gated to `APPROVER_ROLES`. |
 
 The task's "Principal must not bypass mandatory Vendor/Admin approval" +

@@ -35,16 +35,14 @@
   restricted to Super Admin + vendor-side approvers. If the owner wants the
   Principal to perform charge assignment too, that is a change to record — not
   invented here."*
-- **Options (owner decides):**
-  - **(A) Two-stage (recommended):** add a distinct **school-side approval**
-    endpoint (`POST /reprint/:id/school-approve`, restricted to `school_admin`
-    via C25/C88) that records `school_approved_by/at` and gates visibility to the
-    vendor; keep `resolve` vendor/SA-only for C38/C57 liability+price. Honours
-    C25 (Principal approves school-side) **and** C38/C57 (vendor assigns charge).
-  - **(B) Principal also assigns charge:** add `school_admin` to
-    `APPROVER_ROLES`. This changes who may perform C38 charge assignment — a PRS
-    interpretation change, not a silent one.
-- **Impact:** BLOCKING for the school-side half. Must be adjudicated before build.
+- **OWNER RULING (2026-12-04): Option A — two-stage.** The school-side approval
+  is a distinct step (`POST /reprint/:id/school-approve`, restricted to
+  `school_admin` via C25, VP within Principal-set limits via C88) recording
+  `school_approved_by/at` and gating vendor visibility; `resolve` stays
+  vendor/SA-only for C38/C57 liability+price. A new permission
+  `reprint.school_approve` is introduced (granted to `school_admin` + VP-within-
+  limits), **separate** from `reprint.approve` (which keeps the C38/C57
+  charge-assignment semantics). **RESOLVED — C1 no longer blocks the build.**
 
 ### C2 — Reason granularity: task catalog (≈30) vs approved C38 catalog (11)  ‖ **non-blocking, design**
 - **PRS says:** C38 defines the reprint **reason** domain (recorded verbatim in
@@ -167,7 +165,7 @@
 
 | # | Conflict | Blocking? | Owner action |
 |---|---|---|---|
-| C1 | School-side approval missing (R-4) | **YES** | Pick (A) two-stage or (B) Principal assigns charge |
+| C1 | School-side approval missing (R-4) | ~~YES~~ **RESOLVED (A)** | Two-stage: new `reprint.school_approve` + school-approve endpoint |
 | C2 | Reason granularity 30 vs 11 | No | Confirm UI sub-reason→11-key mapping |
 | C3 | Student/Parent responsibility class | **YES** (billing) | Fold into `school` (A) or add `student` (B) |
 | C4 | "Shared responsibility" | No | Don't add; use courier tie + `held` |
