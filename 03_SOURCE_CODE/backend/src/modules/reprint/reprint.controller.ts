@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ReprintService } from './reprint.service';
 import {
   BillReprintDto,
@@ -10,6 +11,7 @@ import {
   ReprintReportQuery,
   SchoolApproveReprintDto,
   SetReprintRateDto,
+  UploadEvidenceDto,
 } from './reprint.dto';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { RequirePermission } from '../../common/guards/permissions.decorator';
@@ -57,6 +59,14 @@ export class ReprintController {
   @HttpCode(HttpStatus.CREATED)
   async setRate(@Req() req: any, @Body() dto: SetReprintRateDto) {
     return this.reprint.setRate(req.user as AuthedUser, dto);
+  }
+
+  /** POST /reprint/evidence — C9=B upload a reprint/correction evidence file; returns an opaque evidence_ref. */
+  @Post('evidence')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadEvidence(@Req() req: any, @UploadedFile() file: any, @Body() dto: UploadEvidenceDto) {
+    return this.reprint.storeEvidence(req.user as AuthedUser, file, dto.kind ?? 'reprint');
   }
 
   /** POST /reprint — raise a reprint request referencing a recorded QC failure (C31). */

@@ -93,6 +93,11 @@ export class CancelReprintDto {
   @IsString() @IsNotEmpty() cancel_reason!: string;
 }
 
+/** POST /reprint/evidence — C9=B upload a reprint/correction evidence file (multipart 'file'). */
+export class UploadEvidenceDto {
+  @IsOptional() @IsIn(['reprint', 'correction']) kind?: 'reprint' | 'correction';
+}
+
 /**
  * POST /reprint/:id/resolve — the APPROVER assigns the C38 charge responsibility,
  * the C57 unit price (from the applicable rate source) and the billable flag.

@@ -5,6 +5,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -551,6 +554,59 @@ export class ReprintService {
     return { data: this.projectRequest(upd.rows[0]) };
   }
 
+  // ─────────────── C9=B dedicated evidence storage ───────────────
+
+  /**
+   * POST /reprint/evidence — C9=B. Stores a reprint/correction evidence file in a
+   * DEDICATED private store (never QC/photo reuse), under a random server name.
+   * Returns only an opaque `evidence_ref` (the reprint_evidence id) that the
+   * caller then attaches to a reprint (reprint_requests.evidence_ref) or a
+   * correction (correction_requests.evidence_ref). The storage path/bytes are
+   * NEVER returned to the client.
+   */
+  async storeEvidence(
+    user: AuthedUser,
+    file: { buffer: Buffer; mimetype: string; size: number; originalname: string },
+    kind: 'reprint' | 'correction' = 'reprint',
+  ) {
+    if (!this.isClient(user) && !this.isVendor(user) && !this.isSuperAdmin(user)) {
+      throw new ForbiddenException({ code: 'EVIDENCE_NOT_PERMITTED', message: 'No evidence upload scope' });
+    }
+    if (!file?.buffer) {
+      throw new BadRequestException({ code: 'EVIDENCE_FILE_REQUIRED', message: 'Attach a file to upload.' });
+    }
+    if (kind !== 'reprint' && kind !== 'correction') {
+      throw new BadRequestException({ code: 'EVIDENCE_INVALID_KIND', message: 'kind must be reprint|correction' });
+    }
+    // Content-type sniffed from magic bytes, not just the declared MIME (KYC precedent §5.3).
+    const sniffed = sniffEvidenceMime(file.buffer, file.mimetype);
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    if (!allowed.includes(sniffed)) {
+      throw new BadRequestException({ code: 'EVIDENCE_INVALID_TYPE', message: 'Only JPG, PNG, WEBP or PDF evidence is accepted.' });
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new BadRequestException({ code: 'EVIDENCE_TOO_LARGE', message: 'Each evidence file must be 10 MB or smaller.' });
+    }
+    const storageKey = `${kind}/${crypto.randomBytes(20).toString('hex')}.${extForEvidence(sniffed)}`;
+    const baseDir = process.env.REPRINT_EVIDENCE_DIR ?? path.resolve(process.cwd(), '../../uploads/reprint_evidence');
+    const absPath = path.join(baseDir, storageKey);
+    await fs.promises.mkdir(path.dirname(absPath), { recursive: true });
+    await fs.promises.writeFile(absPath, file.buffer, { mode: 0o600 });
+    const r = await this.pool.query(
+      `INSERT INTO reprint_evidence (storage_key, mime, size, original_name, kind, uploaded_by)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, kind, size, mime`,
+      [storageKey, sniffed, file.size, file.originalname ?? null, kind, user.sub],
+    );
+    return {
+      data: {
+        evidence_ref: r.rows[0].id,
+        kind: r.rows[0].kind,
+        size: Number(r.rows[0].size),
+        mime: r.rows[0].mime,
+      },
+    };
+  }
+
   // ───────────────── C38 resolve (liability + C57 price) ─────────────────
 
   /**
@@ -953,4 +1009,23 @@ export class ReprintService {
       correction_id: row.correction_id ?? null,
     };
   }
+}
+
+// ─── C9=B evidence MIME sniffing (magic bytes authoritative, KYC precedent §5.3) ───
+
+function sniffEvidenceMime(buf: Buffer, declared: string): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length >= 12 && buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (buf.length >= 5 && buf.slice(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  // If the magic bytes don't match a known type we do NOT trust the declared MIME.
+  return 'application/octet-stream';
+}
+
+function extForEvidence(mime: string): string {
+  if (mime === 'image/jpeg') return 'jpg';
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  if (mime === 'application/pdf') return 'pdf';
+  return 'bin';
 }

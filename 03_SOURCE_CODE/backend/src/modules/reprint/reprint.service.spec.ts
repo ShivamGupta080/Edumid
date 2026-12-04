@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import * as os from 'os';
 import { ReprintService } from './reprint.service';
 
 /**
@@ -585,6 +586,56 @@ describe('ReprintService', () => {
         const svc = new ReprintService(pool as any);
         await expect(svc.cancel(requester, 'rp-1', { cancel_reason: 'x' })).rejects.toThrow(BadRequestException);
       }
+    });
+  });
+
+  // ── C9=B dedicated evidence upload ──
+
+  describe('storeEvidence (C9=B)', () => {
+    it('stores a file privately and returns only an opaque evidence_ref, never the path/bytes', async () => {
+      process.env.REPRINT_EVIDENCE_DIR = os.tmpdir();
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('INTO reprint_evidence')
+            ? { rows: [{ id: 'ev-1', storage_key: 'client-1/reprint/abc.png', mime: 'image/png', size: 100, kind: 'reprint' }] }
+            : undefined,
+      ]);
+      const svc = new ReprintService(pool as any);
+      const res = await svc.storeEvidence(
+        { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' } as any,
+        { buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), mimetype: 'image/png', size: 100, originalname: 'photo.png' },
+        'reprint',
+      );
+      expect(res.data.evidence_ref).toBe('ev-1');
+      expect(JSON.stringify(res)).not.toContain('storage_key');
+      expect(JSON.stringify(res)).not.toContain('abc.png'); // path/bytes never returned (C9=B)
+      const ins = pool.calls.find((c) => c.sql.includes('INTO reprint_evidence'))!;
+      expect(ins.params).toContain('reprint');
+      expect(ins.params[2]).toBe(100); // size
+    });
+
+    it('rejects a non-JPG/PNG/WEBP/PDF file (sniffed, not just declared)', async () => {
+      const pool = mockPool();
+      const svc = new ReprintService(pool as any);
+      await expect(
+        svc.storeEvidence(
+          { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' } as any,
+          { buffer: Buffer.from('plain text'), mimetype: 'application/octet-stream', size: 10, originalname: 'x.bin' },
+          'reprint',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects a file over 10 MB', async () => {
+      const pool = mockPool();
+      const svc = new ReprintService(pool as any);
+      await expect(
+        svc.storeEvidence(
+          { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' } as any,
+          { buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]), mimetype: 'image/png', size: 11 * 1024 * 1024, originalname: 'big.png' },
+          'reprint',
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });
