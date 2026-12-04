@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdumID Console — Reprint &amp; Correction Management</title>
+<style>
+/* EdumID Web Console — Material 3 tokens (seed #4F5BD5, web-adapted) */
+:root{
+  --primary:#4F5BD5; --on-primary:#FFFFFF; --primary-container:#E2E7FF; --on-primary-container:#00105C;
+  --secondary:#5B5D72; --on-secondary:#FFFFFF; --secondary-container:#E0E0F9; --on-secondary-container:#191A2C;
+  --tertiary:#6B52B5; --tertiary-container:#E8DDFF; --on-tertiary-container:#22005D;
+  --surface:#FBF8FF; --surface-container-lowest:#FFFFFF; --surface-container-low:#F5F2FA;
+  --surface-container:#EFEDF5; --surface-container-high:#E9E7F0; --surface-container-highest:#E3E1EA;
+  --on-surface:#1A1B21; --on-surface-variant:#45464F; --outline:#767780; --outline-variant:#C6C6D0;
+  --inverse-surface:#2F3036; --inverse-on-surface:#F1F0F7; --scrim:rgba(0,0,0,.42);
+  --success:#1E8E5A; --success-container:#CFF2E1; --on-success-container:#00210F;
+  --warn:#8A5A00; --warn-container:#FFDEA1; --on-warn-container:#2B1700;
+  --danger:#B3261E; --danger-container:#FCD9D6; --on-danger-container:#410001;
+  --info:#0B6BCB; --info-container:#D3E4FF; --on-info-container:#0B3D7A;
+  --r-sm:8px; --r-md:12px; --r-lg:20px; --r-xl:28px; --r-full:999px;
+  --elev-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);
+  --elev-3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);
+  --sidebar:256px;
+}
+[data-theme="dark"]{
+  --primary:#B9C3FF; --on-primary:#232D6F; --primary-container:#39459D; --on-primary-container:#E2E7FF;
+  --secondary:#C4C5DD; --on-secondary:#2C2D42; --secondary-container:#434458; --on-secondary-container:#E0E0F9;
+  --tertiary:#D0BDFF; --tertiary-container:#52358C; --on-tertiary-container:#E8DDFF;
+  --surface:#131318; --surface-container-lowest:#0D0D11; --surface-container-low:#1B1B21;
+  --surface-container:#1F1F26; --surface-container-high:#292930; --surface-container-highest:#34343C;
+  --on-surface:#E4E1EA; --on-surface-variant:#C6C6D0; --outline:#90909A; --outline-variant:#45454E;
+  --inverse-surface:#E4E1EA; --inverse-on-surface:#2F3036;
+  --success:#8BD5AE; --success-container:#0B3D26; --on-success-container:#CFF2E1;
+  --warn:#F5C86B; --warn-container:#4A3300; --on-warn-container:#FFDEA1;
+  --danger:#F2B8B5; --danger-container:#5C1A16; --on-danger-container:#FCD9D6;
+  --info:#A8C8FF; --info-container:#0B3D7A; --on-info-container:#D3E4FF;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:Roboto,"Segoe UI",system-ui,sans-serif; background:var(--surface-container-low); color:var(--on-surface); font-size:14px; line-height:1.5}
+button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
+input,select,textarea{font:inherit; color:var(--on-surface); background:var(--surface-container-lowest); border:1px solid var(--outline-variant); border-radius:var(--r-sm); padding:10px 12px; width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary); outline-offset:1px}
+.mdl{display:flex; min-height:100vh}
+/* Sidebar */
+.sb{width:var(--sidebar); flex:0 0 var(--sidebar); background:var(--surface-container); border-right:1px solid var(--outline-variant); display:flex; flex-direction:column; padding:16px 12px; gap:4px; position:sticky; top:0; height:100vh}
+.sb .brand{display:flex; align-items:center; gap:10px; padding:8px 10px 16px; font-weight:600; font-size:15px}
+.sb .brand .lg{width:34px; height:34px; border-radius:10px; background:var(--primary); color:var(--on-primary); display:grid; place-items:center; font-weight:700}
+.sb .brand small{display:block; font-weight:400; color:var(--on-surface-variant); font-size:11px}
+.sb .nav{display:flex; flex-direction:column; gap:2px}
+.sb .nav .item{display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:var(--r-md); color:var(--on-surface-variant); font-weight:500}
+.sb .nav .item svg{width:20px; height:20px; flex:0 0 20px}
+.sb .nav .item:hover{background:var(--surface-container-high)}
+.sb .nav .item.on{background:var(--secondary-container); color:var(--on-secondary-container)}
+.sb .foot{margin-top:auto; font-size:11px; color:var(--on-surface-variant); padding:10px}
+/* Main */
+.mn{flex:1; min-width:0; display:flex; flex-direction:column}
+.top{background:var(--surface); border-bottom:1px solid var(--outline-variant); padding:14px 24px; display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:5}
+.top h1{font-size:18px; font-weight:600}
+.top .crumb{color:var(--on-surface-variant); font-size:13px}
+.top .sp{flex:1}
+.role{display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface-container-high); border-radius:var(--r-full); font-size:13px}
+.role select{border:none; background:transparent; padding:0; font-weight:600; width:auto}
+.cn{padding:24px; display:flex; flex-direction:column; gap:20px; max-width:1200px; width:100%}
+/* KPI */
+.kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:16px}
+.kpi{background:var(--surface); border-radius:var(--r-lg); padding:16px 18px; box-shadow:var(--elev-1); display:flex; flex-direction:column; gap:2px}
+.kpi .lbl{color:var(--on-surface-variant); font-size:12px; font-weight:500}
+.kpi .val{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:11px; color:var(--on-surface-variant)}
+/* Cards / tabs */
+.card{background:var(--surface); border-radius:var(--r-lg); box-shadow:var(--elev-1); overflow:hidden}
+.card .hd{padding:16px 20px; border-bottom:1px solid var(--outline-variant); display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.card .hd h2{font-size:15px; font-weight:600; flex:1}
+.tabs{display:flex; gap:4px; padding:4px; background:var(--surface-container-high); border-radius:var(--r-md); width:fit-content}
+.tabs .t{padding:8px 16px; border-radius:var(--r-sm); font-weight:500; color:var(--on-surface-variant)}
+.tabs .t.on{background:var(--primary); color:var(--on-primary)}
+.bd{padding:20px}
+/* Table */
+table{width:100%; border-collapse:collapse}
+th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--on-surface-variant); padding:8px 12px; border-bottom:1px solid var(--outline-variant)}
+td{padding:12px; border-bottom:1px solid var(--outline-variant); vertical-align:middle; font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+/* Chips */
+.chip{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:var(--r-full); font-size:11px; font-weight:600; white-space:nowrap}
+.chip.pending{background:var(--warn-container); color:var(--on-warn-container)}
+.chip.approved{background:var(--info-container); color:var(--on-info-container)}
+.chip.in_production{background:var(--primary-container); color:var(--on-primary-container)}
+.chip.billed{background:var(--success-container); color:var(--on-success-container)}
+.chip.rejected,.chip.cancelled{background:var(--danger-container); color:var(--on-danger-container)}
+.chip.hold{background:var(--surface-container-highest); color:var(--on-surface-variant)}
+.route{font-size:11px; font-weight:600; padding:3px 8px; border-radius:var(--r-full)}
+.route.vendor_self_print{background:var(--tertiary-container); color:var(--on-tertiary-container)}
+.route.admin_print{background:var(--info-container); color:var(--on-info-container)}
+.route.na{background:var(--surface-container-highest); color:var(--on-surface-variant)}
+/* Buttons */
+.btn{display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:var(--r-sm); font-weight:600; font-size:13px}
+.btn.pri{background:var(--primary); color:var(--on-primary)}
+.btn.sec{background:var(--secondary-container); color:var(--on-secondary-container)}
+.btn.ghost{border:1px solid var(--outline-variant); color:var(--on-surface)}
+.btn.danger{background:var(--danger-container); color:var(--on-danger-container)}
+.btn.sm{padding:5px 10px; font-size:12px}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+/* Grid helpers */
+.g{display:grid; gap:20px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+/* Reports */
+.rpt{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+.rpt .b{background:var(--surface-container-low); border:1px solid var(--outline-variant); border-radius:var(--r-md); padding:14px 16px; display:flex; flex-direction:column; gap:4px}
+.rpt .b .n{font-size:22px; font-weight:700}
+.rpt .b .c{font-size:11px; color:var(--on-surface-variant)}
+.rpt .b .m{font-size:12px; color:var(--on-surface-variant)}
+/* Form */
+.frm{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.frm .full{grid-column:1/-1}
+.fld label{display:block; font-size:12px; font-weight:600; margin-bottom:6px; color:var(--on-surface-variant)}
+.fld .hint{font-size:11px; color:var(--on-surface-variant); margin-top:4px}
+.hr{border-top:1px solid var(--outline-variant); margin:4px 0}
+.muted{color:var(--on-surface-variant); font-size:12px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:1fr}}
+@media(max-width:820px){:root{--sidebar:76px} .sb{width:76px; flex-basis:76px} .sb .brand span,.sb .nav .item span,.sb .foot{display:none} .sb .nav .item{justify-content:center}}
+@media(max-width:640px){.kpis{grid-template-columns:1fr} .g2,.frm{grid-template-columns:1fr} .rpt{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="mdl">
+  <aside class="sb">
+    <div class="brand"><div class="lg">E</div><span>EdumID<small>Reprint &amp; Corrections</small></span></div>
+    <nav class="nav">
+      <div class="item on" data-nav="requests" onclick="RM_nav('requests')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>Requests</span></div>
+      <div class="item" data-nav="corrections" onclick="RM_nav('corrections')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><span>Corrections</span></div>
+      <div class="item" data-nav="reports" onclick="RM_nav('reports')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg><span>Reports</span></div>
+      <div class="item" data-nav="raise" onclick="RM_nav('raise')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><span>Raise</span></div>
+    </nav>
+    <div class="foot">PHASE-1 · C1/C2/C6/C8/C9 · D6=A · 2026-12-04</div>
+  </aside>
+  <div class="mn">
+    <div class="top">
+      <h1>Reprint Request &amp; Management</h1>
+      <span class="crumb" id="crumb">School view</span>
+      <div class="sp"></div>
+      <label class="role">Role
+        <select id="roleSel" onchange="RM_setRole(this.value)">
+          <option value="school">School (Principal/Teacher/Staff)</option>
+          <option value="vendor">Vendor (Main / Sub)</option>
+          <option value="admin">Admin Print Manager</option>
+          <option value="sa">Super Admin (Owner)</option>
+        </select>
+      </label>
+    </div>
+    <main class="cn" id="app"></main>
+  </div>
+</div>
+<script>
+/* ── Reprint & Correction Management console — namespaced RM_ ────────────── */
+var RM = {
+  role: 'school',
+  nav: 'requests',
+  raiseTab: 'reprint',
+  sample: {
+    requests: [
+      {id:'RP-1042', student:'Aarav Sharma', school:'Sunrise Public School', reason:'school_data_error', status:'in_production', routing:'vendor_self_print', liability:'school', billable:true, charge:'₹110', by:'Principal', when:'02 Dec 2026'},
+      {id:'RP-1039', student:'Diya Patel', school:'Sunrise Public School', reason:'production_defect', status:'approved', routing:'admin_print', liability:'vendor', billable:false, charge:'FREE', by:'Vendor', when:'03 Dec 2026'},
+      {id:'RP-1036', student:'Kabir Singh', school:'Green Valley Academy', reason:'lost_damaged', status:'approved', routing:'vendor_self_print', liability:'school', billable:true, charge:'₹110', by:'VP', when:'03 Dec 2026'},
+      {id:'RP-1031', student:'Ananya Rao', school:'Sunrise Public School', reason:'delivery_discrepancy', status:'pending', routing:'na', liability:'—', billable:false, charge:'—', by:'—', when:'04 Dec 2026'},
+      {id:'RP-1028', student:'Rohan Verma', school:'Green Valley Academy', reason:'changed_photo', status:'hold', routing:'na', liability:'school', billable:true, charge:'₹110', by:'Coordinator', when:'01 Dec 2026'},
+      {id:'RP-1021', student:'Ishita Gupta', school:'Sunrise Public School', reason:'courier_loss', status:'cancelled', routing:'na', liability:'logistics', billable:false, charge:'FREE', by:'Teacher', when:'30 Nov 2026'}
+    ],
+    corrections: [
+      {id:'CR-204', student:'Aarav Sharma', school:'Sunrise Public School', field:'DOB', old:'12/05/2012', correct:'12/05/2011', status:'signed_off', by:'Principal', when:'03 Dec 2026'},
+      {id:'CR-201', student:'Diya Patel', school:'Sunrise Public School', field:'Blood Group', old:'O+', correct:'A+', status:'teacher_approved', by:'Teacher', when:'04 Dec 2026'},
+      {id:'CR-198', student:'Kabir Singh', school:'Green Valley Academy', field:'Guardian Name', old:'Rakesh', correct:'Rajesh', status:'pending', by:'—', when:'04 Dec 2026'}
+    ],
+    jobs: [
+      {id:'JOB-8871', reprint:'RP-1039', student:'Diya Patel', route:'admin_print', pm:'Admin Print Manager', status:'queued', when:'03 Dec 2026'},
+      {id:'JOB-8868', reprint:'RP-1036', student:'Kabir Singh', route:'vendor_self_print', pm:'Vendor PM (Type-1)', status:'printing', when:'03 Dec 2026'}
+    ],
+    reports: {
+      customer_billing:{count:2, qty:2, total:'₹220'},
+      vendor_reprints:{count:1, qty:1, total:'FREE (vendor fault)'},
+      lost_sub_project:{count:1, qty:1, total:'₹110'},
+      free_replacements:{count:1, qty:1, total:'FREE'},
+      held:{count:1, qty:1, total:'—'}
+    }
+  }
+};
+var RM_REASONS = {
+  production_defect:'Production defect (vendor fault, FREE)',
+  edumid_mistake:'EdumID mistake (FREE)',
+  vendor_mistake:'Vendor mistake (FREE)',
+  subvendor_mistake:'Sub-vendor mistake (FREE)',
+  school_data_error:'School data error (billable ₹110)',
+  lost_damaged:'Lost / damaged (billable ₹110)',
+  changed_photo:'Photo changed (billable ₹110)',
+  duplicate_request:'Duplicate request (billable ₹110)',
+  courier_damage:'Courier damage (logistics, FREE)',
+  courier_loss:'Courier loss (logistics, FREE)',
+  delivery_discrepancy:'Not delivered but marked delivered (vendor, FREE)',
+  other:'Other / unclear (hold)'
+};
+function RM_stChip(st){
+  var m={pending:'pending',approved:'approved',rejected:'rejected',hold:'hold',billed:'billed',cancelled:'cancelled',in_production:'in_production'};
+  var l={pending:'Pending',approved:'Approved',rejected:'Rejected',hold:'Hold',billed:'Billed',cancelled:'Cancelled',in_production:'In production'};
+  return '<span class="chip '+(m[st]||'hold')+'">'+(l[st]||st)+'</span>';
+}
+function RM_route(r){
+  if(r==='vendor_self_print') return '<span class="route vendor_self_print">Vendor self-print (Type-1)</span>';
+  if(r==='admin_print') return '<span class="route admin_print">Admin Print Manager (Type-2)</span>';
+  return '<span class="route na">—</span>';
+}
+function RM_nav(n){ RM.nav=n; document.querySelectorAll('.sb .item').forEach(function(e){e.classList.toggle('on', e.getAttribute('data-nav')===n);}); RM_render(); }
+function RM_setRole(r){ RM.role=r; document.getElementById('crumb').textContent = ({school:'School view',vendor:'Vendor view',admin:'Admin Print Manager view',sa:'Super Admin view'})[r]; RM_nav(RM.nav); }
+function RM_app(){ return document.getElementById('app'); }
+function RM_kpis(list){
+  var c={pending:0,approved:0,in_production:0,cancelled:0};
+  list.forEach(function(r){ if(c[r.status]!=null)c[r.status]++; });
+  return '<div class="kpis">'
+    +'<div class="kpi"><span class="lbl">Pending school-approve</span><span class="val">'+c.pending+'</span><span class="sub">awaiting Principal / VP / Super-Principal / Owner</span></div>'
+    +'<div class="kpi"><span class="lbl">Approved → vendor</span><span class="val">'+c.approved+'</span><span class="sub">routed to assigned producing vendor</span></div>'
+    +'<div class="kpi"><span class="lbl">In production</span><span class="val">'+c.in_production+'</span><span class="sub">linked reprint sub-batch released</span></div>'
+    +'<div class="kpi"><span class="lbl">Cancelled</span><span class="val">'+c.cancelled+'</span><span class="sub">pre-release, requester-only</span></div>'
+    +'</div>';
+}
+function RM_reqTable(showActions){
+  var rows = RM.sample.requests.map(function(r){
+    var act = showActions ? (
+      r.status==='pending'
+        ? '<button class="btn pri sm" onclick="RM_act(\'approve\',\''+r.id+'\')">School Approve</button> <button class="btn danger sm" onclick="RM_act(\'cancel\',\''+r.id+'\')">Cancel</button>'
+        : (r.status==='approved'
+            ? '<button class="btn sec sm" onclick="RM_act(\'release\',\''+r.id+'\')">Release to production</button>'
+            : '<span class="muted">'+(r.status==='in_production'?'Released':'—')+'</span>')
+    ) : (r.status==='approved' ? '<button class="btn sec sm" onclick="RM_act(\'release\',\''+r.id+'\')">Release</button>' : '');
+    return '<tr><td><strong>'+r.id+'</strong><div class="muted">'+r.when+'</div></td><td>'+r.student+'<div class="muted">'+r.school+'</div></td><td>'+RM_route(r.routing)+'</td><td>'+RM_stChip(r.status)+'</td><td class="muted">'+r.by+'</td><td>'+r.charge+'</td><td>'+act+'</td></tr>';
+  }).join('');
+  return '<div class="card"><div class="hd"><h2>Reprint requests</h2><span class="muted">'+RM.sample.requests.length+' total</span></div><div class="bd" style="padding:0"><table><thead><tr><th>ID</th><th>Student / School</th><th>Print route</th><th>Status</th><th>Approver</th><th>Charge</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function RM_corrTable(){
+  var rows = RM.sample.corrections.map(function(c){
+    var st = {pending:'<span class="chip pending">Pending</span>',teacher_approved:'<span class="chip approved">Teacher approved</span>',signed_off:'<span class="chip in_production">Signed off</span>',rejected:'<span class="chip rejected">Rejected</span>'}[c.status]||c.status;
+    return '<tr><td><strong>'+c.id+'</strong><div class="muted">'+c.when+'</div></td><td>'+c.student+'<div class="muted">'+c.school+'</div></td><td><strong>'+c.field+'</strong><div class="muted"><s>'+c.old+'</s> → '+c.correct+'</div></td><td>'+st+'</td><td class="muted">'+c.by+'</td></tr>';
+  }).join('');
+  return '<div class="card"><div class="hd"><h2>Data-correction requests (D6=A)</h2></div><div class="bd" style="padding:0"><table><thead><tr><th>ID</th><th>Student / School</th><th>Field (old → correct)</th><th>Status</th><th>Signed off by</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function RM_jobTable(){
+  var rows = RM.sample.jobs.map(function(j){
+    return '<tr><td><strong>'+j.id+'</strong></td><td>'+j.reprint+'</td><td>'+j.student+'</td><td>'+RM_route(j.route)+'</td><td class="muted">'+j.pm+'</td><td><span class="chip '+(j.status==='printing'?'in_production':'pending')+'">'+j.status+'</span></td></tr>';
+  }).join('');
+  return '<div class="card"><div class="hd"><h2>Production queue (linked reprint sub-batches)</h2></div><div class="bd" style="padding:0"><table><thead><tr><th>Job</th><th>Reprint</th><th>Student</th><th>Print route</th><th>Print manager</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function RM_reportView(){
+  var r=RM.sample.reports;
+  return '<div class="card"><div class="hd"><h2>Reports — C38 responsibility buckets</h2></div><div class="bd"><div class="rpt">'
+    +'<div class="b"><span class="n">'+r.customer_billing.count+'</span><span class="c">Customer billing (billable)</span><span class="m">'+r.customer_billing.total+' · qty '+r.customer_billing.qty+'</span></div>'
+    +'<div class="b"><span class="n">'+r.vendor_reprints.count+'</span><span class="c">Vendor reprints (non-paid)</span><span class="m">'+r.vendor_reprints.total+' · qty '+r.vendor_reprints.qty+'</span></div>'
+    +'<div class="b"><span class="n">'+r.lost_sub_project.count+'</span><span class="c">Lost / damaged sub-project</span><span class="m">'+r.lost_sub_project.total+' · qty '+r.lost_sub_project.qty+'</span></div>'
+    +'<div class="b"><span class="n">'+r.free_replacements.count+'</span><span class="c">Free replacements</span><span class="m">'+r.free_replacements.total+' · qty '+r.free_replacements.qty+'</span></div>'
+    +'<div class="b"><span class="n">'+r.held.count+'</span><span class="c">Held (unclear)</span><span class="m">'+r.held.total+' · qty '+r.held.qty+'</span></div>'
+    +'</div></div></div>';
+}
+function RM_raiseView(){
+  var t = RM.raiseTab;
+  var opts = Object.keys(RM_REASONS).map(function(k){return '<option value="'+k+'">'+RM_REASONS[k]+'</option>';}).join('');
+  return '<div class="card"><div class="hd"><h2>Raise a request</h2><div class="tabs"><div class="t'+(t==='reprint'?' on':'')+'" onclick="RM_raiseTab(\'reprint\')">Reprint (Type-1)</div><div class="t'+(t==='correction'?' on':'')+'" onclick="RM_raiseTab(\'correction\')">Correction (Type-2)</div></div></div><div class="bd">'
+    + (t==='reprint'
+      ? '<div class="frm"><div class="fld"><label>Student</label><input value="Aarav Sharma"></div><div class="fld"><label>School</label><input value="Sunrise Public School" readonly></div><div class="fld full"><label>Reason (C38)</label><select>'+opts+'</select><div class="hint">Reason decides responsibility + free vs billable — e.g. production_defect / delivery_discrepancy = vendor fault FREE; lost_damaged = billable ₹110.</div></div><div class="fld full"><label>Evidence (C9=B)</label><input type="file"><div class="hint">JPG / PNG / WEBP / PDF, max 10 MB — stored privately, returned as an opaque evidence_ref.</div></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" onclick="RM_act(\'submit\')">Submit reprint</button><span class="muted" style="align-self:center">→ school-side: Principal / VP / Super-Principal / Owner approve</span></div></div>'
+      : '<div class="frm"><div class="fld"><label>Student</label><input value="Diya Patel"></div><div class="fld"><label>Field to correct (D6=A)</label><select><option>Date of Birth</option><option>Blood Group</option><option>Guardian Name</option><option>Address</option></select></div><div class="fld"><label>Old value (shown, read-only)</label><input value="12/05/2012" readonly><div class="hint">Struck-through in the flow prototype</div></div><div class="fld"><label>Correct value</label><input placeholder="Enter corrected value"></div><div class="fld full"><label>Evidence</label><input type="file"><div class="hint">Class-scoped teacher review (C24) → sign-off by any of Principal / VP / Super-Principal / Coordinator.</div></div><div class="full" style="display:flex;gap:8px"><button class="btn pri" onclick="RM_act(\'submit\')">Submit correction</button></div></div>')
+    +'</div></div>';
+}
+function RM_render(){
+  var a = RM_app();
+  var h = '';
+  var role = RM.role;
+  if(RM.nav==='raise'){ h = RM_raiseView(); }
+  else if(RM.nav==='reports'){
+    h = (role==='sa'||role==='admin') ? RM_reportView() : '<div class="card"><div class="bd"><span class="muted">Reports only visible to Super Admin / Admin Print Manager.</span></div></div>';
+  }
+  else if(RM.nav==='corrections'){
+    h = RM_kpis(RM.sample.requests) + RM_corrTable();
+  }
+  else { // requests
+    h = RM_kpis(RM.sample.requests);
+    if(role==='school') h += RM_reqTable(true);
+    else if(role==='vendor') h += '<div class="card"><div class="hd"><h2>Assigned to me (producing vendor)</h2><span class="muted">resolve C38 liability + C57 price, then release</span></div></div>' + RM_reqTable(false);
+    else if(role==='admin') h += RM_jobTable() + RM_reqTable(false);
+    else h += RM_reqTable(true) + RM_reportView();
+  }
+  a.innerHTML = h;
+}
+function RM_raiseTab(t){ RM.raiseTab=t; RM_render(); }
+function RM_act(kind, id){
+  var msg = {approve:'School approval sent → routes to assigned vendor', cancel:'Request cancelled', release:'Released to production as linked reprint sub-batch', submit:'Request submitted'}[kind]||'Action';
+  alert(msg + (id?(' ('+id+')'):''));
+}
+RM_render();
+</script>
+</body>
+</html>
