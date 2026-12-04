@@ -506,7 +506,7 @@ class _AccessScreenState extends State<AccessScreen> {
                   ? null
                   : (_) => showBlockedDialog(context, 'ABAC toggle',
                       id == 'delegation'
-                          ? 'Approval delegation is pending the R-2 permission-model ruling (proof.delegate vs a new table) — no delegation is changed.'
+                          ? 'Approval delegation: the R-2 grant/revoke/list lifecycle is live server-side (POST /school/delegations, revoke, list). The mobile grant screen (delegate picker + authority + expiry) is the remaining wiring — toggling here stays read-only; nothing is changed.'
                           : 'Design preview (C28 · C61 · C62 · C66) — enforcement is server-side and no backend access module exists yet, so this toggle is not persisted (P-151).'),
             ),
           ],
