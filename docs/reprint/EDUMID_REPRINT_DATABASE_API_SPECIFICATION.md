@@ -72,7 +72,7 @@ architecture unnecessarily").
 | `reprint_requests.school_approved_by`, `.school_approved_at` | Track the C25 school-side approval step. | C1 option (A). |
 | `reprint_requests.request_channel` (`principal`/`teacher`/`student_parent`/`vendor`/`production_manager`) | Record the C25 request source for the chain + audit. | §4 role initiation. |
 | `reprint_requests.parent_reprint_id` | Support multi-item / bulk (one request, N student items) — **or** a separate `reprint_request_items` table. | Task bulk; conflict C8. |
-| `reprint_requests.evidence_ref` | Link evidence (reuse photo/C29 or QC/C31 evidence). | Conflict C9. |
+| `reprint_requests.evidence_ref` | Link to **dedicated reprint/correction evidence storage** (owner ruling C9 = B — new evidence linkage + upload endpoint, not QC/photo reuse). | **RESOLVED (B)** |
 | `reprint_requests.linked_order_id` / `linked_subbatch_id` | The reprint's own production output — a **linked reprint sub-batch** in the existing production pipeline (owner ruling C8 = A). | **RESOLVED (A)** |
 | `reprint_requests.cancelled_at`, `cancel_reason`; status `cancelled` | Cancel-before-lock. | Conflict C6 (needs owner OK to extend C38 states). |
 | `reprint_requests.correction_id` | Link a Type-2 data-correction to its reprint. | Depends on the **corrections module** (not built). |

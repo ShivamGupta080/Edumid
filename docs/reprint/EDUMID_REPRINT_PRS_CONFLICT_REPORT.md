@@ -149,10 +149,10 @@
 - **PRS/backend says:** C31 requires evidence for a QC failure (recorded in the
   QC/production side); the reprint DTO carries only a free-text `note`. The
   photo module (C29) handles photos but is not linked to reprint evidence.
-- **Resolution:** evidence for a reprint should **reference the recorded QC
-  evidence** (C31) where the reprint stems from a production defect; for
-  school-side reprints (lost/damage/data), an evidence upload needs a new linkage
-  (photo module reuse). Needs an owner/architecture call — reuse vs new storage.
+- **OWNER RULING (2026-12-04): Option B.** Dedicated **reprint/correction
+  evidence storage** (a new evidence linkage + upload endpoint) rather than
+  reusing the QC/photo module — the school-side reprints (lost/damage/data) and
+  correction evidence are distinct from production QC evidence. **RESOLVED.**
 
 ---
 
@@ -168,7 +168,7 @@
 | C6 | Cancel-before-lock | ~~Minor~~ **RESOLVED (A)** | Add `cancelled` state + cancel endpoint (requester, pre-release) |
 | C7 | Direct student/parent reprint | No | Preserve school-mediated (decided) |
 | C8 | Production-order generation | ~~Build-time~~ **RESOLVED (A)** | Linked reprint sub-batch in existing pipeline (§14.8) |
-| C9 | Evidence attachment | Build-time | Reuse QC/photo evidence vs new storage |
+| C9 | Evidence attachment | ~~Build-time~~ **RESOLVED (B)** | New dedicated reprint/correction evidence storage |
 
 **Blocking conflicts C1 and C3 must be adjudicated before Phase-1 implementation.**
 C2/C4/C5/C7 have clear non-PRS-changing resolutions (proposed above).

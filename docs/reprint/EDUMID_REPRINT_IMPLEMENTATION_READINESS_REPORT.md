@@ -72,7 +72,7 @@ communication), C7/C36 (proof locking + single approval), C24 (scope), C26
 - **C2** — **RESOLVED (2026-12-04, Option A):** backend stays the 11 C38 keys; UI offers ~30 sub-reasons mapping to one key each (read-only catalog + optional `sub_reason`); liability decided at `resolve`.
 - **C6** — **RESOLVED (2026-12-04, Option A):** add `cancelled` state + `POST /reprint/:id/cancel` (requester, pre-release, audited).
 - **C8** — **RESOLVED (2026-12-04, Option A):** reprint is produced through the existing production pipeline as a **linked reprint sub-batch** (§14.8 line 865), linked via `linked_order_id`/`linked_subbatch_id`. No separate child order.
-- **C9** — evidence: reuse QC/photo evidence vs new storage (build-time).
+- **C9** — **RESOLVED (2026-12-04, Option B):** dedicated reprint/correction evidence storage (new linkage + upload endpoint), not QC/photo reuse.
 - Pre-existing: GST (OD-3, deferred), print-lock for signature, design Layer-2 (0014).
 
 ## 6. Required DB / API / UI changes (summary — detail in companion docs)
