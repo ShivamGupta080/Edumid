@@ -2,14 +2,17 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } 
 import { ReprintService } from './reprint.service';
 import {
   BillReprintDto,
+  CancelReprintDto,
   CreateReprintDto,
   ListReprintsQuery,
   ResolveReprintDto,
   ReprintRatesQuery,
   ReprintReportQuery,
+  SchoolApproveReprintDto,
   SetReprintRateDto,
 } from './reprint.dto';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { RequirePermission } from '../../common/guards/permissions.decorator';
 
 /**
  * Reprint workflow (PRS §3.7 C31/C38/C57).
@@ -68,6 +71,21 @@ export class ReprintController {
   @HttpCode(HttpStatus.OK)
   async resolve(@Req() req: any, @Param('id') id: string, @Body() dto: ResolveReprintDto) {
     return this.reprint.resolve(req.user as AuthedUser, id, dto);
+  }
+
+  /** POST /reprint/:id/school-approve — C1=A two-stage school-side approval before vendor resolve. */
+  @Post(':id/school-approve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('reprint.school_approve')
+  async schoolApprove(@Req() req: any, @Param('id') id: string, @Body() dto: SchoolApproveReprintDto) {
+    return this.reprint.schoolApprove(req.user as AuthedUser, id, dto);
+  }
+
+  /** POST /reprint/:id/cancel — C6=A requester-only cancel, while pending|hold, pre-production-release. */
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancel(@Req() req: any, @Param('id') id: string, @Body() dto: CancelReprintDto) {
+    return this.reprint.cancel(req.user as AuthedUser, id, dto);
   }
 
   /** POST /reprint/:id/bill — mark billed after the school confirms charge+reason (C57). */

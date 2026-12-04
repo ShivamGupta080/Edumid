@@ -10,6 +10,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import {
   BillReprintDto,
+  CancelReprintDto,
   CHARGE_RESPONSIBILITIES,
   ChargeResponsibility,
   CreateReprintDto,
@@ -18,6 +19,7 @@ import {
   REPRINT_REASONS,
   ReprintReason,
   ResolveReprintDto,
+  SchoolApproveReprintDto,
   SetReprintRateDto,
 } from './reprint.dto';
 
@@ -428,13 +430,125 @@ export class ReprintService {
     this.assertCanAccessClient(user, o);
 
     const projectId = dto.project_id ?? o.project_id ?? null;
+    // C1=A: a school-origin reprint is raised via the app/portal; a vendor caller is
+    // always channel 'vendor' (the DTO value is never trusted from a vendor token).
+    const channel = this.isClient(user) ? (dto.request_channel ?? 'app') : 'vendor';
     const r = await this.pool.query(
       `INSERT INTO reprint_requests
-         (order_id, project_id, original_student_id, reason, quantity, requester_id, status)
-       VALUES ($1,$2,$3,$4,$5,$6,'pending') RETURNING *`,
-      [dto.order_id, projectId, dto.original_student_id, dto.reason, dto.quantity, user.sub],
+         (order_id, project_id, original_student_id, reason, quantity, requester_id, status,
+          request_channel, sub_reason, evidence_ref)
+       VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9) RETURNING *`,
+      [
+        dto.order_id,
+        projectId,
+        dto.original_student_id,
+        dto.reason,
+        dto.quantity,
+        user.sub,
+        channel,
+        dto.sub_reason ?? null,
+        dto.evidence_ref ?? null,
+      ],
     );
+    await this.audit(r.rows[0].id, 'create', user.sub, null, 'pending', {
+      reason: dto.reason,
+      quantity: dto.quantity,
+      channel,
+      sub_reason: dto.sub_reason ?? null,
+    });
     return { data: this.projectRequest(r.rows[0]) };
+  }
+
+  // ─────────────── C1=A school-side two-stage approval ───────────────
+
+  /**
+   * POST /reprint/:id/school-approve — C1=A. The school-side approval is a DISTINCT
+   * step: an authorised school approver (school_admin / vice_principal /
+   * super_principal, via the reprint.school_approve grant; Super Admin bypasses)
+   * signs off on the school's own reprint BEFORE the vendor/Super-Admin `resolve`
+   * assigns C38 liability + C57 price. Records school_approved_by/at; the workflow
+   * status stays `pending` until the vendor resolve. A school-approve only applies
+   * to a school-origin reprint (request_channel app|portal); a vendor-origin
+   * reprint has no school step.
+   */
+  async schoolApprove(user: AuthedUser, id: string, dto: SchoolApproveReprintDto = {}) {
+    if (!this.isClient(user) && !this.isSuperAdmin(user)) {
+      throw new ForbiddenException({
+        code: 'SCHOOL_APPROVE_NOT_PERMITTED',
+        message: 'Only a school-side approver (or Super Admin) may school-approve a reprint (C1)',
+      });
+    }
+    const scope = this.scopePredicate(user);
+    const idParam = scope.params.length + 1;
+    const rr = await this.pool.query(
+      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
+      [...scope.params, id],
+    );
+    const row = rr.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (row.school_approved_at) {
+      throw new BadRequestException({
+        code: 'ALREADY_SCHOOL_APPROVED',
+        message: 'This reprint is already school-approved (C1)',
+      });
+    }
+    if (row.request_channel && row.request_channel !== 'app' && row.request_channel !== 'portal') {
+      throw new BadRequestException({
+        code: 'NOT_SCHOOL_ORIGIN',
+        message: 'A vendor-origin reprint has no school-side approval step (C1)',
+      });
+    }
+    const upd = await this.pool.query(
+      `UPDATE reprint_requests
+          SET school_approved_by = $1, school_approved_at = now()
+        WHERE id = $2 RETURNING *`,
+      [user.sub, id],
+    );
+    await this.audit(id, 'school.approve', user.sub, row.status, row.status, {
+      note: dto.note ?? null,
+    });
+    return { data: this.projectRequest(upd.rows[0]) };
+  }
+
+  // ─────────────── C6=A cancel (requester-only, pre-release) ───────────────
+
+  /**
+   * POST /reprint/:id/cancel — C6=A. The REQUESTER (or Super Admin) cancels a
+   * reprint while it is still pending|hold and BEFORE production release; records
+   * cancelled_at/cancel_reason and moves it to the terminal `cancelled` state. A
+   * reprint already approved/billed/rejected/cancelled cannot be cancelled.
+   */
+  async cancel(user: AuthedUser, id: string, dto: CancelReprintDto) {
+    const scope = this.scopePredicate(user);
+    const idParam = scope.params.length + 1;
+    const rr = await this.pool.query(
+      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
+      [...scope.params, id],
+    );
+    const row = rr.rows[0];
+    if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (!this.isSuperAdmin(user) && row.requester_id !== user.sub) {
+      throw new ForbiddenException({
+        code: 'CANCEL_NOT_PERMITTED',
+        message: 'Only the requester may cancel a reprint (C6)',
+      });
+    }
+    if (row.status !== 'pending' && row.status !== 'hold') {
+      throw new BadRequestException({
+        code: 'NOT_CANCELLABLE',
+        message: 'Only a pending or held reprint may be cancelled (C6)',
+      });
+    }
+    const upd = await this.pool.query(
+      `UPDATE reprint_requests
+          SET status = 'cancelled', cancelled_at = now(), cancel_reason = $1
+        WHERE id = $2 RETURNING *`,
+      [dto.cancel_reason.trim(), id],
+    );
+    await this.audit(id, 'cancel', user.sub, row.status, 'cancelled', {
+      cancel_reason: dto.cancel_reason.trim(),
+    });
+    return { data: this.projectRequest(upd.rows[0]) };
   }
 
   // ───────────────── C38 resolve (liability + C57 price) ─────────────────
@@ -471,6 +585,21 @@ export class ReprintService {
     );
     const row = rr.rows[0];
     if (!row) throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    if (row.status === 'cancelled') {
+      throw new BadRequestException({
+        code: 'CANCELLED',
+        message: 'A cancelled reprint cannot be resolved',
+      });
+    }
+    // C1=A two-stage: a school-origin reprint must be school-approved BEFORE the
+    // vendor/Super-Admin resolve assigns C38 liability + C57 price. Vendor-origin
+    // reprints (request_channel 'vendor' or pre-0033 NULL) have no school step.
+    if ((row.request_channel === 'app' || row.request_channel === 'portal') && !row.school_approved_at) {
+      throw new ForbiddenException({
+        code: 'SCHOOL_APPROVAL_REQUIRED',
+        message: 'A school-origin reprint must be school-approved before resolve (C1 two-stage)',
+      });
+    }
     if (row.status === 'billed') {
       throw new BadRequestException({
         code: 'ALREADY_BILLED',
@@ -811,6 +940,17 @@ export class ReprintService {
       created_at: row.created_at,
       approved_at: row.approved_at ?? null,
       billed_at: row.billed_at ?? null,
+      // Phase-1 school-side additions (C1/C2/C6/C8/C9)
+      request_channel: row.request_channel ?? null,
+      sub_reason: row.sub_reason ?? null,
+      evidence_ref: row.evidence_ref ?? null,
+      school_approved_by: row.school_approved_by ?? null,
+      school_approved_at: row.school_approved_at ?? null,
+      cancelled_at: row.cancelled_at ?? null,
+      cancel_reason: row.cancel_reason ?? null,
+      linked_order_id: row.linked_order_id ?? null,
+      linked_subbatch_id: row.linked_subbatch_id ?? null,
+      correction_id: row.correction_id ?? null,
     };
   }
 }

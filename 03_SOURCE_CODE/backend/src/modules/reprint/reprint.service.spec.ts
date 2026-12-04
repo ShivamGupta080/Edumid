@@ -490,4 +490,101 @@ describe('ReprintService', () => {
     await expect(svc.report({ sub: 'u', role: 'teacher', vendor: null, client: null } as any, {}))
       .rejects.toThrow(ForbiddenException);
   });
+
+  // ── C1=A school-side two-stage approval ──
+
+  describe('schoolApprove (C1=A two-stage)', () => {
+    const schoolPrincipal = { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' };
+
+    it('a school-side approver approves a pending reprint, recording school_approved_by/at; status stays pending', async () => {
+      const pool = mockPool([
+        // load the reprint scoped to the caller's client
+        (sql: string) =>
+          sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') && sql.includes('c.id =')
+            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: null, school_approved_at: null, requester_id: 'user-s1' }] }
+            : undefined,
+        // the UPDATE echo — capture params to assert
+        (sql: string, params: any[]) =>
+          sql.includes('UPDATE reprint_requests') && sql.includes('school_approved_by')
+            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: params[0], school_approved_at: new Date(), requester_id: 'user-s1' }] }
+            : undefined,
+      ]);
+      const svc = new ReprintService(pool as any);
+      const res = await svc.schoolApprove(schoolPrincipal, 'rp-1');
+      const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests') && c.sql.includes('school_approved_by'))!;
+      expect(upd.params[0]).toBe('user-p'); // approver = VERIFIED token, never a body field
+      expect(res.data.status).toBe('pending'); // two-stage: resolve stays vendor/SA
+      // audited
+      const audit = pool.calls.find((c) => c.sql.includes('INTO reprint_audit'));
+      expect(audit?.params?.[1]).toBe('school.approve');
+    });
+
+    it('a caller outside the reprint client is denied (scoped, empty-not-leak)', async () => {
+      const pool = mockPool();
+      const svc = new ReprintService(pool as any);
+      await expect(svc.schoolApprove({ sub: 'u-x', role: 'school_admin', vendor: null, client: 'client-OTHER' } as any, 'rp-1'))
+        .rejects.toThrow(NotFoundException);
+    });
+
+    it('an already-school-approved reprint cannot be approved again', async () => {
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: 'user-p2', school_approved_at: new Date(), requester_id: 'user-s1' }] }
+            : undefined,
+      ]);
+      const svc = new ReprintService(pool as any);
+      await expect(svc.schoolApprove(schoolPrincipal, 'rp-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ── C6=A cancel (requester-only, pending|hold, pre-release) ──
+
+  describe('cancel (C6=A)', () => {
+    const requester = { sub: 'user-s1', role: 'school_admin', vendor: null, client: 'client-1' };
+
+    it('the requester cancels a PENDING reprint → cancelled, records cancelled_at/cancel_reason, audited', async () => {
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+            ? { rows: [{ id: 'rp-1', status: 'pending', requester_id: 'user-s1', cancelled_at: null }] }
+            : undefined,
+        (sql: string, params: any[]) =>
+          sql.includes('UPDATE reprint_requests') && sql.includes("status = 'cancelled'")
+            ? { rows: [{ id: 'rp-1', status: 'cancelled', cancelled_at: new Date(), cancel_reason: params[0], requester_id: 'user-s1' }] }
+            : undefined,
+      ]);
+      const svc = new ReprintService(pool as any);
+      const res = await svc.cancel(requester, 'rp-1', { cancel_reason: 'card found' });
+      expect(res.data.status).toBe('cancelled');
+      const upd = pool.calls.find((c) => c.sql.includes("status = 'cancelled'"))!;
+      expect(upd.params[0]).toBe('card found');
+      const audit = pool.calls.find((c) => c.sql.includes('INTO reprint_audit'));
+      expect(audit?.params?.[1]).toBe('cancel');
+    });
+
+    it('only the requester (or Super Admin) may cancel', async () => {
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+            ? { rows: [{ id: 'rp-1', status: 'pending', requester_id: 'user-OTHER', cancelled_at: null }] }
+            : undefined,
+      ]);
+      const svc = new ReprintService(pool as any);
+      await expect(svc.cancel(requester, 'rp-1', { cancel_reason: 'x' })).rejects.toThrow(ForbiddenException);
+    });
+
+    it('a non-cancellable status (approved/billed/rejected/cancelled) is refused', async () => {
+      for (const status of ['approved', 'billed', 'rejected', 'cancelled']) {
+        const pool = mockPool([
+          (sql: string) =>
+            sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
+              ? { rows: [{ id: 'rp-1', status, requester_id: 'user-s1', cancelled_at: null }] }
+              : undefined,
+        ]);
+        const svc = new ReprintService(pool as any);
+        await expect(svc.cancel(requester, 'rp-1', { cancel_reason: 'x' })).rejects.toThrow(BadRequestException);
+      }
+    });
+  });
 });

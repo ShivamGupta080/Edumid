@@ -41,8 +41,12 @@ export type ChargeResponsibility = (typeof CHARGE_RESPONSIBILITIES)[number];
 export const RATE_SOURCES = ['platform', 'vendor', 'mainvendor'] as const;
 export type RateSource = (typeof RATE_SOURCES)[number];
 
-export const REPRINT_STATUSES = ['pending', 'approved', 'rejected', 'hold', 'billed'] as const;
+export const REPRINT_STATUSES = ['pending', 'approved', 'rejected', 'hold', 'billed', 'cancelled'] as const;
 export type ReprintStatus = (typeof REPRINT_STATUSES)[number];
+
+/** School-origin request channels (C1=A two-stage: a school raises, a school approver signs, vendor resolves). */
+export const REQUEST_CHANNELS = ['app', 'portal', 'vendor'] as const;
+export type RequestChannel = (typeof REQUEST_CHANNELS)[number];
 
 /** POST /reprint/rates — Super Admin (platform default) or a Main Vendor (own, within limits). */
 export class SetReprintRateDto {
@@ -71,6 +75,22 @@ export class CreateReprintDto {
   @IsIn(REPRINT_REASONS) reason!: ReprintReason;
   @IsInt() @IsPositive() quantity!: number;
   @IsOptional() @IsString() note?: string; // free-text reference to the QC disposition / evidence
+  // C1=A: school-origin channel ('app' | 'portal'); forced to 'vendor' for a vendor caller.
+  @IsOptional() @IsIn(REQUEST_CHANNELS) request_channel?: RequestChannel;
+  // C2=A: UI sub-reason, read-only catalog, mapped to one C38 key — never a new backend reason.
+  @IsOptional() @IsString() sub_reason?: string;
+  // C9=B: dedicated reprint evidence reference (upload endpoint), not QC/photo reuse.
+  @IsOptional() @IsString() evidence_ref?: string;
+}
+
+/** POST /reprint/:id/school-approve — C1=A two-stage school-side approval (reprint.school_approve). */
+export class SchoolApproveReprintDto {
+  @IsOptional() @IsString() note?: string; // optional school-side note, audited
+}
+
+/** POST /reprint/:id/cancel — C6=A requester-only cancel, while pending|hold, pre-production-release. */
+export class CancelReprintDto {
+  @IsString() @IsNotEmpty() cancel_reason!: string;
 }
 
 /**
