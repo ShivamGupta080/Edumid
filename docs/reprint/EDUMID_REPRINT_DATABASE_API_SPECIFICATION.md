@@ -111,7 +111,9 @@ vocabularies are the contract; nothing beyond them is accepted. Key rules:
 
 - **Create:** `order_id` (UUID, req), `original_student_id` (UUID, req),
   `reason` (must be one of the 11 C38 keys), `quantity` (positive int), optional
-  `project_id`/`note`. `requester_id` = VERIFIED token sub (never a body field).
+  `project_id`/`note`/**`sub_reason`** (a catalog-defined UI sub-reason mapping to
+  exactly one `reason` key; read-only catalog exposes the mapping).
+  `requester_id` = VERIFIED token sub (never a body field).
 - **Resolve:** `decision` ∈ {approved, rejected, hold}; optional
   `charge_responsibility` (override **only** for the C38 courier tie
   `courier_damage`/`courier_loss` → `edumid`|`logistics`); `quantity` (adjust,

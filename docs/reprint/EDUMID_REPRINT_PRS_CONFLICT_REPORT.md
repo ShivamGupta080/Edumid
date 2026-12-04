@@ -52,15 +52,12 @@
   DTO states: *"nothing beyond these is accepted (no invented reasons)."*
 - **Task proposes:** ~30 granular reasons across 5 categories (e.g. "blurred
   printing", "wrong color", "incorrect roll number", "wrong card dispatched").
-- **Conflict:** the task's catalog is a **UI-level granularity** that must
-  **collapse into** the 11 backend C38 keys. Adding 30 new backend reason values
-  would **change C38** (safety rule 10: preserve approved decisions).
-- **Resolution (proposed, non-blocking):** keep the **11 C38 keys as the backend
-  contract**; expose the task's granular reasons as **UI sub-reasons** that each
-  map deterministically to exactly one C38 key (e.g. "blurred printing" →
-  `production_defect`; "incorrect roll number" → `school_data_error`; "wrong card
-  dispatched" → `vendor_mistake`). **Owner confirms** the sub-reason→key mapping.
-  No new backend reason values are introduced.
+- **OWNER RULING (2026-12-04): Option A.** The backend contract stays the **11
+  C38 keys** (no new reason values). The UI offers the task's ~30 granular
+  reasons as **sub-reasons**, each mapping deterministically to exactly one C38
+  key (read-only catalog + optional `sub_reason` field); final liability is
+  decided at `resolve` (which may hold for investigation), never by the
+  sub-reason alone. **RESOLVED.**
 
 ### C3 — "Student/Parent responsibility" as a distinct billing class  ‖ **BLOCKING for billing**
 - **PRS says:** C38 — *"Lost or damaged card, changed photo or duplicate request:
@@ -164,7 +161,7 @@
 | # | Conflict | Blocking? | Owner action |
 |---|---|---|---|
 | C1 | School-side approval missing (R-4) | ~~YES~~ **RESOLVED (A)** | Two-stage: new `reprint.school_approve` + school-approve endpoint |
-| C2 | Reason granularity 30 vs 11 | No | Confirm UI sub-reason→11-key mapping |
+| C2 | Reason granularity 30 vs 11 | ~~No~~ **RESOLVED (A)** | UI sub-reasons→11 keys; resolve decides liability |
 | C3 | Student/Parent responsibility class | ~~YES~~ **RESOLVED (A)** | Fold into `school`; school recovers from student off-system |
 | C4 | "Shared responsibility" | No | Don't add; use courier tie + `held` |
 | C5 | Lifecycle status names | No | Keep C38 5; reuse production pipeline |
