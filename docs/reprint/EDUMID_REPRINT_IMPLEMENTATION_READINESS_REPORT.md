@@ -92,13 +92,8 @@ Created under `docs/reprint/`:
 8. `EDUMID_REPRINT_IMPLEMENTATION_READINESS_REPORT.md` (this file)
 **No production code, schema, migration, auth, permission or workflow was changed.**
 
-## 8. Implementation blocked?
-**YES — blocked by:**
-1. **Phase-1 authorization** (this task is prep-only).
-
-*(R-4/C1, C3 were blocking but **RESOLVED** (see §5); the Type-2 corrections
-dependency is **RESOLVED — owner ruling D6 = A**: build the corrections module +
-Type-2 reprint together with Type-1.)*
-
-Once Phase-1 is authorized, the school-side build (Type-1 + Type-2 + corrections)
-can proceed; the vendor-side half is already production-ready.
+## 8. Implementation gate
+**Phase-1 implementation AUTHORIZED** by the owner (2026-12-04). Build can
+proceed on the school-side reprint (Type-1 + Type-2 + corrections) + the linked
+reprint sub-batch, per the resolved rulings. The vendor-side half is already
+production-ready.
