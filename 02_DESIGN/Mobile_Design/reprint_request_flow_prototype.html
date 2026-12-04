@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdumID · Reprint Request &amp; Data-Correction Flow (Phase-1)</title>
+<style>
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --surface-2:#f9fafb; --border:#e5e7eb;
+  --ink:#1f2937; --ink-2:#4b5563; --ink-3:#6b7280;
+  --purple:#7c3aed; --purple-deep:#6d28d9; --purple-soft:#f3eefe; --purple-ink:#6d28d9;
+  --green:#16a34a; --green-soft:#e8f8ee;
+  --blue:#3b82f6; --blue-soft:#e8f0fe;
+  --orange:#ea580c; --orange-soft:#fff7ed;
+  --amber-ink:#b45309; --amber-bg:#fef3c7;
+  --red:#dc2626; --red-soft:#fdecec;
+  --teal:#0d9488; --teal-soft:#e0f7f4;
+  --radius:16px; --radius-sm:10px; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+.phone{max-width:420px;margin:0 auto;background:var(--bg);min-height:100vh;
+  border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 16px}
+.bar h1{font-size:17px;margin:0;font-weight:700;color:var(--purple-ink)}
+.bar .sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:var(--surface);
+  border-bottom:1px solid var(--border);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--purple-soft);border-color:#d9cef7;color:var(--purple-ink)}
+.scr{display:none;padding:14px}
+.scr.on{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:14.5px;font-weight:700}
+.card .hint{font-size:12px;color:var(--ink-3);margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.orange{background:var(--orange-soft);color:var(--orange)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.chip.purple{background:var(--purple-soft);color:var(--purple-ink)}
+.chip.teal{background:var(--teal-soft);color:var(--teal)}
+.chip.amber{background:var(--amber-bg);color:var(--amber-ink)}
+.chip.grey{background:#eeecf5;color:var(--ink-2)}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+.fld .val{font-size:14px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--radius-sm)}
+.fld .val.old{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--red)}
+.fld .val.new{color:var(--purple-ink);border-color:#d9cef7;background:var(--purple-soft)}
+.btn{width:100%;padding:12px;border:0;border-radius:var(--radius-sm);font-size:14px;font-weight:700;
+  cursor:pointer;font-family:var(--font)}
+.btn.primary{background:var(--purple);color:#fff}
+.btn.primary:hover{background:var(--purple-deep)}
+.btn.ghost{background:var(--surface);color:var(--purple-ink);border:1px solid #d9cef7}
+.btn.green{background:var(--green);color:#fff}
+.btn.amber{background:var(--amber-bg);color:var(--amber-ink)}
+.btn + .btn{margin-top:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.check{display:flex;gap:10px;align-items:flex-start;padding:11px;background:var(--orange-soft);
+  border:1px solid #f6e2bd;border-radius:var(--radius-sm);margin-bottom:12px;cursor:pointer}
+.check input{margin-top:2px;accent-color:var(--orange)}
+.check span{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.check.locked{opacity:.6;pointer-events:none}
+.upl{border:1.5px dashed #d9cef7;border-radius:var(--radius-sm);padding:18px;text-align:center;
+  color:var(--purple-ink);background:var(--purple-soft);cursor:pointer;font-size:13px;font-weight:600}
+.upl .ok{color:var(--green)}
+.upl + .upl{margin-top:8px}
+.map{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12.5px;align-items:center}
+.map .k{color:var(--ink-2)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 16px 24px;border-left:1px solid var(--border);margin-left:8px}
+.tl li:last-child{border-left-color:transparent}
+.tl li::before{content:"";position:absolute;left:-5px;top:2px;width:9px;height:9px;border-radius:50%;
+  background:var(--purple);border:2px solid var(--surface)}
+.tl li.done::before{background:var(--green)}
+.tl li.mine::before{background:var(--orange)}
+.tl .t{font-size:13.5px;font-weight:600}
+.tl .d{font-size:12px;color:var(--ink-3)}
+.note{font-size:11.5px;color:var(--ink-3);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--surface-2)}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--ink-3)}
+.row .v{font-weight:600;text-align:right}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="bar">
+    <h1>Reprint &amp; Data Correction</h1>
+    <div class="sub">Phase-1 flow · student → teacher → sign-off → reprint</div>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-s="s-raise">① Raise (Student)</div>
+    <div class="tab" data-s="s-review">② Teacher Review</div>
+    <div class="tab" data-s="s-signoff">③ Sign-off</div>
+    <div class="tab" data-s="s-reprint">④ Reprint</div>
+    <div class="tab" data-s="s-track">⑤ Track</div>
+  </div>
+
+  <!-- ① STUDENT RAISE -->
+  <div class="scr on" id="s-raise">
+    <div class="card">
+      <h3>My ID-Card Data</h3>
+      <div class="hint">Spotted a mistake? Review each field, tick what's wrong, give the correct value.</div>
+      <div class="fld">
+        <label>Full Name</label>
+        <div class="val" id="v-name">Aarav Sharma</div>
+      </div>
+      <div class="fld">
+        <label>Date of Birth</label>
+        <div class="val old" id="v-dob-old">14/09/2011</div>
+      </div>
+      <div class="fld">
+        <label>Class / Section</label>
+        <div class="val" id="v-class">7-B</div>
+      </div>
+      <div class="fld">
+        <label>Blood Group</label>
+        <div class="val" id="v-blood">O+</div>
+      </div>
+      <label class="check" id="chk-dob">
+        <input type="checkbox" id="cb-dob">
+        <span><b>DOB is wrong.</b> I confirm the correct DOB and attach proof below. Correcting it will trigger a reprint of my card (charges may apply per school policy).</span>
+      </label>
+      <div class="fld" id="fld-dob-new" style="display:none">
+        <label>Correct Date of Birth</label>
+        <div class="val new" contenteditable>14/09/2010</div>
+      </div>
+      <div class="fld" id="fld-dob-ev" style="display:none">
+        <label>Attach evidence (birth certificate / ID proof)</label>
+        <div class="upl" id="upl-dob">📷 Tap to upload · JPG/PNG/PDF · ≤ 10 MB</div>
+      </div>
+      <button class="btn primary" id="btn-raise" disabled>Submit Correction Request</button>
+      <div class="note">On submit → status <span class="chip grey">pending</span> → routes to your Class Teacher for review (C24 class-scope).</div>
+    </div>
+  </div>
+
+  <!-- ② TEACHER REVIEW -->
+  <div class="scr" id="s-review">
+    <div class="card">
+      <h3>Correction · Aarav Sharma (7-B)</h3>
+      <div class="hint"><span class="chip orange">pending</span> &nbsp;Raised by Student · DOB</div>
+      <div class="map">
+        <div class="k">Old DOB</div><div class="v" style="text-decoration:line-through;color:var(--red)">14/09/2011</div>
+        <div class="k">Correct DOB</div><div class="v" style="color:var(--purple-ink)">14/09/2010</div>
+      </div>
+      <div class="fld" style="margin-top:12px">
+        <label>Evidence</label>
+        <div class="upl"><span class="ok">✓ birth_certificate.pdf</span> · 1.2 MB · attached</div>
+      </div>
+      <div class="note">Teacher verifies the student is in <b>their class</b> (C24) and the evidence is genuine. Teacher review is NOT final sign-off — a final approver still signs off (§C36).</div>
+      <button class="btn green" id="btn-tapprove">Approve (Teacher) →</button>
+      <button class="btn ghost">Reject (reason required)</button>
+    </div>
+  </div>
+
+  <!-- ③ SIGN-OFF -->
+  <div class="scr" id="s-signoff">
+    <div class="card">
+      <h3>Final Sign-off</h3>
+      <div class="hint"><span class="chip blue">teacher_approved</span> &nbsp;Awaiting final approver</div>
+      <div class="map" style="margin-bottom:10px">
+        <div class="k">Change</div><div class="v">DOB 14/09/2011 → 14/09/2010</div>
+        <div class="k">Teacher</div><div class="v"><span class="chip green">approved</span> Ms. Kavita (7-B)</div>
+      </div>
+      <div class="note" style="margin-bottom:12px">Final sign-off may be done by <b>any one</b> of: Principal · Vice-Principal · Super Principal · Coordinator. <b>No threshold</b> — a single final approver suffices. After sign-off the card data is locked; if the printed proof is invalid, a <b>revised proof → reprint</b> follows (§C36).</div>
+      <button class="btn primary" id="btn-signoff">Sign off as Principal ✓</button>
+      <div class="note">Result → status <span class="chip green">signed_off</span> → card data updated, reprint can be requested.</div>
+    </div>
+  </div>
+
+  <!-- ④ REPRINT -->
+  <div class="scr" id="s-reprint">
+    <div class="card">
+      <h3>Request Reprint</h3>
+      <div class="hint">Triggered after a signed-off correction (or lost/damaged card). Select reason → responsibility is assigned by the approver (C38).</div>
+      <div class="fld">
+        <label>Reprint Reason (C38)</label>
+        <select id="rr-reason" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:var(--font)">
+          <option value="school_data_error">school_data_error — school entered wrong data</option>
+          <option value="lost_damaged">lost_damaged — card lost / damaged by student</option>
+          <option value="changed_photo">changed_photo — photo update requested</option>
+          <option value="production_defect">production_defect — printer/print defect</option>
+          <option value="courier_damage">courier_damage — damaged in transit</option>
+          <option value="duplicate_request">duplicate_request — duplicate raised</option>
+          <option value="other">other — needs review (held)</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Evidence (if any)</label>
+        <div class="upl" id="upl-rp">📷 Attach photo / proof (optional)</div>
+      </div>
+      <div class="card" style="background:var(--surface-2);box-shadow:none;margin-bottom:12px">
+        <h3 style="font-size:13px">C38 responsibility preview</h3>
+        <div class="map" style="margin-top:6px">
+          <div class="k">school_data_error</div><div class="v"><span class="chip amber">school · billable</span></div>
+          <div class="k">lost_damaged</div><div class="v"><span class="chip amber">school · billable</span></div>
+          <div class="k">changed_photo</div><div class="v"><span class="chip amber">school · billable</span></div>
+          <div class="k">production_defect</div><div class="v"><span class="chip teal">vendor · free</span></div>
+          <div class="k">courier_damage</div><div class="v"><span class="chip blue">logistics · free</span></div>
+          <div class="k">other / unclear</div><div class="v"><span class="chip grey">held</span></div>
+        </div>
+      </div>
+      <button class="btn primary" id="btn-rp">Submit Reprint Request</button>
+      <div class="note">Created as <span class="chip purple">pending</span> · channel <b>app</b>. School-approve (C1) by school_admin/VP before it reaches the vendor for production.</div>
+    </div>
+  </div>
+
+  <!-- ⑤ TRACK -->
+  <div class="scr" id="s-track">
+    <div class="card">
+      <h3>Reprint RP-2043 · Aarav Sharma</h3>
+      <div class="hint"><span class="chip purple">pending</span> · <span class="chip amber">school · billable</span> · awaiting school-approve</div>
+      <div class="row"><span class="k">Reason</span><span class="v">school_data_error</span></div>
+      <div class="row"><span class="k">Linked correction</span><span class="v">COR-887 (signed_off)</span></div>
+      <div class="row"><span class="k">Est. charge</span><span class="v">₹150 · after charge communicated</span></div>
+      <div class="row"><span class="k">Production</span><span class="v">not yet linked (linked sub-batch after release)</span></div>
+    </div>
+    <div class="card">
+      <h3>Timeline</h3>
+      <ul class="tl">
+        <li class="done"><div class="t">Correction signed off</div><div class="d">Principal · DOB corrected · COR-887</div></li>
+        <li class="done"><div class="t">Reprint requested</div><div class="d">Student (app) · school_data_error</div></li>
+        <li class="mine"><div class="t">Awaiting school-approve (C1)</div><div class="d">school_admin / VP — two-stage gate before vendor</div></li>
+        <li><div class="t">Vendor production</div><div class="d">linked reprint sub-batch (after release)</div></li>
+        <li><div class="t">QC + dispatch</div><div class="d">tracked via card tracking</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Cancel request</h3>
+      <div class="hint">Requester can cancel while <span class="chip grey">pending</span> or <span class="chip grey">hold</span>, before production release (C6). Reason required.</div>
+      <button class="btn amber" id="btn-cancel">Cancel Reprint</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+  // tabs
+  $$('#tabs .tab').forEach(function(t){
+    t.onclick=function(){
+      $$('#tabs .tab').forEach(function(x){x.classList.remove('on')});
+      t.classList.add('on');
+      $$('.scr').forEach(function(s){s.classList.remove('on')});
+      document.getElementById(t.dataset.s).classList.add('on');
+    };
+  });
+  // ① raise: checkbox reveals correct-value + evidence; enables submit
+  var cb=document.getElementById('cb-dob'), btnRaise=document.getElementById('btn-raise');
+  var uplOk=false;
+  cb.onchange=function(){
+    document.getElementById('fld-dob-new').style.display=cb.checked?'block':'none';
+    document.getElementById('fld-dob-ev').style.display=cb.checked?'block':'none';
+    btnRaise.disabled=!cb.checked;
+  };
+  document.getElementById('upl-dob').onclick=function(){
+    if(!cb.checked)return;
+    uplOk=true; this.innerHTML='<span class="ok">✓ birth_certificate.pdf</span> · attached';
+  };
+  btnRaise.onclick=function(){
+    if(!cb.checked)return;
+    this.textContent=uplOk?'Submitted ✓ → teacher review':'Attach evidence to submit';
+    if(uplOk){ this.classList.remove('primary'); this.classList.add('green');
+      document.querySelector('[data-s="s-review"]').click(); }
+  };
+  // ② teacher approve
+  document.getElementById('btn-tapprove').onclick=function(){
+    this.textContent='Teacher-approved ✓'; this.classList.remove('green'); this.classList.add('primary');
+    setTimeout(function(){document.querySelector('[data-s="s-signoff"]').click()},500);
+  };
+  // ③ sign-off
+  document.getElementById('btn-signoff').onclick=function(){
+    this.textContent='Signed off ✓'; this.disabled=true;
+    setTimeout(function(){document.querySelector('[data-s="s-reprint"]').click()},500);
+  };
+  // ④ reprint
+  document.getElementById('btn-rp').onclick=function(){
+    this.textContent='Reprint requested ✓'; this.classList.remove('primary'); this.classList.add('green');
+    setTimeout(function(){document.querySelector('[data-s="s-track"]').click()},500);
+  };
+  // ⑤ cancel
+  document.getElementById('btn-cancel').onclick=function(){
+    var r=prompt('Cancel reason (required):');
+    if(r&&r.trim()){this.textContent='Cancelled ✓';this.disabled=true;}
+  };
+})();
+</script>
+</body>
+</html>
