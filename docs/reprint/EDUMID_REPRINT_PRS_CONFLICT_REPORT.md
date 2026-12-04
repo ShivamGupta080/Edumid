@@ -141,12 +141,11 @@
   **does not create a new production order / reprint sub-batch**; the reprint
   references the original `order_id`. Production release for the reprint (and
   linking a sub-batch) is **not observed** in the module.
-- **Conflict:** the task requires "generate a separate production order" —
-  reusing the existing production pipeline via a linked sub-batch is PRS-aligned,
-  but the **link + release step is missing** in the backend. **Resolution:** on
-  build, either link a reprint sub-batch into the existing production job (§14.8)
-  or generate a separate child order — **needs an owner/architecture decision**
-  (prefer the linked sub-batch to avoid duplicating the production lifecycle).
+- **OWNER RULING (2026-12-04): Option A.** A reprint is produced through the
+  **existing production pipeline as a linked reprint sub-batch** (§14.8 line 865
+  already anticipates this). The reprint record links to that sub-batch
+  (`linked_order_id`/`linked_subbatch_id`); it does **not** spawn a separate
+  child order or a parallel production lifecycle. **RESOLVED.**
 
 ### C9 — Evidence attachment  ‖ **GAP**
 - **Task proposes:** supporting evidence / QC evidence upload on a reprint.
@@ -171,7 +170,7 @@
 | C5 | Lifecycle status names | No | Keep C38 5; reuse production pipeline |
 | C6 | Cancel-before-lock | Minor | Add `cancelled` state? |
 | C7 | Direct student/parent reprint | No | Preserve school-mediated (decided) |
-| C8 | Production-order generation | Build-time | Linked sub-batch vs child order |
+| C8 | Production-order generation | ~~Build-time~~ **RESOLVED (A)** | Linked reprint sub-batch in existing pipeline (§14.8) |
 | C9 | Evidence attachment | Build-time | Reuse QC/photo evidence vs new storage |
 
 **Blocking conflicts C1 and C3 must be adjudicated before Phase-1 implementation.**
