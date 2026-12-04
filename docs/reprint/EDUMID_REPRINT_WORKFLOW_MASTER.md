@@ -104,8 +104,9 @@ vendor-side C31 production-defect path:
      ruling 2026-12-04) → then the correction is applied
      (`PUT /api/corrections/:id`) and the reprint proceeds.
 - **CRITICAL GAP:** the **correction workflow has no backend implementation**
-  (no module, table, or `PUT /api/corrections/:id`). Type 2 therefore depends on
-  building the correction feature too — see §4 and the readiness report.
+  (no module, table, or `PUT /api/corrections/:id`). **Owner ruling D6 = A
+  (2026-12-04):** build the corrections module + Type-2 reprint together with
+  Type-1 — the correction flow is now in scope for the Phase-1 build.
 
 ---
 

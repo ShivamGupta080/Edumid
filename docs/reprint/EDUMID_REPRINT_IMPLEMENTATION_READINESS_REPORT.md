@@ -95,9 +95,10 @@ Created under `docs/reprint/`:
 ## 8. Implementation blocked?
 **YES — blocked by:**
 1. **Phase-1 authorization** (this task is prep-only).
-2. **Type-2 corrections dependency** (no corrections module).
 
-*(R-4/C1 and C3 were blocking but are **RESOLVED** — see §5.)*
+*(R-4/C1, C3 were blocking but **RESOLVED** (see §5); the Type-2 corrections
+dependency is **RESOLVED — owner ruling D6 = A**: build the corrections module +
+Type-2 reprint together with Type-1.)*
 
-Once 1–2 are adjudicated, the school-side build can proceed; the vendor-side half
-is already production-ready.
+Once Phase-1 is authorized, the school-side build (Type-1 + Type-2 + corrections)
+can proceed; the vendor-side half is already production-ready.
