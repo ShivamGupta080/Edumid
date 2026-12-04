@@ -187,6 +187,37 @@ export class TransportService {
   }
 
   /**
+   * GET /transport/driver/me — the signed-in driver's OWN registry row + latest
+   * fix. Driver role only (`transport.driver.view_own`); the row is resolved
+   * server-side via the user_id link (migration 0031), never a body/param id —
+   * a driver can only ever read its OWN row. No link -> 403 DRIVER_NOT_LINKED.
+   * Read surface only: the map/fix-poll and live GPS activation stay
+   * honest-blocked on the client (B3/C75 privacy unapproved).
+   */
+  async driverMe(user: AuthedUser, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const own = await this.resolveOwnDriver(user, clientId, db);
+    if (!own) {
+      throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
+    }
+
+    const r = await db.query(
+      `SELECT d.id, d.name, d.driver_code, d.mobile, d.vehicle, d.route,
+              d.license, d.status, d.gps_enabled, d.user_id,
+              l.lat, l.lng, l.speed, l.heading, l.ts,
+              (l.ts IS NULL OR l.ts < now() - interval '60 seconds') AS stale
+         FROM transport_drivers d
+         LEFT JOIN driver_locations l ON l.driver_id = d.id
+        WHERE d.id = $1 AND d.client_id = $2`,
+      [own, clientId],
+    );
+    return { data: r.rows[0] ?? null };
+  }
+
+  /**
    * GET /transport/locations — every GPS-enabled driver's LATEST fix for the caller's school,
    * joined with the driver registry, plus a `stale` flag (older than 60s). The map renders these.
    */

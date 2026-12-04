@@ -89,6 +89,12 @@ class _DriverAppState extends State<DriverApp> {
   List<Map<String, dynamic>> _notes = [];
   int _unread = 0;
 
+  // LIVE driver row (GET /transport/driver/me) — the signed-in driver's OWN
+  // registry row (route/vehicle/status). Null until fetched or on failure →
+  // the screens fall back to the prototype sample data (honest, never faked).
+  Map<String, dynamic>? _driver;
+  bool _driverLoaded = false;
+
   int get _screenNumber => DriverApp.screens.indexOf(_route) + 1;
   bool get _isNavTab => _navIds.contains(_route);
   bool get _showBack => _backScreens.contains(_route);
@@ -97,6 +103,20 @@ class _DriverAppState extends State<DriverApp> {
   void initState() {
     super.initState();
     _refreshBell();
+    _loadDriverMe();
+  }
+
+  /// GET /transport/driver/me — the driver's own registry row. A failure (no
+  /// linked row, 403) leaves [_driver] null so the home/route screens keep the
+  /// sample-data path with the honest note — never a fabricated route.
+  void _loadDriverMe() {
+    widget.api.transportDriverMe().then((d) {
+      if (!mounted) return;
+      setState(() {
+        _driver = d;
+        _driverLoaded = true;
+      });
+    }).catchError((_) {});
   }
 
   void _go(String id) {
@@ -232,11 +252,13 @@ class _DriverAppState extends State<DriverApp> {
             tripStatus: _tripStatus,
             unread: _unread,
             notes: _notes,
+            driver: _driver,
+            driverLoaded: _driverLoaded,
             onNav: _go,
             onTrip: _onTrip,
             onBlocked: _blocked,
           ),
-        'route' => DriverRouteScreen(onBlocked: _blocked),
+        'route' => DriverRouteScreen(driver: _driver, driverLoaded: _driverLoaded, onBlocked: _blocked),
         'trip' => DriverTripScreen(
             tripStatus: _tripStatus,
             tripStart: _tripStart,

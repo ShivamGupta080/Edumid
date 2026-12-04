@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req } from '@nestjs/common';
 import { TransportService, ReportLocationDto, BindDriverDto } from './transport.service';
-import { RequireScope } from '../../common/guards/permissions.decorator';
+import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
 /**
@@ -38,6 +38,21 @@ export class TransportController {
   @RequireScope('client')
   async drivers(@Req() req: any) {
     return this.transport.drivers(req.user as AuthedUser, req.dbClient);
+  }
+
+  /**
+   * GET /transport/driver/me — the signed-in DRIVER's OWN registry row
+   * (route/vehicle/status + its latest fix), server-resolved via the user_id
+   * link (migration 0031). Requires `transport.driver.view_own` (driver role
+   * only). A driver with no linked row -> 403 DRIVER_NOT_LINKED. Never returns
+   * another driver's row. The map/fix-poll stays honest-blocked on the client
+   * (B3/C75 — this is the read surface, not live GPS activation).
+   */
+  @Get('driver/me')
+  @RequirePermission('transport.driver.view_own')
+  @RequireScope('client')
+  async driverMe(@Req() req: any) {
+    return this.transport.driverMe(req.user as AuthedUser, req.dbClient);
   }
 
   /** PATCH /transport/drivers/:id — school admin binds route/vehicle (own school). */

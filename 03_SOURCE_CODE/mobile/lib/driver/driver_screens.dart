@@ -89,6 +89,8 @@ class DriverHomeScreen extends StatelessWidget {
     required this.tripStatus,
     required this.unread,
     required this.notes,
+    this.driver,
+    this.driverLoaded = false,
     required this.onNav,
     required this.onTrip,
     required this.onBlocked,
@@ -97,6 +99,8 @@ class DriverHomeScreen extends StatelessWidget {
   final String tripStatus;
   final int unread;
   final List<Map<String, dynamic>> notes;
+  final Map<String, dynamic>? driver;
+  final bool driverLoaded;
   final void Function(String id) onNav;
   final void Function(String action) onTrip;
   final DriverBlocked onBlocked;
@@ -105,13 +109,25 @@ class DriverHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final s = tripStatus;
+    final d = driver;
+    final live = driverLoaded && d != null;
+    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
+    final vehicleNo = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        if (live)
+          const DemoBanner(
+              message: 'Live driver row (GET /transport/driver/me) — your route, '
+                  'vehicle and status. GPS movement stays B3-blocked.')
+        else
+          const DemoBanner(
+              message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         HeroCard(
-          name: DriverData.driverFirst,
-          subtitle: 'Driver · ${DriverData.driverId} · ${DriverData.schoolCode}',
+          name: live ? '${d['name'] ?? ''}' : DriverData.driverFirst,
+          subtitle: live
+              ? 'Driver · ${d['driver_code'] ?? ''} · ${d['route'] ?? ''}'
+              : 'Driver · ${DriverData.driverId} · ${DriverData.schoolCode}',
           tag: s,
         ),
         const SizedBox(height: 16),
@@ -128,9 +144,9 @@ class DriverHomeScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             PrKvTable(rows: [
-              MapEntry('Route', DriverData.routeName),
+              MapEntry('Route', routeName),
               MapEntry('Type', '${DriverData.tripType} · ${DriverData.tripDate}'),
-              MapEntry('Vehicle', DriverData.vehicleNo),
+              MapEntry('Vehicle', vehicleNo),
             ]),
           ],
         ),
@@ -299,15 +315,27 @@ class DriverHomeScreen extends StatelessWidget {
 // Route (spec D) — D_screenRoute
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverRouteScreen extends StatelessWidget {
-  const DriverRouteScreen({super.key, required this.onBlocked});
+  const DriverRouteScreen(
+      {super.key, this.driver, this.driverLoaded = false, required this.onBlocked});
+  final Map<String, dynamic>? driver;
+  final bool driverLoaded;
   final DriverBlocked onBlocked;
 
   @override
   Widget build(BuildContext context) {
+    final d = driver;
+    final live = driverLoaded && d != null;
+    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
+    final vehicle = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        if (live)
+          const DemoBanner(
+              message: 'Live driver row (GET /transport/driver/me) — assigned '
+                  'route/vehicle. GPS route map stays a B3-blocked preview.')
+        else
+          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Route', marginTop: 0, trailing: StatusChip(DriverData.routeStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text(
@@ -319,11 +347,12 @@ class DriverRouteScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
             PrKvTable(rows: [
-              MapEntry('Route name', DriverData.routeName),
+              MapEntry('Route name', routeName),
               MapEntry('Route number', DriverData.routeNumber),
               MapEntry('Route type', '${DriverData.routeType} (Pickup & Drop)'),
               MapEntry('Assigned students', '${DriverData.studentsCount} students'),
               MapEntry('Total stops', '${DriverData.stopsCount}'),
+              if (live) MapEntry('Vehicle', vehicle),
             ]),
           ],
         ),

@@ -166,4 +166,47 @@ describe('Transport driver linkage (e2e)', () => {
       `SELECT action FROM audit_events WHERE target='transport_drivers:tld6' ORDER BY id DESC LIMIT 1`);
     expect(audit.rows[0]?.action).toBe('transport.fix.report');
   });
+
+  it('GET /transport/driver/me returns the driver\'s OWN row (route/vehicle/status + fix)', async () => {
+    const school = await seedSchool('TL-H');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld7', 'Driver Seven');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld7'`, [userId]);
+    // a prior fix so the joined latest-fix fields are populated
+    await pool.query(`DELETE FROM driver_locations WHERE driver_id='tld7'`);
+    await pool.query(
+      `INSERT INTO driver_locations (driver_id, client_id, lat, lng, speed, heading, ts)
+       VALUES ('tld7',$1,28.5,77.4,7.2,30,now()) ON CONFLICT (driver_id) DO UPDATE SET lat=EXCLUDED.lat`,
+      [school.clientId],
+    );
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe('tld7');
+    expect(res.body.data.route).toBe('r1');
+    expect(res.body.data.vehicle).toBe('UP-16-B-9999');
+    expect(res.body.data.status).toBe('Active');
+    expect(res.body.data.lat).toBe(28.5);
+    expect(res.body.data.stale).toBe(false);
+  });
+
+  it('GET /transport/driver/me rejects a driver with no linked registry row (403 DRIVER_NOT_LINKED)', async () => {
+    const school = await seedSchool('TL-I');
+    const { token } = await seedSchoolUser(school.clientId, 'driver');
+    // no transport_drivers row linked to this user
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+    expect(res.body.code ?? res.body.message).toContain('DRIVER_NOT_LINKED');
+  });
+
+  it('GET /transport/driver/me rejects a NON-driver (no transport.driver.view_own, 403)', async () => {
+    const school = await seedSchool('TL-J');
+    const { token } = await seedSchoolUser(school.clientId, 'school_admin');
+    await seedDriver(school.clientId, 'tld8', 'Driver Eight');
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/transport/driver/me').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+  });
 });

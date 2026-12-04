@@ -839,6 +839,14 @@ class Api {
     throw Exception('parent/wards ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /transport/driver/me — the signed-in DRIVER's OWN registry row
+  /// (route/vehicle/status + latest GPS fix), server-resolved via the user_id
+  /// link. Driver role only (`transport.driver.view_own`); a driver with no
+  /// linked row -> 403 DRIVER_NOT_LINKED. The map/fix-poll stays honest-blocked
+  /// on the client (B3/C75) — this is the read surface, not live GPS.
+  Future<Map<String, dynamic>> transportDriverMe() =>
+      _schoolMap('/transport/driver/me');
+
   /// GET /student/vcard — the caller's own .vcf contact card (raw text).
   Future<String> studentVcard() async {
     final r = await _get('/student/vcard');
