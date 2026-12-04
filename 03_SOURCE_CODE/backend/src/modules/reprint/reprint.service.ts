@@ -75,6 +75,7 @@ import {
  *   duplicate_request  → school   , billable=true
  *   courier_damage     → logistics, billable=false (C38 tie: edumid OR logistics)
  *   courier_loss       → logistics, billable=false (C38 tie: edumid OR logistics)
+ *   delivery_discrepancy→ vendor,   billable=false (marked delivered but not received → vendor fault)
  *   other / unclear    → held     , billable=false, charges NOT finalised (status=hold)
  * Only a school-responsible reprint is ever billable, and ONLY once the school has
  * been told the charge + reason (C57) via `charge_communicated`.
@@ -207,6 +208,8 @@ export class ReprintService {
       case 'courier_damage':
       case 'courier_loss':
         return 'logistics'; // C38 tie: EdumID OR logistics; default logistics (override to edumid allowed)
+      case 'delivery_discrepancy':
+        return 'vendor'; // marked delivered but NOT actually delivered → vendor fault → FREE to the school
       case 'other':
       default:
         return 'held'; // responsibility unclear → hold, do NOT finalise charges
@@ -853,6 +856,10 @@ export class ReprintService {
       params.push(query.project_id);
       filters.push(`r.project_id = $${params.length}`);
     }
+    if (query.responsibility) {
+      params.push(query.responsibility);
+      filters.push(`r.charge_responsibility = $${params.length}`);
+    }
     const where = [scope.sql, ...filters].join(' AND ');
     const r = await this.pool.query(
       `SELECT r.*, s.full_name AS student_name ${ReprintService.BASE_FROM} WHERE ${where}
@@ -899,7 +906,20 @@ export class ReprintService {
          COALESCE(SUM(r.total_charge) FILTER (WHERE NOT r.billable AND r.charge_responsibility <> 'held'),0)
            AS internal_cost_liability_total,
          COUNT(*) FILTER (WHERE r.charge_responsibility = 'held')::int AS held_count,
-         COALESCE(SUM(r.quantity) FILTER (WHERE r.charge_responsibility = 'held'),0)::int AS held_quantity
+         COALESCE(SUM(r.quantity) FILTER (WHERE r.charge_responsibility = 'held'),0)::int AS held_quantity,
+         -- VENDOR REPRINT payment bucket (non-paid, vendor/subvendor fault → vendor's free-replacement liability)
+         COUNT(*) FILTER (WHERE r.charge_responsibility IN ('vendor','subvendor') AND NOT r.billable)::int
+           AS vendor_reprint_count,
+         COALESCE(SUM(r.quantity) FILTER (WHERE r.charge_responsibility IN ('vendor','subvendor') AND NOT r.billable),0)::int
+           AS vendor_reprint_quantity,
+         COALESCE(SUM(r.total_charge) FILTER (WHERE r.charge_responsibility IN ('vendor','subvendor') AND NOT r.billable),0)
+           AS vendor_reprint_internal_cost,
+         -- LOST-REPRINT sub-project group (paid, school-billable lost_damaged aggregated)
+         COUNT(*) FILTER (WHERE r.reason = 'lost_damaged' AND r.billable)::int AS lost_sub_project_count,
+         COALESCE(SUM(r.quantity) FILTER (WHERE r.reason = 'lost_damaged' AND r.billable),0)::int
+           AS lost_sub_project_quantity,
+         COALESCE(SUM(r.total_charge) FILTER (WHERE r.reason = 'lost_damaged' AND r.billable),0)
+           AS lost_sub_project_total
         ${ReprintService.BASE_FROM}
         WHERE ${where}${dateFilter('r.created_at')}`,
       params,
@@ -943,6 +963,21 @@ export class ReprintService {
         held: {
           count: Number(t.held_count ?? 0),
           quantity: Number(t.held_quantity ?? 0),
+        },
+        // VENDOR REPRINT payment bucket — non-paid reprints where the vendor/subvendor is at fault
+        // (production_defect / vendor_mistake / subvendor_mistake). Listed SEPARATELY in payment,
+        // because these are the vendor's free-replacement liability, not school billing.
+        vendor_reprints: {
+          count: Number(t.vendor_reprint_count ?? 0),
+          quantity: Number(t.vendor_reprint_quantity ?? 0),
+          internal_cost_liability: Number(t.vendor_reprint_internal_cost ?? 0),
+        },
+        // LOST-REPRINT sub-project group — ALL paid (school-billable) lost_damaged reprints
+        // aggregated together into the lost reprint sub-project (C8 sub-batch grouping).
+        lost_sub_project: {
+          count: Number(t.lost_sub_project_count ?? 0),
+          quantity: Number(t.lost_sub_project_quantity ?? 0),
+          customer_billing_total: Number(t.lost_sub_project_total ?? 0),
         },
         totals: {
           reprints: Number(t.total_reprints ?? 0),

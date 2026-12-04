@@ -258,6 +258,56 @@ describe('ReprintService', () => {
     expect(pool.calls.some((c) => c.sql.includes('($2::uuid IS NULL OR vendor_id = $2)'))).toBe(false);
   });
 
+  // ── Vendor-fault reprints (damaged card / delivery discrepancy) → NON-PAID vendor bucket ──
+
+  it('delivery_discrepancy (marked delivered but not received) → vendor, FREE to the school (C38)', async () => {
+    const pool = mockPool(resolveHandlers({ reason: 'delivery_discrepancy', rateUnitPrice: '10' }));
+    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    expect(res.data.charge_responsibility).toBe('vendor');
+    expect(res.data.billable).toBe(false);
+  });
+
+  it('report returns the vendor_reprints bucket (non-paid vendor/subvendor fault) + lost_sub_project group', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('vendor_reprint_count')
+          ? {
+              rows: [
+                {
+                  total_reprints: 6, total_quantity: 9,
+                  billable_count: 4, customer_billing_total: '600',
+                  free_replacement_count: 2, free_replacement_quantity: 5, internal_cost_liability_total: '150',
+                  held_count: 0, held_quantity: 0,
+                  vendor_reprint_count: 2, vendor_reprint_quantity: 5, vendor_reprint_internal_cost: '150',
+                  lost_sub_project_count: 3, lost_sub_project_quantity: 4, lost_sub_project_total: '450',
+                },
+              ],
+            }
+          : undefined,
+      (sql: string) =>
+        sql.includes('GROUP BY r.charge_responsibility')
+          ? { rows: [{ charge_responsibility: 'vendor', count: 2, quantity: 5, total_charge: '150', billable: false }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).report(superAdmin, {});
+    expect(res.data.vendor_reprints).toEqual({ count: 2, quantity: 5, internal_cost_liability: 150 });
+    expect(res.data.lost_sub_project).toEqual({ count: 3, quantity: 4, customer_billing_total: 450 });
+    expect(res.data.customer_billing).toEqual({ billable_count: 4, total: 600 });
+  });
+
+  it('list honours the C38 responsibility filter (vendor bucket)', async () => {
+    const pool = mockPool([
+      (sql: string) =>
+        sql.includes('charge_responsibility = $') && sql.includes('FROM reprint_requests r')
+          ? { rows: [{ id: 'rp-1', charge_responsibility: 'vendor' }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).list(superAdmin, { responsibility: 'vendor' } as any);
+    const q = pool.calls.find((c) => c.sql.includes('charge_responsibility = $'))!;
+    expect(q.params).toContain('vendor');
+    expect(res.data[0].id).toBe('rp-1');
+  });
+
   it('an explicit decision="hold" is held for investigation without finalising charges (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
     const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { decision: 'hold' });

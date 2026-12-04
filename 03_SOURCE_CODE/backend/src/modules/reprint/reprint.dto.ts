@@ -24,6 +24,7 @@ export const REPRINT_REASONS = [
   'duplicate_request',
   'courier_damage',
   'courier_loss',
+  'delivery_discrepancy',
   'other',
 ] as const;
 export type ReprintReason = (typeof REPRINT_REASONS)[number];
@@ -131,6 +132,9 @@ export class ListReprintsQuery {
   @IsOptional() @IsIn(REPRINT_STATUSES) status?: ReprintStatus;
   @IsOptional() @IsUUID() order_id?: string;
   @IsOptional() @IsUUID() project_id?: string;
+  /** C38 responsibility filter — e.g. `vendor`/`subvendor` → the "vendor reprint" payment list. */
+  @IsOptional() @IsIn(['vendor', 'subvendor', 'school', 'logistics', 'edumid', 'held'])
+  responsibility?: string;
 }
 
 /** GET /reprint/report — C38 report, scoped to the caller. */
