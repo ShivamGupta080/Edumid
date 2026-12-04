@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -421,9 +423,10 @@ class ParentHomeScreen extends StatelessWidget {
 /* ------------------------------------------------------------------ */
 
 class ParentIdCardScreen extends StatelessWidget {
-  const ParentIdCardScreen({super.key, required this.ward, required this.actions});
+  const ParentIdCardScreen({super.key, required this.ward, required this.actions, this.api});
   final ParWard ward;
   final ParentActions actions;
+  final Api? api;
 
   void _blockCard(String what) {
     actions.onBlocked(
@@ -433,6 +436,31 @@ class ParentIdCardScreen extends StatelessWidget {
             'STUDENT\'s own record (its service returns null → 404 for a '
             'non-student caller), so a parent cannot read a ward\'s card or a '
             'real signed QR token. Nothing was downloaded or shared.');
+  }
+
+  /// GET /api/student/id-card/pdf?student_id=<ward> — the ward's watermarked
+  /// digital copy. A live ward id downloads the PDF; a demo/preview ward id
+  /// gets the honest 404 (never a fake success). QR stays blocked (no real
+  /// signed token for a preview ward).
+  Future<void> _downloadWardPdf(BuildContext context) async {
+    final api = this.api;
+    if (api == null) {
+      _blockCard('Download ID-card PDF');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await api.studentIdCardPdfFor(ward.id);
+      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}id-card-${ward.id}.pdf');
+      await f.writeAsBytes(bytes, flush: true);
+      messenger.showSnackBar(SnackBar(
+          content: Text('Ward ID-card PDF saved (${bytes.length} bytes) → ${f.path}')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Ward ID-card PDF not available: $e (live ward id required — this '
+              'screen shows a design preview).')));
+    }
   }
 
   @override
@@ -489,7 +517,7 @@ class ParentIdCardScreen extends StatelessWidget {
         child: Wrap(spacing: 10, runSpacing: 10, children: [
           PrButton('Download watermarked PDF',
               icon: Icons.picture_as_pdf,
-              onTap: () => _blockCard('Download ID-card PDF')),
+              onTap: () => _downloadWardPdf(context)),
           PrButton('Show verification QR',
               icon: Icons.qr_code_2, onTap: () => _blockCard('Verification QR')),
         ]),

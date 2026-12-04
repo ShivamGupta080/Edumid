@@ -799,6 +799,31 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /student/id-card/pdf?student_id= — a PARENT's ward digital copy.
+  /// The service resolves the student strictly within the caller's school and
+  /// blocks a student from reading another student's card (`?student_id=` 404).
+  Future<List<int>> studentIdCardPdfFor(String studentId) async {
+    final r = await _get('/student/id-card/pdf?student_id=$studentId');
+    if (r.statusCode == 200) return r.bodyBytes;
+    throw Exception('student/id-card/pdf?student_id= ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /id-cards/class-pdf?class_id= — proof-reading PDF of ONE class.
+  /// Teacher: only their assigned class; principal: any class. 403 otherwise.
+  Future<List<int>> classIdCardPdf(String classId) async {
+    final r = await _get('/id-cards/class-pdf?class_id=$classId');
+    if (r.statusCode == 200) return r.bodyBytes;
+    throw Exception('id-cards/class-pdf ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /id-cards/classes-pdf — principal: proof-reading PDF of ALL classes,
+  /// class-wise (each class on its own page with a header). 403 for non-principals.
+  Future<List<int>> classesIdCardPdf() async {
+    final r = await _get('/id-cards/classes-pdf');
+    if (r.statusCode == 200) return r.bodyBytes;
+    throw Exception('id-cards/classes-pdf ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /student/vcard — the caller's own .vcf contact card (raw text).
   Future<String> studentVcard() async {
     final r = await _get('/student/vcard');

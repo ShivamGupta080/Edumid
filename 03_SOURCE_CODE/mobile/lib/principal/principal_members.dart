@@ -374,6 +374,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
   List<dynamic> _items = const [];
   bool _loading = true;
   String? _error;
+  bool _busyProof = false;
 
   @override
   void initState() {
@@ -390,6 +391,25 @@ class _ClassesScreenState extends State<ClassesScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load classes.'; _loading = false; });
+    }
+  }
+
+  /// GET /id-cards/classes-pdf — class-wise proof-reading PDF of ALL classes.
+  Future<void> _downloadAllProof() async {
+    setState(() => _busyProof = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await widget.api.classesIdCardPdf();
+      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}id-cards-all-classes.pdf');
+      await f.writeAsBytes(bytes, flush: true);
+      messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Class-wise proof PDF saved (${bytes.length} bytes) → ${f.path}')));
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Class-wise proof PDF failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busyProof = false);
     }
   }
 
@@ -412,6 +432,19 @@ class _ClassesScreenState extends State<ClassesScreen> {
               onPressed: widget.onAddClass,
               icon: const Icon(Icons.add),
               label: const Text('Add Class'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _busyProof ? null : _downloadAllProof,
+              icon: _busyProof
+                  ? const SizedBox(
+                      width: 16, height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('Download proof PDF (all classes, class-wise)'),
             ),
           ),
           const SizedBox(height: 12),

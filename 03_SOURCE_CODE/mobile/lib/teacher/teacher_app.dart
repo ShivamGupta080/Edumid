@@ -111,7 +111,8 @@ class _TeacherAppState extends State<TeacherApp> {
         'classes' => TeacherClassesScreen(
             onOpen: _goClass,
             classes: _liveClasses,
-            live: _liveFetched && _liveClasses.isNotEmpty),
+            live: _liveFetched && _liveClasses.isNotEmpty,
+            api: widget.api),
         'datahome' => TeacherDataHomeScreen(onOpen: _go),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,

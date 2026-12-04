@@ -457,4 +457,122 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(res2.status).toBe(200);
     expect(res2.body.data.school.extras).toBeNull();
   });
+
+  // ---- Proof-reading ID-card PDFs (role-scoped: teacher / principal) ----
+
+  async function seedClass(clientId: string, createdBy: string, name: string) {
+    const p = await pool.query(
+      `INSERT INTO projects (client_id, name, product_kind, status, created_by)
+       VALUES ($1, $2, 'student_id', 'active', $3) RETURNING id`,
+      [clientId, `Project ${name}`, createdBy],
+    );
+    const c = await pool.query(
+      `INSERT INTO classes (project_id, name, class_scope) VALUES ($1, $2, 'academic') RETURNING id`,
+      [p.rows[0].id, name],
+    );
+    return { classId: c.rows[0].id as string, className: name };
+  }
+
+  async function seedActiveStudent(clientId: string, admissionNo: string, classId: string) {
+    const res = await pool.query(
+      `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, status, profile, custom_fields)
+       VALUES ($1,$2,$3,12,'Ada Lovelace','active',$4,$5) RETURNING id`,
+      [clientId, classId, admissionNo,
+        JSON.stringify({ class_name: 'Class 8-A' }),
+        JSON.stringify({ valid_till: '2027-03-31' })],
+    );
+    return res.rows[0].id as string;
+  }
+
+  it('teacher downloads the proof-reading PDF of their assigned class', async () => {
+    const { clientId } = await seedSchool('icp1');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const cls = await seedClass(clientId, principal.userId, 'Class 9-A');
+    await seedActiveStudent(clientId, 'ICP-1001', cls.classId);
+    await seedActiveStudent(clientId, 'ICP-1002', cls.classId);
+    const teacher = await seedSchoolUser(clientId, 'teacher');
+    await pool.query(
+      `INSERT INTO user_classes (user_id, class_id, assigned_by) VALUES ($1,$2,$3)`,
+      [teacher.userId, cls.classId, principal.userId],
+    );
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/id-cards/class-pdf?class_id=${cls.classId}`)
+      .set('Authorization', `Bearer ${teacher.token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    const body = Buffer.from(res.body).toString('latin1');
+    expect(body.slice(0, 5)).toBe('%PDF-');
+    expect(body).toContain('Ada Lovelace'); // student card in the batch
+    expect(body).toContain('Class 9-A'); // class header
+    expect(body).toContain('PROOF COPY'); // proof-reading watermark
+  });
+
+  it('teacher cannot download a class that is not assigned to them (403)', async () => {
+    const { clientId } = await seedSchool('icp2');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const cls = await seedClass(clientId, principal.userId, 'Class 10-B');
+    await seedActiveStudent(clientId, 'ICP-2001', cls.classId);
+    const teacher = await seedSchoolUser(clientId, 'teacher'); // no user_classes row
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/id-cards/class-pdf?class_id=${cls.classId}`)
+      .set('Authorization', `Bearer ${teacher.token}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('principal downloads a class-wise PDF of ALL classes (proof reading)', async () => {
+    const { clientId } = await seedSchool('icp3');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const c1 = await seedClass(clientId, principal.userId, 'Class 6-A');
+    const c2 = await seedClass(clientId, principal.userId, 'Class 7-B');
+    await seedActiveStudent(clientId, 'ICP-3001', c1.classId);
+    await seedActiveStudent(clientId, 'ICP-3002', c2.classId);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/id-cards/classes-pdf')
+      .set('Authorization', `Bearer ${principal.token}`);
+    expect(res.status).toBe(200);
+    const body = Buffer.from(res.body).toString('latin1');
+    expect(body.slice(0, 5)).toBe('%PDF-');
+    expect(body).toContain('Class 6-A'); // class-wise sections
+    expect(body).toContain('Class 7-B');
+    expect(body).toContain('Ada Lovelace');
+  });
+
+  it('principal can download the PDF of any specific class', async () => {
+    const { clientId } = await seedSchool('icp4');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const cls = await seedClass(clientId, principal.userId, 'Class 5-C');
+    await seedActiveStudent(clientId, 'ICP-4001', cls.classId);
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/id-cards/class-pdf?class_id=${cls.classId}`)
+      .set('Authorization', `Bearer ${principal.token}`);
+    expect(res.status).toBe(200);
+    expect(Buffer.from(res.body).toString('latin1')).toContain('Class 5-C');
+  });
+
+  it('a student cannot download a class ID-card PDF (403) — own-card only', async () => {
+    const { clientId } = await seedSchool('icp5');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const cls = await seedClass(clientId, principal.userId, 'Class 8-D');
+    const sid = await seedActiveStudent(clientId, 'ICP-5001', cls.classId);
+    const student = await seedSchoolUser(clientId, 'student', sid);
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/id-cards/class-pdf?class_id=${cls.classId}`)
+      .set('Authorization', `Bearer ${student.token}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('a garbage class_id yields 404 (never a PG invalid-uuid 500)', async () => {
+    const { clientId } = await seedSchool('icp6');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/id-cards/class-pdf?class_id=not-a-uuid')
+      .set('Authorization', `Bearer ${principal.token}`);
+    expect(res.status).toBe(404); // clean 404, never a PG invalid-uuid 500
+  });
 });

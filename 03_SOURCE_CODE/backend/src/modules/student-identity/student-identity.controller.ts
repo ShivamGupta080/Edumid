@@ -59,6 +59,30 @@ export class StudentIdentityController {
     });
   }
 
+  /** GET /api/id-cards/class-pdf?class_id= — proof-reading PDF of ONE class. */
+  @Get('id-cards/class-pdf')
+  @RequireScope('client')
+  @Header('Content-Type', 'application/pdf')
+  async idCardClassPdf(@Req() req: any, @Query('class_id') classId: string): Promise<StreamableFile> {
+    const { pdf, filename } = await this.identity.getClassIdCardPdf(req.user, classId);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}"`,
+    });
+  }
+
+  /** GET /api/id-cards/classes-pdf — proof-reading PDF of ALL classes (class-wise). */
+  @Get('id-cards/classes-pdf')
+  @RequireScope('client')
+  @Header('Content-Type', 'application/pdf')
+  async idCardClassesPdf(@Req() req: any): Promise<StreamableFile> {
+    const { pdf, filename } = await this.identity.getAllClassesIdCardPdf(req.user);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}"`,
+    });
+  }
+
   /** GET /api/student/vcard — .vcf download (C28: no parent phone/address/DOB). */
   @Get('student/vcard')
   @RequireScope('client')

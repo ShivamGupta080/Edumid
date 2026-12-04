@@ -147,7 +147,48 @@ export class CardsService {
   }
 
   /**
-   * Compose the render-ready card from a template design + student row.
+   * Build a render-ready card bundle with an EXPLICIT design (design_json).
+   * Used by the proof-reading PDF endpoints so the batch reflects the
+   * project's SELECTED design (its template_version) rather than only the
+   * school's default template. Same student/photo resolution + same
+   * composeCard layout as getCardBundle; returns null when the student does
+   * not exist in the given client (empty-not-leak).
+   */
+  async getCardBundleWithDesign(
+    clientId: string,
+    studentId: string,
+    design: any,
+  ) {
+    const st = await this.pool.query(
+      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
+       FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    if (!st.rows.length) return null;
+    const student = st.rows[0];
+
+    const photo = await this.pool.query(
+      `SELECT id, original_url, processed_url FROM photo_assets
+       WHERE client_id = $1 AND match_key = $2 AND review_status = 'approved'
+       ORDER BY created_at DESC LIMIT 1`,
+      [clientId, studentId],
+    );
+    const photoRow = photo.rows[0] ?? null;
+    const photoUrl = photoRow ? (photoRow.processed_url || photoRow.original_url) : null;
+
+    return {
+      student: {
+        id: student.id,
+        admission_no: student.admission_no,
+        roll_no: student.roll_no,
+        full_name: student.full_name,
+      },
+      photo_url: photoUrl,
+      card: this.composeCard(design, student, photoUrl, this.publicVcardLink(studentId, clientId)),
+    };
+  }
+
+  /**
    * Fields are positioned from the design's fields map, text resolved from the
    * student's own data (full_name, roll_no, admission_no, class from profile/
    * custom_fields). Photo box uses the design's photo field box; null when the

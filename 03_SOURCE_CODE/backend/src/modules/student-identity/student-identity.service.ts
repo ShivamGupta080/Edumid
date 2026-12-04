@@ -3,8 +3,14 @@ import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { CardsService } from '../cards/cards.service';
-import { buildIdCardPdf } from './id-card.pdf';
+import { buildIdCardPdf, buildIdCardBatchPdf, buildIdCardClassesPdf, IdCardBatchCard } from './id-card.pdf';
 import { mintCardToken, tokenHash, verifyCardToken } from './card-token';
+
+/** UUID format guard — a garbage id must 404, never raise a PG invalid-uuid 500. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(s: string | undefined | null): boolean {
+  return !!s && UUID_RE.test(s);
+}
 
 /**
  * M-release — Student identity (PRS §15.3 "Student ID" + §15.4). Read-only.
@@ -35,6 +41,7 @@ export class StudentIdentityService {
     if (requested) {
       // A non-student (Principal/teacher/staff) may view any student in their school.
       if (user.role === 'student') return null; // a student cannot view another student
+      if (!isUuid(requested)) return null; // garbage id → 404, never a PG 500
       const r = await this.pool.query(
         `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
         [requested, cid],
@@ -91,6 +98,148 @@ export class StudentIdentityService {
       validTill: byKey['valid_till'] ?? '',
     });
     return { pdf, filename: `id-card-${bundle.student.admission_no ?? studentId}.pdf` };
+  }
+
+  /** Principal / school-lead roles allowed to download any class ID cards. */
+  private isPrincipal(user: AuthedUser): boolean {
+    const roles = new Set(['school_admin', 'super_principal', 'vice_principal']);
+    return !!user && roles.has(user.role);
+  }
+
+  /** The class row (name + project) if it belongs to the caller's school. */
+  private async classInSchool(clientId: string, classId: string) {
+    if (!isUuid(classId)) return null; // garbage id → 404, never a PG 500
+    const r = await this.pool.query(
+      `SELECT c.id, c.name FROM classes c
+         JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL`,
+      [classId, clientId],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  /**
+   * The SELECTED design for a class's project: its latest design instance's
+   * template_version design_json (the design the principal picked), else null.
+   */
+  private async selectedClassDesign(clientId: string, classId: string): Promise<any | null> {
+    const r = await this.pool.query(
+      `SELECT tv.design_json
+         FROM classes c
+         JOIN projects p ON p.id = c.project_id
+         JOIN project_design_instances pdi ON pdi.project_id = p.id
+         JOIN template_versions tv ON tv.id = pdi.template_version_id
+        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL
+        ORDER BY pdi.created_at DESC
+        LIMIT 1`,
+      [classId, clientId],
+    );
+    return r.rows[0]?.design_json ?? null;
+  }
+
+  /** The school's default student_id template design (fallback when no design is selected). */
+  private async defaultTemplateDesign(clientId: string): Promise<any | null> {
+    const r = await this.pool.query(
+      `SELECT tv.design_json
+         FROM templates t JOIN template_versions tv ON tv.template_id = t.id
+        WHERE t.client_id = $1 AND t.product_kind = 'student_id'
+        ORDER BY t.created_at DESC, tv.version DESC
+        LIMIT 1`,
+      [clientId],
+    );
+    return r.rows[0]?.design_json ?? null;
+  }
+
+  /**
+   * Build the proof-reading card list for one class (active students, ordered
+   * by roll). Cards are composed from the given design (selected design or the
+   * school default). Returns { className, cards }.
+   */
+  private async buildClassCards(
+    clientId: string,
+    classId: string,
+    className: string,
+    design: any | null,
+  ): Promise<{ className: string; cards: IdCardBatchCard[] }> {
+    const st = await this.pool.query(
+      `SELECT id, admission_no, roll_no, full_name FROM students
+        WHERE class_id = $1 AND client_id = $2 AND deleted_at IS NULL AND status = 'active'
+        ORDER BY roll_no NULLS LAST, full_name`,
+      [classId, clientId],
+    );
+    const cards: IdCardBatchCard[] = [];
+    for (const s of st.rows) {
+      const bundle = design
+        ? await this.cards.getCardBundleWithDesign(clientId, s.id, design)
+        : await this.cards.getCardBundle(clientId, s.id);
+      if (!bundle) continue;
+      const card = bundle.card as { fields: Array<{ key: string; text: string }> };
+      const byKey = Object.fromEntries((card.fields ?? []).map((f) => [f.key, f.text]));
+      cards.push({
+        name: bundle.student.full_name ?? '',
+        admissionNo: bundle.student.admission_no ?? '',
+        classLabel: byKey['class'] ?? '',
+        rollNo: bundle.student.roll_no != null ? String(bundle.student.roll_no) : '',
+        validTill: byKey['valid_till'] ?? '',
+      });
+    }
+    return { className, cards };
+  }
+
+  /**
+   * GET /api/id-cards/class-pdf?class_id= — proof-reading PDF of ONE class.
+   * Teacher: only their own assigned class (user_classes). Principal: any class.
+   */
+  async getClassIdCardPdf(user: AuthedUser, classId: string) {
+    if (!user?.client) throw new ForbiddenException({ code: 'SCOPE', message: 'School scope required' });
+    const cls = await this.classInSchool(user.client, classId);
+    if (!cls) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    if (!this.isPrincipal(user)) {
+      if (user.role !== 'teacher') {
+        throw new ForbiddenException({ code: 'ROLE', message: 'Only a teacher or principal may download a class ID-card PDF' });
+      }
+      const owned = await this.pool.query(
+        `SELECT 1 FROM user_classes WHERE user_id = $1 AND class_id = $2`,
+        [user.sub, classId],
+      );
+      if (owned.rowCount !== 1) {
+        throw new ForbiddenException({ code: 'NOT_ASSIGNED', message: 'This class is not assigned to you' });
+      }
+    }
+    const design = (await this.selectedClassDesign(user.client, classId)) ?? (await this.defaultTemplateDesign(user.client));
+    const section = await this.buildClassCards(user.client, classId, cls.name, design);
+    const institution = await this.clientName(user.client);
+    const pdf = buildIdCardBatchPdf({ institution, className: section.className, cards: section.cards });
+    const slug = (section.className || 'class').replace(/[^A-Za-z0-9]+/g, '_');
+    return { pdf, filename: `id-cards-${slug}.pdf` };
+  }
+
+  /**
+   * GET /api/id-cards/classes-pdf — proof-reading PDF of ALL classes, class-wise.
+   * Principal only. Each class's cards start on a fresh page with its header.
+   */
+  async getAllClassesIdCardPdf(user: AuthedUser) {
+    if (!user?.client) throw new ForbiddenException({ code: 'SCOPE', message: 'School scope required' });
+    if (!this.isPrincipal(user)) {
+      throw new ForbiddenException({ code: 'ROLE', message: 'Only a principal may download all-class ID-card PDFs' });
+    }
+    const classes = await this.pool.query(
+      `SELECT c.id, c.name FROM classes c
+         JOIN projects p ON p.id = c.project_id
+        WHERE p.client_id = $1 AND c.deleted_at IS NULL
+        ORDER BY c.name`,
+      [user.client],
+    );
+    const defaultDesign = await this.defaultTemplateDesign(user.client);
+    const sections: Array<{ className: string; cards: IdCardBatchCard[] }> = [];
+    for (const c of classes.rows) {
+      const design = (await this.selectedClassDesign(user.client, c.id)) ?? defaultDesign;
+      const sec = await this.buildClassCards(user.client, c.id, c.name, design);
+      if (sec.cards.length) sections.push(sec);
+    }
+    const institution = await this.clientName(user.client);
+    const pdf = buildIdCardClassesPdf({ institution, sections });
+    return { pdf, filename: 'id-cards-all-classes.pdf' };
   }
 
   /** GET /api/student/vcard — .vcf (C28: no parent phone/address/DOB). */

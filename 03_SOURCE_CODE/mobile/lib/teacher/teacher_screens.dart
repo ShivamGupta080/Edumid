@@ -9,6 +9,8 @@
 /// social, add-student, SMS, QR, notice) live in `teacher_ops.dart`.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -482,11 +484,32 @@ class TeacherClassesScreen extends StatelessWidget {
     required this.onOpen,
     required this.classes,
     this.live = false,
+    this.api,
   });
 
   final void Function(String route, {String? cls}) onOpen;
   final List<dynamic> classes;
   final bool live;
+  final Api? api;
+
+  /// Proof-reading PDF of one assigned class (teacher-scoped). Writes the
+  /// server-generated PDF to a temp file; a failed call shows the real error.
+  static Future<void> downloadClassProof(
+      BuildContext context, Api api, String classId, String label) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await api.classIdCardPdf(classId);
+      final slug = label.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}id-cards-$slug.pdf');
+      await f.writeAsBytes(bytes, flush: true);
+      messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Proof-reading PDF saved (${bytes.length} bytes) → ${f.path}')));
+    } catch (e) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Class proof PDF failed: $e')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -585,6 +608,19 @@ class TeacherClassesScreen extends StatelessWidget {
                 icon: Icons.fact_check_outlined, onTap: () => onOpen('verify', cls: cls)),
             PrActionChip('Review Proof',
                 icon: Icons.badge_outlined, onTap: () => onOpen('proof', cls: cls)),
+            PrActionChip('Proof PDF',
+                icon: Icons.picture_as_pdf_outlined,
+                onTap: () {
+                  final api = this.api;
+                  final classId = '${m['id'] ?? ''}';
+                  if (api == null || classId.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text(
+                            'No live class id/API — proof PDF unavailable')));
+                    return;
+                  }
+                  downloadClassProof(context, api, classId, cls);
+                }),
           ],
         ),
       ],

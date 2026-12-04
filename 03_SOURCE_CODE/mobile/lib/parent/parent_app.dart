@@ -165,7 +165,7 @@ class _ParentAppState extends State<ParentApp> {
           actions: _actions,
           onSelectWard: _selectWard,
         ),
-      'idcard' => ParentIdCardScreen(ward: w, actions: _actions),
+      'idcard' => ParentIdCardScreen(ward: w, actions: _actions, api: widget.api),
       'verify' => ParentVerifyScreen(ward: w, actions: _actions),
       'bus' => ParentBusScreen(ward: w, actions: _actions),
       'notifications' => ParentNotificationsLiveScreen(
