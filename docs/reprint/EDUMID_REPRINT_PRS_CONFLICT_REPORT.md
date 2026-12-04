@@ -170,7 +170,10 @@
 | C8 | Production-order generation | ~~Build-time~~ **RESOLVED (A)** | Linked reprint sub-batch in existing pipeline (§14.8) |
 | C9 | Evidence attachment | ~~Build-time~~ **RESOLVED (B)** | New dedicated reprint/correction evidence storage |
 
-**Blocking conflicts C1 and C3 must be adjudicated before Phase-1 implementation.**
-C2/C4/C5/C7 have clear non-PRS-changing resolutions (proposed above).
-C6/C8/C9 are build-time architecture decisions to settle during implementation
-planning, not before authorization.
+**All owner decisions RESOLVED (2026-12-04):** C1 = A (two-stage school-approve),
+C2 = A (UI sub-reasons→11 keys), C3 = A (student folded into `school`),
+C6 = A (`cancelled` state + cancel endpoint), C8 = A (linked reprint sub-batch),
+C9 = B (dedicated evidence storage); C7 preserved school-mediated (decided);
+C4/C5 non-PRS-changing (courier tie + `held`; C38 5 statuses + production
+pipeline). No conflict remains unresolved. The **only** remaining gate is
+**Phase-1 implementation authorization**.
