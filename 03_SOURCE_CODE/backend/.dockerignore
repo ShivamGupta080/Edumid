@@ -4,3 +4,10 @@ dist
 .env.*
 !.env.example
 .git
+__pycache__
+*.pyc
+photo-worker/.venv
+photo-worker/__pycache__
+photo-worker/test_orig.jpg
+photo-worker/*.png
+scripts

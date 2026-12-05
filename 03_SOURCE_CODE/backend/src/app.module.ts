@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AppController } from './app.controller';
 import { SessionConfigModule } from './config/session-config.module';
 import { MfaConfigModule } from './config/mfa-config.module';
 import { PaymentsConfigModule } from './config/payments-config.module';
@@ -122,5 +123,6 @@ const sessionConfig = () => ({
         DocsWalletModule,
         NotificationsModule,
       ],
+  controllers: [AppController],
 })
 export class AppModule {}

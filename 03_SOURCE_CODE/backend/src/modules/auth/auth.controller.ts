@@ -1,10 +1,11 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Patch, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
-import { VendorSignUpDto } from './dto/signup.dto';
+import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
 import { MfaVerifyDto } from './dto/mfa.dto';
+import { UpdateProfileDto } from './dto/profile.dto';
 import { Public } from '../../common/guards/permissions.decorator';
 
 @Controller('auth')
@@ -35,6 +36,23 @@ export class AuthController {
       nextStep: 'verify_otp_and_email',
       // Dev-only: deliver via Sms/Mailer in production. Never expose in prod responses.
       _dev: { otpCode, emailToken },
+    };
+  }
+
+  /**
+   * School admin sign-up (PRS §13.2, owner ruling 2026-12-05) — Principal /
+   * Super Principal / Vice Principal in-app signup. ROUTING: vendor code → that
+   * vendor's queue; no code → default Main Vendor. Returns 201 with a pending
+   * request id. NO account exists until the vendor approves it.
+   */
+  @Post('signup/school')
+  @HttpCode(HttpStatus.CREATED)
+  async signUpSchool(@Body() dto: SchoolSignUpDto) {
+    const result = await this.auth.signUpSchool(dto);
+    return {
+      requestId: result.requestId,
+      status: result.status,
+      nextStep: 'await_vendor_approval',
     };
   }
 
@@ -90,6 +108,26 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Body() dto: RefreshDto) {
     await this.auth.logout(dto.refreshToken);
+  }
+
+  /**
+   * P-171: self-service display-name update. The class is @Public() so the
+   * guard chain is bypassed; we verify the ACCESS token inline (same rule as
+   * the global AuthGuard) and reject restricted/pending tokens.
+   */
+  @Patch('profile')
+  @HttpCode(HttpStatus.OK)
+  async updateProfile(@Req() req: any, @Body() dto: UpdateProfileDto) {
+    const header = req.headers['authorization'] as string | undefined;
+    if (!header?.startsWith('Bearer ')) {
+      throw new UnauthorizedException({ code: 'NO_TOKEN', message: 'Missing bearer token' });
+    }
+    const decoded = this.auth.decodeAccess(header.slice('Bearer '.length));
+    if (!decoded?.sub) {
+      throw new UnauthorizedException({ code: 'BAD_TOKEN', message: 'Invalid access token' });
+    }
+    await this.auth.updateProfile(decoded.sub, dto.fullName);
+    return { data: { updated: true, fullName: dto.fullName } };
   }
 
   /**

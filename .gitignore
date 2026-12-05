@@ -14,8 +14,6 @@ dist/
 
 # Railway deploy-time artifacts (generated before `railway up`, NOT committed —
 # copies of 04_DATABASE/migrations and 02_DESIGN catalog.js for the monorepo deploy)
-03_SOURCE_CODE/backend/migrations_chain/
-03_SOURCE_CODE/backend/shared_catalog.js
 build/
 coverage/
 
@@ -61,3 +59,9 @@ __pycache__/
 
 # Neon CLI project link
 .neon
+
+# photo-worker venv (huge, never upload/git)
+photo-worker/.venv
+photo-worker/__pycache__
+__pycache__
+*.pyc
