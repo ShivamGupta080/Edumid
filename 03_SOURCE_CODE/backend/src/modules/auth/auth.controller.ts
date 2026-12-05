@@ -1,11 +1,10 @@
-import { Body, Controller, Post, Patch, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
 import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
 import { MfaVerifyDto } from './dto/mfa.dto';
-import { UpdateProfileDto } from './dto/profile.dto';
 import { Public } from '../../common/guards/permissions.decorator';
 
 @Controller('auth')
@@ -108,26 +107,6 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Body() dto: RefreshDto) {
     await this.auth.logout(dto.refreshToken);
-  }
-
-  /**
-   * P-171: self-service display-name update. The class is @Public() so the
-   * guard chain is bypassed; we verify the ACCESS token inline (same rule as
-   * the global AuthGuard) and reject restricted/pending tokens.
-   */
-  @Patch('profile')
-  @HttpCode(HttpStatus.OK)
-  async updateProfile(@Req() req: any, @Body() dto: UpdateProfileDto) {
-    const header = req.headers['authorization'] as string | undefined;
-    if (!header?.startsWith('Bearer ')) {
-      throw new UnauthorizedException({ code: 'NO_TOKEN', message: 'Missing bearer token' });
-    }
-    const decoded = this.auth.decodeAccess(header.slice('Bearer '.length));
-    if (!decoded?.sub) {
-      throw new UnauthorizedException({ code: 'BAD_TOKEN', message: 'Invalid access token' });
-    }
-    await this.auth.updateProfile(decoded.sub, dto.fullName);
-    return { data: { updated: true, fullName: dto.fullName } };
   }
 
   /**
