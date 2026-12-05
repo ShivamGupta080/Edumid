@@ -9,8 +9,11 @@ services:
     runtime: node
     rootDir: 03_SOURCE_CODE/backend
     plan: free
-    buildCommand: npm ci && npm run build
-    startCommand: sh -c 'DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run migration:run && npm run start:prod'
+    # pnpm project (pnpm-lock.yaml, no package-lock.json) — npm ci would fail.
+    # Build tools (nest, typescript, node-pg-migrate) are devDependencies, so
+    # NODE_ENV must NOT be production during install or pnpm skips them.
+    buildCommand: NODE_ENV=development pnpm install --frozen-lockfile && NODE_ENV=development pnpm run build
+    startCommand: sh -c 'DATABASE_URL="$DATABASE_URL_UNPOOLED" pnpm run migration:run && pnpm run start:prod'
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
