@@ -75,6 +75,36 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
   backend route (no broken wiring in the principal/parent/school/vendor path)
 - Mobile APK: app-release.apk present (Dec 5 21:18, 27MB) — current with school-signup feature
 
+## ISSUE-004 — Web console (Next.js) proxy dropped POST/PATCH bodies → all writes broken
+- Severity: HIGH (web console could not log in / sign up / submit any form; GETs only)
+- Status: FIXED → VERIFIED (browser login end-to-end + curl proxy POST 200)
+- Symptom: POST /api/v1/auth/login through the web app proxy returned 500/415
+  ("unsupported charset UTF-8" then "duplex option is required"); direct curl to the
+  backend returned 200. GETs worked, every WRITE was broken.
+- Root cause: next.config.js `rewrites` proxy (`/api/:path*` → external BACKEND_URL)
+  does not forward request bodies to an external destination. With the backend's
+  `rawBody:true` parser this surfaced as 415/500. Additionally, an app-router
+  streaming proxy needs `duplex:'half'` (undici requirement) or fetch throws.
+- Fix: replaced the rewrites proxy with `src/app/api/[...path]/route.ts` (app-router
+  handler) that forwards method + headers + STREAMED body (`duplex:'half'`); removed
+  the rewrites from next.config.js. Now POST/PATCH/PUT/DELETE + GET all work through
+  `/api/v1/*`. Verified: curl proxy login 200 + accessToken; browser login →
+  /dashboard "Signed in as Principal"/"Vendor Admin"; authenticated GET /clients 200.
+- Files: 03_SOURCE_CODE/web/src/app/api/[...path]/route.ts (new), 03_SOURCE_CODE/web/next.config.js
+- Committed: 641a787.
+
+## ISSUE-005 — Web console dashboard shows empty "No clients yet" on first login→dashboard nav
+- Severity: LOW (transient mount race; a reload shows the real client list)
+- Status: OPEN (noted — dev-tool UX, not production; reload recovers)
+- Detail: after login the SPA navigates to /dashboard, whose useEffect reads
+  sessionStorage and fetches /clients; on the first navigation the list renders empty
+  ("No clients yet") even though /clients returns data (browser fetch 200
+  `{data:[DEMO100]}`). A full reload of /dashboard renders "EdumID Demo Public School /
+  DEMO100" correctly. Root cause is a mount-timing race, not a data/API bug.
+- Next: optional — key the dashboard off a stable auth context or re-read after mount.
+
+---
+
 ## Commits this cycle (all green, explicit-path)
 - 3a48360 fix(auth): remove duplicate PATCH /auth/profile (ISSUE-001)
 - 3523554 feat(auth): school signup vendor queue controller+module+DTO+migration 0038 (ISSUE-002)
