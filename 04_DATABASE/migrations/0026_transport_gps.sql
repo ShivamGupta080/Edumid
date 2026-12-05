@@ -86,19 +86,27 @@ CREATE POLICY driver_locations_client_scope ON driver_locations
   USING (client_id::text = current_setting('app.client_id', true));
 
 -- Seed the demo school's drivers (mirrors PrData.drivers). Idempotent.
-INSERT INTO transport_drivers
-  (id, client_id, name, driver_code, mobile, vehicle, route, license, status, gps_enabled)
-VALUES
-  ('d1','db3e60e5-1a34-4012-bb45-04b5c81aca78','Brijesh Kumar','DRV-0301','+91 98400 30001','UP-16-B-4211','r1','Verified','Active',TRUE),
-  ('d2','db3e60e5-1a34-4012-bb45-04b5c81aca78','Ramesh Pal','DRV-0302','+91 98400 30002','UP-16-B-4473','r2','Verified','Active',TRUE),
-  ('d3','db3e60e5-1a34-4012-bb45-04b5c81aca78','Sunil Yadav','DRV-0303','+91 98400 30003','UP-16-B-4528','r3','Pending','Active',FALSE),
-  ('d4','db3e60e5-1a34-4012-bb45-04b5c81aca78','Dinesh Rawat','DRV-0304','+91 98400 30004',NULL,NULL,'—','On Leave',FALSE)
-ON CONFLICT (id) DO NOTHING;
+-- GUARD: the demo client (db3e60e5-...) is seeded OUTSIDE the migration chain
+-- (local-dev seed script); on a fresh DB it does not exist, so the demo data is
+-- skipped rather than failing the whole migration with a FK violation (23503).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM clients WHERE id = 'db3e60e5-1a34-4012-bb45-04b5c81aca78') THEN
+    INSERT INTO transport_drivers
+      (id, client_id, name, driver_code, mobile, vehicle, route, license, status, gps_enabled)
+    VALUES
+      ('d1','db3e60e5-1a34-4012-bb45-04b5c81aca78','Brijesh Kumar','DRV-0301','+91 98400 30001','UP-16-B-4211','r1','Verified','Active',TRUE),
+      ('d2','db3e60e5-1a34-4012-bb45-04b5c81aca78','Ramesh Pal','DRV-0302','+91 98400 30002','UP-16-B-4473','r2','Verified','Active',TRUE),
+      ('d3','db3e60e5-1a34-4012-bb45-04b5c81aca78','Sunil Yadav','DRV-0303','+91 98400 30003','UP-16-B-4528','r3','Pending','Active',FALSE),
+      ('d4','db3e60e5-1a34-4012-bb45-04b5c81aca78','Dinesh Rawat','DRV-0304','+91 98400 30004',NULL,NULL,'—','On Leave',FALSE)
+    ON CONFLICT (id) DO NOTHING;
 
--- Initial GPS fix for the two GPS-enabled drivers (Noida area). Idempotent.
-INSERT INTO driver_locations (driver_id, client_id, lat, lng, speed, heading) VALUES
-  ('d1','db3e60e5-1a34-4012-bb45-04b5c81aca78',28.5355,77.3910,8.3,45),
-  ('d2','db3e60e5-1a34-4012-bb45-04b5c81aca78',28.5420,77.3980,7.1,120)
-ON CONFLICT (driver_id) DO NOTHING;
+    -- Initial GPS fix for the two GPS-enabled drivers (Noida area). Idempotent.
+    INSERT INTO driver_locations (driver_id, client_id, lat, lng, speed, heading) VALUES
+      ('d1','db3e60e5-1a34-4012-bb45-04b5c81aca78',28.5355,77.3910,8.3,45),
+      ('d2','db3e60e5-1a34-4012-bb45-04b5c81aca78',28.5420,77.3980,7.1,120)
+    ON CONFLICT (driver_id) DO NOTHING;
+  END IF;
+END $$;
 
 COMMIT;

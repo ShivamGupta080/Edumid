@@ -53,3 +53,6 @@ __pycache__/
 02_DESIGN/Mobile_Design/idcard_tracking/_*_extract.js
 02_DESIGN/Mobile_Design/*.bak_idc
 02_DESIGN/Mobile_Design/idcard_tracking_prototype.html
+
+# Neon CLI project link
+.neon

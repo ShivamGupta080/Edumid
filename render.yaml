@@ -1,0 +1,39 @@
+# EdumID — Render Blueprint (FREE test deployment, NOT production)
+# Applies: backend NestJS API + auto-runs DB migrations on boot.
+# DATABASE_URL is a SECRET env var set in the Render dashboard (paste the Neon URL).
+# Live payments / live GPS stay OFF (RAZORPAY_ENABLED=false, SHIPROCKET_ENABLED=false).
+
+services:
+  - type: web
+    name: edumid-api
+    runtime: node
+    rootDir: 03_SOURCE_CODE/backend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: sh -c 'DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run migration:run && npm run start:prod'
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PREFIX
+        value: api/v1
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: RAZORPAY_ENABLED
+        value: "false"
+      - key: SHIPROCKET_ENABLED
+        value: "false"
+      - key: SESSION_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: SESSION_REFRESH_TTL_SECONDS
+        value: "1209600"
+      - key: SESSION_PERSISTENT_LOGIN_DAYS_SCHOOL
+        value: "365"
+      - key: SESSION_IDLE_TIMEOUT_SECONDS_SCHOOL
+        value: "0"
