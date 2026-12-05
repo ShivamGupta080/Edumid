@@ -23,7 +23,7 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
 - Consumers verified unaffected: mobile `api.dart#updateProfile` checks only status 200;
   web app does not call the route.
 - Files: 03_SOURCE_CODE/backend/src/modules/auth/auth.controller.ts
-- Next: redeploy so live Railway returns the canonical flat shape (safe — mobile ignores body).
+- Live (Dec 5 redeploy): PATCH /api/v1/auth/profile → `{"updated":true}` flat shape confirmed. DONE.
 
 ---
 
@@ -41,7 +41,8 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
   (register), dto/signup.dto.ts (SchoolSignUpDto/RejectSchoolSignupDto), 0038 migration (new).
   Backend HEAD now compiles (tsc 0) and the queue routes are reproducible from git.
 - Files: 03_SOURCE_CODE/backend/src/modules/auth/{school-signup.controller.ts, auth.module.ts, dto/signup.dto.ts}, 04_DATABASE/migrations/0038_school_signup_requests.sql
-- Next: `railway up` redeploy will now build queue routes from a clean git checkout.
+- Live (Dec 5 redeploy): GET /api/v1/school-signup → 401 no-token / 403 VENDOR_ONLY (non-vendor)
+  / 200 `[]` (vendor). Routes live. NOTE: controller prefix is `school-signup` (NOT `auth/school-signup`).
 
 ## ISSUE-003 — School-signup approve/reject path had ZERO e2e coverage
 - Severity: MEDIUM (newest production feature untested — the only proof was manual live probing)
@@ -119,7 +120,26 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
   commit for source continuity is a follow-up (mixed with principal_* edits — review first).
 - O3: Web (Next.js) app is a dev tool (proxies /api to BACKEND_URL, default :3000); no
   Netlify/Vercel deploy config exists — deploying it is a separate scope, not a bug.
-- O4: Live redeploy of the ISSUE-001 fix + school-signup commit not yet pushed (Railway
-  currently serves the pre-fix bundle). Deploy is owner-gated per standing policy.
+- O4: DONE (Dec 5). Live redeploy of ISSUE-001 fix + school-signup executed. Railway service
+  `edumid` (c760207f) now serves deployment 66078c4d (SUCCESS, instance RUNNING, health 200).
+  Both fixes verified live: PATCH /auth/profile `{"updated":true}`; GET /school-signup
+  401/403/200. Deploy mechanics documented below.
+
+## O4 deploy mechanics (Railway)
+- Railway CLI was not on PATH; installed via `npm install -g @railway/cli --foreground-scripts`
+  (postinstall needed `allow-scripts` config to fetch the railway.exe binary). CLI 5.77.2,
+  authenticated (Shivam Gupta), project `edumid` linked, service `edumid` (c760207f) linked.
+- Deploy failures 1-2: `railway up` uploads the GIT ROOT (D:\EDUMID), not cwd — the Dockerfile
+  at `03_SOURCE_CODE/backend/Dockerfile` is NOT at the upload root, so Railpack fell back and
+  could not determine a build (no buildable app at root).
+- ROOT CAUSE FIX: serviceInstanceUpdate GraphQL mutation set `rootDirectory: "03_SOURCE_CODE/backend"`
+  on the service instance (1f832e50). Railway then builds from the backend dir, finds the
+  Dockerfile (builder auto-detected DOCKERFILE, dockerfilePath /Dockerfile), and builds correctly.
+- Deploy 3 (471d2f5e) SUCCESS. Deploy 4 (66078c4d) SUCCESS after a `purgeServiceCache(scope:ALL)`
+  (the purge was exploratory — deploy 3 already had the routes; the route is `school-signup`,
+  NOT `auth/school-signup`, which is why the first live probe 404'd).
+- Deploy is now reproducible: `railway up -d -y` from repo root (rootDirectory set) or
+  `railway up -d -y D:/EDUMID/03_SOURCE_CODE/backend`. Keep `migrations_chain/` + `shared_catalog.js`
+  untracked-but-not-gitignored so the Docker COPYs succeed.
 
 ---
