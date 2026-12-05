@@ -44,7 +44,7 @@ describe('School signup vendor queue (e2e)', () => {
 
   const signupBody = (code: string, email: string, vendorCode?: string) => ({
     schoolName: `SS School ${code}`,
-    schoolCode: `SS${code}`,
+    schoolCode: `SS${code}-${Date.now()}`,
     email,
     password,
     adminName: 'SS Admin',
