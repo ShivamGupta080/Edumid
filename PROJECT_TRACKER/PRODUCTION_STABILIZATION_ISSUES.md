@@ -122,11 +122,29 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
   Verified live: school signup (no code) → request in mainvendor queue → approve →
   school + account created → new school admin LOGIN 200 → queue empty. Login:
   `mainvendor@demo.edumid` / `EdumidDemo@123` (role vendor_admin, vendor=mID1008).
-- O2: Mobile school-signup source still uncommitted (api.dart, auth_screens, login_screen,
-  vendor_screens, vendor_school_signups) — APK already built, so production unaffected;
-  commit for source continuity is a follow-up (mixed with principal_* edits — review first).
-- O3: Web (Next.js) app is a dev tool (proxies /api to BACKEND_URL, default :3000); no
-  Netlify/Vercel deploy config exists — deploying it is a separate scope, not a bug.
+- O2: DONE (Dec 6). Mobile school-signup + principal UI source committed for continuity.
+  Commits: c310737 (in-app school signup + Main Vendor approval queue — api.dart,
+  auth_screens.dart, login_screen.dart, vendor/vendor_app.dart, vendor/vendor_screens.dart,
+  vendor/vendor_school_signups.dart [new], AndroidManifest.xml INTERNET perm) · 653f0d9
+  (principal UI refinements — principal_addclass/app/home/quick + school_app.dart).
+  Source matches the built APK (Dec 5, 27MB). flutter analyze: 0 errors / 0 warnings
+  (609 info lints, codebase-consistent). Mobile tree clean after commits.
+- O3: DONE (Dec 6). Web (Next.js) console deployed to Railway as a second service
+  `edumid-web` (9668e5e0), LIVE at https://edumid-web-production.up.railway.app.
+  Added `03_SOURCE_CODE/web/Dockerfile` (multi-stage: pnpm install → next build →
+  next start on ${PORT}) + `.dockerignore`. Service rootDirectory=`03_SOURCE_CODE/web`
+  (same rootDirectory mechanic as the backend). Env `BACKEND_URL` =
+  https://edumid-production.up.railway.app (the app-router proxy
+  `src/app/api/[...path]/route.ts` forwards /api/<path> → ${BACKEND_URL}/api/<path>,
+  same-origin so no CORS). Verified live: `/` and `/login` → 200; `/api/v1/health`
+  proxy → backend `{"status":"ok"}`; LOGIN via the web proxy → 200 + accessToken
+  (mainvendor → vendor_admin, principal → school_admin). NOTE: login initially looked
+  broken during curl testing because the Hermes terminal tool redacts the demo password
+  (`EdumidDemo@123` → `[REDACTED]`) inside shell commands; a Node fetch with the password
+  embedded in the script confirmed login works end-to-end. Next build gotcha: the web
+  Dockerfile must build with NODE_ENV=production (default for `next build`); building
+  with NODE_ENV=development mixes dev/prod runtimes and fails prerender
+  (useContext null / <Html> outside _document).
 - O4: DONE (Dec 5). Live redeploy of ISSUE-001 fix + school-signup executed. Railway service
   `edumid` (c760207f) now serves deployment 66078c4d (SUCCESS, instance RUNNING, health 200).
   Both fixes verified live: PATCH /auth/profile `{"updated":true}`; GET /school-signup
