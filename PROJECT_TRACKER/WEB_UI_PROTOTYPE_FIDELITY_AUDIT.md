@@ -165,10 +165,21 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Bulk Photo Match view** → `src/app/data-clerk/page.tsx`: M3 page-head + card (real backend photo matching kept).
 - **Verified:** `next build` passes; screenshot confirms M3 console.
 
+### ✅ Done: Staff Designer console (commit d368e3d)
+- **M3 design system extracted verbatim** → `src/styles/m3_designer.css`.
+- **Shell ported** → `src/app/designer/layout.tsx` (new `/designer` route): Pre-Press + Activity & Support groups from `STF_routesBy.designer` (Work Queue nav-badge 2), `STF1.1` badge, Anita Sharma foot.
+- **Design overview dashboard** → `src/app/designer/page.tsx`: M3 `.grid-12`/`.kpi` tiles (honest "—" values; no designer-scoped endpoints yet).
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
+### ✅ Done: Machine Operator console (commit d368e3d)
+- **M3 design system extracted verbatim** → `src/styles/m3_operator.css`.
+- **Shell ported** → `src/app/operator/layout.tsx`: Production Floor group from `STF_routesBy.operator`, `STF1.1` badge, Mohan Das foot.
+- **Record stage progress view** → `src/app/operator/page.tsx`: M3 page-head + card (real `POST /ops/stages/:id/progress`, C45 assigned-operator only).
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
-1. Staff Designer + Operator consoles
-2. Reprint + Admin
-3. Replace shared `/dashboard` with per-role dashboards
+1. Reprint + Admin
+2. Replace shared `/dashboard` with per-role dashboards
 
 ### Still needs owner decision (unchanged)
 1. Teacher web console — build or mobile-only (PRS C22)?
