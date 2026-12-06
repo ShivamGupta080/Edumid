@@ -1,0 +1,153 @@
+# EdumID Web Application — Prototype Fidelity Correction Audit
+
+**Directive:** 96-hour build correction — prototype fidelity failure
+**Date:** 2026-12-06
+**Scope:** All web role consoles (`03_SOURCE_CODE/web` Next.js app) vs approved prototypes (`02_DESIGN/Web_Console/*.html`)
+**Status:** Phase 1–3 complete (investigate + inventory + comparison). Phase 4 IN PROGRESS — **Main Vendor console faithfully restored (pilot DONE, commit 75cfcd6)**; remaining roles queued for role-by-role batches.
+
+---
+
+## PHASE 1 — FREEZE & INVESTIGATE (root cause)
+
+### Verdict
+The deployed Next.js web app was implemented with an **independently generated UI** (per the directive's taxonomy), NOT the approved Material You M3 prototypes. The backend, APIs, DB schema, permissions, and business logic are **preserved and untouched** — this is a frontend-only fidelity defect.
+
+### Evidence
+| Artifact | Finding |
+|---|---|
+| `src/app/globals.css` | 5 lines — only Tailwind directives + comment `/* EdumID console global styles (Material-inspired, minimal). */`. **No Material You `:root` token system** (no `--elev-*`, `--expr-radius-*`, no Roboto Flex, no Material Symbols). |
+| `/login` screenshot (live) | Generic enterprise dark theme: navy/gray palette, standard rounded inputs, **square** checkbox, text "SHOW" button, system sans font (Arial/Helvetica). |
+| `/dashboard` screenshot (live) | Navy blue Tailwind layout, **rectangular** buttons, **no icons**, **no sparklines**, **no KPI cards**; nav = Dashboard/Clients/Design Studio/Approvals. |
+| Approved prototypes (screenshots) | **Material You / M3 Expressive**: vibrant purple primary, blue→purple gradients, pill buttons, 28dp+ radii, **Material Symbols** outlined icons, **Roboto/Google Sans**, clickable KPI tiles **with sparklines**, scope selectors, MFA/contextual subtitles. |
+
+### Hermes behavior classification
+**Independently generated UI.** The app's design language (navy Tailwind, no M3 tokens) matches **no** prototype. It is not a partial port, simplification, or omission of a prototype — it is a separate generic admin design.
+
+### What was NOT touched (preserved per directive)
+- Backend (NestJS, `03_SOURCE_CODE/backend`) — healthy, `{"status":"ok","service":"edumid-m1"}`.
+- API surface + `/api/[...path]` proxy (verified: proxy → live backend, login 200 + token).
+- DB schema (Neon), permissions (RBAC/ABAC), business logic.
+- **No backend changes. No unauthorized architectural changes.** The correction is frontend-UI only.
+
+---
+
+## PHASE 2 — PROTOTYPE INVENTORY & IMPLEMENTATION MAPPING
+
+Approved prototypes: 15 HTML files. Implemented Next.js routes: 36 `page.tsx`.
+
+| # | Approved prototype | Role | Implemented route(s) | Fidelity status |
+|---|---|---|---|---|
+| 1 | `super_admin_console.html` | Super Admin | `/admin`, `/admin/applications`, `/admin/audit`, `/admin/settings` | Route EXISTS — **UI generic (D/C)** |
+| 2 | `vendor_console.html` | Main Vendor | `/vendor`, `/vendor/finance`, `/vendor/photo-studio`, `/vendor/pipeline`, `/vendor/schools`, `/vendor/schools/[clientId]` | Routes EXIST — **UI generic (D/C)** |
+| 3 | `sub_vendor_console.html` | Sub Vendor | — | **MISSING route (E)** |
+| 4 | `production_manager_console.html` | Production Manager | — | **MISSING route (E)** |
+| 5 | `staff_console.html` | Staff (hub summarising 4 sub-consoles) | sub-consoles below | PARTIAL |
+| 6 | `staff_accountant_console.html` | Accountant | `/accountant`, `/accountant/invoices` | Route EXISTS — **UI generic (D/C)** |
+| 7 | `staff_dataclerk_console.html` | Data Clerk | `/data-clerk`, `/data-clerk/imports` | Route EXISTS — **UI generic (D/C)** |
+| 8 | `staff_designer_console.html` | Designer / Pre-Press | `/design-studio` | Route EXISTS — **UI generic (D/C)** |
+| 9 | `staff_operator_console.html` | Operator | `/operator` | Route EXISTS — **UI generic (D/C)** |
+| 10 | `admin_console.html` | Admin | `/admin` (shares super_admin route) | **AMBIGUOUS mapping — Admin vs Super Admin conflated** |
+| 11 | `teacher_console.html` | Teacher | — | **MISSING route (E)** — *but Teacher is MOBILE-only per PRS C22 → flag for owner: is a web console owed?* |
+| 12 | `reprint_management_console.html` | Reprint Management | `/reprint` | Route EXISTS — **UI generic (D/C)** |
+| 13 | `ecommerce_storefront.html` | Customer storefront (B2C/B2B, non-role) | — | **MISSING route (E)** |
+| 14 | `reusable_design_library.html` | EdumDS design-library module shell | — | MISSING (design_studio.js exists but not wired as this console) |
+| 15 | `index.html` | Role hub (prototype index) | — | N/A — hub is a prototype index, not a role screen |
+
+### Extra implemented routes NOT present as prototypes (potential invented UI)
+- `/dashboard` (one shared generic dashboard — prototypes specify **per-role** dashboards, not a shared one)
+- `/approvals`, `/clients`, `/clients/[clientId]`
+- `/school`, `/school/{complaints,payments,proofs,quotes,students,team}`
+- `/signup`, `/signup/{status,vendor,verify}`, `/forgot-password`, `/account-status`, `/verify`, `/select-context`
+
+> These need owner review: are they approved screens (from a prototype not yet catalogued) or invented? The shared `/dashboard` especially conflicts with the per-role dashboard model.
+
+---
+
+## PHASE 3 — SCREEN-BY-SCREEN COMPARISON (discrepancy report)
+
+### Global verdict
+**Every implemented role screen fails Material You fidelity.** The app has no M3 token system (`globals.css` is empty Tailwind). Design language — colors, shapes, icons, typography, KPI-card structure — matches **no** prototype. This is not screen-level drift; it is a **wholesale different design system.**
+
+### Prototype design contracts (documented from screenshots)
+- **Super Admin**: topbar (hamburger + `SA1` pill badge + scope selector + theme/notifs/calendar/logout), "Platform overview" title, KPI cards **with line-chart sparklines** — Open exceptions (4), SLA overdue (2), AI needs review (3), Payment verification (2). Material Symbols icons in light-purple squares. Whole-platform scope, MFA mandatory (C73).
+- **Production Manager**: `PM1` badge, "Shop-floor dashboard", tablet-first "gloved fat-finger" sizing, "Online — start actions live" status, Production-queue pill button, KPI cards **with sparklines** — Ready to print (1), Scheduled today (3). **No finance/margin/billing data (C73, BR-009).**
+- **Vendor**: `mID1008` org badge, "Business overview", clickable KPI **tiles** — My Staff (6), My Production Managers (1), My Clients (9), My Sub Vendors (2, view-only BR-005). "Own scope" selector. Material Symbols.
+- **Shared M3 vocabulary**: pill buttons, 28dp+ radii, Material Symbols outlined icons, purple primary + blue links + red/yellow alert badges, light & dark themes, Roboto/Google Sans.
+
+### Implemented screens (what actually renders)
+- `/login`: generic dark, square checkbox, text-button, no Material Symbols.
+- `/dashboard`: navy Tailwind, single "Reprint requests" card, nav Dashboard/Clients/Design Studio/Approvals, **no KPI tiles, no sparklines, no icons, no scope selector, no per-role structure.**
+
+### Discrepancy classification summary (A–H)
+| Class | Meaning | Count / applicability |
+|---|---|---|
+| **A** Exact prototype match | — | **0** (no screen matches) |
+| **B** Minor visual deviation | — | **0** (mismatch is fundamental, not minor) |
+| **C** Major layout deviation | layout/nav/KPI differ | **ALL implemented role screens** |
+| **D** Invented UI not in prototype | generic shared `/dashboard`, Tailwind nav | **shared /dashboard + nav chrome** |
+| **E** Missing prototype screen | no route exists | **sub_vendor, production_manager, teacher, ecommerce_storefront, reusable_design_library** |
+| **F** Incorrect workflow/navigation | shared dashboard vs per-role dashboards; nav labels differ | **app shell** |
+| **G** Functional control missing | scope selectors, theme toggle, KPI drill-down, Material Symbols actions | **all implemented screens** |
+| **H** Backend integration missing | **NONE — API proxy + auth work** (login 200+token, health ok) | 0 (backend intact) |
+
+> Per the directive: **no screen is marked complete merely because it renders.** All implemented role screens are classified **C/D**, missing roles **E**.
+
+---
+
+## PHASE 4–7 — RESTORATION PLAN (pending owner approval on scope)
+
+Restoring fidelity = porting **12 Material You consoles** faithfully into Next.js. This is a large rebuild, but the backend/API/permission layer is intact and reusable — **only the frontend UI is rewritten.**
+
+### Recommended approach (per `edumid-web-console` skill)
+1. **Per-role token extraction** — each prototype has its own M3 `:root` token set (colors light+dark, `--font: Roboto Flex`, `--elev-1/2/3`, `--expr-radius-*`, `--gutter`). Extract per role; do NOT share one generic theme.
+2. **Port role-by-role in batches of ≤2 sub-agents** (model 429s on 3–4 parallel siblings). Each brief states the prototype path as the design contract.
+3. **Faithful porting** — port the approved prototype screen-for-screen (nav, KPI tiles + sparklines, tables, filters, dialogs, forms, empty/loading/error states, responsive behavior). Do NOT invent a generic dashboard.
+4. **Reuse existing API layer** — `src/lib/api.ts` + `src/lib/session.ts` already work (verified). Keep them; rewrite only the view layer.
+5. **Preserve permissions** — role → route guard mapping stays; only the UI changes.
+6. **Screenshot comparison per screen** — prototype render vs implemented render (Phase 6 test evidence).
+
+### Suggested priority (owner to confirm)
+1. **Super Admin** + **Main Vendor** (highest-traffic, most-developed prototypes)
+2. **Production Manager** + **Sub Vendor** (missing routes — build new)
+3. **Staff sub-consoles** (accountant, dataclerk, designer, operator)
+4. **Reprint** + **Admin**
+5. **Resolve `/dashboard` conflation** — replace shared dashboard with per-role dashboards per prototypes
+6. **Flag for owner**: Teacher (mobile-only per C22?), ecommerce_storefront (public, non-role), reusable_design_library scope
+
+### Open questions for owner (block Phase 4)
+1. Teacher web console — PRS C22 says mobile-only, but `teacher_console.html` exists. Build it or skip?
+2. Extra routes (`/school/*`, `/approvals`, `/clients`, `/signup/*`) — approved (which prototype?) or invented (remove/redo)?
+3. Restore ALL 12 roles, or start with a priority subset?
+
+---
+
+## PHASE 4 — RESTORATION PROGRESS
+
+### ✅ Pilot complete: Main Vendor console (commit 75cfcd6)
+Faithfully restored to `vendor_console.html` prototype:
+- **M3 design system extracted verbatim** → `src/styles/m3_console.css` (M3 tonal tokens light+dark, `--elev-*`, `--r-*`, sidebar/topbar/kpi/cards/chips/tables styles). Reused, not reinvented.
+- **Console shell ported** → `src/app/vendor/layout.tsx`: M3 sidebar (7 groups / 28 nav items from `VN_routes`, with warn/info/danger badges), topbar (`VN1` badge, page title, "Own scope" chip, search, notif/theme/logout), `.app` grid layout.
+- **Icon system** → `Icon.tsx` + `lucide_icons.json` (67 lucide SVG paths extracted from the prototype's closed `ICONS` map — vendor console uses lucide, not Material Symbols).
+- **Dashboard view** → `src/app/vendor/page.tsx`: M3 "Business overview" KPI tiles (`.vn-kpis`/`.kpi` markup) with **real backend metrics only** (clients, roster); pending endpoints shown honestly as "—", **no fabricated data/sparklines**.
+- **Invented generic navy `TopNav` removed** from root layout (was class-D invented UI).
+- **Verified:** `next build` passes (all 36 routes); visual screenshot at desktop width matches the approved M3 prototype (sidebar + topbar + purple tonal active state + KPI cards + clients list with live data).
+
+### Remaining roles (queued, role-by-role batches of ≤2)
+Same pattern applies per role: extract that prototype's M3 tokens → port shell + views → reuse `api.ts`/permissions → screenshot-compare.
+1. Super Admin (`super_admin_console.html` → /admin) — next
+2. Production Manager + Sub Vendor (missing routes — build new)
+3. Staff sub-consoles (accountant, dataclerk, designer, operator)
+4. Reprint + Admin
+5. Replace shared `/dashboard` with per-role dashboards
+
+### Still needs owner decision (unchanged)
+1. Teacher web console — build or mobile-only (PRS C22)?
+2. Extra routes (`/school/*`, `/approvals`, `/clients`, `/signup/*`) — approved or invented?
+3. Restore all 12 roles or priority subset first?
+
+---
+
+## Preserved / verified healthy (not part of the defect)
+- Live backend `https://edumid-production.up.railway.app` — `{"status":"ok"}`.
+- Live web proxy — login 200 + accessToken (principal→school_admin, mainvendor→vendor_admin).
+- DB schema, permissions, business logic — untouched.
