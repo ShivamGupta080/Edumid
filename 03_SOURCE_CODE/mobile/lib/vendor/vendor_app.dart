@@ -4,6 +4,7 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'vendor_data.dart';
+import 'vendor_school_signups.dart';
 import 'vendor_screens.dart';
 
 /// EdumID Vendor / Field-Executive app — a faithful port of the prototype
@@ -197,6 +198,8 @@ class _VendorAppState extends State<VendorApp> {
             : VendorCompleteScreen(student: _student!, onPrev: _back, onNext: () => _go('students')),
         'notifications' => VendorNotificationsScreenView(
             api: widget.api, onChanged: _refreshBell, onBlocked: _blocked),
+        'schoolsignups' =>
+          VendorSchoolSignupsScreen(api: widget.api, onBlocked: _blocked),
         'more' => VendorMoreScreen(onNav: _go, onBlocked: _blocked, onSignOut: _signOut,
             onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationPrefsScreen(api: widget.api),
@@ -244,6 +247,7 @@ class _VendorAppState extends State<VendorApp> {
       'capture' => ('Photo capture', adm),
       'complete' => ('Collection complete', adm),
       'notifications' => ('Notifications', '$_unread unread'),
+      'schoolsignups' => ('School signups', 'Main Vendor approval queue'),
       'social' => ('Social & Recognition', 'Sample data — no share endpoint'),
       'printjobs' => ('Print & dispatch', '${client?['name'] ?? meta['name']}'),
       'printjob' => ('Print job', '${_job?['adm'] ?? ''}'),

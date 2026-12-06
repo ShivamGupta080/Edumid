@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// client-supplied role. The access token is held in memory; refresh token is
 /// kept in secure storage in production.
 class Api {
-  Api({this.baseUrl = 'http://192.168.29.233:3000/api/v1'});
+  Api({this.baseUrl = 'https://edumid-production.up.railway.app/api/v1'});
   final String baseUrl;
   String? _accessToken;
   String? _refreshToken;
@@ -39,6 +39,96 @@ class Api {
         _refreshToken = body['refreshToken'] as String?;
         return Map<String, dynamic>.from(body);
       }
+    }
+    return null;
+  }
+
+  /// Login by identifier (mobile / email / user_id) — the backend resolves
+  /// email vs mobile server-side, so a single field covers both (design: D-021).
+  /// Same response shape as [login]. Returns null on failure.
+  Future<Map<String, dynamic>?> loginIdentifier(String identifier, String password) async {
+    final r = await _post('/auth/login', {'identifier': identifier, 'password': password});
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        _accessToken = body['accessToken'] as String?;
+        _refreshToken = body['refreshToken'] as String?;
+        return Map<String, dynamic>.from(body);
+      }
+    }
+    return null;
+  }
+
+  /// In-app school signup (owner ruling 2026-12-05) — Principal / Super
+  /// Principal / Vice Principal. POST /auth/signup/school (public). Returns
+  /// {requestId, status, nextStep} on success, null on failure. No account is
+  /// created until the routed vendor approves.
+  Future<Map<String, dynamic>?> signUpSchool({
+    required String schoolName,
+    required String schoolCode,
+    required String email,
+    required String password,
+    String? adminName,
+    String? phone,
+    String? intendedRole,
+    String? vendorCode,
+  }) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/auth/signup/school'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'schoolName': schoolName,
+        'schoolCode': schoolCode,
+        'email': email,
+        'password': password,
+        if (adminName != null && adminName.isNotEmpty) 'adminName': adminName,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (intendedRole != null && intendedRole.isNotEmpty)
+          'intendedRole': intendedRole,
+        if (vendorCode != null && vendorCode.isNotEmpty) 'vendorCode': vendorCode,
+      }),
+    );
+    if (r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    return null;
+  }
+
+  /// Main Vendor queue: pending school signup requests (GET /school-signup).
+  /// Returns the raw response; the caller reads the list. Null on failure.
+  Future<List<dynamic>?> listSchoolSignups() async {
+    final r = await _get('/school-signup');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is List) return body;
+    }
+    return null;
+  }
+
+  /// Main Vendor approves a school signup request (POST /school-signup/:id/approve).
+  Future<Map<String, dynamic>?> approveSchoolSignup(String requestId) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/school-signup/$requestId/approve'),
+      headers: _auth,
+    );
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    return null;
+  }
+
+  /// Main Vendor rejects a school signup request (POST /school-signup/:id/reject).
+  Future<Map<String, dynamic>?> rejectSchoolSignup(String requestId, {String? reason}) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/school-signup/$requestId/reject'),
+      headers: _auth,
+      body: jsonEncode({if (reason != null && reason.isNotEmpty) 'reason': reason}),
+    );
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
     }
     return null;
   }

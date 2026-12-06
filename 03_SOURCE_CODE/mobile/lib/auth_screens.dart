@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../m3/m3_theme.dart';
+import 'login_screen.dart';
 
 /// AUTH secondary screens — `PR_screenForgot`, `PR_screenResetPass`,
 /// `PR_screenSignup` from the prototype. UI faithful; the OTP request is a real
@@ -272,49 +273,165 @@ class _ResetPassScreenState extends State<ResetPassScreen> {
 }
 
 /// SIGNUP — no in-app signup (D-021): portal redirect.
-class SignupScreen extends StatelessWidget {
-  const SignupScreen({super.key});
+class SignupScreen extends StatefulWidget {
+  const SignupScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+/// In-app school signup (owner ruling 2026-12-05) — Principal / Super
+/// Principal / Vice Principal. Submits `POST /auth/signup/school`; the request
+/// is routed server-side to the Main Vendor (vendor code → that vendor; no code
+/// → default Main Vendor). NO account exists until the vendor approves.
+class _SignupScreenState extends State<SignupScreen> {
+  final _schoolName = TextEditingController();
+  final _schoolCode = TextEditingController();
+  final _adminName = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _vendorCode = TextEditingController();
+  final _password = TextEditingController();
+  String _role = 'school_admin';
+  bool _busy = false;
+  String? _error;
+
+  static const _roles = <String, String>{
+    'school_admin': 'Principal',
+    'super_principal': 'Super Principal',
+    'vice_principal': 'Vice Principal',
+  };
+
+  @override
+  void dispose() {
+    _schoolName.dispose();
+    _schoolCode.dispose();
+    _adminName.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _vendorCode.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final schoolName = _schoolName.text.trim();
+    final schoolCode = _schoolCode.text.trim();
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (schoolName.isEmpty || schoolCode.isEmpty || email.isEmpty || password.length < 10) {
+      setState(() => _error = 'School name, school code, email and a 10+ char password are required');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await widget.api.signUpSchool(
+        schoolName: schoolName,
+        schoolCode: schoolCode,
+        email: email,
+        password: password,
+        adminName: _adminName.text.trim().isEmpty ? null : _adminName.text.trim(),
+        phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+        intendedRole: _role,
+        vendorCode: _vendorCode.text.trim().isEmpty ? null : _vendorCode.text.trim(),
+      );
+      if (!mounted) return;
+      if (res != null) {
+        Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => _SchoolSignupDone(
+            api: widget.api,
+            email: email,
+            requestId: res['requestId'] as String? ?? '',
+          ),
+        ));
+      } else {
+        setState(() => _error = 'Signup failed. Email might already have a request, or the server is unreachable.');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Signup failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return _AuthShell(
-      logoIcon: Icons.public_outlined,
+      logoIcon: Icons.school_outlined,
       logoBg: cs.tertiaryContainer,
       logoFg: cs.onTertiaryContainer,
-      title: 'Create your account',
-      subtitle: 'Signup is a secure web flow — not available in-app',
+      title: 'School sign up',
+      subtitle: 'Principal · Super Principal · Vice Principal — request goes to the Main Vendor for approval',
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.public_outlined, color: cs.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Front public portal se signup → Main Vendor ke under create → approval ke baad email + SMS me login credentials milte hain.',
-                  style: TextStyle(
-                      fontSize: M3Type.small, color: cs.onSurfaceVariant, height: 1.4),
-                ),
-              ),
-            ],
+        DropdownButtonFormField<String>(
+          value: _role,
+          decoration: const InputDecoration(labelText: 'Signing up as'),
+          items: [
+            for (final e in _roles.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: (v) => setState(() => _role = v ?? 'school_admin'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _schoolName,
+          decoration: const InputDecoration(labelText: 'School name'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _schoolCode,
+          decoration: const InputDecoration(labelText: 'School code', helperText: 'Unique per campus (C22/MR-7)'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _adminName,
+          decoration: const InputDecoration(labelText: 'Admin name (optional)'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Email'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(labelText: 'Phone (optional)'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _vendorCode,
+          decoration: const InputDecoration(
+            labelText: 'Main Vendor code (optional)',
+            helperText: 'Leave blank → default Main Vendor',
           ),
         ),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => const SignupPendingScreen())),
-          icon: const Icon(Icons.public_outlined),
-          label: const Text('Continue on portal'),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _password,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Password (min 10 chars)'),
         ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, style: const TextStyle(color: Colors.red)),
+          ),
         const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy ? const CircularProgressIndicator() : const Text('Create account'),
+        ),
+        const SizedBox(height: 12),
         _InfoNote(
           child: Text(
-            'No open signup: an account is created only after the vendor-chain approval. In-app signup is intentionally disabled (D-021).',
+            'Vendor signup (portal) ke liye Continue on portal se jayen. School signup request vendor approval ke baad hi active hota hai (D-021 overridden by owner ruling 2026-12-05).',
           ),
         ),
         const SizedBox(height: 16),
@@ -327,12 +444,68 @@ class SignupScreen extends StatelessWidget {
               children: [
                 TextSpan(
                   text: 'Sign in',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700, color: cs.primary),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: cs.primary),
                 ),
               ],
             )),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Success state after submitting the school signup request.
+class _SchoolSignupDone extends StatelessWidget {
+  const _SchoolSignupDone({
+    required this.api,
+    required this.email,
+    required this.requestId,
+  });
+  final Api api;
+  final String email;
+  final String requestId;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return _AuthShell(
+      logoIcon: Icons.mark_email_read_outlined,
+      logoBg: cs.secondaryContainer,
+      logoFg: cs.onSecondaryContainer,
+      title: 'Request sent',
+      subtitle: 'Main Vendor approval pending',
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('We have received your signup request for $email.',
+                  style: TextStyle(fontSize: M3Type.body, height: 1.4)),
+              const SizedBox(height: 8),
+              Text('Request ID: $requestId',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Text(
+                'Aapka account tab banta hai jab aapka Main Vendor request approve karega. Approve hote hi is email par login credentials active ho jayenge.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => LoginScreen(api: api)),
+            (route) => false,
+          ),
+          icon: const Icon(Icons.login),
+          label: const Text('Back to sign in'),
         ),
       ],
     );
