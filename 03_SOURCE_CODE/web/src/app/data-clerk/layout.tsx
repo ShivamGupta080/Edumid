@@ -1,82 +1,76 @@
-'use client';
+import Link from 'next/link';
+import { headers } from 'next/headers';
+import Icon from '@/components/Icon';
+import '@/styles/m3_dataclerk.css';
 
 /**
- * Staff Data Clerk console — port of staff_dataclerk_console.html
- * ("Import batches" 19.4 + "Photo matching" 19.5 + photo evidence).
- *
- * Real backend (vendor-scoped, @RequireScope('vendor')):
- *   data/students.controller.ts   GET   /clients/:clientId/students[/roster-counts]
- *   data/imports.controller.ts    GET   /clients/:clientId/imports
- *                                 POST  /clients/:clientId/imports/students
- *   photos/photos.controller.ts   GET   /clients/:clientId/photos
- *                                 POST  /clients/:clientId/photos/bulk, /bulk-match
- * The clerk works only within the vendor's own clients (C70). Photo
- * delete/corrections that rest with the Vendor / Super Admin render honest
- * 'planned' states.
+ * Staff Data Clerk console — M3 shell ported from staff_dataclerk_console.html.
+ * Nav = STF_routesBy.dataclerk (Data Cell), verbatim.
  */
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-
-const NAV = [
-  { href: '/data-clerk', label: 'Photo matching', key: 'photos' },
-  { href: '/data-clerk/imports', label: 'Import batches', key: 'imports' },
+const NAV_GROUPS: { group: string; items: { id: string; label: string; icon: string; badge?: number }[] }[] = [
+  { group: 'Data Cell', items: [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+    { id: 'import', label: 'Bulk Import', icon: 'upload' },
+    { id: 'batches', label: 'Import Batches', icon: 'database' },
+    { id: 'photos', label: 'Bulk Photo Match', icon: 'image', badge: 1 },
+    { id: 'profiles', label: 'Mapping Profiles', icon: 'sliders' },
+  ]},
 ];
 
-const PLANNED = [
-  'Photo delete / permanent corrections (Vendor / Super Admin)',
-  'Roster verification sign-off (Principal)',
-  'Cross-client data access (isolated to own clients, C70)',
-];
-
-export default function DataClerkLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
+export default async function DataClerkLayout({ children }: { children: React.ReactNode }) {
+  const h = await headers();
+  const pathname = h.get('x-pathname') ?? '/data-clerk';
+  const active = pathname.split('/')[2] || 'dashboard';
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="w-60 shrink-0 border-r border-slate-200 bg-white p-4">
-        <div className="mb-6 text-lg font-semibold text-[#4F46E5]">EdumID</div>
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Staff Data Clerk
-        </div>
-        <nav className="space-y-1">
-          {NAV.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={`block rounded px-3 py-2 text-sm font-medium ${
-                  active
-                    ? 'bg-[#E2E7FF] text-[#4F46E5]'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="mt-6 border-t border-slate-100 pt-4">
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Planned
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">E</div>
+          <div className="brand-text">
+            <div className="brand-name">EdumID</div>
+            <div className="brand-sub">Data Clerk</div>
           </div>
-          <ul className="space-y-1">
-            {PLANNED.map((label) => (
-              <li key={label} className="text-xs text-slate-400">
-                {label}
-              </li>
-            ))}
-          </ul>
+        </div>
+        <nav className="nav-scroll">
+          {NAV_GROUPS.map((g) => (
+            <div key={g.group}>
+              <div className="nav-group-title">{g.group}</div>
+              {g.items.map((it) => (
+                <Link key={it.id} href={`/data-clerk/${it.id}`} className={`nav-item${active === it.id ? ' active' : ''}`}>
+                  <Icon name={it.icon} size={20} />
+                  <span className="nav-label">{it.label}</span>
+                  {it.badge != null && <span className="nav-badge warn">{it.badge}</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="avatar">PS</div>
+          <div className="sidebar-foot-text">
+            <div className="sidebar-foot-name">Priya Nair</div>
+            <div className="sidebar-foot-role">Data Cell · mID1008</div>
+          </div>
         </div>
       </aside>
-      <main className="flex-1 p-8">
-        <div className="mx-auto max-w-4xl">{children}</div>
-      </main>
+
+      <header className="topbar">
+        <button className="icon-btn" aria-label="Toggle navigation"><Icon name="menu" size={22} /></button>
+        <span className="chip primary">STF1.1</span>
+        <span className="page-title">Dashboard</span>
+        <div className="topbar-search">
+          <input type="search" placeholder="Search records…" aria-label="Search data records" />
+        </div>
+        <div className="topbar-actions">
+          <button className="icon-btn" aria-label="Notifications"><Icon name="bell" size={22} /></button>
+          <button className="icon-btn" aria-label="Dark mode"><Icon name="moon" size={22} /></button>
+          <a className="icon-btn" href="/api/logout" aria-label="Log out"><Icon name="logout" size={22} /></a>
+        </div>
+      </header>
+
+      <main className="content">{children}</main>
     </div>
   );
 }

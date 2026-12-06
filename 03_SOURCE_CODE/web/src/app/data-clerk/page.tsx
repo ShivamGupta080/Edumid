@@ -79,26 +79,19 @@ export default function DataClerkPhotosPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Photo matching</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Client photos (19.5) — vendor-scoped. Delete / permanent corrections rest
-        with the Vendor or Super Admin.
-      </p>
+      <div className="page-head">
+        <div>
+          <h1>Bulk Photo Match</h1>
+          <p>Client photos (19.5) — vendor-scoped. Delete / permanent corrections rest with the Vendor or Super Admin.</p>
+        </div>
+      </div>
 
-      {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-          {notice}
-        </p>
-      )}
+      {error && <div className="banner danger">{error}</div>}
+      {notice && <div className="banner success">{notice}</div>}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="filter-row" style={{ marginTop: 16 }}>
         {loadingClients ? (
-          <p className="text-sm text-slate-500">Loading clients…</p>
+          <span className="cell-sub">Loading clients…</span>
         ) : (
           <select
             value={clientId}
@@ -106,7 +99,8 @@ export default function DataClerkPhotosPage() {
               setClientId(e.target.value);
               loadPhotos(e.target.value);
             }}
-            className="rounded border border-slate-300 px-3 py-2 text-sm"
+            className=""
+            style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid var(--outline-variant)', background: 'var(--surface-container-lowest)', fontSize: 14, color: 'var(--on-surface)' }}
           >
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
@@ -118,30 +112,28 @@ export default function DataClerkPhotosPage() {
         <button
           onClick={bulkMatch}
           disabled={busy || !clientId}
-          className="rounded bg-[#4F46E5] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="btn btn-primary"
         >
           {busy ? 'Queuing…' : 'Bulk match'}
         </button>
       </div>
 
-      <section className="mt-4 rounded-lg border border-slate-200 bg-white">
-        <div className="border-b border-slate-100 px-4 py-3">
-          <h2 className="font-semibold">
-            {selected ? `${selected.name} — photos` : 'Photos'}
-          </h2>
+      <section className="card" style={{ marginTop: 20 }}>
+        <div className="card-head">
+          <div className="card-title">{selected ? `${selected.name} — photos` : 'Photos'}</div>
         </div>
         {loadingPhotos ? (
-          <p className="p-4 text-sm text-slate-500">Loading photos…</p>
+          <div className="cell-sub" style={{ padding: 16 }}>Loading photos…</div>
         ) : photos.length === 0 ? (
-          <p className="p-4 text-sm text-slate-500">
+          <div className="cell-sub" style={{ padding: 16 }}>
             {clientId ? 'No photos for this client.' : 'Select a client.'}
-          </p>
+          </div>
         ) : (
-          <ul className="divide-y">
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
             {photos.map((p, i) => (
-              <li key={String(p.id ?? i)} className="p-4 text-sm text-slate-700">
-                {String(p.student ?? p.student_name ?? '—')} ·{' '}
-                {String(p.status ?? p.ai_status ?? '—')}
+              <li key={String(p.id ?? i)} style={{ padding: '12px 16px', borderTop: '1px solid var(--outline-variant)', fontSize: 14 }}>
+                <span>{String(p.student ?? p.student_name ?? '—')}</span>
+                <span className="cell-sub"> · {String(p.status ?? p.ai_status ?? '—')}</span>
               </li>
             ))}
           </ul>

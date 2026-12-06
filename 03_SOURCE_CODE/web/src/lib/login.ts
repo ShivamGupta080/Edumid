@@ -30,6 +30,12 @@ const ROLE_DASHBOARD: Record<string, string> = {
   student: '/dashboard',
   parent: '/dashboard',
   staff: '/dashboard',
+  accountant: '/accountant',
+  billing_clerk: '/accountant',
+  dataclerk: '/data-clerk',
+  data_clerk: '/data-clerk',
+  operator: '/operator',
+  designer: '/design-studio',
 };
 
 /** §4.2 route: single Membership → its dashboard; several → §13 selector. */

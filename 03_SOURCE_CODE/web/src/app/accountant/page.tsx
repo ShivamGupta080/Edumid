@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { vendorApi } from '@/lib/api';
 import { getToken } from '@/lib/session';
+import Icon from '@/components/Icon';
 
 /**
  * Staff Accountant — Overview (port of staff_accountant_console.html dashboard).
@@ -81,54 +82,57 @@ export default function AccountantOverviewPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Overview</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Billing summary from the real backend — derived from live invoice rows.
-      </p>
+      <div className="page-head">
+        <div>
+          <h1>Billing overview</h1>
+          <p>Billing summary from the real backend — derived from live invoice rows.</p>
+        </div>
+      </div>
 
       {!isAccountant && role !== null && (
-        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+        <div className="banner warn">
           Accountant console is for the vendor-side accountant / billing-clerk role.
-        </p>
+        </div>
       )}
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div className="banner danger">{error}</div>
       )}
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Invoices" value={loading ? '…' : String(invoices.length)} />
-        <StatCard label="Total billed" value={loading ? '…' : fmtMoney(total, invoices[0]?.currency ?? null)} />
-        <StatCard label="Paid invoices" value={loading ? '…' : String(paid)} />
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Quick links</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Link href="/accountant/invoices" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
-            <p className="font-medium text-slate-900">Invoice register</p>
-            <p className="mt-0.5 text-sm text-slate-600">
-              {issued} issued / partially paid · {loading ? '…' : String(invoices.length)} total
-            </p>
-          </Link>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <p className="font-medium text-slate-900">Audit trail</p>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Platform-scoped — Super Admin only (planned).
-            </p>
+      {/* M3 KPI tiles — markup + classes from staff_accountant_console (.grid-12/.kpi). */}
+      <div className="grid-12" style={{ gap: 20 }}>
+        <div className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="receipt" size={19} /></span>
+            Invoices
           </div>
+          <div className="kpi-value num">{loading ? '…' : String(invoices.length)}</div>
+          <div className="kpi-compare"><span>•</span> From live invoice rows</div>
         </div>
-      </section>
-    </div>
-  );
-}
+        <div className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="wallet" size={19} /></span>
+            Total billed
+          </div>
+          <div className="kpi-value num">{loading ? '…' : fmtMoney(total, invoices[0]?.currency ?? null)}</div>
+          <div className="kpi-compare"><span>•</span> Across all clients</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="checkCircle" size={19} /></span>
+            Paid invoices
+          </div>
+          <div className="kpi-value num">{loading ? '…' : String(paid)}</div>
+          <div className="kpi-compare"><span>•</span> {issued} issued / partially paid</div>
+        </div>
+      </div>
 
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
+      <section className="card" style={{ marginTop: 24 }}>
+        <div className="card-title">Quick links</div>
+        <Link href="/accountant/invoices" style={{ display: 'block', marginTop: 8, color: 'var(--primary)', fontWeight: 600 }}>
+          Invoice register — {issued} issued / partially paid · {loading ? '…' : String(invoices.length)} total
+        </Link>
+        <div className="cell-sub">Audit trail is platform-scoped — Super Admin only (planned).</div>
+      </section>
     </div>
   );
 }
