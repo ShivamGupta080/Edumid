@@ -57,3 +57,60 @@ describe('SchoolDataService — complaints status validation (P-111)', () => {
     expect(pool.query).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Regression guard for the overview class count (was hardcoded 0).
+ * `overview()` must return the real active-class count for the caller's
+ * school (project-scoped, deleted excluded) — never a fabricated 0.
+ */
+describe('SchoolDataService — overview class count (not hardcoded 0)', () => {
+  let service: SchoolDataService;
+  let pool: { query: jest.Mock };
+
+  const user = { id: 'u1', role: 'school_admin', clientId: 'c1' } as any;
+
+  beforeEach(() => {
+    pool = { query: jest.fn() };
+    // Satisfy the queries in overview() order: school row, then Promise.all
+    // (students, staff, classes, pendingProofs, principal).
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: 'c1', name: 'Demo', school_code: 'DEMO100' }] })
+      .mockResolvedValueOnce({ rows: [{ n: 13 }] })        // students
+      .mockResolvedValueOnce({ rows: [{ n: 3 }] })         // staff
+      .mockResolvedValueOnce({ rows: [{ n: 4 }] })         // classes  ← the fix
+      .mockResolvedValueOnce({ rows: [{ n: 0 }] })         // pendingProofs
+      .mockResolvedValueOnce({ rows: [{ full_name: 'Rajesh' }] }); // principal
+    service = new SchoolDataService(pool as unknown as Pool);
+    (service as any).resolveClient = jest.fn().mockResolvedValue('c1');
+  });
+
+  it('returns the real classes count, not 0', async () => {
+    const r = await service.overview(user as any);
+    expect(r.data.counts.classes).toBe(4);
+  });
+
+  it('counts classes with the same project-scoped, deleted-excluded query as classes()', async () => {
+    await service.overview(user as any);
+    const classQuery = pool.query.mock.calls
+      .map((c) => c[0] as string)
+      .find((q) => q.includes('FROM classes c'));
+    expect(classQuery).toBeDefined();
+    expect(classQuery).toContain('JOIN projects p ON p.id = c.project_id');
+    expect(classQuery).toContain('p.client_id = $1');
+    expect(classQuery).toContain('c.deleted_at IS NULL');
+    expect(classQuery).toContain('p.deleted_at IS NULL');
+  });
+
+  it('defaults classes to 0 only when the query returns no row', async () => {
+    pool.query
+      .mockReset()
+      .mockResolvedValueOnce({ rows: [{ id: 'c1', name: 'Demo', school_code: 'DEMO100' }] })
+      .mockResolvedValueOnce({ rows: [{ n: 13 }] })
+      .mockResolvedValueOnce({ rows: [{ n: 3 }] })
+      .mockResolvedValueOnce({ rows: [] })                 // classes: no rows
+      .mockResolvedValueOnce({ rows: [{ n: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ full_name: 'Rajesh' }] });
+    const r = await service.overview(user as any);
+    expect(r.data.counts.classes).toBe(0);
+  });
+});

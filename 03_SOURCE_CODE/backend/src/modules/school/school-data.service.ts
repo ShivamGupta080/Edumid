@@ -22,7 +22,8 @@ const COMPLAINT_STATUSES = ['open', 'resolved', 'closed', 'escalated'] as const;
  * Data-layer notes:
  *  • `attendanceToday` is null — there is NO `attendance` table yet; we do not
  *    invent one.
- *  • `counts.classes` is 0 — `classes` is project-scoped and not seeded.
+ *  • `counts.classes` is a real count of the caller's school's active classes
+ *    (project-scoped, deleted excluded) — never a hardcoded 0.
  */
 @Injectable()
 export class SchoolDataService {
@@ -62,7 +63,7 @@ export class SchoolDataService {
     );
     const row = school.rows[0];
 
-    const [students, staff, pendingProofs, principal] = await Promise.all([
+    const [students, staff, classesCount, pendingProofs, principal] = await Promise.all([
       this.pool.query(
         `SELECT count(*)::int AS n FROM students
           WHERE client_id = $1 AND deleted_at IS NULL`,
@@ -77,6 +78,18 @@ export class SchoolDataService {
            JOIN roles r ON r.id = ur.role_id
           WHERE u.client_id = $1 AND u.deleted_at IS NULL
             AND r.key IN ('teacher','staff')`,
+        [clientId],
+      ),
+      // Real class count for the caller's own school — project-scoped, same
+      // scoping as the `classes()` read (active classes only, deleted excluded).
+      // Was hardcoded 0 when the classes table was unseeded; the table is now
+      // seeded (create-class is live), so count it — never fabricate.
+      this.pool.query(
+        `SELECT count(*)::int AS n
+           FROM classes c
+           JOIN projects p ON p.id = c.project_id
+          WHERE p.client_id = $1 AND p.deleted_at IS NULL
+            AND c.deleted_at IS NULL`,
         [clientId],
       ),
       // Best-effort pending proofs: card proofs of this client's projects that
@@ -105,7 +118,7 @@ export class SchoolDataService {
         counts: {
           students: students.rows[0]?.n ?? 0,
           staff: staff.rows[0]?.n ?? 0,
-          classes: 0, // classes table needs project_id; not seeded
+          classes: classesCount.rows[0]?.n ?? 0,
         },
         // NO attendance table exists yet — return null, never fabricate.
         attendanceToday: null,
