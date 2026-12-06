@@ -1,105 +1,148 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { getRole } from '@/lib/session';
+import Icon from '@/components/Icon';
+import '@/styles/m3_superadmin.css';
 
-/**
- * Super Admin portal shell (Wave 3). Sidebar over the screens whose backend is
- * real today. Role is enforced server-side on every API call; this nav and the
- * role notice are presentation only. Screens with no backend yet are listed
- * as "planned" — we never render fake data (AGENTS.md).
- */
+/** Super Admin console shell — ported faithfully from the approved prototype
+ *  02_DESIGN/Web_Console/super_admin_console.html (M3 sidebar + topbar + content).
+ *  Nav items/groups mirror the prototype's SA_routes exactly. */
 
-const NAV: { href: string; label: string }[] = [
-  { href: '/admin', label: 'Overview' },
-  { href: '/admin/applications', label: 'Applications' },
-  { href: '/admin/audit', label: 'Audit' },
-  { href: '/admin/settings', label: 'Settings' },
+type NavItem = { id: string; label: string; icon: string; badge?: number; tone?: string; href: string };
+
+const NAV: { group: string; items: NavItem[] }[] = [
+  { group: 'Overview', items: [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/admin' },
+  ]},
+  { group: 'My Organization', items: [
+    { id: 'mystaff', label: 'My Staff', icon: 'userCheck', href: '/admin' },
+    { id: 'subvendors', label: 'My Sub Vendors', icon: 'factory', href: '/admin' },
+    { id: 'orders', label: 'Print Orders', icon: 'printer', href: '/admin' },
+    { id: 'sell', label: 'Products & Dispatch', icon: 'shoppingCart', href: '/admin' },
+    { id: 'catalog', label: 'Product Catalog', icon: 'package', href: '/admin' },
+    { id: 'projects', label: 'Projects', icon: 'clipboard', href: '/admin' },
+    { id: 'production', label: 'Production (oversight)', icon: 'factory', href: '/admin' },
+    { id: 'students', label: 'Student & Staff Data', icon: 'upload', href: '/admin' },
+    { id: 'designs', label: 'Designs & Templates', icon: 'layers', href: '/admin' },
+  ]},
+  { group: 'Onboarding', items: [
+    { id: 'applications', label: 'Vendor Applications', icon: 'clipboard', href: '/admin/applications' },
+    { id: 'vendors', label: 'Vendors & Hierarchy', icon: 'layers', href: '/admin' },
+  ]},
+  { group: 'Platform', items: [
+    { id: 'clients', label: 'Clients (Schools)', icon: 'school', href: '/admin' },
+    { id: 'users', label: 'Users & Staff', icon: 'users', href: '/admin' },
+    { id: 'pms', label: 'Production Managers', icon: 'userCheck', href: '/admin' },
+  ]},
+  { group: 'Operations', items: [
+    { id: 'complaints', label: 'Complaints', icon: 'messageSquare', href: '/admin' },
+  ]},
+  { group: 'Finance', items: [
+    { id: 'finance', label: 'Finance & Payouts', icon: 'wallet', href: '/admin' },
+    { id: 'rates', label: 'Reprint Rates', icon: 'percent', href: '/admin' },
+    { id: 'expenses', label: 'Vendor Expenses', icon: 'receipt', href: '/admin' },
+    { id: 'commission', label: 'Commission & Payouts', icon: 'percent', href: '/admin' },
+    { id: 'financedocs', label: 'Financial Documents', icon: 'fileText', href: '/admin' },
+    { id: 'paymentterms', label: 'Payment Terms', icon: 'creditCard', href: '/admin' },
+    { id: 'walletpolicy', label: 'Wallet & Credit Policy', icon: 'wallet', href: '/admin' },
+  ]},
+  { group: 'Governance', items: [
+    { id: 'audit', label: 'Audit Log', icon: 'database', href: '/admin/audit' },
+    { id: 'reports', label: 'Reports', icon: 'barChart', href: '/admin' },
+    { id: 'platformhealth', label: 'Platform Health', icon: 'activity', href: '/admin' },
+    { id: 'saadmin', label: 'Super Admin Management', icon: 'shieldCheck', href: '/admin' },
+    { id: 'dataquality', label: 'Data Quality & Corrections', icon: 'database', href: '/admin' },
+    { id: 'helpcontent', label: 'Help & Content', icon: 'bookOpen', href: '/admin' },
+    { id: 'ticketconfig', label: 'Ticket Configuration', icon: 'sliders', href: '/admin' },
+    { id: 'settings', label: 'Settings & Security', icon: 'shield', href: '/admin/settings' },
+  ]},
+  { group: 'Tools', items: [
+    { id: 'designstudio', label: 'Design Studio', icon: 'layers', href: '/design-studio' },
+  ]},
 ];
 
-const PLANNED = [
-  'Vendors',
-  'Production Managers',
-  'Schools & ownership',
-  'Finance & settlements',
-  'Complaints & SLA',
-];
+const TITLES: Record<string, string> = Object.fromEntries(
+  NAV.flatMap((g) => g.items.map((it) => [it.id, it.label])),
+);
+
+function activeFromPath(pathname: string): string {
+  if (pathname.startsWith('/admin/applications')) return 'applications';
+  if (pathname.startsWith('/admin/audit')) return 'audit';
+  if (pathname.startsWith('/admin/settings')) return 'settings';
+  return 'dashboard';
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/admin';
-  const role = getRole();
-  const isSuperAdmin = role === 'super_admin';
+  const [navOpen, setNavOpen] = useState(false);
+  const [dark, setDark] = useState(false);
+  const activeId = activeFromPath(pathname);
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="flex">
-        <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white md:block">
-          <div className="p-4">
-            <Link href="/" className="text-lg font-bold text-[#4F46E5]">
-              Edum<span className="text-slate-900">ID</span>
-            </Link>
-            <p className="mt-0.5 text-xs font-medium text-slate-500">Super Admin</p>
+    <div className={`app${navOpen ? ' nav-open' : ''}`}>
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">E</div>
+          <div className="brand-text">
+            <div className="brand-name">EdumID</div>
+            <div className="brand-sub">Super Admin Console</div>
           </div>
-          <nav className="mt-2 space-y-1 px-2">
-            {NAV.map((item) => {
-              const active =
-                item.href === '/admin'
-                  ? pathname === '/admin'
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`block rounded-md px-3 py-2 text-sm font-medium ${
-                    active
-                      ? 'bg-[#4F46E5] text-white'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+        </div>
+        <nav className="nav-scroll" id="sa-nav">
+          {NAV.map((g) => (
+            <div key={g.group}>
+              <div className="nav-group-title">{g.group}</div>
+              {g.items.map((it) => (
+                <a
+                  key={it.id}
+                  href={it.href}
+                  className={`nav-item${activeId === it.id ? ' active' : ''}`}
                 >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="mt-6 border-t border-slate-100 px-4 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Planned
-            </p>
-            <ul className="mt-2 space-y-1">
-              {PLANNED.map((p) => (
-                <li key={p} className="text-xs text-slate-400" title="Backend not built yet">
-                  {p}
-                </li>
+                  <Icon name={it.icon} size={18} />
+                  <span className="nav-label">{it.label}</span>
+                  {it.badge != null && (
+                    <span className={`nav-badge ${it.tone ?? ''}`}>{it.badge}</span>
+                  )}
+                </a>
               ))}
-            </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="avatar">SK</div>
+          <div className="sidebar-foot-text">
+            <div className="sidebar-foot-name">Sunita Krishnan</div>
+            <div className="sidebar-foot-role">Super Admin · Platform</div>
           </div>
-        </aside>
+        </div>
+      </aside>
 
-        <main className="min-w-0 flex-1">
-          <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-            <p className="text-sm text-slate-600">
-              Signed in as{' '}
-              <span className="font-medium text-slate-900">
-                {role ? role.replace(/_/g, ' ') : 'super admin'}
-              </span>
-            </p>
-            {!isSuperAdmin && role !== null && (
-              <span className="rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
-                Super admin only
-              </span>
-            )}
-            <nav className="flex gap-4 md:hidden">
-              {NAV.map((item) => (
-                <Link key={item.href} href={item.href} className="text-xs text-slate-600">
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </header>
-          <div className="p-6">{children}</div>
-        </main>
-      </div>
+      <header className="topbar">
+        <button className="icon-btn" aria-label="Toggle navigation" onClick={() => setNavOpen(!navOpen)}>
+          <Icon name="menu" size={22} />
+        </button>
+        <span className="chip primary">SA1</span>
+        <span className="page-title">{TITLES[activeId] ?? 'Dashboard'}</span>
+        <div className="topbar-search">
+          <input type="search" placeholder="Search vendors, schools, users…" />
+        </div>
+        <div className="topbar-actions">
+          <button className="icon-btn" aria-label="Notifications"><Icon name="bell" size={20} /></button>
+          <button className="icon-btn" aria-label="Toggle theme" onClick={toggleTheme}>
+            <Icon name={dark ? 'sun' : 'moon'} size={20} />
+          </button>
+          <button className="icon-btn" aria-label="Sign out"><Icon name="logout" size={20} /></button>
+        </div>
+      </header>
+
+      <main className="content" id="view">{children}</main>
     </div>
   );
 }
