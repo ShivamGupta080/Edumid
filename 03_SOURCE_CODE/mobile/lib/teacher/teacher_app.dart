@@ -47,20 +47,22 @@ class _TeacherAppState extends State<TeacherApp> {
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
-  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  /// Bottom-nav "More" sheet: the prototype's T_MORE (11) in exact order and
+  /// label. `Add student` is NOT in T_MORE (the prototype exposes it via its
+  /// Quick-actions sheet) — it moved to the home quick-row instead, so the
+  /// action stays reachable.
   static const List<M3Destination> _moreSheet = [
-    M3Destination('verify', 'Verify students', Icons.fact_check_outlined),
-    M3Destination('proof', 'Proof review', Icons.badge_outlined),
-    M3Destination('reprint', 'Reprint requests', Icons.print_disabled_outlined),
+    M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
+    M3Destination('social', 'Social & Recognition', Icons.share_outlined),
+    M3Destination('verify', 'Verify Students', Icons.fact_check_outlined),
+    M3Destination('proof', 'Proof Review', Icons.badge_outlined),
+    M3Destination('reprint', 'Reprint Requests', Icons.print_disabled_outlined),
     M3Destination('corrections', 'Corrections', Icons.edit_outlined),
     M3Destination('timetable', 'Timetable', Icons.calendar_today_outlined),
     M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
     M3Destination('support', 'Support', Icons.support_agent_outlined),
     M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
     M3Destination('profile', 'Profile', Icons.person_outline),
-    M3Destination('products', 'Products', Icons.storefront_outlined),
-    M3Destination('social', 'Recognition', Icons.share_outlined),
-    M3Destination('addstudent', 'Add student', Icons.person_add_alt_outlined),
   ];
 
   String _route = 'home';

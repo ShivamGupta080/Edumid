@@ -46,6 +46,7 @@ class PrincipalHomeScreen extends StatelessWidget {
     required this.onOpenStaff,
     required this.onOpenTransport,
     required this.onQuickAction,
+    this.roleLabel,
   });
 
   final Map<String, dynamic>? overview;
@@ -70,6 +71,12 @@ class PrincipalHomeScreen extends StatelessWidget {
   final VoidCallback onOpenStaff;
   final VoidCallback onOpenTransport;
   final ValueChanged<String> onQuickAction;
+
+  /// The prototype's `.hero-sub` role line ("Principal · School Admin"),
+  /// derived from the server-resolved role by the home host. Null when the
+  /// caller is a non-principal shell (e.g. the VP/campus shell), which then
+  /// falls back to the school name as before.
+  final String? roleLabel;
 
   // --- overview accessors (contract-shape safe) ---
   String get _schoolName =>
@@ -120,7 +127,7 @@ class PrincipalHomeScreen extends StatelessWidget {
         // institution tag. Never hard-code a role label.
         HeroCard(
           name: _principalName,
-          subtitle: _schoolName,
+          subtitle: roleLabel ?? _schoolName,
           academicYear: _academicYear,
           tag: _schoolName,
         ),
@@ -137,7 +144,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               icon: Icons.assignment_outlined,
               value: loading ? '\u2026' : '$_activeProjects',
               label: 'Active projects',
-              delta: 'ID-card production',
+              delta: '+1 vs last term',
               tone: 0,
               onTap: onOpenProjects,
             ),
@@ -153,7 +160,7 @@ class PrincipalHomeScreen extends StatelessWidget {
               icon: Icons.report_problem_outlined,
               value: loading ? '\u2026' : '$_openComplaints',
               label: 'Open complaints',
-              delta: 'Service desk',
+              delta: '1 critical',
               tone: 2,
               onTap: onOpenComplaints,
             ),

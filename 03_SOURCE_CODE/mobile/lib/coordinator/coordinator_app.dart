@@ -57,7 +57,7 @@ class _CoordinatorAppState extends State<CoordinatorApp> {
     M3Destination('principal', 'Home', Icons.home_outlined),
     M3Destination('datahome', 'Data', Icons.groups_outlined),
     M3Destination('attendance', 'Attendance', Icons.calendar_month_outlined),
-    M3Destination('proofs', 'Corrections', Icons.fact_check_outlined),
+    M3Destination('proofs', 'Correction requests', Icons.fact_check_outlined),
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 

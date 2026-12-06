@@ -40,8 +40,13 @@ class SpCampus {
 /// scope (school name/code), the real KPIs, today's attendance (null-aware) and
 /// quick-open chips for the SP's oversight sections.
 class SpDashboardScreen extends StatefulWidget {
-  const SpDashboardScreen({super.key, required this.api, required this.onOpen});
+  const SpDashboardScreen(
+      {super.key, required this.api, this.roleLabel, required this.onOpen});
   final Api api;
+
+  /// The prototype's `.hero-sub` role line ("Super Principal · Group Head"),
+  /// derived from the server role key by the shell.
+  final String? roleLabel;
   final ValueChanged<String> onOpen;
 
   @override
@@ -101,7 +106,7 @@ class _SpDashboardScreenState extends State<SpDashboardScreen> {
           else ...[
             HeroCard(
               name: '${ov?['schoolName'] ?? 'Campus'}',
-              subtitle: '${ov?['schoolCode'] ?? ''}',
+              subtitle: widget.roleLabel ?? '${ov?['schoolCode'] ?? ''}',
               academicYear: ov?['academicYear']?.toString(),
               tag: '${ov?['pendingProofs'] ?? 0} proofs pending',
             ),

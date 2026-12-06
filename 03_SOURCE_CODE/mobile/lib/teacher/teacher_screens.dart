@@ -109,7 +109,7 @@ class TeacherHomeScreen extends StatelessWidget {
             StatCard(
               icon: Icons.badge_outlined,
               value: '$proofPending',
-              label: 'Proof review pending',
+              label: 'Correction requests',
               tone: 3,
               onTap: () => onOpen('proof'),
             ),
@@ -352,7 +352,7 @@ class TeacherHomeScreen extends StatelessWidget {
                     '$verPending pending')),
             const SizedBox(width: 10),
             Expanded(
-                child: q('proof', Icons.badge_outlined, 'Review Proof',
+                child: q('proof', Icons.badge_outlined, 'Correction requests',
                     '$proofPending pending')),
           ],
         ),
@@ -366,6 +366,14 @@ class TeacherHomeScreen extends StatelessWidget {
             Expanded(
                 child: q('social', Icons.share_outlined, 'Recognition',
                     'Share achievements')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+                child: q('addstudent', Icons.person_add_alt_outlined,
+                    'Add student', 'Full admission form')),
           ],
         ),
       ],

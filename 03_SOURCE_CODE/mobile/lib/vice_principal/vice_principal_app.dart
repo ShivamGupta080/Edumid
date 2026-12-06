@@ -10,8 +10,9 @@ import '../school/school_app.dart';
 /// the school-scoped /school/* endpoints the VP role may call and honest-blocks
 /// the rest (R-1/R-2).
 class VicePrincipalApp extends StatelessWidget {
-  const VicePrincipalApp({super.key, required this.api});
+  const VicePrincipalApp({super.key, required this.api, this.role});
   final Api api;
+  final String? role;
 
   @override
   Widget build(BuildContext context) => SchoolApp(
@@ -21,5 +22,6 @@ class VicePrincipalApp extends StatelessWidget {
           finance: false,
         ),
         api: api,
+        role: role,
       );
 }

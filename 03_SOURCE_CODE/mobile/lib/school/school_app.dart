@@ -39,9 +39,11 @@ class SchoolRoleConfig {
 /// the VP role seed grants `settings.view` but not `settings.manage`, and
 /// sign-off is delegation-gated by AbacGuard.
 class SchoolApp extends StatefulWidget {
-  const SchoolApp({super.key, required this.config, required this.api});
+  const SchoolApp(
+      {super.key, required this.config, required this.api, this.role});
   final SchoolRoleConfig config;
   final Api api;
+  final String? role;
 
   @override
   State<SchoolApp> createState() => _SchoolAppState();
@@ -52,9 +54,17 @@ class _SchoolAppState extends State<SchoolApp> {
   String _productId = 'p1';
   final List<String> _stack = [];
 
+  /// Prototype role line (never hard-coded on screen; derived from the
+  /// server-resolved role key so the hero stays honest across roles).
+  String? get _roleLabel => switch (widget.role?.toLowerCase()) {
+        'vice_principal' || 'vp' => 'Vice Principal · Deputy to Principal',
+        _ => null,
+      };
+
   /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
+  /// Matches the prototype NAV: Home / Data / Attendance / Correction requests.
   static const List<String> _core = [
-    'principal', 'students', 'attendance', 'proofs',
+    'principal', 'datahome', 'attendance', 'proofs',
   ];
 
   /// Full screen inventory (prototype SCREENS, minus the role's nav ids).
@@ -157,7 +167,8 @@ class _SchoolAppState extends State<SchoolApp> {
   Widget _bodyFor(String id) {
     switch (id) {
       case 'principal':
-        return _VpHomeHost(api: widget.api, onOpen: _go);
+        return _VpHomeHost(
+            api: widget.api, onOpen: _go, roleLabel: _roleLabel);
       case 'students':
         return _VpLiveList(
           api: widget.api,
@@ -332,9 +343,11 @@ class _SchoolAppState extends State<SchoolApp> {
           body: _bodyFor(_current),
           bottomNavigationBar: NavigationBar(
             selectedIndex:
-                _core.contains(_current) ? _core.indexOf(_current) : 3,
+                _core.contains(_current) ? _core.indexOf(_current) : 4,
             onDestinationSelected: (i) {
-              if (i == 3) {
+              // Last destination is the More sheet; the first _core.length
+              // are real routes. Guard against index drift (M3 caps at 5).
+              if (i >= _core.length) {
                 _openMore();
               } else {
                 _go(_core[i]);
@@ -342,11 +355,11 @@ class _SchoolAppState extends State<SchoolApp> {
             },
             destinations: const [
               NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.school), label: 'Students'),
+              NavigationDestination(icon: Icon(Icons.storage), label: 'Data'),
               NavigationDestination(
                   icon: Icon(Icons.fact_check), label: 'Attendance'),
               NavigationDestination(
-                  icon: Icon(Icons.verified_user), label: 'Proofs'),
+                  icon: Icon(Icons.verified_user), label: 'Correction requests'),
               NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
             ],
           ),
@@ -360,9 +373,11 @@ class _SchoolAppState extends State<SchoolApp> {
 /// passes them to the presentational [PrincipalHomeScreen], surfacing
 /// loading / error / retry (contract-backed home numbers, client-scoped).
 class _VpHomeHost extends StatefulWidget {
-  const _VpHomeHost({required this.api, required this.onOpen});
+  const _VpHomeHost(
+      {required this.api, required this.onOpen, this.roleLabel});
   final Api api;
   final ValueChanged<String> onOpen;
+  final String? roleLabel;
 
   @override
   State<_VpHomeHost> createState() => _VpHomeHostState();
@@ -416,6 +431,7 @@ class _VpHomeHostState extends State<_VpHomeHost> {
         students: _students,
         loading: _loading,
         error: _error,
+        roleLabel: widget.roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('students'),
         onOpenAttendance: () => widget.onOpen('attendance'),

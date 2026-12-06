@@ -26,8 +26,12 @@ import 'principal_vorder.dart';
 /// notices/complaints) load live from the backend; the remaining screens use
 /// faithful sample data from [PrData].
 class PrincipalApp extends StatefulWidget {
-  const PrincipalApp({super.key, required this.api});
+  const PrincipalApp({super.key, required this.api, this.role});
   final Api api;
+
+  /// The server-resolved role key (e.g. `school_admin`). Used to render the
+  /// prototype's hero role line; never sent anywhere.
+  final String? role;
 
   @override
   State<PrincipalApp> createState() => _PrincipalAppState();
@@ -47,27 +51,38 @@ class _PrincipalAppState extends State<PrincipalApp> {
   ];
 
   static const List<M3Destination> _nav = [
+    // Prototype NAV (mobile): Home / Data / Attendance / Correction
+    // requests / More — the "Data" tab is the datahome hub, and the proofs
+    // tab is labelled "Correction requests" (the prototype's exact wording).
     M3Destination('principal', 'Home', Icons.home_outlined),
-    M3Destination('classes', 'Students', Icons.school_outlined),
+    M3Destination('datahome', 'Data', Icons.groups_outlined),
     M3Destination('attendance', 'Attendance', Icons.event_available_outlined),
-    M3Destination('proofs', 'Proofs', Icons.fact_check_outlined),
+    M3Destination('proofs', 'Correction requests', Icons.fact_check_outlined),
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
-  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  /// Bottom-nav "More" sheet: the prototype's full `MORE_ITEMS` inventory
+  /// (19 items, prototype order). Every route exists in [_body]; none are dead.
   static const List<M3Destination> _moreSheet = [
+    M3Destination('profile', 'My Profile', Icons.badge_outlined),
+    M3Destination('teachers', 'Teachers', Icons.person_outline),
+    M3Destination('staff', 'School Staff', Icons.groups_outlined),
+    M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
+    M3Destination('reports', 'School Reports', Icons.bar_chart_outlined),
     M3Destination('projects', 'Projects', Icons.assignment_outlined),
     M3Destination('orders', 'Order progress', Icons.print_outlined),
     M3Destination('delivery', 'Delivery', Icons.local_shipping_outlined),
     M3Destination('reprints', 'Reprints', Icons.print_disabled_outlined),
     M3Destination('complaints', 'Complaints', Icons.report_problem_outlined),
     M3Destination('notices', 'Notices', Icons.notifications_none_outlined),
-    M3Destination('teachers', 'Teachers', Icons.person_outline),
-    M3Destination('staff', 'Staff', Icons.groups_outlined),
-    M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
-    M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
+    M3Destination('settings', 'Settings', Icons.settings_outlined),
+    M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
+    M3Destination('pupdates', 'Product Updates', Icons.lightbulb_outlined),
+    M3Destination('social', 'Social & Recognition', Icons.share_outlined),
     M3Destination('access', 'User Access', Icons.admin_panel_settings_outlined),
     M3Destination('activity', 'App Activity', Icons.timeline_outlined),
+    M3Destination('purchase', 'Purchase Orders', Icons.receipt_long_outlined),
+    M3Destination('requests', 'Order Requests', Icons.inbox_outlined),
   ];
 
   String _route = 'principal';
@@ -106,12 +121,16 @@ class _PrincipalAppState extends State<PrincipalApp> {
   }
 
   bool get _isHome {
-    const homeTabs = {'principal', 'classes', 'attendance', 'proofs'};
+    // The four bottom-nav tab routes (prototype NAV): Home / Data /
+    // Attendance / Correction requests. `datahome` replaced `classes` as the
+    // second tab, so it is the one that must highlight when active.
+    const homeTabs = {'principal', 'datahome', 'attendance', 'proofs'};
     return homeTabs.contains(_route) || !_screens.contains(_route);
   }
 
   Widget _body() => switch (_route) {
-        'principal' => _HomeHost(api: widget.api, onOpen: _go),
+        'principal' => _HomeHost(
+            api: widget.api, role: widget.role, onOpen: _go),
         'projects' => ProjectsScreen(
             onOpenOrders: () => _go('orders'),
             onOpenStudio: () => _go('studio')),
@@ -361,8 +380,9 @@ class _StubScreen extends StatelessWidget {
 /// them to the presentational [PrincipalHomeScreen], surfacing loading / error
 /// / retry states (contract-backed home numbers).
 class _HomeHost extends StatefulWidget {
-  const _HomeHost({required this.api, required this.onOpen});
+  const _HomeHost({required this.api, this.role, required this.onOpen});
   final Api api;
+  final String? role;
   final ValueChanged<String> onOpen;
 
   @override
@@ -408,6 +428,14 @@ class _HomeHostState extends State<_HomeHost> {
     });
   }
 
+  /// The prototype's `.hero-sub` role line ("Principal · School Admin"),
+  /// derived from the server-resolved role key — never hard-coded to a
+  /// fabricated role. Falls back to the raw key if it is unexpected.
+  String get _roleLabel => switch (widget.role?.toLowerCase()) {
+        'school_admin' || 'principal' => 'Principal · School Admin',
+        _ => widget.role ?? 'School admin',
+      };
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -417,6 +445,7 @@ class _HomeHostState extends State<_HomeHost> {
         students: _students,
         loading: _loading,
         error: _error,
+        roleLabel: _roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('classes'),
         onOpenAttendance: () => widget.onOpen('attendance'),
