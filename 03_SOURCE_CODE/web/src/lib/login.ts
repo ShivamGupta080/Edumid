@@ -20,11 +20,11 @@ export function normalizeMobile(raw: string): string {
 }
 
 const ROLE_DASHBOARD: Record<string, string> = {
-  super_admin: '/dashboard',
-  main_vendor: '/dashboard',
-  vendor_admin: '/dashboard',
+  super_admin: '/admin',
+  main_vendor: '/vendor',
+  vendor_admin: '/vendor',
   sub_vendor: '/dashboard',
-  production_manager: '/dashboard',
+  production_manager: '/production-manager',
   school_admin: '/dashboard',
   teacher: '/dashboard',
   student: '/dashboard',
