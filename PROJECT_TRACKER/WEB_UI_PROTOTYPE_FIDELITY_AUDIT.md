@@ -177,8 +177,20 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Record stage progress view** → `src/app/operator/page.tsx`: M3 page-head + card (real `POST /ops/stages/:id/progress`, C45 assigned-operator only).
 - **Verified:** `next build` passes; screenshot confirms M3 console.
 
+### ✅ Done: Reprint & Correction Management console (commit c2c2f3f)
+- **M3 design system extracted verbatim** → `src/styles/m3_reprint.css` (prototype `:root` seed #4F5BD5 + `.mdl`/`.sb`/`.mn` shell, responsive 1100/820/640).
+- **Shell ported** → `src/app/reprint/layout.tsx`: sidebar (EdumID brand, Requests/Corrections/Reports/Raise, PHASE-1 footer), topbar (title + actor crumb + role selector school/vendor/admin/sa).
+- **4 views wired to REAL backend (no mock rows):** Requests (`GET /reprint` + per-row schoolApprove/resolve/bill/cancel/release-production), Corrections (`GET /corrections`), C38 report (`GET /reprint/report`), Raise (`POST /reprint` + `/corrections`).
+- **`reprintApi` extended** (report, listCorrections, raiseReprint, raiseCorrection) in the single API surface `src/lib/api.ts`.
+- **Actor seeded from session role; backend re-checks authority on every call** (client role selector is a view control, never grants authority).
+- **Verified:** `tsc` 0, `next build` 0; live browser (principal@demo.edumid, live Railway) — M3 shell, nav switching, role switch (admin→job table, sa→report), KPI cards, honest empty states, no undefined/NaN, no h-scroll at 390px.
+
+### ⛔ Blocked: Internal Admin console (`admin_console.html` → `/internal-admin`)
+- **Ambiguity (audit row 49):** `admin_console.html` (Internal Admin) shares `/admin` with Super Admin (done, b125b34) → needs its own route `/internal-admin` + `admin: '/internal-admin'` in `src/lib/login.ts` ROLE_DASHBOARD.
+- **Genuine blocker:** NO demo `admin` user exists (seed scripts only create `vendor_admin`; no staff/roles admin-creation endpoint; no super_admin demo). Backend `admin`-role support is minimal (only `attendance` module). Per the deploy gate, the console cannot be browser-verified without an admin user, so it cannot be called "done". Needs owner decision: seed a demo admin user (DB/seed step) before porting, or defer.
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
-1. Reprint + Admin
+1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin BLOCKED** (no demo admin user — see above)
 2. Replace shared `/dashboard` with per-role dashboards
 
 ### Still needs owner decision (unchanged)
