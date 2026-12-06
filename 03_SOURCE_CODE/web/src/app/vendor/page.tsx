@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { vendorApi } from '@/lib/api';
 import { getToken } from '@/lib/session';
+import Icon from '@/components/Icon';
 
 /**
  * Vendor dashboard (Wave 1). Reads only what the backend actually exposes
@@ -59,50 +60,47 @@ export default function VendorDashboardPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Your schools and their current roster size.
-      </p>
+      <div className="vn-view-head">
+        <h1 className="vn-view-title">Business overview</h1>
+        <p className="vn-view-sub">
+          Your clients and their current roster. Metrics whose backend endpoints
+          are still pending are shown honestly as “—”.
+        </p>
+      </div>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div className="vn-alert danger">{error}</div>
       )}
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Schools" value={loading ? '…' : String(schools.length)} />
-        <StatCard
+      {/* M3 KPI grid — markup ported from vendor_console prototype (.vn-kpis/.kpi). */}
+      <div className="vn-kpis">
+        <Kpi label="My Clients" icon="school" value={loading ? '…' : String(schools.length)} />
+        <Kpi
           label="Students on roster"
+          icon="users"
           value={loading ? '…' : totalStudents.toLocaleString()}
         />
-        <StatCard label="Orders in flight" value="—" hint="Order list endpoint pending" />
-      </section>
+        <Kpi label="My Staff" icon="users" value="—" pending />
+        <Kpi label="Orders in flight" icon="printer" value="—" pending />
+      </div>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Schools</h2>
+        <h2 className="vn-section-title">Clients</h2>
         {loading ? (
-          <p className="mt-3 text-sm text-slate-500">Loading…</p>
+          <p className="vn-empty">Loading…</p>
         ) : schools.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">No schools assigned yet.</p>
+          <p className="vn-empty">No schools assigned yet.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <ul className="vn-list">
             {schools.map((s) => (
-              <li key={s.id} className="flex items-center justify-between px-4 py-3">
+              <li key={s.id} className="vn-list-row">
                 <div>
-                  <Link
-                    href={`/vendor/schools/${s.id}`}
-                    className="font-medium text-slate-900 hover:text-[#4F46E5]"
-                  >
+                  <a href={`/vendor/schools/${s.id}`} className="vn-link">
                     {s.name}
-                  </Link>
-                  <span className="ml-2 font-mono text-xs text-slate-500">
-                    {s.school_code}
-                  </span>
+                  </a>
+                  <span className="cell-sub mono">{s.school_code}</span>
                 </div>
-                <span className="text-sm text-slate-600">
-                  {counts[s.id] ?? 0} students
-                </span>
+                <span className="cell-sub">{counts[s.id] ?? 0} students</span>
               </li>
             ))}
           </ul>
@@ -112,20 +110,27 @@ export default function VendorDashboardPage() {
   );
 }
 
-function StatCard({
+/** M3 KPI tile — structure from vendor_console prototype (.kpi). */
+function Kpi({
   label,
+  icon,
   value,
-  hint,
+  pending,
 }: {
   label: string;
+  icon: string;
   value: string;
-  hint?: string;
+  pending?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+    <div className="kpi">
+      <div className="kpi-top">
+        <span className="kpi-icon"><Icon name={icon} size={18} /></span>
+        {label}
+      </div>
+      <div className="kpi-value num" style={pending ? { color: 'var(--outline)' } : undefined}>
+        {value}
+      </div>
     </div>
   );
 }
