@@ -113,8 +113,15 @@ Legend: OPEN / FIXED / VERIFIED / WONT-FIX (owner-gated) / NOT-A-BUG
 - f0283c0 test(school-signup): unique schoolCode per run (flakiness fix)
 
 ## Remaining open (not code bugs — owner/decision or test-data)
-- O1: Demo tenant lacks a Main Vendor (mID1008) login — school-signup approve can't be
-  clicked in the demo UI (e2e proves the path; only the demo convenience is missing).
+- O1: DONE (Dec 6). Demo Main Vendor login created + school-signup flow verified LIVE.
+  Root cause: the live Neon DB had NO Main Vendor (only DEMOV1 sub_vendor, no is_default)
+  → no-code school signups routed to NULL vendor → invisible in any queue. Fixed by
+  `scripts/seed-demo-main-vendor.js` (idempotent): upserts Main Vendor mID1008
+  (3cc09f11, is_default=true, main_vendor) + creates `mainvendor@demo.edumid`
+  (vendor_admin, owner_vendor_id=mID1008, pw EdumidDemo@123). Run on local + live.
+  Verified live: school signup (no code) → request in mainvendor queue → approve →
+  school + account created → new school admin LOGIN 200 → queue empty. Login:
+  `mainvendor@demo.edumid` / `EdumidDemo@123` (role vendor_admin, vendor=mID1008).
 - O2: Mobile school-signup source still uncommitted (api.dart, auth_screens, login_screen,
   vendor_screens, vendor_school_signups) — APK already built, so production unaffected;
   commit for source continuity is a follow-up (mixed with principal_* edits — review first).
