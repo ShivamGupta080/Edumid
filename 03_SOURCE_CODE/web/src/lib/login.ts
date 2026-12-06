@@ -35,7 +35,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
   dataclerk: '/data-clerk',
   data_clerk: '/data-clerk',
   operator: '/operator',
-  designer: '/design-studio',
+  designer: '/designer',
 };
 
 /** §4.2 route: single Membership → its dashboard; several → §13 selector. */
