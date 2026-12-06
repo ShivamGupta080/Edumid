@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
@@ -10,8 +11,8 @@ import 'principal_widgets.dart';
 /// (blocked otherwise, with the count message); students are never touched and
 /// never auto-reassigned. Deleted classes appear in a Restore section.
 class AddClassScreen extends StatefulWidget {
-  const AddClassScreen({super.key, this.api});
-  final dynamic api;
+  const AddClassScreen({super.key, required this.api});
+  final Api api;
 
   @override
   State<AddClassScreen> createState() => _AddClassScreenState();
@@ -497,7 +498,7 @@ class _AddClassScreenState extends State<AddClassScreen> {
 /// mirror the prototype's switch rows and SMS-format bubble.
 class AttendanceAlertsScreen extends StatefulWidget {
   const AttendanceAlertsScreen({super.key, this.api});
-  final dynamic api;
+  final Api? api;
 
   @override
   State<AttendanceAlertsScreen> createState() => _AttendanceAlertsScreenState();
