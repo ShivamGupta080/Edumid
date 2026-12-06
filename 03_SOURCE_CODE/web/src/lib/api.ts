@@ -654,3 +654,72 @@ export function normalizeLogin(res: LoginResponse): LoginResult {
     status: d.status,
   };
 }
+
+/* ============================================================================
+ * Operations (operator, C45) — modules/ops/ops.controller.ts.
+ * The operator's REAL surface is ONE endpoint: POST /ops/stages/:assignmentId/
+ * progress (assigned-operator only, validated in OpsService.recordStageProgress).
+ * There is NO GET that lists an operator's assigned stages — so the console
+ * honest-blocks the "my assignments" list (no endpoint) and wires only progress.
+ * ========================================================================== */
+export const opsApi = {
+  recordStageProgress: (
+    token: string,
+    assignmentId: string,
+    body: Record<string, unknown>,
+  ) =>
+    request<{ id?: string; status?: string; stage?: string }>(
+      `/ops/stages/${assignmentId}/progress`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+};
+
+/* ============================================================================
+ * Reprint & corrections — modules/reprint/reprint.controller.ts.
+ * GET /reprint: school → own; vendor → own (+view-only subs); SA → all.
+ * POST /reprint/:id/school-approve requires permission 'reprint.school_approve'.
+ * POST /reprint/:id/resolve (approver: C38 liability + C57 price),
+ * :id/bill, :id/cancel, :id/release-production, evidence, rates.
+ * ========================================================================== */
+export const reprintApi = {
+  listReprints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint', {
+      headers: auth(token),
+    }),
+  rates: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint/rates', {
+      headers: auth(token),
+    }),
+  schoolApprove: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/school-approve`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  resolve: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/reprint/${id}/resolve`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  bill: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/bill`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  cancel: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/cancel`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  releaseProduction: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/release-production`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  submitEvidence: (token: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>('/reprint/evidence', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+};
