@@ -153,9 +153,20 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Routed `sub_vendor` → `/sub-vendor`** (login map).
 - **Verified:** `next build` passes; screenshot confirms M3 console.
 
+### ✅ Done: Staff Accountant console (commit 220d025)
+- **M3 design system extracted verbatim** → `src/styles/m3_accountant.css` (shared staff M3 base).
+- **Shell ported** → `src/app/accountant/layout.tsx`: M3 sidebar (Billing + Activity & Support groups from `STF_routesBy.accountant`, `STF1.1` badge, Rakesh Verma foot).
+- **Billing overview dashboard** → `src/app/accountant/page.tsx`: M3 `.grid-12`/`.kpi` tiles (Invoices, Total billed, Paid invoices) with real invoice data (vendorApi).
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
+### ✅ Done: Staff Data Clerk console (commit 220d025)
+- **M3 design system extracted verbatim** → `src/styles/m3_dataclerk.css`.
+- **Shell ported** → `src/app/data-clerk/layout.tsx`: M3 sidebar (Data Cell group from `STF_routesBy.dataclerk`, `STF1.1` badge, Priya Nair foot).
+- **Bulk Photo Match view** → `src/app/data-clerk/page.tsx`: M3 page-head + card (real backend photo matching kept).
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
-Same pattern applies per role: extract that prototype's M3 tokens → port shell + views → reuse `api.ts`/permissions → screenshot-compare.
-1. Staff sub-consoles (accountant, dataclerk, designer, operator)
+1. Staff Designer + Operator consoles
 2. Reprint + Admin
 3. Replace shared `/dashboard` with per-role dashboards
 
