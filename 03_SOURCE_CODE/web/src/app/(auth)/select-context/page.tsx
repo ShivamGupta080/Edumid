@@ -16,6 +16,8 @@ const ROLE_LABEL: Record<string, string> = {
   staff: 'School Staff',
   student: 'Student',
   parent: 'Parent',
+  accountant: 'Accountant',
+  billing_clerk: 'Billing Clerk',
 };
 
 const CONTEXT_LABEL: Record<string, string> = {

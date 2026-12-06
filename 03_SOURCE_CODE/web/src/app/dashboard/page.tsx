@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 /**
@@ -21,6 +22,8 @@ const ROLE_LABEL: Record<string, string> = {
   parent: 'Parent',
   staff: 'School Staff',
   driver: 'Driver',
+  accountant: 'Accountant',
+  billing_clerk: 'Billing Clerk',
   pending_applicant: 'Pending Approval',
 };
 
@@ -77,6 +80,22 @@ export default function DashboardPage() {
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {(role === 'accountant' || role === 'billing_clerk') && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Accountant</h2>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <Link href="/accountant" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Billing overview</p>
+              <p className="mt-0.5 text-sm text-slate-600">Invoice totals from the live finance module</p>
+            </Link>
+            <Link href="/accountant/invoices" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Invoice register</p>
+              <p className="mt-0.5 text-sm text-slate-600">Issue, list and initiate payment (C70 scope)</p>
+            </Link>
+          </div>
         </section>
       )}
 
