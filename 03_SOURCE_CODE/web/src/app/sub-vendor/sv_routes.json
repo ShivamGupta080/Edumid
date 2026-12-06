@@ -1,0 +1,26 @@
+[
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Overview' },
+    { id: 'today', label: 'Today Board', icon: 'calendar', group: 'Overview' },
+    { id: 'clients', label: 'My School', icon: 'school', group: 'Operations', badge: 1, badgeTone: '' },
+    { id: 'projects', label: 'Projects', icon: 'layers', group: 'Operations' },
+    { id: 'data', label: 'Data & Photos', icon: 'database', group: 'Operations', badge: 2, badgeTone: 'warn' },
+    { id: 'students', label: 'Students & Photos', icon: 'graduationCap', group: 'Operations', badge: 3, badgeTone: 'warn' },
+    { id: 'proof', label: 'Design & Proof', icon: 'image', group: 'Operations' },
+    { id: 'vcard-fee', label: 'V-card Fee / Payment', icon: 'qrCode', group: 'Operations' },
+    { id: 'production', label: 'Production & Delivery', icon: 'truck', group: 'Operations' },
+    { id: 'quotes', label: 'Quotes', icon: 'receipt', group: 'Commercial', badge: 1, badgeTone: '' },
+    { id: 'orders', label: 'Print Orders', icon: 'printer', group: 'Commercial', badge: 1, badgeTone: 'warn' },
+    { id: 'my-orders', label: 'My Orders', icon: 'shoppingCart', group: 'Commercial' },
+    { id: 'support', label: 'Support', icon: 'messageSquare', group: 'Commercial', badge: 1, badgeTone: 'warn' },
+    { id: 'rates', label: 'Reprint Rates', icon: 'percent', group: 'Finance' },
+    { id: 'wallet', label: 'Wallet & Payments', icon: 'wallet', group: 'Finance' },
+    { id: 'settlement', label: 'Settlement', icon: 'creditCard', group: 'Finance' },
+    { id: 'expenses', label: 'Expenses & Profit', icon: 'receipt', group: 'Finance' },
+    { id: 'commission', label: 'Commission', icon: 'percent', group: 'Finance' },
+    { id: 'fin-docs', label: 'Financial Documents', icon: 'fileText', group: 'Finance' },
+
+    { id: 'profile', label: 'My Profile', icon: 'building', group: 'Finance' },
+    { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Insights' },
+        { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' },
+{ id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' }
+  ]
