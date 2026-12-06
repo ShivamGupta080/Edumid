@@ -686,6 +686,30 @@ export const reprintApi = {
     request<{ data: Record<string, unknown>[] }>('/reprint', {
       headers: auth(token),
     }),
+  /** C38 report — GET /reprint/report (free replacements vs billing liability). */
+  report: (token: string) =>
+    request<Record<string, unknown>>('/reprint/report', {
+      headers: auth(token),
+    }),
+  /** Student-data corrections ledger — GET /corrections (corrections.controller). */
+  listCorrections: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/corrections', {
+      headers: auth(token),
+    }),
+  /** Raise a reprint request — POST /reprint (C31, references a QC failure). */
+  raiseReprint: (token: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>('/reprint', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  /** Raise a data-correction request — POST /corrections (D6=A). */
+  raiseCorrection: (token: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>('/corrections', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
   rates: (token: string) =>
     request<{ data: Record<string, unknown>[] }>('/reprint/rates', {
       headers: auth(token),

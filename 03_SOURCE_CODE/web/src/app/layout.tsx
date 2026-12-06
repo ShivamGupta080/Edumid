@@ -21,6 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=block"
         />
+        {/* Reprint & Corrections console typeface (reprint_management_console.html uses Roboto). */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=block"
+        />
       </head>
       {/* No global generic TopNav — each role console renders its own approved
           Material You shell (sidebar/topbar) per 02_DESIGN/Web_Console prototypes. */}
