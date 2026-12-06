@@ -123,7 +123,7 @@ Restoring fidelity = porting **12 Material You consoles** faithfully into Next.j
 
 ## PHASE 4 — RESTORATION PROGRESS
 
-### ✅ Pilot complete: Main Vendor console (commit 75cfcd6)
+### ✅ Done: Main Vendor console (commit 75cfcd6)
 Faithfully restored to `vendor_console.html` prototype:
 - **M3 design system extracted verbatim** → `src/styles/m3_console.css` (M3 tonal tokens light+dark, `--elev-*`, `--r-*`, sidebar/topbar/kpi/cards/chips/tables styles). Reused, not reinvented.
 - **Console shell ported** → `src/app/vendor/layout.tsx`: M3 sidebar (7 groups / 28 nav items from `VN_routes`, with warn/info/danger badges), topbar (`VN1` badge, page title, "Own scope" chip, search, notif/theme/logout), `.app` grid layout.
@@ -132,13 +132,19 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Invented generic navy `TopNav` removed** from root layout (was class-D invented UI).
 - **Verified:** `next build` passes (all 36 routes); visual screenshot at desktop width matches the approved M3 prototype (sidebar + topbar + purple tonal active state + KPI cards + clients list with live data).
 
+### ✅ Done: Super Admin console (commit b125b34)
+- **SA M3 design system extracted verbatim** → `src/styles/m3_superadmin.css` (57KB — same M3 base tokens + SA-specific `.sa-kpis`/`.sa-pop` styles).
+- **SA shell ported** → `src/app/admin/layout.tsx`: M3 sidebar (9 groups / 32 nav items from `SA_routes`, Sunita Krishnan foot), topbar (`SA1` badge, search, notif/theme/logout).
+- **Platform overview dashboard** → `src/app/admin/page.tsx`: M3 `.sa-kpis`/`.kpi` tiles (light-purple icon containers) with real metrics (pending applications, audit events, settings); pending aggregate endpoints honestly "—".
+- **Merged SA lucide icons** (shoppingCart, creditCard, bookOpen, sun, moon) → `lucide_icons.json` (72 total).
+- **Verified:** `next build` passes; visual screenshot confirms M3 console (sidebar groups + SA1 badge + KPI icon containers).
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
 Same pattern applies per role: extract that prototype's M3 tokens → port shell + views → reuse `api.ts`/permissions → screenshot-compare.
-1. Super Admin (`super_admin_console.html` → /admin) — next
-2. Production Manager + Sub Vendor (missing routes — build new)
-3. Staff sub-consoles (accountant, dataclerk, designer, operator)
-4. Reprint + Admin
-5. Replace shared `/dashboard` with per-role dashboards
+1. Production Manager + Sub Vendor (missing routes — build new)
+2. Staff sub-consoles (accountant, dataclerk, designer, operator)
+3. Reprint + Admin
+4. Replace shared `/dashboard` with per-role dashboards
 
 ### Still needs owner decision (unchanged)
 1. Teacher web console — build or mobile-only (PRS C22)?
