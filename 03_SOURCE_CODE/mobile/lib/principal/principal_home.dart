@@ -26,6 +26,7 @@ class PrincipalHomeScreen extends StatelessWidget {
     super.key,
     required this.overview,
     required this.students,
+    this.classes = const [],
     required this.loading,
     required this.error,
     required this.onRetry,
@@ -51,6 +52,11 @@ class PrincipalHomeScreen extends StatelessWidget {
 
   final Map<String, dynamic>? overview;
   final List<dynamic> students;
+
+  /// Live classes from `GET /school/classes` (the same list the Classes
+  /// screen shows). "Class wise summary" and the "Classes" KPI derive from
+  /// this so the home reflects a newly added class without a manual refresh.
+  final List<dynamic> classes;
   final bool loading;
   final String? error;
   final VoidCallback onRetry;
@@ -92,7 +98,9 @@ class PrincipalHomeScreen extends StatelessWidget {
   int _countOf(String key) => (_counts[key] as num?)?.toInt() ?? 0;
   int get _studentsCount => _countOf('students');
   int get _staffCount => _countOf('staff');
-  int get _classesCount => _countOf('classes');
+  /// Live classes when loaded (authoritative), else the overview count (which
+  /// the backend now derives from the same table) — never a hardcoded sample.
+  int get _classesCount => classes.isNotEmpty ? classes.length : _countOf('classes');
   int get _pendingProofs => (overview?['pendingProofs'] as num?)?.toInt() ?? 0;
 
   Map<String, dynamic>? get _attendanceToday =>
@@ -208,9 +216,9 @@ class PrincipalHomeScreen extends StatelessWidget {
               onTap: onOpenNotices),
         ]),
 
-        // 4. Class wise summary
+        // 4. Class wise summary — live classes from GET /school/classes.
         SectionHead('Class wise summary',
-            trailing: StatusChip('${PrData.classes.length} classes', dot: true)),
+            trailing: StatusChip('$_classesCount classes', dot: true)),
         _classSummary(context),
 
         // 5. Action needed (`.card.flat` + `.list-item` queue)
@@ -276,36 +284,65 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
+  /// Live class summary: name + enrolled students per class. The backend
+  /// class rows carry `name`/`classScope`/`studentCount` (NO attendance —
+  /// there is no attendance table), so attendance is honestly omitted rather
+  /// than invented from sample data. Empty backend renders an honest empty
+  /// state, never hardcoded sample rows.
   Widget _classSummary(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final cls = PrData.classes;
+    final live = classes
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    if (live.isEmpty) {
+      return SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Icon(Icons.menu_book_outlined, color: cs.onSurfaceVariant),
+          const SizedBox(height: 8),
+          Text(
+            loading ? 'Loading classes…' : 'No classes yet',
+            style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Add a class from the Classes screen and it appears here.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+        ],
+      );
+    }
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
       children: [
-        for (final c in cls)
+        for (final c in live)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
                 SizedBox(
                   width: 46,
-                  child: Text('Class ${c['id']}',
+                  child: Text('${c['classScope'] ?? 'Class'}',
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
                 ),
                 Expanded(
-                  child: PrProgress(
-                    value: ((c['present'] as int) / (c['total'] as int) * 100),
-                    height: 6,
+                  child: Text(
+                    (c['name'] ?? '').toString(),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
                   ),
                 ),
                 SizedBox(
                   width: 76,
                   child: Text(
-                    '${c['present']}/${c['total']} · ${((c['present'] as int) / (c['total'] as int) * 100).round()}%',
+                    '${(c['studentCount'] as num?)?.toInt() ?? 0} students',
                     textAlign: TextAlign.right,
                     style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
                   ),

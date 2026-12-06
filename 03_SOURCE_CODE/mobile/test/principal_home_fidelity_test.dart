@@ -30,6 +30,22 @@ class _FakeApi implements Api {
 
   @override
   Future<List<dynamic>> schoolStudents({bool unassigned = false}) async => [];
+
+  @override
+  Future<List<dynamic>> schoolClasses({bool deleted = false}) async => [
+        {
+          'id': 'c1',
+          'name': 'Grade 6 - A',
+          'classScope': 'primary',
+          'studentCount': 0,
+        },
+        {
+          'id': 'c2',
+          'name': 'Grade 6 - B',
+          'classScope': 'primary',
+          'studentCount': 0,
+        },
+      ];
 }
 
 void main() {
@@ -61,5 +77,15 @@ void main() {
     expect(labels,
         ['Home', 'Data', 'Attendance', 'Correction requests', 'More'],
         reason: 'nav must match the prototype NAV exactly');
+  });
+
+  testWidgets('Class wise summary renders the LIVE classes, not hardcoded sample',
+      (tester) async {
+    await pumpPrincipal(tester, role: 'school_admin');
+    // The live classes from the fake api.schoolClasses() must appear on the
+    // home's class summary — this is what "class list not updated" guards.
+    expect(find.text('Grade 6 - A'), findsOneWidget,
+        reason: 'home class summary must show live class names');
+    expect(find.text('Grade 6 - B'), findsOneWidget);
   });
 }

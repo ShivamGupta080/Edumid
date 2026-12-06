@@ -392,6 +392,7 @@ class _HomeHost extends StatefulWidget {
 class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _students = const [];
+  List<dynamic> _classes = const [];
   bool _loading = true;
   String? _error;
 
@@ -408,6 +409,7 @@ class _HomeHostState extends State<_HomeHost> {
     });
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
+    List<dynamic> cl = const [];
     String? err;
     try {
       ov = await widget.api.schoolOverview();
@@ -419,10 +421,16 @@ class _HomeHostState extends State<_HomeHost> {
     } catch (_) {
       err = 'Could not reach the school server. Check your connection and retry.';
     }
+    try {
+      cl = await widget.api.schoolClasses();
+    } catch (_) {
+      // Class summary stays honest-empty; the overview count still shows.
+    }
     if (!mounted) return;
     setState(() {
       _overview = ov;
       _students = st;
+      _classes = cl;
       _loading = false;
       _error = err;
     });
@@ -443,6 +451,7 @@ class _HomeHostState extends State<_HomeHost> {
       child: PrincipalHomeScreen(
         overview: _overview,
         students: _students,
+        classes: _classes,
         loading: _loading,
         error: _error,
         roleLabel: _roleLabel,
