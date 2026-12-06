@@ -45,6 +45,7 @@ class PrincipalHomeScreen extends StatelessWidget {
     required this.onOpenTeachers,
     required this.onOpenStaff,
     required this.onOpenTransport,
+    required this.onQuickAction,
   });
 
   final Map<String, dynamic>? overview;
@@ -68,6 +69,7 @@ class PrincipalHomeScreen extends StatelessWidget {
   final VoidCallback onOpenTeachers;
   final VoidCallback onOpenStaff;
   final VoidCallback onOpenTransport;
+  final ValueChanged<String> onQuickAction;
 
   // --- overview accessors (contract-shape safe) ---
   String get _schoolName =>
@@ -308,16 +310,24 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
+  /// Quick actions — SAME-TO-SAME as the approved prototype
+  /// (`principal_quick_actions_prototype.html`, `QA_ACTIONS`): the 11 wired
+  /// actions in prototype order. Each opens its real screen/route; none are
+  /// dead tiles. Voice clip lives inside Attendance Alerts (prototype).
   Widget _quickActions(BuildContext context) {
+    void q(String route) => onQuickAction(route);
     final acts = <(IconData, String, String, VoidCallback)>[
-      (Icons.event_available_outlined, 'Attendance', 'Monitor + override (C34)', onOpenAttendance),
-      (Icons.assignment_outlined, 'Projects', '$_activeProjects active', onOpenProjects),
-      (Icons.palette_outlined, 'Design Studio', 'Select · assign · lock', onOpenStudio),
-      (Icons.print_outlined, 'Order progress', 'Production summary', onOpenOrders),
-      (Icons.local_shipping_outlined, 'Delivery', 'Sign-off (C26)', onOpenDelivery),
-      (Icons.refresh_outlined, 'Reprints', '$_pendingReprints to approve', onOpenReprints),
-      (Icons.storefront_outlined, 'Products', '${PrData.products.length} published', onOpenProducts),
-      (Icons.share_outlined, 'Recognition', 'Share achievements', onOpenSocial),
+      (Icons.class_outlined, 'Add Class', 'New class / section', () => q('addclass')),
+      (Icons.person_add_outlined, 'Add Teacher', 'Onboard faculty', () => q('newteacher')),
+      (Icons.person_add_alt_1_outlined, 'Add Student', 'Enrol new admission', () => q('newstudent')),
+      (Icons.group_add_outlined, 'Add Staff', 'Non-teaching staff', () => q('newstaff')),
+      (Icons.notifications_active_outlined, 'Add Notice', 'Post to classes', () => q('notices')),
+      (Icons.swap_horiz_outlined, 'Assign Class Teacher', 'Class → teacher map', () => q('assignct')),
+      (Icons.tune_outlined, 'Form Settings', 'Custom ID-card fields', () => q('formset')),
+      (Icons.share_outlined, 'Share Web App Link', 'Invite via link', () => q('sharelink')),
+      (Icons.qr_code_2_outlined, 'Generate QR Code', 'With school branding', () => q('qrcode')),
+      (Icons.mic_none_outlined, 'Voice Call Clip Upload', 'In-app call alert', () => q('attalerts')),
+      (Icons.notifications_none_outlined, 'Attendance Alerts', 'SMS · call · summary', () => q('attalerts')),
     ];
     return Column(
       children: [

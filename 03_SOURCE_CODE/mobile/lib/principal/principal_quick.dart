@@ -128,7 +128,8 @@ class _QuickCard extends StatelessWidget {
   }
 }
 
-/// The prototype's `PR_QA_ACTIONS` — 10 quick actions with their routes.
+/// The prototype's `PR_QA_ACTIONS` / `QA_ACTIONS` — 11 quick actions with their
+/// routes (voice + att both open Attendance Alerts, exactly as the prototype).
 const List<({String id, String title, String sub, IconData icon, String route})>
     quickActions = [
   (id: 'class', title: 'Add Class', sub: 'New class / section', icon: Icons.group_add_outlined, route: 'addclass'),
@@ -140,6 +141,7 @@ const List<({String id, String title, String sub, IconData icon, String route})>
   (id: 'form', title: 'Form Settings', sub: 'Custom ID-card fields', icon: Icons.settings_outlined, route: 'formset'),
   (id: 'share', title: 'Share Web App Link', sub: 'Invite via link', icon: Icons.share_outlined, route: 'sharelink'),
   (id: 'qr', title: 'Generate QR Code', sub: 'With school branding', icon: Icons.qr_code_2_outlined, route: 'qrcode'),
+  (id: 'voice', title: 'Voice Call Clip Upload', sub: 'In-app call alert', icon: Icons.mic_none_outlined, route: 'attalerts'),
   (id: 'att', title: 'Attendance Alerts', sub: 'SMS, call, summary', icon: Icons.notifications_active_outlined, route: 'attalerts'),
 ];
 
@@ -149,13 +151,18 @@ void showQuickActionsSheet(BuildContext context,
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    // Allow the sheet to grow to fit all 11 actions (prototype QA_ACTIONS), and
+    // wrap the body in a scroll view so the last row is never clipped on short
+    // screens — the old NeverScrollable grid cut off at ~6 tiles.
+    isScrollControlled: true,
     builder: (ctx) {
       final cs = Theme.of(ctx).colorScheme;
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -198,6 +205,7 @@ void showQuickActionsSheet(BuildContext context,
               ),
             ],
           ),
+        ),
         ),
       );
     },

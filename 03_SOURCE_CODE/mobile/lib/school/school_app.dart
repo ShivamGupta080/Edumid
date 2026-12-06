@@ -433,6 +433,7 @@ class _VpHomeHostState extends State<_VpHomeHost> {
         onOpenTeachers: () => widget.onOpen('teachers'),
         onOpenStaff: () => widget.onOpen('staff'),
         onOpenTransport: () => widget.onOpen('transport'),
+        onQuickAction: widget.onOpen,
       ),
     );
   }

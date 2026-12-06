@@ -434,6 +434,7 @@ class _HomeHostState extends State<_HomeHost> {
         onOpenTeachers: () => widget.onOpen('teachers'),
         onOpenStaff: () => widget.onOpen('staff'),
         onOpenTransport: () => widget.onOpen('transport'),
+        onQuickAction: widget.onOpen,
       ),
     );
   }

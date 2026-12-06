@@ -19,7 +19,8 @@ class AddClassScreen extends StatefulWidget {
 
 class _AddClassScreenState extends State<AddClassScreen> {
   final _name = TextEditingController();
-  final _scope = TextEditingController();
+  bool _isCourse = false; // prototype: Class | Course segmented toggle
+  String _section = 'A'; // class → A/B/C/D; course → Sem 1/Sem 2
   String? _editing;
   bool _busy = false;
   String? _error;
@@ -40,8 +41,10 @@ class _AddClassScreenState extends State<AddClassScreen> {
       final deleted = await widget.api.schoolClasses(deleted: true);
       if (!mounted) return;
       setState(() {
-        _classes = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _deletedClasses = deleted.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        // Defensive: skip any non-Map row so a malformed backend response can
+        // never throw "List<dynamic> is not a subtype of List<Map<...>>".
+        _classes = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        _deletedClasses = deleted.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
       });
     } catch (e) {
       if (mounted) setState(() => _error = 'Could not load classes: $e');
@@ -51,7 +54,6 @@ class _AddClassScreenState extends State<AddClassScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _scope.dispose();
     super.dispose();
   }
 
@@ -59,7 +61,9 @@ class _AddClassScreenState extends State<AddClassScreen> {
     setState(() {
       _editing = c['id'] as String;
       _name.text = (c['name'] ?? '') as String;
-      _scope.text = (c['classScope'] ?? '') as String;
+      final sc = (c['classScope'] ?? '') as String;
+      _isCourse = sc.startsWith('Sem') || sc == 'course';
+      _section = (sc.isNotEmpty && !_isCourse) ? sc : (sc.startsWith('Sem') ? sc : 'A');
     });
   }
 
@@ -67,21 +71,23 @@ class _AddClassScreenState extends State<AddClassScreen> {
     setState(() {
       _editing = null;
       _name.clear();
-      _scope.clear();
+      _isCourse = false;
+      _section = 'A';
     });
   }
 
   /// Save (create or update) the class against the REAL backend.
   Future<void> _save() async {
     final name = _name.text.trim();
-    final scope = _scope.text.trim();
     if (name.isEmpty) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final body = {'name': name, 'classScope': scope.isEmpty ? null : scope};
+      // Prototype maps Class→Section (A/B/C/D) and Course→Semester; the
+      // backend stores the chosen scope in `classScope`.
+      final body = {'name': name, 'classScope': _section};
       if (_editing != null) {
         await widget.api.updateClass(_editing!, body);
       } else {
@@ -241,11 +247,42 @@ class _AddClassScreenState extends State<AddClassScreen> {
                       fontWeight: FontWeight.w700,
                       color: cs.primary)),
               const SizedBox(height: 10),
-              TextField(controller: _name,
-                  decoration: const InputDecoration(labelText: 'Class name', hintText: 'e.g. Class 6 · Section A')),
+              // Prototype: Class | Course segmented toggle.
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Class')),
+                  ButtonSegment(value: true, label: Text('Course')),
+                ],
+                selected: {_isCourse},
+                onSelectionChanged: (s) => setState(() {
+                  _isCourse = s.first;
+                  _section = _isCourse ? 'Sem 1' : 'A';
+                }),
+              ),
               const SizedBox(height: 12),
-              TextField(controller: _scope,
-                  decoration: const InputDecoration(labelText: 'Scope note (optional)', hintText: 'e.g. Course / batch / admission scope')),
+              TextField(controller: _name,
+                  decoration: InputDecoration(
+                      labelText: _isCourse ? 'Course name' : 'Class name',
+                      hintText: _isCourse ? 'e.g. Physics' : 'e.g. Class 8')),
+              const SizedBox(height: 12),
+              // Prototype: Section (A/B/C/D) for class, Semester (Sem 1/2) for course.
+              DropdownButtonFormField<String>(
+                value: _section,
+                decoration: InputDecoration(
+                    labelText: _isCourse ? 'Semester' : 'Section'),
+                items: (_isCourse ? const ['Sem 1', 'Sem 2'] : const ['A', 'B', 'C', 'D'])
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) => setState(() => _section = v ?? _section),
+              ),
+              const SizedBox(height: 8),
+              // Prototype auto-code hint.
+              Text(
+                _isCourse
+                    ? 'A unique code (e.g. PHY-S1) is generated automatically on save.'
+                    : 'A unique code (e.g. ${_section}A) is generated automatically on save.',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant),
+              ),
               const SizedBox(height: 16),
               Row(
                 children: [
