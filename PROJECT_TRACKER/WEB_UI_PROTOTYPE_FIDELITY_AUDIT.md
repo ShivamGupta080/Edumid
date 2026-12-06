@@ -139,12 +139,25 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Merged SA lucide icons** (shoppingCart, creditCard, bookOpen, sun, moon) → `lucide_icons.json` (72 total).
 - **Verified:** `next build` passes; visual screenshot confirms M3 console (sidebar groups + SA1 badge + KPI icon containers).
 
+### ✅ Done: Production Manager console (commit c82bd79)
+- **PM M3 design system extracted verbatim** → `src/styles/m3_pm.css` (1150 lines).
+- **PM shell ported** → `src/app/production-manager/layout.tsx`: M3 sidebar (4 groups / 19 nav items from `PM_routes`: Shop Floor, Exceptions, Reports & Support, Tools; `PM1` badge; R. Shinde foot), topbar search "Search jobs, QC, operators, machines…".
+- **Production overview dashboard** → `src/app/production-manager/page.tsx`: `.pm-kpis`/`.kpi` M3 strip (6 tiles) — honest "—" values (no production-queue aggregate endpoint).
+- **Routed `production_manager` → `/production-manager`** (login map); also aligned `super_admin`→`/admin`, `main_vendor`/`vendor_admin`→`/vendor`.
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
+### ✅ Done: Sub Vendor console (commit 7769407)
+- **SV M3 design system extracted verbatim** → `src/styles/m3_subvendor.css`.
+- **SV shell ported** → `src/app/sub-vendor/layout.tsx`: M3 sidebar (7 groups / 23 nav items from `SV_routes` incl. prototype's profile-in-Finance quirk, `SV1` badge, Anand Kulkarni foot).
+- **Sub Vendor overview dashboard** → `src/app/sub-vendor/page.tsx`: `.sv-kpis`/`.kpi` M3 strip (6 tiles) — honest "—" values.
+- **Routed `sub_vendor` → `/sub-vendor`** (login map).
+- **Verified:** `next build` passes; screenshot confirms M3 console.
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
 Same pattern applies per role: extract that prototype's M3 tokens → port shell + views → reuse `api.ts`/permissions → screenshot-compare.
-1. Production Manager + Sub Vendor (missing routes — build new)
-2. Staff sub-consoles (accountant, dataclerk, designer, operator)
-3. Reprint + Admin
-4. Replace shared `/dashboard` with per-role dashboards
+1. Staff sub-consoles (accountant, dataclerk, designer, operator)
+2. Reprint + Admin
+3. Replace shared `/dashboard` with per-role dashboards
 
 ### Still needs owner decision (unchanged)
 1. Teacher web console — build or mobile-only (PRS C22)?
