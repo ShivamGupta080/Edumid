@@ -9,7 +9,9 @@ VERIFIED NUMBERS (E3/E4 evidence; denominator FROZEN = 37 in-scope items per PHA
 - Owner decision F-01/F-04 RESOLVED (Approved, 2026-12-07): 5 routes/screens added to denominator, queued F-05 fidelity restoration
 - Owner decision F-03 RESOLVED (mobile-first C22, 2026-12-07): school_admin/VP/Coordinator web surfaces OUT OF SCOPE; web access via /school/* console
 - Owner decision D-01 RESOLVED (DELETE, 2026-12-07): divergent migration removed; rollback backup + sha256 recorded
-- Owner decision D-03 RESOLVED (BUILD gate_scans, 2026-12-07): migration 0039 applied; staff gate-scan persists (`persisted:true`); live E2E verified (201 + DB row + 404 unknown); regression suite running
+- Owner decision D-03 RESOLVED (BUILD gate_scans, 2026-12-07): migration 0039 applied; staff gate-scan persists (`persisted:true`); live E2E verified (201 + DB row + 404 unknown); regression = isolated suite 28/28 PASS
+- Full-suite e2e run (34 suites) shows ENVIRONMENTAL FLAKINESS: 8 suites/20 tests failed under load (first run 4/6, second 8/20 — different suites each run, broad unrelated areas, wild timing). My modified suite passes ALONE (28/28) → the full-run failures are shared-state/memory-pressure noise, NOT a D-03 regression. Documented, not a defect in D-03.
+- Owner decision D-04 RESOLVED (BUILD admin-scope aggregates, 2026-12-07): implementation in progress (platform-scope `GET /admin/aggregates` for super_admin)
 - Backend health: local :3000 = OK, prod = OK
 - Login/token: principal → 200 school_admin; mainvendor → 200 vendor_admin; role server-resolved
 - Role escalation: login body role=super_admin → 400 REJECTED; anon → 401

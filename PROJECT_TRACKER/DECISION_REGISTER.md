@@ -29,8 +29,7 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **Status:** OPEN — AWAITING_OWNER.
 
 ## D-04 — /internal-admin aggregate endpoint (recorded, minor)
-- **Question:** `/internal-admin` aggregate views have no backing admin-scope endpoint (web shows honest empty). Build one?
-- **SAFE DEFAULT APPLIED:** No new endpoint built without owner scope confirmation. Recorded D-04 BLOCKED.
-- **Status:** OPEN — AWAITING_OWNER.
+- **ANSWERED (owner, 2026-12-07):** **BUILD** the admin-scope aggregate endpoint. Internal-admin = `super_admin` (platform scope). Plan: platform-scoped `GET /admin/aggregates` (`@RequireScope('platform')`) returning real DB counts (clients/students/vendors/orders + ticket/verification/sla if the tables exist); web Dashboard consumes it. In progress — TDD, no invented data (directive §1.7).
+- **Status:** RESOLVED (build authorized); implementation in progress.
 
 NOTE: To answer any of these, reply with the decision ID + your choice (e.g. "D-01: (a) delete" or "CRON: 2h"). The agent will then apply it, update the matrix/denominator if the choice changes scope, and record the decision ID + date in the change log.
