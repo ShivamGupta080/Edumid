@@ -1,7 +1,7 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
 **Updated:** 2026-12-07 (IST) — directive run 3, H-01 (critical E2E journeys) DONE_VERIFIED + 2 reprint.service 500s fixed + orders release e2e pollution fixed.
-**Repo:** `D:\EDUMID` @ `main`, HEAD `6f4b55b` (orders release e2e fix; reprint.service fixes `b4786c7`; journey specs `be95a64`).
+**Repo:** `D:\EDUMID` @ `main`, HEAD `c2481a4` (F-05(d) public storefront route; orders release e2e fix `6f4b55b`; reprint.service fixes `b4786c7`; journey specs `be95a64`).
 
 ## State
 - **All 6 owner decisions RESOLVED** (2026-12-07): F-01/F-04 Approved (+5 in-scope, denominator 37), F-03 mobile-first C22 (−3 web surfaces), D-01 DELETE (divergent migration), D-03 BUILD gate_scans (migration 0039), D-04 BUILD admin aggregates, CRON 2h (job `2163c72c3da9`).
@@ -21,7 +21,7 @@
 - Earlier this run: `255b938` baseline, `8296a2c` backend audit D-02, `cf6460d` security E-01, `659019f` Phase B freeze, `fb39e76` checkpoint, `47cb026` decision register, `42f4f98` F-01, `472ab6a` F-03, `043d149` D-01, `1b2dac3` D-04 record + D-03 regression.
 
 ## Next item
-- **F-05 (P2, QUEUED — next unblocked):** restore 5 owner-approved routes/screens to M3 fidelity (F-01 RESOLVED): (a) /approvals, (b) /clients, (c) /school/*, (d) ecommerce storefront route (from ecommerce_storefront.html), (e) reusable design library route (from reusable_design_library.html). Skill chain: edumid-web-console, edumid-design-artifacts, module-regression. NOTE: fidelity-worker adjacent (web console lane) — coordinate; only touch files committed AND clean.
+- **F-05 (P2, IN_PROGRESS — next unblocked sub-item):** restore 5 owner-approved routes/screens to M3 fidelity (F-01 RESOLVED): (a) /approvals, (b) /clients, (c) /school/*, (d) ecommerce storefront route — **DONE_VERIFIED (c2481a4)**, (e) reusable design library route (from reusable_design_library.html). (a)/(b)/(c) exist as early-fidelity generic-navy routes — need M3 fidelity pass; (e) needs `design_studio.js` asset + build. Skill chain: edumid-web-console, edumid-design-artifacts, module-regression. NOTE: fidelity-worker adjacent (web console lane) — coordinate; only touch files committed AND clean.
 - **orders release advance-webhook 402 FIXED (`6f4b55b`):** ROOT-CAUSED — the e2e reused FIXED `gateway_ref='pay_rel_1'` + event `'evt_rel_1'` on the shared dev DB → on re-runs the Razorpay webhook was an idempotent duplicate no-op (event already processed) → the fresh invoice never got its payment credited → `paid=0` → release 402. NOT a product bug (idempotency correct); test-data pollution (same hygiene as unique school_code). Fixed unique-per-run identifiers. Verified orders 5/5; full critical cluster (reprint+corrections+orders+delivery) 17/17 GREEN.
 - Reprint resolve 500 (found during H-01) FIXED: `reprint.service.ts` used `$8` in both `status=$8` (varchar) and `CASE WHEN $8='approved'` (text) → Postgres "inconsistent types deduced for parameter $8" → 500. Fix: separate boolean param `$9 = status==='approved'`. Commit `b4786c7`. Plus `release-production` phantom `updated_at` removed (same commit).
 - Remaining PARTIAL journeys for a later run: J1 (vendor full-chain), J2 (principal→proof→order), J8 (complaint), J10 (id-card PDF); UNVERIFIED: J6 (dispatch-receipt), J9 (payment-webhook).
