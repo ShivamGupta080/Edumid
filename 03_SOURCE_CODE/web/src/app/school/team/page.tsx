@@ -73,19 +73,19 @@ export default function SchoolTeamPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Team</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Teachers and staff of your campus.
       </p>
 
       {role !== null && !SCHOOL_ROLES.includes(role) && (
-        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-warning">
           You are signed in as “{role}”. This screen is for school roles
           (principal / teacher / staff); the backend still decides what you may read.
         </p>
       )}
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -108,28 +108,28 @@ function TeamList({
   loading: boolean;
 }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4">
+    <section className="rounded-lg border border-outline-variant bg-surface p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <span className="text-sm text-slate-500">{members.length}</span>
+        <span className="text-sm text-on-surface-variant">{members.length}</span>
       </div>
 
       {loading ? (
-        <p className="mt-4 text-sm text-slate-500">Loading…</p>
+        <p className="mt-4 text-sm text-on-surface-variant">Loading…</p>
       ) : members.length === 0 ? (
-        <div className="mt-4 rounded border border-slate-200 p-4 text-center text-sm text-slate-500">
+        <div className="mt-4 rounded border border-outline-variant p-4 text-center text-sm text-on-surface-variant">
           No {title.toLowerCase()} yet.
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100">
+        <ul className="mt-4 divide-y divide-outline-variant">
           {members.map((m) => (
             <li key={m.id} className="py-3">
-              <p className="font-medium text-slate-900">{m.fullName ?? '—'}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{m.email ?? '—'}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <p className="font-medium text-on-surface">{m.fullName ?? '—'}</p>
+              <p className="mt-0.5 text-sm text-on-surface-variant">{m.email ?? '—'}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
                 {m.phone && <span>{m.phone}</span>}
                 {m.status && (
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-600">
+                  <span className="rounded bg-surface-container px-2 py-0.5 text-on-surface-variant">
                     {m.status}
                   </span>
                 )}

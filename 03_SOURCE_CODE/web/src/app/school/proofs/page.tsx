@@ -31,8 +31,8 @@ interface ProofRow {
 const STATUS_CHIP: Record<string, string> = {
   pending: 'bg-amber-50 text-amber-700',
   in_review: 'bg-blue-50 text-blue-700',
-  approved: 'bg-green-50 text-green-700',
-  rejected: 'bg-red-50 text-red-700',
+  approved: 'bg-green-50 text-success',
+  rejected: 'bg-red-50 text-danger',
 };
 
 export default function SchoolProofsPage() {
@@ -90,28 +90,28 @@ export default function SchoolProofsPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Proof Approval</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Review and sign off your campus card proofs.
       </p>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</p>
       )}
       {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>
+        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-success">{notice}</p>
       )}
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-500">Loading proofs…</p>
+        <p className="mt-6 text-sm text-on-surface-variant">Loading proofs…</p>
       ) : proofs.length === 0 ? (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-6 rounded border border-outline-variant bg-surface p-6 text-center text-sm text-on-surface-variant">
           No proofs are awaiting review for your campus.
         </div>
       ) : (
-        <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="mt-6 rounded-lg border border-outline-variant bg-surface p-4">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-xs uppercase tracking-wide text-on-surface-variant">
                 <tr>
                   <th className="py-2 pr-3">Proof</th>
                   <th className="py-2 pr-3">Version</th>
@@ -120,28 +120,28 @@ export default function SchoolProofsPage() {
                   <th className="py-2">Sign-off</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-outline-variant">
                 {proofs.map((p) => (
                   <tr key={p.id}>
-                    <td className="py-2 pr-3 font-mono text-xs text-slate-800">{p.id}</td>
-                    <td className="py-2 pr-3 text-slate-700">v{p.version ?? '—'}</td>
+                    <td className="py-2 pr-3 font-mono text-xs text-on-surface">{p.id}</td>
+                    <td className="py-2 pr-3 text-on-surface-variant">v{p.version ?? '—'}</td>
                     <td className="py-2 pr-3">
                       <span
                         className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                          STATUS_CHIP[p.status || ''] ?? 'bg-slate-100 text-slate-600'
+                          STATUS_CHIP[p.status || ''] ?? 'bg-surface-container text-on-surface-variant'
                         }`}
                       >
                         {(p.status || 'unknown').replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="py-2 pr-3 text-xs text-slate-600">
+                    <td className="py-2 pr-3 text-xs text-on-surface-variant">
                       {p.createdAt ? new Date(p.createdAt).toLocaleString() : '—'}
                     </td>
                     <td className="py-2">
                       <button
                         onClick={() => void signOff(p)}
                         disabled={busyId === p.id || p.status === 'approved'}
-                        className="rounded bg-[#4F46E5] px-3 py-1.5 text-xs text-white disabled:opacity-40"
+                        className="rounded bg-primary px-3 py-1.5 text-xs text-on-primary disabled:opacity-40"
                       >
                         {busyId === p.id ? 'Signing…' : p.status === 'approved' ? 'Signed off' : 'Sign off'}
                       </button>
@@ -154,7 +154,7 @@ export default function SchoolProofsPage() {
         </div>
       )}
 
-      <p className="mt-3 text-xs text-slate-500">
+      <p className="mt-3 text-xs text-on-surface-variant">
         {role === 'school_admin'
           ? 'As Principal you hold final proof sign-off authority (RBAC + ABAC).'
           : 'Proof sign-off requires Principal authority or an active delegation (C36/C88/C89).'}

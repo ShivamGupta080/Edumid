@@ -50,8 +50,8 @@ interface InitiatePaymentResult {
 const STATUS_CHIP: Record<string, string> = {
   issued: 'bg-blue-50 text-blue-700',
   partially_paid: 'bg-amber-50 text-amber-700',
-  paid: 'bg-green-50 text-green-700',
-  cancelled: 'bg-red-50 text-red-700',
+  paid: 'bg-green-50 text-success',
+  cancelled: 'bg-red-50 text-danger',
 };
 
 function fmtMoney(v: number | string | null, currency: string | null) {
@@ -147,15 +147,15 @@ export default function SchoolPaymentsPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Payments</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Your campus invoices and server-verified payment intents.
       </p>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</p>
       )}
       {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>
+        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-success">{notice}</p>
       )}
       {paymentUrl && (
         <p className="mt-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
@@ -166,16 +166,16 @@ export default function SchoolPaymentsPage() {
         </p>
       )}
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mt-6 rounded-lg border border-outline-variant bg-surface p-4">
         <h2 className="text-lg font-semibold">Invoices</h2>
         {loading ? (
-          <p className="mt-3 text-sm text-slate-500">Loading invoices…</p>
+          <p className="mt-3 text-sm text-on-surface-variant">Loading invoices…</p>
         ) : invoices.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">No invoices for your campus yet.</p>
+          <p className="mt-3 text-sm text-on-surface-variant">No invoices for your campus yet.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-xs uppercase tracking-wide text-on-surface-variant">
                 <tr>
                   <th className="py-2 pr-3">Invoice</th>
                   <th className="py-2 pr-3">Kind</th>
@@ -186,17 +186,17 @@ export default function SchoolPaymentsPage() {
                   <th className="py-2">Payment</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-outline-variant">
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
                     <td className="py-2 pr-3">
-                      <span className="font-medium text-slate-800">{inv.invoice_no ?? inv.id}</span>
+                      <span className="font-medium text-on-surface">{inv.invoice_no ?? inv.id}</span>
                     </td>
-                    <td className="py-2 pr-3 text-xs text-slate-600">{inv.kind ?? '—'}</td>
+                    <td className="py-2 pr-3 text-xs text-on-surface-variant">{inv.kind ?? '—'}</td>
                     <td className="py-2 pr-3">
                       <span
                         className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                          STATUS_CHIP[inv.status || ''] ?? 'bg-slate-100 text-slate-600'
+                          STATUS_CHIP[inv.status || ''] ?? 'bg-surface-container text-on-surface-variant'
                         }`}
                       >
                         {(inv.status || 'unknown').replace(/_/g, ' ')}
@@ -204,14 +204,14 @@ export default function SchoolPaymentsPage() {
                     </td>
                     <td className="py-2 pr-3">{fmtMoney(inv.amount, inv.currency)}</td>
                     <td className="py-2 pr-3">{fmtMoney(inv.gst_amount, inv.currency)}</td>
-                    <td className="py-2 pr-3 text-xs text-slate-600">
+                    <td className="py-2 pr-3 text-xs text-on-surface-variant">
                       {inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="py-2">
                       <button
                         onClick={() => void initiatePayment(inv)}
                         disabled={busyId === inv.id || inv.status === 'paid'}
-                        className="rounded bg-[#4F46E5] px-3 py-1.5 text-xs text-white disabled:opacity-40"
+                        className="rounded bg-primary px-3 py-1.5 text-xs text-on-primary disabled:opacity-40"
                       >
                         {busyId === inv.id ? 'Recording…' : inv.status === 'paid' ? 'Paid' : 'Initiate payment'}
                       </button>
@@ -222,7 +222,7 @@ export default function SchoolPaymentsPage() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-on-surface-variant">
           Payment intents stay <span className="font-mono">pending</span>; only the verified gateway
           webhook marks a payment successful (C87/BR-090).
         </p>

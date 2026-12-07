@@ -68,27 +68,27 @@ export default function SchoolQuotesPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Quote Acceptance</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Accept a vendor quote to lock pricing for your campus.
       </p>
 
-      <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+      <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-warning">
         Quote ids are typed in for now — no quote-list endpoint is exposed to the school side yet.
         Enter the id from the quote you were sent.
       </p>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</p>
       )}
       {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>
+        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-success">{notice}</p>
       )}
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mt-6 rounded-lg border border-outline-variant bg-surface p-4">
         <h2 className="text-lg font-semibold">Accept a quote</h2>
         <form onSubmit={acceptQuote} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <label htmlFor="quoteId" className="block text-xs font-medium text-slate-600">
+            <label htmlFor="quoteId" className="block text-xs font-medium text-on-surface-variant">
               Quote ID
             </label>
             <input
@@ -96,37 +96,37 @@ export default function SchoolQuotesPage() {
               value={quoteId}
               onChange={(e) => setQuoteId(e.target.value)}
               placeholder="e.g. the quote id you were sent"
-              className="mt-1 block w-full rounded border border-slate-300 px-3 py-1.5 font-mono text-sm"
+              className="mt-1 block w-full rounded border border-outline px-3 py-1.5 font-mono text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={submitting || !quoteId.trim()}
-            className="rounded bg-[#4F46E5] px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="rounded bg-primary px-4 py-2 text-sm text-on-primary disabled:opacity-50"
           >
             {submitting ? 'Accepting…' : 'Accept quote'}
           </button>
         </form>
 
         {accepted && (
-          <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm">
-            <p className="font-medium text-slate-800">Accepted quote</p>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-slate-700">
-              <dt className="text-slate-500">Quote ID</dt>
-              <dd className="font-mono text-xs text-slate-800">{accepted.quote_id}</dd>
-              <dt className="text-slate-500">Status</dt>
+          <div className="mt-4 rounded border border-outline-variant bg-surface p-3 text-sm">
+            <p className="font-medium text-on-surface">Accepted quote</p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-on-surface-variant">
+              <dt className="text-on-surface-variant">Quote ID</dt>
+              <dd className="font-mono text-xs text-on-surface">{accepted.quote_id}</dd>
+              <dt className="text-on-surface-variant">Status</dt>
               <dd>{accepted.status}</dd>
             </dl>
           </div>
         )}
 
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-on-surface-variant">
           Only quotes in <span className="font-mono">draft</span> or <span className="font-mono">sent</span> can be
           accepted; the server rejects others (BAD_STATE) and scopes every accept to your own campus (C22/§3.7).
         </p>
       </div>
 
-      <p className="mt-3 text-xs text-slate-500">
+      <p className="mt-3 text-xs text-on-surface-variant">
         {role === 'school_admin'
           ? 'As Principal you can accept quotes for your campus.'
           : 'Quote acceptance is scoped to the authenticated caller’s own campus.'}
