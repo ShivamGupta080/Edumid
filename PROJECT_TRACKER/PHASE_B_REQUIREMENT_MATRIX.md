@@ -4,7 +4,7 @@ Date: 2026-12-07 · Sources: `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md` (C23, C73, C
 Rules: `AGENTS.md` (PRS-governed, no invented UI, no mock success). This denominator is FROZEN — it is not changed after this date to inflate a percentage. Any addition/removal needs a recorded owner-approved reason.
 
 ## FROZEN DENOMINATOR
-**Total in-scope role-surface requirement items: 30** + **Critical journeys: 10** = **40 denominator items.** (Out-of-scope items enumerated in §3 but EXCLUDED with recorded basis. Denominator was 35; **+5 owner-approved additions 2026-12-07** — F-01/F-04 answered "Approved": vendor approvals, client management, school web console, ecommerce storefront, reusable design library added as in-scope with recorded owner decision; per directive §7.2 any denominator change needs a recorded owner-approved reason.)
+**Total in-scope role-surface requirement items: 27** + **Critical journeys: 10** = **37 denominator items.** (Out-of-scope enumerated in §3 + §1 rows 13–15 excluded with recorded basis. Denominator was 35; +5 owner-approved (F-01/F-04 Approved 2026-12-07); −3 reclassified OUT OF SCOPE (F-03: C22 mobile-first confirmed for school_admin/VP/Coordinator web surface — their web access is the `/school/*` console, row 30). Every change has a recorded owner-approved reason per directive §7.2.)
 
 ## §1 Role-surface requirements (PRS C73 device matrix + C23/C88/C89/D-020/D-ACCOUNTANT-MOBILE)
 
@@ -24,9 +24,9 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | 10 | Teacher | W | `teacher_console.html` | `/teacher` | VC | fidelity audit bb4fc7e — resolves C22; class-scoped reprint + D6=A wired | |
 | 11 | School Staff (gate/transport/office/custom) | W | `staff_console.html` | `/staff` | VC | fidelity worker fd5adb5 (role-switcher hub + 4 sub-consoles) | |
 | 12 | Reprint & Correction Management | W | `reprint_management_console.html` | `/reprint` | VC | fidelity audit c2c2f3f | feature console |
-| 13 | Principal (school_admin) | W | — (no web console prototype; mobile-first C22) | `/dashboard` (shared) | BLOCKED | fidelity audit §Remaining-2 — mobile-only per C22; web dashboard would invent UI | F-03 owner decision |
-| 14 | Vice Principal (C88) | W | — (no web console prototype) | — | BLOCKED | mobile-first; no approved web console | F-03 |
-| 15 | School Coordinator (C89) | W | — (no web console prototype) | — | BLOCKED | mobile-first; no approved web console | F-03 |
+| 13 | Principal (school_admin) | W | — (no web console prototype; mobile-first C22) | `/dashboard` (shared) | OUT OF SCOPE | owner-confirmed mobile-first (F-03, 2026-12-07); web access via `/school/*` console (row 30) | C22 mobile-first; no separate web surface |
+| 14 | Vice Principal (C88) | W | — (no web console prototype) | — | OUT OF SCOPE | owner-confirmed mobile-first (F-03) | C22; web via /school/* |
+| 15 | School Coordinator (C89) | W | — (no web console prototype) | — | OUT OF SCOPE | owner-confirmed mobile-first (F-03) | C22; web via /school/* |
 | 16 | Main Vendor | M | `vendor_fe_app_prototype.html` | Flutter vendor_fe | UNVERIFIED | prototype exists; Flutter E2E not yet verified this pass | mobile |
 | 17 | Sub Vendor | M | (mobile sub-vendor per C73) | Flutter | UNVERIFIED | C73 authorizes; no verified mobile E2E | mobile |
 | 18 | Accountant | M | `accountant_app_prototype.html` | Flutter | PARTIAL | D-ACCOUNTANT-MOBILE (3 Dec) authorizes web+mobile subject to approved design prototype — prototype EXISTS | mobile; prototype present |
@@ -75,4 +75,4 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | Shared `/dashboard` for roles with no web prototype | F-03 — mobile-only per C22; a faithful web build would invent UI. |
 
 ## §4 Verdict
-Frozen denominator = **40 in-scope items** (30 role-surface + 10 journeys). Current VERIFIED COMPLETE (E3/E4 evidence): **12 role-surface (web consoles, worker/audit-recorded evidence)** + **0 journeys fully E2E** = 12/40 = **30%**. The remaining are PARTIAL (9 incl. the 5 owner-approved additions), UNVERIFIED (mobile surfaces + several journeys), BLOCKED-owner (7: web dashboards F-03, gate-scan D-03). Denominator was 35, +5 owner-approved (F-01/F-04 "Approved" 2026-12-07, recorded). No P0/P1 security/isolation failure in the verified surface. Percentages reported hereafter derive from THIS frozen denominator. NOTE: web-console VC statuses rest on the fidelity worker's recorded evidence (commit + next build + live browser), not on this agent's independent run — flagged for spot-re-verification, not counted as unverified.
+Frozen denominator = **37 in-scope items** (27 role-surface + 10 journeys). Current VERIFIED COMPLETE (E3/E4 evidence): **12 role-surface (web consoles, worker/audit-recorded evidence)** + **0 journeys fully E2E** = 12/37 ≈ **32%**. The remaining are PARTIAL (9 incl. the 5 owner-approved additions), UNVERIFIED (mobile surfaces + several journeys), BLOCKED-owner (4: gate-scan D-03, storefront/design-library routes F-05d/e, admin aggregates D-04). Denominator history: 35 → +5 (F-01/F-04 Approved) → −3 (F-03 C22 mobile-first, school_admin/VP/Coordinator web surface OUT OF SCOPE) = 37. No P0/P1 security/isolation failure in the verified surface. Percentages reported hereafter derive from THIS frozen denominator. NOTE: web-console VC statuses rest on the fidelity worker's recorded evidence (commit + next build + live browser), not on this agent's independent run — flagged for spot-re-verification, not counted as unverified.

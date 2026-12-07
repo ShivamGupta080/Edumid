@@ -10,11 +10,8 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **Status:** RESOLVED.
 
 ## F-03 — Web landing for school_admin / Vice Principal / School Coordinator (C22 mobile-first)
-- **Question:** These roles are MOBILE-FIRST per C22; the approved prototypes are mobile apps. No approved web console exists. The web `/dashboard` is a generic shared landing.
-- **Real-world risk:** Principal logs into web, lands on a generic dashboard that matches no approved design; building one from mobile concepts = inventing UI (AGENTS.md forbidden; fails prototype-fidelity audit).
-- **Options:** (a) Keep mobile-first — web `/dashboard` stays a minimal role-aware landing (recommended, no invented UI). (b) Commission web console prototypes first. (c) Build from mobile concepts (NOT recommended).
-- **SAFE DEFAULT APPLIED:** (a) — no web build for these roles; matrix marks them BLOCKED (F-03) and excluded from verified numerator until a web prototype is approved.
-- **Status:** OPEN — AWAITING_OWNER.
+- **ANSWERED (owner, 2026-12-07):** **Keep mobile-first (C22)** — no separate web console build for these roles. Web access is via the `/school/*` data console (in-scope, row 30). The 3 web-surface rows (13–15) reclassified **OUT OF SCOPE** (recorded owner-approved reason); denominator 40 → 37.
+- **Status:** RESOLVED.
 
 ## D-01 — Disposal of out-of-chain divergent migration `2026-12-01-school-notices-complaints.sql`
 - **Question:** The untracked file redefines `complaints`/`notices` with a REDUCED schema (missing raised_by/category_id/SLA cols the service INSERTs). Fresh-DB hazard; no decision ID.
