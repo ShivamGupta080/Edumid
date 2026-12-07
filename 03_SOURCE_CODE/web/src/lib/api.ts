@@ -749,6 +749,19 @@ export const reprintApi = {
       headers: auth(token),
       json: body,
     }),
+  /** Teacher approval on a correction — POST /corrections/:id/teacher-approve (C24). */
+  correctionsTeacherApprove: (token: string, id: string) =>
+    request<{ status?: string }>(`/corrections/${id}/teacher-approve`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  /** Reject a correction with reason — POST /corrections/:id/reject. */
+  correctionsReject: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/corrections/${id}/reject`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
   rates: (token: string) =>
     request<{ data: Record<string, unknown>[] }>('/reprint/rates', {
       headers: auth(token),
