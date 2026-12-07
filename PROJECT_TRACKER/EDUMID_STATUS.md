@@ -1,7 +1,7 @@
 STATUS: RUNNING
 DATE: 2026-12-07
-RUN MODE: manual (cron NOT authorized; owner can authorize §11.5 30-min cron later)
-SESSION: directive run 2 (backend-first)
+RUN MODE: scheduled (2h cron — job 2163c72c3da9 "EdumID continuation run", next 2026-12-07T19:10:20 IST, workdir D:\EDUMID, §11.6 self-contained prompt, lock-respecting, no destructive/migration/prod/branch ops)
+SESSION: directive run 2 (backend-first) — all 6 owner decisions resolved; continuing on queue
 
 VERIFIED NUMBERS (E3/E4 evidence; denominator FROZEN = 37 in-scope items per PHASE_B_REQUIREMENT_MATRIX.md):
 - **VERIFIED COMPLETE: 12/37 ≈ 32%** (12 web consoles VC on recorded fidelity-worker/audit evidence; 0 journeys fully E2E yet)

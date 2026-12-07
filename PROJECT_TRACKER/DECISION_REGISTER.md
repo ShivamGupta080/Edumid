@@ -21,12 +21,9 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **ANSWERED (owner, 2026-12-07):** **BUILD the `gate_scans` table.** Done: migration `04_DATABASE/migrations/0039_gate_scans.sql` (additive-idempotent; id UUID, student_id/client_id/actor_id FKs, direction CHECK in/out, gate, admission_no, scanned_at, created_at; 2 indexes) applied to :5433; `staff.service.ts` gateScan now INSERTs into `gate_scans` and returns `persisted: true`; e2e test strengthened + green; live backend rebuilt/restarted and verified (login 200, gate-scan 201 `persisted:true`, DB row persisted, unknown → 404).
 - **Status:** RESOLVED.
 
-## CRON — §11.5 recurring 30-min auto-resume
-- **Question:** Set up a recurring job (every 30 min) that re-reads queue/checkpoint/ledger and continues the audit-and-repair in a fresh session?
-- **Real-world impact:** WITHOUT it, progress stops when this chat session ends; nothing advances until the owner starts again. WITH it, work continues while the laptop is on (each run consumes quota).
-- **Options:** (a) 30-min cron. (b) Longer interval (e.g. 2h). (c) No cron — manual resume + checkpoint each time.
-- **SAFE DEFAULT APPLIED:** (c) — no recurring job created (it's an intrusive persistent change; quota cost is the owner's to accept). Manual resume with checkpoint.
-- **Status:** OPEN — AWAITING_OWNER.
+## CRON — §11.5 recurring auto-resume
+- **ANSWERED (owner, 2026-12-07):** **2h interval cron.** Job `2163c72c3da9` "EdumID continuation run (2h)" created (schedule every 120m, workdir D:\EDUMID, core skills, §11.6 self-contained prompt, deliver origin, next run 2026-12-07T19:10:20 IST). Runs in a fresh session; respects the lock (exits if heartbeat < 45 min), never runs destructive/migration/production/branch ops.
+- **Status:** RESOLVED.
 
 ## D-04 — /internal-admin aggregate endpoint (recorded, minor)
 - **ANSWERED (owner, 2026-12-07):** **BUILD** the admin-scope aggregate endpoint. Internal-admin = `super_admin` (platform scope). Plan: platform-scoped `GET /admin/aggregates` (`@RequireScope('platform')`) returning real DB counts (clients/students/vendors/orders + ticket/verification/sla if the tables exist); web Dashboard consumes it. In progress — TDD, no invented data (directive §1.7).

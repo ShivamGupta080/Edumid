@@ -1,5 +1,5 @@
 LOCK HOLDER: hermes-master-directive
 SESSION START: 2026-12-07 (IST)
-LAST HEARTBEAT: 2026-12-07 session-start baseline
-REPO: D:\EDUMID @ main / 0dbb61b
-NOTE: Stale if LAST HEARTBEAT > 45 min old. A new session must verify git status + checkpoint, log takeover, then take the lock. Heartbeat updated after every queue item.
+LAST HEARTBEAT: 2026-12-07T11:39:24Z
+REPO: D:DUMID @ main / aea6595
+NOTE: Stale if LAST HEARTBEAT > 45 min old. A new session must verify git status + checkpoint, log takeover, then take the lock. Heartbeat updated after every queue item. Set to a fresh timestamp on each checkpoint.
