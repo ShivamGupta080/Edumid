@@ -2005,3 +2005,19 @@
 .pr-app .app-column { height: 100vh; }
 .pr-app .main { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
+/* ==========================================================================
+   Phase B — Design Studio / e-commerce / import-wizard additions.
+   Reuses the verbatim `.snackbar` look above; this variant is always-visible
+   (the React snackbars are conditionally mounted, so they don't need the
+   hidden-until-`.show` toggle the vanilla prototype used).
+   ========================================================================== */
+.pr-app .snackbar.pr-snackbar {
+  opacity: 1; pointer-events: auto;
+  bottom: 24px; left: 50%; right: auto; transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 32px)); gap: 10px;
+}
+.pr-app .snackbar.pr-snackbar .pr-snack-text { flex: 1 1 auto; }
+.pr-app .snackbar.pr-snackbar .pr-snack-close {
+  color: var(--md-inverse-on-surface); display: inline-flex; padding: 4px; cursor: pointer;
+}
+

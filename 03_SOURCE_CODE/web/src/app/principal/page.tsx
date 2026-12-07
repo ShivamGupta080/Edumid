@@ -26,6 +26,9 @@ import { useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { usePrincipal, usePrincipalData } from './principal-data';
 import type { SectionKey } from './console-context';
+import { Studio, Projects } from './studio';
+import { Store } from './store';
+import { NewStudent } from './newstudent';
 
 /* ---------- tiny presentational helpers (prototype's own classes) ---------- */
 
@@ -261,9 +264,14 @@ function Home() {
 /* ---------- DATA (screenDataHome) ---------- */
 
 function DataHome() {
-  const { search } = usePrincipal();
+  const { search, setSection, setImportMode } = usePrincipal();
   const data = usePrincipalData();
   const [tab, setTab] = useState<'students' | 'classes' | 'teachers' | 'staff'>('students');
+
+  const openNewStudent = (mode: 'single' | 'multi') => {
+    setImportMode(mode);
+    setSection('newstudent');
+  };
 
   const q = search.trim().toLowerCase();
   const students = useMemo(() => {
@@ -328,6 +336,17 @@ function DataHome() {
             </button>
           ))}
         </div>
+
+        {tab === 'students' ? (
+          <div className="stack horiz wrap gap-8" style={{ marginTop: 12 }}>
+            <button className="chip assist" onClick={() => openNewStudent('single')}>
+              <Icon name="userPlus" size={16} /> Add student
+            </button>
+            <button className="chip assist" onClick={() => openNewStudent('multi')}>
+              <Icon name="upload" size={16} /> Bulk import
+            </button>
+          </div>
+        ) : null}
 
         <div className="card flat" style={{ marginTop: 12 }}>
           {tab === 'students' ? (
@@ -540,6 +559,7 @@ function Proofs() {
 /* ---------- ORDERS (screenOrders) — honest-empty (no endpoint) ---------- */
 
 function Orders() {
+  const { setStoreView } = usePrincipal();
   return (
     <section className="screen" data-screen="orders">
       <div className="content">
@@ -548,6 +568,17 @@ function Orders() {
           title="No orders to show"
           note="Order progress for the school_admin role is not exposed by the backend yet, so this screen is intentionally empty rather than showing sample data."
         />
+        <div className="stack horiz gap-8" style={{ marginTop: 16 }}>
+          <button className="btn filled" onClick={() => setStoreView('gallery')}>
+            <Icon name="store" size={16} /> Shop products
+          </button>
+          <button className="btn tonal" onClick={() => setStoreView('checkout')}>
+            <Icon name="shoppingBag" size={16} /> View cart / checkout
+          </button>
+        </div>
+        <p className="body-small t-muted" style={{ marginTop: 10 }}>
+          Browse the published catalogue and raise an order from the e-commerce gallery.
+        </p>
       </div>
     </section>
   );
@@ -680,10 +711,16 @@ function Complaints() {
 /* ---------- router ---------- */
 
 export default function PrincipalPage() {
-  const { section } = usePrincipal();
+  const { section, storeView } = usePrincipal();
   switch (section) {
     case 'principal':
       return <Home />;
+    case 'projects':
+      return <Projects />;
+    case 'studio':
+      return <Studio />;
+    case 'newstudent':
+      return <NewStudent />;
     case 'datahome':
       return <DataHome />;
     case 'attendance':
@@ -691,26 +728,16 @@ export default function PrincipalPage() {
     case 'proofs':
       return <Proofs />;
     case 'orders':
-      return <Orders />;
+      // The Orders section hosts the e-commerce gallery + checkout (Phase B);
+      // the plain production-summary view is the default sub-view.
+      return storeView === 'orders' ? <Orders /> : <Store />;
     case 'delivery':
       return <Delivery />;
     case 'reprints':
       return <Reprints />;
     case 'complaints':
       return <Complaints />;
-    case 'projects':
-    case 'studio':
     default:
-      return (
-        <section className="screen">
-          <div className="content">
-            <Empty
-              icon="layers"
-              title="Coming in Phase B"
-              note="Projects and the Design & Proof Studio workflow are deferred to a follow-up dispatch."
-            />
-          </div>
-        </section>
-      );
+      return <Home />;
   }
 }

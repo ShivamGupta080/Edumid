@@ -18,10 +18,10 @@
  * school scope server-side.
  */
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getToken } from '@/lib/session';
-import { principalApi } from '@/lib/api';
-import { PrincipalCtx, type SectionKey } from './console-context';
+import { principalApi, staffApi } from '@/lib/api';
+import { PrincipalCtx, type ImportMode, type SectionKey, type StudioStep, type StoreView } from './console-context';
 
 export { usePrincipal } from './console-context';
 export type { SectionKey } from './console-context';
@@ -65,6 +65,24 @@ export type PrincipalData = {
   notices: Notice[];
   reprints: Record<string, unknown>[];
   corrections: Record<string, unknown>[];
+  /** Product catalogue for the e-commerce gallery — real /public/catalog rows,
+      or null when the endpoint is unavailable (the gallery then honest-empties
+      rather than showing the prototype's demo products). */
+  catalog: CatalogItem[] | null;
+};
+
+/** A published product (e-commerce gallery / cart). Derived from /public/catalog
+ *  when present; `price` stays the raw label ("₹120 / card") and `unit` is the
+ *  integer used by the cart maths. */
+export type CatalogItem = {
+  id: string;
+  name: string;
+  price: string;
+  unit: number;
+  category?: string;
+  desc?: string;
+  features?: string[];
+  isNew?: boolean;
 };
 
 /* ---------- data context ---------- */
@@ -86,6 +104,7 @@ const EMPTY: PrincipalData = {
   notices: [],
   reprints: [],
   corrections: [],
+  catalog: null,
 };
 
 export function PrincipalDataProvider({ children }: { children: React.ReactNode }) {
@@ -94,10 +113,19 @@ export function PrincipalDataProvider({ children }: { children: React.ReactNode 
   const [dark, setDark] = useState(false);
   const [data, setData] = useState<PrincipalData>(EMPTY);
 
+  // Phase B sub-view state (VIEW only — see console-context).
+  const [studioStep, setStudioStepState] = useState<StudioStep>('projects');
+  const [storeView, setStoreViewState] = useState<StoreView>('orders');
+  const [storeProduct, setStoreProduct] = useState<number | null>(null);
+  const [importMode, setImportMode] = useState<ImportMode>('single');
+
   const setSection = useCallback((s: SectionKey) => {
     setSectionState(s);
     setSearch(''); // fresh section = fresh search, matches the prototype
   }, []);
+
+  const setStudioStep = useCallback((s: StudioStep) => setStudioStepState(s), []);
+  const setStoreView = useCallback((v: StoreView) => setStoreViewState(v), []);
 
   const toggleTheme = useCallback(() => setDark((d) => !d), []);
 
@@ -157,6 +185,30 @@ export function PrincipalDataProvider({ children }: { children: React.ReactNode 
       .then((r) => alive && setData((d) => ({ ...d, corrections: (r as any).data ?? [] })))
       .catch(() => {});
 
+    /* e-commerce gallery — the shared product catalogue (GET /public/catalog).
+       No school scoping is needed to LIST it; ordering is re-authorised
+       server-side. A failure leaves catalog null → the gallery honest-empties. */
+    staffApi
+      .catalogue(token)
+      .then((r) => {
+        if (!alive) return;
+        const rows = (r as any).data ?? [];
+        const items: CatalogItem[] = rows.map((c: Record<string, unknown>, i: number) => {
+          const price = String(c.rate ?? c.price ?? '');
+          const unit = parseInt(price.replace(/[^0-9]/g, ''), 10) || 0;
+          return {
+            id: String(c.id ?? c.sku ?? i),
+            name: String(c.name ?? 'Product'),
+            price: price ? `₹${unit} ${String(c.unit ?? '/ unit')}`.trim() : '—',
+            unit,
+            category: c.category ? String(c.category) : undefined,
+            isNew: String(c.status ?? '') === 'new' || undefined,
+          };
+        });
+        setData((d) => ({ ...d, catalog: items }));
+      })
+      .catch(() => {});
+
     return () => {
       alive = false;
     };
@@ -164,13 +216,29 @@ export function PrincipalDataProvider({ children }: { children: React.ReactNode 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const value = useMemo(
+    () => ({
+      section,
+      setSection,
+      search,
+      setSearch,
+      dark,
+      toggleTheme,
+      studioStep,
+      setStudioStep,
+      storeView,
+      setStoreView,
+      storeProduct,
+      setStoreProduct,
+      importMode,
+      setImportMode,
+    }),
+    [section, setSection, search, dark, toggleTheme, studioStep, setStudioStep, storeView, setStoreView, storeProduct, importMode],
+  );
+
   return (
     <DataCtx.Provider value={data}>
-      <PrincipalCtx.Provider
-        value={{ section, setSection, search, setSearch, dark, toggleTheme }}
-      >
-        {children}
-      </PrincipalCtx.Provider>
+      <PrincipalCtx.Provider value={value}>{children}</PrincipalCtx.Provider>
     </DataCtx.Provider>
   );
 }

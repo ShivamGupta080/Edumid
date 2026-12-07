@@ -55,6 +55,7 @@ const TITLES: Record<SectionKey, { title: string; sub: string }> = {
   projects: { title: 'Projects', sub: 'Client projects' },
   studio: { title: 'Design & Proof Studio', sub: 'Design · assign · approve' },
   datahome: { title: 'School Data', sub: 'School-wide roster' },
+  newstudent: { title: 'Add Students', sub: 'Single entry · bulk import' },
   attendance: { title: 'Attendance', sub: 'School-wide monitor' },
   proofs: { title: 'Correction request pending', sub: 'C36 · final approver' },
   orders: { title: 'Order Progress', sub: 'Production summary' },
