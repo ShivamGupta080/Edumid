@@ -26,7 +26,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
   vendor_admin: '/vendor',
   sub_vendor: '/sub-vendor',
   production_manager: '/production-manager',
-  school_admin: '/dashboard',
+  school_admin: '/principal',
   teacher: '/teacher',
   student: '/dashboard',
   parent: '/dashboard',

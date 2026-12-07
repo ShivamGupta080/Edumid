@@ -832,3 +832,92 @@ export const reprintApi = {
       json: body,
     }),
 };
+
+/* ============================================================================
+ * Principal (school_admin) console (/principal) — the school's own scope.
+ * Ported from the approved mobile prototype principal_app_prototype.html.
+ * Every method re-checks scope server-side (the rail is a VIEW control only —
+ * it never grants authority). Live-probed against the demo principal:
+ *   /school/overview .. 200 { schoolName, schoolCode, principalName,
+ *                             academicYear, counts{students,staff,classes},
+ *                             attendanceToday, pendingProofs }
+ *   /school/students .. 200 (roster)   /school/classes .. 200
+ *   /school/teachers .. 200            /school/staff .... 200
+ *   /school/proofs .... 200 (often []) /school/complaints .. 200 (often [])
+ *   /school/notices ... 200            /reprint .......... 200 (school scope)
+ *   /corrections ...... 200 (school scope)
+ * There is NO orders, delivery, attendance-series or transport endpoint for the
+ * school_admin role yet — those screens render honest-empty (never mocked).
+ * ========================================================================== */
+export const principalApi = {
+  /** GET /school/overview — the signed-in principal's own school snapshot. */
+  overview: (token: string) =>
+    request<{
+      data: {
+        schoolName?: string;
+        schoolCode?: string;
+        principalName?: string;
+        academicYear?: string;
+        counts?: { students?: number; staff?: number; classes?: number };
+        attendanceToday?: { present?: number; total?: number; pct?: number } | null;
+        pendingProofs?: number;
+      };
+    }>('/school/overview', { headers: auth(token) }),
+
+  /** GET /school/students — school roster (real counts derive from this). */
+  students: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        admissionNo?: string;
+        fullName?: string;
+        rollNo?: number | string | null;
+        gender?: string;
+        guardian?: string;
+        bloodGroup?: string;
+        status?: string;
+        classId?: string | null;
+        className?: string | null;
+      }[];
+    }>('/school/students', { headers: auth(token) }),
+
+  /** GET /school/classes. */
+  classes: (token: string) =>
+    request<{
+      data: { id: string; name: string; classScope?: string; studentCount?: number }[];
+    }>('/school/classes', { headers: auth(token) }),
+
+  /** GET /school/teachers. */
+  teachers: (token: string) =>
+    request<{
+      data: { id: string; fullName?: string; email?: string; phone?: string; status?: string }[];
+    }>('/school/teachers', { headers: auth(token) }),
+
+  /** GET /school/staff. */
+  staff: (token: string) =>
+    request<{
+      data: { id: string; fullName?: string; email?: string; phone?: string; status?: string }[];
+    }>('/school/staff', { headers: auth(token) }),
+
+  /** GET /school/proofs — design-proof sign-off queue (C36). */
+  proofs: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/proofs', { headers: auth(token) }),
+
+  /** GET /school/complaints — SLA-aware complaint register (C37). */
+  complaints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/complaints', { headers: auth(token) }),
+
+  /** GET /school/notices — school announcements. */
+  notices: (token: string) =>
+    request<{
+      data: { id: string; title?: string; body?: string; createdAt?: string; readAt?: string | null }[];
+    }>('/school/notices', { headers: auth(token) }),
+
+  /** GET /reprint — reprint requests scoped to the caller's school (C25). */
+  reprints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint', { headers: auth(token) }),
+
+  /** GET /corrections — student-data correction ledger scoped to the school (D6=A). */
+  corrections: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/corrections', { headers: auth(token) }),
+};
