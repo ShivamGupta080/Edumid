@@ -1,7 +1,13 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-**Updated:** 2026-12-07 (IST) — directive run 3, H-01 (critical E2E journeys) DONE_VERIFIED + 2 reprint.service 500s fixed + orders release e2e pollution fixed.
-**Repo:** `D:\EDUMID` @ `main`, HEAD `3c63a7f` (J8 complaint journey VC + loadOwn UUID guard; F-05(c) `0439b7d`; F-05(b) `8a99ca7`; F-05(a) `b2abe95`; F-05(e) `a6f588c`; F-05(d) `c2481a4`; SGR-014→019; orders release e2e fix `6f4b55b`).
+**Updated:** 2026-12-08 (IST) — directive run 4 (RECONCILIATION). Prior runs 2–3 built+verified F-05 5/5 and ALL J1–J10 journeys VC.
+**Repo:** `D:\EDUMID` @ `main`, HEAD `9decefc` (docs: H-01 all J1-J10 journeys VC + freeze-status; prior: `16ba706` J6+J9, `1f03448` J1, `37d7f4a` approvals timeout, `8a05bb5`/`f3614b8`/`b123881` J10, `0b09602` J2, `3c63a7f` J8+loadOwn UUID guard).
+
+## RECONCILIATION (this run)
+- The matrix §1b/§4 + this checkpoint were STALE at 16/37 ≈ 43%. Reconciled to committed evidence: **27/37 ≈ 73% VC** (17 role-surfaces = 12 web consoles + 5 F-05; + 10 journeys J1–J10). Matrix §1b rows 28–32 flipped PARTIAL/BLOCKED→VC with F-05 evidence (storefront c2481a4, design-library a6f588c, /approvals b2abe95, /clients 8a99ca7, /school/* 0439b7d); §4 verdict rewritten.
+- **No new build work claimed:** every P1 queue item is DONE_VERIFIED/RESOLVED; the only open item F-02 (staff_console.html → standalone /staff route) is BLOCKED by in-flight owner work (`EDUMID_TASK_QUEUE.md` IN-FLIGHT OWNER WORK — do not touch /staff). Mobile E2E (the 10 remaining UNVERIFIED surfaces) is a separate Flutter lane (`edumid-flutter-role-app`), not this web+backend run.
+- **COUNT DISCREPANCY flagged (not silently corrected):** `finance.e2e-spec.ts` has **7** `it()` blocks; queue H-01 + SGR-024 recorded "finance 8/8". J9 stays VC on the 7 real assertions; headline number overstated by 1. Recorded in matrix §4. Did NOT edit the spec to force 8.
+- Spot re-verification: all journey/constituent e2e specs present on disk with matching per-file `it(` counts (reprint 3, corrections 4, complaints 2, id-card-pdf 4, delivery 5, orders 5, bulk-sign-off 5, finance 7). Local backend `:3000` health 200; prod 200.
 
 ## State
 - **All 6 owner decisions RESOLVED** (2026-12-07): F-01/F-04 Approved (+5 in-scope, denominator 37), F-03 mobile-first C22 (−3 web surfaces), D-01 DELETE (divergent migration), D-03 BUILD gate_scans (migration 0039), D-04 BUILD admin aggregates, CRON 2h (job `2163c72c3da9`).

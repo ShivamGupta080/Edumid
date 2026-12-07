@@ -1,10 +1,12 @@
 STATUS: RUNNING
 DATE: 2026-12-07
 RUN MODE: scheduled (2h cron — job 2163c72c3da9 "EdumID continuation run", next 2026-12-07T19:10:20 IST, workdir D:\EDUMID, §11.6 self-contained prompt, lock-respecting, no destructive/migration/prod/branch ops)
-SESSION: directive run 2 (backend-first) — all 6 owner decisions resolved; continuing on queue
+SESSION: directive run 4 (reconciliation) — matrix/checkpoint were STALE at 16/37; reconciled to committed evidence 27/37 ≈ 73%. All P1 queue items DONE_VERIFIED; only F-02 open (BLOCKED-owner in-flight /staff). No new build claimed this run.
+RECONCILED 2026-12-08: **VERIFIED COMPLETE = 27/37 ≈ 73%** (was recorded 16/37 ≈ 43% — stale snapshot). Composition: 17 role-surfaces VC (12 web consoles on fidelity-worker/audit evidence + 5 owner-approved F-05 routes/screens restored to M3) + 10 journeys J1–J10 VC (E2E, real persistence, isolated runs). Remaining 10 = mobile role-app surfaces (§1 rows 16–27) UNVERIFIED — separate Flutter E2E lane, not this web+backend run. Reconciled so tracker matches queue + git log (HEAD 9decefc), NOT to inflate the %.
+COUNT DISCREPANCY FLAGGED: `finance.e2e-spec.ts` has 7 `it()` blocks; queue H-01 + SGR-024 recorded "finance 8/8" — headline overstated by 1. J9 remains VC on the 7 real assertions. Not silently edited.
 
 VERIFIED NUMBERS (E3/E4 evidence; denominator FROZEN = 37 in-scope items per PHASE_B_REQUIREMENT_MATRIX.md):
-- **VERIFIED COMPLETE: 12/37 ≈ 32%** (12 web consoles VC on recorded fidelity-worker/audit evidence; 0 journeys fully E2E yet)
+- **VERIFIED COMPLETE: 27/37 ≈ 73%** (RECONCILED 2026-12-08 — see RECONCILED block above; the old "12/37 ≈ 32%" line below is the pre-run-2 snapshot kept for history)
 - Remaining: PARTIAL 9 (incl. 5 owner-approved additions F-01), UNVERIFIED (mobile surfaces + several journeys), BLOCKED-owner 4 (gate-scan D-03, storefront/design-library routes, admin aggregates D-04)
 - Owner decision F-01/F-04 RESOLVED (Approved, 2026-12-07): 5 routes/screens added to denominator, queued F-05 fidelity restoration
 - Owner decision F-03 RESOLVED (mobile-first C22, 2026-12-07): school_admin/VP/Coordinator web surfaces OUT OF SCOPE; web access via /school/* console
