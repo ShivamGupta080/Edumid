@@ -17,6 +17,7 @@ import { uniqueEmail, uniquePhone } from './helpers/unique';
  * another client 404s (cross-tenant isolation).
  */
 describe('J10 id-card PDF (e2e)', () => {
+  jest.setTimeout(60000);
   let app: INestApplication;
   let pool: Pool;
   const password = 'Str0ngPass!23';
@@ -55,11 +56,11 @@ describe('J10 id-card PDF (e2e)', () => {
     return { token: login.body.accessToken as string, clientId: c.rows[0].id as string };
   }
 
-  async function seedStudent(clientId: string, admissionNo: string) {
+  async function seedStudent(clientId: string, admissionNo: string, classId?: string) {
     const res = await pool.query(
-      `INSERT INTO students (client_id, admission_no, roll_no, full_name, profile, custom_fields)
-       VALUES ($1,$2,12,'Ada Lovelace',$3,$4) RETURNING id`,
-      [clientId, admissionNo,
+      `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, status, profile, custom_fields)
+       VALUES ($1,$2,$3,12,'Ada Lovelace','active',$4,$5) RETURNING id`,
+      [clientId, classId ?? null, admissionNo,
         JSON.stringify({ dob: '1999-01-01', class_name: 'Class 8-A' }),
         JSON.stringify({ valid_till: '2027-03-31' })],
     );
@@ -78,7 +79,7 @@ describe('J10 id-card PDF (e2e)', () => {
     const role = await pool.query("SELECT id FROM roles WHERE key='school_admin'");
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
     const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
-    return login.body.accessToken as string;
+    return { token: login.body.accessToken as string, userId: u.rows[0].id as string };
   }
 
   /** Provision photo (uploaded, reviewed/approved) + auto-seeded template. */
@@ -118,7 +119,7 @@ describe('J10 id-card PDF (e2e)', () => {
     await provision(vendor.clientId, studentId, vendor.token);
     const principal = await seedPrincipal(vendor.clientId, 'p9101');
 
-    const res = await getPdf(principal, studentId);
+    const res = await getPdf(principal.token, studentId);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/pdf/);
     const body = res.body as Buffer;
@@ -139,7 +140,7 @@ describe('J10 id-card PDF (e2e)', () => {
     await provision(vendor.clientId, studentId, vendor.token);
     const principal = await seedPrincipal(vendor.clientId, 'p9102');
 
-    const res = await getPdf(principal, 'not-a-uuid');
+    const res = await getPdf(principal.token, 'not-a-uuid');
     expect(res.status).toBe(404);
   });
 
@@ -151,7 +152,41 @@ describe('J10 id-card PDF (e2e)', () => {
     // Principal of campus B requests campus A's student → must 404 (empty-not-leak).
     const principalB = await seedPrincipal(b.clientId, 'p9104');
 
-    const res = await getPdf(principalB, studentA);
+    const res = await getPdf(principalB.token, studentA);
     expect(res.status).toBe(404);
+  });
+
+  it('class-wise PDF (role-scoped, principal) renders from the live project design', async () => {
+    const vendor = await seedVendor('mID9105', 'sc9105');
+    const principal = await seedPrincipal(vendor.clientId, 'p9105');
+    // project + class in the principal's campus
+    const proj = await pool.query(
+      `INSERT INTO projects (client_id, name, product_kind, status, created_by)
+       VALUES ($1,'ID Project','id_card','active',$2) RETURNING id`,
+      [vendor.clientId, principal.userId],
+    );
+    const cls = await pool.query(
+      `INSERT INTO classes (project_id, name, class_scope) VALUES ($1,'Class 8-A','academic') RETURNING id`,
+      [proj.rows[0].id],
+    );
+    const classId = cls.rows[0].id as string;
+    const studentId = await seedStudent(vendor.clientId, 'ADM-9105', classId);
+    await provision(vendor.clientId, studentId, vendor.token);
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/id-cards/class-pdf?class_id=${classId}`)
+      .set('Authorization', `Bearer ${principal.token}`)
+      .buffer(true).parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/pdf/);
+    const body = res.body as Buffer;
+    expect(Buffer.isBuffer(body)).toBe(true);
+    expect(body.subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
+    const cd = res.headers['content-disposition'] as string;
+    expect(cd).toContain('id-cards-');
   });
 });
