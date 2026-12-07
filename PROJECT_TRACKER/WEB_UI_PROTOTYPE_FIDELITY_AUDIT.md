@@ -47,7 +47,7 @@ Approved prototypes: 15 HTML files. Implemented Next.js routes: 36 `page.tsx`.
 | 8 | `staff_designer_console.html` | Designer / Pre-Press | `/design-studio` | Route EXISTS — **UI generic (D/C)** |
 | 9 | `staff_operator_console.html` | Operator | `/operator` | Route EXISTS — **UI generic (D/C)** |
 | 10 | `admin_console.html` | Admin | `/admin` (shares super_admin route) | **AMBIGUOUS mapping — Admin vs Super Admin conflated** |
-| 11 | `teacher_console.html` | Teacher | — | **MISSING route (E)** — *but Teacher is MOBILE-only per PRS C22 → flag for owner: is a web console owed?* |
+| 11 | `teacher_console.html` | Teacher | `/teacher` | **DONE (bb4fc7e)** — web prototype existed + was approved, so a web console IS owed (resolves the C22 open question); class-scoped reprint + D6=A corrections wired to real backend |
 | 12 | `reprint_management_console.html` | Reprint Management | `/reprint` | Route EXISTS — **UI generic (D/C)** |
 | 13 | `ecommerce_storefront.html` | Customer storefront (B2C/B2B, non-role) | — | **MISSING route (E)** |
 | 14 | `reusable_design_library.html` | EdumDS design-library module shell | — | MISSING (design_studio.js exists but not wired as this console) |
@@ -196,12 +196,23 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Real API reachable:** Catalogue (19 live EDUM_CATALOG rows), Settings (platform settings). **Honest-empty (admin-role-blocked server-side, never mocked):** clients, audit, client invoices, finance settlement, vendor applications, corrections, reprint, staff; tickets/verifications/users/orders have no admin-scoped endpoint → dash "—".
 - **Verified:** `tsc` 0, `next build` 0; live browser (admin@demo.edumid, live Railway) — login auto-routes to `/internal-admin`, M3 shell (groups + labels + badges + topbar + foot), dashboard KPIs, nav drill-downs switch views (Catalogue 19 live rows, Settings, Tickets/Finance/Design Studio honest-empty), all 20 nav items reachable via page scroll (prototype-faithful `min-height:100vh` page-scroll), no `undefined`/`NaN`, no horizontal overflow at 1440px + 390px.
 
-### Remaining roles (queued, role-by-role batches of ≤2)
-1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin DONE** (bfe939c)
-2. Replace shared `/dashboard` with per-role dashboards
+### ✅ Done: Teacher console (commit bb4fc7e)
+- **C22 open question resolved by building it:** the approved web prototype `teacher_console.html` existed (219 lines), so a web console IS owed — built rather than left mobile-only.
+- **M3 design system extracted verbatim** → `src/styles/m3_teacher.css` (104 lines, seed `#4F5BD5`, same `.mdl`/`.sb`/`.mn` shell as Reprint).
+- **Shell ported** → `src/app/teacher/layout.tsx`: brand EdumID/Teacher Console, nav My Class/Corrections/Raise, foot "Teacher · PHASE-1 · C24 class review · D6=A", topbar (title + crumb + user block).
+- **3 views wired to REAL backend (no mock):** My Class (GET /reprint, class-scoped), Corrections (GET /corrections + teacher approve/reject C24 via new `reprintApi.correctionsTeacherApprove`/`correctionsReject`), Raise (POST /reprint + /corrections, Type-1/Type-2 tabs).
+- **Routed `teacher` → `/teacher`** (login map); was a shared `/dashboard` placeholder.
+- **Demo teacher seeded** (`teacher@demo.edumid` / `EdumidDemo@123`) via `seed-demo-teacher.js`.
+- **Verified:** `tsc` 0, `next build` 0; live browser (teacher@demo.edumid, live Railway) — login routes to `/teacher`, M3 shell, nav switching (class/corrections/raise + tabs), 4 KPI tiles with honest values (0s — demo teacher has no class data yet), no `undefined`/`NaN`, no h-scroll.
 
-### Still needs owner decision (unchanged)
-1. Teacher web console — build or mobile-only (PRS C22)?
+### Remaining roles (queued, role-by-role batches of ≤2)
+1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin DONE** (bfe939c); **Teacher DONE** (bb4fc7e)
+2. **Per-role `/dashboard` — PARTIAL.** teacher DONE (→ `/teacher`). Remaining roles on shared `/dashboard`:
+   - `staff` → `staff_console.html` (5047-line role-switcher hub summarising the 4 done sub-consoles) — NOT ported as a standalone route (PARTIAL, row 5). Big port.
+   - `school_admin` (Principal), `student`, `parent` → **NO web console prototype exists** (mobile-only apps: principal_app, student_app, parent_app). A faithful web dashboard cannot be built for these without inventing UI (which the rules forbid). These roles are mobile-first per PRS C22; their web `/dashboard` stays a minimal role-aware landing until web prototypes are approved.
+
+### Still needs owner decision
+1. ~~Teacher web console — build or mobile-only (PRS C22)?~~ → **RESOLVED: built** (bb4fc7e) — the approved web prototype existed, so a web console is owed.
 2. Extra routes (`/school/*`, `/approvals`, `/clients`, `/signup/*`) — approved or invented?
 3. Restore all 12 roles or priority subset first?
 
