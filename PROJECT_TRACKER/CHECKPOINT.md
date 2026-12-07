@@ -1,40 +1,34 @@
-# CHECKPOINT — Master Directive audit-and-repair
+# EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-DATE: 2026-12-07 · BRANCH: main · HEAD: 659019f (my commits: 255b938, 8296a2c, cf6460d, 659019f)
-RUN MODE: manual · PARALLEL WORKER ACTIVE (fidelity console restoration; committing /staff + doc audits; editing PROJECT_TRACKER/PRINCIPAL_APP/*) — DO NOT touch web console fidelity files, PRINCIPAL_APP docs, or `git add -A`.
+**Updated:** 2026-12-07 (IST) — directive run 2, after all 6 owner decisions resolved + D-03/D-04 implemented.
+**Repo:** `D:\EDUMID` @ `main`, HEAD `facac7f` (working tree has the fidelity worker's uncommitted `03_SOURCE_CODE/web/src/app/principal/layout.tsx` — NOT mine, leave it).
 
-## DENOMINATOR FROZEN
-35 in-scope items (25 role-surface + 10 critical journeys) per `PROJECT_TRACKER/PHASE_B_REQUIREMENT_MATRIX.md`. **12/35 ≈ 34% VERIFIED COMPLETE.** All % quoted henceforth derive from this frozen denominator.
+## State
+- **All 6 owner decisions RESOLVED** (2026-12-07): F-01/F-04 Approved (+5 in-scope, denominator 37), F-03 mobile-first C22 (−3 web surfaces), D-01 DELETE (divergent migration), D-03 BUILD gate_scans (migration 0039), D-04 BUILD admin aggregates, CRON 2h (job `2163c72c3da9`).
+- **Denominator FROZEN = 37** in-scope items (27 role-surface + 10 journeys). **VC = 12/37 ≈ 32%** (12 web consoles on recorded worker/audit evidence; 0 journeys fully E2E yet). See `PHASE_B_REQUIREMENT_MATRIX.md`.
+- **Live backend** `:3000` (pid 12216, health 200) serving D-03 + D-04 changes. **Postgres** `:5433` healthy.
+- **Regression:** full-suite e2e is ENVIRONMENTALLY FLAKY under load (4/6 then 8/20 failures, different suites each run); my modified suite passes ALONE (28/28) → not a D-03 regression. Web build passes (principal/layout `newstudent` was the worker's transient mid-edit).
 
-## Next task (claim first on resume)
-- **H-01** (P1, VERIFICATION): Drive critical E2E journeys role→real business endpoint with real persistence + regression coverage. Start with J3 (reprint submit→school approve→vendor route→resolve; /reprint console restored c2c2f3f, routes wired) then J4 (teacher correction D6=A, bb4fc7e), J1 (vendor order). Skill gate: edumid-backend-e2e, module-regression, verification-before-completion. Live backend on :3000 + Postgres :5433 available.
-- Then the mobile-surface verification sweep (Flutter E2E for the 13 mobile surfaces — large, separate workstream).
+## This batch's changes (committed)
+- `785df3b` feat(backend): gate_scans migration 0039 + staff.service gateScan persists (`persisted:true`).
+- `2bfcd4b` docs: D-03 RESOLVED + SGR-006.
+- `abe2796` feat(backend): admin aggregates GET /admin/aggregates (platform-scope, super_admin, real counts).
+- `7d38913` feat(web): internal-admin Dashboard KPIs wired to /admin/aggregates.
+- `aea6595` docs: D-04 DONE_VERIFIED + SGR-007.
+- `facac7f` docs: CRON 2h (job 2163c72c3da9).
+- Earlier this run: `255b938` baseline, `8296a2c` backend audit D-02, `cf6460d` security E-01, `659019f` Phase B freeze, `fb39e76` checkpoint, `47cb026` decision register, `42f4f98` F-01, `472ab6a` F-03, `043d149` D-01, `1b2dac3` D-04 record + D-03 regression.
 
-## Completed (verified, committed)
-- Phase A baseline (255b938) — root/branch/HEAD/remote/source→build (Railway) verified.
-- D-01 (255b938, DEFECT_REGISTER.md) — out-of-chain divergent migration, fresh-DB hazard, no decision ID, OPEN owner-gated.
-- D-02 (8296a2c, BACKEND_API_AUDIT.md) — health/base-url/login/token/role-scope/persistence verified live. VC E3.
-- E-01 (cf6460d, SECURITY_TENANCY_AUDIT.md) — role-escalation 400, IDOR 404, PII withheld, cross-scope 403, anon 401. VC E3.
-- B-01 (659019f, PHASE_B_REQUIREMENT_MATRIX.md) — denominator FROZEN 35; 12/35 ≈ 34% VC; out-of-scope excluded with basis. VC.
-- Scope-creep check (row D) run: all my changes in-scope (PROJECT_TRACKER/*); out-of-intent files are the parallel worker's.
-- Skill receipts SGR-001..005 filed (rows A,B,C,D,K,L,M,P). All required skills AVAILABLE.
+## Next item
+- **H-01 (P1, QUEUED):** Critical E2E journeys role → real business endpoint (reprint submit/approve/resolve, correction, order, production stage) with real persistence + regression coverage. Depends on D-02/E-01 (done). Skill chain: `edumid-backend-e2e`, `module-regression`, `verification-before-completion`. Demo users: `principal@demo.edumid` / `mainvendor@demo.edumid` / `superadmin@demo.edumid` (pw `EdumidDemo@123`), DEMO100 school, backend `:3000`.
+- Then F-05 (P2, QUEUED): restore 5 owner-approved routes/screens to M3 fidelity (fidelity-worker adjacent — coordinate).
 
-## Blockers / owner decisions open
-- F-01: extra web routes approved or invented? 12 roles or subset?
-- F-03: school_admin/VP/Coordinator web dashboard — no web prototype (C22 mobile-only); needs owner.
-- F-04: ecommerce_storefront + reusable_design_library — in scope?
-- D-01: dispose divergent migration (delete vs additive 0039); decision ID?
-- D-03: gate-scan/attendance persistence — owner-gated schema (C16).
-- D-04: /internal-admin aggregate endpoint — in scope?
-- CRON: authorize §11.5 30-min recurring job? (not set up)
+## Skills used this session (receipts)
+SGR-001..007 in `SKILL_USAGE_LEDGER.md`. Covered rows: A/B/C/D/F/H/I/K/L/M/P. Coverage check passed. N/A: video/social/email/etc. rows (not applicable to this project).
 
-## Risks
-- PARALLEL fidelity worker active and committing — explicit-path commits only; don't touch their files.
-- Backend :3000 + Postgres :5433 live — don't kill them; probes used them.
-- Mobile surfaces are the biggest unverified block (13 items) — Flutter E2E is a large separate workstream; do not claim verified without driving the real app.
+## Risks / notes
+- Full-suite e2e flakiness under load — run suites in isolation; do not treat full-run failures as regressions without an isolated re-run.
+- Fidelity worker's uncommitted `principal/layout.tsx` — do not touch (lane separation).
+- 2h cron (job 2163c72c3da9) resumes the loop if this session ends; respects lock (exits if heartbeat < 45 min); never destructive/migration/prod/branch.
 
-## Commands to resume
-1. `cd /d/EDUMID && git log --oneline -6 && git status -sb`
-2. Read PROJECT_TRACKER/EDUMID_TASK_QUEUE.md + PHASE_B_REQUIREMENT_MATRIX.md
-3. H-01 skill gate (edumid-backend-e2e, module-regression, verification-before-completion) → drive reprint/correction/vendor journeys E2E against live backend.
-4. Update heartbeat in EDUMID_AGENT.lock after each item.
+## Resume command
+`cd /d/EDUMID && git status` then claim H-01: run the critical E2E journeys (reprint/correction/order/production) with real login + real endpoint + persistence, record evidence, regression-test each, file skill receipts (SGR-008+), update queue/ledger/status, commit, checkpoint.
