@@ -247,6 +247,13 @@ describe('Student identity + staff + principal finance (e2e)', () => {
       [`student:${studentId}`],
     );
     expect(audit.rowCount).toBe(1);
+    // D-03 (owner-approved 2026-12-07): scan must PERSIST to gate_scans, not just audit.
+    expect(res.body.data.persisted).toBe(true);
+    const scan = await pool.query(
+      `SELECT 1 FROM gate_scans WHERE student_id = $1 AND direction = 'in'`,
+      [studentId],
+    );
+    expect(scan.rowCount).toBe(1);
     // unknown student → 404
     const bad = await request(app.getHttpServer())
       .post('/api/v1/staff/gate-scan').set('Authorization', `Bearer ${token}`)

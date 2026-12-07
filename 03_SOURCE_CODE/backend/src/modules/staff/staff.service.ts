@@ -77,12 +77,20 @@ export class StaffService {
     );
     const student = s.rows[0];
 
-    // Audited (C16) — gate scans are a security event. No dedicated table yet.
+    // Audited (C16) — gate scans are a security event.
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1,'staff.gate_scan',$2,$3,$4)`,
       [user.sub, `student:${studentId}`, `client:${clientId}`,
         JSON.stringify({ direction, gate: dto.gate ?? null, admission_no: student?.admission_no })],
+    );
+
+    // D-03 (owner-approved 2026-12-07): persist to the dedicated gate_scans table
+    // so scans are queryable (PRS §15.3 row 1011). Append-only security event.
+    await this.pool.query(
+      `INSERT INTO gate_scans (student_id, client_id, actor_id, direction, gate, admission_no)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [studentId, clientId, user.sub, direction, dto.gate ?? null, student?.admission_no ?? null],
     );
 
     return {
@@ -97,9 +105,7 @@ export class StaffService {
           roll_no: student.roll_no,
         },
         scanned_at: new Date().toISOString(),
-        // TODO(data-layer): persist to a dedicated gate_scans / attendance table
-        // once the PRS gate-scan migration exists (currently audited only).
-        persisted: 'audit_only',
+        persisted: true,
       },
     };
   }
