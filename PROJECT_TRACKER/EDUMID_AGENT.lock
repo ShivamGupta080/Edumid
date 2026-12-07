@@ -1,5 +1,3 @@
-LOCK HOLDER: hermes-master-directive
-SESSION START: 2026-12-07 (IST)
-LAST HEARTBEAT: 2026-12-07T14:12:00Z
-REPO: D:\EDUMID @ main / be95a64
-NOTE: Stale if LAST HEARTBEAT > 45 min old. A new session must verify git status + checkpoint, log takeover, then take the lock. Heartbeat updated after every queue item. Set to a fresh timestamp on each checkpoint.
+SESSION: directive run 3 (H-01 closure)
+START: 2026-12-07T20:20:00Z
+HEARTBEAT: 2026-12-07T16:25:53Z
