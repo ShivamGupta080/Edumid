@@ -6,6 +6,7 @@
 | SGR-001 | 2026-12-07 | B (project identity/baseline) | edumid-progress-audit, edumid-governance, codebase-inspection | 5× skill_view this session | Phase A steps 1–5 | Verified root/branch/HEAD/remote/dirty; source→build link (Railway); NO file counts run (pygount not needed for identity) | USED |
 | SGR-002 | 2026-12-07 | K (backend) + L (database) | edumid-m1-backend, postgres-patterns | 2× skill_view this session | D-01 | D-01 defect found+documented (out-of-chain divergent migration, fresh-DB hazard, no decision ID). Applied pitfall 18 (service-queries-table-not-in-migration) + governance "migration with no decision ID = OWNER_DECISION_REQUIRED" | USED |
 | SGR-003 | 2026-12-07 | K (backend/API) + P (E2E) | edumid-m1-backend, edumid-backend-e2e, nestjs-patterns | 3× skill_view this session | D-02 | Live backend audit (health/base-url/login/token/role-scope/persistence). Applied: login-password-in-script (redaction trap), run-local-binaries, empty-not-leak + scope-guard conventions. Produced BACKEND_API_AUDIT.md; D-02 DONE_VERIFIED (E3); D-03/D-04 owner-gated findings | USED |
+| SGR-004 | 2026-12-07 | M (security/RBAC/tenancy/privacy) | production-audit, ponytail-audit | 2× skill_view this session | E-01 | Live security probes. Applied: test allowed AND forbidden, empty-not-leak, C28 PII projection, server-resolved role. Produced SECURITY_TENANCY_AUDIT.md; E-01 DONE_VERIFIED (E3). Deferred: full permission-key matrix, refresh/MFA replay | USED |
 
 ## Coverage / honesty checks
 - Coverage: rows touched (A, B, K, L) each have ≥1 valid receipt. ✅
