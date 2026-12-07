@@ -4,7 +4,7 @@ Date: 2026-12-07 · Sources: `00_MASTER_KNOWLEDGE/01_MASTER_PRS.md` (C23, C73, C
 Rules: `AGENTS.md` (PRS-governed, no invented UI, no mock success). This denominator is FROZEN — it is not changed after this date to inflate a percentage. Any addition/removal needs a recorded owner-approved reason.
 
 ## FROZEN DENOMINATOR
-**Total in-scope role-surface requirement items: 25** + **Critical journeys: 10** = **35 denominator items**. (Out-of-scope items are enumerated in §3 but EXCLUDED from the denominator per directive §1.6 with recorded basis.)
+**Total in-scope role-surface requirement items: 30** + **Critical journeys: 10** = **40 denominator items.** (Out-of-scope items enumerated in §3 but EXCLUDED with recorded basis. Denominator was 35; **+5 owner-approved additions 2026-12-07** — F-01/F-04 answered "Approved": vendor approvals, client management, school web console, ecommerce storefront, reusable design library added as in-scope with recorded owner decision; per directive §7.2 any denominator change needs a recorded owner-approved reason.)
 
 ## §1 Role-surface requirements (PRS C73 device matrix + C23/C88/C89/D-020/D-ACCOUNTANT-MOBILE)
 
@@ -40,6 +40,15 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | 26 | Parent | M | `parent_app_prototype.html` | Flutter | UNVERIFIED | prototype exists | mobile |
 | 27 | Owner (Primary Owner) | M | `owner_app_prototype.html` | Flutter | UNVERIFIED | prototype exists | mobile |
 
+## §1b Owner-approved additions (F-01/F-04 answered "Approved", owner 2026-12-07) — routes/screens confirmed in-scope, currently generic navy Tailwind UI, need fidelity restoration to M3 design system
+| # | Item | Surf | Prototype | Impl route | Status | Evidence | Notes |
+|---|---|---|---|---|---|---|---|
+| 28 | Vendor Approvals workflow | W | — (M3 console pattern) | `/approvals` | PARTIAL | route exists; generic UI | restore to M3 |
+| 29 | Client management | W | — (M3 console pattern) | `/clients`, `/clients/[clientId]` | PARTIAL | route exists; generic UI | restore to M3 |
+| 30 | School web console | W | — (school-data module; principal mobile proto is C22) | `/school/*` | PARTIAL | real backend /school/overview etc. live-verified (D-02) | restore to M3 |
+| 31 | Ecommerce storefront | W | `ecommerce_storefront.html` | — (route missing) | BLOCKED | approved prototype exists; no route | build route from prototype |
+| 32 | Reusable design library | W | `reusable_design_library.html` | — (design_studio.js exists, not wired) | BLOCKED | approved prototype exists; no route | build route from prototype |
+
 ## §2 Critical E2E journeys (role → real business endpoint)
 
 | # | Journey | Start role | Terminal business endpoint | Status | Evidence |
@@ -66,4 +75,4 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | Shared `/dashboard` for roles with no web prototype | F-03 — mobile-only per C22; a faithful web build would invent UI. |
 
 ## §4 Verdict
-Frozen denominator = **35 in-scope items** (25 role-surface + 10 journeys). Current VERIFIED COMPLETE (E3/E4 evidence): **12 role-surface (web consoles, worker/audit-recorded evidence)** + **0 journeys fully E2E** = 12/35 ≈ 34%. The remaining are PARTIAL (6), UNVERIFIED (mobile surfaces + several journeys), BLOCKED-owner (7: web dashboards F-03, gate-scan D-03). **This is the honest current number; the denominator is frozen and will not change.** No P0/P1 security/isolation failure in the verified surface. Percentages reported hereafter derive from THIS frozen denominator. NOTE: web-console VC statuses rest on the fidelity worker's recorded evidence (commit + next build + live browser), not on this agent's independent run — flagged for spot-re-verification, not counted as unverified.
+Frozen denominator = **40 in-scope items** (30 role-surface + 10 journeys). Current VERIFIED COMPLETE (E3/E4 evidence): **12 role-surface (web consoles, worker/audit-recorded evidence)** + **0 journeys fully E2E** = 12/40 = **30%**. The remaining are PARTIAL (9 incl. the 5 owner-approved additions), UNVERIFIED (mobile surfaces + several journeys), BLOCKED-owner (7: web dashboards F-03, gate-scan D-03). Denominator was 35, +5 owner-approved (F-01/F-04 "Approved" 2026-12-07, recorded). No P0/P1 security/isolation failure in the verified surface. Percentages reported hereafter derive from THIS frozen denominator. NOTE: web-console VC statuses rest on the fidelity worker's recorded evidence (commit + next build + live browser), not on this agent's independent run — flagged for spot-re-verification, not counted as unverified.

@@ -6,10 +6,8 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 
 ## F-01/F-04 — Are the extra routes + storefront/design-library APPROVED or INVENTED?
 - **Question:** `/approvals`, `/clients`, `/school/*`, `/signup/*`, `ecommerce_storefront.html`, `reusable_design_library.html` exist in code/prototypes but match no approved role console in `02_DESIGN/Web_Console`. Approved or invented?
-- **Real-world risk:** a vendor/customer sees a screen no one approved (could mis-sell features) if invented; if approved they're just unfaithful and need fidelity restoration to count in the denominator.
-- **Options:** (a) Approved → restore to fidelity, add to denominator. (b) Invented → remove/hide (destructive — needs explicit approval). (c) Not sure → check against prototype catalog.
-- **SAFE DEFAULT APPLIED:** (c)-equivalent — the items stay OUT of the frozen denominator (already excluded with basis); NOT removed (removal = destructive, needs approval). I will run a prototype-catalog check to classify them.
-- **Status:** OPEN — AWAITING_OWNER.
+- **ANSWERED (owner, 2026-12-07):** **APPROVED** — the routes/screens are in-scope. Action taken: added 5 items to the frozen denominator (vendor approvals, client management, school web console, ecommerce storefront, reusable design library) per directive §7.2 (recorded owner-approved reason); queued fidelity restoration (F-05). NOT removed.
+- **Status:** RESOLVED.
 
 ## F-03 — Web landing for school_admin / Vice Principal / School Coordinator (C22 mobile-first)
 - **Question:** These roles are MOBILE-FIRST per C22; the approved prototypes are mobile apps. No approved web console exists. The web `/dashboard` is a generic shared landing.
