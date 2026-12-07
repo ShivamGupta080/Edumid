@@ -10,6 +10,11 @@ import { getRole, getToken } from '@/lib/session';
  * applications; Approve/Reject call the decision endpoints. Role is read from
  * the verified login (server-resolved) — non-super-admins see a notice, never
  * the decision controls.
+ *
+ * M3 fidelity (F-05a): Material You presentation matching the approved
+ * super_admin_console.html prototype (--primary #4F5BD5, --surface #FBF8FF,
+ * .btn-primary filled indigo, .btn-outline, C2/C41 vendor-application review).
+ * API logic unchanged — only the presentation.
  */
 export default function ApprovalsPage() {
   const [role, setRole] = useState<string | null>(null);
@@ -57,37 +62,74 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-2xl font-semibold">Vendor Applications</h1>
-      <p className="mt-1 text-sm text-slate-600">
+    <main className="mx-auto max-w-4xl p-6" style={{ background: 'var(--surface, #FBF8FF)' }}>
+      <h1 className="text-2xl font-semibold" style={{ color: 'var(--on-surface, #1A1B21)' }}>
+        Vendor Applications
+      </h1>
+      <p className="mt-1 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
         Approve or reject pending vendor applications. Only a super admin can act.
       </p>
 
       {!isSuperAdmin && role !== null && (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-6 text-center text-slate-600">
+        <div
+          className="mt-6 rounded-xl border p-6 text-center"
+          style={{
+            background: 'var(--surface, #FBF8FF)',
+            borderColor: 'var(--outline-variant, #C4C5CF)',
+            color: 'var(--on-surface-variant, #44464F)',
+          }}
+        >
           Super admin only.
         </div>
       )}
 
       {isSuperAdmin && (
         <>
-          {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+          {error && (
+            <p className="mt-4 text-sm" style={{ color: 'var(--error, #B3261E)' }}>
+              {error}
+            </p>
+          )}
           {loading ? (
-            <p className="mt-6 text-sm text-slate-500">Loading applications…</p>
+            <p className="mt-6 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+              Loading applications…
+            </p>
           ) : apps.length === 0 ? (
-            <div className="mt-6 rounded border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            <div
+              className="mt-6 rounded-xl border p-6 text-center text-sm"
+              style={{
+                background: 'var(--surface, #FBF8FF)',
+                borderColor: 'var(--outline-variant, #C4C5CF)',
+                color: 'var(--on-surface-variant, #44464F)',
+              }}
+            >
               No pending applications.
             </div>
           ) : (
-            <ul className="mt-6 divide-y rounded border border-slate-200 bg-white">
+            <ul
+              className="mt-6 divide-y overflow-hidden rounded-2xl border"
+              style={{
+                background: 'var(--surface, #FBF8FF)',
+                borderColor: 'var(--outline-variant, #C4C5CF)',
+                boxShadow: 'var(--elev-1, 0 1px 2px rgba(0,0,0,.08))',
+              }}
+            >
               {apps.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-4 p-4">
+                <li key={a.id} className="flex items-center justify-between gap-4 p-5">
                   <div>
-                    <p className="font-medium">{a.applicant_name || a.email}</p>
-                    <p className="text-sm text-slate-600">{a.email}</p>
-                    {a.phone && <p className="text-sm text-slate-500">{a.phone}</p>}
+                    <p className="font-medium" style={{ color: 'var(--on-surface, #1A1B21)' }}>
+                      {a.applicant_name || a.email}
+                    </p>
+                    <p className="text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+                      {a.email}
+                    </p>
+                    {a.phone && (
+                      <p className="text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+                        {a.phone}
+                      </p>
+                    )}
                     {a.created_at && (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs" style={{ color: 'var(--outline, #90909A)' }}>
                         Applied {new Date(a.created_at).toLocaleString()}
                       </p>
                     )}
@@ -96,14 +138,16 @@ export default function ApprovalsPage() {
                     <button
                       onClick={() => void decide(a.id, 'approve')}
                       disabled={busyId === a.id}
-                      className="rounded bg-[#1A237E] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                      className="rounded-lg px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50"
+                      style={{ background: 'var(--primary, #4F5BD5)' }}
                     >
                       {busyId === a.id ? '…' : 'Approve'}
                     </button>
                     <button
                       onClick={() => void decide(a.id, 'reject')}
                       disabled={busyId === a.id}
-                      className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-red-50 disabled:opacity-50"
+                      style={{ borderColor: 'var(--error, #B3261E)', color: 'var(--error, #B3261E)' }}
                     >
                       {busyId === a.id ? '…' : 'Reject'}
                     </button>
