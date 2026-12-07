@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4F5BD5">
+<title>EdumID · Reusable Design Library (Vendor Design Studio)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div id="dsHost"></div>
+<script src="design_studio.js"></script>
+<script>
+EdumDS.mount(document.getElementById('dsHost'), {
+  role: (new URLSearchParams(location.search).get('role') || 'designer'),
+  chrome: true
+});
+</script>
+</body></html>
