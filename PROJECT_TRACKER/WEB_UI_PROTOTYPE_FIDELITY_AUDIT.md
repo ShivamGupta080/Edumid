@@ -41,7 +41,7 @@ Approved prototypes: 15 HTML files. Implemented Next.js routes: 36 `page.tsx`.
 | 2 | `vendor_console.html` | Main Vendor | `/vendor`, `/vendor/finance`, `/vendor/photo-studio`, `/vendor/pipeline`, `/vendor/schools`, `/vendor/schools/[clientId]` | Routes EXIST — **UI generic (D/C)** |
 | 3 | `sub_vendor_console.html` | Sub Vendor | — | **MISSING route (E)** |
 | 4 | `production_manager_console.html` | Production Manager | — | **MISSING route (E)** |
-| 5 | `staff_console.html` | Staff (hub summarising 4 sub-consoles) | sub-consoles below | PARTIAL |
+| 5 | `staff_console.html` | Staff (hub summarising 4 sub-consoles) | `/staff` | **DONE (fd5adb5)** — role-switcher ported as `/staff`: 4-persona switcher (Designer/Accountant/Data Clerk/Operator), per-persona nav + dashboard; the 4 sub-consoles also keep their standalone routes |
 | 6 | `staff_accountant_console.html` | Accountant | `/accountant`, `/accountant/invoices` | Route EXISTS — **UI generic (D/C)** |
 | 7 | `staff_dataclerk_console.html` | Data Clerk | `/data-clerk`, `/data-clerk/imports` | Route EXISTS — **UI generic (D/C)** |
 | 8 | `staff_designer_console.html` | Designer / Pre-Press | `/design-studio` | Route EXISTS — **UI generic (D/C)** |
@@ -205,10 +205,19 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Demo teacher seeded** (`teacher@demo.edumid` / `EdumidDemo@123`) via `seed-demo-teacher.js`.
 - **Verified:** `tsc` 0, `next build` 0; live browser (teacher@demo.edumid, live Railway) — login routes to `/teacher`, M3 shell, nav switching (class/corrections/raise + tabs), 4 KPI tiles with honest values (0s — demo teacher has no class data yet), no `undefined`/`NaN`, no h-scroll.
 
+### ✅ Done: Staff role-switcher console (commit fd5adb5)
+- **5048-line `staff_console.html` ported as `/staff`** — a one-login, 4-persona switcher (a staff seat holds multiple sub-role memberships and switches between them). The 4 sub-consoles (accountant/data-clerk/designer/operator) keep their standalone routes; `/staff` consolidates them under one login.
+- **M3 design system extracted verbatim** → `src/styles/m3_staff.css` (56 KB).
+- **Shell + persona switcher** (`app/staff/layout.tsx` + `console-context.tsx`): `.app`/`.sidebar`/`.topbar`/`.sidebar-foot`; "View as" chips for Designer/Pre-Press, Accountant/Billing Clerk, Data Clerk, Machine Operator; per-persona sidebar nav from `STF_routesBy` (exact routes + groups + badges); generic "Staff seat" foot label (no hardcoded prototype mock name); topbar STF1.1 chip + title + search.
+- **Icons merged** into `src/components/lucide_icons.json` (106).
+- **Routed `staff` → `/staff`** (login map); was a shared `/dashboard` placeholder.
+- **Demo staff seeded** (`staff@demo.edumid` / `EdumidDemo@123`) via `seed-demo-staff.js`.
+- **Verified (main agent, independent):** `tsc` 0, `next build` 0 (`/staff` 8.83 kB prerendered); live browser (staff@demo.edumid, live Railway) — login routes to `/staff`; all 4 personas swap nav + dashboard + foot avatar/role correctly (Designer: Pre-Press group + Work Queue[2]; Accountant: Billing + Invoices[2]/Refunds[2]; Data Clerk: Data Cell + Bulk Photo Match[1]; Operator: Production Floor); dashboard KPI cards render with honest "No staff-scope time-series endpoint" placeholders (no fabricated data); scope banner "Only your own screens are listed (C73)"; no `undefined`/`NaN`; no h-overflow.
+
 ### Remaining roles (queued, role-by-role batches of ≤2)
-1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin DONE** (bfe939c); **Teacher DONE** (bb4fc7e)
-2. **Per-role `/dashboard` — PARTIAL.** teacher DONE (→ `/teacher`). Remaining roles on shared `/dashboard`:
-   - `staff` → `staff_console.html` (5047-line role-switcher hub summarising the 4 done sub-consoles) — NOT ported as a standalone route (PARTIAL, row 5). Big port.
+1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin DONE** (bfe939c); **Teacher DONE** (bb4fc7e); **Staff DONE** (fd5adb5)
+2. **Per-role `/dashboard` — essentially complete for roles with web prototypes.** teacher DONE (→ `/teacher`); staff DONE (→ `/staff`). Remaining roles on shared `/dashboard`:
+   - ~~`staff`~~ → **DONE** (fd5adb5) — `/staff` role-switcher ported.
    - `school_admin` (Principal), `student`, `parent` → **NO web console prototype exists** (mobile-only apps: principal_app, student_app, parent_app). A faithful web dashboard cannot be built for these without inventing UI (which the rules forbid). These roles are mobile-first per PRS C22; their web `/dashboard` stays a minimal role-aware landing until web prototypes are approved.
 
 ### Still needs owner decision
