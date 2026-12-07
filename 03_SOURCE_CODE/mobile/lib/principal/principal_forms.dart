@@ -116,17 +116,50 @@ class NewStudentScreen extends StatefulWidget {
 
 class _NewStudentScreenState extends State<NewStudentScreen> {
   final _name = TextEditingController();
-  final _cls = TextEditingController();
   final _guardian = TextEditingController();
   final _blood = TextEditingController();
   final _phone = TextEditingController();
   String _gender = 'Male';
   bool _submitting = false;
   String? _error;
+  // Class / Section select (prototype `.f-select`): every ACTIVE class in the
+  // school, shown as "Class <name> - <section>". Value = the class id, so the
+  // student is created INTO that class (backend persists class_id on create).
+  List<Map<String, dynamic>> _classes = [];
+  String? _classId; // null = "No class (assign later)"
+  bool _loadingClasses = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  Future<void> _loadClasses() async {
+    try {
+      final list = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = list
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _loadingClasses = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingClasses = false);
+    }
+  }
+
+  String _classLabel(Map<String, dynamic> c) {
+    final name = (c['name'] ?? '') as String;
+    final scope = (c['classScope'] ?? '') as String;
+    return scope.isEmpty ? 'Class $name' : 'Class $name - $scope';
+  }
 
   @override
   void dispose() {
-    _name.dispose(); _cls.dispose(); _guardian.dispose();
+    _name.dispose(); _guardian.dispose();
     _blood.dispose(); _phone.dispose();
     super.dispose();
   }
@@ -145,6 +178,7 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         'gender': _gender,
         'guardian': _guardian.text.trim(),
         'bloodGroup': _blood.text.trim(),
+        if (_classId != null) 'classId': _classId,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -192,7 +226,22 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
           PrField(label: 'Full Name', required: true,
               child: prInput(context, _name, hint: 'Student full name')),
           PrField(label: 'Class / Section',
-              child: prInput(context, _cls, hint: 'e.g. 10A')),
+              child: _loadingClasses
+                  ? prInput(context, TextEditingController(), hint: 'Loading classes…')
+                  : DropdownButtonFormField<String>(
+                      value: _classId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                          hintText: _classes.isEmpty ? 'No classes yet — add a class first' : 'Select class'),
+                      items: [
+                        const DropdownMenuItem<String>(
+                            value: null, child: Text('No class (assign later)')),
+                        for (final c in _classes)
+                          DropdownMenuItem<String>(
+                              value: c['id'] as String?, child: Text(_classLabel(c))),
+                      ],
+                      onChanged: (v) => setState(() => _classId = v),
+                    )),
           PrField(label: 'Parent Phone',
               child: prInput(context, _phone, hint: '10-digit number', icon: Icons.phone_outlined)),
         ]),

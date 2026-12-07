@@ -189,9 +189,21 @@ class _AddClassScreenState extends State<AddClassScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
+    // Pull-to-refresh re-loads BOTH active + deleted classes (deleted-list stays
+    // current). NotificationListener dismisses the keyboard as soon as the user
+    // scrolls — a focused Class-name TextField otherwise fights the scroll
+    // (ensureVisible on every tick), which is what made the list freeze.
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: NotificationListener<UserScrollNotification>(
+        onNotification: (n) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          return false;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
         // `.ac-hero`
         Container(
           padding: const EdgeInsets.all(16),
@@ -400,7 +412,9 @@ class _AddClassScreenState extends State<AddClassScreen> {
               ),
             ),
       ],
-    );
+          ),
+        ),
+      );
   }
 
   static String _fmtDate(dynamic iso) {

@@ -179,14 +179,31 @@ export class SchoolDataService {
     }
 
     const profile = this.profileFromDto(dto);
+    // Optional class assignment on create (prototype: "Class / Section" select).
+    // Foreign classId → 404, never another tenant's row.
+    let classId: string | null = null;
+    if (dto.classId !== undefined && dto.classId !== null && dto.classId !== '') {
+      const own = await this.pool.query(
+        `SELECT c.id FROM classes c
+           JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
+        [dto.classId, clientId],
+      );
+      if (!own.rows.length) {
+        throw new NotFoundException({ code: 'CLASS_NOT_FOUND', message: 'classId does not belong to your school' });
+      }
+      classId = dto.classId;
+    }
     try {
       const r = await this.pool.query(
-        `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile)
-         VALUES ($1,$2,$3,$4,$5)
-         RETURNING id, admission_no, full_name, roll_no, status`,
-        [clientId, dto.admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile)],
+        `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile, class_id)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         RETURNING id, admission_no, full_name, roll_no, status, class_id`,
+        [clientId, dto.admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile), classId],
       );
-      return { data: this.projectStudent(r.rows[0], profile) };
+      const row = r.rows[0];
+      const className = classId ? await this._className(clientId, classId) : null;
+      return { data: { ...this.projectStudent(row, profile), classId: row.class_id ?? null, className } };
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException({ code: 'ADMISSION_TAKEN', message: 'admissionNo already exists for this school' });
@@ -999,6 +1016,7 @@ export interface CreateStudentDto {
   gender?: string;
   guardian?: string;
   bloodGroup?: string;
+  classId?: string;
 }
 
 export interface UpdateStudentDto {
