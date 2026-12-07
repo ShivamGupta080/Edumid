@@ -692,6 +692,21 @@ export const internalAdminApi = {
       `/settings/${scope}`,
       { headers: auth(token) },
     ),
+
+  /** GET /admin/aggregates — platform-wide KPI counts (D-04, real DB data). */
+  aggregates: (token: string) =>
+    request<{
+      data: {
+        activeClients: number;
+        totalStudents: number;
+        totalVendors: number;
+        ordersInProduction: number;
+        openTickets: number;
+        pendingVerifications: number;
+        slaBreaches: number;
+        totalRevenue: number;
+      };
+    }>('/admin/aggregates', { headers: auth(token) }),
 };
 
 /* ============================================================================

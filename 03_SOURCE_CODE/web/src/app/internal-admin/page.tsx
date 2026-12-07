@@ -140,19 +140,51 @@ function useSettings(scope: string) {
   return { rows, error };
 }
 
+type Aggregates = {
+  activeClients: number;
+  totalStudents: number;
+  totalVendors: number;
+  ordersInProduction: number;
+  openTickets: number;
+  pendingVerifications: number;
+  slaBreaches: number;
+  totalRevenue: number;
+};
+
+/** D-04: platform-wide KPI counts from GET /admin/aggregates (real DB data). */
+function useAggregates() {
+  const [data, setData] = useState<Aggregates | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let alive = true;
+    internalAdminApi
+      .aggregates(token)
+      .then((r) => alive && setData(r.data ?? null))
+      .catch((e) => alive && setError(e?.message || 'Failed to load aggregates'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { data, error };
+}
+
 /* ------------------------------- dashboard ------------------------------- */
 
 function Dashboard({ go }: { go: (r: AdminNavKey) => void }) {
   const catalog = useCatalog();
+  const agg = useAggregates();
 
-  // KPI tiles: only real, derived-from-API values. Endpoints that 403 for the
-  // admin role (tickets/verifications/users/orders) render an honest "—".
+  // KPI tiles: only real, derived-from-API values (D-04: GET /admin/aggregates).
+  // Endpoints that 403 for the admin role (tickets/verifications/users/orders)
+  // render an honest "—".
   const kpis: { label: string; value: number | null; icon: string; route: AdminNavKey; danger?: boolean }[] = [
-    { label: 'Open support tickets', value: null, icon: 'inbox', route: 'tickets' },
-    { label: 'Pending verifications', value: null, icon: 'userCheck', route: 'verifications' },
-    { label: 'Active clients', value: null, icon: 'users', route: 'users' },
-    { label: 'Orders in production', value: null, icon: 'factory', route: 'sell' },
-    { label: 'SLA breaches today', value: null, icon: 'alert', route: 'tickets', danger: true },
+    { label: 'Open support tickets', value: agg?.data?.openTickets ?? null, icon: 'inbox', route: 'tickets' },
+    { label: 'Pending verifications', value: agg?.data?.pendingVerifications ?? null, icon: 'userCheck', route: 'verifications' },
+    { label: 'Active clients', value: agg?.data?.activeClients ?? null, icon: 'users', route: 'users' },
+    { label: 'Orders in production', value: agg?.data?.ordersInProduction ?? null, icon: 'factory', route: 'sell' },
+    { label: 'SLA breaches today', value: agg?.data?.slaBreaches ?? null, icon: 'alert', route: 'tickets', danger: true },
   ];
 
   const orgTiles: { label: string; value: number | string; icon: string; route: AdminNavKey; sub: string }[] = [
@@ -194,7 +226,7 @@ function Dashboard({ go }: { go: (r: AdminNavKey) => void }) {
             </div>
             <div className="kpi-value">{k.value == null ? <Dash /> : k.value}</div>
             <div className="kpi-compare">
-              <span className="cell-sub">No admin-scope aggregate endpoint</span>
+              <span className="cell-sub">{k.value != null ? 'Platform aggregate (live)' : 'No admin-scope aggregate endpoint'}</span>
             </div>
           </div>
         ))}
@@ -290,7 +322,7 @@ function Dashboard({ go }: { go: (r: AdminNavKey) => void }) {
             <Icon name="info" size={16} />
             <div>
               <strong>System status</strong>
-              Live backend reachable; admin-scope aggregates are not exposed yet.
+              Live backend reachable; platform aggregates exposed via /admin/aggregates.
             </div>
           </div>
         </div>
