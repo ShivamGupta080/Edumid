@@ -920,6 +920,56 @@ class Api {
   /// GET /student/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> studentSocialCards() => _sectionMap('/student/social-cards');
 
+  // ─────────────────────────── Teacher console ───────────────────────────
+
+  /// GET a teacher list endpoint → the `data` array. Real queues/rosters return
+  /// rows; honest-empty sections return `[]` with `meta.available:false`.
+  Future<List<dynamic>> _teacherList(String path) async {
+    final body = await _sectionMap(path);
+    final data = body['data'];
+    if (data is List) return data;
+    return <dynamic>[];
+  }
+
+  /// GET /teacher/profile — the teacher's own account + role (real `users`).
+  Future<Map<String, dynamic>> teacherProfile() => _sectionMap('/teacher/profile');
+
+  /// GET /teacher/classes — the teacher's assigned classes (real `user_classes`).
+  Future<List<dynamic>> teacherClasses() => _teacherList('/teacher/classes');
+
+  /// GET /teacher/students — roster in the teacher's assigned classes.
+  Future<List<dynamic>> teacherStudents() => _teacherList('/teacher/students');
+
+  /// GET /teacher/subjects — honest-empty until a teacher-subject table exists.
+  Future<Map<String, dynamic>> teacherSubjects() => _sectionMap('/teacher/subjects');
+
+  /// GET /teacher/timetable — honest-empty until a timetable table exists.
+  Future<Map<String, dynamic>> teacherTimetable() => _sectionMap('/teacher/timetable');
+
+  /// GET /teacher/verify-queue — proofs awaiting review (status=sent).
+  Future<List<dynamic>> teacherVerifyQueue() => _teacherList('/teacher/verify-queue');
+
+  /// GET /teacher/proof-queue — in-flight proofs for the school.
+  Future<List<dynamic>> teacherProofQueue() => _teacherList('/teacher/proof-queue');
+
+  /// GET /teacher/reprint-queue — reprint requests for the school.
+  Future<List<dynamic>> teacherReprintQueue() => _teacherList('/teacher/reprint-queue');
+
+  /// GET /teacher/corrections — correction requests for this teacher/school.
+  Future<List<dynamic>> teacherCorrections() => _teacherList('/teacher/corrections');
+
+  /// GET /teacher/notifications — the teacher's in-app notifications.
+  Future<Map<String, dynamic>> teacherNotifications() => _sectionMap('/teacher/notifications');
+
+  /// GET /teacher/tickets — complaints for the teacher's school.
+  Future<List<dynamic>> teacherTickets() => _teacherList('/teacher/tickets');
+
+  /// GET /teacher/deadlines — honest-empty until a deadline table exists.
+  Future<Map<String, dynamic>> teacherDeadlines() => _sectionMap('/teacher/deadlines');
+
+  /// GET /teacher/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> teacherSocialCards() => _sectionMap('/teacher/social-cards');
+
   /// GET /student/id-card/pdf?student_id= — a PARENT's ward digital copy.
   /// The service resolves the student strictly within the caller's school and
   /// blocks a student from reading another student's card (`?student_id=` 404).
