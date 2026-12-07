@@ -23,6 +23,7 @@ import { SchoolModule } from './modules/school/school.module';
 import { CommerceModule } from './modules/commerce/commerce.module';
 import { StudentIdentityModule } from './modules/student-identity/student-identity.module';
 import { StaffModule } from './modules/staff/staff.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { DesignModule } from './modules/design/design.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
@@ -108,6 +109,7 @@ const sessionConfig = () => ({
         CommerceModule,
         StudentIdentityModule,
         StaffModule,
+        AdminModule,
         DesignModule,
         QueueModule,
         ComplaintsModule,
