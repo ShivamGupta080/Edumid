@@ -889,6 +889,37 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /student/profile — the caller's own student profile (real `students`
+  /// table: fullName, admissionNo, rollNo, className, profile, customFields).
+  Future<Map<String, dynamic>> studentProfile() => _schoolMap('/student/profile');
+
+  /// GET a student section endpoint and return the parsed body map
+  /// ({data, meta}) — honest-empty sections carry `meta.available:false`.
+  Future<Map<String, dynamic>> _sectionMap(String path) async {
+    final r = await _get(path);
+    final body = jsonDecode(r.body);
+    if (body is Map) return Map<String, dynamic>.from(body);
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/timetable — honest-empty until a timetable table exists.
+  Future<Map<String, dynamic>> studentTimetable() => _sectionMap('/student/timetable');
+
+  /// GET /student/events — honest-empty until an events table exists.
+  Future<Map<String, dynamic>> studentEvents() => _sectionMap('/student/events');
+
+  /// GET /student/documents — honest-empty until a student-documents table exists.
+  Future<Map<String, dynamic>> studentDocuments() => _sectionMap('/student/documents');
+
+  /// GET /student/transport — honest-empty until a student-route table exists.
+  Future<Map<String, dynamic>> studentTransport() => _sectionMap('/student/transport');
+
+  /// GET /student/school-extras — honest-empty until a school-extras table exists.
+  Future<Map<String, dynamic>> studentSchoolExtras() => _sectionMap('/student/school-extras');
+
+  /// GET /student/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> studentSocialCards() => _sectionMap('/student/social-cards');
+
   /// GET /student/id-card/pdf?student_id= — a PARENT's ward digital copy.
   /// The service resolves the student strictly within the caller's school and
   /// blocks a student from reading another student's card (`?student_id=` 404).
