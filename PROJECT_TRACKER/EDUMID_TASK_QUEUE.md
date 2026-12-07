@@ -24,13 +24,13 @@ Running/deployed app: backend `https://edumid-production.up.railway.app` (svc ed
 - `03_SOURCE_CODE/web/src/app/staff/{layout,page,console-context}.tsx`, `m3_staff.css`, modified `api.ts`, `login.ts`, `_probe.js`, `seed-demo-staff.js`, `backend/migrations*/`, untracked `2026-12-01-school-notices-complaints.sql` — active uncommitted build on `main`. Preserve; work around; never commit/edit.
 
 ## FREEZE STATUS
-Denominator NOT frozen. Phase B (requirements/prototype/role coverage matrix) is required to freeze it. Until frozen, percentages are NOT quoted. Queue below is seeded from Phase A evidence + the existing fidelity audit; items are re-verified, not trusted.
+**DENOMINATOR FROZEN 2026-12-07** — 35 in-scope items (25 role-surface + 10 critical journeys), per `PROJECT_TRACKER/PHASE_B_REQUIREMENT_MATRIX.md`. Percentages ARE now quoted from this frozen denominator: **12/35 ≈ 34% VERIFIED COMPLETE** (12 web consoles VC on recorded worker/audit evidence; 0 journeys fully E2E yet; remainder PARTIAL/UNVERIFIED/BLOCKED-owner). Denominator is not changed to inflate the %; any change needs an owner-approved reason. Out-of-scope items (Driver GPS, Phase 1, ecommerce/design-library, extra /school routes, mobile-only dashboards) are excluded with recorded basis.
 
 ## QUEUE
 
 | ID | Priority | Type | Item | Depends on | Status | Required skill chain | Evidence ref | Claimed by / at |
 |---|---|---|---|---|---|---|---|---|
-| B-01 | P1 | VERIFICATION | Build Phase B role/requirement/prototype coverage matrix; FREEZE denominator | — | QUEUED | edumid-governance, edumid-design-artifacts, edumid-m3-prototype, scope-creep-detector | 02_DESIGN prototypes, PRS §9/C-rows | — |
+| B-01 | P1 | VERIFICATION | Build Phase B role/requirement/prototype coverage matrix; FREEZE denominator | — | DONE_VERIFIED (denominator FROZEN = 35 in-scope items; 12/35 ≈ 34% VC; see PHASE_B_REQUIREMENT_MATRIX.md) | edumid-governance, edumid-design-artifacts, edumid-m3-prototype, scope-creep-detector | PHASE_B_REQUIREMENT_MATRIX.md | agent 2026-12-07 |
 | D-01 | P1 | DEFECT | Audit untracked migration `2026-12-01-school-notices-complaints.sql` — outside 00NN chain; does it have a decision ID? owner approval? rollback? | — | OPEN-DEFECT (see DEFECT_REGISTER.md D-01: out-of-chain, divergent schema, fresh-DB hazard, no decision ID) | edumid-m1-backend, postgres-patterns, edumid-governance | DEFECT_REGISTER.md D-01 | agent 2026-12-07 |
 | D-02 | P1 | VERIFICATION | Backend contract/auth/tenant-scope audit across 31 modules (mock/hardcoded responses, missing routes, role+scope checks, persistence) — backend-first per §12.3 | B-01 (partial) | DONE_VERIFIED (E3: live login/token/scope/persistence; see BACKEND_API_AUDIT.md) | edumid-m1-backend, edumid-backend-e2e, nestjs-patterns, production-audit | BACKEND_API_AUDIT.md | agent 2026-12-07 |
 | D-03 | P1 | DEFECT | Staff gate-scan persists audit-only (`persisted:'audit_only'`) — no gate_scans/attendance table (C16). Needs PRS gate-scan migration = OWNER-GATED schema | D-02 | BLOCKED (owner schema) | edumid-m1-backend, postgres-patterns, edumid-governance | BACKEND_API_AUDIT.md §5, staff.service.ts:100 | — |
