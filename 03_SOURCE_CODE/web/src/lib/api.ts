@@ -656,6 +656,45 @@ export function normalizeLogin(res: LoginResponse): LoginResult {
 }
 
 /* ============================================================================
+ * Internal Admin console — the Admin role's own scope (AD1). Unlike the Super
+ * Admin surface above, the admin's authority is OWN-SCOPE (BR-004): tickets,
+ * vendor applications, verifications, staff/Ps/clients, finance settlement and
+ * the audit trail all re-check scope/permission server-side and the current
+ * backend does not expose admin-scoped list endpoints for them, so those views
+ * honestly render empty. What IS reachable today: the shared EDUM_CATALOG
+ * (public/commerce source of truth) and platform settings read via
+ * /settings/:scope. Everything else stays honest-empty — never mocked.
+ * ========================================================================== */
+export const internalAdminApi = {
+  /** GET /public/catalog — EDUM_CATALOG, the shared product catalogue. */
+  catalogue: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        sku: string;
+        name: string;
+        category: string;
+        slug?: string;
+        line?: string;
+        status?: string;
+        desc?: string;
+        unit?: string;
+        moq?: number;
+        rate?: number;
+        channel_rates?: Record<string, number>;
+      }[];
+      total?: number;
+    }>('/public/catalog', { headers: auth(token) }),
+
+  /** GET /settings/:scope — platform settings key/values (read-only here). */
+  listSettings: (token: string, scope: string) =>
+    request<{ data: { key: string; value: string; role?: string | null }[] }>(
+      `/settings/${scope}`,
+      { headers: auth(token) },
+    ),
+};
+
+/* ============================================================================
  * Operations (operator, C45) — modules/ops/ops.controller.ts.
  * The operator's REAL surface is ONE endpoint: POST /ops/stages/:assignmentId/
  * progress (assigned-operator only, validated in OpsService.recordStageProgress).

@@ -21,6 +21,7 @@ export function normalizeMobile(raw: string): string {
 
 const ROLE_DASHBOARD: Record<string, string> = {
   super_admin: '/admin',
+  admin: '/internal-admin',
   main_vendor: '/vendor',
   vendor_admin: '/vendor',
   sub_vendor: '/sub-vendor',
