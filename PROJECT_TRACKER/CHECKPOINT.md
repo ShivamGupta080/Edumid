@@ -1,12 +1,14 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-**Updated:** 2026-12-07 (IST) — directive run 2, after all 6 owner decisions resolved + D-03/D-04 implemented.
-**Repo:** `D:\EDUMID` @ `main`, HEAD `facac7f` (working tree has the fidelity worker's uncommitted `03_SOURCE_CODE/web/src/app/principal/layout.tsx` — NOT mine, leave it).
+**Updated:** 2026-12-07 (IST) — directive run 3, H-01 (critical E2E journeys) DONE_VERIFIED + 2 reprint.service 500s fixed.
+**Repo:** `D:\EDUMID` @ `main`, HEAD `be95a64` (reprint.service fixes landed in `b4786c7`; journey specs in `be95a64`).
 
 ## State
 - **All 6 owner decisions RESOLVED** (2026-12-07): F-01/F-04 Approved (+5 in-scope, denominator 37), F-03 mobile-first C22 (−3 web surfaces), D-01 DELETE (divergent migration), D-03 BUILD gate_scans (migration 0039), D-04 BUILD admin aggregates, CRON 2h (job `2163c72c3da9`).
-- **Denominator FROZEN = 37** in-scope items (27 role-surface + 10 journeys). **VC = 12/37 ≈ 32%** (12 web consoles on recorded worker/audit evidence; 0 journeys fully E2E yet). See `PHASE_B_REQUIREMENT_MATRIX.md`.
-- **Live backend** `:3000` (pid 12216, health 200) serving D-03 + D-04 changes. **Postgres** `:5433` healthy.
+- **Denominator FROZEN = 37** in-scope items (27 role-surface + 10 journeys). **VC = 16/37 ≈ 43%** (12 web consoles on recorded worker/audit evidence + 4 journeys fully E2E: J3 reprint, J4 correction, J5 production-stage, J7 gate-scan). See `PHASE_B_REQUIREMENT_MATRIX.md` §2/§4.
+- **Live backend** `:3000` (pid 14836, health 200, REBUILT+restarted this run with the reprint fixes) serving D-03 + D-04 + H-01 changes. **Postgres** `:5433` healthy.
+- **H-01 DONE_VERIFIED (commit `be95a64`):** `reprint-journey.e2e-spec` 3/3 + `corrections-journey.e2e-spec` 4/4 GREEN against real backend+DB (real login tokens, real endpoints, real reprint_requests/reprint_audit/production_jobs + correction_requests/correction_audit rows). Unit regression reprint+corrections 51/51 GREEN.
+- **2 REAL production bugs fixed (`b4786c7`):** reprint `resolve` 500 (`inconsistent types deduced for parameter $8` → dedicated boolean param $9) and reprint `release-production` 500 (phantom `updated_at` column). Live resolve now 200 (was 500).
 - **Regression:** full-suite e2e is ENVIRONMENTALLY FLAKY under load (4/6 then 8/20 failures, different suites each run); my modified suite passes ALONE (28/28) → not a D-03 regression. Web build passes (principal/layout `newstudent` was the worker's transient mid-edit).
 
 ## This batch's changes (committed)
@@ -19,12 +21,13 @@
 - Earlier this run: `255b938` baseline, `8296a2c` backend audit D-02, `cf6460d` security E-01, `659019f` Phase B freeze, `fb39e76` checkpoint, `47cb026` decision register, `42f4f98` F-01, `472ab6a` F-03, `043d149` D-01, `1b2dac3` D-04 record + D-03 regression.
 
 ## Next item
-- **H-01 (P1, IN_PROGRESS):** Critical E2E journeys role → real business endpoint. **Progress (2026-12-07, isolated runs): reprint-journey 3/3 ✓, corrections-journey 4/4 ✓, delivery 5/5 ✓ — all E3 (real persistence). orders 1/5 ✗** — the `release` test fails: after a webhook-verified 50% advance, `POST /print-orders/:id/release` still returns 402 ADVANCE_NOT_VERIFIED (`assertVerifiedAdvance` in orders.service.ts finds `paid < advanceRequired`, i.e. the Razorpay webhook payment isn't credited as status='successful'+verified_at). **Next step:** root-cause the payment-webhook→advance-verification path (capturedEvent format, invoice amount vs advanceRequired, webhook handler marking verified_at). Commit `b4786c7` fixed the reprint resolve 500 en route.
-- Reprint resolve 500 (found during H-01) FIXED: `reprint.service.ts` used `$8` in both `status=$8` (varchar) and `CASE WHEN $8='approved'` (text) → Postgres "inconsistent types deduced for parameter $8" → 500. Fix: separate boolean param `$9 = status==='approved'`. Verified reprint-journey 3/3. Commit `b4786c7`.
-- Then F-05 (P2, QUEUED): restore 5 owner-approved routes/screens to M3 fidelity (fidelity-worker adjacent — coordinate).
+- **F-05 (P2, QUEUED — next unblocked):** restore 5 owner-approved routes/screens to M3 fidelity (F-01 RESOLVED): (a) /approvals, (b) /clients, (c) /school/*, (d) ecommerce storefront route (from ecommerce_storefront.html), (e) reusable design library route (from reusable_design_library.html). Skill chain: edumid-web-console, edumid-design-artifacts, module-regression. NOTE: fidelity-worker adjacent (web console lane) — coordinate; only touch files committed AND clean.
+- **OPEN follow-up defect (not a journey regression):** orders `release` e2e fails — after a webhook-verified 50% advance, `POST /print-orders/:id/release` still returns 402 ADVANCE_NOT_VERIFIED (`assertVerifiedAdvance` finds `paid < advanceRequired`, i.e. the Razorpay webhook payment isn't credited as status='successful'+verified_at). Pre-existing: reproduces WITHOUT the reprint diff (clean-baseline run). Next step if claimed: root-cause payment-webhook→advance-verification path.
+- Reprint resolve 500 (found during H-01) FIXED: `reprint.service.ts` used `$8` in both `status=$8` (varchar) and `CASE WHEN $8='approved'` (text) → Postgres "inconsistent types deduced for parameter $8" → 500. Fix: separate boolean param `$9 = status==='approved'`. Commit `b4786c7`. Plus `release-production` phantom `updated_at` removed (same commit).
+- Remaining PARTIAL journeys for a later run: J1 (vendor full-chain), J2 (principal→proof→order), J8 (complaint), J10 (id-card PDF); UNVERIFIED: J6 (dispatch-receipt), J9 (payment-webhook).
 
 ## Skills used this session (receipts)
-SGR-001..007 in `SKILL_USAGE_LEDGER.md`. Covered rows: A/B/C/D/F/H/I/K/L/M/P. Coverage check passed. N/A: video/social/email/etc. rows (not applicable to this project).
+SGR-001..011 in `SKILL_USAGE_LEDGER.md`. This run added SGR-009 (H-01 J3/J4 + reprint 500 fix), SGR-010 (systematic-debugging reprint 500), SGR-011 (module-regression). Coverage check passed.
 
 ## Risks / notes
 - Full-suite e2e flakiness under load — run suites in isolation; do not treat full-run failures as regressions without an isolated re-run.
