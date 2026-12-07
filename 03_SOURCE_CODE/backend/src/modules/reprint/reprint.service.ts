@@ -596,7 +596,7 @@ export class ReprintService {
     const jobId = job.rows[0].id;
     const upd = await this.pool.query(
       `UPDATE reprint_requests
-          SET status = 'in_production', linked_order_id = $1, linked_subbatch_id = $2, updated_at = now()
+          SET status = 'in_production', linked_order_id = $1, linked_subbatch_id = $2
         WHERE id = $3 RETURNING *`,
       [row.order_id, jobId, id],
     );
@@ -819,10 +819,22 @@ export class ReprintService {
               quantity = $6,
               approver_id = $7,
               status = $8,
-              approved_at = CASE WHEN $8 = 'approved' THEN now() ELSE approved_at END,
+              approved_at = CASE WHEN $9 THEN now() ELSE approved_at END,
               routing_target = $10
-        WHERE id = $9 RETURNING *`,
-      [responsibility, rateSource, unitPrice, totalCharge, billable, quantity, user.sub, status, id, routingTarget],
+        WHERE id = $11 RETURNING *`,
+      [
+        responsibility,          // $1
+        rateSource,              // $2
+        unitPrice,               // $3
+        totalCharge,             // $4
+        billable,                // $5
+        quantity,                // $6
+        user.sub,                // $7
+        status,                  // $8
+        status === 'approved',   // $9 (boolean — avoids the $8 type-deduction conflict)
+        routingTarget,           // $10
+        id,                      // $11
+      ],
     );
 
     // C57/C31: approvals AND adjustments are audited. Re-resolving a decided reprint
