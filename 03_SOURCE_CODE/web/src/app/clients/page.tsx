@@ -7,6 +7,15 @@ import { getRole, getToken } from '@/lib/session';
 
 type Client = { id: string; school_code: string; name: string };
 
+/**
+ * Clients / schools workspace selector. GET /clients (scoped to the caller's
+ * role/tenant) lists schools; selecting one opens its operations workspace.
+ *
+ * M3 fidelity (F-05b): Material You presentation matching the approved
+ * vendor_console.html client cards (--primary #4F5BD5, --surface #FBF8FF,
+ * --on-surface #1A1B21, --outline #90909A, C72 linked-vendor scope). API logic
+ * unchanged — only the presentation.
+ */
 export default function ClientsPage() {
   const [role, setRole] = useState<string | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
@@ -31,30 +40,49 @@ export default function ClientsPage() {
   const isVendor = role === 'vendor_admin' || role === 'main_vendor' || role === 'school_admin';
 
   return (
-    <main className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-semibold">Clients</h1>
-      <p className="mt-1 text-sm text-slate-600">
+    <main className="mx-auto max-w-6xl p-6" style={{ background: 'var(--surface, #FBF8FF)' }}>
+      <h1 className="text-2xl font-semibold" style={{ color: 'var(--on-surface, #1A1B21)' }}>
+        Clients
+      </h1>
+      <p className="mt-1 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
         {isVendor
           ? 'Schools / clients scoped to your account. Select one to open its operations workspace.'
           : 'Client access is scoped by the backend to your role.'}
       </p>
 
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="mt-4 text-sm" style={{ color: 'var(--error, #B3261E)' }}>
+          {error}
+        </p>
+      )}
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-500">Loading clients…</p>
+        <p className="mt-6 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+          Loading clients…
+        </p>
       ) : clients.length === 0 ? (
-        <p className="mt-6 text-sm text-slate-600">No clients yet.</p>
+        <p className="mt-6 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+          No clients yet.
+        </p>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {clients.map((c) => (
             <Link
               key={c.id}
               href={`/clients/${c.id}`}
-              className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#1A237E] hover:shadow"
+              className="rounded-2xl border p-5 transition hover:shadow-md"
+              style={{
+                background: 'var(--surface, #FBF8FF)',
+                borderColor: 'var(--outline-variant, #C4C5CF)',
+                boxShadow: 'var(--elev-1, 0 1px 2px rgba(0,0,0,.08))',
+              }}
             >
-              <p className="font-medium text-[#1A237E]">{c.name}</p>
-              <p className="mt-1 text-sm text-slate-500">{c.school_code}</p>
+              <p className="font-medium" style={{ color: 'var(--primary, #4F5BD5)' }}>
+                {c.name}
+              </p>
+              <p className="mt-1 text-sm" style={{ color: 'var(--on-surface-variant, #44464F)' }}>
+                {c.school_code}
+              </p>
             </Link>
           ))}
         </div>
