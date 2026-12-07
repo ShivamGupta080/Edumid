@@ -60,7 +60,7 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | J5 | Production stage advance (queue→print→QC→dispatch) | PM + Operator | stage advanced + QC disposition | VC | orders.e2e-spec: happy path quote→accept→order→release→start-printing (4 audited actions); QC valid/invalid disposition (C31); release requires verified advance (C69/C82) |
 | J6 | Dispatch → school receipt confirm (C26) | Vendor → Principal | delivery receipt recorded | UNVERIFIED | |
 | J7 | Gate scan (C16) → staff record | School Staff | audit event + persisted gate_scans row | VC | D-03 RESOLVED (owner BUILD, migration 0039); student-identity-staff-finance.e2e-spec asserts `persisted:true` + real `gate_scans` row + audit_events; live E2E verified |
-| J8 | Complaint open → triage → close (C37/C44) | Principal + Vendor | complaint resolved, SLA kept | PARTIAL | complaints table + service exist (0016); E2E pending |
+| J8 | Complaint open → triage → close (C37/C44) | Principal + Vendor | complaint resolved, SLA kept | VC | complaints-journey.e2e-spec 2/2 (raise open → assign triage C37 → resolve (no auto-close) → confirm-close closed; REAL complaints + complaint_events rows + audit history created/assigned/resolved/confirmed/closed; cross-tenant isolation empty-not-leak asserted). + live UUID guard fix (garbage id 404 was 500), commit 3c63a7f |
 | J9 | Payment → webhook → invoice reconciled (C87) | Vendor | payment Successful + ledger reconcile | UNVERIFIED | Razorpay env-gated; webhook pattern documented |
 | J10 | ID card PDF download (class-wise, role-scoped) | Principal/Teacher | PDF generated from live project design | PARTIAL | id-card.pdf.ts exists; role-scope matrix documented |
 

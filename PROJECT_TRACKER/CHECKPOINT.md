@@ -1,7 +1,7 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
 **Updated:** 2026-12-07 (IST) — directive run 3, H-01 (critical E2E journeys) DONE_VERIFIED + 2 reprint.service 500s fixed + orders release e2e pollution fixed.
-**Repo:** `D:\EDUMID` @ `main`, HEAD `0439b7d` (F-05(c) /school/* M3; F-05(b) `8a99ca7`; F-05(a) `b2abe95`; F-05(e) `a6f588c`; F-05(d) `c2481a4`; SGR-014→018; orders release e2e fix `6f4b55b`).
+**Repo:** `D:\EDUMID` @ `main`, HEAD `3c63a7f` (J8 complaint journey VC + loadOwn UUID guard; F-05(c) `0439b7d`; F-05(b) `8a99ca7`; F-05(a) `b2abe95`; F-05(e) `a6f588c`; F-05(d) `c2481a4`; SGR-014→019; orders release e2e fix `6f4b55b`).
 
 ## State
 - **All 6 owner decisions RESOLVED** (2026-12-07): F-01/F-04 Approved (+5 in-scope, denominator 37), F-03 mobile-first C22 (−3 web surfaces), D-01 DELETE (divergent migration), D-03 BUILD gate_scans (migration 0039), D-04 BUILD admin aggregates, CRON 2h (job `2163c72c3da9`).
@@ -24,7 +24,7 @@
 - **F-05 (P2, DONE_VERIFIED):** all 5 owner-approved routes/screens restored to M3 fidelity (F-01 RESOLVED): (d) ecommerce storefront — **DONE_VERIFIED (c2481a4)**, (e) reusable design library — **DONE_VERIFIED (a6f588c)**, (a) /approvals — **DONE_VERIFIED (b2abe95)**, (b) /clients — **DONE_VERIFIED (8a99ca7)**, (c) /school/* — **DONE_VERIFIED (0439b7d)** (M3 token palette portal-wide via globals.css :root + tailwind.config.ts; principal reach + computed styles verified). Skill chain: edumid-web-console, edumid-design-artifacts, module-regression. NEXT unblocked queue item below.
 - **orders release advance-webhook 402 FIXED (`6f4b55b`):** ROOT-CAUSED — the e2e reused FIXED `gateway_ref='pay_rel_1'` + event `'evt_rel_1'` on the shared dev DB → on re-runs the Razorpay webhook was an idempotent duplicate no-op (event already processed) → the fresh invoice never got its payment credited → `paid=0` → release 402. NOT a product bug (idempotency correct); test-data pollution (same hygiene as unique school_code). Fixed unique-per-run identifiers. Verified orders 5/5; full critical cluster (reprint+corrections+orders+delivery) 17/17 GREEN.
 - Reprint resolve 500 (found during H-01) FIXED: `reprint.service.ts` used `$8` in both `status=$8` (varchar) and `CASE WHEN $8='approved'` (text) → Postgres "inconsistent types deduced for parameter $8" → 500. Fix: separate boolean param `$9 = status==='approved'`. Commit `b4786c7`. Plus `release-production` phantom `updated_at` removed (same commit).
-- Remaining PARTIAL journeys for a later run: J1 (vendor full-chain), J2 (principal→proof→order), J8 (complaint), J10 (id-card PDF); UNVERIFIED: J6 (dispatch-receipt), J9 (payment-webhook).
+- Remaining PARTIAL journeys for a later run: J1 (vendor full-chain), J2 (principal→proof→order), J10 (id-card PDF); UNVERIFIED: J6 (dispatch-receipt), J9 (payment-webhook). **J8 complaint journey VC (3c63a7f)** — complaints-journey 2/2 + live UUID guard fix (garbage id 404 was 500). NEXT: J2 (principal→proof→order).
 
 ## Skills used this session (receipts)
 SGR-001..012 in `SKILL_USAGE_LEDGER.md`. This run added SGR-009 (H-01 J3/J4 + reprint 500 fix), SGR-010 (systematic-debugging reprint 500), SGR-011 (module-regression), SGR-012 (systematic-debugging orders release 402 + e2e). Coverage check passed.
