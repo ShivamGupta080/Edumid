@@ -14,11 +14,8 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **Status:** RESOLVED.
 
 ## D-01 — Disposal of out-of-chain divergent migration `2026-12-01-school-notices-complaints.sql`
-- **Question:** The untracked file redefines `complaints`/`notices` with a REDUCED schema (missing raised_by/category_id/SLA cols the service INSERTs). Fresh-DB hazard; no decision ID.
-- **Real-world risk:** a new environment (staging/demo/new client) that applies it gets an incomplete `complaints` → complaints feature 500s at runtime; the demo breaks on complaints.
-- **Options:** (a) Delete the redundant file (recommended — 0016/0028 already correct). (b) Re-derive as additive `0039_…` (ALTER ... ADD COLUMN IF NOT EXISTS). (c) Keep as-is, never apply to fresh DB, record a decision ID.
-- **SAFE DEFAULT APPLIED:** (c) — file PRESERVED (owner's untracked work; deleting = destructive without approval); recorded as OPEN defect; no fresh-DB application. To actually delete or re-derive needs the owner's explicit yes.
-- **Status:** OPEN — AWAITING_OWNER.
+- **ANSWERED (owner, 2026-12-07):** **DELETE.** The untracked divergent file (reduced schema; no raised_by/category_id/sla) was removed from `03_SOURCE_CODE/backend/migrations/`. Rollback backup: `/tmp/rollback-2026-12-01-school-notices-complaints.sql` (sha256 `ba76dbee23c1719a38641a13c0d08386e0ecc950a025bb636fd83dc7e7a7d9d4`). The real chain (`migrations_chain/0016_complaints.sql`, `0028_notices_read_at.sql`) is untouched.
+- **Status:** RESOLVED.
 
 ## D-03 — Staff gate-scan persistence (C16)
 - **Question:** `staff.service.ts:100` gate-scan returns `persisted:'audit_only'` — validated + audit event, but NO `gate_scans`/`attendance` table, so scans are not queryable.
