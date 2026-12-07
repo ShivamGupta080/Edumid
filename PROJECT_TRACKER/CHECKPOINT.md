@@ -19,7 +19,8 @@
 - Earlier this run: `255b938` baseline, `8296a2c` backend audit D-02, `cf6460d` security E-01, `659019f` Phase B freeze, `fb39e76` checkpoint, `47cb026` decision register, `42f4f98` F-01, `472ab6a` F-03, `043d149` D-01, `1b2dac3` D-04 record + D-03 regression.
 
 ## Next item
-- **H-01 (P1, QUEUED):** Critical E2E journeys role → real business endpoint (reprint submit/approve/resolve, correction, order, production stage) with real persistence + regression coverage. Depends on D-02/E-01 (done). Skill chain: `edumid-backend-e2e`, `module-regression`, `verification-before-completion`. Demo users: `principal@demo.edumid` / `mainvendor@demo.edumid` / `superadmin@demo.edumid` (pw `EdumidDemo@123`), DEMO100 school, backend `:3000`.
+- **H-01 (P1, IN_PROGRESS):** Critical E2E journeys role → real business endpoint. **Progress (2026-12-07, isolated runs): reprint-journey 3/3 ✓, corrections-journey 4/4 ✓, delivery 5/5 ✓ — all E3 (real persistence). orders 1/5 ✗** — the `release` test fails: after a webhook-verified 50% advance, `POST /print-orders/:id/release` still returns 402 ADVANCE_NOT_VERIFIED (`assertVerifiedAdvance` in orders.service.ts finds `paid < advanceRequired`, i.e. the Razorpay webhook payment isn't credited as status='successful'+verified_at). **Next step:** root-cause the payment-webhook→advance-verification path (capturedEvent format, invoice amount vs advanceRequired, webhook handler marking verified_at). Commit `b4786c7` fixed the reprint resolve 500 en route.
+- Reprint resolve 500 (found during H-01) FIXED: `reprint.service.ts` used `$8` in both `status=$8` (varchar) and `CASE WHEN $8='approved'` (text) → Postgres "inconsistent types deduced for parameter $8" → 500. Fix: separate boolean param `$9 = status==='approved'`. Verified reprint-journey 3/3. Commit `b4786c7`.
 - Then F-05 (P2, QUEUED): restore 5 owner-approved routes/screens to M3 fidelity (fidelity-worker adjacent — coordinate).
 
 ## Skills used this session (receipts)

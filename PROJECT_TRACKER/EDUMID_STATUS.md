@@ -13,6 +13,7 @@ VERIFIED NUMBERS (E3/E4 evidence; denominator FROZEN = 37 in-scope items per PHA
 - Full-suite e2e run (34 suites) shows ENVIRONMENTAL FLAKINESS: 8 suites/20 tests failed under load (first run 4/6, second 8/20 — different suites each run, broad unrelated areas, wild timing). My modified suite passes ALONE (28/28) → the full-run failures are shared-state/memory-pressure noise, NOT a D-03 regression. Documented, not a defect in D-03.
 - Owner decision D-04 RESOLVED (BUILD admin-scope aggregates, 2026-12-07): DONE — GET /admin/aggregates platform-scoped (super_admin only), real DB counts; e2e 3/3; live 200 (4744/1423/503/264/0/769/0/117000)/403/401; web Dashboard KPIs wired (build passes)
 - Web build note: principal/layout.tsx `newstudent` TITLES key was mid-edit (fidelity worker) — transient; build now passes. My D-04 web files compile clean.
+- H-01 (critical E2E journeys) IN_PROGRESS (2026-12-07, isolated e2e): reprint-journey 3/3 ✓, corrections-journey 4/4 ✓, delivery 5/5 ✓ (E3 real persistence); orders release 1/5 ✗ (advance-webhook verification — `assertVerifiedAdvance` not crediting the Razorpay webhook payment). Reprint resolve 500 root-caused + fixed (commit b4786c7: $8 varchar/text type-deduction conflict → separate boolean param $9). Next: root-cause orders advance path.
 - Backend health: local :3000 = OK, prod = OK
 - Login/token: principal → 200 school_admin; mainvendor → 200 vendor_admin; role server-resolved
 - Role escalation: login body role=super_admin → 400 REJECTED; anon → 401
