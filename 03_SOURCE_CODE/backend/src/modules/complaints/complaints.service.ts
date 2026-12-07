@@ -196,6 +196,11 @@ export class ComplaintsService {
 
   /** Load the caller's OWN complaint or 404 (shared by all mutations). */
   private async loadOwn(user: AuthedUser, complaintId: string) {
+    // UUID-format guard (empty-not-leak convention): a garbage / non-UUID id
+    // must 404, never hit pg and 500 with `invalid input syntax for type uuid`.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(complaintId)) {
+      throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
+    }
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
