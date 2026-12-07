@@ -62,7 +62,7 @@ Legend: W = web console surface, M = mobile app surface. Status: `VC` VERIFIED C
 | J7 | Gate scan (C16) → staff record | School Staff | audit event + persisted gate_scans row | VC | D-03 RESOLVED (owner BUILD, migration 0039); student-identity-staff-finance.e2e-spec asserts `persisted:true` + real `gate_scans` row + audit_events; live E2E verified |
 | J8 | Complaint open → triage → close (C37/C44) | Principal + Vendor | complaint resolved, SLA kept | VC | complaints-journey.e2e-spec 2/2 (raise open → assign triage C37 → resolve (no auto-close) → confirm-close closed; REAL complaints + complaint_events rows + audit history created/assigned/resolved/confirmed/closed; cross-tenant isolation empty-not-leak asserted). + live UUID guard fix (garbage id 404 was 500), commit 3c63a7f |
 | J9 | Payment → webhook → invoice reconciled (C87) | Vendor | payment Successful + ledger reconcile | UNVERIFIED | Razorpay env-gated; webhook pattern documented |
-| J10 | ID card PDF download (class-wise, role-scoped) | Principal/Teacher | PDF generated from live project design | PARTIAL | id-card.pdf.ts exists; role-scope matrix documented |
+| J10 | ID card PDF download (class-wise, role-scoped) | Principal/Teacher | PDF generated from live project design | VC | id-card-pdf.e2e-spec 4/4 (single-student watermarked %PDF-1.4 Digital Copy, content-type application/pdf, id-card-ADM-9101.pdf; class-wise /id-cards/class-pdf role-scoped principal renders %PDF-1.4 id-cards-*.pdf from live template design; garbage student_id 404 empty-not-leak; other-campus student 404 cross-tenant). Commits b123881 + f3614b8 |
 
 ## §3 OUT OF SCOPE / BLOCKED (excluded from denominator with recorded basis)
 | Item | Basis (directive/PRS/owner) |
