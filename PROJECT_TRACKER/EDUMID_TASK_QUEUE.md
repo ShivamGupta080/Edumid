@@ -1,0 +1,43 @@
+# EDUMID — Master Directive Task Queue
+
+Directive source: `EdumID_Hermes_Master_Directive.md` (Hermes attachment). Governing repo rules: `AGENTS.md`, `.hermes.md`, `00_MASTER_KNOWLEDGE/*`, PRS, owner rulings.
+
+## PATH MAP (verified 2026-12-07, Phase A)
+
+Write zone = only these folders, only files tied to the active queue item:
+
+| Part | Path |
+|---|---|
+| Backend (NestJS, svc edumid-m1) | `03_SOURCE_CODE/backend/` (src/modules/* = 31 modules; migrations chain `src/migrations` + `04_DATABASE/migrations`) |
+| Web console (Next.js) | `03_SOURCE_CODE/web/` (src/app/* = 46 routes; src/lib/api.ts, login.ts; src/styles/m3_*.css) |
+| Mobile role apps (Flutter) | `03_SOURCE_CODE/mobile/` |
+| Approved prototypes (source of truth) | `02_DESIGN/Web_Console/*.html` (15), `02_DESIGN/Mobile_Design/*.html` |
+| Database migrations | `04_DATABASE/migrations/` (41, 00NN chain), `backend/migrations{,_chain}/` |
+| Master knowledge / PRS / decisions | `00_MASTER_KNOWLEDGE/` |
+| Tracking + audit reports (THIS queue lives here) | `PROJECT_TRACKER/` |
+| Phase reports / decision register | `07_AI_AGENTS/Reports/`, `07_AI_AGENTS/PROJECT_STATUS.md` |
+| Design artifacts / research | `02_DESIGN/`, `docs/` |
+
+Running/deployed app: backend `https://edumid-production.up.railway.app` (svc edumid-m1), web `https://edumid-web-production.up.railway.app`. Local `:3000`/`:5433` are separate. Source→build link: repo → Railway build (backend rootDir/backend, web rootDir=03_SOURCE_CODE/web).
+
+## IN-FLIGHT OWNER WORK — DO NOT TOUCH
+- `03_SOURCE_CODE/web/src/app/staff/{layout,page,console-context}.tsx`, `m3_staff.css`, modified `api.ts`, `login.ts`, `_probe.js`, `seed-demo-staff.js`, `backend/migrations*/`, untracked `2026-12-01-school-notices-complaints.sql` — active uncommitted build on `main`. Preserve; work around; never commit/edit.
+
+## FREEZE STATUS
+Denominator NOT frozen. Phase B (requirements/prototype/role coverage matrix) is required to freeze it. Until frozen, percentages are NOT quoted. Queue below is seeded from Phase A evidence + the existing fidelity audit; items are re-verified, not trusted.
+
+## QUEUE
+
+| ID | Priority | Type | Item | Depends on | Status | Required skill chain | Evidence ref | Claimed by / at |
+|---|---|---|---|---|---|---|---|---|
+| B-01 | P1 | VERIFICATION | Build Phase B role/requirement/prototype coverage matrix; FREEZE denominator | — | QUEUED | edumid-governance, edumid-design-artifacts, edumid-m3-prototype, scope-creep-detector | 02_DESIGN prototypes, PRS §9/C-rows | — |
+| D-01 | P1 | DEFECT | Audit untracked migration `2026-12-01-school-notices-complaints.sql` — outside 00NN chain; does it have a decision ID? owner approval? rollback? | — | OPEN-DEFECT (see DEFECT_REGISTER.md D-01: out-of-chain, divergent schema, fresh-DB hazard, no decision ID) | edumid-m1-backend, postgres-patterns, edumid-governance | DEFECT_REGISTER.md D-01 | agent 2026-12-07 |
+| D-02 | P1 | VERIFICATION | Backend contract/auth/tenant-scope audit across 31 modules (mock/hardcoded responses, missing routes, role+scope checks, persistence) — backend-first per §12.3 | B-01 (partial) | QUEUED | edumid-m1-backend, edumid-backend-e2e, nestjs-patterns, production-audit | backend/src/modules/* | — |
+| E-01 | P1 | VERIFICATION | Security/tenancy: IDOR/BOLA, privilege escalation, student-data visibility, audit trail — test allowed AND forbidden via API | D-02 | QUEUED | production-audit, ponytail-audit, systematic-debugging | backend guards/roles | — |
+| F-01 | P2 | JOURNEY | Owner decisions flagged by fidelity audit: (a) extra routes /school/*, /approvals, /clients, /signup/* approved or invented? (b) restore all 12 roles or subset? | OWNER DECISION | BLOCKED (owner) | edumid-governance | WEB_UI_PROTOTYPE_FIDELITY_AUDIT.md §open-questions | — |
+| F-02 | P2 | REQUIREMENT | Staff hub console `staff_console.html` (5047-line role-switcher) → standalone route | in-flight owner build | BLOCKED (owner in-flight) | edumid-web-console | audit row 5 / §remaining | — |
+| F-03 | P2 | REQUIREMENT | school_admin/student/parent per-role web dashboard — NO web prototype exists (mobile-only per C22). Faithful web build would invent UI (forbidden). Needs owner: approve mobile-only, or commission web prototypes | OWNER DECISION | BLOCKED (owner) | edumid-governance, edumid-m3-prototype | audit §remaining, PRS C22 | — |
+| F-04 | P3 | REQUIREMENT | `ecommerce_storefront.html` + `reusable_design_library.html` — missing routes (E). Scope/authorization to build? | OWNER DECISION | BLOCKED (owner) | edumid-web-console, edumid-governance | audit rows 13–14 | — |
+| H-01 | P1 | VERIFICATION | Critical E2E journeys role→real business endpoint (reprint submit/approve/resolve, correction, order, production stage) with real persistence + regression coverage | D-02, E-01 | QUEUED | edumid-backend-e2e, module-regression, verification-before-completion | backend routes + demo users | — |
+
+RULES: DONE_VERIFIED only with E3/E4 evidence + valid skill receipts. New defects appended on discovery. On DONE_VERIFIED → immediately claim next unblocked QUEUED item. Failure cap 3 attempts → systematic-debugging → BLOCKED/split.
