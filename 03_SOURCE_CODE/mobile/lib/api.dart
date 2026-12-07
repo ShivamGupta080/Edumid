@@ -1010,6 +1010,39 @@ class Api {
     throw Exception('parent/wards ${r.statusCode} ${_errText(r)}');
   }
 
+  // ─────────────────────────── Parent console ───────────────────────────
+
+  /// GET /parent/profile — the parent's own account (real `users`).
+  Future<Map<String, dynamic>> parentProfile() => _sectionMap('/parent/profile');
+
+  /// GET /parent/transport — honest-empty until a student-route table exists.
+  Future<Map<String, dynamic>> parentTransport() => _sectionMap('/parent/transport');
+
+  /// GET /parent/proofs — the parent's wards' proofs (real, via class→project).
+  Future<List<dynamic>> parentProofs() => _teacherList('/parent/proofs');
+
+  /// GET /parent/attendance — the parent's wards' attendance (real).
+  Future<List<dynamic>> parentAttendance({int limit = 60}) =>
+      _teacherList('/parent/attendance?limit=$limit');
+
+  /// GET /parent/calendar — honest-empty until a calendar table exists.
+  Future<Map<String, dynamic>> parentCalendar() => _sectionMap('/parent/calendar');
+
+  /// GET /parent/notices — the school's notices (real `notices`).
+  Future<List<dynamic>> parentNotices() => _teacherList('/parent/notices');
+
+  /// GET /parent/id-card-status — wards' photo/card availability (real).
+  Future<List<dynamic>> parentIdCardStatus() => _teacherList('/parent/id-card-status');
+
+  /// GET /parent/corrections — wards' correction requests (real).
+  Future<List<dynamic>> parentCorrections() => _teacherList('/parent/corrections');
+
+  /// GET /parent/fees — honest-empty until a parent-fees table exists.
+  Future<Map<String, dynamic>> parentFees() => _sectionMap('/parent/fees');
+
+  /// GET /parent/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> parentSocialCards() => _sectionMap('/parent/social-cards');
+
   /// GET /transport/driver/me — the signed-in DRIVER's OWN registry row
   /// (route/vehicle/status + latest GPS fix), server-resolved via the user_id
   /// link. Driver role only (`transport.driver.view_own`); a driver with no
