@@ -30,7 +30,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
   teacher: '/teacher',
   student: '/dashboard',
   parent: '/dashboard',
-  staff: '/dashboard',
+  staff: '/staff',
   accountant: '/accountant',
   billing_clerk: '/accountant',
   dataclerk: '/data-clerk',

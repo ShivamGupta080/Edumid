@@ -695,6 +695,39 @@ export const internalAdminApi = {
 };
 
 /* ============================================================================
+ * Staff role-switcher console (/staff) — consolidated vendor-staff seats
+ * (designer / accountant / dataclerk / operator, PRS §14.13).
+ *
+ * The staff role is deliberately NARROW (C73 — each persona sees only its own
+ * screens). Probed against the live backend with a staff token:
+ *   GET /public/catalog ....... 200 (shared EDUM_CATALOG — the one live source)
+ *   /settings/platform ........ 403 (Missing permission: settings.view)
+ *   /reprint, /corrections .... 403 (no reprint / correction scope)
+ *   /students, /invoices, /refunds, /imports, /templates, /projects, /stages,
+ *   /tickets, /orders, ... .... 404 (no staff-scoped list endpoint exists yet)
+ * So the persona dashboards render the shared catalogue where it is genuinely
+ * relevant (designer artwork / accountant billable items) and honest "—" /
+ * empty states everywhere else. NOTHING is mocked — when the backend exposes
+ * staff-scoped lists these hooks are the only place to wire them.
+ * ========================================================================== */
+export const staffApi = {
+  /** GET /public/catalog — EDUM_CATALOG, the shared product catalogue. */
+  catalogue: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        sku: string;
+        name: string;
+        category: string;
+        status?: string;
+        unit?: string;
+        rate?: number;
+      }[];
+      total?: number;
+    }>('/public/catalog', { headers: auth(token) }),
+};
+
+/* ============================================================================
  * Operations (operator, C45) — modules/ops/ops.controller.ts.
  * The operator's REAL surface is ONE endpoint: POST /ops/stages/:assignmentId/
  * progress (assigned-operator only, validated in OpsService.recordStageProgress).
