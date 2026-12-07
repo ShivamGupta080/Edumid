@@ -185,12 +185,19 @@ Faithfully restored to `vendor_console.html` prototype:
 - **Actor seeded from session role; backend re-checks authority on every call** (client role selector is a view control, never grants authority).
 - **Verified:** `tsc` 0, `next build` 0; live browser (principal@demo.edumid, live Railway) — M3 shell, nav switching, role switch (admin→job table, sa→report), KPI cards, honest empty states, no undefined/NaN, no h-scroll at 390px.
 
-### ⛔ Blocked: Internal Admin console (`admin_console.html` → `/internal-admin`)
-- **Ambiguity (audit row 49):** `admin_console.html` (Internal Admin) shares `/admin` with Super Admin (done, b125b34) → needs its own route `/internal-admin` + `admin: '/internal-admin'` in `src/lib/login.ts` ROLE_DASHBOARD.
-- **Genuine blocker:** NO demo `admin` user exists (seed scripts only create `vendor_admin`; no staff/roles admin-creation endpoint; no super_admin demo). Backend `admin`-role support is minimal (only `attendance` module). Per the deploy gate, the console cannot be browser-verified without an admin user, so it cannot be called "done". Needs owner decision: seed a demo admin user (DB/seed step) before porting, or defer.
+### ✅ Done: Internal Admin console (commit bfe939c; demo admin seeded d7de95a)
+- **Ambiguity resolved (audit row 49):** Internal Admin got its own route `/internal-admin`; `admin: '/internal-admin'` added to `src/lib/login.ts` ROLE_DASHBOARD (`/admin` stays Super Admin).
+- **Blocker resolved:** seeded a loginable demo `admin` user (`admin@demo.edumid` / `EdumidDemo@123`) via `seed-demo-admin.js` (commit d7de95a) — mirrors `seed-demo-main-vendor.js`, idempotent, links the `admin` role (migration 0012). Login verified (STATUS 200, ROLE=admin).
+- **M3 design system extracted verbatim** → `src/styles/m3_admin.css` (926 lines, `:root` seed `--primary:#4F5BD5`).
+- **Shell ported** → `src/app/internal-admin/layout.tsx`: M3 `.app`/`.sidebar`/`.topbar`/`.content`/`.sidebar-foot`; all 20 `AD_routes` nav items in exact groups (Monitoring / Organisation / Governance / Tools), badges 4/3/4/2/2, `AD1` scope chip, search, `RA` avatar, Rohit Anand foot. Context via `console-context.tsx` (Reprint pattern).
+- **Dashboard + route views** → `src/app/internal-admin/page.tsx`: 5 M3 KPI tiles (honest "—" for missing aggregate endpoints, NO fabricated data/sparklines) + My-Organization tiles + catalogue snapshot.
+- **Icons** — prototype's closed `ICONS` map (lines 1110–1212) merged verbatim into `lucide_icons.json` (81 → 106); zero existing icons changed.
+- **`internalAdminApi`** added to `src/lib/api.ts` (catalogue → `GET /public/catalog`, settings → `GET /settings/:scope`).
+- **Real API reachable:** Catalogue (19 live EDUM_CATALOG rows), Settings (platform settings). **Honest-empty (admin-role-blocked server-side, never mocked):** clients, audit, client invoices, finance settlement, vendor applications, corrections, reprint, staff; tickets/verifications/users/orders have no admin-scoped endpoint → dash "—".
+- **Verified:** `tsc` 0, `next build` 0; live browser (admin@demo.edumid, live Railway) — login auto-routes to `/internal-admin`, M3 shell (groups + labels + badges + topbar + foot), dashboard KPIs, nav drill-downs switch views (Catalogue 19 live rows, Settings, Tickets/Finance/Design Studio honest-empty), all 20 nav items reachable via page scroll (prototype-faithful `min-height:100vh` page-scroll), no `undefined`/`NaN`, no horizontal overflow at 1440px + 390px.
 
 ### Remaining roles (queued, role-by-role batches of ≤2)
-1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin BLOCKED** (no demo admin user — see above)
+1. ~~Reprint + Admin~~ → Reprint DONE (c2c2f3f); **Admin DONE** (bfe939c)
 2. Replace shared `/dashboard` with per-role dashboards
 
 ### Still needs owner decision (unchanged)
