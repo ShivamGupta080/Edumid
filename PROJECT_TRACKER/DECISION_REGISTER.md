@@ -18,11 +18,8 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **Status:** RESOLVED.
 
 ## D-03 — Staff gate-scan persistence (C16)
-- **Question:** `staff.service.ts:100` gate-scan returns `persisted:'audit_only'` — validated + audit event, but NO `gate_scans`/`attendance` table, so scans are not queryable.
-- **Real-world risk:** a parent asks "was my child in school today?" — no data; attendance/late-arrival/bus/visitor logs impossible. The C16 journey cannot complete.
-- **Options:** (a) Authorize the migration — build `gate_scans`/`attendance` additive-idempotent (C16), persist scans. (b) Keep audit-only (current). (c) Defer as a known gap.
-- **SAFE DEFAULT APPLIED:** (b) — current honest behavior kept; migration NOT built (schema change = owner-gated). Recorded as D-03 BLOCKED.
-- **Status:** OPEN — AWAITING_OWNER.
+- **ANSWERED (owner, 2026-12-07):** **BUILD the `gate_scans` table.** Done: migration `04_DATABASE/migrations/0039_gate_scans.sql` (additive-idempotent; id UUID, student_id/client_id/actor_id FKs, direction CHECK in/out, gate, admission_no, scanned_at, created_at; 2 indexes) applied to :5433; `staff.service.ts` gateScan now INSERTs into `gate_scans` and returns `persisted: true`; e2e test strengthened + green; live backend rebuilt/restarted and verified (login 200, gate-scan 201 `persisted:true`, DB row persisted, unknown → 404).
+- **Status:** RESOLVED.
 
 ## CRON — §11.5 recurring 30-min auto-resume
 - **Question:** Set up a recurring job (every 30 min) that re-reads queue/checkpoint/ledger and continues the audit-and-repair in a fresh session?
