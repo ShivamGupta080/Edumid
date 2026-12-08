@@ -233,3 +233,10 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - **Operator lane COMPLETE** (backend `6008697` GET /ops/jobs + screens `3ae6721`): 5 DemoBanners → live OpJobsStateView (honest-empty names meta.reason, deadline em-dash), 151/151, analyze 0 errors; stash@{0} (cron stale snapshot) dropped post-commit.
 - **Driver lane COMPLETE** (cron run 12, `317baa6`): Driver profile/vehicle → live GET /transport/driver/me, 2 sample banners removed, 144/144.
 - **Phase B backend repair IN-FLIGHT** (`deleg_b070078c`): security over-grant gates + vendor client/project create/edit + client-scoped student soft-delete + self-photo upload + role-seed migration DRAFT (operator/field_executive/photographer — not applied). **Mobile permission wiring = Phase E, after Phase B.**
+
+## 2026-12-09 — RBAC Phase B BACKEND COMPLETE (owner-approved)
+- **Commit `84c94f6`**: school student create/edit gated (school-authority + teacher class-scope); roster/report/teachers/staff/proofs READ keys; PM dispatch gate; vendor client/project create/edit (own-scope); client-scoped soft-delete; self-service own-student photo (review_status=pending).
+- **Migration 0038 owner-APPROVED + APPLIED to local :5433** (additive ON CONFLICT DO NOTHING): keys student.create/staff.view/student.photo.upload/client.create/edit/project.create/edit/production.job.*/photo.*; grants school-authority/vendor/self-service; seeds operator/field_executive/photographer. Verified: keys+roles+grants present.
+- **Tests 314/314 (29 suites), nest build clean** — re-verified post-commit.
+- **Migration record**: `migrations_chain_draft/0038_phase_b_rbac_repair.sql` committed. PROD deploy: owner must add migration to `migrations_chain/` before deploying Phase B code to Railway (else prod 403).
+- **UNBLOCKED**: Phase E mobile wiring for the new endpoints (vendor create/edit, photo upload) can now proceed.
