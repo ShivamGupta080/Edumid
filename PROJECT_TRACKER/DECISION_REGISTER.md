@@ -30,3 +30,9 @@ All items below are OWNER DECISIONS. A timed-out clarify is NOT a rejection — 
 - **Status:** RESOLVED (build authorized); implementation in progress.
 
 NOTE: To answer any of these, reply with the decision ID + your choice (e.g. "D-01: (a) delete" or "CRON: 2h"). The agent will then apply it, update the matrix/denominator if the choice changes scope, and record the decision ID + date in the change log.
+---
+## PROVISIONAL — 2026-12-08 18:50 IST (timed-out clarify, owner away 1m)
+- **Safe test DB** (§17.3): NO decision from owner. SAFE DEFAULT applied per owner Step-1 instruction ("if no safe test database exists, do no database-writing work, ask me once, continue client-only"): NO live-DB writes; backend + unit tests ONLY (mocked DB); all live-DB E2E deferred until owner answers. **STAYS OPEN.**
+- **§16.4.1 Accountant mobile**: NO decision. SAFE DEFAULT = NO (keep honest-blocked; C15 web-only per PRS — not authorized to build). **STAYS OPEN.**
+- **§16.4.3 Vendor social/share**: NO decision. SAFE DEFAULT = NO (later phase; keep honest-blocked). **STAYS OPEN.**
+- NOTE: a timed-out clarify is NOT a rejection — safe PRS-compliant default applied, question remains OPEN for owner.
