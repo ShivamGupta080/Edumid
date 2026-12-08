@@ -149,11 +149,12 @@ class _StudentAppState extends State<StudentApp> {
         'attendance' => StudentAttendanceScreen(
             schoolName: stu.school, onBlocked: _blocked),
         'notices' => StudentNoticesLiveScreen(api: widget.api, onBlocked: _blocked),
-        'timetable' => StudentTimetableScreen(schoolName: stu.school),
+        'timetable' => StudentTimetableScreen(
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'profile' => StudentProfileScreen(
-            schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'documents' => StudentDocumentsScreen(
-            schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'bus' => StudentBusScreen(schoolName: stu.school),
         'social' => StudentSocialScreen(
             schoolName: stu.school, onBlocked: _blocked),

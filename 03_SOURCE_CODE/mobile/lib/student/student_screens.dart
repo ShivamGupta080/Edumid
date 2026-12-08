@@ -10,8 +10,12 @@ library;
 import 'package:flutter/material.dart';
 
 
+import '../api.dart';
 import 'student_data.dart';
 import '../vendor/vendor_theme.dart' show DemoBanner;
+
+/// Honest empty marker (C28): a field the endpoint does not return renders `—`.
+const String _empty = '\u2014';
 
 // Shared small widgets
 // ---------------------------------------------------------------------------
@@ -60,6 +64,35 @@ Widget _kvRow(BuildContext context, String k, String v) {
               textAlign: TextAlign.right, style: t.bodyMedium),
         ),
       ],
+    ),
+  );
+}
+
+/// Honest empty state (C28): a list the endpoint returns empty, or a section
+/// the endpoint does not return, renders this — never invented rows. `detail`
+/// names the exact backend `meta.reason` / missing-field source.
+Widget _honestEmpty(BuildContext context, String title, String detail,
+    String note) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Icon(Icons.inbox_outlined, size: 36, color: scheme.outline),
+          const SizedBox(height: 8),
+          Text(title, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(detail,
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          Text(note,
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center),
+        ],
+      ),
     ),
   );
 }
@@ -1264,9 +1297,10 @@ class StudentNoticesScreen extends StatelessWidget {
 // TIMETABLE
 // ---------------------------------------------------------------------------
 
-class StudentTimetableScreen extends StatelessWidget {
-  const StudentTimetableScreen({super.key, required this.schoolName,
-      this.onBlocked});
+class StudentTimetableScreen extends StatefulWidget {
+  const StudentTimetableScreen({super.key, required this.api,
+      required this.schoolName, this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -1274,58 +1308,158 @@ class StudentTimetableScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentTimetableScreen> createState() => _StudentTimetableScreenState();
+}
+
+class _StudentTimetableScreenState extends State<StudentTimetableScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentTimetable();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  List<dynamic> get _rows {
+    final d = _body?['data'];
+    return d is List ? d : const [];
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  String _m(String key) {
+    final v = _meta[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_off, color: scheme.error),
+                  const SizedBox(height: 8),
+                  Text('Timetable could not be loaded',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_error!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Honest-empty endpoint (GET /student/timetable returns `data: []` until a
+    // timetable table exists). Only render rows the backend actually returns.
+    final showRows = _meta['available'] == true && _rows.isNotEmpty;
+
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
               child: Text('Timetable', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, 'Mon · ${stu.className}'),
+            _pill(context, showRows ? '${_rows.length} periods' : _empty),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          'Monday–Saturday periods, configurable by the school. Tap a day to '
-          'switch.',
+          'Monday–Saturday periods, configurable by the school. The school '
+          'updates it centrally.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final d in timetable.keys) Chip(label: Text(d)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              for (final p in timetable['Mon']!)
-                ListTile(
-                  leading: Text('P${p.no}', style: theme.textTheme.titleSmall),
-                  title: Text(p.subj),
-                  subtitle: Text('${p.start} · ${p.room}'),
-                  trailing: Text(p.teacher,
-                      style: theme.textTheme.bodySmall),
-                ),
-            ],
+        if (showRows)
+          Card(
+            child: Column(
+              children: [
+                for (final r in _rows)
+                  _periodTile(context, r is Map
+                      ? Map<String, dynamic>.from(r)
+                      : const <String, dynamic>{}),
+              ],
+            ),
+          )
+        else
+          _honestEmpty(
+            context,
+            'Timetable not available yet',
+            'Reason: ${_m('reason')}',
+            'No timetable has been published for this account. The backend '
+            'returned an empty timetable; nothing is invented here.',
           ),
-        ),
         const SizedBox(height: 14),
         Card(
           child: ListTile(
             leading: const Icon(Icons.info),
             title: const Text('Read-only timetable'),
             subtitle: const Text(
-                'Period 4–5 shows a 10:25–11:10 break. The school updates it '
-                'centrally.'),
+                'The school updates the timetable centrally. This screen shows '
+                'only what the backend returns.'),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _periodTile(BuildContext context, Map<String, dynamic> r) {
+    final theme = Theme.of(context);
+    final no = r['no'];
+    final subj = r['subj'] ?? r['subject'];
+    final start = r['start'];
+    final room = r['room'];
+    final teacher = r['teacher'];
+    return ListTile(
+      leading: Text(no == null ? _empty : 'P$no',
+          style: theme.textTheme.titleSmall),
+      title: Text(subj == null ? _empty : '$subj'),
+      subtitle: Text('${start ?? _empty} · ${room ?? _empty}'),
+      trailing: Text(teacher == null ? _empty : '$teacher',
+          style: theme.textTheme.bodySmall),
     );
   }
 }
@@ -1334,9 +1468,10 @@ class StudentTimetableScreen extends StatelessWidget {
 // PROFILE
 // ---------------------------------------------------------------------------
 
-class StudentProfileScreen extends StatelessWidget {
-  const StudentProfileScreen({super.key, required this.schoolName,
-      this.onBlocked});
+class StudentProfileScreen extends StatefulWidget {
+  const StudentProfileScreen({super.key, required this.api,
+      required this.schoolName, this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -1344,13 +1479,115 @@ class StudentProfileScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentProfileScreen> createState() => _StudentProfileScreenState();
+}
+
+class _StudentProfileScreenState extends State<StudentProfileScreen> {
+  Map<String, dynamic>? _profile;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final p = await widget.api.studentProfile();
+      if (!mounted) return;
+      setState(() {
+        _profile = p;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  /// The student's `profile` JSONB (opaque bag) and `customFields` JSONB.
+  Map<String, dynamic> get _json =>
+      (_profile?['profile'] as Map?)?.cast<String, dynamic>() ?? const {};
+  Map<String, dynamic> get _custom =>
+      (_profile?['customFields'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  /// A top-level field the endpoint returns; missing/null renders `—` (C28).
+  String _s(String key) {
+    final p = _profile;
+    if (p == null) return _empty;
+    final v = p[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  /// A detail field from the `profile`/`customFields` JSONB; absent renders `—`.
+  String _pj(String key) {
+    final v = _json[key] ?? _custom[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  String get _name => _s('fullName');
+  String get _initial => _name == _empty || _name.isEmpty
+      ? '?'
+      : _name.split(' ').first.substring(0, 1);
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_off, color: scheme.error),
+                  const SizedBox(height: 8),
+                  Text('Profile could not be loaded',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_error!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final name = _name;
+    final className = _s('className');
+    final roll = _s('rollNo');
+    final admission = _s('admissionNo');
+    final session = _pj('session');
+    final guardians = _json['guardians'];
+    final address = _json['address'];
+
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         // Hero
         Container(
           padding: const EdgeInsets.all(16),
@@ -1363,7 +1600,7 @@ class StudentProfileScreen extends StatelessWidget {
               CircleAvatar(
                 radius: 26,
                 backgroundColor: scheme.primary,
-                child: Text(stu.first.substring(0, 1),
+                child: Text(_initial,
                     style: TextStyle(
                         color: scheme.onPrimary,
                         fontSize: 20,
@@ -1374,10 +1611,10 @@ class StudentProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(stu.name, style: theme.textTheme.headlineSmall),
-                    Text('${stu.className} · Roll ${stu.roll}',
+                    Text(name, style: theme.textTheme.headlineSmall),
+                    Text('$className · Roll $roll',
                         style: theme.textTheme.bodyMedium),
-                    Text('Admission ${stu.admission} · ${stu.session}',
+                    Text('Admission $admission · $session',
                         style: theme.textTheme.bodySmall),
                   ],
                 ),
@@ -1390,16 +1627,17 @@ class StudentProfileScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
-              children: const [
-                _PfRow(k: 'Student Full Name', v: 'Aarav Sharma'),
-                _PfRow(k: 'Gender', v: 'Male'),
-                _PfRow(k: 'Date of Birth', v: '14 Aug 2009'),
-                _PfRow(k: 'Blood Group', v: 'B+'),
-                _PfRow(k: 'Nationality', v: 'Indian'),
-                _PfRow(k: 'Religion', v: 'Hindu (optional)'),
-                _PfRow(k: 'Student Aadhaar Number', v: 'XXXX XXXX 4*** (masked)', muted: true),
-                _PfRow(k: 'Student Mobile', v: '+91 98••• ••210', muted: true),
-                _PfRow(k: 'Student Email', v: 'aarav@student.gvps.edu'),
+              children: [
+                _PfRow(k: 'Student Full Name', v: name),
+                _PfRow(k: 'Gender', v: _pj('gender')),
+                _PfRow(k: 'Date of Birth', v: _pj('dob')),
+                _PfRow(k: 'Blood Group', v: _pj('bloodGroup')),
+                _PfRow(k: 'Nationality', v: _pj('nationality')),
+                _PfRow(k: 'Religion', v: _pj('religion')),
+                _PfRow(k: 'Student Aadhaar Number', v: _pj('aadhaar'),
+                    muted: true),
+                _PfRow(k: 'Student Mobile', v: _pj('mobile'), muted: true),
+                _PfRow(k: 'Student Email', v: _pj('email')),
               ],
             ),
           ),
@@ -1415,66 +1653,66 @@ class StudentProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                _kvRow(context, 'Admission Number', stu.admission),
-                _kvRow(context, 'Admission Date', '02 Apr 2024'),
-                _kvRow(context, 'Academic Session', stu.session),
-                _kvRow(context, 'Class', stu.className),
-                _kvRow(context, 'Section', 'A'),
-                _kvRow(context, 'Roll Number', stu.roll),
-                _kvRow(context, 'House', 'Blue House'),
-                _kvRow(context, 'Enrollment Status', 'Active'),
-                _kvRow(context, 'School/Campus', '${stu.schoolCode} · ${schoolName}'),
-                _kvRow(context, 'Class Teacher', 'Mrs. D’Souza'),
-                _kvRow(context, 'Student Type', 'Day Scholar'),
+                _kvRow(context, 'Admission Number', admission),
+                _kvRow(context, 'Admission Date', _pj('admissionDate')),
+                _kvRow(context, 'Academic Session', session),
+                _kvRow(context, 'Class', className),
+                _kvRow(context, 'Section', _pj('section')),
+                _kvRow(context, 'Roll Number', roll),
+                _kvRow(context, 'House', _pj('house')),
+                _kvRow(context, 'Enrollment Status', _s('status')),
+                _kvRow(context, 'School/Campus', '$_empty · $_empty'),
+                _kvRow(context, 'Class Teacher', _pj('classTeacher')),
+                _kvRow(context, 'Student Type', _pj('studentType')),
               ],
             ),
           ),
         ),
         _sectionTitle(context, '3. Parent / guardian information'),
-        for (final g in const [
-          ('Rakesh Sharma', 'Father', '+91 98••• ••543', false),
-          ('Priya Sharma', 'Mother', '+91 97••• ••219', false),
-          ('Anita Sharma', 'Grandmother', '+91 99••• ••804', true),
-        ])
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: CircleAvatar(child: Text(g.$1.substring(0, 1))),
-              title: Text(g.$1),
-              subtitle: Text('${g.$2} · ${g.$3}'),
-              trailing: g.$4
-                  ? _pill(context, 'Emergency',
-                      bg: scheme.errorContainer, fg: scheme.onErrorContainer)
-                  : null,
-            ),
+        if (guardians is List && guardians.isNotEmpty)
+          ...[
+            for (final g in guardians)
+              if (g is Map) _guardianTile(context, Map<String, dynamic>.from(g)),
+          ]
+        else
+          _honestEmpty(
+            context,
+            'No guardian details',
+            'Not returned by GET /student/profile',
+            'Guardian information is not available for this account yet; '
+            'nothing is assumed by the client.',
           ),
         _sectionTitle(context, '4. Student address'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                _kvRow(context, 'House/Flat Number', 'B-402'),
-                _kvRow(context, 'Street', 'Lakeview Road'),
-                _kvRow(context, 'Locality', 'Koregaon Park'),
-                _kvRow(context, 'City', 'Pune'),
-                _kvRow(context, 'State', 'Maharashtra'),
-                _kvRow(context, 'PIN Code', '411001'),
-                _kvRow(context, 'Country', 'India'),
-              ],
+        if (address is Map && address.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  for (final e in address.entries)
+                    _kvRow(context, '$e.key', '$e.value'),
+                ],
+              ),
             ),
+          )
+        else
+          _honestEmpty(
+            context,
+            'No address details',
+            'Not returned by GET /student/profile',
+            'The address is not available for this account yet; nothing is '
+            'invented here.',
           ),
-        ),
         _sectionTitle(context, '5. Photo workflow'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                _kvRow(context, 'Square (1:1)', 'Enforced'),
-                _kvRow(context, 'Preview before submit', 'Yes'),
-                _kvRow(context, 'Face quality check', 'AI-assisted'),
-                _kvRow(context, 'Approved photo', 'Requires authorised workflow'),
+                _kvRow(context, 'Square (1:1)', _pj('photoSquare')),
+                _kvRow(context, 'Preview before submit', _pj('photoPreview')),
+                _kvRow(context, 'Face quality check', _pj('photoFaceQuality')),
+                _kvRow(context, 'Approved photo', _pj('photoApproved')),
               ],
             ),
           ),
@@ -1484,7 +1722,7 @@ class StudentProfileScreen extends StatelessWidget {
           children: [
             Expanded(
               child: FilledButton(
-                onPressed: () => onBlocked?.call('Edit details',
+                onPressed: () => widget.onBlocked?.call('Edit details',
                     'Editing profile personal details needs a student profile '
                     'write endpoint. The only confirmed profile reads are the '
                     'client-scoped GET /school/profile (school roles) and the '
@@ -1496,7 +1734,7 @@ class StudentProfileScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.tonal(
-                onPressed: () => onBlocked?.call('Send',
+                onPressed: () => widget.onBlocked?.call('Send',
                     'Sending the profile (to the school office) has no '
                     'confirmed endpoint for the student role — honest-blocked '
                     'rather than faking a submission.'),
@@ -1506,6 +1744,28 @@ class StudentProfileScreen extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _guardianTile(BuildContext context, Map<String, dynamic> g) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = g['name'] ?? g['fullName'];
+    final relation = g['relation'];
+    final phone = g['phone'];
+    final emergency = g['emergency'] == true;
+    final n = name == null ? _empty : '$name';
+    final first = n == _empty || n.isEmpty ? '?' : n.trim().substring(0, 1);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(child: Text(first)),
+        title: Text(n),
+        subtitle: Text('${relation ?? _empty} · ${phone ?? _empty}'),
+        trailing: emergency
+            ? _pill(context, 'Emergency',
+                bg: scheme.errorContainer, fg: scheme.onErrorContainer)
+            : null,
+      ),
     );
   }
 }
@@ -1547,9 +1807,10 @@ IconData _docIcon(String key) => switch (key) {
       _ => Icons.insert_drive_file_outlined,
     };
 
-class StudentDocumentsScreen extends StatelessWidget {
-  const StudentDocumentsScreen({super.key, required this.schoolName,
-      this.onBlocked});
+class StudentDocumentsScreen extends StatefulWidget {
+  const StudentDocumentsScreen({super.key, required this.api,
+      required this.schoolName, this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -1557,55 +1818,160 @@ class StudentDocumentsScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentDocumentsScreen> createState() => _StudentDocumentsScreenState();
+}
+
+class _StudentDocumentsScreenState extends State<StudentDocumentsScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentDocuments();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _items {
+    final d = _body?['data'];
+    if (d is List) {
+      return d
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  String _m(String key) {
+    final v = _meta[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_off, color: scheme.error),
+                  const SizedBox(height: 8),
+                  Text('Documents could not be loaded',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_error!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final items = _items;
+
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
               child: Text('Documents', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, '${documents.length} items'),
+            _pill(context,
+                items.isEmpty ? _empty : '${items.length} items'),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          'Permission-controlled by the school. Tap an authorised document to '
-          'view or download (demo).',
+          'Permission-controlled by the school. This screen shows only what '
+          'the backend returns.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              for (final d in documents)
-                ListTile(
-                  leading: Icon(_docIcon(d.icon), color: scheme.primary),
-                  title: Text(d.name),
-                  subtitle: Text(d.note),
-                  trailing: _pill(
-                    context,
-                    d.auth == 'restricted' ? 'Restricted' : 'Authorised',
-                    bg: d.auth == 'restricted'
-                        ? scheme.tertiaryContainer
-                        : scheme.primaryContainer,
-                    fg: d.auth == 'restricted'
-                        ? scheme.onTertiaryContainer
-                        : scheme.onPrimaryContainer,
-                  ),
-                ),
-            ],
+        if (items.isEmpty)
+          _honestEmpty(
+            context,
+            'Documents not available yet',
+            'Reason: ${_m('reason')}',
+            'The school has not published documents for this account. '
+            'Nothing is invented here.',
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (final d in items) _docTile(context, d),
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 8),
         Text(
           '"Restricted" documents are shown only when the school grants '
           'access; nothing is assumed by the client.',
           style: theme.textTheme.bodySmall),
       ],
+    );
+  }
+
+  Widget _docTile(BuildContext context, Map<String, dynamic> d) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final icon = d['icon'];
+    final name = d['name'];
+    final note = d['note'];
+    final auth = '${d['auth'] ?? ''}';
+    final restricted = auth.contains('restrict');
+    return ListTile(
+      leading: Icon(_docIcon(icon == null ? 'file' : '$icon'),
+          color: scheme.primary),
+      title: Text(name == null ? _empty : '$name'),
+      subtitle: Text(note == null ? _empty : '$note'),
+      trailing: _pill(
+        context,
+        restricted ? 'Restricted' : 'Authorised',
+        bg: restricted ? scheme.tertiaryContainer : scheme.primaryContainer,
+        fg: restricted ? scheme.onTertiaryContainer : scheme.onPrimaryContainer,
+      ),
     );
   }
 }
