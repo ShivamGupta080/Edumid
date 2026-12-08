@@ -1,6 +1,15 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-**Updated:** 2026-12-08 (IST) — directive run 4 (RECONCILIATION) + F-02 staff_console verification. Prior runs 2–3 built+verified F-05 5/5 and ALL J1–J10 journeys VC.
+**Updated:** 2026-12-08 (IST) — directive run 5 (mobile-lane Flutter health baseline + J3/J4/J9 journey re-verification). Prior run 4 reconciled 16/37→27/37 + verified F-02; runs 2–3 built+verified F-05 5/5 and ALL J1–J10 journeys VC.
+
+## RUN 5 (2026-12-08) — verified fresh
+- **Live stack healthy:** backend `:3000` health 200; portable Postgres `:5433` accepting connections. Working tree carried 37 dirty parallel PRINCIPAL_APP/mobile/owner edits — none touched (lane separation honored).
+- **Flutter mobile lane — FIRST objective evidence tier recorded** (matrix §1 rows 16–27, previously zero evidence). `flutter analyze` full repo = **0 errors, 0 warnings** (608 info-lints only). `flutter test` = **55/55 passed** exit 0 (prototype-fidelity nav/hero for principal/teacher/SP/owner + live-wiring widget tests: designer design.list/batch.list/change.decide, driver /transport/driver/me). `lib/role_router.dart` maps ALL 10 mobile surfaces; `lib/api.dart` 140 methods, baseUrl = live production backend. **Rows stay UNVERIFIED/PARTIAL — NOT flipped to VC** (compile+test health + fidelity coverage, not the full §23.9 UI-complete gate). VC unchanged at 27/37.
+- **Journeys re-proven non-stale** (isolated jest, live PG): J3 reprint-journey **3/3**, J4 corrections-journey **4/4**, J9 finance.e2e-spec **7/7**. Finance run authoritatively confirms **7 tests** (not the recorded 8) — closes the 7-vs-8 discrepancy in favour of 7; J9 VC stands on the 7 real assertions.
+- **No new VC claimed** (no row flipped). Deliverable = fresh evidence + discrepancy closure, committed as docs only.
+
+## Prior checkpoint (runs 1–4)
+**Repo at run-4 end:** HEAD `f69a4e7` (F-02 staff honesty) on `main`.
 **Repo:** `D:\EDUMID` @ `main`, HEAD `f69a4e7` (F-02: `aab2277` staff honesty fix + `f69a4e7` comment refine; owner landed `978ad78` staff/driver endpoints + `9a319c7` principal projects; cron reconcile `4caa760`; prior: `16ba706` J6+J9, `1f03448` J1, `37d7f4a` approvals timeout, `8a05bb5`/`f3614b8`/`b123881` J10, `0b09602` J2, `3c63a7f` J8+loadOwn UUID guard).
 
 ## RECONCILIATION (this run)
