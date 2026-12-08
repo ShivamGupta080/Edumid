@@ -270,3 +270,9 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 ## 2026-12-09 — TEACHER lane ops live-wired COMPLETE (commit 5ca070f)
 - corrections (endorse/reject C24/C38), reprint queue (approve/reject honest-block), verify, notifications, profile, timetable live; +17 tests (227/227); analyze 0 errors
 - OPEN QUESTION (DECISION_REGISTER): teacher home hero TData fallback test-pinned (C28 tension, separate screen)
+
+## 2026-12-09 — SUPER_PRINCIPAL lane live-wired COMPLETE (commit ed02a4b)
+- projects/user-access/add-class/add-teacher/add-staff live (schoolProjects, listAccess, createClass, createTeacher, createStaff); SpProjectsScreen honest '—' for absent fields
+- api teacher methods (teacherApproveCorrection/rejectCorrection) committed with this lane (required by 5ca070f)
+- honest-blocked kept for no-endpoint screens (data/studio/pupdates/social/activity/purchase/requests/idcard; checkout finance C22)
+- +8 tests (235/235); analyze 0 errors
