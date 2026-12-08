@@ -87,6 +87,18 @@ export class OpsController {
     return this.ops.recordStageProgress(req.user as AuthedUser, assignmentId, dto);
   }
 
+  /**
+   * GET /ops/jobs — the ASSIGNED operator's own finishing-stage jobs (C45).
+   * Mirrors recordStageProgress isolation: `stage_assignments.operator_id ===
+   * token.sub` within the caller's OWN vendor scope. Non-operator callers are
+   * rejected 403 in the service; no @RequireScope (C51 precedent — tenant/
+   * vendor isolation is service-side from the VERIFIED token).
+   */
+  @Get('jobs')
+  async operatorJobs(@Req() req: any) {
+    return this.ops.operatorJobs(req.user as AuthedUser);
+  }
+
   // ── C46 — dispatch authority ───────────────────────────────────────────
 
   /** POST /ops/orders/:id/mark-ready — ONLY an authorised Production Manager (C46). */

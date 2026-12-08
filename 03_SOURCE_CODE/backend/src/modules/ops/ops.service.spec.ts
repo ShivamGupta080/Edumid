@@ -241,3 +241,95 @@ describe('OpsService — C46 dispatch authority', () => {
       .rejects.toThrow(/must be 1\.\.0/);
   });
 });
+
+describe('OpsService — C45 operator job list (GET /ops/jobs)', () => {
+  it('operatorJobs: a NON-operator caller is rejected 403 (operator-only, C45)', async () => {
+    const pool = mockPool([]);
+    const svc = new OpsService(pool);
+    await expect(svc.operatorJobs(pm as any)).rejects.toThrow(ForbiddenException);
+    await expect(svc.operatorJobs(schoolUser as any)).rejects.toThrow(ForbiddenException);
+    await expect(svc.operatorJobs(superAdmin as any)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('operatorJobs: an operator with NO vendor scope honest-blocks no_operator_scope', async () => {
+    const pool = mockPool([]);
+    const svc = new OpsService(pool);
+    const res: any = await svc.operatorJobs({ sub: 'op-1', role: 'operator', vendor: null, client: null } as any);
+    expect(res.data).toBeNull();
+    expect(res.meta.reason).toBe('no_operator_scope');
+  });
+
+  it('operatorJobs: honest-blocks no_assigned_jobs when the operator has none', async () => {
+    const pool = mockPool([() => []]);
+    const svc = new OpsService(pool);
+    const res: any = await svc.operatorJobs(operator as any);
+    expect(res.data).toBeNull();
+    expect(res.meta.reason).toBe('no_assigned_jobs');
+  });
+
+  it('operatorJobs: the query ISOLATES to operator_id = token.sub AND the caller vendor scope (C45)', async () => {
+    const pool = mockPool([
+      (sql, params) => {
+        expect(sql).toMatch(/sa\.operator_id = \$1/);
+        expect(sql).toMatch(/owner_vendor_id = \$2 OR servicing_vendor_id = \$2/);
+        expect(sql).toMatch(/FROM stage_assignments sa/);
+        expect(sql).toMatch(/JOIN print_orders o/);
+        expect(sql).toMatch(/JOIN projects p/);
+        expect(params[0]).toBe('op-1');    // operator_id === token.sub
+        expect(params[1]).toBe('vendor-1'); // own vendor scope only
+        return [];
+      },
+    ]);
+    const svc = new OpsService(pool);
+    const res: any = await svc.operatorJobs(operator as any);
+    expect(res.meta.reason).toBe('no_assigned_jobs');
+  });
+
+  it('operatorJobs: returns the ASSIGNED operator own jobs with the 8 job-list fields', async () => {
+    const pool = mockPool([
+      (sql, params) => {
+        expect(params[0]).toBe('op-1');
+        expect(params[1]).toBe('vendor-1');
+        return [
+          {
+            assignment_id: 'a-1',
+            order_no: 'PO100001',
+            stage: 'lamination',
+            design_name: 'Student ID cards (PVC)',
+            qty: 500,
+            status: 'released',
+            progress: 120,
+            deadline: null,
+          },
+          {
+            assignment_id: 'a-2',
+            order_no: 'PO100002',
+            stage: 'packing',
+            design_name: 'Exam hall tickets (A4)',
+            qty: 1200,
+            status: 'printing',
+            progress: 0,
+            deadline: null,
+          },
+        ];
+      },
+    ]);
+    const svc = new OpsService(pool);
+    const res: any = await svc.operatorJobs(operator as any);
+    expect(res.data).toHaveLength(2);
+    expect(res.data[0]).toEqual({
+      assignmentId: 'a-1',
+      orderNo: 'PO100001',
+      stage: 'lamination',
+      designName: 'Student ID cards (PVC)',
+      qty: 500,
+      status: 'released',
+      deadline: null,
+      progress: 120,
+    });
+    expect(res.data[1].assignmentId).toBe('a-2');
+    expect(res.data[1].qty).toBe(1200);
+    expect(res.data[1].progress).toBe(0);
+    expect(res.data[1].deadline).toBeNull();
+  });
+});
