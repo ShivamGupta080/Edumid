@@ -120,6 +120,14 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
   No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
+## STEP-2 PRIORITY RESET — MOBILE-FIRST CLIENT-ONLY WIRING (2026-12-08)
+- **Safety review** (Step 1): `PROJECT_TRACKER/EdumID_Safety_Review_2026-12-08.md` — directive SHA-256 `34496ee6` re-verified + recorded; 38 git-status entries tabled; 3 flagged risks (migrations_chain untracked+divergent prod source; pnpm-lock overrides removed; hprof/gps-sim/duplicate vcard); env map (local :5433 possibly-real, prod Railway real, NO safe test DB → client-only mode); owner decisions quoted (D-01/D-03/D-04/F-01-04/CRON 2h/§13.3/GATE-1). READ-ONLY, nothing deleted/committed except status docs.
+- **Staff LIVE** (commit `c6417c2`): `/staff/me` + `/staff/wallet` wired (dashboard/profile/invoices) — client-only, analyze 0 errors, test 99/99; bus-manifest/gate-scan preserved; C28 honest-empty (`—`, wallet count not invented rows).
+- **Parent LIVE** (commit `283ba85`): all 11 screens wired to 10 `/parent/*` endpoints via `ParLiveController` — client-only, analyze 0 errors (3 warnings fixed), test 113/113; honest-empty + meta.reason for no-table endpoints.
+- **Student in-flight** (subagent `deleg_8af72a3e`): profile/timetable/documents → existing studentProfile/studentTimetable/studentDocuments (0 call sites before). Design-workflow screens = backend gap (NOT client-only, untouched).
+- **Next (per §16.3 order):** vendor → designer → operator backend scopes (ID-card production journey) — backend build + unit tests (mocked DB, DB-write-safe), then screen wiring. Teacher deferred (owner editing teacher_app_prototype.html +504).
+- Remaining client-only targets: **exhausted for existing endpoints** (driver/staff/parent wired; student in-flight; teacher deferred). Backend gaps (designer 13/driver 8/student 8/operator 4/vendor 4 banners) need backend build per §12.3.
+
 ## PRINCIPAL REPRINT SCHOOL-APPROVE LIVE (2026-12-08, commit 5f52769)
 - Reprint honest-block was FACTUALLY WRONG ("no Principal-scoped approve endpoint" /
   "C25 not a backend rule"). Reality: backend `POST /reprint/:id/school-approve`
