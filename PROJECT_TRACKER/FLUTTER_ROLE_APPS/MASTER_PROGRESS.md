@@ -262,3 +262,7 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 ## 2026-12-09 — STAFF lane live-wired COMPLETE (commit d180b77)
 - notices/notifications/students/student-detail/data-home live (spinner/error+Retry/honest-empty); +16 tests (193/193); analyze 0 errors
 - OPEN QUESTION (DECISION_REGISTER): staff scope=OWN/assigned vs prototype school-wide reads (403 risk) — owner decision needed; app C28-honest either way
+
+## 2026-12-09 — COORDINATOR lane live-wired COMPLETE (commit 2193904)
+- Orders → GET /client/orders live; Delivery/Reprints/Complaints/Notices/Proofs/Teachers/Staff/Profile/DataHome/Home live keys + live count chips (C37); ALL CData sample fallbacks → honest '—'; dead _ProjectCard removed
+- CoordHomeMetrics.from() pure derivation; +17 tests (210/210); analyze 0 errors; self-verified
