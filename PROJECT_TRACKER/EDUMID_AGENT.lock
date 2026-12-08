@@ -1,3 +1,3 @@
-SESSION: directive run 9 (2026-12-08) - backend defect-fix D-06 CLOSED (complaints.service spec stale fixtures; full suite 240/240) + §11.3.3 SWEEP all journeys green + D-07 mobile-lane RED logged (in-flight principal_ops.dart). RUN COMPLETE — releasing lock.
-START: 2026-12-08T10:19:00Z
-HEARTBEAT: 2026-12-08T10:49:00Z
+SESSION: directive run 10 (2026-12-08) - mobile-lane health baseline (parent app in-flight) + SWEEP
+START: 2026-12-08T12:57:00Z
+HEARTBEAT: 2026-12-08T12:57:00Z
