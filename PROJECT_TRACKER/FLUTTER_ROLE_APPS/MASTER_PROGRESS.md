@@ -266,3 +266,7 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 ## 2026-12-09 — COORDINATOR lane live-wired COMPLETE (commit 2193904)
 - Orders → GET /client/orders live; Delivery/Reprints/Complaints/Notices/Proofs/Teachers/Staff/Profile/DataHome/Home live keys + live count chips (C37); ALL CData sample fallbacks → honest '—'; dead _ProjectCard removed
 - CoordHomeMetrics.from() pure derivation; +17 tests (210/210); analyze 0 errors; self-verified
+
+## 2026-12-09 — TEACHER lane ops live-wired COMPLETE (commit 5ca070f)
+- corrections (endorse/reject C24/C38), reprint queue (approve/reject honest-block), verify, notifications, profile, timetable live; +17 tests (227/227); analyze 0 errors
+- OPEN QUESTION (DECISION_REGISTER): teacher home hero TData fallback test-pinned (C28 tension, separate screen)
