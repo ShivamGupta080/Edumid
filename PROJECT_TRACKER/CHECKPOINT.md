@@ -1,6 +1,14 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-**Updated:** 2026-12-08 (IST) — directive run 5 (mobile-lane Flutter health baseline + J3/J4/J9 journey re-verification). Prior run 4 reconciled 16/37→27/37 + verified F-02; runs 2–3 built+verified F-05 5/5 and ALL J1–J10 journeys VC.
+**Updated:** 2026-12-08 (IST) — directive run 6 (verification-only re-pass: mobile-lane health re-confirmed + principal live-endpoint probe; no code, no VC change). Run 5 recorded the mobile-lane health baseline + J3/J4/J9 re-verification. Prior run 4 reconciled 16/37→27/37 + verified F-02; runs 2–3 built+verified F-05 5/5 and ALL J1–J10 journeys VC.
+
+## RUN 6 (2026-12-08, ~08:40 IST) — fresh verification-only pass (no code, no VC change)
+- **Lock recovered:** prior run-5 lock heartbeat (2026-12-08T00:58Z) was ~7h40m stale (>45 min) → no live session; this run claimed the lock (START 03:12Z / 08:42 IST).
+- **Flutter mobile lane health baseline RE-CONFIRMED fresh on the current committed tree (HEAD `eb28f3a`):** `flutter analyze` = **0 errors, 0 warnings** (608 info-lints only; grep `^\s*(error|warning)` count = 0), `flutter test` = **55/55 passed, exit 0**. Non-stale — re-run this session, not inherited.
+- **Live stack healthy:** local backend `:3000` health 200; prod `https://edumid-production.up.railway.app` health 200; portable Postgres `:5433` accepting connections.
+- **Principal mobile app live-endpoint probe (production backend, password-in-file):** login 200 `role=school_admin`; `GET /school/overview` 200 map; `GET /school/students` 200 list(17); `GET /school/classes` 200 list(10); `GET /school/notices` 200 list(1). Confirms the api.dart methods the principal app wires are real, server-resolved, and returning live data (not mocks). Throwaway probe script deleted after run.
+- **No VC change.** The 10 mobile role surfaces (matrix §1 rows 16–27) remain UNVERIFIED (accountant PARTIAL); health+fidelity+live-endpoint evidence ≠ the full §23.9 UI-complete gate. **VC unchanged = 27/37 ≈ 73%.** All 15 queue rows remain DONE_VERIFIED/RESOLVED — the queue is fully worked; remaining denominator items are the Flutter mobile lane (separate `edumid-flutter-role-app` track, not gated by this web+backend run).
+- **No new skill receipts filed** — no build/debug/review work performed this pass (verification-only re-run of existing evidence). SGR-001..026 unchanged.
 
 ## RUN 5 (2026-12-08) — verified fresh
 - **Live stack healthy:** backend `:3000` health 200; portable Postgres `:5433` accepting connections. Working tree carried 37 dirty parallel PRINCIPAL_APP/mobile/owner edits — none touched (lane separation honored).

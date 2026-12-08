@@ -1,3 +1,3 @@
-SESSION: directive run 5 (mobile-lane Flutter health baseline + J3/J4/J9 journey re-verification)
-START: 2026-12-08T00:52:00Z
-HEARTBEAT: 2026-12-08T00:58:00Z
+SESSION: directive run 6 (verification-only re-pass: mobile-lane health re-confirmed + principal live-endpoint probe)
+START: 2026-12-08T03:12:00Z
+HEARTBEAT: 2026-12-08T03:20:00Z
