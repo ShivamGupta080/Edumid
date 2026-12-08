@@ -25,23 +25,42 @@ Future<void> _showBlocked(BuildContext context, String title, String reason) {
 /// Bulk proof sign-off (P-141): real `POST /school/proofs/bulk-sign-off`
 /// (C89 gate). Each proof is validated + audited individually (C36); a
 /// rejected/skipped proof is reported per-proof, never silently dropped.
-/// Reprint approve/reject (P-141): C38/C57 assigns reprint resolution
-/// (liability + price + billable) to a vendor-side approver or Super Admin —
-/// the school Principal raises a reprint (C31) and observes but is NOT the
-/// resolving approver, so no Principal-scoped approve/reject endpoint exists.
-/// The prototype's C25 "Principal final approval" step is not a backend rule.
-const String _reprintApproveBlockedReason =
-    'Reprint resolution (approve/reject) is a C38/C57 action for the vendor-side '
-    'approver or Super Admin. The school Principal raises and observes a reprint '
-    '(C31) but is not the resolving approver, so no Principal-scoped approve/'
-    'reject endpoint exists.';
+/// Reprint school sign-off (P-141, C1=A stage 1): the school Principal IS the
+/// authorised school approver — `reprint.school_approve` is granted (scope
+/// 'client') to school_admin / vice_principal / super_principal (migration
+/// 0033) and served by `POST /reprint/:id/school-approve`. It records
+/// school_approved_by/at and is a DISTINCT stage-1 step BEFORE the vendor-side
+/// `POST /reprint/:id/resolve` (C38/C57 stage 2).
+/// The ONLY remaining honest-block on this screen: Reject. `POST
+/// /reprint/:id/cancel` is C6=A REQUESTER-ONLY (only the user who raised the
+/// reprint may cancel it, while pending|hold and pre-production-release), so a
+/// Principal cannot cancel another requester's reprint. A Principal approves —
+/// or does not approve — via the school sign-off above; there is no
+/// Principal-scoped reject.
+const String _reprintRejectBlockedReason =
+    'Reject is not a Principal action. Cancelling a reprint (C6=A) is '
+    'requester-only: only the user who raised the reprint may cancel it, while '
+    'it is still pending/hold and before production release — so a Principal '
+    'cannot cancel another requester\'s reprint. A Principal approves (or '
+    'declines to approve) through the school sign-off (C1=A stage 1), which is '
+    'wired. Final resolution of liability + price (C38/C57 stage 2) belongs to '
+    'the vendor-side approver / Super Admin, not the Principal.';
 
 /// A reprint "awaiting a decision" — the prototype's 'With Principal' (sample
-/// fallback) or the real backend 'pending' status. Resolution belongs to a
-/// vendor-side approver / Super Admin (C38/C57); the Principal only observes.
+/// fallback) or the real backend 'pending' status. School sign-off (C1=A stage
+/// 1) is the Principal's action and is wired; final resolution of liability +
+/// price (C38/C57 stage 2) belongs to the vendor-side approver / Super Admin.
 bool _awaitingReprintDecision(String status) {
   final s = status.toLowerCase();
   return s == 'pending' || s == 'with principal';
+}
+
+/// Extract a short server/client error message from a thrown object (the Api
+/// methods throw `Exception('schoolApproveReprint <status> <server text>')`).
+String _errMessage(Object e) {
+  final t = e.toString();
+  if (t.startsWith('Exception: ')) return t.substring('Exception: '.length);
+  return t;
 }
 
 /// PROJECTS: client project cards (sample data).
@@ -920,7 +939,7 @@ class ReprintsScreen extends StatefulWidget {
 }
 
 class _ReprintsScreenState extends State<ReprintsScreen> {
-  List<Map<String, Object>>? _rows;
+  List<Map<String, dynamic>>? _rows;
 
   @override
   void initState() {
@@ -936,8 +955,11 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
         _rows = [
           for (final r in rows)
             if (r is Map)
-              <String, Object>{
+              <String, dynamic>{
+                // `id` is the short display form; `raw_id` is the verbatim
+                // backend id sent to the school-approve endpoint.
                 'id': '${r['id']}'.split('-').first.toUpperCase(),
+                'raw_id': '${r['id']}',
                 'status': '${r['status'] ?? '—'}',
                 'student': '${r['student_name'] ?? '—'}',
                 'cls': '—',
@@ -952,10 +974,66 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
     } catch (_) {}
   }
 
+  /// The list this screen renders: the live `GET /reprint` rows when they
+  /// loaded, otherwise the prototype's sample data. Both the cards and the
+  /// bulk "Approve all" action read from this SAME list, so what the user
+  /// sees awaiting a decision is exactly what gets signed off.
+  List<Map<String, dynamic>> _visibleList() =>
+      (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.reprints;
+
+  /// C1=A stage 1 school sign-off on ONE reprint — the Principal's real
+  /// `POST /reprint/:id/school-approve` (reprint.school_approve, granted to
+  /// school_admin/vice_principal/super_principal by migration 0033).
+  Future<void> _schoolApprove(Map<String, dynamic> r) async {
+    final id = '${r['raw_id'] ?? r['id']}';
+    try {
+      await widget.api.schoolApproveReprint(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reprint approved (school sign-off)')));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('School sign-off failed: ${_errMessage(e)}')));
+    }
+  }
+
+  /// "Approve all reprints": loop the C1=A school sign-off over every
+  /// currently-visible awaiting-decision reprint. A partial failure is
+  /// reported as succeeded/failed — never a blanket fake success.
+  Future<void> _schoolApproveAll() async {
+    final targets = _visibleList()
+        .where((r) => _awaitingReprintDecision('${r['status']}'))
+        .toList();
+    if (targets.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No reprints awaiting school sign-off.')));
+      return;
+    }
+    var ok = 0;
+    var failed = 0;
+    for (final r in targets) {
+      try {
+        await widget.api.schoolApproveReprint('${r['raw_id'] ?? r['id']}');
+        ok++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(failed == 0
+            ? 'Approved $ok reprint${ok == 1 ? '' : 's'} (school sign-off)'
+            : 'Approved $ok reprint${ok == 1 ? '' : 's'}, $failed failed')));
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.reprints;
+    final list = _visibleList();
     final withP = list.where((r) => _awaitingReprintDecision('${r['status']}')).length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -963,9 +1041,10 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
         SectionHead('Reprint requests',
             trailing: StatusChip('$withP awaiting',
                 tone: withP > 0 ? PillTone.warn : PillTone.ok, dot: true)),
-        Text('C31: the school raises a reprint after a recorded QC failure. Resolution '
-            '(approve/reject) is a C38/C57 vendor-side approver / Super Admin action — '
-            'the Principal raises and observes only.',
+        Text('C31: the school raises a reprint after a recorded QC failure. '
+            'School sign-off (C1=A stage 1) is the Principal\'s action; final '
+            'resolution of liability + price (C38/C57 stage 2) belongs to the '
+            'vendor-side approver / Super Admin.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         for (final r in list) ...[
@@ -1046,14 +1125,13 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
                       child: PrButton('Reject',
                           outlined: true,
                           onTap: () => _showBlocked(
-                              context, 'Reject reprint', _reprintApproveBlockedReason)),
+                              context, 'Reject reprint', _reprintRejectBlockedReason)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: PrButton('Approve',
                           icon: Icons.check,
-                          onTap: () => _showBlocked(
-                              context, 'Approve reprint', _reprintApproveBlockedReason)),
+                          onTap: () => _schoolApprove(r)),
                     ),
                   ],
                 ),
@@ -1075,13 +1153,14 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
               Icon(Icons.check_circle_outline, color: cs.primary),
               const SizedBox(width: 10),
               Expanded(
-                  child: Text('$withP awaiting approver decision (C38)',
-                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
+                child: Text('$withP awaiting school sign-off (C1=A stage 1)',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ),
               PrButton('Approve all',
                   icon: Icons.check,
                   small: true,
-                  onTap: () => _showBlocked(
-                      context, 'Approve all reprints', _reprintApproveBlockedReason)),
+                  block: false,
+                  onTap: () => _schoolApproveAll()),
             ],
           ),
         ),

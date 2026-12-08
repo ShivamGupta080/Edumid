@@ -757,6 +757,39 @@ class Api {
   /// GET /reprint — the caller's OWN school reprint requests (reprint module).
   Future<List<dynamic>> reprintRequests() => _schoolList('/reprint');
 
+  /// C1=A stage 1 — the school Principal's sign-off on a reprint.
+  /// POST /reprint/:id/school-approve. `reprint.school_approve` permission
+  /// (granted to school_admin / vice_principal / super_principal, scope
+  /// 'client', migration 0033). Body = SchoolApproveReprintDto {note?}; the
+  /// note is optional + audited, so an empty {} is sent when none is given.
+  /// Records school_approved_by/at and stays `pending` until the VENDOR-side
+  /// `POST /reprint/:id/resolve` (C38/C57 stage 2 — a different role). Throws
+  /// on non-2xx with the server message.
+  Future<Map<String, dynamic>> schoolApproveReprint(String id, {String? note}) async {
+    final r = await _post('/reprint/$id/school-approve',
+        note == null ? <String, dynamic>{} : {'note': note});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('schoolApproveReprint ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
+
+  /// C6=A — the REQUESTER's cancel of their own reprint.
+  /// POST /reprint/:id/cancel. Requester-only (the backend enforces
+  /// requester_id == the caller), while pending|hold and pre-production-
+  /// release. Body = CancelReprintDto {cancel_reason} (required, non-empty).
+  /// Throws on non-2xx with the server message.
+  Future<Map<String, dynamic>> cancelReprint(String id, {String? reason}) async {
+    final r = await _post('/reprint/$id/cancel',
+        <String, dynamic>{'cancel_reason': (reason ?? '').trim()});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('cancelReprint ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
+
   /// GET /public/catalog — the product catalogue (seeded; read-only).
   Future<List<dynamic>> catalog() => _schoolList('/public/catalog');
 
