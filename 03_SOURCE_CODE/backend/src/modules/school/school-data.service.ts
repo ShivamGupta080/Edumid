@@ -1,6 +1,9 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import * as argon2 from 'argon2';
+import * as fs from 'fs';
+import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
@@ -11,6 +14,18 @@ function isUniqueViolation(err: unknown): boolean {
 
 /** Complaints lifecycle (contract §6): open → resolved / closed; escalated = SLA-escalated (C44). */
 const COMPLAINT_STATUSES = ['open', 'resolved', 'closed', 'escalated'] as const;
+
+/**
+ * Roles allowed to create/edit/soft-delete school students (matrix §6 / §3.2):
+ * Principal(school_admin), super_principal, vice_principal, school_coordinator,
+ * teacher. A bare client role (Student/Parent/Staff/Driver) is NOT on this set —
+ * the roster-write surface is school-authority only (closes the §3.2 over-grant).
+ * `super_admin` is bypassed separately (C1).
+ */
+const SCHOOL_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'vice_principal', 'school_coordinator', 'teacher'] as const;
+
+/** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
+const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
 
 /**
  * Client-scoped school data for SCHOOL roles (Principal=school_admin,
@@ -48,6 +63,44 @@ export class SchoolDataService {
       [clientId],
     );
     return r.rows[0] ?? null;
+  }
+
+  /** C1: super_admin bypasses the school-authority role gate (still tenant-scoped). */
+  private isSuperAdmin(user: AuthedUser): boolean {
+    return user?.role === 'super_admin';
+  }
+
+  /**
+   * Deny BEFORE touch: only a school-authority role may write the school student
+   * surface (matrix §6; closes the §3.2 over-grant where any client role could
+   * create/edit). A Student/Parent/Staff/Driver caller → 403 NOT_AUTHORISED.
+   */
+  private assertSchoolAuthority(user: AuthedUser): void {
+    if (this.isSuperAdmin(user)) return;
+    if (!user || !(SCHOOL_AUTHORITY_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only a school authority role may manage students' });
+    }
+  }
+
+  /**
+   * Teacher class-scope (matrix §6): a teacher may only touch a student whose
+   * class is in the teacher's OWN user_classes. An unassigned (class_id null)
+   * student is school-wide management → a teacher is denied. `super_admin` and
+   * the non-teacher school-authority roles (school_admin/super_principal/
+   * vice_principal/school_coordinator) are school-wide and pass.
+   */
+  private async assertTeacherClassScope(user: AuthedUser, classId: string | null): Promise<void> {
+    if (user?.role !== 'teacher') return;
+    if (!classId) {
+      throw new ForbiddenException({ code: 'CLASS_SCOPE', message: 'Teacher requires an assigned class to manage this student' });
+    }
+    const r = await this.pool.query(
+      `SELECT 1 FROM user_classes WHERE user_id = $1 AND class_id = $2`,
+      [user.sub, classId],
+    );
+    if (r.rowCount === 0) {
+      throw new ForbiddenException({ code: 'CLASS_SCOPE', message: 'This student is not in one of your assigned classes' });
+    }
   }
 
   /**
@@ -170,13 +223,18 @@ export class SchoolDataService {
    * client_id is ALWAYS the caller's client (never body-supplied). profile
    * jsonb holds gender/guardian/bloodGroup. admission_no is unique per client
    * → 409 on duplicate. C28: projection carries no parent phone/address/DOB.
+   * Phase B (§3.2): school-authority role gate + teacher class-scope — a bare
+   * client role (Student/Parent/Staff/Driver) is denied 403 before any touch.
    */
   async createStudent(user: AuthedUser, dto: CreateStudentDto) {
+    this.assertSchoolAuthority(user);
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!dto.admissionNo || !dto.fullName) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'admissionNo and fullName are required' });
     }
+    // A teacher may only create into one of their OWN assigned classes.
+    if (dto.classId) await this.assertTeacherClassScope(user, dto.classId);
 
     const profile = this.profileFromDto(dto);
     // Optional class assignment on create (prototype: "Class / Section" select).
@@ -215,8 +273,12 @@ export class SchoolDataService {
   /**
    * PATCH /school/students/:id — update the caller's OWN student. A foreign
    * student id (or one of a different school) → 404, never another tenant's row.
+   * Phase B (§3.2): school-authority role gate + teacher class-scope — a teacher
+   * may only edit a student in one of their OWN assigned classes (the student's
+   * current class and any reassignment target must both be in user_classes).
    */
   async updateStudent(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
+    this.assertSchoolAuthority(user);
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
@@ -227,6 +289,9 @@ export class SchoolDataService {
     const row = cur.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
 
+    // Teacher class-scope: the target student's CURRENT class must be assigned.
+    await this.assertTeacherClassScope(user, row.class_id ?? null);
+
     // Class assignment (reassign / unassign). The target class must belong to
     // the caller's OWN school — never a foreign class (empty-not-leak).
     let className: string | null = row.class_id
@@ -236,6 +301,8 @@ export class SchoolDataService {
       if (dto.classId === null || dto.classId === '') {
         className = null;
       } else {
+        // Teacher may only reassign WITHIN their own assigned classes (matrix §6).
+        await this.assertTeacherClassScope(user, dto.classId);
         const cls = await this.pool.query(
           `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
             WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
@@ -271,6 +338,98 @@ export class SchoolDataService {
     return {
       data: { ...this.projectStudent(r.rows[0], profile), classId: dto.classId === undefined ? (row.class_id ?? null) : (dto.classId === '' ? null : dto.classId), className },
     };
+  }
+
+  /**
+   * DELETE /school/students/:id — school-side soft delete (matrix §6: "Student
+   * soft-delete — Teacher assigned-class scope; Principal own-school scope").
+   * Phase B (§3.2): the vendor-scoped soft-delete existed only for the vendor
+   * data flow; the school side had NO student delete route. This adds the
+   * client-scoped soft-delete: the row is marked deleted_at (C6 — never hard
+   * deleted), audited `student.soft_deleted`, scoped to the caller's OWN school.
+   * The vendor C6/C40 photo-erasure lifecycle is NOT triggered here — that is
+   * the vendor data-deletion flow; the school-side delete is roster retirement.
+   */
+  async deleteStudent(user: AuthedUser, studentId: string) {
+    this.assertSchoolAuthority(user);
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    const cur = await this.pool.query(
+      `SELECT id, admission_no, class_id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    const row = cur.rows[0];
+    if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    // Teacher class-scope (same rule as edit): own assigned class only.
+    await this.assertTeacherClassScope(user, row.class_id ?? null);
+
+    await this.pool.query(
+      `UPDATE students SET deleted_at = now(), updated_at = now() WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'student.soft_deleted', `student:${studentId}`, String(clientId),
+       JSON.stringify({ admission_no: row.admission_no, via: 'school_side' })],
+    );
+    return { data: { id: studentId, deleted: true } };
+  }
+
+  /**
+   * POST /school/students/:id/photo — self-service own-student photo upload
+   * (matrix §3.7: "Student/Parent photo.upload — own profile, where permitted").
+   * Phase B adds the client-scoped route the self-service app needs: the caller
+   * is the student/parent (own client claim), the target student MUST belong to
+   * the caller's OWN school (tenant isolation — a foreign student → 404), and
+   * the asset is registered `source='self_upload'`, `ai_status='processed'`,
+   * `review_status='pending'` (C20/C29 — a processed photo is NEVER auto-applied;
+   * human review remains the gate). The stronger per-student ownership link
+   * (guardian↔ward) is not modelled in the schema, so the strongest available
+   * scope is client_id — cross-school access is impossible; the own-student
+   * scoping within the school is a documented schema limitation.
+   */
+  async uploadOwnStudentPhoto(user: AuthedUser, studentId: string, dto: UploadStudentPhotoDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!this.isSuperAdmin(user) && !(SELF_SERVICE_PHOTO_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Self-service photo upload is for the student/parent only' });
+    }
+    if (!dto.data_base64 || !Buffer.from(dto.data_base64, 'base64').length) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 is required and must be valid base64' });
+    }
+    if (!dto.mime || !dto.filename) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'mime and filename are required for a base64 upload' });
+    }
+    const st = await this.pool.query(
+      `SELECT id, admission_no FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    const studentRow = st.rows[0];
+    if (!studentRow) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const buffer = Buffer.from(dto.data_base64, 'base64');
+    const relPath = this.saveUpload(buffer, extForMime(dto.mime));
+    const res = await this.pool.query(
+      `INSERT INTO photo_assets (client_id, source, original_url, processed_url, match_key, version, ai_status, review_status)
+       VALUES ($1,'self_upload',$2,$2,$3,1,'processed','pending')
+       RETURNING id, original_url, match_key, review_status`,
+      [clientId, relPath, studentRow.admission_no],
+    );
+    const asset = res.rows[0];
+    return { data: { id: asset.id, url: asset.original_url, student_id: asset.match_key, review_status: asset.review_status } };
+  }
+
+  /** Write a decoded base64 upload under uploads/ and return its relative path. */
+  private saveUpload(buffer: Buffer, ext: string): string {
+    const dir = path.resolve(process.cwd(), 'uploads');
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${randomUUID()}${ext}`;
+    const abs = path.join(dir, name);
+    fs.writeFileSync(abs, buffer);
+    return `uploads/${name}`;
   }
 
   /** Resolve a class name (null if missing) for a class owned by the client. */
@@ -1115,4 +1274,21 @@ export interface CreateNoticeDto {
 
 export interface UpdateComplaintDto {
   status?: string;
+}
+
+/** Self-service own-student photo upload (matrix §3.7) — base64-in-JSON. */
+export interface UploadStudentPhotoDto {
+  data_base64?: string;
+  mime?: string;
+  filename?: string;
+}
+
+/** Map a MIME type to a file extension for stored self-service uploads. */
+function extForMime(mime: string): string {
+  const m = (mime || '').toLowerCase();
+  if (m.includes('jpeg') || m.includes('jpg')) return '.jpg';
+  if (m.includes('png')) return '.png';
+  if (m.includes('webp')) return '.webp';
+  if (m.includes('gif')) return '.gif';
+  return '.bin';
 }

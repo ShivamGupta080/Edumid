@@ -483,6 +483,11 @@ export class OpsService {
    * never dispatches more than the packed quantity.
    */
   async dispatch(user: AuthedUser, orderId: string, dto: OpsDispatchDto) {
+    // Phase B (§3.3): dispatch is an authorised Production Manager action only
+    // (C46). Previously ANY vendor user with the order in scope could dispatch.
+    if (!this.isProductionManager(user)) {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only an authorised Production Manager dispatches (C46)' });
+    }
     const order = await this.loadOwnOrder(user, orderId);
     // C46: only an order already verified Ready for Dispatch may be dispatched.
     const ready = await this.pool.query(

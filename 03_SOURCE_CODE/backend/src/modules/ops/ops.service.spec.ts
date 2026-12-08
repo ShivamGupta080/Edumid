@@ -157,6 +157,17 @@ describe('OpsService — C46 dispatch authority', () => {
   const orderScoped = (sql: string) =>
     sql.includes('FROM print_orders o') ? [{ id: 'o-1', project_id: 'p-1' }] : undefined;
 
+  it('dispatch is Production Manager only (C46 — Phase B closes the any-vendor over-grant)', async () => {
+    const pool = mockPool([]);
+    const svc = new OpsService(pool);
+    // A non-PM vendor caller (e.g. a main_vendor / sub-vendor) is denied 403
+    // BEFORE any query — previously ANY vendor user could dispatch.
+    await expect(svc.dispatch({ sub: 'v1', role: 'main_vendor', vendor: 'vendor-1', client: null } as any, 'o-1', { courier: 'VRL' }))
+      .rejects.toThrow(ForbiddenException);
+    await expect(svc.dispatch(operator as any, 'o-1', { courier: 'VRL' }))
+      .rejects.toThrow(ForbiddenException);
+  });
+
   it('markReady is Production Manager only (C46)', async () => {
     const pool = mockPool([]);
     const svc = new OpsService(pool);

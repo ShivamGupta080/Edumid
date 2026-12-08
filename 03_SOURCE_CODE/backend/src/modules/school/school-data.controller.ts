@@ -9,6 +9,7 @@ import {
   UpdateComplaintDto,
   AssignStudentsDto,
   SetTeacherClassesDto,
+  UploadStudentPhotoDto,
 } from './school-data.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -37,6 +38,7 @@ export class SchoolDataController {
   /** GET /school/reports — report-group breakdowns for the report drill (K). */
   @Get('reports')
   @RequireScope('client')
+  @RequirePermission('report.view_scoped')
   async reports(@Req() req: any) {
     return this.schoolData.reports(req.user as AuthedUser);
   }
@@ -73,6 +75,7 @@ export class SchoolDataController {
    *  (Students → Unassigned Students, from the class-deletion policy). */
   @Get('students')
   @RequireScope('client')
+  @RequirePermission('student.view')
   async students(@Req() req: any, @Query('unassigned') unassigned?: string) {
     return this.schoolData.students(req.user as AuthedUser, unassigned === '1');
   }
@@ -89,6 +92,7 @@ export class SchoolDataController {
   @Post('students')
   @HttpCode(HttpStatus.CREATED)
   @RequireScope('client')
+  @RequirePermission('student.create')
   async createStudent(@Req() req: any, @Body() dto: CreateStudentDto) {
     return this.schoolData.createStudent(req.user as AuthedUser, dto);
   }
@@ -96,13 +100,35 @@ export class SchoolDataController {
   /** PATCH /school/students/:id — update the caller's own student. */
   @Patch('students/:id')
   @RequireScope('client')
+  @RequirePermission('student.edit')
   async updateStudent(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateStudentDto) {
     return this.schoolData.updateStudent(req.user as AuthedUser, id, dto);
+  }
+
+  /** DELETE /school/students/:id — school-side soft delete (matrix §6; §3.2).
+   *  Client-scoped, school-authority + teacher-class-scoped, audited. */
+  @Delete('students/:id')
+  @RequireScope('client')
+  @RequirePermission('student.soft_delete')
+  async deleteStudent(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.deleteStudent(req.user as AuthedUser, id);
+  }
+
+  /** POST /school/students/:id/photo — self-service own-student photo upload
+   *  (matrix §3.7). Client-scoped; student/parent own-profile only; the target
+   *  student must belong to the caller's own school (empty-not-leak). */
+  @Post('students/:id/photo')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  @RequirePermission('student.photo.upload')
+  async uploadStudentPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: UploadStudentPhotoDto) {
+    return this.schoolData.uploadOwnStudentPhoto(req.user as AuthedUser, id, dto);
   }
 
   /** GET /school/teachers — the caller's own school teachers. */
   @Get('teachers')
   @RequireScope('client')
+  @RequirePermission('staff.view')
   async teachers(@Req() req: any) {
     return this.schoolData.roleUsers(req.user as AuthedUser, 'teacher');
   }
@@ -125,6 +151,7 @@ export class SchoolDataController {
   /** GET /school/staff — the caller's own school staff. */
   @Get('staff')
   @RequireScope('client')
+  @RequirePermission('staff.view')
   async staff(@Req() req: any) {
     return this.schoolData.roleUsers(req.user as AuthedUser, 'staff');
   }
@@ -192,6 +219,7 @@ export class SchoolDataController {
   /** GET /school/proofs — the caller's own school card proofs. */
   @Get('proofs')
   @RequireScope('client')
+  @RequirePermission('proof.review')
   async proofs(@Req() req: any) {
     return this.schoolData.proofs(req.user as AuthedUser);
   }
