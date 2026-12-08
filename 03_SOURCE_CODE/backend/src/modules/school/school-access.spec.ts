@@ -1,0 +1,271 @@
+import { ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { SchoolAccessService } from './school-access.controller';
+
+/**
+ * P0/P1 ACCESS-GOVERNANCE security spec (owner GATE-1; directive S1.4).
+ * Unit-only: pool mocked, no live DB (mirrors school-data.teacher-assign.spec.ts).
+ *
+ * Covers the six mandated security assertions:
+ *  (a) non-principal caller → 403 NOT_DELEGATOR
+ *  (b) cross-campus target  → 403 NOT_IN_CAMPUS_SCOPE (C22 tenant isolation)
+ *  (c) principal/admin target → 403 CANNOT_RESTRICT_PRINCIPAL (C66)
+ *  (d) successful restrict → status='restricted' + sessions revoked + audit row
+ *  (e) deactivate / force-logout / activate each work + audit correctly
+ *  (f) GET /school/access is strictly tenant-isolated (client_id filter)
+ */
+describe('SchoolAccessService — principal access governance (P0/P1)', () => {
+  let service: SchoolAccessService;
+  let pool: { query: jest.Mock };
+  // Captures the audit_events inserts so we can assert the exact action strings.
+  let auditRows: Array<{ sql: string; params: unknown[] }>;
+  // Controls the target row returned by the user_roles/roles/users lookup.
+  let targetRow: Record<string, unknown> | undefined;
+  // Captures users.status UPDATE params to assert the status actually written.
+  let statusUpdates: Array<{ sql: string; params: unknown[] }>;
+  // Captures session-revocation UPDATEs (C61).
+  let sessionRevokes: Array<{ sql: string; params: unknown[] }>;
+
+  // A native campus Principal caller, scoped to campus c1 (from the verified token).
+  const principal = { sub: 'pr1', role: 'school_admin', vendor: null, client: 'c1' } as any;
+  // A non-authority caller (e.g. a Vice Principal) on the same campus.
+  const vicePrincipal = { sub: 'vp1', role: 'vice_principal', vendor: null, client: 'c1' } as any;
+
+  const teacherOnCampus = { user_id: 't1', role_key: 'teacher', user_client: 'c1' };
+  const teacherOtherCampus = { user_id: 't2', role_key: 'teacher', user_client: 'c2' };
+  const anotherPrincipal = { user_id: 'p2', role_key: 'school_admin', user_client: 'c1' };
+  const platformAdmin = { user_id: 'ad1', role_key: 'admin', user_client: 'c1' };
+
+  beforeEach(() => {
+    auditRows = [];
+    statusUpdates = [];
+    sessionRevokes = [];
+    targetRow = teacherOnCampus;
+
+    pool = {
+      query: jest.fn((sql: string, params: unknown[]) => {
+        const s = sql.toLowerCase();
+        if (s.includes('from user_roles ur')) {
+          return { rows: targetRow ? [targetRow] : [], rowCount: targetRow ? 1 : 0 };
+        }
+        if (s.includes('insert into audit_events')) {
+          auditRows.push({ sql, params });
+          return { rows: [], rowCount: 1 };
+        }
+        if (s.includes('update users set status')) {
+          statusUpdates.push({ sql, params });
+          return { rows: [], rowCount: 1 };
+        }
+        if (s.includes('update sessions set revoked_at')) {
+          sessionRevokes.push({ sql, params });
+          return { rows: [], rowCount: 2 };
+        }
+        return { rows: [], rowCount: 0 };
+      }),
+    } as any;
+
+    service = new SchoolAccessService(pool as unknown as Pool);
+  });
+
+  // ── (a) RBAC: only a native campus Principal may call ────────────────────
+  it('(a) rejects a non-principal caller with 403 NOT_DELEGATOR', async () => {
+    await expect(service.restrict(vicePrincipal, 't1', { reason: 'cheating' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
+    await expect(service.deactivate(vicePrincipal, 't1', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
+    await expect(service.forceLogout(vicePrincipal, 't1', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
+    await expect(service.activate(vicePrincipal, 't1', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
+    await expect(service.listAccess(vicePrincipal))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
+    // ForbiddenException IS the NestJS 403.
+    await expect(service.restrict(vicePrincipal, 't1', { reason: 'x' }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    // No write / audit ever happens for an unauthorized caller.
+    expect(statusUpdates).toHaveLength(0);
+    expect(auditRows).toHaveLength(0);
+  });
+
+  // ── (b) C22 tenant isolation on the target ───────────────────────────────
+  it('(b) rejects restricting a user from ANOTHER campus with NOT_IN_CAMPUS_SCOPE', async () => {
+    targetRow = teacherOtherCampus;
+    await expect(service.restrict(principal, 't2', { reason: 'spam' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
+    await expect(service.deactivate(principal, 't2', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
+    await expect(service.forceLogout(principal, 't2', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
+    await expect(service.activate(principal, 't2', {}))
+      .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
+    // The foreign-campus target is never mutated nor audited.
+    expect(statusUpdates).toHaveLength(0);
+    expect(sessionRevokes).toHaveLength(0);
+    expect(auditRows).toHaveLength(0);
+  });
+
+  it('(b) rejects an unknown target with TARGET_NOT_FOUND', async () => {
+    targetRow = undefined;
+    await expect(service.restrict(principal, 'nope', { reason: 'x' }))
+      .rejects.toMatchObject({ status: 404, response: { code: 'TARGET_NOT_FOUND' } });
+    await expect(service.restrict(principal, 'nope', { reason: 'x' }))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  // ── (c) C66: never govern another Principal / platform admin ─────────────
+  it('(c) rejects restricting a school_admin/super_principal/admin target with CANNOT_RESTRICT_PRINCIPAL', async () => {
+    targetRow = anotherPrincipal;
+    await expect(service.restrict(principal, 'p2', { reason: 'x' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+    await expect(service.deactivate(principal, 'p2', {}))
+      .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+    await expect(service.forceLogout(principal, 'p2', {}))
+      .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+    await expect(service.activate(principal, 'p2', {}))
+      .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+
+    targetRow = platformAdmin;
+    await expect(service.restrict(principal, 'ad1', { reason: 'x' }))
+      .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+    // Nothing is written.
+    expect(statusUpdates).toHaveLength(0);
+    expect(auditRows).toHaveLength(0);
+  });
+
+  it('(c) force-logout still refuses a principal target (C66) but allows any non-principal', async () => {
+    targetRow = anotherPrincipal;
+    await expect(service.forceLogout(principal, 'p2', {}))
+      .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
+
+    // A non-principal campus user (teacher) IS force-loggable.
+    targetRow = teacherOnCampus;
+    const r = await service.forceLogout(principal, 't1', {});
+    expect(r.data.status).toBe('active'); // status unchanged
+    expect(sessionRevokes).toHaveLength(1);
+  });
+
+  // ── restrict input validation ────────────────────────────────────────────
+  it('rejects a restrict with a missing/empty reason (400 VALIDATION)', async () => {
+    await expect(service.restrict(principal, 't1', {} as any))
+      .rejects.toMatchObject({ status: 400, response: { code: 'VALIDATION' } });
+    await expect(service.restrict(principal, 't1', { reason: '   ' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    // The reason check fires BEFORE any write.
+    expect(statusUpdates).toHaveLength(0);
+    expect(auditRows).toHaveLength(0);
+  });
+
+  it('the DTO enforces reason is optional, a string, and ≤200 chars (controller layer)', async () => {
+    // class-validator runs at the controller (ValidationPipe), not in the service,
+    // so we validate AccessActionDto directly to prove the ≤200 bound.
+    const { validate } = require('class-validator');
+    const { plainToInstance } = require('class-transformer');
+    const { AccessActionDto } = require('./dto/access-action.dto');
+    const ok = plainToInstance(AccessActionDto, { reason: 'fine' });
+    expect((await validate(ok)).length).toBe(0);
+    const empty = plainToInstance(AccessActionDto, {});
+    expect((await validate(empty)).length).toBe(0); // reason optional
+    const tooLong = plainToInstance(AccessActionDto, { reason: 'x'.repeat(201) });
+    const errs = await validate(tooLong);
+    expect(errs.length).toBeGreaterThan(0);
+  });
+
+  // ── (d) successful restrict ──────────────────────────────────────────────
+  it('(d) a successful restrict sets status=restricted, revokes sessions, writes access.restricted audit', async () => {
+    targetRow = teacherOnCampus;
+    const r = await service.restrict(principal, 't1', { reason: 'exam misconduct' });
+
+    expect(r.data).toEqual({ user_id: 't1', status: 'restricted', sessions_revoked: 2 });
+
+    // status actually written to the DB is 'restricted'.
+    expect(statusUpdates).toHaveLength(1);
+    expect(statusUpdates[0].sql).toContain("status = 'restricted'");
+    expect(statusUpdates[0].params).toEqual(['t1']);
+
+    // C61: the target's active sessions are revoked.
+    expect(sessionRevokes).toHaveLength(1);
+    expect(sessionRevokes[0].sql.toLowerCase()).toContain('update sessions set revoked_at = now()');
+    expect(sessionRevokes[0].sql.toLowerCase()).toContain('revoked_at is null');
+    expect(sessionRevokes[0].params).toEqual(['t1']);
+
+    // Append-only audit with the exact action + tenant scope + reason.
+    expect(auditRows).toHaveLength(1);
+    const [sql, params] = [auditRows[0].sql.toLowerCase(), auditRows[0].params as unknown[]];
+    expect(sql).toContain('insert into audit_events');
+    expect(params[0]).toBe('pr1');                       // actor_id = caller
+    expect(params[1]).toBe('access.restricted');         // action
+    expect(params[2]).toBe('users:t1');                  // target
+    expect(params[3]).toBe('client:c1');                 // tenant = caller campus
+    expect(JSON.parse(params[4] as string)).toMatchObject({ reason: 'exam misconduct' });
+  });
+
+  // ── (e) deactivate / force-logout / activate ─────────────────────────────
+  it('(e) deactivate sets status=deactivated, revokes sessions, audits access.deactivated', async () => {
+    targetRow = teacherOnCampus;
+    const r = await service.deactivate(principal, 't1', { reason: 'left school' });
+    expect(r.data.status).toBe('deactivated');
+    expect(statusUpdates[0].sql).toContain("status = 'deactivated'");
+    expect(sessionRevokes).toHaveLength(1);
+    expect(auditRows[0].params[1]).toBe('access.deactivated');
+  });
+
+  it('(e) force-logout revokes sessions WITHOUT changing status, audits access.force_logged_out', async () => {
+    targetRow = teacherOnCampus;
+    const r = await service.forceLogout(principal, 't1', {});
+    expect(r.data.status).toBe('active');
+    expect(statusUpdates).toHaveLength(0);            // status NOT touched
+    expect(sessionRevokes).toHaveLength(1);           // sessions killed
+    expect(auditRows[0].params[1]).toBe('access.force_logged_out');
+  });
+
+  it('(e) activate sets status=active and audits access.activated (no session revoke)', async () => {
+    targetRow = teacherOnCampus;
+    const r = await service.activate(principal, 't1', {});
+    expect(r.data.status).toBe('active');
+    expect(statusUpdates[0].sql).toContain("status = 'active'");
+    expect(sessionRevokes).toHaveLength(0);           // activation grants no session
+    expect(auditRows[0].params[1]).toBe('access.activated');
+  });
+
+  // ── (f) GET /school/access tenant isolation ──────────────────────────────
+  it('(f) listAccess filters STRICTLY to the caller campus (tenant isolation)', async () => {
+    const captured: Array<{ sql: string; params: unknown[] }> = [];
+    pool.query = jest.fn((sql: string, params: unknown[]) => {
+      captured.push({ sql, params });
+      return {
+        rows: [
+          { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
+        ],
+        rowCount: 1,
+      };
+    }) as any;
+
+    const r = await service.listAccess(principal);
+    const [sql, params] = [captured[0].sql, captured[0].params as unknown[]];
+
+    // Query is scoped to the caller's client_id (never returns another campus).
+    expect(sql.toLowerCase()).toContain('where u.client_id = $1');
+    expect(params).toEqual(['c1']);
+    // Active-session count is a live, non-revoked count (C61-aware).
+    expect(sql.toLowerCase()).toContain('revoked_at is null');
+    // The projection exposes the mandated fields only.
+    expect(r.data[0]).toEqual(
+      expect.objectContaining({ user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active' }),
+    );
+  });
+
+  it('(f) listAccess refuses a caller with no campus scope (NO_CLIENT_SCOPE)', async () => {
+    await expect(service.listAccess({ ...principal, client: null } as any))
+      .rejects.toMatchObject({ response: { code: 'NO_CLIENT_SCOPE' } });
+  });
+
+  it('never accepts a client_id from the body — scope derives from the token', async () => {
+    // A malicious body carrying a foreign client_id cannot widen the scope: the
+    // AccessActionDto has no client_id field and the service ignores any extra key.
+    targetRow = teacherOnCampus;
+    const r = await service.restrict(principal, 't1', { reason: 'x', client_id: 'c2' } as any);
+    expect(r.data.status).toBe('restricted');
+    // The audit tenant is still the CALLER's campus, not the forged one.
+    expect(auditRows[0].params[3]).toBe('client:c1');
+  });
+});
