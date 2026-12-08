@@ -1,3 +1,3 @@
-SESSION: directive run 8 (2026-12-08) - SWEEP pass complete (critical journeys re-verified isolated; no regression; VC 27/37 unchanged)
-START: 2026-12-08T07:56:00Z
-HEARTBEAT: 2026-12-08T08:10:00Z
+SESSION: directive run 9 (2026-12-08) - mobile Flutter lane verification + §11.3.3 SWEEP (lock recovered: run-8 heartbeat 08:10Z was ~2h7m stale)
+START: 2026-12-08T10:19:00Z
+HEARTBEAT: 2026-12-08T10:49:00Z

@@ -23,6 +23,14 @@ function mockPool(handlers: Array<(sql: string, params: any[]) => Row[] | undefi
 const schoolUser = { sub: 'user-1', role: 'school_admin', vendor: null, client: 'client-1' };
 const superAdmin = { sub: 'sa-1', role: 'super_admin', vendor: null, client: 'client-1' };
 
+// Complaint ids MUST be valid UUIDs: loadOwn() applies a UUID-format guard
+// (empty-not-leak convention — a garbage/non-UUID id must 404, never reach pg
+// and 500). Placeholder ids like 'c-1' would be rejected by that guard before
+// status/permission logic runs, so the lifecycle tests below use real-shaped
+// UUID fixtures to actually exercise confirm-close / reopen / resolve paths.
+const CID = '11111111-1111-4111-8111-111111111111';
+const CID_OTHER = '22222222-2222-4222-8222-222222222222'; // a foreign (other-tenant) complaint
+
 describe('ComplaintsService', () => {
   it('raise inserts status=open, raised_by=caller, tenant = caller OWN client, and a created event (C37)', async () => {
     const pool = mockPool([
@@ -33,7 +41,7 @@ describe('ComplaintsService', () => {
         // client_id from the token, never a body id
         expect(params[0]).toBe('client-1');
         expect(params[3]).toBe('user-1'); // raised_by = caller
-        return [{ id: 'c-1', status: 'open', priority: 'High', reopen_count: 0 }];
+        return [{ id: CID, status: 'open', priority: 'High', reopen_count: 0 }];
       },
       (sql, params) => {
         if (!sql.includes('INSERT INTO complaint_events')) return undefined;
@@ -59,7 +67,7 @@ describe('ComplaintsService', () => {
         expect(params[0]).toBe('client-1');
         expect(sql).toContain('c.client_id = $1');
         expect(sql).toContain('ORDER BY c.created_at DESC');
-        return [{ id: 'c-1', status: 'open', overdue: true, reopen_count: 0 }];
+        return [{ id: CID, status: 'open', overdue: true, reopen_count: 0 }];
       },
     ]);
     const svc = new ComplaintsService(pool);
@@ -73,17 +81,17 @@ describe('ComplaintsService', () => {
       (sql) => (sql.includes('FROM complaints c') ? [] : undefined), // not this tenant's row
     ]);
     const svc = new ComplaintsService(pool);
-    await expect(svc.detail(schoolUser as any, 'c-other')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.detail(schoolUser as any, CID_OTHER)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('resolve sets status=resolved without auto-closing (C37)', async () => {
     const pool = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
-      (sql) => (sql.includes('SELECT * FROM complaints') ? [{ id: 'c-1', client_id: 'client-1', status: 'open' }] : undefined),
+      (sql) => (sql.includes('SELECT * FROM complaints') ? [{ id: CID, client_id: 'client-1', status: 'open' }] : undefined),
       (sql, params) => {
         if (!sql.includes("SET status = 'resolved'")) return undefined;
         expect(params[1]).toBe('client-1');
-        return [{ id: 'c-1', status: 'resolved', reopen_count: 0 }];
+        return [{ id: CID, status: 'resolved', reopen_count: 0 }];
       },
       (sql, params) => {
         if (!sql.includes('INSERT INTO complaint_events')) return undefined;
@@ -92,17 +100,17 @@ describe('ComplaintsService', () => {
       },
     ]);
     const svc = new ComplaintsService(pool);
-    const res = await svc.resolve(schoolUser as any, 'c-1', { note: 'fixed' });
+    const res = await svc.resolve(schoolUser as any, CID, { note: 'fixed' });
     expect(res.data.status).toBe('resolved');
   });
 
   it('confirm-close refuses a complaint that is not resolved (C37 confirm-before-close)', async () => {
     const pool = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
-      (sql) => (sql.includes('SELECT * FROM complaints') ? [{ id: 'c-1', client_id: 'client-1', status: 'open' }] : undefined),
+      (sql) => (sql.includes('SELECT * FROM complaints') ? [{ id: CID, client_id: 'client-1', status: 'open' }] : undefined),
     ]);
     const svc = new ComplaintsService(pool);
-    await expect(svc.confirmClose(schoolUser as any, 'c-1', {})).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.confirmClose(schoolUser as any, CID, {})).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('reopen within 7 days of resolution is allowed (C56)', async () => {
@@ -110,13 +118,13 @@ describe('ComplaintsService', () => {
     const pool = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
       (sql) => (sql.includes('SELECT * FROM complaints')
-        ? [{ id: 'c-1', client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
+        ? [{ id: CID, client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
       (sql, params) => {
         if (!sql.includes("SET status = 'open'")) return undefined;
         expect(sql).toContain('reopen_count + 1');
         expect(params[0]).toBe('user-1'); // reopened_by = requester
         expect(params[1]).toBe('still damaged');
-        return [{ id: 'c-1', status: 'open', reopen_count: 1 }];
+        return [{ id: CID, status: 'open', reopen_count: 1 }];
       },
       (sql, params) => {
         if (!sql.includes('INSERT INTO complaint_events')) return undefined;
@@ -127,7 +135,7 @@ describe('ComplaintsService', () => {
       },
     ]);
     const svc = new ComplaintsService(pool);
-    const res = await svc.reopen(schoolUser as any, 'c-1', { reason: 'still damaged' });
+    const res = await svc.reopen(schoolUser as any, CID, { reason: 'still damaged' });
     expect(res.data.status).toBe('open');
     expect(res.data.reopenCount).toBe(1);
   });
@@ -139,10 +147,10 @@ describe('ComplaintsService', () => {
     const pool = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
       (sql) => (sql.includes('SELECT * FROM complaints')
-        ? [{ id: 'c-1', client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
+        ? [{ id: CID, client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
     ]);
     const svc = new ComplaintsService(pool);
-    await expect(svc.reopen(schoolUser as any, 'c-1', { reason: 'late' }))
+    await expect(svc.reopen(schoolUser as any, CID, { reason: 'late' }))
       .rejects.toBeInstanceOf(ForbiddenException);
     // No reopen write happened.
     expect(pool.query.mock.calls.some((c: any[]) => c[0].includes("SET status = 'open'"))).toBe(false);
@@ -151,12 +159,12 @@ describe('ComplaintsService', () => {
     const pool2 = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
       (sql) => (sql.includes('SELECT * FROM complaints')
-        ? [{ id: 'c-1', client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
-      (sql) => (sql.includes("SET status = 'open'") ? [{ id: 'c-1', status: 'open', reopen_count: 1 }] : undefined),
+        ? [{ id: CID, client_id: 'client-1', status: 'resolved', resolved_at: resolvedAt, reopen_count: 0 }] : undefined),
+      (sql) => (sql.includes("SET status = 'open'") ? [{ id: CID, status: 'open', reopen_count: 1 }] : undefined),
       (sql) => (sql.includes('INSERT INTO complaint_events') ? [{ id: 'e-3' }] : undefined),
     ]);
     const svc2 = new ComplaintsService(pool2);
-    const res = await svc2.reopen(superAdmin as any, 'c-1', { reason: 'platform escalation' });
+    const res = await svc2.reopen(superAdmin as any, CID, { reason: 'platform escalation' });
     expect(res.data.status).toBe('open');
   });
 });
