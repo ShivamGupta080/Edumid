@@ -25,6 +25,7 @@ import { StudentIdentityModule } from './modules/student-identity/student-identi
 import { StudentModule } from './modules/student/student.module';
 import { TeacherModule } from './modules/teacher/teacher.module';
 import { ParentModule } from './modules/parent/parent.module';
+import { DriverModule } from './modules/driver/driver.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { DesignModule } from './modules/design/design.module';
@@ -114,6 +115,7 @@ const sessionConfig = () => ({
         StudentModule,
         TeacherModule,
         ParentModule,
+        DriverModule,
         StaffModule,
         AdminModule,
         DesignModule,

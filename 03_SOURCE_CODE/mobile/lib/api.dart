@@ -1052,6 +1052,22 @@ class Api {
   /// GET /parent/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> parentSocialCards() => _sectionMap('/parent/social-cards');
 
+  // ─────────────────────────── Staff console ───────────────────────────
+
+  /// GET /staff/me — the signed-in staff member's own profile (real `users`).
+  Future<Map<String, dynamic>> staffMe() => _sectionMap('/staff/me');
+
+  /// GET /staff/wallet — the school's prepaid wallet balance (real `wallets`).
+  Future<Map<String, dynamic>> staffWallet() => _sectionMap('/staff/wallet');
+
+  // ─────────────────────────── Driver console ───────────────────────────
+
+  /// GET /driver/incidents — honest-empty until a driver-incidents table exists.
+  Future<Map<String, dynamic>> driverIncidents() => _sectionMap('/driver/incidents');
+
+  /// GET /driver/recognition-cards — honest-empty until a recognition-cards table exists.
+  Future<Map<String, dynamic>> driverRecognitionCards() => _sectionMap('/driver/recognition-cards');
+
   /// GET /transport/driver/me — the signed-in DRIVER's OWN registry row
   /// (route/vehicle/status + latest GPS fix), server-resolved via the user_id
   /// link. Driver role only (`transport.driver.view_own`); a driver with no
