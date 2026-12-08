@@ -258,3 +258,7 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - §4.17 excluded (attendance/fees/timetable/homework/exams) UNTOUCHED (asserted)
 - +7 tests (177/177); analyze 0 errors; self-verified
 - 76e6ef6: +65 orphaned sibling driver_wiring_test (blanket-lie guard) verified + committed
+
+## 2026-12-09 — STAFF lane live-wired COMPLETE (commit d180b77)
+- notices/notifications/students/student-detail/data-home live (spinner/error+Retry/honest-empty); +16 tests (193/193); analyze 0 errors
+- OPEN QUESTION (DECISION_REGISTER): staff scope=OWN/assigned vs prototype school-wide reads (403 risk) — owner decision needed; app C28-honest either way
