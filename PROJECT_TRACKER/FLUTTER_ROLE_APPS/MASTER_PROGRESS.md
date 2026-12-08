@@ -86,7 +86,36 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   accountant 7 · owner 6 · sp 6 · parent 6 · coordinator 4 · vice_principal 0.
 - These must trend to ZERO (except true BLOCKED_SCOPE: Driver live-GPS, Phase 2 bus tracking) per
   §15.5. This is the systemic backlog the directive mandates (§14/§15), backend-first (§12.3).
-- NOTE: web console (`03_SOURCE_CODE/web/`) needs the same §15.1 sweep (not yet run).
+  Web console swept separately below (only 13 markers).
+
+## OWNER + ACCOUNTANT §23.9 AUDITS RETURNED (2026-12-08, read-only)
+- **Owner (owner_app_prototype.html, 251 distinct data-acts / 49 router screens):** LIVE 14 ·
+  HONEST-SAMPLE 54 · DEAD-BUTTON 3 · MISSING 144 · SHARED-CONTROL 35 · UNCERTAIN 1.
+  32 widget.api methods all trace to real endpoint + @RequireScope (0 unresolved).
+  Top DEAD (silently inert): view-teacher (owner_screens.dart:1915) · view-staff (:1981) ·
+  view-proof (:953). Top MISSING by owner value: bulk proof approval (C36 final approver, only
+  single sign-off wired) · student record mgmt (18, read-only) · Form Settings editor (20) ·
+  change-password/profile self-service (17 — api.changePassword exists unused) ·
+  report-export (exportSchoolReportsCsv proven, never called here — low-effort high-value) ·
+  transport (7). RBAC/ABAC (18) correctly honest-blocked (no platform-scope endpoint).
+- **Accountant (accountant_app_prototype.html, 104 distinct data-acts / 32 screens):** LIVE 5 ·
+  HONEST-SAMPLE 0 · DEAD-BUTTON 2 · MISSING 79 · SHARED-CONTROL 18 · UNCERTAIN 0.
+  Only clientInvoices + logout wired in accountant scope. #1 cheapest gap: change-password
+  (api.dart:157 changePassword EXISTS, 0 refs in lib/accountant/; profile is a static card).
+  ~70 MISSING are OUT-OF-SCOPE by design (C15 school-accountant perms) — NOT defects.
+  refund-open/refund-process correctly absent (backend vendor-scoped, prototype MOCK stub C70).
+- Full inventories: cache/scratch/owner_audit_239.md · accountant_audit_239.md.
+
+## WEB CONSOLE §15.1 SWEEP (2026-12-08)
+- Only **13** blocked/sample markers in `03_SOURCE_CODE/web/src` (vs 145 in Flutter) — web console is
+  largely wired. Minor: principal (3), vendor signup DEMO comments (2), signup/status,
+  design-studio, data-clerk, accountant/invoices, login/mfa copy. Systemic problem is OVERWHELMINGLY
+  in the Flutter app, not the web console.
+
+## BATCH-3 IN-FLIGHT (2026-12-08, subagent deleg_4e12e446)
+- Three cheap wins, all EXISTING api methods (no backend build, no owner decision, not RCN-12-gated):
+  accountant change-password · owner change-password · owner report-export. Subagent wires + tests;
+  parent verifies (analyze 0/0 + full flutter test >= 64 green) before commit.
 
 ## RCN-12 vs §13.3 RECONCILIATION (principal)
 - §13.3 ticks Principal for backend build (7 Dec). RCN-12 (repo PRINCIPAL_APP tracker, 02 Dec, final)
