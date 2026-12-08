@@ -66,12 +66,24 @@ const PERSONA_ORDER: PersonaKey[] = ['designer', 'accountant', 'dataclerk', 'ope
 
 type NavItem = { id: StaffNavKey; label: string; icon: string; group: string; badge?: number };
 
-/** Prototype `STF_routesBy` (staff_console.html ~2176) — exact order/labels/
- *  icons/groups/badges for each persona. */
+/**
+ * Prototype `STF_routesBy` (staff_console.html ~2176) — exact order/labels/
+ * icons/groups for each persona.
+ *
+ * HONESTY (F-02 verification 2026-12-08): the approved prototype carries
+ * static `badge` counts (Work Queue 2, Invoices 2, Refund Requests 2,
+ * Bulk Photo Match 1) but the backend exposes NO staff-scoped count endpoint
+ * today (staffApi only has `catalogue`; staff-scoped lists 404). Per the
+ * no-faked-data rule and the page's own "Nothing is simulated here" contract
+ * (page.tsx header), those counts are OMITTED here — they were hardcoded
+ * values, not derived. The `NavItem.badge?` field + `.nav-badge` render stay,
+ * so wiring a real count (staffApi.counts) later is a one-line change; the
+ * badge appears only when a genuine value exists.
+ */
 const STF_ROUTES_BY: Record<PersonaKey, NavItem[]> = {
   designer: [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Pre-Press' },
-    { id: 'queue', label: 'Work Queue', icon: 'clipboard', group: 'Pre-Press', badge: 2 },
+    { id: 'queue', label: 'Work Queue', icon: 'clipboard', group: 'Pre-Press' },
     { id: 'templates', label: 'Template Library', icon: 'layers', group: 'Pre-Press' },
     { id: 'binding', label: 'Variable Binding', icon: 'link', group: 'Pre-Press' },
     { id: 'proofs', label: 'Proofs & Versions', icon: 'history', group: 'Pre-Press' },
@@ -82,9 +94,9 @@ const STF_ROUTES_BY: Record<PersonaKey, NavItem[]> = {
   ],
   accountant: [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Billing' },
-    { id: 'invoices', label: 'Invoices', icon: 'receipt', group: 'Billing', badge: 2 },
+    { id: 'invoices', label: 'Invoices', icon: 'receipt', group: 'Billing' },
     { id: 'wallet', label: 'Payments & Ledger', icon: 'wallet', group: 'Billing' },
-    { id: 'refunds', label: 'Refund Requests', icon: 'undo', group: 'Billing', badge: 2 },
+    { id: 'refunds', label: 'Refund Requests', icon: 'undo', group: 'Billing' },
     { id: 'periods', label: 'Periods & Ledgers', icon: 'calendar', group: 'Billing' },
     { id: 'reports', label: 'Reports & GST', icon: 'barChart', group: 'Billing' },
     { id: 'students', label: 'Students', icon: 'users', group: 'Billing' },
@@ -94,7 +106,7 @@ const STF_ROUTES_BY: Record<PersonaKey, NavItem[]> = {
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Data Cell' },
     { id: 'import', label: 'Bulk Import', icon: 'upload', group: 'Data Cell' },
     { id: 'batches', label: 'Import Batches', icon: 'database', group: 'Data Cell' },
-    { id: 'photos', label: 'Bulk Photo Match', icon: 'image', group: 'Data Cell', badge: 1 },
+    { id: 'photos', label: 'Bulk Photo Match', icon: 'image', group: 'Data Cell' },
     { id: 'profiles', label: 'Mapping Profiles', icon: 'sliders', group: 'Data Cell' },
     { id: 'students', label: 'Students', icon: 'users', group: 'Data Cell' },
   ],
