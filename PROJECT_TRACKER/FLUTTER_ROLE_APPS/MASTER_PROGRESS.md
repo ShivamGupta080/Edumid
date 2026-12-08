@@ -9,9 +9,8 @@ Status vocabulary: NOT_STARTED / AUDIT_IN_PROGRESS / PARTIAL / VERIFIED / BLOCKE
 
 ## Fresh entry-gate baseline (verified this session, 2026-12-08)
 - `flutter analyze` (03_SOURCE_CODE/mobile): **0 errors / 0 warnings** (608 info-lints only).
-- `flutter test`: **59/59 passed, exit 0** (post teacher Batch-1; was 55 — +4 = new
-  `teacher_wiring_test.dart`). Includes principal/teacher/SP/owner fidelity + designer live-wiring
-  widget tests + accountant data tests. `flutter analyze`: 0 errors / 0 warnings.
+- `flutter test`: **64/64 passed, exit 0** (post teacher Batch-2; 55 at lane start → 59 Batch-1 →
+  64 Batch-2). `flutter analyze`: 0 errors / 0 warnings.
 - Live stack: backend :3000 = 200, portable Postgres :5433 = up, prod = 200.
 
 ## Role × §23.9 status (12 mobile surfaces, matrix §1 rows 16–27)
@@ -25,7 +24,7 @@ Status vocabulary: NOT_STARTED / AUDIT_IN_PROGRESS / PARTIAL / VERIFIED / BLOCKE
 | 21 | Principal (school_admin) | principal_app_prototype.html | principal | principal_home_fidelity_test | AUDIT_IN_PROGRESS (prior 246-interaction baseline exists) |
 | 22 | Vice Principal (C88) | vice_principal_app_prototype.html | vice_principal | — | NOT_STARTED |
 | 23 | School Coordinator (C89) | school_coordinator_app_prototype.html | coordinator | — | NOT_STARTED |
-| 24 | Teacher | teacher_app_prototype.html | teacher | teacher_home_fidelity_test + teacher_wiring_test | WIRING_BATCH1_DONE (audit 120 acts: LIVE 9/DEAD 3/MISSING 32/SHARED 65; Batch-1 closed nt-publish+qr-scan+report-export→LIVE, sms-send→HONEST; ~28 gaps remain) |
+| 24 | Teacher | teacher_app_prototype.html | teacher | teacher_home_fidelity_test + teacher_wiring_test | WIRING_BATCH2_DONE (audit 120 acts: DEAD 3→0, LIVE 9→15 via bcb2afd+b980470; all DEAD + top MISSING now LIVE or honest-blocked; remaining = lower-tier MISSING + responsive + screenshots before §23.9-VERIFIED) |
 | 25 | Student | student_app_prototype.html | student | student_record_test | NOT_STARTED |
 | 26 | Parent | parent_app_prototype.html | parent | — | NOT_STARTED |
 | 27 | Owner (Primary Owner) | owner_app_prototype.html | owner | owner_home_fidelity + metrics | NOT_STARTED |
@@ -61,11 +60,11 @@ Status vocabulary: NOT_STARTED / AUDIT_IN_PROGRESS / PARTIAL / VERIFIED / BLOCKE
 - Inventory: `C:/Users/shiva/AppData/Local/hermes/cache/scratch/teacher_audit_239.md`.
 
 ## Resume-from (next session)
-1. **TEACHER Batch-1 DONE (commit `bcb2afd`):** nt-publish/qr-scan/report-export→LIVE,
-   sms-send→HONEST-SAMPLE. Next: **Teacher Batch-2** — ticket-raise, Add-Student
-   (submit-student-full + ns-photo), attendance helpers (att-all/draft/reset/correction —
-   PATCH /attendance/:id/override exists). TDD on main session, teacher files only.
-2. Then **principal gaps** (59 DEAD + 31 MISSING) — prioritize SECURITY-relevant Access
+1. **TEACHER Batch-1+2 DONE** (`bcb2afd` + `b980470`): all 3 DEAD→0, top MISSING→LIVE
+   (nt-publish, qr-scan, report-export, ticket-raise, add-student, att-all) or honest-blocked
+   (sms-send, ns-photo, att-draft/reset/correction). Teacher is now the most-wired role.
+   Remaining teacher work before §23.9-VERIFIED: lower-tier MISSING + responsive + screenshots.
+2. **NEXT: principal gaps** (59 DEAD + 31 MISSING) — prioritize SECURITY-relevant Access
    governance (deactivate-user/force-logout/restrict — AccessScreen UI-only) + reprint approvals
    + complaint/correction creation. Delegate via TDD subagents (sequential, principal files only).
 3. Then SP/owner/designer (have fidelity tests), then no-fidelity-test roles (VP, coordinator,
