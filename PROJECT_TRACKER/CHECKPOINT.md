@@ -1,6 +1,25 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-**Updated:** 2026-12-08 (IST) — directive run 7 (verification-only re-pass: mobile-lane health re-run + teacher report-export regression FOUND & logged as D-05; no code, no VC change). Run 6 re-confirmed 55/55 (now superseded — teacher lane grew to 59 tests, 1 regressed). Run 5 recorded the mobile-lane baseline + J3/J4/J9. Prior run 4 reconciled 16/37→27/37 + verified F-02.
+**Updated:** 2026-12-08 (IST) — directive run 8 (SWEEP pass: web+backend queue fully worked → §11.3.3 critical-journey non-staleness re-verification; all green isolated; no regression; VC unchanged). Run 7 = verification-only re-pass (D-05 found, later resolved by the Flutter lane bcb2afd 59/59). Run 6 re-confirmed 55/55. Run 5 recorded the mobile-lane baseline + J3/J4/J9. Prior run 4 reconciled 16/37→27/37 + verified F-02.
+
+## RUN 8 (2026-12-08, ~13:00 IST) — SWEEP pass (no code, no VC change)
+- **Lock recovered:** run-7 heartbeat (2026-12-08T05:45Z) was ~2h stale (>45 min) → no live session; this run claimed the lock (START 07:56Z / 13:26 IST).
+- **Live stack healthy:** backend :3000 health 200 (only /api/v1/health; bare /health 404 as designed); prod https://edumid-production.up.railway.app health 200; portable Postgres `data` cluster :5433 accepting (students=1661).
+- **§11.3.3 SWEEP — critical-journey non-staleness re-verified, EVERY constituent in its OWN isolated jest invocation against live PG :5433** (run-each-journey-isolated rule):
+  - J1 vendor full-chain: approvals 13/13 · data-students 3/3 · templates-proofs 3/3 · orders 5/5
+  - J2 principal→proof→order: bulk-sign-off 5/5 · orders 5/5
+  - J3 reprint submit→approve→resolve→release→bill: reprint-journey 3/3
+  - J4 correction raise→teacher-approve→principal sign-off+reject: corrections-journey 4/4
+  - J5 production stage + J7 gate-scan: student-identity-staff-finance 28/28
+  - J6 dispatch→receipt: delivery 5/5
+  - J8 complaint lifecycle: complaints-journey 2/2
+  - J9 payment-webhook: finance 35/35 (2 suites; the finance suite itself **7** — matches the corrected count)
+  - J10 id-card PDF: id-card-pdf 4/4
+  - D-04 admin aggregates: admin-aggregates 3/3
+- **No regression found:** two back-to-back batch failures (orders happy-path 1; templates-proofs 1) both reproduced **GREEN isolated** → cross-spec shared-DB pollution, the skill's documented flakiness class, NOT regressions. Nothing chased beyond the isolated re-run.
+- **No new gap found → no queue item added.** All 15 queue rows remain DONE_VERIFIED/RESOLVED.
+- **No VC change.** VC stays **27/37 ≈ 73%** — the SWEEP confirms the 27 VC items are non-stale; it does not verify the 10 remaining mobile Flutter surfaces (matrix §1 rows 16–27), which are the separate `edumid-flutter-role-app` lane (Batch-3 subagent deleg_4e12e446 in flight; teacher prototype being edited by owner; Principal RCN-12 GATE-1 owner-gated; Sales Person no approved prototype).
+- **Skill receipts:** SGR-029 filed (edumid-backend-e2e + module-regression, row P/S/N). No build/debug work on this lane → no process-skill receipt claimed for work not performed.
 
 ## RUN 7 (2026-12-08, ~11:00 IST) — fresh verification-only pass (no code, no VC change)
 - **Lock recovered:** run-6 heartbeat (2026-12-08T03:20Z) was ~2h stale (>45 min) → no live session; this run claimed the lock (START 05:25Z / 10:55 IST).

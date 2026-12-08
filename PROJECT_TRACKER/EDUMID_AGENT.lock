@@ -1,3 +1,3 @@
-SESSION: directive run 6 (verification-only re-pass: mobile-lane health re-confirmed + principal live-endpoint probe)
-START: 2026-12-08T03:12:00Z
-HEARTBEAT: 2026-12-08T03:20:00Z
+SESSION: directive run 8 (2026-12-08) - SWEEP pass complete (critical journeys re-verified isolated; no regression; VC 27/37 unchanged)
+START: 2026-12-08T07:56:00Z
+HEARTBEAT: 2026-12-08T08:10:00Z
