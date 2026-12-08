@@ -193,7 +193,8 @@ class _AccountantAppState extends State<AccountantApp> {
         'tasks' => AccountantTasksScreen(onBlocked: _blocked),
         'notices' => AccountantNoticesScreen(onBlocked: _blocked),
         'notifications' => AccountantNotificationsScreen(onBlocked: _blocked),
-        'profile' => AccountantProfileScreen(onBlocked: _blocked),
+        'profile' => AccountantProfileScreen(
+            api: widget.api, onBlocked: _blocked),
         'more' => AccountantMoreScreen(
             onOpen: _go,
             onBlocked: _blocked,

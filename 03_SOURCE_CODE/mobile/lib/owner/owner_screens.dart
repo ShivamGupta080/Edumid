@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../m3/m3_components.dart';
@@ -1402,12 +1403,36 @@ class OwnerReportsScreen extends StatefulWidget {
 class _OwnerReportsScreenState extends State<OwnerReportsScreen> {
   Map<String, dynamic>? _reports;
   bool _loading = true;
+  bool _exporting = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// REAL report export (C28): GET /school/reports/export?format=csv via
+  /// [Api.exportSchoolReportsCsv]. The server's own CSV is handed to the user
+  /// (mirrored to the clipboard, best-effort) and its real length reported —
+  /// the same export contract the Teacher reports screen uses. The CSV is
+  /// never fabricated; a non-200 surfaces as 'Export failed: ...'.
+  Future<void> _export() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    String msg;
+    try {
+      final csv = await widget.api.exportSchoolReportsCsv();
+      try {
+        await Clipboard.setData(ClipboardData(text: csv));
+      } catch (_) {}
+      msg = 'Report exported (${csv.length} chars)';
+    } catch (e) {
+      msg = 'Export failed: $e';
+    }
+    if (!mounted) return;
+    setState(() => _exporting = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _load() async {
@@ -1435,7 +1460,9 @@ class _OwnerReportsScreenState extends State<OwnerReportsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        _Head('School Reports', top: 4),
+        _Head('School Reports', top: 4,
+            actionLabel: _exporting ? 'Exporting…' : 'Export',
+            onAction: _exporting ? null : _export),
         ...groups.map((g) {
           final rows = (g.value as List?) ?? const [];
           return ExpansionTile(
@@ -2104,6 +2131,21 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
     _load();
   }
 
+  /// Self-service password change (POST /auth/change-password, C61/§13.5).
+  /// The dialog verifies the current password server-side and pops with `''`
+  /// on success (-> confirmation SnackBar) or stays open with the server's
+  /// error on failure — never a fabricated success.
+  Future<void> _changePassword() async {
+    final changed = await showDialog<String>(
+      context: context,
+      builder: (_) => _ChangePasswordDialog(api: widget.api),
+    );
+    if (changed != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Password updated')));
+    }
+  }
+
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
@@ -2135,6 +2177,17 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
         _Head('Profile', top: 4),
         PrKvTable(rows: rows),
         const SizedBox(height: 14),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: M3ListItem(
+            title: 'Change password',
+            subtitle: 'Verify current, set a new one',
+            icon: Icons.lock_reset_outlined,
+            onTap: _changePassword,
+          ),
+        ),
+        const SizedBox(height: 14),
         PrSectionLabel('Employment'),
         PrKvTable(rows: [
           MapEntry('Designation', 'School Owner · Proprietor'),
@@ -2151,6 +2204,148 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                 PrPill(e[1] == 'allow' ? 'Approved' : 'Restricted'),
               ]),
             )),
+      ],
+    );
+  }
+}
+
+/// Change-password dialog (prototype D-021 `OWNER_openChangePassword`):
+/// verify the current password server-side, then set a new one (min 10
+/// characters). On success it pops with `''` (the screen shows the
+/// confirmation SnackBar); on failure it stays open and shows the server's
+/// error message — never a fabricated success.
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog({required this.api});
+  final Api api;
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _curCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confCtrl = TextEditingController();
+  String? _curErr;
+  String? _newErr;
+  String? _confErr;
+  String? _apiErr;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _curCtrl.dispose();
+    _newCtrl.dispose();
+    _confCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final cur = _curCtrl.text;
+    final nw = _newCtrl.text;
+    final cf = _confCtrl.text;
+    setState(() {
+      _curErr = cur.isEmpty ? 'Enter your current password' : null;
+      _newErr =
+          nw.length < 10 ? 'New password must be at least 10 characters' : null;
+      _confErr = cf != nw ? 'Passwords do not match' : null;
+      _apiErr = null;
+    });
+    if (_curErr != null || _newErr != null || _confErr != null) return;
+    setState(() => _busy = true);
+    final err = await widget.api.changePassword(cur, nw);
+    if (!mounted) return;
+    if (err == null) {
+      Navigator.of(context).pop('');
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _apiErr = err;
+    });
+  }
+
+  InputDecoration _dec(String label, String hint) => InputDecoration(
+        labelText: label,
+        hintText: hint,
+        border: const OutlineInputBorder(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change password'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Verify your current password, then set a new one (min 10 characters).',
+              style: TextStyle(fontSize: M3Type.small),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _curCtrl,
+              obscureText: true,
+              decoration: _dec('Current password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
+            ),
+            if (_curErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_curErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _newCtrl,
+              obscureText: true,
+              decoration: _dec('New password', 'Min 10 characters'),
+            ),
+            if (_newErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_newErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confCtrl,
+              obscureText: true,
+              decoration: _dec('Confirm new password', 'Re-enter new password'),
+            ),
+            if (_confErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_confErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            if (_apiErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_apiErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: const Text('Update password'),
+        ),
       ],
     );
   }
