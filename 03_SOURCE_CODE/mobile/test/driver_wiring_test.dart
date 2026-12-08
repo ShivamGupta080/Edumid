@@ -124,4 +124,69 @@ void main() {
     // Seed identity is the honest fallback.
     expect(find.textContaining('Sample data'), findsWidgets);
   });
+
+  // The blanket "no driver-scoped data endpoint (transport is client-scoped)"
+  // line is a FACTUAL LIE: GET /transport/driver/me exists and IS driver-scoped
+  // (transport.driver.view_own, migration 0031). Trip/Students/Incident/Social
+  // genuinely lack a backing endpoint for their OWN content, but the reason must
+  // name THAT, never deny the driver scope. Guard every driver screen against
+  // regressing to the blanket lie.
+  // Bottom-nav tabs: Trip + Students. Incident + Social live under the More
+  // sheet as ListTiles ("Report incident" / "Social & Recognition").
+  Future<void> goScreen(WidgetTester tester, String screen) async {
+    switch (screen) {
+      case 'Incident':
+        await tester.tap(find.text('More').last);
+        await pumpAndDrain(tester);
+        await tester.tap(find.text('Report incident').last);
+        await pumpAndDrain(tester);
+        break;
+      case 'Social':
+        await tester.tap(find.text('More').last);
+        await pumpAndDrain(tester);
+        await tester.tap(find.text('Social & Recognition').last);
+        await pumpAndDrain(tester);
+        break;
+      default:
+        await tester.tap(find.text(screen).last);
+        await pumpAndDrain(tester);
+    }
+  }
+
+  testWidgets('no driver screen shows the FALSE blanket '
+      '"no driver-scoped data endpoint" line', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+
+    for (final screen in ['Trip', 'Students', 'Incident', 'Social']) {
+      await goScreen(tester, screen);
+      expect(
+          find.textContaining('no driver-scoped data endpoint'), findsNothing,
+          reason:
+              '$screen must not carry the false blanket "no driver-scoped data '
+              'endpoint" line — /transport/driver/me IS driver-scoped.');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Trip/Students/Incident/Social each name their OWN honest reason',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+
+    final reasons = {
+      'Trip': 'trip lifecycle is not persisted',
+      'Students': 'student-roster',
+      'Incident': 'incident-submission endpoint',
+      'Social': 'recognition/share endpoint',
+    };
+    for (final entry in reasons.entries) {
+      await goScreen(tester, entry.key);
+      expect(find.textContaining(entry.value), findsWidgets,
+          reason:
+              '${entry.key} must state its real blocker (${entry.value}) '
+              'instead of denying the driver scope.');
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
