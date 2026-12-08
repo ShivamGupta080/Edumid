@@ -252,3 +252,9 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - vendor_screens.dart dialogs wired live (spinner, error+Retry, C28 honest-empty em-dash + meta.reason); FIXED 2 latent setState arrow-returning-Future reload bugs (L908, L2020)
 - +8 tests (168/168), analyze 0 errors, self-verified
 - FOLLOW-UP (next lane): vendor profile header still uses VendorData sample (C28 spot, separate screen)
+
+## 2026-12-09 — STUDENT lane bus+social COMPLETE (commits 81d00da + 76e6ef6)
+- StudentBusScreen + StudentSocialScreen demo → live (GET /student/transport, /student/social-cards); DemoBanner removed; honest-empty meta.reason; C28 em-dash
+- §4.17 excluded (attendance/fees/timetable/homework/exams) UNTOUCHED (asserted)
+- +7 tests (177/177); analyze 0 errors; self-verified
+- 76e6ef6: +65 orphaned sibling driver_wiring_test (blanket-lie guard) verified + committed
