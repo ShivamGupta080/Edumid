@@ -246,3 +246,9 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - principal_app.dart/school_app.dart _HomeHost/_VpHomeHost wired (8 _safeList + _safeMap Future.wait, error+Retry)
 - principal_extras.dart HeroCard + ProfileScreen PrData fallbacks removed (live-only, honest empty); ProfileScreen DOB/Designation no longer rendered (endpoint doesn't return them — C28 leak fixed)
 - +9 tests (160/160), flutter analyze 0 errors, self-verified
+
+## 2026-12-09 — VENDOR lane client/project create+edit COMPLETE (commit f2d13a2)
+- api.dart createClient/updateClient/createProject/updateProject → POST/PATCH /clients, /projects (ownership server-side, foreign→404)
+- vendor_screens.dart dialogs wired live (spinner, error+Retry, C28 honest-empty em-dash + meta.reason); FIXED 2 latent setState arrow-returning-Future reload bugs (L908, L2020)
+- +8 tests (168/168), analyze 0 errors, self-verified
+- FOLLOW-UP (next lane): vendor profile header still uses VendorData sample (C28 spot, separate screen)
