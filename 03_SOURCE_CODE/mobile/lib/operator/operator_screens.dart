@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
-import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'operator_data.dart';
 import 'operator_theme.dart';
 
@@ -71,7 +70,7 @@ Widget _vsec(BuildContext context, String title) {
   );
 }
 
-/// `.perm-banner` — locked/permission banner (tonal surface, lock icon).
+/// A `.perm-banner` — locked/permission banner (tonal surface, lock icon).
 Widget _permBanner(BuildContext context, Widget child) {
   final cs = Theme.of(context).colorScheme;
   return Container(
@@ -96,6 +95,48 @@ Widget _permBanner(BuildContext context, Widget child) {
       ],
     ),
   );
+}
+
+/// Renders exactly ONE honest state for `GET /ops/jobs` (C28, C45):
+/// loading spinner / error + Retry / honest-empty naming the exact
+/// `meta.reason` / the real job rows via [rowsBuilder]. Never invents a row,
+/// a date or a label — the empty state names `meta.reason` verbatim and a
+/// null endpoint field renders '—'.
+class OpJobsStateView extends StatelessWidget {
+  const OpJobsStateView({
+    super.key,
+    required this.state,
+    required this.onRetry,
+    required this.rowsBuilder,
+  });
+  final OpJobsState state;
+  final VoidCallback onRetry;
+  final Widget Function(BuildContext, List<OpJob>) rowsBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (state.error != null) {
+      return PrError(
+          message: 'Could not load assigned jobs: ${state.error}', onRetry: onRetry);
+    }
+    if (state.reason != null || state.jobs.isEmpty) {
+      final reason = state.reason ?? 'no_assigned_jobs';
+      return PrEmpty(
+        icon: Icons.work_outline,
+        title: 'No assigned jobs',
+        sub: 'reason: $reason',
+      );
+    }
+    return rowsBuilder(context, state.jobs);
+  }
 }
 
 /// A locked (.locked) button — opens the honest blocked-state on tap.
@@ -219,11 +260,15 @@ class OpHomeScreen extends StatelessWidget {
   const OpHomeScreen({
     super.key,
     required this.jobs,
+    required this.jobsState,
+    required this.onRetry,
     required this.issues,
     required this.onNav,
     required this.onBlocked,
   });
   final List<OpJob> jobs;
+  final OpJobsState jobsState;
+  final VoidCallback onRetry;
   final List<OpIssue> issues;
   final ValueChanged<String> onNav;
   final void Function(String, String) onBlocked;
@@ -274,8 +319,11 @@ class OpHomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
-            'today strip / tasks / job detail / activity are the faithful seed.'),
+        OpJobsStateView(
+          state: jobsState,
+          onRetry: onRetry,
+          rowsBuilder: (context, _) => const SizedBox.shrink(),
+        ),
         _pad(
           _opCard(
             context,
@@ -402,7 +450,7 @@ class OpHomeScreen extends StatelessWidget {
                   _OpListTile(
                     lead: Icons.fact_check_outlined,
                     title: 'Open Execution',
-                    sub: '${jobs.first.id} · checklist & quantity',
+                    sub: '${jobs.isEmpty ? '—' : jobs.first.id} · checklist & quantity',
                     trailing: Icon(Icons.chevron_right,
                         color: cs.onSurfaceVariant),
                     onTap: () => onNav('exec'),
@@ -474,8 +522,16 @@ class OpHomeScreen extends StatelessWidget {
 // ───────────────────────── My Tasks (list → detail) ─────────────────────────
 
 class OpTasksScreen extends StatelessWidget {
-  const OpTasksScreen({super.key, required this.jobs, required this.onOpenJob});
+  const OpTasksScreen({
+    super.key,
+    required this.jobs,
+    required this.jobsState,
+    required this.onRetry,
+    required this.onOpenJob,
+  });
   final List<OpJob> jobs;
+  final OpJobsState jobsState;
+  final VoidCallback onRetry;
   final ValueChanged<OpJob> onOpenJob;
 
   @override
@@ -488,31 +544,34 @@ class OpTasksScreen extends StatelessWidget {
           _secHead(context, 'My tasks',
               trailing: PrActionChip('${jobs.length} assigned')),
         ),
-        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
-            'these tasks are the faithful seed.'),
-        _pad(
-          _opCard(context,
-              outlined: true,
-              pad: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                children: [
-                  for (final j in jobs)
-                    _OpListTile(
-                      lead: Icons.assignment_outlined,
-                      title: '${j.id} · ${j.product}',
-                      sub: '${j.school} · target ${j.target}',
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _opPill(j.status),
-                          const SizedBox(width: 4),
-                          Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-                        ],
+        OpJobsStateView(
+          state: jobsState,
+          onRetry: onRetry,
+          rowsBuilder: (context, list) => _pad(
+            _opCard(context,
+                outlined: true,
+                pad: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    for (final j in list)
+                      _OpListTile(
+                        lead: Icons.assignment_outlined,
+                        title: '${j.id} · ${j.product}',
+                        sub: '${j.school} · target ${j.target}',
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _opPill(j.status),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right,
+                                color: cs.onSurfaceVariant),
+                          ],
+                        ),
+                        onTap: () => onOpenJob(j),
                       ),
-                      onTap: () => onOpenJob(j),
-                    ),
-                ],
-              )),
+                  ],
+                )),
+          ),
         ),
       ],
     );
@@ -541,8 +600,6 @@ class OpJobScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
-            'this job is the faithful seed.'),
         _pad(
           _opCard(
             context,
@@ -579,6 +636,9 @@ class OpJobScreen extends StatelessWidget {
                     MapEntry('Priority',
                         job.prio == '—' ? 'Not set (PM sets)' : job.prio),
                     MapEntry('Approved file', job.spec.file),
+                    MapEntry('Stage', job.stage ?? '—'),
+                    MapEntry('Assignment', job.assignmentId ?? '—'),
+                    MapEntry('Deadline', job.deadline ?? '—'),
                   ]),
                 ],
               ),
@@ -720,9 +780,6 @@ class OpExecScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const DemoBanner(message: 'Sample job — the assignment ID is not a real server row; '
-            'no operator job-list GET endpoint exists, so +50 will fail (403/404) until one '
-            'does. Setup/end checklist state is design-local.'),
         _pad(
           _secHead(context, 'Execution',
               trailing: PrActionChip('${job.id} ▾', onTap: onCycle)),
@@ -1182,18 +1239,24 @@ class OpIssuesScreen extends StatelessWidget {
 // ───────────────────────── Activity ─────────────────────────
 
 class OpActivityScreen extends StatelessWidget {
-  const OpActivityScreen({super.key, required this.jobs, required this.queueLen});
+  const OpActivityScreen({
+    super.key,
+    required this.jobs,
+    required this.jobsState,
+    required this.onRetry,
+    required this.queueLen,
+  });
   final List<OpJob> jobs;
+  final OpJobsState jobsState;
+  final VoidCallback onRetry;
   final int queueLen;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final done = jobs.where((j) => j.status == 'done').toList();
-    final other = jobs.where((j) => j.status != 'done').toList();
 
     Widget row(OpJob j) {
-      final qty = j.log.fold<int>(0, (a, l) => a + l.n);
+      final qty = j.qty; // live logged progress (from GET /ops/jobs), not seed log
       return _OpListTile(
         lead: j.status == 'done'
             ? Icons.verified_outlined
@@ -1215,38 +1278,51 @@ class OpActivityScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const DemoBanner(message: 'Sample data — no operator job-list GET endpoint; '
-            'activity is the faithful seed.'),
-        _pad(_secHead(context, 'My activity')),
-        _pad(_vsec(context, 'Completed')),
-        _pad(
-          _opCard(context,
-              outlined: true,
-              pad: const EdgeInsets.symmetric(vertical: 2),
-              child: done.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text('Nothing completed yet.',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
-                              color: cs.onSurfaceVariant)),
-                    )
-                  : Column(children: [for (final j in done) row(j)])),
-        ),
-        _pad(_vsec(context, 'In progress / assigned')),
-        _pad(
-          _opCard(context,
-              outlined: true,
-              pad: const EdgeInsets.symmetric(vertical: 2),
-              child: other.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text('—',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
-                              color: cs.onSurfaceVariant)),
-                    )
-                  : Column(children: [for (final j in other) row(j)])),
+        OpJobsStateView(
+          state: jobsState,
+          onRetry: onRetry,
+          rowsBuilder: (context, list) {
+            final d = list.where((j) => j.status == 'done').toList();
+            final o = list.where((j) => j.status != 'done').toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _pad(_secHead(context, 'My activity')),
+                _pad(_vsec(context, 'Completed')),
+                _pad(
+                  _opCard(context,
+                      outlined: true,
+                      pad: const EdgeInsets.symmetric(vertical: 2),
+                      child: d.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text('Nothing completed yet.',
+                                  style: TextStyle(
+                                      fontSize: M3Type.listSub,
+                                      color: cs.onSurfaceVariant)),
+                            )
+                          : Column(
+                              children: [for (final j in d) row(j)])),
+                ),
+                _pad(_vsec(context, 'In progress / assigned')),
+                _pad(
+                  _opCard(context,
+                      outlined: true,
+                      pad: const EdgeInsets.symmetric(vertical: 2),
+                      child: o.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text('—',
+                                  style: TextStyle(
+                                      fontSize: M3Type.listSub,
+                                      color: cs.onSurfaceVariant)),
+                            )
+                          : Column(
+                              children: [for (final j in o) row(j)])),
+                ),
+              ],
+            );
+          },
         ),
         _pad(
           Padding(

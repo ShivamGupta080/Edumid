@@ -950,6 +950,16 @@ class Api {
           String assignmentId, Map<String, dynamic> body) =>
       _schoolPost('/ops/stages/$assignmentId/progress', body);
 
+  /// GET /ops/jobs — the ASSIGNED operator's own job list (C45). Returns the
+  /// FULL `{data, meta}` envelope (like the vendor reads) so the screen can
+  /// honest-empty on `{data:null}`. `data` is the list of
+  /// {assignmentId, orderNo, stage, designName, qty, status, deadline,
+  /// progress}; `deadline` is `null` (no schema column — honest marker '—').
+  /// `data:null` + `meta.reason` (no_operator_scope / no_assigned_jobs) =
+  /// honest-empty. A non-operator caller gets 403 NOT_AUTHORISED -> throws ->
+  /// the screen surfaces error + Retry. Never fabricates a job.
+  Future<Map<String, dynamic>> opsJobs() => _vendorEnvelope('/ops/jobs');
+
   // ─── Student identity (PRS §15.3/§15.4 — student-scoped) ───────────────────
   //
   // Verified against the live backend with a `student`-role token:
