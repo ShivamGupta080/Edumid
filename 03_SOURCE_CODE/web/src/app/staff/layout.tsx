@@ -72,13 +72,15 @@ type NavItem = { id: StaffNavKey; label: string; icon: string; group: string; ba
  *
  * HONESTY (F-02 verification 2026-12-08): the approved prototype carries
  * static `badge` counts (Work Queue 2, Invoices 2, Refund Requests 2,
- * Bulk Photo Match 1) but the backend exposes NO staff-scoped count endpoint
- * today (staffApi only has `catalogue`; staff-scoped lists 404). Per the
- * no-faked-data rule and the page's own "Nothing is simulated here" contract
- * (page.tsx header), those counts are OMITTED here — they were hardcoded
- * values, not derived. The `NavItem.badge?` field + `.nav-badge` render stay,
- * so wiring a real count (staffApi.counts) later is a one-line change; the
- * badge appears only when a genuine value exists.
+ * Bulk Photo Match 1) but the backend exposes NO staff-scoped COUNT endpoint
+ * for these seats today. `staff/me` + `staff/wallet` exist (978ad78, live on
+ * :3000) but return a profile / wallet-status, not per-seat pending counts;
+ * the web `staffApi` still exposes only `catalogue`. Per the no-faked-data
+ * rule and the page's own "Nothing is simulated here" contract (page.tsx
+ * header), those counts are OMITTED here — they were hardcoded values, not
+ * derived. The `NavItem.badge?` field + `.nav-badge` render stay, so wiring a
+ * real count (staffApi.counts) later is a one-line change; the badge appears
+ * only when a genuine value exists.
  */
 const STF_ROUTES_BY: Record<PersonaKey, NavItem[]> = {
   designer: [
