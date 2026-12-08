@@ -124,11 +124,9 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - **OWNER GATE-1 AUTHORIZED (2026-12-08, user answered "1"): principal app wiring UNBLOCKED.**
   RCN-12 Option 2 ("preserved untouched") is OVERRIDDEN by explicit owner authorization. This lane
   may now edit `lib/principal/**` + build principal-scoped backend endpoints (§13.3 already
-  authorized backend for Principal). Priority per §5.2 = P0/P1 security first: the Access-governance
-  module (restrict / deactivate / force-logout / revoke-token) is the top gap — currently toggles in
-  `lib/principal/principal_access.dart` are "Design preview, not persisted (P-151)" because **no
-  backend access module exists**. Backend-first (§12.3): build principal-scoped access endpoints
-  (C61/C62/C66 + ABAC + audit + tenant isolation) then wire the toggles.
+  authorized backend for Principal). **Access-governance module BUILT + COMMITTED (7590f7c)** —
+  GET /school/access + restrict/deactivate/force-logout/activate (C61/C62/C66 + tenant isolation +
+  audit_events); 14/14 spec green (self-verified). NEXT: wire principal_access.dart toggles.
 - §13.3 ticks Principal for backend build (7 Dec). RCN-12 (repo PRINCIPAL_APP tracker, 02 Dec, final)
   says principal app "preserved untouched / no implementation authorised" (GATE-1).
 - Directive line 4: repo owner-approved instructions WIN on conflict. RCN-12 was the governing
