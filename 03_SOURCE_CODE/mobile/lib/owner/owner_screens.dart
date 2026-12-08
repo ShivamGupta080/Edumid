@@ -1039,6 +1039,10 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: ListTile(
+                  // Row body drills into the correction request so the Owner can
+                  // review it before sign-off. The leading Checkbox keeps its own
+                  // onChanged, so bulk selection is unaffected.
+                  onTap: () => _showOwnerDetail(context, 'proof', m),
                   leading: Checkbox(
                     value: _selectedProofIds.contains(id),
                     onChanged: _bulkBusy ? null : (_) => _toggleSelect(id),
@@ -1969,6 +1973,160 @@ class OwnerQuoteScreen extends StatelessWidget {
   }
 }
 
+/// ---------------------------------------------------------------------------
+/// OWNER DETAIL DRILL-IN (R-1/R-2: a real, data-driven detail — never a fake)
+///
+/// The teacher / staff / proof lists are LIVE, so each row opens a detail
+/// dialog built from the fields ALREADY loaded on that row's map. A field the
+/// endpoint does not return renders the honest em-dash placeholder (`—`), never
+/// a fabricated value. The proof dialog lets the Owner review a correction
+/// request before the existing single / bulk sign-off.
+/// ---------------------------------------------------------------------------
+
+/// One labelled value line inside [_OwnerDetailDialog].
+class _DetailField {
+  const _DetailField(this.label, this.value);
+  final String label;
+  final String value;
+}
+
+/// First non-empty string among [keys] in the row map, else null.
+String? _detailStr(Map<String, dynamic> m, List<String> keys) {
+  for (final k in keys) {
+    final v = m[k];
+    if (v == null) continue;
+    final s = '$v'.trim();
+    if (s.isNotEmpty) return s;
+  }
+  return null;
+}
+
+/// `camelCase` / `snake_case` -> `Camel Case` label for dynamically-shown keys.
+String _detailLabel(String key) {
+  var s = key.replaceAll(RegExp(r'[_\-\s]+'), ' ');
+  s = s.replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}');
+  s = s.replaceAllMapped(RegExp(r'([A-Z]+)([A-Z][a-z])'), (m) => '${m[1]} ${m[2]}');
+  s = s.trim();
+  if (s.isEmpty) return key;
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+/// Every other REAL field the row map carries (present-only, nested maps
+/// skipped, lists joined) so nothing the endpoint returned is hidden.
+List<_DetailField> _detailExtraFields(
+    Map<String, dynamic> m, Set<String> skip) {
+  final out = <_DetailField>[];
+  m.forEach((k, v) {
+    if (skip.contains(k) || v == null) return;
+    final String s;
+    if (v is List) {
+      s = v.map((e) => '$e').join(', ').trim();
+    } else if (v is Map) {
+      return; // nested object — not a reviewable scalar line
+    } else {
+      s = '$v'.trim();
+    }
+    if (s.isEmpty) return;
+    out.add(_DetailField(_detailLabel(k), s));
+  });
+  return out;
+}
+
+/// Opens the data-driven detail dialog for a teacher / staff / proof row map.
+Future<void> _showOwnerDetail(
+    BuildContext context, String kind, Map<String, dynamic> m) async {
+  final List<_DetailField> fields;
+  final String title;
+  if (kind == 'proof') {
+    title = 'Correction request';
+    fields = [
+      _DetailField('ID', _detailStr(m, ['id', 'proofId']) ?? '—'),
+      _DetailField('Status', _detailStr(m, ['status']) ?? '—'),
+      // Every other real field schoolProofs() returned, present-only.
+      ..._detailExtraFields(m, const {'id', 'proofId', 'status'}),
+    ];
+  } else {
+    final isTeacher = kind == 'teacher';
+    final name = _detailStr(m, ['fullName', 'name']);
+    title = name ?? (isTeacher ? 'Teacher' : 'Staff');
+    final curated = <_DetailField>[
+      _DetailField('Name', name ?? '—'),
+      if (isTeacher) ...[
+        _DetailField('Email', _detailStr(m, ['email']) ?? '—'),
+        _DetailField('Phone', _detailStr(m, ['phone']) ?? '—'),
+        _DetailField(
+            'Role', _detailStr(m, ['role', 'designation', 'subject']) ?? '—'),
+      ] else ...[
+        _DetailField('Role', _detailStr(m, ['role', 'designation']) ?? '—'),
+        _DetailField('Phone', _detailStr(m, ['phone']) ?? '—'),
+        _DetailField('Email', _detailStr(m, ['email']) ?? '—'),
+      ],
+      _DetailField('Status', _detailStr(m, ['status']) ?? '—'),
+    ];
+    fields = [
+      ...curated,
+      ..._detailExtraFields(m, const {
+        'id', 'proofId', 'fullName', 'name', 'email', 'phone',
+        'role', 'designation', 'subject', 'status',
+      }),
+    ];
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _OwnerDetailDialog(title: title, fields: fields),
+  );
+}
+
+/// The Owner's detail drill-in dialog: a labelled field list built from real
+/// loaded row data (R-1/R-2 anti-fake). No static placeholder content.
+class _OwnerDetailDialog extends StatelessWidget {
+  const _OwnerDetailDialog({required this.title, required this.fields});
+  final String title;
+  final List<_DetailField> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final f in fields)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 120,
+                      child: Text(f.label,
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ),
+                    Expanded(
+                      child: Text(f.value,
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle, color: cs.onSurface)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close')),
+      ],
+    );
+  }
+}
+
 // ============================================================================
 // TEACHERS (LIVE: /school/teachers) + STAFF (LIVE: /school/staff)
 // ============================================================================
@@ -2032,7 +2190,7 @@ class _OwnerTeachersScreenState extends State<OwnerTeachersScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Teacher'}',
               sub: '${m['email'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: null); // no teacher-detail screen in this app; not a fake drill-in
+              onTap: () => _showOwnerDetail(context, 'teacher', m)); // real data-driven detail (R-1/R-2)
         }),
       ]),
     );
@@ -2098,7 +2256,7 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Staff'}',
               sub: '${m['role'] ?? m['designation'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: null); // no staff-detail screen in this app; not a fake drill-in
+              onTap: () => _showOwnerDetail(context, 'staff', m)); // real data-driven detail (R-1/R-2)
         }),
       ]),
     );
