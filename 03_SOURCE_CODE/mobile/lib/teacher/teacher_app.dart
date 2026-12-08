@@ -125,22 +125,29 @@ class _TeacherAppState extends State<TeacherApp> {
             api: widget.api,
             initialClass: _classFilter.isEmpty ? null : _classFilter),
         'attdetail' => TeacherAttDetailScreen(api: widget.api),
-        'verify' => TeacherVerifyScreen(onOpenStudent: _openStudent),
+        'verify' => TeacherVerifyScreen(
+            onOpenStudent: _openStudent, api: widget.api),
         'proof' => TeacherProofScreen(
             onOpenStudent: _openStudent,
             proofs: _liveProofs,
             live: _liveFetched && _liveProofs.isNotEmpty),
-        'reprint' => TeacherReprintScreen(onOpenDetail: (id) {
-            _requestId = id;
-            _go('reprintdetail');
-          }),
-        'corrections' => TeacherCorrectionsScreen(onOpenDetail: (id) {
-            _requestId = id;
-            _go('corrdetail');
-          }),
-        'reprintdetail' => TeacherReprintDetailScreen(requestId: _requestId),
-        'corrdetail' => TeacherCorrDetailScreen(requestId: _requestId),
-        'timetable' => const TeacherTimetableScreen(),
+        'reprint' => TeacherReprintScreen(
+            onOpenDetail: (id) {
+              _requestId = id;
+              _go('reprintdetail');
+            },
+            api: widget.api),
+        'corrections' => TeacherCorrectionsScreen(
+            onOpenDetail: (id) {
+              _requestId = id;
+              _go('corrdetail');
+            },
+            api: widget.api),
+        'reprintdetail' => TeacherReprintDetailScreen(
+            requestId: _requestId, api: widget.api),
+        'corrdetail' => TeacherCorrDetailScreen(
+            requestId: _requestId, api: widget.api),
+        'timetable' => TeacherTimetableScreen(api: widget.api),
         'reports' => TeacherReportsScreen(api: widget.api),
         'support' => TeacherSupportScreen(api: widget.api),
         'notifications' => TeacherNotificationsScreen(api: widget.api),

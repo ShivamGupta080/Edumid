@@ -355,34 +355,105 @@ class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Reprints (class-scoped · PRS §15.2)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherReprintScreen extends StatelessWidget {
-  const TeacherReprintScreen({super.key, required this.onOpenDetail});
+class TeacherReprintScreen extends StatefulWidget {
+  const TeacherReprintScreen({super.key, required this.onOpenDetail, this.api});
   final void Function(String id) onOpenDetail;
+  final Api? api;
+
+  @override
+  State<TeacherReprintScreen> createState() => _TeacherReprintScreenState();
+}
+
+class _TeacherReprintScreenState extends State<TeacherReprintScreen> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE reprint requests: GET /teacher/reprint-queue. The teacher records
+  /// reasons and forwards; the final Approve/Reject is the vendor-side approver
+  /// / Super Admin (C38/C57) — the teacher holds NO `reprint.school_approve`
+  /// authority (migration 0010), so those buttons stay honest-blocks.
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherReprintQueue();
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load reprint requests.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final q = TData.reprintQueue;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Reprint Requests',
-            trailing: StatusChip('${q.length} total', dot: true)),
+            trailing: StatusChip('${_items.length} total', dot: true)),
         Text('Class-scoped (PRS §15.2): reprint requests for your classes '
             'only. Final decision is the Principal\u2019s (C25).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (var i = 0; i < q.length; i++) ...[
-          _reprintCard(context, q[i], i),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (_items.isEmpty && _error == null)
+          PrEmpty(
+            icon: Icons.refresh,
+            title: 'No reprint requests',
+            sub: 'No class-scoped reprint requests right now.',
+          ),
+        for (var i = 0; i < _items.length; i++) ...[
+          _reprintCard(context, _items[i], i),
           const SizedBox(height: 10),
         ],
       ],
     );
   }
 
+  String _studentLabel(Map<String, dynamic> r) {
+    // C28: the reprint-queue row carries no student name — only the id. The
+    // absent name renders the honest em-dash, never a sample student.
+    final id = '${r['originalStudentId'] ?? r['student_id'] ?? ''}';
+    if (id.isNotEmpty && id != 'null') return 'Student #$id';
+    return '\u2014';
+  }
+
   Widget _reprintCard(BuildContext context, Map<String, dynamic> r, int i) {
     final cs = Theme.of(context).colorScheme;
-    final s = TData.byId('${r['sid']}');
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -408,24 +479,25 @@ class TeacherReprintScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('${r['id']}',
+                      Text('${r['id'] ?? r['orderId'] ?? ''}',
                           style: TextStyle(
                               fontSize: M3Type.small,
                               fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant)),
                       const SizedBox(width: 8),
-                      PrPill('${r['status']}'),
+                      PrPill('${r['status'] ?? '\u2014'}'),
                     ],
                   ),
-                  Text('${s['name']} \u00b7 Adm ${s['adm']}',
+                  Text(_studentLabel(r),
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('${r['reason']} \u00b7 ${r['copies']} copy(s)',
+                  Text('${r['reason'] ?? '\u2014'} \u00b7 '
+                      '${r['quantity'] ?? '\u2014'} copy(s)',
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('Raised ${r['req']}',
+                  Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
                       style: TextStyle(
                           fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
                 ],
@@ -439,7 +511,7 @@ class TeacherReprintScreen extends StatelessWidget {
           children: [
             PrActionChip('Open',
                 icon: Icons.open_in_new,
-                onTap: () => onOpenDetail('${r['id']}')),
+                onTap: () => widget.onOpenDetail('${r['id'] ?? r['orderId'] ?? ''}')),
             PrButton('Approve',
                 icon: Icons.check, expanded: false,
                 onTap: () => showBlockedDialog(context, 'Approve reprint',
@@ -453,41 +525,140 @@ class TeacherReprintScreen extends StatelessWidget {
       ],
     );
   }
+
+  String _fmtDate(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)} ${_mon(d.month)} \u00b7 ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _mon(int m) => (m >= 1 && m <= 12) ? _months[m - 1] : '';
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Reprint detail
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherReprintDetailScreen extends StatelessWidget {
-  const TeacherReprintDetailScreen({super.key, required this.requestId});
+class TeacherReprintDetailScreen extends StatefulWidget {
+  const TeacherReprintDetailScreen({super.key, required this.requestId, this.api});
   final String requestId;
+  final Api? api;
 
-  Map<String, dynamic> get _r {
-    for (final r in TData.reprintQueue) {
-      if (r['id'] == requestId) return r;
+  @override
+  State<TeacherReprintDetailScreen> createState() =>
+      _TeacherReprintDetailScreenState();
+}
+
+class _TeacherReprintDetailScreenState extends State<TeacherReprintDetailScreen> {
+  Map<String, dynamic>? _r;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
     }
-    return TData.reprintQueue.first;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherReprintQueue();
+      if (!mounted) return;
+      Map<String, dynamic>? found;
+      for (final r in rows) {
+        if (r is Map && '${r['id'] ?? r['orderId'] ?? ''}' == widget.requestId) {
+          found = Map<String, dynamic>.from(r);
+          break;
+        }
+      }
+      setState(() {
+        _r = found;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the reprint request.';
+      });
+    }
+  }
+
+  String _studentLabel(Map<String, dynamic> r) {
+    final id = '${r['originalStudentId'] ?? r['student_id'] ?? ''}';
+    if (id.isNotEmpty && id != 'null') return 'Student #$id';
+    return '\u2014';
+  }
+
+  String _fmt(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          PrError(message: _error!, onRetry: _load),
+        ],
+      );
+    }
     final r = _r;
-    final s = TData.byId('${r['sid']}');
+    if (r == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          PrEmpty(
+            icon: Icons.refresh,
+            title: 'No reprint request',
+            sub: 'Nothing to show.',
+          ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('${r['id']}',
-            trailing: PrPill('${r['status']}')),
+        SectionHead('${r['id'] ?? widget.requestId}',
+            trailing: PrPill('${r['status'] ?? '\u2014'}')),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _kv(context, 'Student', '${s['name']} \u00b7 Adm ${s['adm']}'),
-            _kv(context, 'Class', '${s['cls']}-${s['sec']}'),
-            _kv(context, 'Reason', '${r['reason']}'),
-            _kv(context, 'Copies', '${r['copies']}'),
-            _kv(context, 'Raised', '${r['req']}'),
-            _kv(context, 'Status', '${r['status']}'),
+            _kv(context, 'Student', _studentLabel(r)),
+            _kv(context, 'Reason', '${r['reason'] ?? '\u2014'}'),
+            _kv(context, 'Copies', '${r['quantity'] ?? '\u2014'}'),
+            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
+            _kv(context, 'Status', '${r['status'] ?? '\u2014'}'),
           ],
         ),
         SectionHead('Decision', marginTop: 16),
@@ -547,25 +718,171 @@ class TeacherReprintDetailScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Corrections (endorse · C36)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherCorrectionsScreen extends StatelessWidget {
-  const TeacherCorrectionsScreen({super.key, required this.onOpenDetail});
+class TeacherCorrectionsScreen extends StatefulWidget {
+  const TeacherCorrectionsScreen({super.key, required this.onOpenDetail, this.api});
   final void Function(String id) onOpenDetail;
+  final Api? api;
+
+  @override
+  State<TeacherCorrectionsScreen> createState() => _TeacherCorrectionsScreenState();
+}
+
+class _TeacherCorrectionsScreenState extends State<TeacherCorrectionsScreen> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+  String? _busyId;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE corrections: GET /teacher/corrections. The teacher reviews + approves
+  /// (C24, class-scoped via user_classes) or rejects with a reason (C38).
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherCorrections();
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load corrections.';
+      });
+    }
+  }
+
+  /// Endorse = POST /corrections/:id/teacher-approve (C24). The busy spinner is
+  /// shown on the tapped card; success updates the row to `teacher_approved`.
+  Future<void> _endorse(Map<String, dynamic> r) async {
+    final api = widget.api;
+    final id = '${r['id'] ?? ''}';
+    if (api == null || id.isEmpty || _busyId != null) return;
+    setState(() => _busyId = id);
+    try {
+      await api.teacherApproveCorrection(id);
+      if (!mounted) return;
+      setState(() {
+        _busyId = null;
+        _items = [
+          for (final it in _items)
+            if ('${it['id']}' == id) {...it, 'status': 'teacher_approved'} else it,
+        ];
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correction endorsed for sign-off.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not endorse correction: $e')));
+    }
+  }
+
+  /// Reject = POST /corrections/:id/reject with a required reason (C38).
+  Future<void> _reject(Map<String, dynamic> r) async {
+    final api = widget.api;
+    final id = '${r['id'] ?? ''}';
+    if (api == null || id.isEmpty || _busyId != null) return;
+    final reason = await _askReason();
+    if (reason == null || reason.trim().isEmpty) return;
+    if (!mounted) return;
+    setState(() => _busyId = id);
+    try {
+      await api.rejectCorrection(id, reason.trim());
+      if (!mounted) return;
+      setState(() {
+        _busyId = null;
+        _items = [
+          for (final it in _items)
+            if ('${it['id']}' == id) {...it, 'status': 'rejected'} else it,
+        ];
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correction rejected.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not reject correction: $e')));
+    }
+  }
+
+  Future<String?> _askReason() {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject correction'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Reject reason (required)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+              child: const Text('Reject')),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final q = TData.corrQueue;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Correction Requests',
-            trailing: StatusChip('${q.length} open', dot: true)),
+            trailing: StatusChip('${_items.length} open', dot: true)),
         Text('Data-correction requests raised for your classes. The teacher '
             'endorses; final approval is the Principal\u2019s (C36).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (var i = 0; i < q.length; i++) ...[
-          _corrCard(context, q[i], i),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (_items.isEmpty && _error == null)
+          PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No corrections',
+            sub: 'No correction requests on your classes right now.',
+          ),
+        for (var i = 0; i < _items.length; i++) ...[
+          _corrCard(context, _items[i], i),
           const SizedBox(height: 10),
         ],
       ],
@@ -574,7 +891,9 @@ class TeacherCorrectionsScreen extends StatelessWidget {
 
   Widget _corrCard(BuildContext context, Map<String, dynamic> r, int i) {
     final cs = Theme.of(context).colorScheme;
-    final s = TData.byId('${r['sid']}');
+    final status = '${r['status'] ?? '\u2014'}';
+    final pending = status == 'pending' || status == 'open';
+    final busy = _busyId != null && _busyId == '${r['id']}';
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -600,24 +919,25 @@ class TeacherCorrectionsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('${r['id']}',
+                      Text('${r['id'] ?? ''}',
                           style: TextStyle(
                               fontSize: M3Type.small,
                               fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant)),
                       const SizedBox(width: 8),
-                      PrPill('${r['status']}'),
+                      PrPill(status),
                     ],
                   ),
-                  Text('${s['name']} \u00b7 ${s['cls']}-${s['sec']}',
+                  Text('Student \u2014', // C28: name not returned by the queue.
                       style: TextStyle(
                           fontSize: M3Type.listSub,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('${r['field']} \u00b7 ${r['detail']}',
+                  Text('${r['field'] ?? '\u2014'} \u00b7 '
+                      '${_change(r)}',
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  Text('Raised ${r['raised']}',
+                  Text('Raised ${_fmtDate('${r['createdAt'] ?? ''}')}',
                       style: TextStyle(
                           fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
                 ],
@@ -626,60 +946,253 @@ class TeacherCorrectionsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            PrActionChip('Open',
-                icon: Icons.open_in_new,
-                onTap: () => onOpenDetail('${r['id']}')),
-            PrButton('Endorse',
-                icon: Icons.check, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Endorse correction',
-                    'R-1: no corrections/endorse endpoint exists. Per C36 the teacher endorses and the Principal gives final approval, but the approve/reject flow is unresolved — not invented.')),
-            PrButton('Reject',
-                icon: Icons.close, outlined: true, expanded: false,
-                onTap: () => showBlockedDialog(context, 'Reject correction',
-                    'R-1: no corrections/reject endpoint exists; the correction approve/reject flow is unresolved (R-1) — not invented.')),
-          ],
-        ),
+        if (busy)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+                child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2))),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            children: [
+              PrActionChip('Open',
+                  icon: Icons.open_in_new,
+                  onTap: () => widget.onOpenDetail('${r['id'] ?? ''}')),
+              PrButton('Endorse',
+                  icon: Icons.check, expanded: false,
+                  onTap: pending ? () => _endorse(r) : null),
+              PrButton('Reject',
+                  icon: Icons.close, outlined: true, expanded: false,
+                  onTap: pending ? () => _reject(r) : null),
+            ],
+          ),
       ],
     );
   }
+
+  /// Honest old→new for the changed field; '—' when neither is returned.
+  String _change(Map<String, dynamic> r) {
+    final o = r['oldValue'] ?? r['old_value'];
+    final n = r['newValue'] ?? r['new_value'];
+    if (o == null && n == null) return '\u2014';
+    return '${o ?? '\u2014'} \u2192 ${n ?? '\u2014'}';
+  }
+
+  String _fmtDate(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)} ${_mon(d.month)} \u00b7 ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _mon(int m) => (m >= 1 && m <= 12) ? _months[m - 1] : '';
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Correction detail
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherCorrDetailScreen extends StatelessWidget {
-  const TeacherCorrDetailScreen({super.key, required this.requestId});
+class TeacherCorrDetailScreen extends StatefulWidget {
+  const TeacherCorrDetailScreen(
+      {super.key, required this.requestId, this.api});
   final String requestId;
+  final Api? api;
 
-  Map<String, dynamic> get _r {
-    for (final r in TData.corrQueue) {
-      if (r['id'] == requestId) return r;
+  @override
+  State<TeacherCorrDetailScreen> createState() => _TeacherCorrDetailScreenState();
+}
+
+class _TeacherCorrDetailScreenState extends State<TeacherCorrDetailScreen> {
+  Map<String, dynamic>? _r;
+  bool _loading = true;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
     }
-    return TData.corrQueue.first;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherCorrections();
+      if (!mounted) return;
+      Map<String, dynamic>? found;
+      for (final r in rows) {
+        if (r is Map && '${r['id'] ?? ''}' == widget.requestId) {
+          found = Map<String, dynamic>.from(r);
+          break;
+        }
+      }
+      setState(() {
+        _r = found;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the correction.';
+      });
+    }
+  }
+
+  Future<void> _endorse() async {
+    final api = widget.api;
+    final r = _r;
+    if (api == null || r == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await api.teacherApproveCorrection('${r['id'] ?? ''}');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _r = {...r, 'status': 'teacher_approved'};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correction endorsed for sign-off.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not endorse correction: $e')));
+    }
+  }
+
+  Future<void> _reject() async {
+    final api = widget.api;
+    final r = _r;
+    if (api == null || r == null || _busy) return;
+    final reason = await _askReason();
+    if (reason == null || reason.trim().isEmpty) return;
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await api.rejectCorrection('${r['id'] ?? ''}', reason.trim());
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _r = {...r, 'status': 'rejected'};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correction rejected.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not reject correction: $e')));
+    }
+  }
+
+  Future<String?> _askReason() {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject correction'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Reject reason (required)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+              child: const Text('Reject')),
+        ],
+      ),
+    );
+  }
+
+  String _change(Map<String, dynamic> r) {
+    final o = r['oldValue'] ?? r['old_value'];
+    final n = r['newValue'] ?? r['new_value'];
+    if (o == null && n == null) return '\u2014';
+    return '${o ?? '\u2014'} \u2192 ${n ?? '\u2014'}';
+  }
+
+  String _fmt(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          PrError(message: _error!, onRetry: _load),
+        ],
+      );
+    }
     final r = _r;
-    final s = TData.byId('${r['sid']}');
+    if (r == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('${widget.requestId}', trailing: PrPill('\u2014')),
+          PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No correction',
+            sub: 'Nothing to show.',
+          ),
+        ],
+      );
+    }
+    final status = '${r['status'] ?? '\u2014'}';
+    final pending = status == 'pending' || status == 'open';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('${r['id']}',
-            trailing: PrPill('${r['status']}')),
+        SectionHead('${r['id'] ?? widget.requestId}',
+            trailing: PrPill(status)),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _kv(context, 'Student', '${s['name']} \u00b7 Adm ${s['adm']}'),
-            _kv(context, 'Class', '${s['cls']}-${s['sec']}'),
-            _kv(context, 'Field', '${r['field']}'),
-            _kv(context, 'Detail', '${r['detail']}'),
-            _kv(context, 'Raised', '${r['raised']}'),
-            _kv(context, 'Status', '${r['status']}'),
+            _kv(context, 'Student', '\u2014'), // C28: name not returned.
+            _kv(context, 'Field', '${r['field'] ?? '\u2014'}'),
+            _kv(context, 'Change', _change(r)),
+            _kv(context, 'Raised', _fmt('${r['createdAt'] ?? ''}')),
+            _kv(context, 'Status', status),
           ],
         ),
         SectionHead('Endorsement', marginTop: 16),
@@ -691,20 +1204,28 @@ class TeacherCorrDetailScreen extends StatelessWidget {
               'applied and the ID-card record is regenerated.'),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            PrButton('Endorse',
-                icon: Icons.check, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Endorse correction',
-                    'R-1: no corrections/endorse endpoint exists. Per C36 the teacher endorses and the Principal gives final approval, but the approve/reject flow is unresolved — not invented.')),
-            PrButton('Reject',
-                icon: Icons.close, outlined: true, expanded: true,
-                onTap: () => showBlockedDialog(context, 'Reject correction',
-                    'R-1: no corrections/reject endpoint exists; the correction approve/reject flow is unresolved (R-1) — not invented.')),
-          ],
-        ),
+        if (_busy)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Center(
+                child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2))),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              PrButton('Endorse',
+                  icon: Icons.check, expanded: true,
+                  onTap: pending ? _endorse : null),
+              PrButton('Reject',
+                  icon: Icons.close, outlined: true, expanded: true,
+                  onTap: pending ? _reject : null),
+            ],
+          ),
       ],
     );
   }

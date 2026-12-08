@@ -1360,143 +1360,156 @@ class _MarkRow {
 /// G. Verify Students (data verification queue)
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherVerifyScreen extends StatefulWidget {
-  const TeacherVerifyScreen({super.key, required this.onOpenStudent});
+  const TeacherVerifyScreen({super.key, required this.onOpenStudent, this.api});
   final void Function(String studentId) onOpenStudent;
+  final Api? api;
 
   @override
   State<TeacherVerifyScreen> createState() => _TeacherVerifyScreenState();
 }
 
 class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
-  int _idx = 0;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE verify queue: GET /teacher/verify-queue — proofs awaiting review
+  /// (status='sent'). The rows carry proof metadata (no student PII per C28);
+  /// the verify/request-correction actions are honest-blocks below.
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.teacherVerifyQueue();
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the verification queue.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final q = TData.verifyQueue;
-    if (q.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          SectionHead('Verify Students',
-              trailing: StatusChip('0 pending', dot: true)),
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Verify Students',
+            trailing: StatusChip('${_items.length} pending', dot: true)),
+        Text('Assigned classes only. Verify collected student data before '
+            'proof generation.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (_items.isEmpty && _error == null)
           PrEmpty(
             icon: Icons.check_circle_outline,
             title: 'Verification queue empty',
             sub: 'All students in your classes are verified.',
           ),
+        for (var i = 0; i < _items.length; i++) ...[
+          _proofCard(context, _items[i], i),
+          const SizedBox(height: 10),
         ],
-      );
-    }
-    final cur = q[_idx];
-    final s = TData.byId('${cur['sid']}');
-    final complete = (cur['completeness'] as num?)?.toInt() ?? 0;
-    final gOk = complete >= 70;
+      ],
+    );
+  }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+  String _fmt(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)}';
+  }
+
+  Widget _proofCard(BuildContext context, Map<String, dynamic> r, int i) {
+    final cs = Theme.of(context).colorScheme;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
       children: [
-        SectionHead('Verify Students',
-            trailing: StatusChip('${q.length} pending', dot: true)),
-        Text('Assigned classes only. Verify collected student data before '
-            'proof generation.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: M3Vibrant.container(cs, 0),
-                  ),
-                  child: Text(m3Initials('${s['name']}'),
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: M3Vibrant.onContainer(cs, 0))),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: M3Vibrant.container(cs, i),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.fact_check_outlined,
+                  color: M3Vibrant.onContainer(cs, i)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text('${s['name']}',
+                      Text('${r['id'] ?? '\u2014'}',
                           style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface)),
-                      Text('Adm ${s['adm']} \u00b7 ${s['cls']}-${s['sec']}',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
+                              fontSize: M3Type.small,
+                              fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant)),
-                      const SizedBox(height: 8),
-                      PrPill('${cur['status']}'),
+                      const SizedBox(width: 8),
+                      PrPill('${r['status'] ?? '\u2014'}'),
                     ],
                   ),
-                ),
-              ],
+                  Text('Project ${r['projectId'] ?? '\u2014'}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('Version ${r['version'] ?? '\u2014'} \u00b7 '
+                      '${_fmt('${r['createdAt'] ?? ''}')}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                    child: Text('Data completeness',
-                        style: TextStyle(
-                            fontSize: M3Type.listSub,
-                            color: cs.onSurface))),
-                Text('$complete%',
-                    style: TextStyle(
-                        fontSize: M3Type.listTitle,
-                        fontWeight: FontWeight.w700,
-                        color: cs.primary)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            PrProgress(value: complete.toDouble()),
-            const SizedBox(height: 14),
-            _steps(context, gOk),
           ],
-        ),
-        SectionHead('Review sections', marginTop: 16),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            _reviewRow(context, 'Personal details', 'Complete'),
-            _reviewRow(context, 'Guardian details',
-                gOk ? 'Complete' : 'Pending'),
-            _reviewRow(context, 'Address', gOk ? 'Complete' : 'Pending'),
-            _reviewRow(context, 'Academic details', 'Complete'),
-          ],
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          maxLines: 2,
-          decoration: InputDecoration(
-            labelText: 'Verification remarks',
-            hintText: 'Optional remarks',
-            isDense: true,
-            filled: true,
-            fillColor: cs.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
         ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: [
-            PrButton('Verify', icon: Icons.check, expanded: true,
+            PrButton('Verify', icon: Icons.check, expanded: false,
                 onTap: () => showBlockedDialog(context, 'Verify',
                     'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
             PrButton('Request Correction',
@@ -1505,101 +1518,7 @@ class _TeacherVerifyScreenState extends State<TeacherVerifyScreen> {
                     'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
           ],
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            PrActionChip('Previous',
-                icon: Icons.chevron_left,
-                onTap: _idx > 0 ? () => setState(() => _idx--) : null),
-            PrActionChip('Next Student',
-                icon: Icons.chevron_right,
-                onTap: _idx < q.length - 1
-                    ? () => setState(() => _idx++)
-                    : null),
-          ],
-        ),
-        Text(
-            'Workflow: Data Collected \u2192 Teacher Review \u2192 Verify \u2192 '
-            'Record verified. Correction returns for changes.',
-            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-        SectionHead('Verification queue (${q.length})', marginTop: 16),
-        SectionCard(
-          children: [
-            for (var i = 0; i < q.length; i++)
-              RosterItem(
-                name: '${TData.byId('${q[i]['sid']}')['name']}',
-                meta:
-                    '${q[i]['completeness']}% \u00b7 ${TData.byId('${q[i]['sid']}')['adm']}',
-                status: '${q[i]['status']}',
-                tone: i % 3,
-                onTap: () => setState(() => _idx = i),
-              ),
-          ],
-        ),
       ],
-    );
-  }
-
-  Widget _steps(BuildContext context, bool gOk) {
-    final cs = Theme.of(context).colorScheme;
-    final steps = [
-      ('Personal', true),
-      ('Guardian', gOk),
-      ('Address', gOk),
-      ('Academic', true),
-      ('Review', false),
-    ];
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (var i = 0; i < steps.length; i++)
-          Column(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: steps[i].$2
-                      ? cs.primary
-                      : cs.surfaceContainerHighest,
-                ),
-                child: steps[i].$2
-                    ? Icon(Icons.check, size: 16, color: cs.onPrimary)
-                    : Text('${i + 1}',
-                        style: TextStyle(
-                            fontSize: M3Type.tiny,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurfaceVariant)),
-              ),
-              const SizedBox(height: 4),
-              Text(steps[i].$1,
-                  style: TextStyle(
-                      fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _reviewRow(BuildContext context, String k, String v) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-              child: Text(k,
-                  style: TextStyle(
-                      fontSize: M3Type.listSub, color: cs.onSurface))),
-          PrPill(v),
-        ],
-      ),
     );
   }
 }
@@ -1868,32 +1787,69 @@ class TeacherProofScreen extends StatelessWidget {
 /// I. Timetable
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherTimetableScreen extends StatefulWidget {
-  const TeacherTimetableScreen({super.key});
+  const TeacherTimetableScreen({super.key, this.api});
+  final Api? api;
   @override
   State<TeacherTimetableScreen> createState() => _TeacherTimetableScreenState();
 }
 
 class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
   String _day = _schoolDay(DateTime.now());
+  Map<String, dynamic>? _data;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE timetable: GET /teacher/timetable. The backend has NO timetable table
+  /// yet → honest empty `{data:[], meta:{available:false, reason:...}}`; the
+  /// screen names that exact reason (C28) instead of rendering sample rows.
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await api.teacherTimetable();
+      if (!mounted) return;
+      setState(() {
+        _data = d;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the timetable.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final rows = TData.tt[_day] ?? [];
-    final todayName = _dayName(DateTime.now());
-    final now = DateTime.now();
-    int nowIdx = -1;
-    if (_day == todayName) {
-      final cur = now.hour * 60 + now.minute;
-      for (var i = 0; i < rows.length; i++) {
-        final sm = _hm(rows[i][0]);
-        final en = _hm(rows[i][1]);
-        if (cur >= sm && cur < en) {
-          nowIdx = i;
-          break;
-        }
-      }
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
-
+    final data = _data;
+    final rows = (data?['data'] is List) ? (data!['data'] as List) : const <dynamic>[];
+    final meta = data?['meta'];
+    final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
+    final emptyReason = reason.isEmpty
+        ? 'No timetable entries for your classes right now.'
+        : 'No timetable yet ($reason).';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1909,24 +1865,45 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        SectionCard(
-          children: [
-            for (var i = 0; i < rows.length; i++)
-              _row(context, rows[i], isNow: i == nowIdx),
-          ],
-        ),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (rows.isEmpty && _error == null)
+          PrEmpty(
+            icon: Icons.calendar_today_outlined,
+            title: 'No timetable yet',
+            sub: emptyReason,
+          )
+        else
+          SectionCard(
+            children: [
+              for (var i = 0; i < rows.length; i++)
+                _row(context, rows[i], isNow: false),
+            ],
+          ),
       ],
     );
   }
 
-  static int _hm(String t) {
-    final p = t.split(':');
-    return (int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p[1]) ?? 0);
-  }
-
-  Widget _row(BuildContext context, List<String> r, {required bool isNow}) {
+  Widget _row(BuildContext context, dynamic r, {required bool isNow}) {
     final cs = Theme.of(context).colorScheme;
-    final isFree = r[2] == '\u2014';
+    final List<String> parts = r is List
+        ? r.map((e) => '$e').toList()
+        : (r is Map
+            ? [
+                '${r['start'] ?? '\u2014'}',
+                '${r['end'] ?? '\u2014'}',
+                '${r['class'] ?? r['classId'] ?? '\u2014'}',
+                '${r['section'] ?? '\u2014'}',
+                '${r['subject'] ?? '\u2014'}',
+                '${r['room'] ?? '\u2014'}',
+              ]
+            : const ['\u2014', '\u2014', '\u2014', '\u2014', '\u2014', '\u2014']);
+    while (parts.length < 6) {
+      parts.add('\u2014');
+    }
+    final isFree = parts[2] == '\u2014';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
@@ -1945,12 +1922,12 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r[0],
+                Text(parts[0],
                     style: TextStyle(
                         fontSize: M3Type.small,
                         fontWeight: FontWeight.w700,
                         color: cs.onSurface)),
-                Text(r[1],
+                Text(parts[1],
                     style: TextStyle(
                         fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
@@ -1961,32 +1938,20 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (isNow)
-                  Row(
-                    children: [
-                      Icon(Icons.schedule, size: 13, color: cs.primary),
-                      const SizedBox(width: 4),
-                      Text('Now',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny,
-                              fontWeight: FontWeight.w700,
-                              color: cs.primary)),
-                    ],
-                  ),
-                Text(isFree ? 'Free period' : r[4],
+                Text(isFree ? 'Free period' : parts[4],
                     style: TextStyle(
                         fontSize: M3Type.listSub,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
                 if (!isFree)
-                  Text('Class ${r[2]} ${r[3]} \u00b7 ${r[4]}',
+                  Text('Class ${parts[2]} ${parts[3]} \u00b7 ${parts[4]}',
                       style: TextStyle(
                           fontSize: M3Type.small, color: cs.onSurfaceVariant)),
               ],
             ),
           ),
-          if (!isFree && r[5] != '\u2014')
-            Text('Room ${r[5]}',
+          if (!isFree && parts[5] != '\u2014')
+            Text('Room ${parts[5]}',
                 style: TextStyle(
                     fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         ],
@@ -2009,6 +1974,85 @@ class TeacherNotificationsScreen extends StatefulWidget {
 class _TeacherNotificationsScreenState
     extends State<TeacherNotificationsScreen> {
   bool _allRead = false;
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _rows = const [];
+  int _unread = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE notifications: GET /teacher/notifications -> {data:{unread,
+  /// notifications:[...]}}. The rows are the teacher's own in-app notifications
+  /// (real `notifications` table); honest-empty when there are none.
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await widget.api.teacherNotifications();
+      if (!mounted) return;
+      final data = d['data'];
+      final list = (data is Map && data['notifications'] is List)
+          ? data['notifications'] as List
+          : const <dynamic>[];
+      setState(() {
+        _rows = [
+          for (final n in list)
+            if (n is Map) _mapNotif(Map<String, dynamic>.from(n)),
+        ];
+        _unread = (data is Map && data['unread'] is int)
+            ? data['unread'] as int
+            : _rows.where((n) => n['unread'] == true).length;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load notifications.';
+      });
+    }
+  }
+
+  Map<String, dynamic> _mapNotif(Map<String, dynamic> n) {
+    return {
+      'type': _typeFor('${n['event_key'] ?? ''}'),
+      'title': n['title'] ?? '\u2014',
+      'body': n['body'] ?? '',
+      'time': _fmt('${n['created_at'] ?? ''}'),
+      'unread': n['read'] == false,
+    };
+  }
+
+  String _typeFor(String key) {
+    final k = key.toLowerCase();
+    if (k.contains('attend')) return 'school';
+    if (k.contains('proof') || k.contains('verify')) return 'fact_check';
+    if (k.contains('correction') || k.contains('change')) return 'assignment';
+    if (k.contains('class') || k.contains('timetable')) return 'school';
+    if (k.contains('urgent') || k.contains('alert')) return 'warn';
+    return 'badge';
+  }
+
+  String _fmt(String iso) {
+    if (iso.isEmpty || iso == 'null') return '\u2014';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)} ${_mon(d.month)} \u00b7 ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _mon(int m) => (m >= 1 && m <= 12) ? _months[m - 1] : '';
 
   /// Mark all of the caller's school notices read — real PATCH /school/notices/read-all (0028).
   Future<void> _markAllRead() async {
@@ -2028,8 +2072,11 @@ class _TeacherNotificationsScreenState
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = TData.notifs;
-    final unread = _allRead ? 0 : TData.unreadCount();
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    final list = _rows;
+    final unread = _allRead ? 0 : _unread;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -2044,12 +2091,24 @@ class _TeacherNotificationsScreenState
             'announcements and urgent alerts.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        SectionCard(
-          children: [
-            for (final n in list)
-              _notifRow(context, n, unread: unread > 0 && n['unread'] == true),
-          ],
-        ),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
+        if (list.isEmpty && _error == null)
+          PrEmpty(
+            icon: Icons.notifications_none_outlined,
+            title: 'No notifications yet',
+            sub: 'Attendance, verification and announcement alerts for your '
+                'classes will appear here.',
+          )
+        else
+          SectionCard(
+            children: [
+              for (final n in list)
+                _notifRow(context, n, unread: unread > 0 && n['unread'] == true),
+            ],
+          ),
       ],
     );
   }
@@ -2111,17 +2170,89 @@ class _TeacherNotificationsScreenState
 /// ─────────────────────────────────────────────────────────────────────────────
 /// B. Profile
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherProfileScreen extends StatelessWidget {
+class TeacherProfileScreen extends StatefulWidget {
   const TeacherProfileScreen({super.key, required this.api});
   final Api api;
   @override
+  State<TeacherProfileScreen> createState() => _TeacherProfileScreenState();
+}
+
+class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
+  Map<String, dynamic>? _p;
+  List<Map<String, dynamic>> _classes = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE profile: GET /teacher/profile -> {data:{id, fullName, email, phone,
+  /// status, role, clientId, createdAt, designation (null), employeeId (null)}}
+  /// + the teacher's real assigned classes (GET /teacher/classes). Absent
+  /// fields render the honest em-dash '—' (C28), never sample data.
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        widget.api.teacherProfile(),
+        widget.api.teacherClasses(),
+      ]);
+      if (!mounted) return;
+      final p = results[0] is Map
+          ? Map<String, dynamic>.from(results[0] as Map)
+          : <String, dynamic>{};
+      final data = p['data'] is Map ? p['data'] as Map : p;
+      final cls = results[1] is List ? results[1] as List : const <dynamic>[];
+      setState(() {
+        _p = Map<String, dynamic>.from(data as Map);
+        _classes = [
+          for (final c in cls)
+            if (c is Map) Map<String, dynamic>.from(c),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load your profile.';
+      });
+    }
+  }
+
+  String _v(dynamic v) => (v == null || '$v'.isEmpty || '$v' == 'null')
+      ? '\u2014'
+      : '$v';
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = TData.profile['personal']!;
-    final e = TData.profile['employment']!;
+    if (_loading) {
+      return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    final p = _p ?? <String, dynamic>{};
+    final api = widget.api;
+    final name = _v(p['fullName']);
+    final designation = _v(p['designation']);
+    final employeeId = _v(p['employeeId']);
+    final phone = _v(p['phone']);
+    final email = _v(p['email']);
+    final status = _v(p['status']);
+    final classesLabel =
+        _classes.isEmpty ? '\u2014' : _classes.map((c) => '${c['name'] ?? c['classScope'] ?? c['id']}').join(', ');
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _load),
+          const SizedBox(height: 12),
+        ],
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -2141,7 +2272,7 @@ class TeacherProfileScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: cs.onPrimaryContainer,
                 ),
-                child: Text(m3Initials(TData.name),
+                child: Text(m3Initials(name),
                     style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
@@ -2152,12 +2283,12 @@ class TeacherProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(TData.name,
+                    Text(name,
                         style: TextStyle(
                             fontSize: M3Type.heroName,
                             fontWeight: FontWeight.w600,
                             color: cs.onPrimaryContainer)),
-                    Text('${e['Designation']} \u00b7 ${e['Department']}',
+                    Text('$designation \u00b7 \u2014',
                         style: TextStyle(
                             fontSize: M3Type.heroSub,
                             color: cs.onPrimaryContainer.withOpacity(0.85))),
@@ -2175,7 +2306,7 @@ class TeacherProfileScreen extends StatelessWidget {
                           Icon(Icons.verified_user,
                               size: 15, color: cs.primaryContainer),
                           const SizedBox(width: 5),
-                          Text(e['School']!,
+                          Text('\u2014', // C28: school name not returned.
                               style: TextStyle(
                                   fontSize: M3Type.chip,
                                   fontWeight: FontWeight.w500,
@@ -2216,48 +2347,47 @@ class TeacherProfileScreen extends StatelessWidget {
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Full name', p['Full name']!),
-            _kv(context, 'Gender', p['Gender']!),
-            _kv(context, 'Date of birth', p['Date of birth']!),
-            _kv(context, 'Mobile', p['Mobile']!),
-            _kv(context, 'Alternate mobile', p['Alternate mobile']!),
-            _kv(context, 'Email', p['Email']!),
-            _kv(context, 'Address', p['Address']!),
-            _kv(context, 'PIN code', p['PIN code']!),
-            _kv(context, 'Emergency contact', p['Emergency contact']!),
+            _kv(context, 'Full name', name),
+            _kv(context, 'Gender', '\u2014'),
+            _kv(context, 'Date of birth', '\u2014'),
+            _kv(context, 'Mobile', phone),
+            _kv(context, 'Alternate mobile', '\u2014'),
+            _kv(context, 'Email', email),
+            _kv(context, 'Address', '\u2014'),
+            _kv(context, 'PIN code', '\u2014'),
+            _kv(context, 'Emergency contact', '\u2014'),
           ],
         ),
         SectionHead('Employment details', marginTop: 16),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Employee ID', e['Employee ID']!),
-            _kv(context, 'School', e['School']!),
-            _kv(context, 'Campus', e['Campus']!),
-            _kv(context, 'Designation', e['Designation']!),
-            _kv(context, 'Department', e['Department']!),
-            _kv(context, 'Employment type', e['Employment type']!),
-            _kv(context, 'Joining date', e['Joining date']!),
-            _kv(context, 'Status', e['Status']!),
+            _kv(context, 'Employee ID', employeeId),
+            _kv(context, 'School', '\u2014'),
+            _kv(context, 'Campus', '\u2014'),
+            _kv(context, 'Designation', designation),
+            _kv(context, 'Department', '\u2014'),
+            _kv(context, 'Employment type', '\u2014'),
+            _kv(context, 'Joining date', '\u2014'),
+            _kv(context, 'Status', status),
           ],
         ),
         SectionHead('Assignments', marginTop: 16),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Assigned classes', TData.classes.join(', ')),
-            _kv(context, 'Assigned sections', 'A, B'),
-            _kv(context, 'Subjects', TData.subjects.join(', ')),
-            _kv(context, 'Class teacher',
-                TData.isClassTeacher ? 'Yes (10A)' : 'No'),
-            _kv(context, 'Academic session', TData.session),
+            _kv(context, 'Assigned classes', classesLabel),
+            _kv(context, 'Assigned sections', '\u2014'),
+            _kv(context, 'Subjects', '\u2014'),
+            _kv(context, 'Class teacher', '\u2014'),
+            _kv(context, 'Academic session', '\u2014'),
           ],
         ),
         SectionHead('Security & password', marginTop: 16),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Mobile (registered)', p['Mobile']!),
+            _kv(context, 'Mobile (registered)', phone),
             _kv(context, 'Password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
           ],
         ),
