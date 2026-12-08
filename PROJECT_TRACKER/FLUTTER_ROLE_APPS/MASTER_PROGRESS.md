@@ -112,10 +112,13 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   design-studio, data-clerk, accountant/invoices, login/mfa copy. Systemic problem is OVERWHELMINGLY
   in the Flutter app, not the web console.
 
-## BATCH-3 IN-FLIGHT (2026-12-08, subagent deleg_4e12e446)
-- Three cheap wins, all EXISTING api methods (no backend build, no owner decision, not RCN-12-gated):
-  accountant change-password · owner change-password · owner report-export. Subagent wires + tests;
-  parent verifies (analyze 0/0 + full flutter test >= 64 green) before commit.
+## BATCH-3 DONE (2026-12-08, committed 5c805c0, self-verified)
+- Three wins wired + verified by parent: flutter analyze 0 errors/0 new warnings/0 new info
+  (net -4), flutter test **69/69 green** (64 + 5 new in test/owner_accountant_wiring_test.dart).
+  accountant change-password (AccountantProfileScreen + _ChangePasswordDialog, api threaded via
+  accountant_app.dart:196) · owner change-password (shared dialog, OwnerProfileScreen) · owner
+  report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
+  No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
 ## RCN-12 vs §13.3 RECONCILIATION (principal)
 - **OWNER GATE-1 AUTHORIZED (2026-12-08, user answered "1"): principal app wiring UNBLOCKED.**
