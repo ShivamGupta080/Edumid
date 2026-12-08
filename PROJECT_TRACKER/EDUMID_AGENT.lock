@@ -1,3 +1,3 @@
-SESSION: directive run 10 (2026-12-08) - mobile-lane health baseline (parent app in-flight) + SWEEP
-START: 2026-12-08T12:57:00Z
-HEARTBEAT: 2026-12-08T12:57:00Z
+SESSION: directive run 11 (2026-12-08 20:46 IST) - SWEEP all journeys isolated green + mobile-lane health re-baseline (130/130). RUN COMPLETE - releasing lock.
+START: 2026-12-08T15:16:00Z
+HEARTBEAT: 2026-12-08T15:40:00Z
