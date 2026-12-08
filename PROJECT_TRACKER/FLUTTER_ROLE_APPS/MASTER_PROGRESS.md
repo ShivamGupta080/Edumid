@@ -120,6 +120,27 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
   No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
+## PRINCIPAL REPRINT SCHOOL-APPROVE LIVE (2026-12-08, commit 5f52769)
+- Reprint honest-block was FACTUALLY WRONG ("no Principal-scoped approve endpoint" /
+  "C25 not a backend rule"). Reality: backend `POST /reprint/:id/school-approve`
+  (C1=A stage-1) exists; migration `0033` grants `reprint.school_approve` to
+  school_admin/vice_principal/super_principal NATIVELY. App had conflated stage-1
+  school sign-off (principal) with stage-2 vendor resolve (owner/vendor, NOT wired).
+- APPROVE -> school-approve (real UUID) + APPROVE ALL -> loops awaiting items +
+  summary; stale false reason DELETED; REJECT stays honest-blocked with CORRECTED
+  C6=A requester-only reason (not mapped to cancel/approve).
+- Self-verified: flutter analyze 0 errors (603 baseline); flutter test **92/92**
+  (85 + 7 new principal_reprint_wiring_test.dart).
+- **D-07 RESOLVED** (was cron run-9 mid-edit transient snapshot of this file).
+- Reprints queue (J3) unblocked for principal. Principal reprint approve LIVE.
+
+## D-06 CLOSED (cron run 9, commit 8e1d775)
+- complaints.service.spec 4/7 RED -> 7/7 GREEN. Root cause: loadOwn() UUID-format
+  guard (empty-not-leak, 3c63a7f) runs first; stale spec used non-UUID ids -> 404 at
+  guard, never reached status/permission branches. Service was correct, spec stale.
+  Test-only fix (valid-UUID fixtures). Full backend suite 240/240, 24 suites.
+- Clean-suite gate CLOSED. VC 27/37 unchanged (test-contract fix, not a new journey).
+
 ## OWNER DEAD-BUTTONS RESOLVED (2026-12-08, commit 0aeda11)
 - Owner's core complaint ('options only text, no real action'): the 3 DEAD-BUTTON rows
   (teacher/staff/proof onTap:null, R-1/R-2 silent dead) now drill into a REAL
