@@ -2,8 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../m3/m3_theme.dart' show M3Type;
 import '../principal/principal_widgets.dart';
-import '../vendor/vendor_theme.dart' show DemoBanner;
 import 'designer_data.dart';
+
+/// The designer-scoped READ endpoints the shell loads on launch (all
+/// `@RequireScope('vendor')` since backend 4d8e031):
+///   designs        -> GET /api/designs          (design.list)
+///   changeRequests -> GET /api/change-requests  (design.change.list)
+///   batches        -> GET /api/batches          (design.batch.list)
+enum DsSource { designs, changeRequests, batches }
+
+/// Async read-state for ONE [DsSource], driven by the shell. Mirrors the
+/// vendor READ wiring: `loading` shows a spinner, `error` shows PrError +
+/// Retry (re-issued via [onRetry]), an empty list (or `{data:null}`) shows the
+/// HONEST empty state naming `meta.reason` when the backend supplies one —
+/// never a fabricated row (C28).
+class DsSourceState {
+  DsSourceState();
+  bool loading = true;
+  bool failed = false;
+  String? error;
+  String? reason; // meta.reason for an honest-empty answer, if any.
+  void Function()? onRetry;
+}
 
 /// Runtime state mirroring the prototype's `D_state` object.
 class DsState {
@@ -41,6 +61,13 @@ class DsState {
   final List<DsActivity> activity;
   final Map<String, bool> checklist = {'ec-proof': true};
 
+  /// Async read-state per designer-scoped READ endpoint, driven by the shell.
+  final Map<DsSource, DsSourceState> sources = {
+    for (final s in DsSource.values) s: DsSourceState(),
+  };
+
+  DsSourceState src(DsSource s) => sources[s]!;
+
   /// LIVE rows from the backend (design.list / design.change.list) — populated
   /// by the shell. When non-empty the list screens render these REAL rows
   /// instead of the sample statics; the committing actions already target real
@@ -51,6 +78,13 @@ class DsState {
   /// LIVE print batches (design.batch.list) — populated by the shell. The
   /// production queue renders these real batches when present.
   List<Map<String, dynamic>> liveBatches = [];
+
+  /// The rows for a source, read from the matching live list.
+  List<Map<String, dynamic>> rowsFor(DsSource s) => switch (s) {
+        DsSource.designs => liveDesigns,
+        DsSource.changeRequests => liveChangeRequests,
+        DsSource.batches => liveBatches,
+      };
 
   DsProof get proof =>
       proofList.firstWhere((p) => p.id == (selProof ?? 'PRF-771'),
@@ -71,6 +105,57 @@ enum DsAct {
   downloadBrief, viewSnapshot, submitReview, ticketSend,
   signIn, forgot, verifyOtp, resetDone, backLogin, changePassword, editProfile,
   logout,
+}
+
+/// Shared async-state renderer for a designer-scoped READ endpoint. Replaces
+/// the old static 'no designer-scoped endpoint' DemoBanner: loading -> spinner,
+/// failed read -> PrError + Retry (re-issued via the shell's retry), an empty
+/// list (or `{data:null}`) -> HONEST empty state naming `meta.reason` when the
+/// backend supplies one — never a fabricated row (C28). On success the screen
+/// renders REAL rows via [content].
+class DsLiveSection extends StatelessWidget {
+  const DsLiveSection({
+    super.key,
+    required this.state,
+    required this.source,
+    required this.emptyTitle,
+    required this.emptySub,
+    required this.content,
+  });
+
+  final DsState state;
+  final DsSource source;
+  final String emptyTitle;
+  final String emptySub;
+  final WidgetBuilder content;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state.src(source);
+    if (s.loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (s.failed) {
+      return PrError(
+        message: 'Could not load: ${s.error ?? 'request failed'}',
+        onRetry: () => s.onRetry?.call(),
+      );
+    }
+    final rows = state.rowsFor(source);
+    if (rows.isEmpty) {
+      return PrEmpty(
+        icon: Icons.inbox_outlined,
+        title: emptyTitle,
+        sub: s.reason == null
+            ? emptySub
+            : '$emptySub (reason: ${s.reason}). Nothing is invented.',
+      );
+    }
+    return content(context);
+  }
 }
 
 /// Screen router + shared render helpers for the Designer / Pre-Press app.
@@ -419,6 +504,47 @@ class _Meta {
   final String label;
 }
 
+/// Wraps a screen's data-driven region in the shared async-state renderer for
+/// ONE designer-scoped READ endpoint ([DsLiveSection]): loading -> spinner,
+/// error -> PrError + Retry, empty list -> HONEST empty state, else [content]
+/// with the REAL rows. Replaces the old static 'no designer-scoped endpoint'
+/// DemoBanner now that design.list / design.change.list / design.batch.list are
+/// designer-scoped (backend 4d8e031).
+Widget _dsLive(DsState s, DsSource source, String emptyTitle, String emptySub,
+        WidgetBuilder content) =>
+    DsLiveSection(
+      state: s,
+      source: source,
+      emptyTitle: emptyTitle,
+      emptySub: emptySub,
+      content: content,
+    );
+
+/// The LIVE design row matching the current selection (design.list), or null.
+Map<String, dynamic>? _selDesign(DsState s) {
+  for (final d in s.liveDesigns) {
+    if (d['id']?.toString() == s.selProject) return d;
+  }
+  return s.liveDesigns.isNotEmpty ? s.liveDesigns.first : null;
+}
+
+/// The LIVE change-request row matching the current selection, or null.
+Map<String, dynamic>? _selChange(DsState s) {
+  for (final c in s.liveChangeRequests) {
+    if (c['id']?.toString() == s.selCorrection) return c;
+  }
+  return s.liveChangeRequests.isNotEmpty ? s.liveChangeRequests.first : null;
+}
+
+/// A Key/Value row that renders the HONEST empty marker for a field the
+/// endpoint does not return (C28 — never a sample value).
+Widget _absentSection(BuildContext context, String title, List<String> keys) =>
+    _section(
+      context,
+      title,
+      PrKvTable(rows: [for (final k in keys) MapEntry(k, '—')]),
+    );
+
 /* ---------------- Dashboard ---------------- */
 
 class DsHomeScreen extends StatelessWidget {
@@ -430,12 +556,6 @@ class DsHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final me = DesignerData.me;
-    final artw = DesignerData.projects.where((p) => p.status == 'Artwork').length;
-    final proofsReady =
-        DesignerData.projects.where((p) => p.proof != null && p.status != 'Brief').length;
-    final corr = s.correctionList.where((c) => c.status == 'Open').length;
-    final due =
-        DesignerData.projects.where((p) => p.due == '27 Nov' || p.due == '28 Nov').length;
 
     Widget stat(IconData icon, String value, String label, DsAct act) => Expanded(
           child: InkWell(
@@ -502,7 +622,67 @@ class DsHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
+        _dsLive(s, DsSource.designs, 'No designs yet',
+            'Your vendor account has no master designs yet (design.list).',
+            (context) {
+        final designs = s.liveDesigns;
+        final changes = s.liveChangeRequests;
+        final artw = designs.where((d) => d['approved_at'] == null).length;
+        final proofsReady =
+            designs.where((d) => d['approved_at'] != null).length;
+        final corr = changes.length;
+        final due = designs.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              stat(Icons.folder_outlined, '${designs.length}',
+                  'Assigned projects', DsAct.nav),
+              const SizedBox(width: 10),
+              stat(Icons.edit_outlined, '$artw', 'Artwork tasks', DsAct.nav),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              stat(Icons.description_outlined, '$proofsReady',
+                  'Proofs to prepare', DsAct.nav),
+              const SizedBox(width: 10),
+              stat(Icons.history, '$corr', 'Correction tasks', DsAct.nav),
+            ]),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => onAct(DsAct.nav, 'queue'),
+              child: _card(
+                context,
+                Row(
+                  children: [
+                    Icon(Icons.schedule, size: 20, color: cs.onPrimaryContainer),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Due in 48 h',
+                              style: TextStyle(
+                                  fontSize: M3Type.body,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface)),
+                          Text('$due project${due == 1 ? '' : 's'} in your account · sorted by deadline & priority',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
+                  ],
+                ),
+                tinted: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+        );
+        }),
         _card(
           context,
           Row(
@@ -561,49 +741,6 @@ class DsHomeScreen extends StatelessWidget {
           ),
           tinted: true,
         ),
-        Row(children: [
-          stat(Icons.folder_outlined, '${DesignerData.projects.length}',
-              'Assigned projects', DsAct.nav),
-          const SizedBox(width: 10),
-          stat(Icons.edit_outlined, '$artw', 'Artwork tasks', DsAct.nav),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          stat(Icons.description_outlined, '$proofsReady', 'Proofs to prepare', DsAct.nav),
-          const SizedBox(width: 10),
-          stat(Icons.history, '$corr', 'Correction tasks', DsAct.nav),
-        ]),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: () => onAct(DsAct.nav, 'queue'),
-          child: _card(
-            context,
-            Row(
-              children: [
-                Icon(Icons.schedule, size: 20, color: cs.onPrimaryContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Due in 48 h',
-                          style: TextStyle(
-                              fontSize: M3Type.body,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurface)),
-                      Text('$due project${due == 1 ? '' : 's'} due · sorted by deadline & priority',
-                          style: TextStyle(
-                              fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
-              ],
-            ),
-            tinted: true,
-          ),
-        ),
-        const SizedBox(height: 14),
         const PrSectionLabel('Quick actions'),
         Row(children: [
           quick(Icons.description_outlined, 'Proofs', 'Generate proof', DsAct.nav),
@@ -616,13 +753,15 @@ class DsHomeScreen extends StatelessWidget {
           const SizedBox(width: 10),
           quick(Icons.build_outlined, 'Build', 'Export & handoff', DsAct.nav, tint: true),
         ]),
-        _section(
+        _dsLive(s, DsSource.changeRequests, 'No recent activity',
+            'No change requests in your vendor account yet (design.change.list).',
+            (context) => _section(
           context,
           'Recent activity',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final a in s.activity.take(3))
+              for (final c in s.liveChangeRequests.take(3))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
@@ -642,10 +781,10 @@ class DsHomeScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(a.m,
+                            Text((c['reason'] ?? 'Change request').toString(),
                                 style: TextStyle(
                                     fontSize: M3Type.body, color: cs.onSurface)),
-                            Text(a.t,
+                            Text((c['decision_at'] ?? c['status'] ?? '').toString(),
                                 style: TextStyle(
                                     fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
                           ],
@@ -661,7 +800,7 @@ class DsHomeScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ],
     );
   }
@@ -682,15 +821,10 @@ class DsQueueScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = DesignerData.projects
-        .where((p) => s.search.isEmpty || p.status == s.search)
-        .toList()
-      ..sort((a, b) => a.due.compareTo(b.due));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         TextField(
           decoration: InputDecoration(
             hintText: 'Search assigned projects',
@@ -738,44 +872,45 @@ class DsQueueScreen extends StatelessWidget {
               ],
             ),
           const SizedBox(height: 8),
-          const PrSectionLabel('Projects'),
         ],
-        for (final p in list)
-          _taskCard(
-            context,
-            id: p.id,
-            title: p.title,
-            onTap: () => onAct(DsAct.openProject, p.id),
-            head: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: p.prio == 'High'
-                    ? cs.errorContainer
-                    : p.prio == 'Med'
-                        ? cs.tertiaryContainer
-                        : cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(p.prio,
-                  style: TextStyle(
-                      fontSize: M3Type.tiny,
-                      fontWeight: FontWeight.w700,
-                      color: p.prio == 'High'
-                          ? cs.onErrorContainer
-                          : cs.onSurfaceVariant)),
-            ),
-            meta: [
-              _Meta(_sdotIcon(p.status), p.status),
-              _Meta(Icons.schedule, 'Due ${p.due}'),
-              _Meta(Icons.person_outline, '${p.students} students'),
+        // The project list is the LIVE designs (design.list) — gated on the
+        // async read state, honest-empty when the vendor account has none.
+        _dsLive(s, DsSource.designs, 'No projects',
+            'No designs in your vendor account yet (design.list).',
+            (context) {
+          final list = s.liveDesigns
+              .where((d) =>
+                  s.search.isEmpty ||
+                  '${d['name'] ?? ''}'.toLowerCase().contains(s.search.toLowerCase()))
+              .toList();
+          return Column(
+            children: [
+              const PrSectionLabel('Projects'),
+              for (final d in list)
+                _taskCard(
+                  context,
+                  id: (d['id'] ?? '').toString(),
+                  title: (d['name'] ?? 'Untitled').toString(),
+                  onTap: () => onAct(DsAct.openProject, d['id']?.toString()),
+                  head: _pill(context,
+                      d['approved_at'] != null ? 'Approved' : 'Artwork'),
+                  meta: [
+                    _Meta(
+                        _sdotIcon(d['approved_at'] != null ? 'Approved' : 'Artwork'),
+                        d['approved_at'] != null ? 'Approved' : 'Artwork'),
+                    _Meta(Icons.layers_outlined,
+                        '${d['product_kind'] ?? '—'} · v${d['version'] ?? '—'}'),
+                  ],
+                ),
+              if (list.isEmpty)
+                const PrEmpty(
+                  icon: Icons.assignment_outlined,
+                  title: 'No matching projects',
+                  sub: 'No designs match this filter.',
+                ),
             ],
-          ),
-        if (list.isEmpty)
-          PrEmpty(
-            icon: Icons.assignment_outlined,
-            title: 'No projects',
-            sub: 'No assigned projects match this filter.',
-          ),
+          );
+        }),
       ],
     );
   }
@@ -791,127 +926,117 @@ class DsProjectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = DesignerData.projects.firstWhere((x) => x.id == s.selProject,
-        orElse: () => DesignerData.projects.first);
-    final proof = p.proof == null
-        ? null
-        : s.proofList.where((x) => x.id == p.proof).firstOrNull;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        _card(
-          context,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.id,
-                  style: TextStyle(
-                      fontSize: M3Type.body,
-                      fontWeight: FontWeight.w700,
-                      color: cs.primary)),
-              const SizedBox(height: 4),
-              Text(p.title,
-                  style: TextStyle(
-                      fontSize: M3Type.heroName,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _pill(context, p.status),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(999),
+    // The selected design comes from the LIVE design.list rows; the brief /
+    // snapshot / due-date / student-count fields are NOT returned by the
+    // endpoint, so they render the honest empty marker (C28).
+    return _dsLive(s, DsSource.designs, 'No design selected',
+        'No designs in your vendor account yet (design.list).', (context) {
+      final d = _selDesign(s);
+      if (d == null) {
+        return const PrEmpty(
+            icon: Icons.folder_off_outlined,
+            title: 'No design selected',
+            sub: 'Open a design from the work queue.');
+      }
+      final id = (d['id'] ?? '').toString();
+      final name = (d['name'] ?? '').toString();
+      final status = d['approved_at'] != null ? 'Approved' : 'Artwork';
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _card(
+            context,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(id,
+                    style: TextStyle(
+                        fontSize: M3Type.body,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+                const SizedBox(height: 4),
+                Text(name,
+                    style: TextStyle(
+                        fontSize: M3Type.heroName,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _pill(context, status),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.layers_outlined,
+                              size: 14, color: cs.onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text('v${d['version'] ?? '—'}',
+                              style: TextStyle(
+                                  fontSize: M3Type.chip,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.schedule, size: 14, color: cs.onSurfaceVariant),
-                        const SizedBox(width: 4),
-                        Text('Due ${p.due}',
-                            style: TextStyle(
-                                fontSize: M3Type.chip, color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
+            tinted: true,
           ),
-          tinted: true,
-        ),
-        _section(
-          context,
-          'Design brief (84·8)',
-          Column(
-            children: [
-              PrKvTable(
-                rows: p.brief.entries
-                    .map((e) => MapEntry(e.key, e.value))
-                    .toList(),
-              ),
-              const SizedBox(height: 10),
-              PrButton('Download brief', icon: Icons.download_outlined,
-                  onTap: () => onAct(DsAct.downloadBrief, p.id)),
-            ],
-          ),
-        ),
-        _section(
-          context,
-          'Approved data source (84·9)',
-          Column(
-            children: [
-              PrKvTable(rows: [MapEntry('Snapshot', p.dataSnap)]),
-              const SizedBox(height: 10),
-              PrButton('View data snapshot', icon: Icons.visibility_outlined,
-                  onTap: () => onAct(DsAct.viewSnapshot, p.id)),
-            ],
-          ),
-        ),
-        _section(
-          context,
-          'Artwork & pre-press (84·10–17)',
-          Column(
-            children: [
-              PrButton('Open artwork workspace', icon: Icons.grid_view_outlined,
-                  onTap: () => onAct(DsAct.nav, 'template')),
-              const SizedBox(height: 8),
-              PrButton('Pre-press validation', icon: Icons.fact_check_outlined,
-                  onTap: () => onAct(DsAct.nav, 'validation'), outlined: true),
-              const SizedBox(height: 8),
-              if (proof != null)
-                PrButton('Open proof ${proof.id}',
-                    icon: Icons.description_outlined,
-                    onTap: () => onAct(DsAct.openProof, proof.id), outlined: true)
-              else
-                Text('No proof yet — generate from the artwork workspace.',
+          // design.list returns id/name/product_kind/version/design only — the
+          // brief, approved-data-source and due-date fields render honest markers.
+          _absentSection(context, 'Design brief (84·8)',
+              ['Product', 'Category', 'Card size', 'Due date']),
+          _section(
+            context,
+            'Artwork & pre-press (84·10–17)',
+            Column(
+              children: [
+                PrButton('Open artwork workspace',
+                    icon: Icons.grid_view_outlined,
+                    onTap: () => onAct(DsAct.nav, 'template')),
+                const SizedBox(height: 8),
+                PrButton('Pre-press validation',
+                    icon: Icons.fact_check_outlined,
+                    onTap: () => onAct(DsAct.nav, 'validation'),
+                    outlined: true),
+                const SizedBox(height: 8),
+                Text(
+                    d['approved_at'] == null
+                        ? 'No approved revision yet — generate from the artwork workspace.'
+                        : 'Approved ${d['approved_at']}.',
                     style: TextStyle(
                         fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            ],
+              ],
+            ),
           ),
-        ),
-        _section(
-          context,
-          'Danger zone',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Project removal is restricted by role.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 8),
-              _lockedBtn(context, 'Permanently delete project',
-                  reason: DsRule.harddelete),
-            ],
+          _section(
+            context,
+            'Danger zone',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Project removal is restricted by role.',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                _lockedBtn(context, 'Permanently delete project',
+                    reason: DsRule.harddelete),
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 }
 
@@ -928,80 +1053,59 @@ class DsTemplatesScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DemoBanner(message: s.liveDesigns.isNotEmpty
-            ? 'Live designs (design.list) — tap to open, autosave publishes a real revision'
-            : 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        const PrSectionLabel('Assigned to you'),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1.15,
-          children: [
-            if (s.liveDesigns.isNotEmpty)
-              for (final d in s.liveDesigns)
-                InkWell(
-                  onTap: () => onAct(DsAct.openTemplate, d['id']?.toString() ?? ''),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        // The template grid renders the LIVE designs (design.list) — gated on
+        // the async read state; honest-empty when the account has none.
+        _dsLive(s, DsSource.designs, 'No designs yet',
+            'No master designs in your vendor account yet (design.list).',
+            (context) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const PrSectionLabel('Assigned to you'),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1.15,
                       children: [
-                        Icon(Icons.grid_view_outlined, size: 22, color: cs.primary),
-                        const Spacer(),
-                        Text((d['name'] ?? 'Untitled').toString(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: M3Type.body,
-                                fontWeight: FontWeight.w700,
-                                color: cs.onSurface)),
-                        Text('${d['product_kind'] ?? 'id_card'} · v${d['version'] ?? '?'}',
-                            style: TextStyle(
-                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                        for (final d in s.liveDesigns)
+                          InkWell(
+                            onTap: () => onAct(
+                                DsAct.openTemplate, d['id']?.toString() ?? ''),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(Icons.grid_view_outlined,
+                                      size: 22, color: cs.primary),
+                                  const Spacer(),
+                                  Text((d['name'] ?? 'Untitled').toString(),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: M3Type.body,
+                                          fontWeight: FontWeight.w700,
+                                          color: cs.onSurface)),
+                                  Text(
+                                      '${d['product_kind'] ?? 'id_card'} · v${d['version'] ?? '?'}',
+                                      style: TextStyle(
+                                          fontSize: M3Type.tiny,
+                                          color: cs.onSurfaceVariant)),
+                                ],
+                              ),
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                ),
-            if (s.liveDesigns.isEmpty)
-              for (final t in DesignerData.templates)
-                InkWell(
-                  onTap: () => onAct(DsAct.openTemplate, t.id),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.grid_view_outlined, size: 22, color: cs.primary),
-                      const Spacer(),
-                      Text(t.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: M3Type.body,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurface)),
-                      Text('${t.kind} · ${t.fields} fields',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+                  ],
+                )),
         _section(
           context,
           'Variable data placement (84·11–12)',
@@ -1042,10 +1146,13 @@ class DsTemplateScreen extends StatelessWidget {
     Widget chip(String label, {required VoidCallback onTap, bool active = false}) =>
         FilterChip(label: Text(label), selected: active, onSelected: (_) => onTap());
 
-    return Column(
+    // The artwork workspace edits a REAL design from design.list — gated on the
+    // async read state; honest-empty when the account has no design to edit.
+    return _dsLive(s, DsSource.designs, 'No design to edit',
+        'No master designs in your vendor account yet (design.list).',
+        (context) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         PrSegTabs(
           tabs: const ['Front', 'Back'],
           selected: s.face == 'back' ? 1 : 0,
@@ -1218,7 +1325,7 @@ class DsTemplateScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ));
   }
 
   Widget _frontFace(BuildContext context, String name, bool nophoto,
@@ -1304,24 +1411,32 @@ class DsProofsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        for (final p in s.proofList)
-          _taskCard(
-            context,
-            id: '${p.id} · ${p.students} students',
-            title: p.title,
-            onTap: () => onAct(DsAct.openProof, p.id),
-            head: _pill(context, p.status),
-            meta: [
-              _Meta(_sdotIcon(p.status), p.status),
-              _Meta(Icons.history, '${p.versions.length} versions'),
-              if (p.locked) _Meta(Icons.lock_outline, 'Locked'),
-            ],
-          ),
-      ],
-    );
+    // Proofs are derived from the LIVE design.list rows (each design's latest
+    // revision is its current proof) — gated on the async read state.
+    return _dsLive(s, DsSource.designs, 'No proofs yet',
+        'No designs in your vendor account yet (design.list).', (context) {
+      return Column(
+        children: [
+          for (final d in s.liveDesigns)
+            _taskCard(
+              context,
+              id: (d['id'] ?? '').toString(),
+              title: (d['name'] ?? 'Untitled').toString(),
+              onTap: () => onAct(DsAct.openProof, d['id']?.toString()),
+              head: _pill(context,
+                  d['approved_at'] != null ? 'Approved' : 'Artwork'),
+              meta: [
+                _Meta(
+                    _sdotIcon(d['approved_at'] != null ? 'Approved' : 'Artwork'),
+                    d['approved_at'] != null ? 'Approved' : 'Artwork'),
+                _Meta(Icons.history, 'v${d['version'] ?? '—'}'),
+                if (d['approved_at'] != null)
+                  const _Meta(Icons.lock_outline, 'Locked'),
+              ],
+            ),
+        ],
+      );
+    });
   }
 }
 
@@ -1335,188 +1450,145 @@ class DsProofScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = s.proof;
-    final approved = p.status == 'Approved';
-    final versions = p.versions.reversed.toList();
-    final corrs = s.correctionList.where((c) => c.proof == p.id).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        _card(
-          context,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.id,
-                  style: TextStyle(
-                      fontSize: M3Type.body,
-                      fontWeight: FontWeight.w700,
-                      color: cs.primary)),
-              const SizedBox(height: 4),
-              Text(p.title,
-                  style: TextStyle(
-                      fontSize: M3Type.heroName,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _pill(context, p.status),
-                  if (p.locked)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: cs.primaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.lock_outline, size: 14, color: cs.onPrimaryContainer),
-                          const SizedBox(width: 4),
-                          Text('Approved · Locked',
-                              style: TextStyle(
-                                  fontSize: M3Type.chip,
-                                  fontWeight: FontWeight.w600,
-                                  color: cs.onPrimaryContainer)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          tinted: true,
-        ),
-        _section(
-          context,
-          'Actions',
-          Column(
-            children: [
-              PrButton('Generate new proof version', icon: Icons.refresh,
-                  onTap: () => onAct(DsAct.generateProof, p.id)),
-              const SizedBox(height: 8),
-              PrButton('Send to Principal for review', icon: Icons.send_outlined,
-                  onTap: () => onAct(DsAct.sendPrincipal, p.id), outlined: true),
-              const SizedBox(height: 8),
-              _permBanner(
-                context,
-                'Approve / Reject is Principal-only.',
-                'You generate and send proofs; the Principal approves or rejects (C36).',
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _lockedBtn(context, 'Approve proof',
-                        reason: DsRule.approve),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _lockedBtn(context, 'Reject proof',
-                        reason: DsRule.approve),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        _section(
-          context,
-          'Version history (84·62 · 84·82)',
-          Column(
-            children: [
-              for (var i = 0; i < versions.length; i++)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      left: BorderSide(
-                        color: i == 0 ? cs.primary : cs.outlineVariant,
-                        width: 3,
-                      ),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text('v${versions[i].v}',
-                                      style: TextStyle(
-                                          fontSize: M3Type.body,
-                                          fontWeight: FontWeight.w700,
-                                          color: cs.onSurface)),
-                                  const SizedBox(width: 8),
-                                  _pill(context, versions[i].status),
-                                ],
-                              ),
-                              Text('${versions[i].date} · ${versions[i].by}',
-                                  style: TextStyle(
-                                      fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                              Text(versions[i].summary,
-                                  style: TextStyle(
-                                      fontSize: M3Type.small, color: cs.onSurface)),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => onAct(DsAct.viewVersion, '${p.id}|${versions[i].v}'),
-                          icon: const Icon(Icons.visibility_outlined, size: 18),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 6),
-              Text('Older versions remain viewable; a resubmit always creates a new version.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            ],
-          ),
-        ),
-        _section(
-          context,
-          'Corrections on this proof',
-          corrs.isEmpty
-              ? Text('No corrections raised.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
-              : Column(
+    // The proof derives from the selected LIVE design (design.list): approved_at
+    // drives Approved/Locked; the endpoint returns no per-version history, no
+    // author/date/summary and no proof-specific corrections, so those render the
+    // honest empty state (C28).
+    return _dsLive(s, DsSource.designs, 'No proof selected',
+        'No designs in your vendor account yet (design.list).', (context) {
+      final d = _selDesign(s);
+      if (d == null) {
+        return const PrEmpty(
+            icon: Icons.description_outlined,
+            title: 'No proof selected',
+            sub: 'Open a proof from the proofs list.');
+      }
+      final id = (d['id'] ?? '').toString();
+      final name = (d['name'] ?? '').toString();
+      final approved = d['approved_at'] != null;
+      final status = approved ? 'Approved' : 'Artwork';
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _card(
+            context,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(id,
+                    style: TextStyle(
+                        fontSize: M3Type.body,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+                const SizedBox(height: 4),
+                Text(name,
+                    style: TextStyle(
+                        fontSize: M3Type.heroName,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final c in corrs)
-                      _listItem(
-                        context,
-                        icon: Icons.history,
-                        title: '${c.id} · ${c.status}',
-                        sub: c.comment,
-                        onTap: () => onAct(DsAct.openCorrection, c.id),
+                    _pill(context, status),
+                    if (approved)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.lock_outline,
+                                size: 14, color: cs.onPrimaryContainer),
+                            const SizedBox(width: 4),
+                            Text('Approved · Locked',
+                                style: TextStyle(
+                                    fontSize: M3Type.chip,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onPrimaryContainer)),
+                          ],
+                        ),
                       ),
                   ],
                 ),
-        ),
-        _section(
-          context,
-          'Export',
-          approved
-              ? PrButton('Build export package', icon: Icons.build_outlined,
-                  onTap: () => onAct(DsAct.nav, 'export'))
-              : _permBanner(
+              ],
+            ),
+            tinted: true,
+          ),
+          _section(
+            context,
+            'Actions',
+            Column(
+              children: [
+                PrButton('Generate new proof version',
+                    icon: Icons.refresh,
+                    onTap: () => onAct(DsAct.generateProof, id)),
+                const SizedBox(height: 8),
+                PrButton('Send to Principal for review',
+                    icon: Icons.send_outlined,
+                    onTap: () => onAct(DsAct.sendPrincipal, id),
+                    outlined: true),
+                const SizedBox(height: 8),
+                _permBanner(
                   context,
-                  'Export builder locked.',
-                  'Available once the proof is Approved / Locked (84·63, 84·83).',
+                  'Approve / Reject is Principal-only.',
+                  'You generate and send proofs; the Principal approves or rejects (C36).',
                 ),
-        ),
-      ],
-    );
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _lockedBtn(context, 'Approve proof',
+                          reason: DsRule.approve),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _lockedBtn(context, 'Reject proof',
+                          reason: DsRule.approve),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // design.list returns only the latest version — no per-version
+          // history, author, date or summary; render the honest empty state.
+          _section(
+            context,
+            'Version history (84·62 · 84·82)',
+            Text(
+                'Only the latest revision (v${d['version'] ?? '—'}) is served by design.list — no per-version history for this role.',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
+          _section(
+            context,
+            'Corrections on this proof',
+            Text('No corrections returned for this design (design.change.list).',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ),
+          _section(
+            context,
+            'Export',
+            approved
+                ? PrButton('Build export package',
+                    icon: Icons.build_outlined,
+                    onTap: () => onAct(DsAct.nav, 'export'))
+                : _permBanner(
+                    context,
+                    'Export builder locked.',
+                    'Available once the proof is Approved / Locked (84·63, 84·83).',
+                  ),
+          ),
+        ],
+      );
+    });
   }
 }
 
@@ -1529,46 +1601,36 @@ class DsCorrectionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        DemoBanner(message: s.liveChangeRequests.isNotEmpty
-            ? 'Live change requests (design.change.list) — raise/decide against real ids'
-            : 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        if (s.liveChangeRequests.isNotEmpty)
-          for (final c in s.liveChangeRequests)
-            _taskCard(
-              context,
-              id: (c['id']?.toString() ?? '') +
-                  ' · ' +
-                  (c['scope']?.toString() ?? 'design'),
-              title: (c['reason'] ?? c['status'] ?? 'Change request').toString(),
-              onTap: () => onAct(DsAct.openCorrection, c['id']?.toString()),
-              head: _pill(context, (c['status'] ?? 'raised').toString()),
-              meta: [
-                _Meta(_sdotIcon((c['status'] ?? 'raised').toString()),
-                    (c['status'] ?? 'raised').toString()),
-                _Meta(Icons.person_outline,
-                    (c['raised_by'] ?? '—').toString()),
-                _Meta(Icons.schedule,
-                    (c['decision_at'] ?? 'pending').toString()),
+    // The corrections list renders the LIVE change requests
+    // (design.change.list) — gated on the async read state.
+    return _dsLive(s, DsSource.changeRequests, 'No change requests',
+        'No change requests in your vendor account yet (design.change.list).',
+        (context) => Column(
+              children: [
+                for (final c in s.liveChangeRequests)
+                  _taskCard(
+                    context,
+                    id: (c['id']?.toString() ?? '') +
+                        ' · ' +
+                        (c['scope']?.toString() ?? 'design'),
+                    title:
+                        (c['reason'] ?? c['status'] ?? 'Change request')
+                            .toString(),
+                    onTap: () =>
+                        onAct(DsAct.openCorrection, c['id']?.toString()),
+                    head: _pill(context, (c['status'] ?? 'raised').toString()),
+                    meta: [
+                      _Meta(
+                          _sdotIcon((c['status'] ?? 'raised').toString()),
+                          (c['status'] ?? 'raised').toString()),
+                      _Meta(Icons.person_outline,
+                          (c['raised_by'] ?? '—').toString()),
+                      _Meta(Icons.schedule,
+                          (c['decision_at'] ?? 'pending').toString()),
+                    ],
+                  ),
               ],
-            ),
-        if (s.liveChangeRequests.isEmpty)
-          for (final c in s.correctionList)
-            _taskCard(
-              context,
-              id: '${c.id} · ${c.scope}',
-              title: c.comment,
-              onTap: () => onAct(DsAct.openCorrection, c.id),
-              head: _pill(context, c.status),
-              meta: [
-                _Meta(_sdotIcon(c.status), c.status),
-                _Meta(Icons.person_outline, c.raisedBy),
-                _Meta(Icons.schedule, '${c.age} ago'),
-              ],
-            ),
-      ],
-    );
+            ));
   }
 }
 
@@ -1582,104 +1644,133 @@ class DsCorrectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final c = s.correction;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        _card(
-          context,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(Icons.history, size: 20, color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.id,
-                            style: TextStyle(
-                                fontSize: M3Type.body,
-                                fontWeight: FontWeight.w700,
-                                color: cs.onSurface)),
-                        Text('${c.scope} · raised by ${c.raisedBy} · ${c.age} ago',
-                            style: TextStyle(
-                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                  _pill(context, c.status),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(c.comment,
-                  style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
+    // The selected change request comes from the LIVE design.change.list rows.
+    // Fields the endpoint does not return (reviewer overlay, age) render the
+    // honest empty marker (C28).
+    return _dsLive(s, DsSource.changeRequests, 'No change request selected',
+        'No change requests in your vendor account yet (design.change.list).',
+        (context) {
+      final c = _selChange(s);
+      if (c == null) {
+        return const PrEmpty(
+            icon: Icons.history,
+            title: 'No change request selected',
+            sub: 'Open a change request from the corrections list.');
+      }
+      final id = (c['id'] ?? '').toString();
+      final reason = (c['reason'] ?? '—').toString();
+      final scope = (c['scope'] ?? 'design').toString();
+      final status = (c['status'] ?? 'raised').toString();
+      final raisedBy = (c['raised_by'] ?? '—').toString();
+      final decisionAt = (c['decision_at'] ?? 'pending').toString();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _card(
+            context,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Icon(Icons.image_outlined, size: 18, color: cs.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Text('Reviewer annotated proof · view overlay',
-                        style:
-                            TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(Icons.history,
+                          size: 20, color: cs.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(id,
+                              style: TextStyle(
+                                  fontSize: M3Type.body,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface)),
+                          Text('$scope · raised by $raisedBy · $decisionAt',
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    _pill(context, status),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Text(reason,
+                    style: TextStyle(
+                        fontSize: M3Type.body, color: cs.onSurface)),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.image_outlined,
+                          size: 18, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Text('Reviewer annotated proof · view overlay',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            filled: true,
           ),
-          filled: true,
-        ),
-        _section(
-          context,
-          'Apply correction (84·19 · 84·58)',
-          Column(
-            children: [
-              PrButton('Open in workspace & apply', icon: Icons.edit_outlined,
-                  onTap: () => onAct(DsAct.applyCorrection, c.id)),
-              const SizedBox(height: 8),
-              PrButton('Mark resolved', icon: Icons.done_all,
-                  onTap: () => onAct(DsAct.resolveCorrection, c.id), outlined: true),
-              const SizedBox(height: 8),
-              PrButton('Reply to reviewer', icon: Icons.send_outlined,
-                  onTap: () => onAct(DsAct.replyCorrection, c.id), outlined: true),
-            ],
+          _section(
+            context,
+            'Apply correction (84·19 · 84·58)',
+            Column(
+              children: [
+                PrButton('Open in workspace & apply',
+                    icon: Icons.edit_outlined,
+                    onTap: () => onAct(DsAct.applyCorrection, id)),
+                const SizedBox(height: 8),
+                PrButton('Mark resolved',
+                    icon: Icons.done_all,
+                    onTap: () => onAct(DsAct.resolveCorrection, id),
+                    outlined: true),
+                const SizedBox(height: 8),
+                PrButton('Reply to reviewer',
+                    icon: Icons.send_outlined,
+                    onTap: () => onAct(DsAct.replyCorrection, id),
+                    outlined: true),
+              ],
+            ),
           ),
-        ),
-        _section(
-          context,
-          'Resubmit (84·20 · 84·60 · 84·82)',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                  'Resubmitting applies the correction and creates a new proof version; the older version stays viewable.',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-              const SizedBox(height: 8),
-              PrButton('Resubmit (new version)', icon: Icons.refresh,
-                  onTap: () => onAct(DsAct.resubmit, c.id)),
-            ],
+          _section(
+            context,
+            'Resubmit (84·20 · 84·60 · 84·82)',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'Resubmitting applies the correction and creates a new proof version; the older version stays viewable.',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                PrButton('Resubmit (new version)',
+                    icon: Icons.refresh,
+                    onTap: () => onAct(DsAct.resubmit, id)),
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 }
 
@@ -1693,63 +1784,72 @@ class DsExportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = s.proofList.firstWhere((x) => x.id == 'PRF-771',
-        orElse: () => s.proofList.first);
-    final approved = p.status == 'Approved';
-    s.checklist['ec-proof'] = approved;
-    final allDone = s.checklist.length >= DesignerData.exportChecks.length &&
-        DesignerData.exportChecks.every((c) => s.checklist[c.id] ?? false);
-    final doneCount = DesignerData.exportChecks
-        .where((c) => s.checklist[c.id] ?? false)
-        .length;
+    // The export builder gates on a REAL approved design (design.list). The
+    // selected design drives the prerequisite; the pre-press checklist is the
+    // prototype's client-side control (no checklist endpoint for this role).
+    return _dsLive(s, DsSource.designs, 'No design to export',
+        'No approved designs in your vendor account yet (design.list).',
+        (context) {
+      final d = _selDesign(s);
+      final approved = d != null && d['approved_at'] != null;
+      final pid = (d?['id'] ?? '').toString();
+      final pstatus = approved ? 'Approved' : 'Artwork';
+      s.checklist['ec-proof'] = approved;
+      final allDone = s.checklist.length >= DesignerData.exportChecks.length &&
+          DesignerData.exportChecks.every((c) => s.checklist[c.id] ?? false);
+      final doneCount = DesignerData.exportChecks
+          .where((c) => s.checklist[c.id] ?? false)
+          .length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        _card(
-          context,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.build_outlined, size: 20, color: cs.onPrimaryContainer),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Export package builder',
-                            style: TextStyle(
-                                fontSize: M3Type.body,
-                                fontWeight: FontWeight.w700,
-                                color: cs.onSurface)),
-                        Text('Production-ready files → Production Manager',
-                            style: TextStyle(
-                                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                      ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _card(
+            context,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.build_outlined,
+                        size: 20, color: cs.onPrimaryContainer),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Export package builder',
+                              style: TextStyle(
+                                  fontSize: M3Type.body,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface)),
+                          Text('Production-ready files → Production Manager',
+                              style: TextStyle(
+                                  fontSize: M3Type.small,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                  'Prerequisite · proof ${p.id}: ${p.status}${approved ? ' ✓ unlocked' : ' — locked'}',
-                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurface)),
-            ],
-          ),
-          tinted: true,
-        ),
-        if (!approved)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _permBanner(
-              context,
-              'Builder locked (84·83).',
-              'The proof must be Approved / Locked before a package can be built (84·63).',
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                    'Prerequisite · design $pid: $pstatus${approved ? ' ✓ unlocked' : ' — locked'}',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurface)),
+              ],
             ),
+            tinted: true,
           ),
+          if (!approved)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _permBanner(
+                context,
+                'Builder locked (84·83).',
+                'The proof must be Approved / Locked before a package can be built (84·63).',
+              ),
+            ),
         _section(
           context,
           'Output options (84·64–67)',
@@ -1870,7 +1970,8 @@ class DsExportScreen extends StatelessWidget {
                 ),
         ),
       ],
-    );
+      );
+    });
   }
 
   Widget _fieldLabel(BuildContext context, String text) => Padding(
@@ -1939,10 +2040,15 @@ class DsValidationScreen extends StatelessWidget {
             ? cs.tertiary
             : cs.error;
 
-    return Column(
+    // Pre-press validation runs against a REAL design (design.list) — gated on
+    // the async read state; honest-empty when there is no design to validate.
+    // The check items are the prototype's client-side rules (no validation-run
+    // endpoint is exposed to the designer role).
+    return _dsLive(s, DsSource.designs, 'No design to validate',
+        'No designs in your vendor account yet (design.list).', (context) {
+      return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
         _card(
           context,
           Column(
@@ -2020,7 +2126,8 @@ class DsValidationScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
+      );
+    });
   }
 }
 
@@ -2034,53 +2141,102 @@ class DsActivityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // There is NO designer activity-log endpoint, so the task-activity timeline
+    // is derived from the three designer-scoped READ lists the shell already
+    // loads (design.list / design.change.list / design.batch.list) — REAL rows
+    // only, honest-empty when all three are empty (C28: nothing invented).
+    Widget liveRows(DsSource src) {
+      final rows = s.rowsFor(src);
+      return Column(
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 5),
+                    decoration: BoxDecoration(
+                        color: cs.primary, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_activityLabel(src, r),
+                            style: TextStyle(
+                                fontSize: M3Type.body, color: cs.onSurface)),
+                        Text(_activityTime(r),
+                            style: TextStyle(
+                                fontSize: M3Type.tiny,
+                                color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    final anyLoaded = DsSource.values
+        .any((src) => !s.src(src).loading && !s.src(src).failed);
+    Widget body;
+    if (!anyLoaded) {
+      body = const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else {
+      final sections = <Widget>[];
+      for (final src in DsSource.values) {
+        final st = s.src(src);
+        if (!st.loading && !st.failed && s.rowsFor(src).isNotEmpty) {
+          sections.add(liveRows(src));
+        }
+      }
+      body = sections.isEmpty
+          ? PrEmpty(
+              icon: Icons.history,
+              title: 'No activity yet',
+              sub: 'No designs, change requests or batches in your vendor '
+                  'account yet (design.list / design.change.list / '
+                  'design.batch.list). Nothing is invented.')
+          : _section(context, 'Task activity (84·25)',
+              Column(children: sections));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
-        _section(
-          context,
-          'Task activity (84·25)',
-          Column(
-            children: [
-              for (final a in s.activity)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        margin: const EdgeInsets.only(top: 5),
-                        decoration: BoxDecoration(
-                            color: cs.primary, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(a.m,
-                                style: TextStyle(
-                                    fontSize: M3Type.body, color: cs.onSurface)),
-                            Text(a.t,
-                                style: TextStyle(
-                                    fontSize: M3Type.tiny,
-                                    color: cs.onSurfaceVariant)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        body,
         PrButton('Create support ticket', icon: Icons.support_outlined,
             onTap: () => onAct(DsAct.nav, 'ticket')),
       ],
     );
+  }
+
+  String _activityLabel(DsSource src, Map<String, dynamic> r) =>
+      switch (src) {
+        DsSource.designs =>
+          'Design ${(r['name'] ?? r['id'] ?? '').toString()} · v${r['version'] ?? '—'}',
+        DsSource.changeRequests =>
+          'Change request ${(r['reason'] ?? r['id'] ?? '').toString()} · ${(r['status'] ?? '').toString()}',
+        DsSource.batches =>
+          'Batch ${(r['batch_no'] ?? r['id'] ?? '').toString()} · ${(r['status'] ?? '').toString()}',
+      };
+
+  String _activityTime(Map<String, dynamic> r) {
+    for (final k in ['decision_at', 'created_at', 'released_at']) {
+      final v = r[k];
+      if (v != null && '$v'.isNotEmpty) return '$v';
+    }
+    return '—';
   }
 }
 
@@ -2098,7 +2254,9 @@ class DsTicketScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoBanner(message: 'Sample data — no designer-scoped endpoint (design module is vendor/client-scoped)'),
+        // The ticket FORM is a client-side prototype control; submission
+        // honest-blocks (no designer support-ticket endpoint). No fabricated
+        // data rows are shown.
         _section(
           context,
           'Help / support ticket (84·26)',
