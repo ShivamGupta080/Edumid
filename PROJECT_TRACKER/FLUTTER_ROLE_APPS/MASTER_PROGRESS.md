@@ -120,6 +120,16 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
   No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
+## OWNER DEAD-BUTTONS RESOLVED (2026-12-08, commit 0aeda11)
+- Owner's core complaint ('options only text, no real action'): the 3 DEAD-BUTTON rows
+  (teacher/staff/proof onTap:null, R-1/R-2 silent dead) now drill into a REAL
+  data-driven _OwnerDetailDialog (teacher/staff: Name/Email/Phone/Role/Status; proof:
+  ID/Status + every real schoolProofs() field, present-only, em-dash for absent).
+  Proof Checkbox selection + Batch-5 bulk-approve preserved (regression-guarded).
+- Self-verified: flutter analyze 0 errors/0 new warnings/0 new info-lints;
+  flutter test **85/85** (81 baseline + 4 new owner_drillin_test.dart).
+- Owner DEAD 3 -> 0. Owner LIVE 20 -> 23.
+
 ## OWNER BULK PROOF APPROVAL LIVE (2026-12-08, commit 200e176)
 - #1 owner-audit gap RESOLVED: owner proofs screen multi-select + 'Approve selected (N)'
   -> existing api.bulkSignOffProof (POST /school/proofs/bulk-sign-off, P-141 batch
