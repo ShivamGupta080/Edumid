@@ -1977,12 +1977,21 @@ class _StudentDocumentsScreenState extends State<StudentDocumentsScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// BUS (live tracking — Phase 2 preview, demo)
+// BUS (live tracking — GET /student/transport)
 // ---------------------------------------------------------------------------
 
-class StudentBusScreen extends StatelessWidget {
-  const StudentBusScreen({super.key, required this.schoolName,
+/// Faithful port of the prototype's `screenBus()` — the LIVE transport view.
+///
+/// Wired to GET /student/transport (client-scoped, own school). The backend has
+/// no student-route table yet, so it returns `data: []` with `meta.available:
+/// false` + a `meta.reason` (`no-student-route-table`): the screen renders the
+/// honest empty state naming that exact reason (C28) — never the prototype's
+/// demo route rows, never a fake live position (B3/C75).
+class StudentBusScreen extends StatefulWidget {
+  const StudentBusScreen(
+      {super.key, required this.api, required this.schoolName,
       this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -1990,28 +1999,153 @@ class StudentBusScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentBusScreen> createState() => _StudentBusScreenState();
+}
+
+class _StudentBusScreenState extends State<StudentBusScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentTransport();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Route rows the backend actually returned (C28 — never invented).
+  List<Map<String, dynamic>> get _routes {
+    final d = _body?['data'];
+    if (d is List) {
+      return d
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  String _m(String key) {
+    final v = _meta[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  /// First non-empty field among `keys` from a row; else honest `—` (C28).
+  String _f(Map<String, dynamic> r, List<String> keys) {
+    for (final k in keys) {
+      final v = r[k];
+      if (v != null && '$v'.trim().isNotEmpty) return '$v'.trim();
+    }
+    return _empty;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_off, color: scheme.error),
+                  const SizedBox(height: 8),
+                  Text('Transport could not be loaded',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_error!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final routes = _routes;
+    if (routes.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          _honestEmpty(
+            context,
+            'Transport not available yet',
+            'Reason: ${_m('reason')}',
+            'There is no bus route published for this account yet. Nothing '
+            'is invented here — no fake live position (B3/C75).',
+          ),
+        ],
+      );
+    }
+
+    final r = routes.first;
+    final routeName = _f(r, ['route', 'route_name', 'name']);
+    final vehicle = _f(r, ['vehicle_no', 'vehicle', 'bus_no', 'reg_no']);
+    final stop = _f(r, ['stop', 'current_stop', 'next_stop']);
+    final driver = _f(r, ['driver', 'driver_name']);
+    final capacity = _f(r, ['capacity', 'seats', 'occupied']);
+    final status = _f(r, ['status']);
+    final pickup = _f(r, ['pickup_time', 'pickup']);
+    final drop = _f(r, ['drop_time', 'drop']);
+    final speed = _f(r, ['speed_kmh', 'speed']);
+    final eta = _f(r, ['eta_min', 'eta']);
+    final stops = r['stops'];
+
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
               child: Text('Live tracking', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, 'On time (preview)'),
+            _pill(context, status),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          'Route 3 · Green Valley · GVPS-07 · driver R. Patil. Live position '
-          'demo — school bus tracking is a Phase 2 feature.',
+          '$routeName · $vehicle · $driver — served by '
+          'GET /student/transport.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
-        // Map placeholder
+        // Map placeholder (B3/C75: the client stays honest — no live tiles).
         Container(
           height: 170,
           decoration: BoxDecoration(
@@ -2024,7 +2158,7 @@ class StudentBusScreen extends StatelessWidget {
               children: [
                 Icon(Icons.map, size: 48, color: scheme.primary),
                 const SizedBox(height: 8),
-                _pill(context, 'FC Road (Stop 9) — preview'),
+                _pill(context, stop),
               ],
             ),
           ),
@@ -2032,42 +2166,55 @@ class StudentBusScreen extends StatelessWidget {
         const SizedBox(height: 14),
         Row(
           children: [
-            _stat(context, '4 min', 'ETA', scheme.primary),
-            _stat(context, '42 km/h', 'Speed', scheme.onSurface),
-            _stat(context, '32 / 45', 'Capacity', scheme.onSurface),
+            _stat(context, eta, 'ETA', scheme.primary),
+            _stat(context, speed, 'Speed', scheme.onSurface),
+            _stat(context, capacity, 'Capacity', scheme.onSurface),
           ],
         ),
         const SizedBox(height: 12),
-        Text('Pickup 07:15 AM · drop 02:45 PM (demo)',
-            style: theme.textTheme.bodySmall),
+        Text('Pickup $pickup · drop $drop', style: theme.textTheme.bodySmall),
         _sectionTitle(context, 'Route stops'),
-        Card(
-          child: Column(
-            children: [
-              for (final s in liveStops)
-                ListTile(
-                  leading: Icon(
-                    s.state == 'done'
-                        ? Icons.check_circle
-                        : s.state == 'next'
-                            ? Icons.location_on
-                            : Icons.circle_outlined,
-                    color: s.state == 'next'
-                        ? scheme.primary
-                        : s.state == 'done'
-                            ? scheme.outline
-                            : scheme.outlineVariant,
-                  ),
-                  title: Text(s.name),
-                  subtitle: s.state == 'next'
-                      ? const Text('Reaching soon')
-                      : null,
-                  trailing: Text(s.time, style: theme.textTheme.bodySmall),
-                ),
-            ],
+        if (stops is List && stops.isNotEmpty)
+          Card(
+            child: Column(
+              children: [
+                for (final s in stops)
+                  if (s is Map) _stopTile(context, Map<String, dynamic>.from(s)),
+              ],
+            ),
+          )
+        else
+          _honestEmpty(
+            context,
+            'No route stops',
+            'Reason: ${_m('reason')}',
+            'The backend returned no stop list for this route.',
           ),
-        ),
       ],
+    );
+  }
+
+  Widget _stopTile(BuildContext context, Map<String, dynamic> s) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final name = _f(s, ['name', 'stop', 'stop_name']);
+    final time = _f(s, ['time', 'eta', 'arrival_time']);
+    final state = _f(s, ['state']);
+    final icon = state == 'done'
+        ? Icons.check_circle
+        : state == 'next'
+            ? Icons.location_on
+            : Icons.circle_outlined;
+    final color = state == 'next'
+        ? scheme.primary
+        : state == 'done'
+            ? scheme.outline
+            : scheme.outlineVariant;
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(name),
+      subtitle: state == 'next' ? const Text('Reaching soon') : null,
+      trailing: Text(time, style: theme.textTheme.bodySmall),
     );
   }
 
@@ -2091,12 +2238,24 @@ class StudentBusScreen extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// SOCIAL / RECOGNITION (mock, consent-gated)
+// SOCIAL / RECOGNITION (GET /student/social-cards)
+// ---------------------------------------------------------------------------// SOCIAL / RECOGNITION (GET /student/social-cards)
 // ---------------------------------------------------------------------------
 
-class StudentSocialScreen extends StatelessWidget {
-  const StudentSocialScreen({super.key, required this.schoolName,
+/// Faithful port of the prototype's `screenSocial()` — the LIVE recognition
+/// cards view.
+///
+/// Wired to GET /student/social-cards (client-scoped, own school). The backend
+/// has no social-cards table yet, so it returns `data: []` with
+/// `meta.available:false` + a `meta.reason` (`no-social-cards-table`): the
+/// screen renders the honest empty state naming that exact reason (C28) —
+/// never the prototype's demo recognition cards. Sharing stays honest-blocked
+/// (no confirmed share endpoint; R-1/R-2).
+class StudentSocialScreen extends StatefulWidget {
+  const StudentSocialScreen(
+      {super.key, required this.api, required this.schoolName,
       this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -2104,32 +2263,129 @@ class StudentSocialScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentSocialScreen> createState() => _StudentSocialScreenState();
+}
+
+class _StudentSocialScreenState extends State<StudentSocialScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentSocialCards();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Recognition cards the backend actually returned (C28 — never invented).
+  List<Map<String, dynamic>> get _cards {
+    final d = _body?['data'];
+    if (d is List) {
+      return d
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  String _m(String key) {
+    final v = _meta[key];
+    if (v == null) return _empty;
+    final s = '$v'.trim();
+    return s.isEmpty ? _empty : s;
+  }
+
+  /// First non-empty field among `keys` from a card; else honest `—` (C28).
+  String _f(Map<String, dynamic> r, List<String> keys) {
+    for (final k in keys) {
+      final v = r[k];
+      if (v != null && '$v'.trim().isNotEmpty) return '$v'.trim();
+    }
+    return _empty;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.cloud_off, color: scheme.error),
+                  const SizedBox(height: 8),
+                  Text('Recognition could not be loaded',
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(_error!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final cards = _cards;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
         Row(
           children: [
             Expanded(
               child: Text('Recognition', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, 'Shareable'),
+            _pill(context, cards.isEmpty ? _empty : '${cards.length} cards'),
           ],
         ),
         const SizedBox(height: 8),
         Text(
           'Celebrate your own achievements and share them — every card carries '
-          'the EdumID watermark and a QR back to ${schoolName}.',
+          'the EdumID watermark and a QR back to ${widget.schoolName}.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
         Row(
           children: [
             _stat(context, '—', 'Shares'),
             _stat(context, '—', 'Est. reach'),
-            _stat(context, '—', 'Achievements'),
+            _stat(context, cards.isEmpty ? '—' : '${cards.length}', 'Achievements'),
           ],
         ),
         const SizedBox(height: 14),
@@ -2145,7 +2401,7 @@ class StudentSocialScreen extends StatelessWidget {
         const SizedBox(height: 10),
         SwitchListTile(
           value: false,
-          onChanged: (_) => onBlocked?.call('Share consent / share',
+          onChanged: (_) => widget.onBlocked?.call('Share consent / share',
               'Publishing a recognition card needs a share endpoint. No '
               'student-scoped social/share endpoint is confirmed on the live '
               'backend, so consent is honest-blocked rather than recording a '
@@ -2157,20 +2413,33 @@ class StudentSocialScreen extends StatelessWidget {
               'achievement only).'),
         ),
         _sectionTitle(context, 'My recognition cards'),
-        Card(
-          child: Column(
-            children: [
-              for (final c in socialCards)
-                ListTile(
-                  leading: Text(c.emoji, style: const TextStyle(fontSize: 22)),
-                  title: Text(c.title),
-                  subtitle: Text('${stu.first} · ${c.sub}'),
-                  trailing: const Icon(Icons.share, size: 18),
-                ),
-            ],
+        if (cards.isEmpty)
+          _honestEmpty(
+            context,
+            'Recognition cards not available yet',
+            'Reason: ${_m('reason')}',
+            'The school has not published recognition cards for this account. '
+            'Nothing is invented here.',
+          )
+        else
+          Card(
+            child: Column(
+              children: [for (final c in cards) _cardTile(context, c)],
+            ),
           ),
-        ),
       ],
+    );
+  }
+
+  Widget _cardTile(BuildContext context, Map<String, dynamic> c) {
+    final emoji = _f(c, ['emoji', 'icon']);
+    final title = _f(c, ['title', 'name']);
+    final sub = _f(c, ['sub', 'subtitle', 'description']);
+    return ListTile(
+      leading: Text(emoji, style: const TextStyle(fontSize: 22)),
+      title: Text(title),
+      subtitle: Text(sub),
+      trailing: const Icon(Icons.share, size: 18),
     );
   }
 

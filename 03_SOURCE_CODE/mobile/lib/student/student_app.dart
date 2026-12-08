@@ -155,9 +155,9 @@ class _StudentAppState extends State<StudentApp> {
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'documents' => StudentDocumentsScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
-        'bus' => StudentBusScreen(schoolName: stu.school),
+        'bus' => StudentBusScreen(api: widget.api, schoolName: stu.school),
         'social' => StudentSocialScreen(
-            schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         _ => StudentHomeScreen(schoolName: stu.school, onBlocked: _blocked, onNav: _go),
       };
 
