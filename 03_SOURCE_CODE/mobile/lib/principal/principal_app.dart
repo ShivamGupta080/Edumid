@@ -178,7 +178,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onBack: _back),
         'pupdates' => const PupdatesScreen(),
         'social' => SocialScreen(onBack: _back),
-        'access' => const AccessScreen(),
+        'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
         'purchase' => const PurchaseScreen(),
         'invoices' => InvoicesScreen(api: widget.api, onOpen: (no) {

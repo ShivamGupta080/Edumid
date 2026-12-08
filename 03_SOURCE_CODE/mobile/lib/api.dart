@@ -1013,6 +1013,41 @@ class Api {
     throw Exception('id-cards/classes-pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  // ── ACCESS GOVERNANCE (P0/P1 · GATE-1; backend 7590f7c) ───────────────────
+  // A campus Principal governs the ACCESS STATE of users on its OWN campus.
+  // All five are @RequireScope('client'); the backend derives the campus from
+  // the caller's token (never the body — S1.4) and rejects a non-native
+  // authority with 403 NOT_DELEGATOR, another-campus targets with 403
+  // NOT_IN_CAMPUS_SCOPE (C22) and Principal/platform targets with 403
+  // CANNOT_RESTRICT_PRINCIPAL (C66). restrict / deactivate / force-logout
+  // revoke the target's active sessions (C61) and every mutation is audited
+  // (C37).
+
+  /// GET /school/access — access states for the caller's OWN campus
+  /// (tenant-isolated). Returns the `data` list of
+  /// {user_id, full_name, email, role_key, status, active_sessions}.
+  Future<List<dynamic>> listAccess() => _schoolList('/school/access');
+
+  /// POST /school/access/:userId/restrict — status='restricted' + revoke all
+  /// sessions (C61). `reason` is required and non-empty (≤200) and is audited.
+  Future<Map<String, dynamic>> restrictUser(String userId, String reason) =>
+      _schoolPost('/school/access/$userId/restrict', {'reason': reason});
+
+  /// POST /school/access/:userId/deactivate — status='deactivated' + revoke all
+  /// sessions. Optional `reason` (audited when supplied).
+  Future<Map<String, dynamic>> deactivateUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/deactivate', {'reason': reason});
+
+  /// POST /school/access/:userId/force-logout — revoke ALL sessions WITHOUT
+  /// changing status (C61, e.g. a stolen device). Optional `reason`.
+  Future<Map<String, dynamic>> forceLogoutUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/force-logout', {'reason': reason});
+
+  /// POST /school/access/:userId/activate — restore status='active'
+  /// (reactivation). Optional `reason`.
+  Future<Map<String, dynamic>> activateUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/activate', {'reason': reason});
+
   /// GET /parent/wards — the signed-in PARENT's wards, resolved by phone
   /// (real student ids). Parent role only; 403 otherwise.
   Future<List<dynamic>> parentWards() async {
