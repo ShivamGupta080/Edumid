@@ -120,6 +120,15 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
   No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
+## OWNER BULK PROOF APPROVAL LIVE (2026-12-08, commit 200e176)
+- #1 owner-audit gap RESOLVED: owner proofs screen multi-select + 'Approve selected (N)'
+  -> existing api.bulkSignOffProof (POST /school/proofs/bulk-sign-off, P-141 batch
+  wrapper around the already-LIVE C36 single sign-off). Summary SnackBar + reload +
+  clear; existing single sign-off untouched (regression-guarded).
+- Self-verified: flutter analyze 0 errors/0 new warnings/0 new info-lints;
+  flutter test **81/81** (75 baseline + 6 new owner_bulk_proof_test.dart).
+- Owner LIVE 17 -> 20 (single sign-off was already LIVE; bulk now LIVE).
+
 ## ACCESS GOVERNANCE LIVE + E2E-VERIFIED (2026-12-08, commits 7590f7c + a587936)
 - Backend module (7590f7c) + principal AccessScreen wiring (a587936) both committed.
 - Self-verified: backend school-access.spec 14/14; flutter analyze 0/0, flutter test **75/75**
