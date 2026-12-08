@@ -37,6 +37,13 @@ export class DesignService {
     if (!cond) throw new ForbiddenException({ code, message: message ?? code });
   }
 
+  /** Platform (super_admin) callers bypass tenant filters — they are already
+   *  subject to the ScopeGuard('platform')/isPlatform check. Mirrors the pattern
+   *  used by the other vendor-scoped services. */
+  private isPlatform(user: AuthedUser): boolean {
+    return user.role === 'super_admin';
+  }
+
   private async nextRevision(templateId: string): Promise<number> {
     const r = await this.pool.query(
       `SELECT COALESCE(MAX(version), 0) + 1 AS next FROM template_versions WHERE template_id = $1`,
@@ -65,9 +72,18 @@ export class DesignService {
     return { data: { template_id: tpl.id, name: tpl.name, version: v.rows[0].version } };
   }
 
-  /** POST /api/designs/:id/revisions — new revision → publish (freeze, BR-073). */
+  /** POST /api/designs/:id/revisions — new revision → publish (freeze, BR-073).
+   *  Vendor-isolated: only the owner/servicing vendor of the template's client (or the
+   *  shared global library, or platform) may publish — never another vendor's school
+   *  design (C22). */
   async publishRevision(user: AuthedUser, id: string, dto: PublishRevisionDto) {
-    const tpl = await this.pool.query(`SELECT id FROM templates WHERE id = $1`, [id]);
+    const tpl = await this.pool.query(
+      `SELECT t.id FROM templates t
+       LEFT JOIN clients c ON c.id = t.client_id
+       WHERE t.id = $1
+         AND (t.client_id IS NULL OR $2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)`,
+      [id, this.isPlatform(user), user.vendor],
+    );
     if (!tpl.rows.length) throw new NotFoundException({ code: 'DESIGN_NOT_FOUND' });
     const rev = await this.nextRevision(id);
     const v = await this.pool.query(
@@ -78,7 +94,10 @@ export class DesignService {
     return { data: { template_id: id, version: v.rows[0].version } };
   }
 
-  /** GET /api/designs — list tenant-scoped master designs + latest published revision. */
+  /** GET /api/designs — list tenant-scoped master designs + latest published revision.
+   *  Vendor-scoped callers (vendor_admin / designer) see the shared global library
+   *  plus designs for THEIR vendor's clients; client-scoped callers see the shared
+   *  global library plus THEIR OWN client's designs — never another school's (C22). */
   async listDesigns(user: AuthedUser) {
     const rows = await this.pool.query(
       `SELECT t.id, t.name, t.product_kind, t.client_id,
@@ -88,9 +107,13 @@ export class DesignService {
          SELECT version, design_json, approved_at FROM template_versions
          WHERE template_id = t.id ORDER BY version DESC LIMIT 1
        ) tv ON true
-       WHERE (t.client_id = $1 OR t.client_id IS NULL)
+       WHERE (t.client_id IS NULL
+              OR ($2::uuid IS NOT NULL AND t.client_id = $2)
+              OR ($2::uuid IS NULL AND $1::uuid IS NOT NULL AND t.client_id IN (
+                    SELECT id FROM clients
+                    WHERE owner_vendor_id = $1 OR servicing_vendor_id = $1)))
        ORDER BY t.created_at DESC`,
-      [user.client],
+      [user.vendor, user.client],
     );
     return { data: rows.rows.map((r) => ({ id: r.id, name: r.name, product_kind: r.product_kind, version: r.version, design: r.design_json })) };
   }
@@ -196,10 +219,18 @@ export class DesignService {
 
   // ---------------- Production · print batches ----------------
 
-  /** POST /api/batches — create a print batch (gated on a locked proof). */
+  /** POST /api/batches — create a print batch (gated on a locked proof).
+   *  Vendor-isolated: the proof must belong to the caller's vendor's school (C22). */
   async createBatch(user: AuthedUser, dto: CreateBatchDto) {
     if (!dto?.proof_id) throw new BadRequestException({ code: 'VALIDATION', message: 'proof_id required' });
-    const proof = await this.pool.query(`SELECT id, status FROM design_proof_revisions WHERE id = $1`, [dto.proof_id]);
+    const proof = await this.pool.query(
+      `SELECT dpr.id, dpr.status FROM design_proof_revisions dpr
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE dpr.id = $1 AND ($2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)`,
+      [dto.proof_id, this.isPlatform(user), user.vendor],
+    );
     if (!proof.rows.length) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
     this.require(proof.rows[0].status === 'locked', 'PROOF_NOT_LOCKED', 'Print requires a locked proof (print gate).');
     const batchNo = 'BATCH-' + Date.now().toString().slice(-8);
@@ -211,9 +242,18 @@ export class DesignService {
     return { data: { batch_id: batch.rows[0].id, batch_no: batch.rows[0].batch_no, status: batch.rows[0].status } };
   }
 
-  /** POST /api/batches/:id/release — release to production (after QC). */
+  /** POST /api/batches/:id/release — release to production (after QC).
+   *  Vendor-isolated: the batch must belong to the caller's vendor's school (C22). */
   async releaseBatch(user: AuthedUser, batchId: string) {
-    const batch = await this.pool.query(`SELECT id FROM print_batches WHERE id = $1`, [batchId]);
+    const batch = await this.pool.query(
+      `SELECT pb.id FROM print_batches pb
+       JOIN design_proof_revisions dpr ON dpr.id = pb.proof_id
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE pb.id = $1 AND ($2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)`,
+      [batchId, this.isPlatform(user), user.vendor],
+    );
     if (!batch.rows.length) throw new NotFoundException({ code: 'BATCH_NOT_FOUND' });
     await this.pool.query(
       `UPDATE print_batches SET status = 'released', released_at = now(), qced_by = $2 WHERE id = $1`,
@@ -224,15 +264,22 @@ export class DesignService {
 
   // ---------------- Change control (post-lock) ----------------
 
-  /** POST /api/designs/:id/change-requests — raise a change request (A-32, MSG-47). */
+  /** POST /api/designs/:id/change-requests — raise a change request (A-32, MSG-47).
+   *  Vendor-isolated: the proof (via its instance/school) must belong to the caller's
+   *  vendor — never a CR against another vendor's school proof (C22). */
   async raiseChange(user: AuthedUser, designId: string, dto: RaiseChangeDto) {
     if (!dto?.reason) throw new BadRequestException({ code: 'VALIDATION', message: 'reason required' });
     const proof = await this.pool.query(
-      `SELECT id FROM design_proof_revisions WHERE instance_id IN (
-         SELECT id FROM project_design_instances WHERE template_version_id IN (
-           SELECT id FROM template_versions WHERE template_id = $1))
-       ORDER BY revision DESC LIMIT 1`,
-      [designId],
+      `SELECT dpr.id FROM design_proof_revisions dpr
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE dpr.instance_id IN (
+          SELECT id FROM project_design_instances WHERE template_version_id IN (
+            SELECT id FROM template_versions WHERE template_id = $1))
+         AND ($2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)
+       ORDER BY dpr.revision DESC LIMIT 1`,
+      [designId, this.isPlatform(user), user.vendor],
     );
     if (!proof.rows.length) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
     const cr = await this.pool.query(
@@ -243,9 +290,19 @@ export class DesignService {
     return { data: { change_id: cr.rows[0].id, status: cr.rows[0].status } };
   }
 
-  /** POST /api/change-requests/:id/decide — approve/reject (A-33, MSG-48); approve → new proof revision. */
+  /** POST /api/change-requests/:id/decide — approve/reject (A-33, MSG-48); approve → new proof revision.
+   *  Vendor-isolated: the CR must belong to the caller's vendor's school (C22); a foreign
+   *  id is a 404 (empty-not-leak, never reveals existence). */
   async decideChange(user: AuthedUser, changeId: string, dto: DecideChangeDto) {
-    const cr = await this.pool.query(`SELECT id, proof_id, status FROM change_requests WHERE id = $1`, [changeId]);
+    const cr = await this.pool.query(
+      `SELECT cr.id, cr.proof_id, cr.status FROM change_requests cr
+       JOIN design_proof_revisions dpr ON dpr.id = cr.proof_id
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE cr.id = $1 AND ($2::boolean OR c.owner_vendor_id = $3 OR c.servicing_vendor_id = $3)`,
+      [changeId, this.isPlatform(user), user.vendor],
+    );
     if (!cr.rows.length) throw new NotFoundException({ code: 'CHANGE_NOT_FOUND' });
     const decision = dto?.decision;
     if (decision !== 'approve' && decision !== 'reject') throw new BadRequestException({ code: 'VALIDATION', message: "decision must be 'approve'|'reject'" });
@@ -279,20 +336,37 @@ export class DesignService {
 
   // ---------------- Read endpoints (vendor-side production/correction views) ----------------
 
-  /** GET /api/batches — the vendor's print batches (production queue). */
+  /** GET /api/batches — the caller's vendor production queue (print batches).
+   *  Vendor-isolated: only batches whose proof belongs to the caller's vendor's school
+   *  (or platform) — never another campus's queue (C22). Honest empty when none. */
   async listBatches(user: AuthedUser) {
     const rows = await this.pool.query(
-      `SELECT id, batch_no, proof_id, sheet_count, card_count, status, created_at, released_at
-       FROM print_batches ORDER BY created_at DESC LIMIT 100`,
+      `SELECT pb.id, pb.batch_no, pb.proof_id, pb.sheet_count, pb.card_count, pb.status, pb.created_at, pb.released_at
+       FROM print_batches pb
+       JOIN design_proof_revisions dpr ON dpr.id = pb.proof_id
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+       ORDER BY pb.created_at DESC LIMIT 100`,
+      [this.isPlatform(user), user.vendor],
     );
     return { data: rows.rows };
   }
 
-  /** GET /api/change-requests — post-lock change control list. */
+  /** GET /api/change-requests — post-lock change control list for the caller's vendor.
+   *  Vendor-isolated via the proof → instance → school → vendor chain (C22). Honest empty. */
   async listChangeRequests(user: AuthedUser) {
     const rows = await this.pool.query(
-      `SELECT id, proof_id, raised_by, reason, scope, status, decision_by, decision_at, new_proof_rev
-       FROM change_requests ORDER BY id DESC LIMIT 100`,
+      `SELECT cr.id, cr.proof_id, cr.raised_by, cr.reason, cr.scope, cr.status, cr.decision_by, cr.decision_at, cr.new_proof_rev
+       FROM change_requests cr
+       JOIN design_proof_revisions dpr ON dpr.id = cr.proof_id
+       JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       JOIN projects p ON p.id = pdi.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+       ORDER BY cr.id DESC LIMIT 100`,
+      [this.isPlatform(user), user.vendor],
     );
     return { data: rows.rows };
   }

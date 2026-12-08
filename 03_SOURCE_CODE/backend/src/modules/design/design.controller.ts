@@ -38,6 +38,7 @@ export class DesignController {
 
   @Get('api/designs')
   @RequirePermission('design.list')
+  @RequireScope('vendor')
   list(@Req() req: any) { return this.design.listDesigns(req.user); }
 
   // Layer 2 — project instances
@@ -80,10 +81,12 @@ export class DesignController {
   // Change control (post-lock)
   @Post('api/designs/:id/change-requests')
   @RequirePermission('design.change.raise')
+  @RequireScope('vendor')
   raiseChange(@Req() req: any, @Param('id') designId: string, @Body() body: RaiseChangeDto) { return this.design.raiseChange(req.user, designId, body); }
 
   @Post('api/change-requests/:id/decide')
   @RequirePermission('design.change.decide')
+  @RequireScope('vendor')
   decideChange(@Req() req: any, @Param('id') changeId: string, @Body() body: DecideChangeDto) { return this.design.decideChange(req.user, changeId, body); }
 
   @Get('api/change-requests')
