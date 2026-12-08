@@ -36,3 +36,9 @@ NOTE: To answer any of these, reply with the decision ID + your choice (e.g. "D-
 - **§16.4.1 Accountant mobile**: NO decision. SAFE DEFAULT = NO (keep honest-blocked; C15 web-only per PRS — not authorized to build). **STAYS OPEN.**
 - **§16.4.3 Vendor social/share**: NO decision. SAFE DEFAULT = NO (later phase; keep honest-blocked). **STAYS OPEN.**
 - NOTE: a timed-out clarify is NOT a rejection — safe PRS-compliant default applied, question remains OPEN for owner.
+
+## PENDING — 2026-12-08 (ChatGPT "Permission Matrix" — owner decision REQUIRED, no RBAC change)
+- **SOURCE:** ChatGPT share link "Permission Matrix Write" (user 2026-12-08). AI-GENERATED suggestion — per directive §17.5 + project guardrail "Never treat an AI-generated suggestion as an approved EdumID decision", this is **NOT** an owner decision.
+- **CONTENT:** Master Role & Permission Matrix (FULL/OWN/OPS/REQ/APR/VIEW) + directive "roles must be operational, not view-only" + deliverables (EDUMID_MASTER_ROLE_PERMISSION_MATRIX.md, ROLE_PERMISSION_GAP_AUDIT.md, etc.).
+- **SAFE DEFAULT (timed-out clarify, owner away):** NO RBAC/permission change. Recorded as PENDING reference. ChatGPT's own rec = permission-gap AUDIT first (actual code vs PRS vs matrix). **STAYS OPEN.**
+- **Known conflicts to flag for owner:** matrix "no view-only roles" vs PRS C15 (Accountant = web-only), no Driver GPS (Phase 1), §16.3 build order; matrix FULL-vs-current-@RequireScope gaps need audit before any change.
