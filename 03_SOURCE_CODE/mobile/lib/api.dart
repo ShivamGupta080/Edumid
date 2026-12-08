@@ -843,6 +843,55 @@ class Api {
           String clientId, String studentId, Map<String, dynamic> body) =>
       _schoolPatch('/clients/$clientId/students/$studentId', body);
 
+  /// GET a vendor READ endpoint and return the FULL `{data, meta}` envelope
+  /// (NOT just `data`). The vendor READ endpoints are honest: real rows are
+  /// returned verbatim, an absent field is an explicit `null`, and "no matching
+  /// row" is `{data:null, meta:{reason}}` (no_vendor_scope,
+  /// vendor_profile_not_found, no_project_for_client, ...) — never fabricated.
+  /// Surfacing `meta` lets the screen render the honest empty state and name the
+  /// exact reason (C28). Throws on non-2xx (e.g. a foreign id -> 404), which the
+  /// screen surfaces as an error + Retry. Same envelope shape as [_sectionMap].
+  Future<Map<String, dynamic>> _vendorEnvelope(String path) async {
+    final r = await _get(path);
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /vendor/profile — the signed-in vendor staff member's own profile +
+  /// vendor org. Returns the full `{data, meta}` envelope. `data` is
+  /// `{user:{id,full_name,email,phone,status}, vendor:{id,code,name,kind,status},
+  /// school:null, personal_info:null, emergency_contact:null, signature:null}`;
+  /// the null fields are not stored for a vendor (org-scoped) and must render the
+  /// honest empty marker. `data:null` + `meta.reason` = honest-empty.
+  Future<Map<String, dynamic>> vendorProfile() =>
+      _vendorEnvelope('/vendor/profile');
+
+  /// GET /vendor/clients/:clientId/project — the vendor's REAL project/session/
+  /// progress metadata for ONE assigned client. Returns the full `{data, meta}`
+  /// envelope. `data` is `{project:{id,name,status,product_kind,created_at,
+  /// updated_at}, counts:{assigned,photos_captured,progress_pct,status_active,
+  /// status_graduated,status_left}, session:null, address:null, contact_person:
+  /// null, contact_mobile:null, assigned_date:null, deadline:null}`. `data:null`
+  /// + `meta.reason` (e.g. no_project_for_client) = honest-empty. A foreign
+  /// clientId yields 404 -> throws.
+  Future<Map<String, dynamic>> vendorClientProject(String clientId) =>
+      _vendorEnvelope('/vendor/clients/$clientId/project');
+
+  /// GET /vendor/students/:studentId/collection-workflow — the vendor's REAL
+  /// collection-workflow state for ONE student. Returns the full `{data, meta}`
+  /// envelope. `data` is `{student:{id,admission_no,full_name,status,verified_at,
+  /// photo_captured,updated_at}, print_order:{...}|null, identity_recorded:bool,
+  /// data_status:null, submission_status:null, sync_status:null,
+  /// data_completion_pct:null, collected_by:null}`. The null per-step fields are
+  /// not stored and must render the honest empty marker. `data:null` +
+  /// `meta.reason` = honest-empty. A foreign studentId yields 404 -> throws.
+  Future<Map<String, dynamic>> vendorStudentCollectionWorkflow(
+          String studentId) =>
+      _vendorEnvelope('/vendor/students/$studentId/collection-workflow');
+
   // ─── Notifications (user-scoped, any authenticated role) ────────────────────
 
   /// GET /notifications — the signed-in user's in-app notifications.

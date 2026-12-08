@@ -166,6 +166,7 @@ class _VendorAppState extends State<VendorApp> {
         'school' => _client == null
             ? _pickSchool()
             : VendorSchoolDetailScreen(
+                api: widget.api,
                 client: _client!, onOpenStudents: _openStudents, onBlocked: _blocked),
         'students' => _client == null
             ? _pickSchool()
@@ -195,7 +196,10 @@ class _VendorAppState extends State<VendorApp> {
             : VendorCaptureScreen(student: _student!, onBack: _back, onBlocked: _blocked),
         'complete' => _student == null
             ? _pickSchool()
-            : VendorCompleteScreen(student: _student!, onPrev: _back, onNext: () => _go('students')),
+            : VendorCompleteScreen(
+                api: widget.api,
+                studentId: '${_student!['id']}',
+                student: _student!, onPrev: _back, onNext: () => _go('students')),
         'notifications' => VendorNotificationsScreenView(
             api: widget.api, onChanged: _refreshBell, onBlocked: _blocked),
         'schoolsignups' =>

@@ -14,11 +14,12 @@ import 'vendor_theme.dart';
 /// screen hierarchy are reproduced EXACTLY.
 ///
 /// Screens load LIVE from vendor-scoped endpoints where the controller guard
-/// (`@RequireScope('vendor')`) confirms vendor access (students roster, collect
-/// PATCH, notifications). Screens/actions with NO confirmed endpoint render the
-/// faithful sample ([VendorData]) behind a [DemoBanner] and honestly block the
-/// unresolvable action with [showBlockedDialog] — never a fake success, never a
-/// dead button (R-1/R-2).
+/// (`@RequireScope('vendor')`) confirms vendor access (own profile, one client's
+/// project/session/progress, one student's collection-workflow, students roster,
+/// collect PATCH, notifications). Screens/actions with NO confirmed endpoint
+/// render the faithful sample ([VendorData]) behind a [DemoBanner] and honestly
+/// block the unresolvable action with [showBlockedDialog] — never a fake
+/// success, never a dead button (R-1/R-2).
 // ───────────────────────── shared helpers ─────────────────────────
 
 Widget _vCard(BuildContext context, {required Widget child, bool outlined = false}) {
@@ -98,6 +99,53 @@ PillTone _toneOf(String status) => switch (status) {
       'Pending Start' => PillTone.warn,
       _ => PillTone.neutral,
     };
+
+/// C28 honest-empty marker. A field a vendor READ endpoint returns as `null`
+/// (or does not return) renders this em-dash — never a sample/fabricated value.
+const String _dash = '\u2014';
+
+/// Load a vendor READ endpoint and return its `data` map plus the honest-empty
+/// `reason` (from `meta.reason`) when the backend answers `{data:null}`. The
+/// vendor READ endpoints are honest: real rows verbatim, absent fields as
+/// explicit `null`, and "no matching row" as `{data:null, meta:{reason}}` —
+/// never fabricated. Returns `(data, reason)`; `reason` is non-null ONLY for the
+/// honest-empty case. A thrown error propagates to the FutureBuilder error state.
+Future<(Map<String, dynamic>?, String?)> _vendorSection(
+    Future<Map<String, dynamic>> Function() read) async {
+  final envelope = await read();
+  final data = envelope['data'];
+  final meta = envelope['meta'];
+  final reason = meta is Map ? meta['reason']?.toString() : null;
+  return (data is Map ? Map<String, dynamic>.from(data) : null, reason);
+}
+
+/// FutureBuilder over a vendor READ endpoint with the three honest states the
+/// wiring tests assert: loading (spinner), error (PrError + Retry), and a
+/// content builder that receives the real `data` (or null when honest-empty).
+Widget _vFuture({
+  required Future<(Map<String, dynamic>?, String?)> future,
+  required Widget Function(BuildContext, Map<String, dynamic>?, String?) builder,
+  required String errorPrefix,
+  required VoidCallback onRetry,
+}) {
+  return FutureBuilder<(Map<String, dynamic>?, String?)>(
+    future: future,
+    builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 32),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snap.hasError) {
+        return PrError(
+            message: '$errorPrefix: ${snap.error}', onRetry: onRetry);
+      }
+      final (data, reason) = snap.data ?? (null, null);
+      return builder(context, data, reason);
+    },
+  );
+}
 
 /// A notification row (`.dr-note`) with err/info/neutral tone + unread dot.
 Widget _noteRow(BuildContext context, Map<String, dynamic> n,
@@ -291,100 +339,181 @@ class VendorHomeScreen extends StatelessWidget {
 }
 
 // ───────────────────────── PROFILE (V_screenProfile) ─────────────────────────
-/// SAMPLE-DATA: the Field-Executive profile is served by no vendor endpoint
-/// (`GET /school/profile` is client-scoped). Edit/lock/send/print/correction and
-/// change-password are design stubs with no confirmed endpoint → honest-block.
-class VendorProfileScreen extends StatelessWidget {
+/// LIVE: the Field-Executive profile loads from `GET /vendor/profile`
+/// (`@RequireScope('vendor')`) — the caller's REAL identity (full_name / email /
+/// phone / status) + vendor org (code / name / kind / status). Fields the schema
+/// does not store for a vendor (personal_info detail, emergency contact, a
+/// single school, the principal's signature) come back as explicit `null` and
+/// render the honest empty marker `—` (C28) — never the old sample values. A
+/// `{data:null}` answer shows the honest empty state naming `meta.reason`.
+/// Edit / lock / send / print / correction and change-password remain design
+/// stubs with no confirmed vendor WRITE endpoint → honest-block.
+class VendorProfileScreen extends StatefulWidget {
   const VendorProfileScreen({super.key, required this.api, required this.onBlocked});
   final Api api;
   final void Function(String, String) onBlocked;
 
   @override
+  State<VendorProfileScreen> createState() => _VendorProfileScreenState();
+}
+
+class _VendorProfileScreenState extends State<VendorProfileScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _vendorSection(widget.api.vendorProfile);
+  }
+
+  void _reload() {
+    setState(() {
+      _future = _vendorSection(widget.api.vendorProfile);
+    });
+  }
+
+  static String _initials(String? name) {
+    final n = (name ?? '').trim();
+    if (n.isEmpty) return _dash;
+    final parts =
+        n.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.length >= 2) {
+      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    }
+    return n.substring(0, 1).toUpperCase();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final emp = VendorData.employment(
-        VendorData.schools.length, VendorData.schools.length);
-    void blocked(String what) => onBlocked(what, 'No confirmed vendor endpoint. '
+    void blocked(String what) => widget.onBlocked(what, 'No confirmed vendor endpoint. '
         'The Field-Executive profile write (edit / lock / sign / send / print / '
-        'correction request) and change-password have no endpoint served to this '
-        'role — `GET /school/profile` is client-scoped. This is a design stub '
-        '(B · Profile).');
+        'correction request) and change-password have no vendor WRITE endpoint '
+        'served to this role (`GET /vendor/profile` is READ-only). This is a '
+        'design stub (B · Profile).');
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const IdHero(
-          initials: 'VS',
-          name: VendorData.name,
-          sub: '${VendorData.role} · ${VendorData.feId}',
-          chips: [
-            IconChipData(Icons.badge_outlined, VendorData.vendorCode),
-            IconChipData(Icons.verified_outlined, VendorData.empStatus),
-          ],
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load your profile',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            if (data == null) {
+              return PrEmpty(
+                icon: Icons.account_circle_outlined,
+                title: 'Profile not available',
+                sub: 'GET /vendor/profile returned no profile for your vendor '
+                    'sign-in (reason: ${reason ?? 'unknown'}). Nothing is '
+                    'invented here (C28).',
+                action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+              );
+            }
+            final user = data['user'] is Map
+                ? Map<String, dynamic>.from(data['user'] as Map)
+                : <String, dynamic>{};
+            final vendor = data['vendor'] is Map
+                ? Map<String, dynamic>.from(data['vendor'] as Map)
+                : <String, dynamic>{};
+            final fullName = user['full_name']?.toString();
+            final vendorName = vendor['name']?.toString();
+            final vendorCode = vendor['code']?.toString();
+            final vendorStatus = vendor['status']?.toString();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IdHero(
+                  initials: _initials(fullName),
+                  name: fullName ?? _dash,
+                  sub: vendorName ?? _dash,
+                  chips: [
+                    IconChipData(Icons.badge_outlined, vendorCode ?? _dash),
+                    IconChipData(
+                        Icons.verified_outlined, vendorStatus ?? _dash),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                PrButton('Edit', icon: Icons.edit_outlined, outlined: true,
+                    onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => EditProfileDialog(api: widget.api),
+                        )),
+                const SizedBox(height: 8),
+                PrButton('Lock', icon: Icons.lock_outline, outlined: true,
+                    onTap: () => blocked('Lock profile')),
+                const SizedBox(height: 8),
+                PrButton('Send', icon: Icons.send, outlined: true,
+                    onTap: () => blocked('Send profile')),
+                const SizedBox(height: 8),
+                PrButton('Print', icon: Icons.print_outlined, outlined: true,
+                    onTap: () => blocked('Print profile')),
+                SectionTitle('1. Personal information'),
+                _vCard(context,                    child: Column(children: [
+                      KvRow('Full name', fullName ?? _dash),
+                      KvRow('Mobile', user['phone']?.toString() ?? _dash,
+                          muted: true),
+                      KvRow('Alternate mobile', _dash, muted: true),
+                      KvRow('Email', user['email']?.toString() ?? _dash),
+                      KvRow('Gender', _dash),
+                      KvRow('Date of birth', _dash),
+                      KvRow('Address', _dash),
+                    ])),
+                SectionTitle('2. Emergency contact'),
+                _vCard(context,                    child: Column(children: [
+                      KvRow('Contact name', _dash),
+                      KvRow('Contact number', _dash, muted: true),
+                      KvRow('Relation', _dash),
+                    ])),
+                SectionTitle('3. Employment information'),
+                _vCard(context,                    child: Column(children: [
+                      KvRow('Staff ID', _dash),
+                      KvRow('Vendor',
+                          '${vendorName ?? _dash} · ${vendorCode ?? _dash}'),
+                      KvRow('Role', _dash),
+                      KvRow('Joining date', _dash),
+                      KvRow('Employment status', vendorStatus ?? _dash,
+                          muted: true),
+                      KvRow('Assigned schools', _dash),
+                      KvRow('Assigned projects', _dash),
+                      KvRow('Account status', user['status']?.toString() ?? _dash,
+                          muted: true),
+                    ])),
+                SectionTitle('4. Security & password'),
+                _vCard(context,                    child: Column(children: [
+                      KvRow('Mobile (registered)',
+                          user['phone']?.toString() ?? _dash),
+                      KvRow('Password', '••••••••', muted: true),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                        child: PrButton('Change password',
+                            icon: Icons.lock_reset, outlined: true,
+                            onTap: () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) =>
+                                      ChangePasswordDialog(api: widget.api),
+                                )),
+                      ),
+                    ])),
+                SectionTitle('Principal’s authorised signature'),
+                _vCard(context,                    outlined: true,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(children: [
+                        const Text('✍️', style: TextStyle(fontSize: 30)),
+                        const SizedBox(height: 8),
+                        Text(
+                          'The Principal has not uploaded a signature — upload it from the '
+                          'Principal app to print it on school ID cards & documents.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 13, color: cs.onSurfaceVariant),
+                        ),
+                      ]),
+                    )),
+              ],
+            );
+          },
         ),
-        const DemoBanner(message: 'Demo data — no vendor profile endpoint'),
-        const SizedBox(height: 14),
-        PrButton('Edit', icon: Icons.edit_outlined, outlined: true,
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (_) => EditProfileDialog(api: api),
-            )),
-        const SizedBox(height: 8),
-        PrButton('Lock', icon: Icons.lock_outline, outlined: true, onTap: () => blocked('Lock profile')),
-        const SizedBox(height: 8),
-        PrButton('Send', icon: Icons.send, outlined: true, onTap: () => blocked('Send profile')),
-        const SizedBox(height: 8),
-        PrButton('Print', icon: Icons.print_outlined, outlined: true, onTap: () => blocked('Print profile')),
-        SectionTitle('1. Personal information'),
-        _vCard(context, child: Column(children: [
-          for (final e in VendorData.personal.entries)
-            KvRow(e.key, e.value, muted: e.key == 'Mobile' || e.key == 'Alternate mobile'),
-        ])),
-        SectionTitle('2. Emergency contact'),
-        _vCard(context, child: Column(children: [
-          KvRow('Contact name', VendorData.emgName),
-          KvRow('Contact number', VendorData.emgPhone, muted: true),
-          KvRow('Relation', VendorData.emgRelation),
-        ])),
-        SectionTitle('3. Employment information'),
-        _vCard(context, child: Column(children: [
-          for (final e in emp.entries)
-            KvRow(
-              e.key,
-              e.value,
-              muted: e.key == 'Employment status' || e.key == 'Account status',
-              trailing: (e.key == 'Employment status' || e.key == 'Account status')
-                  ? const Pill('Active', tone: PillTone.ok, icon: Icons.check)
-                  : null,
-            ),
-        ])),
-        SectionTitle('4. Security & password'),
-        _vCard(context, child: Column(children: [
-          KvRow('Mobile (registered)', VendorData.mobile),
-          KvRow('Password', '••••••••', muted: true),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: PrButton('Change password',
-                icon: Icons.lock_reset, outlined: true,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => ChangePasswordDialog(api: api),
-                )),
-          ),
-        ])),
-        SectionTitle('Principal’s authorised signature'),
-        _vCard(context, outlined: true, child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(children: [
-            Text('✍️', style: const TextStyle(fontSize: 30)),
-            const SizedBox(height: 8),
-            Text(
-              'The Principal has not uploaded a signature — upload it from the '
-              'Principal app to print it on school ID cards & documents.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-            ),
-          ]),
-        )),
         const SizedBox(height: 12),
         _vCard(context, outlined: true, child: ListTile(
           leading: Icon(Icons.lock_outline, size: 18, color: cs.primary),
@@ -514,77 +643,141 @@ class _VendorSchoolsScreenViewState extends State<VendorSchoolsScreenView> {
 }
 
 // ───────────────────────── SCHOOL DETAIL (V_screenSchool) ─────────────────────
-/// LIVE base (real client id/name/code from GET /clients) + SAMPLE project
-/// metadata overlay (no vendor endpoint for session/project/progress/counts).
-/// "View student list" / "Start collection" navigate to the LIVE roster.
-class VendorSchoolDetailScreen extends StatelessWidget {
+/// LIVE: real client identity (id/name/code from GET /clients) + REAL project/
+/// session/progress metadata from `GET /vendor/clients/:clientId/project`
+/// (`@RequireScope('vendor')`). Fields the schema does not store (session,
+/// address, contact person/mobile, assigned date, deadline) come back as
+/// explicit `null` and render the honest empty marker `—` (C28). A
+/// `{data:null}` answer shows the honest empty state naming `meta.reason`; a
+/// foreign clientId (404) shows an error + Retry. "View student list" / "Start
+/// collection" navigate to the LIVE roster.
+class VendorSchoolDetailScreen extends StatefulWidget {
   const VendorSchoolDetailScreen({
     super.key,
+    required this.api,
     required this.client,
     required this.onOpenStudents,
     required this.onBlocked,
   });
+  final Api api;
   final Map<String, dynamic> client;
   final VoidCallback onOpenStudents;
   final void Function(String, String) onBlocked;
 
-  Map<String, dynamic> get _meta {
-    final code = '${client['school_code'] ?? ''}';
-    for (final s in VendorData.schools) {
-      if ('${s['code']}' == code) return s;
-    }
-    return VendorData.schools.first;
+  @override
+  State<VendorSchoolDetailScreen> createState() =>
+      _VendorSchoolDetailScreenState();
+}
+
+class _VendorSchoolDetailScreenState extends State<VendorSchoolDetailScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _vendorSection(
+        () => widget.api.vendorClientProject('${widget.client['id']}'));
+  }
+
+  void _reload() {
+    setState(() {
+      _future = _vendorSection(
+          () => widget.api.vendorClientProject('${widget.client['id']}'));
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final m = _meta;
-    final progress = (m['progress'] as int) / 100.0;
-    final status = '${m['projectStatus']}';
+    final clientName = '${widget.client['name'] ?? ''}';
+    final clientCode = '${widget.client['school_code'] ?? ''}';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Row(children: [
           Expanded(
-            child: Text('${client['name'] ?? m['name']}',
+            child: Text(clientName,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: cs.onSurface)),
           ),
-          Pill(status, tone: _toneOf(status)),
         ]),
-        const DemoBanner(message: 'Project/session/progress metadata is sample — '
-            'GET /clients returns {id, school_code, name} only'),
-        const SizedBox(height: 8),
-        _vCard(context, child: Column(children: [
-          KvRow('School code', '${client['school_code'] ?? m['code']}'),
-          KvRow('Address', '${m['address']}'),
-          KvRow('Contact person', '${m['contact']}'),
-          KvRow('Contact mobile', '${m['contactPhone']} (permission-controlled)', muted: true),
-          KvRow('Academic session', '${m['session']}'),
-          KvRow('Assigned date', '${m['assignedDate']}'),
-          KvRow('Deadline', '${m['deadline']}'),
-        ])),
-        SectionTitle('Project'),
-        _vCard(context, child: Column(children: [
-          KvRow('Project name', '${m['project']}'),
-          KvRow('Project status', status),
-          KvRow('Assigned students', '${m['assigned']}'),
-          KvRow('Pending', '${m['pending']}'),
-          KvRow('Completed', '${m['completed']}'),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ProgressBar(progress),
-              const SizedBox(height: 6),
-              Text('Collection progress · ${m['progress']}%',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            ]),
-          ),
-        ])),
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load project',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            if (data == null) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: PrEmpty(
+                  icon: Icons.folder_off_outlined,
+                  title: 'No project for this school',
+                  sub: 'GET /vendor/clients/:id/project returned no project '
+                      '(reason: ${reason ?? 'unknown'}). Nothing is invented '
+                      'here (C28).',
+                  action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+                ),
+              );
+            }
+            final project = data['project'] is Map
+                ? Map<String, dynamic>.from(data['project'] as Map)
+                : <String, dynamic>{};
+            final counts = data['counts'] is Map
+                ? Map<String, dynamic>.from(data['counts'] as Map)
+                : <String, dynamic>{};
+            final status = project['status']?.toString();
+            final assigned = counts['assigned'] as int? ?? 0;
+            final captured = counts['photos_captured'] as int? ?? 0;
+            final pct = counts['progress_pct'] as int?;
+            final pending = assigned - captured;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (status != null) ...[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Pill(status, tone: _toneOf(status)),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                _vCard(context, child: Column(children: [
+                  KvRow('School code', clientCode),
+                  KvRow('Address', data['address']?.toString() ?? _dash),
+                  KvRow('Contact person',
+                      data['contact_person']?.toString() ?? _dash),
+                  KvRow(
+                      'Contact mobile',
+                      data['contact_mobile']?.toString() ?? _dash,
+                      muted: true),
+                  KvRow('Academic session', data['session']?.toString() ?? _dash),
+                  KvRow('Assigned date', data['assigned_date']?.toString() ?? _dash),
+                  KvRow('Deadline', data['deadline']?.toString() ?? _dash),
+                ])),
+                SectionTitle('Project'),
+                _vCard(context, child: Column(children: [
+                  KvRow('Project name', project['name']?.toString() ?? _dash),
+                  KvRow('Project status', status ?? _dash),
+                  KvRow('Assigned students', '$assigned'),
+                  KvRow('Pending', '${pending < 0 ? 0 : pending}'),
+                  KvRow('Completed', '$captured'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ProgressBar((pct ?? 0) / 100.0),
+                      const SizedBox(height: 6),
+                      Text('Collection progress · ${pct ?? _dash}%',
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                    ]),
+                  ),
+                ])),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 16),
-        PrButton('View student list', icon: Icons.person_outline, outlined: true, onTap: onOpenStudents),
+        PrButton('View student list', icon: Icons.person_outline, outlined: true, onTap: widget.onOpenStudents),
         const SizedBox(height: 8),
-        PrButton('Start / resume collection', icon: Icons.photo_camera_outlined, onTap: onOpenStudents),
+        PrButton('Start / resume collection', icon: Icons.photo_camera_outlined, onTap: widget.onOpenStudents),
         const SizedBox(height: 12),
         _vCard(context, outlined: true, child: ListTile(
           leading: Icon(Icons.lock_outline, size: 18, color: cs.primary),
@@ -1176,96 +1369,167 @@ class VendorCaptureScreen extends StatelessWidget {
 }
 
 // ───────────────────────── COMPLETE (V_screenComplete) ────────────────────────
-/// SAMPLE-DATA summary of the collection flow (photo/data/sync/submission). The
-/// roster endpoint returns no per-student collection-workflow status, so the
-/// completion steps are the faithful seed. Prev/Next navigate the roster.
-class VendorCompleteScreen extends StatelessWidget {
+/// LIVE: per-student collection-workflow state from
+/// `GET /vendor/students/:studentId/collection-workflow`
+/// (`@RequireScope('vendor')`). Real: the student's status / verified_at /
+/// photo presence, `identity_recorded` and the linked print-order state. The
+/// per-step Data/Submission/Sync status, `data_completion_pct` and
+/// `collected_by` are not stored in the schema → explicit `null` → the honest
+/// empty marker `—` (C28), never the old sample seed. A `{data:null}` answer
+/// shows the honest empty state naming `meta.reason`; a foreign studentId (404)
+/// shows an error + Retry. Prev/Next navigate the roster.
+class VendorCompleteScreen extends StatefulWidget {
   const VendorCompleteScreen({
     super.key,
+    required this.api,
+    required this.studentId,
     required this.student,
     required this.onPrev,
     required this.onNext,
   });
+  final Api api;
+  final String studentId;
   final Map<String, dynamic> student;
   final VoidCallback onPrev;
   final VoidCallback onNext;
 
   @override
+  State<VendorCompleteScreen> createState() => _VendorCompleteScreenState();
+}
+
+class _VendorCompleteScreenState extends State<VendorCompleteScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _vendorSection(
+        () => widget.api.vendorStudentCollectionWorkflow(widget.studentId));
+  }
+
+  void _reload() {
+    setState(() {
+      _future = _vendorSection(
+          () => widget.api.vendorStudentCollectionWorkflow(widget.studentId));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    const pct = 50;
-    const steps = [
-      ('Identity details', 'Recorded', true),
-      ('Photo', 'Captured · 1:1', true),
-      ('Data', 'Pending', false),
-      ('Sync', 'Pending', false),
-    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Demo data — collection-workflow status is sample'),
-        const SizedBox(height: 8),
-        _vCard(context, child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Column(children: [
-            Container(
-              width: 64, height: 64,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: cs.primaryContainer, shape: BoxShape.circle),
-              child: Icon(Icons.check, size: 34, color: cs.onPrimaryContainer),
-            ),
-            const SizedBox(height: 12),
-            Text('${student['full_name'] ?? ''}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            Text('${student['admission_no'] ?? ''}',
-                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 8),
-            Text('Data completion', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            Text('$pct%', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-          ]),
-        )),
-        SectionTitle('Status'),
-        _vCard(context, child: Column(children: [
-          KvRow('Photo status', 'Captured'),
-          KvRow('Data status', 'Pending'),
-          KvRow('Submission status', 'Pending'),
-          KvRow('Sync status', 'Pending'),
-          KvRow('Collected by', '${VendorData.name} · ${VendorData.feId}'),
-        ])),
-        SectionTitle('Collection flow'),
-        _vCard(context, child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-          child: Column(children: [
-            for (var i = 0; i < steps.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(children: [
-                  Container(
-                    width: 26, height: 26,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: steps[i].$3 ? cs.primary : cs.surfaceContainerHighest,
-                      shape: BoxShape.circle,
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load collection status',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            if (data == null) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: PrEmpty(
+                  icon: Icons.task_alt,
+                  title: 'Collection status not available',
+                  sub: 'GET /vendor/students/:id/collection-workflow returned '
+                      'no status (reason: ${reason ?? 'unknown'}). Nothing is '
+                      'invented here (C28).',
+                  action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+                ),
+              );
+            }
+            final stu = data['student'] is Map
+                ? Map<String, dynamic>.from(data['student'] as Map)
+                : <String, dynamic>{};
+            final po = data['print_order'] is Map
+                ? Map<String, dynamic>.from(data['print_order'] as Map)
+                : null;
+            final fullName = stu['full_name']?.toString();
+            final admission = stu['admission_no']?.toString();
+            final photoCaptured = stu['photo_captured'] == true;
+            final identityRecorded = data['identity_recorded'] == true;
+            final completionPct = data['data_completion_pct'];
+            // Collection-flow steps — only Identity + Photo have a real signal;
+            // Data / Sync status are not stored -> honest '—', never 'Pending'.
+            final steps = <(String, String, bool)>[
+              ('Identity details',
+                  identityRecorded ? 'Recorded' : _dash, identityRecorded),
+              ('Photo', photoCaptured ? 'Captured · 1:1' : _dash, photoCaptured),
+              ('Data', data['data_status']?.toString() ?? _dash, false),
+              ('Sync', data['sync_status']?.toString() ?? _dash, false),
+            ];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _vCard(context, child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Column(children: [
+                    Container(
+                      width: 64, height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: cs.primaryContainer, shape: BoxShape.circle),
+                      child: Icon(Icons.check, size: 34, color: cs.onPrimaryContainer),
                     ),
-                    child: steps[i].$3
-                        ? const Text('✓', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))
-                        : Text('${i + 1}', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(steps[i].$1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text(steps[i].$2, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                  ])),
-                ]),
-              ),
-          ]),
-        )),
+                    const SizedBox(height: 12),
+                    Text(fullName ?? _dash,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text(admission ?? _dash,
+                        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 8),
+                    Text('Data completion', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                    Text('${completionPct ?? _dash}',
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                  ]),
+                )),
+                SectionTitle('Status'),
+                _vCard(context, child: Column(children: [
+                  KvRow('Photo status', photoCaptured ? 'Captured' : 'Not captured'),
+                  KvRow('Data status', data['data_status']?.toString() ?? _dash),
+                  KvRow('Submission status', data['submission_status']?.toString() ?? _dash),
+                  KvRow('Sync status', data['sync_status']?.toString() ?? _dash),
+                  KvRow('Collected by', data['collected_by']?.toString() ?? _dash),
+                  KvRow('Verified', stu['verified_at']?.toString() ?? _dash),
+                  KvRow('Print order',
+                      po == null ? _dash : (po['order_no']?.toString() ?? _dash)),
+                ])),
+                SectionTitle('Collection flow'),
+                _vCard(context, child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                  child: Column(children: [
+                    for (var i = 0; i < steps.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(children: [
+                          Container(
+                            width: 26, height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: steps[i].$3 ? cs.primary : cs.surfaceContainerHighest,
+                              shape: BoxShape.circle,
+                            ),
+                            child: steps[i].$3
+                                ? const Text('✓', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))
+                                : Text('${i + 1}', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(steps[i].$1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            Text(steps[i].$2, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                          ])),
+                        ]),
+                      ),
+                  ]),
+                )),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: PrButton('Previous', icon: Icons.arrow_back, outlined: true, onTap: onPrev)),
+          Expanded(child: PrButton('Previous', icon: Icons.arrow_back, outlined: true, onTap: widget.onPrev)),
           const SizedBox(width: 8),
-          Expanded(child: PrButton('Next', icon: Icons.arrow_forward, onTap: onNext)),
+          Expanded(child: PrButton('Next', icon: Icons.arrow_forward, onTap: widget.onNext)),
         ]),
       ],
     );
