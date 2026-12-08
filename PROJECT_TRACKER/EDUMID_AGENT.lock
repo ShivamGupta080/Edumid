@@ -1,3 +1,4 @@
-SESSION: directive run 11 (2026-12-08 20:46 IST) - SWEEP all journeys isolated green + mobile-lane health re-baseline (130/130). RUN COMPLETE - releasing lock.
-START: 2026-12-08T15:16:00Z
-HEARTBEAT: 2026-12-08T15:40:00Z
+SESSION: directive run 12 (2026-12-08 23:13 IST) - Driver lane build: wire Profile+Vehicle to LIVE /transport/driver/me (commit 317baa6). RUN COMPLETE - releasing lock.
+START: 2026-12-08T17:43:00Z
+HEARTBEAT: 2026-12-08T17:55:00Z
+NOTE: Operator lane IN-FLIGHT by an active sibling session (uncommitted api.dart opsJobs() + OpJobsState + operator_wiring_test.dart rewritten mid-run) - NOT touched/duplicated. A TEMP stash `TEMP-run12-verify` (stash@{0}) was created to compile the committed tree for verification and LEFT IN PLACE (not dropped/popped - it holds an older snapshot of the sibling's OWN operator files; their live worktree is intact and authoritative). A future run may drop stash@{0} only after confirming the sibling's operator lane is committed.
