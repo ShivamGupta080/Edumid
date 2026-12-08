@@ -42,6 +42,7 @@ import { PublicModule } from './modules/public/public.module';
 import { OpsModule } from './modules/ops/ops.module';
 import { DocsWalletModule } from './modules/docs-wallet/docs-wallet.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { VendorModule } from './modules/vendor/vendor.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -132,6 +133,7 @@ const sessionConfig = () => ({
         OpsModule,
         DocsWalletModule,
         NotificationsModule,
+        VendorModule,
       ],
   controllers: [AppController],
 })
