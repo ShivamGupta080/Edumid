@@ -240,3 +240,9 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - **Tests 314/314 (29 suites), nest build clean** — re-verified post-commit.
 - **Migration record**: `migrations_chain_draft/0038_phase_b_rbac_repair.sql` committed. PROD deploy: owner must add migration to `migrations_chain/` before deploying Phase B code to Railway (else prod 403).
 - **UNBLOCKED**: Phase E mobile wiring for the new endpoints (vendor create/edit, photo upload) can now proceed.
+
+## 2026-12-09 — PRINCIPAL lane C28 fix COMPLETE (commit 11d0e60)
+- principal_home.dart PrData sample counts → live endpoint data (principal_home_metrics.dart pure derivation, empty→'—', zero→real 0, backend vocab C25/C26/C37)
+- principal_app.dart/school_app.dart _HomeHost/_VpHomeHost wired (8 _safeList + _safeMap Future.wait, error+Retry)
+- principal_extras.dart HeroCard + ProfileScreen PrData fallbacks removed (live-only, honest empty); ProfileScreen DOB/Designation no longer rendered (endpoint doesn't return them — C28 leak fixed)
+- +9 tests (160/160), flutter analyze 0 errors, self-verified
