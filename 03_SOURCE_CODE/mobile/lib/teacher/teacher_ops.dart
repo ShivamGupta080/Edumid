@@ -17,9 +17,174 @@ import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'teacher_data.dart';
 
-/// Attendance detail drill-down (summary per assigned class).
-class TeacherAttDetailScreen extends StatelessWidget {
-  const TeacherAttDetailScreen({super.key});
+/// Attendance detail — per-assigned-class summary + the attendance helpers
+/// (§23.9 Gap C).
+///
+/// The class list and roster are REAL (GET /school/classes, GET
+/// /attendance/roster/:classId). Each helper maps honestly to its backend
+/// contract:
+///  • `att-all`        → REAL [Api.bulkAttendance] (POST /attendance/bulk,
+///                       @RequireScope('client')) marking every rostered student
+///                       `present` for today. Same contract as the attendance
+///                       screen's submit; the upsert is idempotent.
+///  • `att-draft`      → HONEST-BLOCK: there is no draft/unsubmitted endpoint in
+///                       the attendance contract (only POST /attendance/bulk
+///                       which persists final marks). Not invented.
+///  • `att-reset`      → HONEST-BLOCK: there is no bulk-clear/unmark endpoint;
+///                       marks are only ever persisted via /attendance/bulk.
+///  • `att-correction` → HONEST-BLOCK: the only correction path is
+///                       PATCH /attendance/:id/override, but override authority
+///                       is gated server-side by `canOverride` (Principal /
+///                       director, or a VP holding `attendance.override` /
+///                       delegation) — a teacher role is rejected with 403
+///                       OVERRIDE_NOT_PERMITTED (C16). The teacher flags a
+///                       correction through the Principal instead.
+class TeacherAttDetailScreen extends StatefulWidget {
+  const TeacherAttDetailScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherAttDetailScreen> createState() => _TeacherAttDetailScreenState();
+}
+
+class _TeacherAttDetailScreenState extends State<TeacherAttDetailScreen> {
+  List<dynamic> _classes = const [];
+  String? _classId;
+  List<Map<String, dynamic>> _roster = const [];
+  bool _loadingRoster = false;
+  bool _busy = false;
+  String? _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  Future<void> _loadClasses() async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final list = await api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = list;
+        if (_classId == null && list.isNotEmpty) {
+          _classId = '${(list.first as Map)['id']}';
+        }
+      });
+      if (_classId != null) _loadRoster();
+    } catch (_) {
+      // Best-effort; the helper card degrades to its honest-block helpers.
+    }
+  }
+
+  Future<void> _loadRoster() async {
+    final api = widget.api;
+    final cid = _classId;
+    if (api == null || cid == null || cid.isEmpty) return;
+    setState(() => _loadingRoster = true);
+    try {
+      final list = await api.attendanceRoster(cid);
+      if (!mounted) return;
+      setState(() {
+        _roster = [
+          for (final r in list)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'Could not load roster: $e');
+    } finally {
+      if (mounted) setState(() => _loadingRoster = false);
+    }
+  }
+
+  String _studentId(Map<String, dynamic> r) =>
+      '${r['id'] ?? r['studentId'] ?? r['student_id'] ?? ''}';
+
+  String _today() {
+    final n = DateTime.now();
+    final two = (int v) => v.toString().padLeft(2, '0');
+    return '${n.year}-${two(n.month)}-${two(n.day)}';
+  }
+
+  /// REAL mark-all-present: POST /attendance/bulk with every rostered student
+  /// marked `present` for today (daily; period omitted). The roster is the
+  /// caller's own assigned class (C16); success/error are surfaced honestly.
+  Future<void> _markAllPresent() async {
+    final api = widget.api;
+    final cid = _classId;
+    if (api == null || cid == null || cid.isEmpty) {
+      await showBlockedDialog(context, 'Mark all present',
+          'No class is selected, so there is no roster to mark.');
+      return;
+    }
+    if (_roster.isEmpty) {
+      await showBlockedDialog(context, 'Mark all present',
+          'The roster for this class is empty, so there is nothing to mark.');
+      return;
+    }
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      await api.bulkAttendance({
+        'class_id': cid,
+        'att_date': _today(),
+        'marks': [
+          for (final r in _roster)
+            {'student_id': _studentId(r), 'status': 'present'},
+        ],
+      });
+      if (!mounted) return;
+      setState(() {
+        _status = 'All ${_roster.length} students marked present';
+        _roster = [
+          for (final r in _roster) ...[
+            r..['status'] = 'present',
+          ],
+        ];
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'Could not mark all present: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// HONEST-BLOCK: no draft endpoint exists in the attendance contract.
+  Future<void> _saveDraft() => showBlockedDialog(
+      context,
+      'Save as draft',
+      'No attendance draft endpoint exists. The attendance contract only has '
+          'POST /attendance/bulk, which persists final marks immediately — '
+          'there is no unsubmitted/draft state to save, so it is not invented.');
+
+  /// HONEST-BLOCK: no bulk-clear/unmark endpoint exists.
+  Future<void> _resetMarks() => showBlockedDialog(
+      context,
+      'Reset marks',
+      'No attendance reset/unmark endpoint exists. Marks are only ever '
+          'persisted via POST /attendance/bulk (an idempotent upsert); there is '
+          'no way to bulk-clear them server-side, so the reset is not faked.');
+
+  /// HONEST-BLOCK: override is Principal/delegated-only (403 for a teacher).
+  Future<void> _flagCorrection() => showBlockedDialog(
+      context,
+      'Flag attendance correction',
+      'Attendance correction is a Principal audited override '
+          '(PATCH /attendance/:id/override). Override authority is gated '
+          'server-side (C16): only the Principal / a director, or a '
+          'vice_principal holding `attendance.override` or an active '
+          'delegation, may override — a teacher is rejected with 403 '
+          'OVERRIDE_NOT_PERMITTED. Flag the correction to the Principal '
+          'instead; the override is not wired for the teacher scope.');
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -81,7 +246,83 @@ class TeacherAttDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
+        SectionHead('Attendance helpers', marginTop: 16),
+        SectionCard(
+          padding: const EdgeInsets.all(16),
+          children: [
+            DropdownButtonFormField<String>(
+              value: _classId,
+              decoration: const InputDecoration(
+                labelText: 'Class',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final c in _classes)
+                  DropdownMenuItem<String>(
+                    value: '${c['id']}',
+                    child: Text('${c['name'] ?? c['classScope'] ?? c['id']}'),
+                  ),
+              ],
+              onChanged: (v) {
+                setState(() {
+                  _classId = v;
+                  _roster = const [];
+                  _status = null;
+                });
+                _loadRoster();
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(_loadingRoster
+                ? 'Loading roster\u2026'
+                : '${_roster.length} students in this class',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            PrButton('Mark all present',
+                icon: Icons.done_all, onTap: _busy ? null : _markAllPresent),
+            const SizedBox(height: 12),
+            _helperTile(context, Icons.save_as_outlined, 'Save as draft',
+                'No draft endpoint — not invented', _saveDraft),
+            _helperTile(context, Icons.restart_alt_outlined, 'Reset marks',
+                'No bulk-clear endpoint', _resetMarks),
+            _helperTile(context, Icons.flag_outlined, 'Flag correction',
+                'Override is Principal-only (403 for teacher)', _flagCorrection),
+            if (_status != null) ...[
+              const SizedBox(height: 12),
+              Text(_status!,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w600,
+                      color: _status!.startsWith('Could not')
+                          ? cs.error
+                          : cs.primary)),
+            ],
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _helperTile(BuildContext context, IconData icon, String title,
+      String sub, Future<void> Function() onTap) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, color: cs.primary),
+        title: Text(title,
+            style: TextStyle(
+                fontSize: M3Type.listSub, fontWeight: FontWeight.w600)),
+        subtitle: Text(sub,
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _busy ? null : () => onTap(),
+      ),
     );
   }
 
@@ -679,8 +920,47 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Support
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherSupportScreen extends StatelessWidget {
-  const TeacherSupportScreen({super.key});
+/// Support — help-desk entry points + the teacher's own tickets.
+///
+/// `ticket-raise` is REAL (§23.9 Gap A): the 'Raise a ticket' action opens a
+/// composer and calls [Api.teacherRaiseTicket] → POST /complaints
+/// (complaints.controller `raise`, @RequireScope('client'), C37 lifecycle).
+/// The backend sets status='open', raised_by = the caller and derives the C44
+/// SLA clocks from the complaint category. A raised ticket is appended to the
+/// list below so the teacher sees the record they just created. Success and
+/// error are surfaced honestly — never a fake "sent".
+class TeacherSupportScreen extends StatefulWidget {
+  const TeacherSupportScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherSupportScreen> createState() => _TeacherSupportScreenState();
+}
+
+class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
+  /// The teacher's tickets. Seeded from [TData.tickets] (sample) and appended
+  /// with each REAL ticket the teacher raises via POST /complaints — so the
+  /// newly created record is visible without a refetch. Sample rows are clearly
+  /// the fallback; the raised ticket is the real backend response.
+  final List<Map<String, dynamic>> _tickets = List<Map<String, dynamic>>.from(
+      TData.tickets);
+
+  Future<void> _raiseTicket() async {
+    final api = widget.api;
+    if (api == null) {
+      await showBlockedDialog(context, 'Raise a ticket',
+          'No API connection is available for this screen, so a support ticket '
+          'cannot be raised.');
+      return;
+    }
+    final created = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => _TicketComposerDialog(api: api),
+    );
+    if (created == null || !mounted) return;
+    setState(() => _tickets.insert(0, created));
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -693,7 +973,8 @@ class TeacherSupportScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _row(context, Icons.support_agent_outlined, 'Help desk',
-                'Mon\u2013Sat, 9am\u20136pm', 'Raise a ticket'),
+                'Mon\u2013Sat, 9am\u20136pm', 'Raise a ticket',
+                onTap: _raiseTicket),
             _row(context, Icons.chat_outlined, 'Live chat',
                 'Typical reply < 5 min', 'Chat now'),
             _row(context, Icons.call_outlined, 'Call support',
@@ -705,7 +986,7 @@ class TeacherSupportScreen extends StatelessWidget {
         SectionHead('My tickets', marginTop: 16),
         SectionCard(
           children: [
-            for (final t in TData.tickets) _ticketRow(context, t),
+            for (final t in _tickets) _ticketRow(context, t),
           ],
         ),
       ],
@@ -713,7 +994,8 @@ class TeacherSupportScreen extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, IconData icon, String title, String sub,
-      String action) {
+      String action,
+      {Future<void> Function()? onTap}) {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
@@ -739,7 +1021,7 @@ class TeacherSupportScreen extends StatelessWidget {
               ],
             ),
           ),
-          PrActionChip(action),
+          PrActionChip(action, onTap: onTap),
         ],
       ),
     );
@@ -766,27 +1048,125 @@ class TeacherSupportScreen extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: cs.onSurfaceVariant)),
                     const SizedBox(width: 6),
-                    Text('${t['topic']}',
-                        style: TextStyle(
-                            fontSize: M3Type.listSub,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface)),
+                    Expanded(
+                      child: Text('${t['topic'] ?? t['subject'] ?? ''}',
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface)),
+                    ),
                   ],
                 ),
-                Text('${t['body']}',
+                Text('${t['body'] ?? t['detail'] ?? ''}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${t['time']}',
+                Text('${t['time'] ?? t['created_at'] ?? ''}',
                     style: TextStyle(
                         fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
               ],
             ),
           ),
-          PrPill('${t['status']}'),
+          PrPill('${t['status'] ?? ''}'),
         ],
       ),
+    );
+  }
+}
+
+/// Raise-a-ticket composer → [Api.teacherRaiseTicket] (POST /complaints).
+/// `subject` is required server-side (400 otherwise); success returns the
+/// created complaint which the caller appends to its list. Nothing is faked.
+class _TicketComposerDialog extends StatefulWidget {
+  const _TicketComposerDialog({required this.api});
+  final Api api;
+
+  @override
+  State<_TicketComposerDialog> createState() => _TicketComposerDialogState();
+}
+
+class _TicketComposerDialogState extends State<_TicketComposerDialog> {
+  final _subjectCtrl = TextEditingController();
+  final _detailCtrl = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _subjectCtrl.dispose();
+    _detailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final subject = _subjectCtrl.text.trim();
+    if (subject.isEmpty || _busy) {
+      setState(() => _error =
+          subject.isEmpty ? 'Add a subject for the ticket' : null);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final data = await widget.api.teacherRaiseTicket({
+        'subject': subject,
+        'detail': _detailCtrl.text.trim(),
+      });
+      if (!mounted) return;
+      Navigator.pop(context, data);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not raise ticket: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('New support ticket'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _subjectCtrl,
+            maxLength: 200,
+            decoration: const InputDecoration(
+              labelText: 'Subject',
+              hintText: 'What do you need help with?',
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _detailCtrl,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Details',
+              hintText: 'Describe the issue...',
+              isDense: true,
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: TextStyle(color: cs.error)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: Text(_busy ? 'Raising\u2026' : 'Raise ticket')),
+      ],
     );
   }
 }
@@ -1081,10 +1461,160 @@ class TeacherSocialScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Add student (generated link)
+/// Add student — REAL create via POST /school/students (§23.9 Gap B)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherAddStudentScreen extends StatelessWidget {
-  const TeacherAddStudentScreen({super.key});
+///
+/// `submit-student-full` is REAL: the form's required fields map to the
+/// school-data `CreateStudentDto` ({admissionNo, fullName, rollNo?, gender?,
+/// guardian?, bloodGroup?, classId?}; admissionNo + fullName are required
+/// server-side, 400 otherwise). classId is chosen from the teacher's REAL
+/// assigned classes (GET /school/classes). The create is @RequireScope('client')
+/// — the teacher's JWT carries `client`, so the student is added to the
+/// caller's OWN school. Success/error are surfaced honestly.
+///
+/// `ns-photo-*` is honestly omitted: the only student-photo write is
+/// POST /clients/:clientId/photos (photos.controller `register`) which is
+/// @RequireScope('vendor') — NOT reachable with a teacher token. So the photo
+/// step says so plainly (showBlockedDialog) instead of faking a capture.
+class TeacherAddStudentScreen extends StatefulWidget {
+  const TeacherAddStudentScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherAddStudentScreen> createState() =>
+      _TeacherAddStudentScreenState();
+}
+
+class _TeacherAddStudentScreenState extends State<TeacherAddStudentScreen> {
+  final _admissionCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _rollCtrl = TextEditingController();
+  final _genderCtrl = TextEditingController();
+  final _guardianCtrl = TextEditingController();
+  final _bloodCtrl = TextEditingController();
+  List<dynamic> _classes = const [];
+  String? _classId;
+  bool _busy = false;
+  String? _result;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  @override
+  void dispose() {
+    _admissionCtrl.dispose();
+    _nameCtrl.dispose();
+    _rollCtrl.dispose();
+    _genderCtrl.dispose();
+    _guardianCtrl.dispose();
+    _bloodCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadClasses() async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final list = await api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = list;
+        if (_classId == null && list.isNotEmpty) {
+          _classId = '${(list.first as Map)['id']}';
+        }
+      });
+    } catch (_) {
+      // Classes are best-effort; the class dropdown can stay empty and the
+      // teacher can still submit (classId is optional in the DTO).
+    }
+  }
+
+  InputDecoration _dec(String label, String hint) {
+    final cs = Theme.of(context).colorScheme;
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      isDense: true,
+      filled: true,
+      fillColor: cs.surfaceContainerLow,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  /// REAL create (C24): POST /school/students via [Api.createStudent]. The body
+  /// matches the school-data CreateStudentDto (camelCase). admissionNo +
+  /// fullName are required server-side. Success/error are surfaced honestly.
+  Future<void> _submit() async {
+    final api = widget.api;
+    if (api == null) {
+      await showBlockedDialog(context, 'Add student',
+          'No API connection is available for this screen, so the student '
+          'cannot be added.');
+      return;
+    }
+    final admission = _admissionCtrl.text.trim();
+    final fullName = _nameCtrl.text.trim();
+    if (admission.isEmpty || fullName.isEmpty) {
+      setState(() => _error =
+          'Admission number and student name are both required.');
+      return;
+    }
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _result = null;
+    });
+    final roll = int.tryParse(_rollCtrl.text.trim());
+    final body = <String, dynamic>{
+      'admissionNo': admission,
+      'fullName': fullName,
+      if (roll != null) 'rollNo': roll,
+      if (_genderCtrl.text.trim().isNotEmpty)
+        'gender': _genderCtrl.text.trim(),
+      if (_guardianCtrl.text.trim().isNotEmpty)
+        'guardian': _guardianCtrl.text.trim(),
+      if (_bloodCtrl.text.trim().isNotEmpty)
+        'bloodGroup': _bloodCtrl.text.trim(),
+      if (_classId != null && _classId!.isNotEmpty) 'classId': _classId,
+    };
+    try {
+      final data = await api.createStudent(body);
+      if (!mounted) return;
+      setState(() {
+        _result = 'Student added'
+            '${data['id'] != null ? ' (${data['id']})' : ''}';
+        _admissionCtrl.clear();
+        _nameCtrl.clear();
+        _rollCtrl.clear();
+        _genderCtrl.clear();
+        _guardianCtrl.clear();
+        _bloodCtrl.clear();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not add student: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// HONEST-BLOCK: the only student-photo write endpoint is vendor-scoped.
+  Future<void> _capturePhoto() => showBlockedDialog(
+      context,
+      'Student photo',
+      'No teacher-scoped photo endpoint exists. The only student-photo write '
+          'is POST /clients/:clientId/photos, which is @RequireScope(vendor) — '
+          'not reachable with a teacher token. Photo capture is part of the '
+          'vendor proof-reading flow, so it is omitted here rather than faked.');
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1093,33 +1623,99 @@ class TeacherAddStudentScreen extends StatelessWidget {
       children: [
         SectionHead('Add Student',
             trailing: StatusChip('Assigned classes', dot: true)),
-        Text('Generate a secure enrollment link for a student in one of your '
-            'classes.',
+        Text('Add a student to one of your assigned classes (C24).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        SectionCard(
+          padding: const EdgeInsets.all(16),
+          children: [
+            DropdownButtonFormField<String>(
+              value: _classId,
+              decoration: const InputDecoration(
+                labelText: 'Class',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final c in _classes)
+                  DropdownMenuItem<String>(
+                    value: '${c['id']}',
+                    child: Text(
+                        '${c['name'] ?? c['classScope'] ?? c['id']}'),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _classId = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _admissionCtrl,
+              decoration: _dec('Admission number', 'e.g. ADM-007'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _nameCtrl,
+              decoration: _dec('Student name', 'Full name'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _rollCtrl,
+              keyboardType: TextInputType.number,
+              decoration: _dec('Roll number (optional)', 'e.g. 12'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _guardianCtrl,
+              decoration: _dec('Guardian (optional)', 'Guardian name'),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _genderCtrl,
+                    decoration: _dec('Gender (optional)', 'e.g. Female'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _bloodCtrl,
+                    decoration: _dec('Blood group (optional)', 'e.g. O+'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            PrButton(_busy ? 'Adding\u2026' : 'Add student',
+                icon: Icons.person_add_alt, onTap: _busy ? null : _submit),
+            if (_result != null) ...[
+              const SizedBox(height: 12),
+              Text(_result!,
+                  style: TextStyle(
+                      fontSize: M3Type.small,
+                      fontWeight: FontWeight.w600,
+                      color: cs.primary)),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: TextStyle(fontSize: M3Type.small, color: cs.error)),
+            ],
+          ],
+        ),
         const SizedBox(height: 12),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            _kv(context, 'Class', 'Class 10-A'),
-            _kv(context, 'Scope', 'Assigned (BR-046)'),
-            _kv(context, 'Link expiry', '72 hours'),
-            _kv(context, 'Generated by', TData.name),
+            Text('Student photo',
+                style: TextStyle(
+                    fontSize: M3Type.listSub,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface)),
+            const SizedBox(height: 8),
+            PrButton('Capture / attach photo',
+                icon: Icons.camera_alt_outlined, outlined: true,
+                onTap: _capturePhoto),
           ],
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: InputDecoration(
-            labelText: 'Student name',
-            hintText: 'Full name',
-            isDense: true,
-            filled: true,
-            fillColor: cs.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -1140,38 +1736,10 @@ class TeacherAddStudentScreen extends StatelessWidget {
         PrBanner(
           icon: Icons.info_outline,
           child: Text(
-              'The link lets the guardian complete the enrollment. The teacher '
-              'only adds students within their assigned classes (C24).'),
+              'The teacher only adds students within their assigned classes '
+              '(C24). The guardian completes identity details at verification.'),
         ),
       ],
-    );
-  }
-
-  Widget _kv(BuildContext context, String k, String v) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 9),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-              child: Text(k,
-                  style: TextStyle(
-                      fontSize: M3Type.listSub, color: cs.onSurfaceVariant))),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(v,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: M3Type.listSub,
-                    fontWeight: FontWeight.w500,
-                    color: cs.onSurface)),
-          ),
-        ],
-      ),
     );
   }
 }

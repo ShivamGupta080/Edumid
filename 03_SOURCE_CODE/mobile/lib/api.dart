@@ -973,6 +973,15 @@ class Api {
   /// GET /teacher/tickets — complaints for the teacher's school.
   Future<List<dynamic>> teacherTickets() => _teacherList('/teacher/tickets');
 
+  /// POST /complaints — raise a support ticket (C37) for the teacher's own
+  /// school. Body matches CreateComplaintDto: {subject (required, <=200),
+  /// detail?}. The backend sets status='open', raised_by = the caller and
+  /// derives the C44 SLA clocks from the complaint category.
+  /// @RequireScope('client') — the teacher's JWT carries `client`, so a teacher
+  /// may raise a ticket for their own school. Returns the created `data` map.
+  Future<Map<String, dynamic>> teacherRaiseTicket(Map<String, dynamic> body) =>
+      _schoolPost('/complaints', body);
+
   /// GET /teacher/deadlines — honest-empty until a deadline table exists.
   Future<Map<String, dynamic>> teacherDeadlines() => _sectionMap('/teacher/deadlines');
 

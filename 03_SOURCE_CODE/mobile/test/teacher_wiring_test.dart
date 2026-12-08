@@ -7,8 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/teacher/teacher_ops.dart';
 
-/// §23.9 wiring regression guards for the four teacher dead/missing controls:
+/// §23.9 wiring regression guards for the teacher dead/missing controls.
 ///
+/// Batch-1 (commit bcb2afd):
 /// 1. `nt-publish`   — Notice screen 'Post notice'  -> [Api.createNotice]
 ///                     (POST /school/notices)
 /// 2. `sms-send`     — SMS screen 'Send SMS'        -> HONEST-BLOCK
@@ -18,6 +19,22 @@ import 'package:edumid_app/teacher/teacher_ops.dart';
 ///                     (POST /staff/gate-scan — server-side record resolve)
 /// 4. `report-export`— Reports screen 'Export CSV'  -> [Api.exportSchoolReportsCsv]
 ///                     (GET /school/reports/export?format=csv)
+///
+/// Batch-2 (§23.9 gap closure):
+/// 5. `ticket-raise`     — Support screen 'Raise a ticket' -> [Api.teacherRaiseTicket]
+///                         (POST /complaints, @RequireScope('client'), C37)
+/// 6. `submit-student-full` — Add-Student 'Add student' -> [Api.createStudent]
+///                         (POST /school/students, @RequireScope('client'), C24)
+///    `ns-photo-*`       — Add-Student photo -> HONEST-BLOCK
+///                         (only POST /clients/:clientId/photos exists and it is
+///                         @RequireScope('vendor') — unreachable for a teacher)
+/// 7. `att-all`          — Attendance 'Mark all present' -> [Api.bulkAttendance]
+///                         (POST /attendance/bulk, @RequireScope('client'))
+///    `att-draft`        — HONEST-BLOCK (no draft endpoint in the contract)
+///    `att-reset`        — HONEST-BLOCK (no bulk-clear/unmark endpoint)
+///    `att-correction`   — HONEST-BLOCK (PATCH /attendance/:id/override is
+///                         gated by `canOverride`; a teacher is rejected 403
+///                         OVERRIDE_NOT_PERMITTED, C16)
 ///
 /// Every test asserts the REAL api method was invoked with the real payload —
 /// no fake success is rendered anywhere. A hand-rolled `implements Api` stub
@@ -59,6 +76,57 @@ class _RecordingApi implements Api {
       }
     };
   }
+
+  // ── Batch-2 stubs ──────────────────────────────────────────────────────────
+  // The teacher's REAL assigned classes (GET /school/classes) — drives the
+  // Add-Student + attendance-helper class pickers.
+  @override
+  Future<List<dynamic>> schoolClasses({bool deleted = false}) async {
+    calls.add('schoolClasses');
+    return [
+      {'id': 'cls-10a', 'name': 'Class 10-A', 'classScope': '10-A'},
+      {'id': 'cls-10b', 'name': 'Class 10-B', 'classScope': '10-B'},
+    ];
+  }
+
+  // The REAL roster of one class (GET /attendance/roster/:classId) — drives
+  // 'Mark all present' (att-all).
+  @override
+  Future<List<dynamic>> attendanceRoster(String classId) async {
+    calls.add('attendanceRoster');
+    return [
+      {'id': 'st-1', 'fullName': 'Asha Kumar', 'admissionNo': 'ADM-001'},
+      {'id': 'st-2', 'fullName': 'Ravi Menon', 'admissionNo': 'ADM-002'},
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> bulkAttendance(Map<String, dynamic> body) async {
+    calls.add('bulkAttendance');
+    bodies.add(body);
+    return {'id': 'att-bulk', 'saved': body['marks']?.length ?? 0};
+  }
+
+  @override
+  Future<Map<String, dynamic>> createStudent(Map<String, dynamic> body) async {
+    calls.add('createStudent');
+    bodies.add(body);
+    return {'id': 'stu-new', 'admissionNo': body['admissionNo']};
+  }
+
+  @override
+  Future<Map<String, dynamic>> teacherRaiseTicket(
+      Map<String, dynamic> body) async {
+    calls.add('teacherRaiseTicket');
+    bodies.add(body);
+    return {
+      'id': 'tkt-new',
+      'subject': body['subject'],
+      'detail': body['detail'],
+      'status': 'open',
+      'created_at': '2026-12-08',
+    };
+  }
 }
 
 void main() {
@@ -70,6 +138,12 @@ void main() {
         MaterialApp(home: Scaffold(body: child)));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
+  }
+
+  /// Dismiss an open [showBlockedDialog] (its button is labelled 'Got it').
+  Future<void> dismissBlocked(WidgetTester tester) async {
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
   }
 
   testWidgets(
@@ -160,5 +234,147 @@ void main() {
         reason: 'the teacher must be told the real export happened');
     expect(clip, 'class,section,photos,verification\n1,A,10,Complete\n',
         reason: 'the clipboard must hold the server CSV, not fake data');
+  });
+
+  testWidgets(
+      'GAP ticket-raise: Raise a ticket opens the composer and calls '
+      'Api.teacherRaiseTicket (POST /complaints) with subject+detail, then the '
+      'raised ticket appears in the list', (tester) async {
+    final api = _RecordingApi();
+    await pump(tester, TeacherSupportScreen(api: api));
+
+    await tester.tap(find.text('Raise a ticket'));
+    await tester.pumpAndSettle();
+    expect(find.text('New support ticket'), findsOneWidget,
+        reason: 'the composer dialog must open');
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Subject'), 'Printer offline');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Details'), 'Lab printer is offline.');
+    await tester.tap(find.text('Raise ticket'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, contains('teacherRaiseTicket'),
+        reason: 'Raise a ticket must hit the real POST /complaints endpoint');
+    expect(api.bodies.last['subject'], 'Printer offline');
+    expect(api.bodies.last['detail'], 'Lab printer is offline.');
+    expect(find.textContaining('Printer offline'), findsWidgets,
+        reason: 'the ticket the teacher just raised must appear in the list');
+  });
+
+  testWidgets(
+      'GAP submit-student-full: Add student calls Api.createStudent '
+      '(POST /school/students) with the CreateStudentDto fields',
+      (tester) async {
+    final api = _RecordingApi();
+    await pump(tester, TeacherAddStudentScreen(api: api));
+
+    // Pick a real assigned class (GET /school/classes -> cls-10a).
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class 10-A').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Admission number'), 'ADM-042');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Student name'), 'Meera Nair');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Guardian (optional)'), 'Rajan Nair');
+
+    await tester.tap(find.text('Add student'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, contains('createStudent'),
+        reason: 'Add student must call the real createStudent endpoint');
+    expect(api.bodies.last['admissionNo'], 'ADM-042');
+    expect(api.bodies.last['fullName'], 'Meera Nair');
+    expect(api.bodies.last['guardian'], 'Rajan Nair');
+    expect(api.bodies.last['classId'], 'cls-10a',
+        reason: 'the chosen real assigned class id must be sent');
+    expect(find.textContaining('Student added'), findsOneWidget,
+        reason: 'success must be a real post-create confirmation');
+  });
+
+  testWidgets(
+      'GAP ns-photo-*: student photo is an HONEST-BLOCK — the only photo write '
+      'is vendor-scoped, so it never calls createStudent or any upload',
+      (tester) async {
+    final api = _RecordingApi();
+    await pump(tester, TeacherAddStudentScreen(api: api));
+
+    await tester.tap(find.text('Capture / attach photo'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('No teacher-scoped photo endpoint exists'),
+        findsOneWidget,
+        reason: 'the honest vendor-only reason must be shown, not a fake upload');
+    expect(api.calls, isNot(contains('createStudent')),
+        reason: 'no student should be created by a photo tap');
+  });
+
+  testWidgets(
+      'GAP att-all: Mark all present calls Api.bulkAttendance '
+      '(POST /attendance/bulk) marking every rostered student present for today',
+      (tester) async {
+    final api = _RecordingApi();
+    await pump(tester, TeacherAttDetailScreen(api: api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mark all present'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, contains('bulkAttendance'),
+        reason: 'Mark all present must call the real bulk endpoint');
+    expect(api.bodies.last['class_id'], 'cls-10a');
+    final now = DateTime.now();
+    final two = (int v) => v.toString().padLeft(2, '0');
+    expect(api.bodies.last['att_date'], '${now.year}-${two(now.month)}-${two(now.day)}');
+    expect(
+      api.bodies.last['marks'],
+      [
+        {'student_id': 'st-1', 'status': 'present'},
+        {'student_id': 'st-2', 'status': 'present'},
+      ],
+      reason: 'every rostered student is marked present, keyed by real id',
+    );
+    expect(find.textContaining('marked present'), findsOneWidget,
+        reason: 'a real post-save confirmation must be shown');
+  });
+
+  testWidgets(
+      'GAP att-draft/att-reset/att-correction: each is an HONEST-BLOCK — an '
+      'explicit reason is shown and no attendance api is invoked',
+      (tester) async {
+    final api = _RecordingApi();
+    await pump(tester, TeacherAttDetailScreen(api: api));
+    await tester.pumpAndSettle();
+
+    // att-draft
+    await tester.tap(find.text('Save as draft'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No attendance draft endpoint exists'),
+        findsOneWidget);
+    await dismissBlocked(tester);
+
+    // att-reset
+    await tester.tap(find.text('Reset marks'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No attendance reset/unmark endpoint exists'),
+        findsOneWidget);
+    await dismissBlocked(tester);
+
+    // att-correction — override is Principal/delegated-only (403 for teacher)
+    await tester.tap(find.text('Flag correction'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Principal audited override'), findsOneWidget);
+    expect(find.textContaining('OVERRIDE_NOT_PERMITTED'), findsOneWidget);
+    await dismissBlocked(tester);
+
+    expect(api.calls, isNot(contains('bulkAttendance')),
+        reason: 'the honest-block helpers must not hit bulkAttendance');
+    expect(api.calls, isNot(contains('overrideAttendance')),
+        reason: 'the teacher has no override authority (403) — never called');
   });
 }

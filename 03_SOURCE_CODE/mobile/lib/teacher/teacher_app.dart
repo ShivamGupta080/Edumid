@@ -124,7 +124,7 @@ class _TeacherAppState extends State<TeacherApp> {
         'attendance' => TeacherAttendanceScreen(
             api: widget.api,
             initialClass: _classFilter.isEmpty ? null : _classFilter),
-        'attdetail' => const TeacherAttDetailScreen(),
+        'attdetail' => TeacherAttDetailScreen(api: widget.api),
         'verify' => TeacherVerifyScreen(onOpenStudent: _openStudent),
         'proof' => TeacherProofScreen(
             onOpenStudent: _openStudent,
@@ -142,7 +142,7 @@ class _TeacherAppState extends State<TeacherApp> {
         'corrdetail' => TeacherCorrDetailScreen(requestId: _requestId),
         'timetable' => const TeacherTimetableScreen(),
         'reports' => TeacherReportsScreen(api: widget.api),
-        'support' => const TeacherSupportScreen(),
+        'support' => TeacherSupportScreen(api: widget.api),
         'notifications' => TeacherNotificationsScreen(api: widget.api),
         'profile' => TeacherProfileScreen(api: widget.api),
         'products' => TeacherProductsScreen(onOpenProduct: (id) {
@@ -151,7 +151,7 @@ class _TeacherAppState extends State<TeacherApp> {
           }),
         'product' => TeacherProductScreen(productId: _productId),
         'social' => const TeacherSocialScreen(),
-        'addstudent' => const TeacherAddStudentScreen(),
+        'addstudent' => TeacherAddStudentScreen(api: widget.api),
         'smssend' => TeacherSmsSendScreen(api: widget.api),
         'qrscan' => TeacherQrScanScreen(api: widget.api),
         'noticenew' => TeacherNoticeNewScreen(api: widget.api),
