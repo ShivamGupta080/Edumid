@@ -18,6 +18,7 @@ import '../m3/m3_motion.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'staff_data.dart';
+import 'staff_me.dart';
 
 String _inr(num n) {
   final s = n.toInt().toString();
@@ -32,9 +33,38 @@ String _inr(num n) {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// A. Dashboard / Home
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffHomeScreen extends StatelessWidget {
-  const StaffHomeScreen({super.key, required this.onOpen});
+class StaffHomeScreen extends StatefulWidget {
+  const StaffHomeScreen({super.key, required this.api, required this.onOpen});
+  final Api api;
   final void Function(String route) onOpen;
+
+  @override
+  State<StaffHomeScreen> createState() => _StaffHomeScreenState();
+}
+
+class _StaffHomeScreenState extends State<StaffHomeScreen> {
+  /// Live identity (GET /staff/me) replacing the prototype's sample hero.
+  late final StaffMeController _me;
+
+  @override
+  void initState() {
+    super.initState();
+    _me = StaffMeController(widget.api);
+    _me.addListener(_onMe);
+    _me.load();
+  }
+
+  void _onMe() => setState(() {});
+
+  @override
+  void dispose() {
+    _me.removeListener(_onMe);
+    _me.dispose();
+    super.dispose();
+  }
+
+  /// Kept as a getter so the existing `onOpen(...)` call sites are unchanged.
+  void Function(String route) get onOpen => widget.onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +74,20 @@ class StaffHomeScreen extends StatelessWidget {
         : now.hour < 17
             ? 'Good afternoon'
             : 'Good evening';
+    // Loading spinner + honest error-retry for the wired identity read
+    // (PrError pattern). The role-perm-gated stat/quick tiles below are the
+    // prototype's client config (no staff endpoint) and are unchanged.
+    if (_me.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_me.error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [
+          PrError(message: _me.error!, onRetry: _me.load),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -142,7 +186,7 @@ class StaffHomeScreen extends StatelessWidget {
               color: cs.onPrimaryContainer,
             ),
             child: Text(
-              m3Initials(SData.name),
+              _me.initials,
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
@@ -164,7 +208,7 @@ class StaffHomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  SData.name,
+                  _me.fullName,
                   style: TextStyle(
                     fontSize: M3Type.heroName,
                     fontWeight: FontWeight.w600,
@@ -173,7 +217,7 @@ class StaffHomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${SData.designation} \u00b7 ${SData.employeeId}',
+                  '${_me.designation} \u00b7 ${_me.employeeId}',
                   style: TextStyle(
                     fontSize: M3Type.heroSub,
                     color: cs.onPrimaryContainer.withOpacity(0.85),
@@ -194,7 +238,7 @@ class StaffHomeScreen extends StatelessWidget {
                           size: 15, color: cs.primaryContainer),
                       const SizedBox(width: 5),
                       Text(
-                        SData.school,
+                        _me.schoolName,
                         style: TextStyle(
                           fontSize: M3Type.chip,
                           fontWeight: FontWeight.w500,
@@ -213,7 +257,7 @@ class StaffHomeScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    SData.roleName,
+                    _me.role,
                     style: TextStyle(
                       fontSize: M3Type.chip,
                       fontWeight: FontWeight.w600,
@@ -1535,14 +1579,52 @@ class StaffNotificationsScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// C. Profile (read-only + honest-blocked edit/lock/send/print/change-password)
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffProfileScreen extends StatelessWidget {
+class StaffProfileScreen extends StatefulWidget {
   const StaffProfileScreen({super.key, required this.api, required this.onBlocked});
   final Api api;
   final void Function(String title, String reason) onBlocked;
 
   @override
+  State<StaffProfileScreen> createState() => _StaffProfileScreenState();
+}
+
+class _StaffProfileScreenState extends State<StaffProfileScreen> {
+  /// Live identity (GET /staff/me) replacing the prototype's sample profile.
+  late final StaffMeController _me;
+
+  @override
+  void initState() {
+    super.initState();
+    _me = StaffMeController(widget.api);
+    _me.addListener(_onMe);
+    _me.load();
+  }
+
+  void _onMe() => setState(() {});
+
+  @override
+  void dispose() {
+    _me.removeListener(_onMe);
+    _me.dispose();
+    super.dispose();
+  }
+
+  // Kept as getters so the existing `api` / `onBlocked` call sites are unchanged.
+  Api get api => widget.api;
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_me.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_me.error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _me.error!, onRetry: _me.load)],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1565,7 +1647,7 @@ class StaffProfileScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: cs.onPrimaryContainer,
                 ),
-                child: Text(m3Initials(SData.name),
+                child: Text(_me.initials,
                     style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
@@ -1576,12 +1658,12 @@ class StaffProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(SData.name,
+                    Text(_me.fullName,
                         style: TextStyle(
                             fontSize: M3Type.heroName,
                             fontWeight: FontWeight.w600,
                             color: cs.onPrimaryContainer)),
-                    Text('${SData.designation} \u00b7 ${SData.department}',
+                    Text('${_me.designation} \u00b7 ${_me.department}',
                         style: TextStyle(
                             fontSize: M3Type.heroSub,
                             color: cs.onPrimaryContainer.withOpacity(0.85))),
@@ -1599,7 +1681,7 @@ class StaffProfileScreen extends StatelessWidget {
                           Icon(Icons.verified_user,
                               size: 15, color: cs.primaryContainer),
                           const SizedBox(width: 5),
-                          Text(SData.school,
+                          Text(_me.schoolName,
                               style: TextStyle(
                                   fontSize: M3Type.chip,
                                   fontWeight: FontWeight.w500,
@@ -1644,30 +1726,29 @@ class StaffProfileScreen extends StatelessWidget {
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Full name', SData.name),
-            _kv(context, 'Gender', SData.gender),
-            _kv(context, 'Date of birth', SData.dob),
-            _kv(context, 'Mobile', SData.mobile),
-            _kv(context, 'Alternate mobile', SData.altMobile),
-            _kv(context, 'Email', SData.email),
-            _kv(context, 'Address', '${SData.address} \u00b7 ${SData.pin}'),
-            _kv(context, 'Emergency contact',
-                '${SData.emergName} \u00b7 ${SData.emergRelation} \u00b7 ${SData.emergMobile}'),
+            _kv(context, 'Full name', _me.fullName),
+            _kv(context, 'Gender', kStaffEmpty),
+            _kv(context, 'Date of birth', kStaffEmpty),
+            _kv(context, 'Mobile', _me.phone),
+            _kv(context, 'Alternate mobile', kStaffEmpty),
+            _kv(context, 'Email', _me.email),
+            _kv(context, 'Address', kStaffEmpty),
+            _kv(context, 'Emergency contact', kStaffEmpty),
           ],
         ),
         SectionHead('Employment details', marginTop: 16),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Employee ID', SData.employeeId, readOnly: true),
-            _kv(context, 'School', SData.school),
-            _kv(context, 'Campus', SData.campus),
-            _kv(context, 'Designation', SData.designation),
-            _kv(context, 'Department', SData.department),
-            _kv(context, 'Staff role', SData.roleName),
-            _kv(context, 'Employment type', SData.employmentType),
-            _kv(context, 'Joining date', SData.joiningDate),
-            _kv(context, 'Employment status', SData.employmentStatus),
+            _kv(context, 'Employee ID', _me.employeeId, readOnly: true),
+            _kv(context, 'School', _me.schoolName),
+            _kv(context, 'Campus', kStaffEmpty),
+            _kv(context, 'Designation', _me.designation),
+            _kv(context, 'Department', _me.department),
+            _kv(context, 'Staff role', _me.role),
+            _kv(context, 'Employment type', kStaffEmpty),
+            _kv(context, 'Joining date', kStaffEmpty),
+            _kv(context, 'Employment status', _me.status),
           ],
         ),
         SectionHead('Assigned permissions', marginTop: 16),
@@ -1682,7 +1763,7 @@ class StaffProfileScreen extends StatelessWidget {
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Mobile (registered)', SData.mobile),
+            _kv(context, 'Mobile (registered)', _me.phone),
             _kv(context, 'Password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
           ],
         ),
@@ -1698,7 +1779,7 @@ class StaffProfileScreen extends StatelessWidget {
         PrBanner(
           icon: Icons.lock_outline,
           child: Text(
-              'This ${SData.roleName} role is assigned by the Principal. Access '
+              'This ${_me.role} role is assigned by the Principal. Access '
               'is server-side enforced (C23 \u00b7 C28) \u2014 hiding buttons is '
               'never enough. Staff is a separate role from Vendor Field '
               'Executive (C35).'),

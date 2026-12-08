@@ -9,10 +9,12 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'staff_data.dart';
+import 'staff_me.dart';
 
 String _inr(num n) {
   final s = n.toInt().toString();
@@ -30,9 +32,11 @@ String _inr(num n) {
 class StaffInvoicesScreen extends StatelessWidget {
   const StaffInvoicesScreen({
     super.key,
+    required this.api,
     required this.onOpenInvoice,
     required this.onBlocked,
   });
+  final Api api;
   final void Function(String id) onOpenInvoice;
   final void Function(String title, String reason) onBlocked;
 
@@ -86,23 +90,7 @@ class StaffInvoicesScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(_inr(SData.wallet['balance'] as num),
-                style: TextStyle(
-                    fontSize: M3Type.kpiNumber,
-                    fontWeight: FontWeight.w700,
-                    color: cs.primary)),
-            Text('Client wallet balance (C76) \u00b7 accounting ledger, not '
-                'withdrawable cash',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 8),
-            for (final l in (SData.wallet['ledger'] as List).reversed)
-              _ledgerRow(context, l),
-          ],
-        ),
+        StaffWalletCard(api: api),
         const SizedBox(height: 12),
         for (var i = 0; i < list.length; i++) ...[
           _invCard(context, list[i]),
@@ -132,40 +120,6 @@ class StaffInvoicesScreen extends StatelessWidget {
                   color: cs.primary)),
           Text(l,
               style: TextStyle(fontSize: M3Type.kpiLabel, color: cs.onSurfaceVariant)),
-        ],
-      ),
-    );
-  }
-
-  Widget _ledgerRow(BuildContext context, dynamic l) {
-    final cs = Theme.of(context).colorScheme;
-    final m = l is Map ? l : const <dynamic, dynamic>{};
-    final amt = (m['amount'] as num).toInt();
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${m['type']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub, color: cs.onSurface)),
-                Text('${m['ref']} \u00b7 ${m['date']}',
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          Text('${amt < 0 ? '-' : ''}${_inr(amt.abs())}',
-              style: TextStyle(
-                  fontSize: M3Type.listSub,
-                  fontWeight: FontWeight.w600,
-                  color: amt < 0 ? cs.error : cs.primary)),
         ],
       ),
     );
@@ -1439,6 +1393,89 @@ class StaffMoreScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The staff wallet card — live GET /staff/wallet (the real `wallets` table),
+/// replacing the prototype's sample balance + invented ledger rows.
+///
+/// The endpoint returns only {balance, updatedAt, ledgerEntries} — the ledger
+/// ENTRY COUNT, not the individual ledger rows — so this card shows the REAL
+/// balance + entry count and an HONEST empty ledger (it never invents rows).
+/// When the school has no wallet the endpoint answers
+/// `{data:null, meta:{available:false}}` and the card shows the honest
+/// unavailable state. Loading spinner + PrError retry match the other reads.
+class StaffWalletCard extends StatefulWidget {
+  const StaffWalletCard({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<StaffWalletCard> createState() => _StaffWalletCardState();
+}
+
+class _StaffWalletCardState extends State<StaffWalletCard> {
+  late final StaffMeController _me;
+
+  @override
+  void initState() {
+    super.initState();
+    _me = StaffMeController(widget.api);
+    _me.addListener(_onMe);
+    _me.load();
+  }
+
+  void _onMe() => setState(() {});
+
+  @override
+  void dispose() {
+    _me.removeListener(_onMe);
+    _me.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final balanceStyle = TextStyle(
+        fontSize: M3Type.kpiNumber,
+        fontWeight: FontWeight.w700,
+        color: cs.primary);
+    final subStyle =
+        TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant);
+    final tinyStyle =
+        TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant);
+
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (_me.loading)
+          const Center(child: CircularProgressIndicator())
+        else if (_me.walletError != null) ...[
+          PrError(message: _me.walletError!, onRetry: _me.load),
+        ] else if (!_me.walletReady) ...[
+          Text(kStaffEmpty, style: balanceStyle),
+          Text(
+              'Client wallet (C76) \u00b7 not available for this school'
+              '${_me.walletReason == null ? '' : ' \u00b7 ${_me.walletReason}'}',
+              style: subStyle),
+        ] else ...[
+          Text(_inr(_me.walletBalance ?? 0), style: balanceStyle),
+          Text('Client wallet balance (C76) \u00b7 accounting ledger, not '
+              'withdrawable cash', style: subStyle),
+          const SizedBox(height: 8),
+          Text(
+              'Ledger entries: ${_me.walletLedgerCount}'
+              ' \u00b7 as of ${_me.walletUpdated}',
+              style: tinyStyle),
+          const SizedBox(height: 6),
+          // Honest empty: the wallet endpoint returns the ledger COUNT only,
+          // never the individual rows — so no ledger lines are fabricated here.
+          Text('Individual ledger lines are not returned by the wallet '
+              'endpoint and are shown honestly empty.', style: tinyStyle),
+        ],
+      ],
     );
   }
 }

@@ -134,13 +134,14 @@ class _StaffAppState extends State<StaffApp> {
   }
 
   Widget _body() => switch (_route) {
-        'home' => StaffHomeScreen(onOpen: _go),
+        'home' => StaffHomeScreen(api: widget.api, onOpen: _go),
         'datahome' => StaffDataHomeScreen(onOpen: _go),
         'tasks' => StaffTasksScreen(onBlocked: _blocked),
         'students' => StaffStudentsScreen(onOpenStudent: _openStudent),
         'student' => StaffStudentDetailScreen(
             studentId: _studentId, onBlocked: _blocked),
         'invoices' => StaffInvoicesScreen(
+            api: widget.api,
             onOpenInvoice: (id) {
               _invoiceId = id;
               _go('invoice');
@@ -179,7 +180,7 @@ class _StaffAppState extends State<StaffApp> {
         'product' => StaffProductScreen(productId: _productId, onBlocked: _blocked),
         'social' => StaffSocialScreen(onBlocked: _blocked),
         // 'gate' / 'manifest' are pushed whole in [_go]; fall back to home.
-        _ => StaffHomeScreen(onOpen: _go),
+        _ => StaffHomeScreen(api: widget.api, onOpen: _go),
       };
 
   void _openStudent(String id) {
