@@ -120,6 +120,18 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   report-export (OwnerReportsScreen Export chip -> api.exportSchoolReportsCsv, teacher-proven pattern).
   No api.dart/backend/principal changes. → accountant LIVE 5→6, owner LIVE 14→17 (3 new LIVE).
 
+## ACCESS GOVERNANCE LIVE + E2E-VERIFIED (2026-12-08, commits 7590f7c + a587936)
+- Backend module (7590f7c) + principal AccessScreen wiring (a587936) both committed.
+- Self-verified: backend school-access.spec 14/14; flutter analyze 0/0, flutter test **75/75**
+  (69 + 6 new principal_access_wiring_test.dart).
+- **E2E on LIVE backend (:3000 rebuilt+restarted, access module served):** principal login →
+  GET /api/v1/school/access → 200 real campus list (superprincipal/driver/staff/teacher/parent/
+  principal with role_key+status+active_sessions, tenant-isolated) · restrict parent →
+  status='restricted' → activate → status='active' (clean round-trip) · **C66 guard LIVE**:
+  restrict principal → 403 CANNOT_RESTRICT_PRINCIPAL.
+- P-151 ("design preview, not persisted") CLOSED — principal access governance now usable from app.
+- Principal security gap (deactivate-user/force-logout/restrict) RESOLVED — LIVE.
+
 ## RCN-12 vs §13.3 RECONCILIATION (principal)
 - **OWNER GATE-1 AUTHORIZED (2026-12-08, user answered "1"): principal app wiring UNBLOCKED.**
   RCN-12 Option 2 ("preserved untouched") is OVERRIDDEN by explicit owner authorization. This lane
