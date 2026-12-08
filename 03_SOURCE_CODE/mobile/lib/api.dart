@@ -1106,6 +1106,24 @@ class Api {
   /// GET /teacher/corrections — correction requests for this teacher/school.
   Future<List<dynamic>> teacherCorrections() => _teacherList('/teacher/corrections');
 
+  /// POST /corrections/:id/teacher-approve — the CLASS-SCOPED teacher review +
+  /// approve (C24). Only a teacher assigned to the correction's class (via
+  /// `user_classes`) may approve, and only while it is `pending`; the scope is
+  /// asserted SERVER-SIDE (a non-assigned teacher is rejected 403
+  /// NOT_ASSIGNED_TO_CLASS — never faked client-side). Body matches
+  /// TeacherApproveCorrectionDto {note?}. Returns the updated correction row.
+  Future<Map<String, dynamic>> teacherApproveCorrection(
+          String id, {String? note}) =>
+      _schoolPost('/corrections/$id/teacher-approve',
+          note == null ? <String, dynamic>{} : {'note': note});
+
+  /// POST /corrections/:id/reject — the reviewing teacher rejects a correction
+  /// with a reason (C38; a rejected correction never reaches reprint). Body
+  /// matches RejectCorrectionDto {reject_reason} (required, non-empty). Returns
+  /// the updated correction row; throws on non-2xx with the server message.
+  Future<Map<String, dynamic>> rejectCorrection(String id, String reason) =>
+      _schoolPost('/corrections/$id/reject', {'reject_reason': reason});
+
   /// GET /teacher/notifications — the teacher's in-app notifications.
   Future<Map<String, dynamic>> teacherNotifications() => _sectionMap('/teacher/notifications');
 

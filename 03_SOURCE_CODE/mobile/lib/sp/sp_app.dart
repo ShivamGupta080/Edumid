@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../principal/principal_access.dart';
+import '../principal/principal_addclass.dart';
 import '../principal/principal_extras.dart';
 import '../principal/principal_forms.dart';
 import '../principal/principal_members.dart';
@@ -243,6 +245,7 @@ class _SpShellState extends State<_SpShell> {
     'purchase': 'Purchase',
     'idcard': 'ID Card',
     'classes': 'Classes',
+    'addclass': 'Add Class',
     'student': 'Students',
     'data': 'Student Data',
     'datahome': 'Data',
@@ -250,6 +253,8 @@ class _SpShellState extends State<_SpShell> {
     'checkout': 'Checkout',
     'newrequest': 'New Request',
     'newstudent': 'New Student',
+    'newteacher': 'Add Teacher',
+    'newstaff': 'Add Staff',
     'pupdates': 'Product Updates',
   };
 
@@ -369,36 +374,19 @@ class _SpShellState extends State<_SpShell> {
       case 'classes':
         return ClassesScreen(
           api: widget.api,
-          onAddClass: () => _blockedAction(
-            'Add Class',
-            'POST /school/classes is client-scoped and permitted for the Super '
-                'Principal, but the Add Class screen (prototype `addclass`) is '
-                'not wired in this pass — class creation is a campus-Principal '
-                'flow. Class list and delete/restore are live.',
-          ),
+          onAddClass: () => _go('addclass'),
         );
+      case 'addclass':
+        return AddClassScreen(api: widget.api);
       case 'teachers':
-        return TeachersScreen(
-          api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Teacher',
-            'POST /school/teachers is client-scoped and permitted, but teacher '
-                'creation is a campus-Principal flow — the Super Principal '
-                'prototype has no Add Teacher screen in this pass. The teacher '
-                'roster is live.',
-          ),
-        );
+        return TeachersScreen(api: widget.api, onAdd: () => _go('newteacher'));
+      case 'newteacher':
+        return NewMemberScreen(
+            api: widget.api, kind: 'teacher', onDone: _back);
       case 'staff':
-        return StaffScreen(
-          api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Staff',
-            'POST /school/staff is client-scoped and permitted, but staff '
-                'creation is a campus-Principal flow — the Super Principal '
-                'prototype has no Add Staff screen in this pass. The staff '
-                'roster is live.',
-          ),
-        );
+        return StaffScreen(api: widget.api, onAdd: () => _go('newstaff'));
+      case 'newstaff':
+        return NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back);
       case 'transport':
         return TransportScreen(api: widget.api);
       case 'reports':
@@ -440,6 +428,18 @@ class _SpShellState extends State<_SpShell> {
           ),
           onBack: _back,
         );
+      // ── LIVE: confirmed client-scoped endpoints for the Super Principal ──
+      case 'projects':
+        // GET /school/projects (client-scoped, no permission gate) — the
+        // campus's design templates (master designs). The prototype's client-
+        // project stage stats are not exposed by this endpoint and render as
+        // the honest em-dash (C28), never a fabricated count.
+        return SpProjectsScreen(api: widget.api);
+      case 'access':
+        // GET /school/access + POST /school/access/:userId/… — the backend
+        // NATIVE campus-authority set includes super_principal, so the SP may
+        // govern access states on its own campus(es) (C61/C62/C66).
+        return AccessScreen(api: widget.api);
       // ── No confirmed client-scoped endpoint for the Super Principal ──────
       case 'data':
       case 'datahome':
@@ -449,11 +449,9 @@ class _SpShellState extends State<_SpShell> {
               'Super Principal; it is a web-portal tracker. Use Students for '
               'the live roster.',
         );
-      case 'projects':
       case 'studio':
       case 'pupdates':
       case 'social':
-      case 'access':
       case 'activity':
       case 'purchase':
       case 'requests':
@@ -476,10 +474,6 @@ class _SpShellState extends State<_SpShell> {
   /// Honest, per-screen reason for a screen with no confirmed endpoint.
   String _blockedReason(String id) {
     switch (id) {
-      case 'projects':
-        return 'ID-card projects are managed on the web portal — no '
-            'client-scoped school endpoint exists for this prototype screen '
-            '(R-1).';
       case 'studio':
         return 'Card Design Studio is a web-portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -489,9 +483,6 @@ class _SpShellState extends State<_SpShell> {
       case 'social':
         return 'Growth posts are authored on the web portal — no client-scoped '
             'school endpoint (R-1).';
-      case 'access':
-        return 'User access / roles are managed on the web portal — no '
-            'client-scoped school endpoint (R-1).';
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';
