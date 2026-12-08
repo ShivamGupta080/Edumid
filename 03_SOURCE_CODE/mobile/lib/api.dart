@@ -892,6 +892,53 @@ class Api {
           String studentId) =>
       _vendorEnvelope('/vendor/students/$studentId/collection-workflow');
 
+  // ─── Vendor client/project WRITE (Phase B §3.1 · migration 0038) ────────────
+  //
+  // These map to the owner-applied vendor WRITE routes (verified against the
+  // live backend):
+  //   POST  /clients        → clients.controller  `client.create` permission
+  //   PATCH /clients/:id    → clients.controller  `client.edit`   permission
+  //   POST  /projects       → projects.controller `project.create` permission
+  //   PATCH /projects/:id   → projects.controller `project.edit`   permission
+  // All four are `@RequireScope('vendor')` + `@RequirePermission(...)`; the
+  // service asserts the owner_vendor_id SERVER-SIDE from the verified `vendor`
+  // claim (own-vendor isolation, empty-not-leak: a foreign id → 404). The
+  // grants are held by main_vendor / vendor_admin (migration 0038 §2) — the
+  // roles that route to [VendorApp]. A role without the key (e.g.
+  // production_manager) gets 403, which the screen surfaces honestly as the
+  // error + Retry state — never a fake success, never invented data.
+
+  /// POST /clients — vendor creates a client (school) it OWNS. Body matches
+  /// CreateClientDto: {schoolCode?, name?, status?, servicingVendorId?}.
+  /// schoolCode is normalized UPPER + trimmed server-side. Returns the created
+  /// `{id, school_code, name, status}` row in `data`. Throws on non-2xx
+  /// (409 SCHOOL_CODE_TAKEN, 403 no permission, 400 VALIDATION).
+  Future<Map<String, dynamic>> createClient(Map<String, dynamic> body) =>
+      _schoolPost('/clients', body);
+
+  /// PATCH /clients/:id — vendor edits a client it OWNS. Body matches
+  /// UpdateClientDto: {name?, status?, servicingVendorId?}. Returns the updated
+  /// `{id, school_code, name, status}` row. A foreign/other-vendor id → 404.
+  Future<Map<String, dynamic>> updateClient(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/clients/$id', body);
+
+  /// POST /projects — vendor creates a project under a client it OWNS. Body
+  /// matches CreateProjectDto: {clientId?, name?, productKind?, status?}. The
+  /// client's ownership is asserted server-side (owner_vendor_id = the verified
+  /// `vendor` claim) — a body-supplied foreign clientId → 404. Returns the
+  /// created `{id, client_id, name, product_kind, status}` row.
+  Future<Map<String, dynamic>> createProject(Map<String, dynamic> body) =>
+      _schoolPost('/projects', body);
+
+  /// PATCH /projects/:id — vendor edits a project whose client it OWNS. Body
+  /// matches UpdateProjectDto: {name?, productKind?, status?}. Returns the
+  /// updated `{id, client_id, name, product_kind, status}` row. A foreign
+  /// project id → 404 (empty-not-leak).
+  Future<Map<String, dynamic>> updateProject(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/projects/$id', body);
+
   // ─── Notifications (user-scoped, any authenticated role) ────────────────────
 
   /// GET /notifications — the signed-in user's in-app notifications.

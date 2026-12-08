@@ -167,7 +167,13 @@ class _VendorAppState extends State<VendorApp> {
             ? _pickSchool()
             : VendorSchoolDetailScreen(
                 api: widget.api,
-                client: _client!, onOpenStudents: _openStudents, onBlocked: _blocked),
+                client: _client!,
+                onOpenStudents: _openStudents,
+                onBlocked: _blocked,
+                onClientChanged: (c) {
+                  if (!mounted) return;
+                  setState(() => _client = c);
+                }),
         'students' => _client == null
             ? _pickSchool()
             : VendorStudentsScreenView(

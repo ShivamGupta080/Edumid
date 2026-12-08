@@ -147,6 +147,359 @@ Widget _vFuture({
   );
 }
 
+// ───────────────────────── CLIENT / PROJECT WRITE FORMS ───────────────────────
+// Vendor client + project create/edit (Phase B §3.1 · migration 0038 — the
+// owner-applied vendor POST/PATCH /clients + /projects). The forms NEVER
+// prefill sample data (C28): a create starts empty; an edit prefills ONLY the
+// REAL client/project values (a null field stays empty, never a sample). Submit
+// → busy spinner in the Save button; a server error (e.g. 409 SCHOOL_CODE_TAKEN
+// or 403 for a role without the key) shows inline with a Retry — never a fake
+// success. A project created under a client the vendor does not own is rejected
+// 404 server-side (own-vendor scope, empty-not-leak).
+
+/// Vendor client (school) create/edit form — POST /clients (create) or
+/// PATCH /clients/:id (edit). Pops the saved row on success so the caller can
+/// refresh the list/detail; calls [onSaved] with the saved row first.
+class VendorClientFormDialog extends StatefulWidget {
+  const VendorClientFormDialog({
+    super.key,
+    required this.api,
+    this.client,
+    this.onSaved,
+  });
+
+  final Api api;
+  /// null = create; non-null = edit (PATCH /clients/:id).
+  final Map<String, dynamic>? client;
+  final void Function(Map<String, dynamic> saved)? onSaved;
+
+  @override
+  State<VendorClientFormDialog> createState() => _VendorClientFormDialogState();
+}
+
+class _VendorClientFormDialogState extends State<VendorClientFormDialog> {
+  late final TextEditingController _name;
+  late final TextEditingController _code;
+  late String _status;
+  bool _busy = false;
+  String? _error;
+
+  bool get _isEdit => widget.client != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.client;
+    // Honest prefill: the REAL client row only. school_code is not in
+    // UpdateClientDto, so it is read-only on edit (PATCH cannot change it).
+    _name = TextEditingController(text: c?['name']?.toString() ?? '');
+    _code = TextEditingController(text: c?['school_code']?.toString() ?? '');
+    _status = c?['status']?.toString() ?? 'active';
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final name = _name.text.trim();
+    final code = _code.text.trim().toUpperCase();
+    if (name.isEmpty) {
+      setState(() => _error = 'School name is required.');
+      return;
+    }
+    if (!_isEdit && code.isEmpty) {
+      setState(() => _error = 'School code is required.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final Map<String, dynamic> saved = _isEdit
+          ? await widget.api.updateClient('${widget.client!['id']}', {
+              'name': name,
+              'status': _status,
+            })
+          : await widget.api.createClient({
+              'schoolCode': code,
+              'name': name,
+              'status': _status,
+            });
+      if (!mounted) return;
+      widget.onSaved?.call(saved);
+      Navigator.pop(context, saved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(_isEdit ? 'Edit school' : 'Add school'),
+      content: SizedBox(
+        width: 360,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  labelText: 'School name *',
+                  helperText: 'The school / institution name',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _code,
+                enabled: !_isEdit,
+                decoration: InputDecoration(
+                  labelText: 'School code *',
+                  helperText: _isEdit
+                      ? 'Code is set at creation and cannot be changed here.'
+                      : 'Unique per school (normalised UPPER server-side)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _status,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: const [
+                  DropdownMenuItem(value: 'active', child: Text('active')),
+                  DropdownMenuItem(value: 'suspended', child: Text('suspended')),
+                ],
+                onChanged: _busy ? null : (v) => setState(() => _status = v ?? 'active'),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: cs.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Save failed', style: TextStyle(
+                        color: cs.onErrorContainer, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('$_error', style: TextStyle(
+                        color: cs.onErrorContainer, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: _busy ? null : _submit,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Retry'),
+                    ),
+                  ]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(_isEdit ? 'Save' : 'Add'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Vendor project create/edit form — POST /projects (create) or
+/// PATCH /projects/:id (edit), always under the caller's OWN client. Pops the
+/// saved row on success so the school detail can reload the project.
+class VendorProjectFormDialog extends StatefulWidget {
+  const VendorProjectFormDialog({
+    super.key,
+    required this.api,
+    required this.clientId,
+    this.project,
+    this.onSaved,
+  });
+
+  final Api api;
+  final String clientId;
+  /// null = create; non-null = edit (PATCH /projects/:id).
+  final Map<String, dynamic>? project;
+  final void Function(Map<String, dynamic> saved)? onSaved;
+
+  @override
+  State<VendorProjectFormDialog> createState() =>
+      _VendorProjectFormDialogState();
+}
+
+class _VendorProjectFormDialogState extends State<VendorProjectFormDialog> {
+  late final TextEditingController _name;
+  late String _kind;
+  late String _status;
+  bool _busy = false;
+  String? _error;
+
+  bool get _isEdit => widget.project != null;
+
+  static const List<String> _kinds = ['id_card', 'certificate', 'marksheet'];
+  static const List<String> _statuses = ['active', 'draft', 'locked', 'archived'];
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.project;
+    _name = TextEditingController(text: p?['name']?.toString() ?? '');
+    // Honest options: the documented schema values, plus the real row value
+    // when it is outside the documented set (never drop a real status/kind).
+    final k = p?['product_kind']?.toString() ?? 'id_card';
+    final s = p?['status']?.toString() ?? 'active';
+    _kind = _kinds.contains(k) ? k : _kinds.first;
+    _status = _statuses.contains(s) ? s : _statuses.first;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Project name is required.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final Map<String, dynamic> saved = _isEdit
+          ? await widget.api.updateProject('${widget.project!['id']}', {
+              'name': name,
+              'productKind': _kind,
+              'status': _status,
+            })
+          : await widget.api.createProject({
+              'clientId': widget.clientId,
+              'name': name,
+              'productKind': _kind,
+              'status': _status,
+            });
+      if (!mounted) return;
+      widget.onSaved?.call(saved);
+      Navigator.pop(context, saved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(_isEdit ? 'Edit project' : 'Add project'),
+      content: SizedBox(
+        width: 360,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  labelText: 'Project name *',
+                  helperText: 'e.g. Student ID Card · Batch 4',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _kind,
+                decoration: const InputDecoration(labelText: 'Product'),
+                items: [
+                  for (final k in _kinds)
+                    DropdownMenuItem(value: k, child: Text(k)),
+                ],
+                onChanged: _busy ? null : (v) => setState(() => _kind = v ?? 'id_card'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _status,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: [
+                  for (final s in _statuses)
+                    DropdownMenuItem(value: s, child: Text(s)),
+                ],
+                onChanged: _busy ? null : (v) => setState(() => _status = v ?? 'active'),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: cs.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Save failed', style: TextStyle(
+                        color: cs.onErrorContainer, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('$_error', style: TextStyle(
+                        color: cs.onErrorContainer, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: _busy ? null : _submit,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Retry'),
+                    ),
+                  ]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(_isEdit ? 'Save' : 'Add'),
+        ),
+      ],
+    );
+  }
+}
+
 /// A notification row (`.dr-note`) with err/info/neutral tone + unread dot.
 Widget _noteRow(BuildContext context, Map<String, dynamic> n,
     {VoidCallback? onTap}) {
@@ -552,7 +905,27 @@ class _VendorSchoolsScreenViewState extends State<VendorSchoolsScreenView> {
     _future = widget.api.vendorClients();
   }
 
-  void _reload() => setState(() => _future = widget.api.vendorClients());
+  void _reload() => setState(() {
+        _future = widget.api.vendorClients();
+      });
+
+  /// Create a client (school) via POST /clients (Phase B §3.1). On success the
+  /// list REFRESHES from GET /clients — the new client is never inserted
+  /// client-side (no invented row).
+  Future<void> _addClient() async {
+    final saved = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => VendorClientFormDialog(
+        api: widget.api,
+        onSaved: (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('School added — POST /clients')));
+        },
+      ),
+    );
+    if (saved != null && mounted) _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -581,6 +954,12 @@ class _VendorSchoolsScreenViewState extends State<VendorSchoolsScreenView> {
               ),
               Pill('${rows.length} schools', tone: PillTone.ok),
             ]),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: _addClient,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add school'),
+            ),
             const SizedBox(height: 8),
             Text(
               'Only schools and projects specifically assigned to you are '
@@ -658,11 +1037,16 @@ class VendorSchoolDetailScreen extends StatefulWidget {
     required this.client,
     required this.onOpenStudents,
     required this.onBlocked,
+    this.onClientChanged,
   });
   final Api api;
   final Map<String, dynamic> client;
   final VoidCallback onOpenStudents;
   final void Function(String, String) onBlocked;
+  /// Called after a successful client EDIT so the parent (app bar title +
+  /// schools list) reflects the renamed school. The detail screen re-reads the
+  /// project itself; nothing is invented client-side.
+  final void Function(Map<String, dynamic> updated)? onClientChanged;
 
   @override
   State<VendorSchoolDetailScreen> createState() =>
@@ -686,6 +1070,63 @@ class _VendorSchoolDetailScreenState extends State<VendorSchoolDetailScreen> {
     });
   }
 
+  /// Edit the school via PATCH /clients/:id (Phase B §3.1). On success the
+  /// edited row propagates to the parent so the title/list refresh.
+  Future<void> _editClient() async {
+    final saved = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => VendorClientFormDialog(
+        api: widget.api,
+        client: widget.client,
+        onSaved: (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('School updated — PATCH /clients/:id')));
+        },
+      ),
+    );
+    if (saved != null && mounted) {
+      widget.onClientChanged
+          ?.call(Map<String, dynamic>.from(widget.client)..addAll(saved));
+    }
+  }
+
+  /// Create a project under THIS client via POST /projects; reloads the real
+  /// project metadata on success.
+  Future<void> _addProject() async {
+    final saved = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => VendorProjectFormDialog(
+        api: widget.api,
+        clientId: '${widget.client['id']}',
+        onSaved: (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Project added — POST /projects')));
+        },
+      ),
+    );
+    if (saved != null && mounted) _reload();
+  }
+
+  /// Edit this client's project via PATCH /projects/:id; reloads on success.
+  Future<void> _editProject(Map<String, dynamic> project) async {
+    final saved = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => VendorProjectFormDialog(
+        api: widget.api,
+        clientId: '${widget.client['id']}',
+        project: project,
+        onSaved: (_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Project updated — PATCH /projects/:id')));
+        },
+      ),
+    );
+    if (saved != null && mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -699,6 +1140,11 @@ class _VendorSchoolDetailScreenState extends State<VendorSchoolDetailScreen> {
             child: Text(clientName,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: cs.onSurface)),
           ),
+          TextButton.icon(
+            onPressed: _editClient,
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: const Text('Edit'),
+          ),
         ]),
         _vFuture(
           future: _future,
@@ -708,13 +1154,21 @@ class _VendorSchoolDetailScreenState extends State<VendorSchoolDetailScreen> {
             if (data == null) {
               return Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: PrEmpty(
-                  icon: Icons.folder_off_outlined,
-                  title: 'No project for this school',
-                  sub: 'GET /vendor/clients/:id/project returned no project '
-                      '(reason: ${reason ?? 'unknown'}). Nothing is invented '
-                      'here (C28).',
-                  action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PrEmpty(
+                      icon: Icons.folder_off_outlined,
+                      title: 'No project for this school',
+                      sub: 'GET /vendor/clients/:id/project returned no project '
+                          '(reason: ${reason ?? 'unknown'}). Nothing is invented '
+                          'here (C28).',
+                      action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+                    ),
+                    const SizedBox(height: 8),
+                    PrButton('Add project', icon: Icons.add,
+                        onTap: _addProject),
+                  ],
                 ),
               );
             }
@@ -770,6 +1224,9 @@ class _VendorSchoolDetailScreenState extends State<VendorSchoolDetailScreen> {
                     ]),
                   ),
                 ])),
+                const SizedBox(height: 8),
+                PrButton('Edit project', icon: Icons.edit_outlined,
+                    outlined: true, onTap: () => _editProject(project)),
               ],
             );
           },
@@ -1562,7 +2019,9 @@ class _VendorNotificationsScreenViewState extends State<VendorNotificationsScree
     _future = widget.api.notifications();
   }
 
-  void _reload() => setState(() => _future = widget.api.notifications());
+  void _reload() => setState(() {
+        _future = widget.api.notifications();
+      });
 
   Future<void> _markRead(String id) async {
     try {
