@@ -435,6 +435,15 @@ class Api {
   /// Complaints of the caller's own school. GET /school/complaints.
   Future<List<dynamic>> schoolComplaints() => _schoolList('/school/complaints');
 
+  /// GET /school/projects — the school's design projects (master designs, incl.
+  /// global ones). Client-scoped. Feeds the Design Studio projects step.
+  Future<List<dynamic>> schoolProjects() => _schoolList('/school/projects');
+
+  /// GET /school/attendance-trend?days=14 — day-by-day present/absent/late for
+  /// the school (client-scoped). Feeds the home attendance-trend chart.
+  Future<List<dynamic>> schoolAttendanceTrend({int days = 14}) =>
+      _schoolList('/school/attendance-trend?days=$days');
+
   /// LIVE GPS — latest fix per driver for the caller's school. Client-scoped.
   /// GET /transport/locations -> `data` list
   /// ({id,name,driver_code,vehicle,route,status,gps_enabled,lat,lng,speed,

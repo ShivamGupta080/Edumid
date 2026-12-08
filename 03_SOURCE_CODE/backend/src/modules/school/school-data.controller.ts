@@ -196,6 +196,20 @@ export class SchoolDataController {
     return this.schoolData.proofs(req.user as AuthedUser);
   }
 
+  /** GET /school/projects — the caller's own school design projects (master designs). */
+  @Get('projects')
+  @RequireScope('client')
+  async projects(@Req() req: any) {
+    return this.schoolData.projects(req.user as AuthedUser);
+  }
+
+  /** GET /school/attendance-trend?days=14 — day-by-day present/absent/late for the school. */
+  @Get('attendance-trend')
+  @RequireScope('client')
+  async attendanceTrend(@Req() req: any, @Query('days') days?: string) {
+    return this.schoolData.attendanceTrend(req.user as AuthedUser, Number(days) || 14);
+  }
+
   /** GET /school/notices — the caller's own school notices. */
   @Get('notices')
   @RequireScope('client')

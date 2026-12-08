@@ -871,6 +871,62 @@ export class SchoolDataService {
     };
   }
 
+  /** GET /school/projects — the caller's own school design projects (master designs). */
+  async projects(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT t.id, t.name, t.product_kind, t.client_id,
+              COUNT(tv.id)::int AS version_count, MAX(tv.version) AS latest_version,
+              MAX(tv.created_at) AS updated_at
+         FROM templates t
+         LEFT JOIN template_versions tv ON tv.template_id = t.id
+        WHERE t.client_id = $1 OR t.client_id IS NULL
+        GROUP BY t.id, t.name, t.product_kind, t.client_id
+        ORDER BY MAX(tv.created_at) DESC NULLS LAST`,
+      [clientId],
+    );
+    return {
+      data: r.rows.map((t) => ({
+        id: t.id,
+        name: t.name,
+        productKind: t.product_kind,
+        isGlobal: t.client_id === null,
+        versionCount: t.version_count,
+        latestVersion: t.latest_version,
+        updatedAt: t.updated_at,
+      })),
+    };
+  }
+
+  /** GET /school/attendance-trend — day-by-day present/absent/late for the school. */
+  async attendanceTrend(user: AuthedUser, days: number) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const n = Math.min(Number(days) || 14, 60);
+    const r = await this.pool.query(
+      `SELECT a.att_date,
+              COUNT(*) FILTER (WHERE a.status = 'present')::int  AS present,
+              COUNT(*) FILTER (WHERE a.status = 'absent')::int   AS absent,
+              COUNT(*) FILTER (WHERE a.status = 'late')::int     AS late,
+              COUNT(*)::int                                       AS total
+         FROM attendance a
+        WHERE a.client_id = $1 AND a.att_date >= CURRENT_DATE - ($2::int - 1)
+        GROUP BY a.att_date
+        ORDER BY a.att_date`,
+      [clientId, n],
+    );
+    return {
+      data: r.rows.map((d) => ({
+        date: d.att_date,
+        present: d.present,
+        absent: d.absent,
+        late: d.late,
+        total: d.total,
+      })),
+    };
+  }
+
   /** GET /school/notices — the caller's own school notices (newest first). */
   async notices(user: AuthedUser) {
     const clientId = await this.resolveClient(user);
