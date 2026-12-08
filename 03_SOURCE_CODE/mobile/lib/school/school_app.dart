@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import '../principal/principal_addclass.dart';
 import '../principal/principal_extras.dart';
 import '../principal/principal_forms.dart';
 import '../principal/principal_home.dart';
@@ -11,6 +12,7 @@ import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
+import 'school_live.dart';
 import 'school_theme.dart';
 
 /// Config for a single-campus school role app.
@@ -32,13 +34,19 @@ class SchoolRoleConfig {
 ///
 /// LIVE: the shell threads a real [Api] and wires every screen whose
 /// school-scoped endpoint the role may call (verified server-side: each route
-/// is client-scoped and the role holds the client tenant). Screens / actions
-/// with NO confirmed endpoint or permission render the honest blocked state
-/// (R-1/R-2 — never a fake success, never a dead button, never invented
-/// permission). Proof sign-off (needs an ACTIVE `proof.approve` delegation)
-/// and settings save (needs `settings.manage`) are honest-blocked here because
-/// the VP role seed grants `settings.view` but not `settings.manage`, and
-/// sign-off is delegation-gated by AbacGuard.
+/// is client-scoped and the role holds the client tenant; the Vice Principal
+/// is in the backend's SCHOOL_AUTHORITY_ROLES set). LIVE here: the dashboard,
+/// the roster/attendance/orders/etc. reads, Projects (GET /school/projects)
+/// and the Add Class / Add Teacher / Add Staff flows (POST /school/classes,
+/// /school/teachers, /school/staff). Screens / actions with NO confirmed
+/// endpoint or permission render the honest blocked state (R-1/R-2 — never a
+/// fake success, never a dead button, never invented permission). Proof
+/// sign-off (needs an ACTIVE `proof.approve` delegation — the VP is NOT a
+/// native authority), settings save (needs `settings.manage`) and User Access
+/// (GET /school/access is NATIVE-authority-only, NOT_DELEGATOR) are
+/// honest-blocked here because the VP holds `settings.view` but not
+/// `settings.manage`, sign-off is delegation-gated by AbacGuard, and access
+/// states cannot be read by a non-native role.
 class SchoolApp extends StatefulWidget {
   const SchoolApp(
       {super.key, required this.config, required this.api, this.role});
@@ -92,6 +100,7 @@ class _SchoolAppState extends State<SchoolApp> {
     'settings': 'Settings',
     'profile': 'Profile',
     'classes': 'Classes',
+    'addclass': 'Add Class',
     'teachers': 'Teachers',
     'staff': 'Staff',
     'transport': 'Transport',
@@ -109,6 +118,8 @@ class _SchoolAppState extends State<SchoolApp> {
     'requests': 'Requests',
     'newrequest': 'New Request',
     'newstudent': 'New Student',
+    'newteacher': 'Add Teacher',
+    'newstaff': 'Add Staff',
     'checkout': 'Checkout',
     'formset': 'Form Set',
     'invoices': 'Invoices',
@@ -204,31 +215,25 @@ class _SchoolAppState extends State<SchoolApp> {
       case 'classes':
         return ClassesScreen(
           api: widget.api,
-          onAddClass: () => _blockedAction(
-            'Add Class',
-            'POST /school/classes is client-scoped (Vice Principal permitted), '
-                'but the VP prototype has no Add Class screen — class creation '
-                'is a Principal-side flow.',
-          ),
+          onAddClass: () => _go('addclass'),
         );
+      case 'addclass':
+        return AddClassScreen(api: widget.api);
       case 'teachers':
         return TeachersScreen(
           api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Teacher',
-            'POST /school/teachers is client-scoped, but the VP prototype has '
-                'no Add Teacher screen — teacher creation is Principal-side.',
-          ),
+          onAdd: () => _go('newteacher'),
         );
+      case 'newteacher':
+        return NewMemberScreen(
+            api: widget.api, kind: 'teacher', onDone: _back);
       case 'staff':
         return StaffScreen(
           api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Staff',
-            'POST /school/staff is client-scoped, but the VP prototype has no '
-                'Add Staff screen — staff creation is Principal-side.',
-          ),
+          onAdd: () => _go('newstaff'),
         );
+      case 'newstaff':
+        return NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back);
       case 'transport':
         return TransportScreen(api: widget.api);
       case 'reports':
@@ -256,6 +261,14 @@ class _SchoolAppState extends State<SchoolApp> {
         return FormsetScreen(api: widget.api);
       case 'newstudent':
         return NewStudentScreen(api: widget.api, onDone: _back);
+      // ── LIVE: confirmed client-scoped endpoint for the Vice Principal ────
+      case 'projects':
+        // GET /school/projects (client-scoped, NO permission gate, no native
+        // authority check) — the school's design templates (master designs).
+        // The prototype's client-project stage stats are not exposed by this
+        // endpoint and render as the honest em-dash (C28), never a fabricated
+        // count.
+        return SchoolProjectsScreen(api: widget.api);
       // ── No confirmed school-scoped endpoint for the Vice Principal ──────
       case 'data':
       case 'datahome':
@@ -265,11 +278,18 @@ class _SchoolAppState extends State<SchoolApp> {
               'Vice Principal; it is a Principal-managed tracker. Use Students '
               'for the live roster.',
         );
-      case 'projects':
+      case 'access':
+        // GET /school/access is NATIVE campus-authority only — the service
+        // throws 403 NOT_DELEGATOR for a non-native role (the Vice Principal),
+        // so access states can be neither read nor governed. Honest-blocked
+        // (R-1/R-2), never a fake read.
+        return VpBlockedScreen(
+          title: 'Access',
+          reason: _blockedReason('access'),
+        );
       case 'studio':
       case 'pupdates':
       case 'social':
-      case 'access':
       case 'activity':
       case 'purchase':
       case 'requests':
@@ -292,8 +312,9 @@ class _SchoolAppState extends State<SchoolApp> {
   String _blockedReason(String id) {
     switch (id) {
       case 'projects':
-        return 'Projects are managed on the web portal — no client-scoped '
-            'school endpoint exists for this prototype screen (R-1).';
+        // No longer reached — Projects is LIVE (GET /school/projects). Kept
+        // for a defensive fallback only.
+        return 'Projects are LIVE on GET /school/projects (client-scoped).';
       case 'studio':
         return 'Card Design Studio is a web-portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -304,8 +325,10 @@ class _SchoolAppState extends State<SchoolApp> {
         return 'Growth posts are authored on the web portal — no client-scoped '
             'school endpoint (R-1).';
       case 'access':
-        return 'User access / roles are managed on the web portal — no '
-            'client-scoped school endpoint for the Vice Principal (R-1).';
+        return 'GET /school/access is NATIVE campus-authority only — the '
+            'service throws 403 NOT_DELEGATOR for a non-native role. The Vice '
+            'Principal is not a native campus authority, so access states '
+            'cannot be read or governed (R-1/R-2).';
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';
