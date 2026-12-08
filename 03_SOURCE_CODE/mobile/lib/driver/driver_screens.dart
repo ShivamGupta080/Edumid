@@ -906,15 +906,30 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
 // Vehicle (spec C) — D_screenVehicle
 // ─────────────────────────────────────────────────────────────────────────────
 class DriverVehicleScreen extends StatelessWidget {
-  const DriverVehicleScreen({super.key, required this.onBlocked});
+  const DriverVehicleScreen(
+      {super.key, required this.onBlocked, this.driver, this.driverLoaded = false});
   final DriverBlocked onBlocked;
+  /// LIVE: the signed-in driver's own registry row (GET /transport/driver/me).
+  final Map<String, dynamic>? driver;
+  final bool driverLoaded;
 
   @override
   Widget build(BuildContext context) {
+    final d = driver;
+    final live = driverLoaded && d != null;
+    final vehicleNo = live ? '${d['vehicle'] ?? ''}' : DriverData.vehicleNo;
+    final routeName = live ? '${d['route'] ?? ''}' : DriverData.routeName;
+    final reg = live ? '${d['license'] ?? ''}' : DriverData.vehicleReg;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        if (live)
+          const DemoBanner(
+              message: 'Live driver row (GET /transport/driver/me) — assigned '
+                  'vehicle/route. Type/capacity are not in the registry row and '
+                  'stay sample; GPS stays B3-blocked.')
+        else
+          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         SectionHead('Vehicle', marginTop: 0, trailing: StatusChip(DriverData.vehicleStatus, tone: PillTone.ok, icon: Icons.check)),
         const SizedBox(height: 6),
         const Text('View only — a driver cannot edit the assigned vehicle or fleet information.',
@@ -924,10 +939,10 @@ class DriverVehicleScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
             PrKvTable(rows: [
-              MapEntry('Vehicle number', DriverData.vehicleNo),
+              MapEntry('Vehicle number', vehicleNo),
               MapEntry('Vehicle type', DriverData.vehicleType),
-              MapEntry('Registration', DriverData.vehicleReg),
-              MapEntry('Assigned route', DriverData.routeName),
+              MapEntry('Registration', reg),
+              MapEntry('Assigned route', routeName),
               MapEntry('Capacity', DriverData.vehicleCapacity),
               MapEntry('Vehicle status', DriverData.vehicleStatus),
             ]),
@@ -1087,22 +1102,38 @@ class DriverProfileScreen extends StatelessWidget {
     required this.onEdit,
     required this.onLock,
     required this.onBlocked,
+    this.driver,
+    this.driverLoaded = false,
   });
 
   final bool locked;
   final VoidCallback onEdit;
   final VoidCallback onLock;
   final DriverBlocked onBlocked;
+  /// LIVE: the signed-in driver's own registry row (GET /transport/driver/me).
+  final Map<String, dynamic>? driver;
+  final bool driverLoaded;
 
   @override
   Widget build(BuildContext context) {
+    final d = driver;
+    final live = driverLoaded && d != null;
+    final name = live ? '${d['name'] ?? ''}' : DriverData.driverName;
+    final code = live ? '${d['driver_code'] ?? ''}' : DriverData.driverId;
+    final mobile = live ? '${d['mobile'] ?? ''}' : DriverData.driverMobile;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        if (live)
+          const DemoBanner(
+              message: 'Live driver row (GET /transport/driver/me) — name, '
+                  'code, mobile. DOB/address/email are not in the registry row '
+                  'and stay sample.')
+        else
+          const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
         HeroCard(
-          name: DriverData.driverName,
-          subtitle: 'Driver · ${DriverData.driverId}',
+          name: name,
+          subtitle: 'Driver · $code',
           tag: locked ? 'Locked' : 'Editable',
         ),
         const SizedBox(height: 12),
@@ -1111,8 +1142,8 @@ class DriverProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
             PrKvTable(rows: [
-              MapEntry('Full name', DriverData.driverName),
-              MapEntry('Mobile', DriverData.driverMobile),
+              MapEntry('Full name', name),
+              MapEntry('Mobile', mobile),
               MapEntry('Alternate mobile', DriverData.altMobile),
               MapEntry('Email', DriverData.driverEmail),
               MapEntry('Gender', DriverData.gender),

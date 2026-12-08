@@ -284,7 +284,10 @@ class _DriverAppState extends State<DriverApp> {
             onToggleFlag: () => setState(() => _emergencyFlag = !_emergencyFlag),
             onBlocked: _blocked,
           ),
-        'vehicle' => DriverVehicleScreen(onBlocked: _blocked),
+        'vehicle' => DriverVehicleScreen(
+            onBlocked: _blocked,
+            driver: _driver,
+            driverLoaded: _driverLoaded),
         'notifications' => DriverNotificationsScreen(
             api: widget.api,
             onChanged: _refreshBell,
@@ -298,6 +301,8 @@ class _DriverAppState extends State<DriverApp> {
             ),
             onLock: () => setState(() => _profileLocked = true),
             onBlocked: _blocked,
+            driver: _driver,
+            driverLoaded: _driverLoaded,
           ),
         'more' => DriverMoreScreen(
             notifPref: _notifPref,
