@@ -59,17 +59,46 @@ Status vocabulary: NOT_STARTED / AUDIT_IN_PROGRESS / PARTIAL / VERIFIED / BLOCKE
 - Fidelity test proves ONLY home screen; 3 DEAD-BUTTONs on SMS/QR/Notice screens → §23.9 NOT satisfied by home test alone.
 - Inventory: `C:/Users/shiva/AppData/Local/hermes/cache/scratch/teacher_audit_239.md`.
 
-## GOVERNANCE CONFLICT (found 2026-12-08 resume) — affects principal lane
-- **`EdumID_Hermes_Master_Directive.md` is NOT on disk** (4th confirmation: cron runs 5/6/7 + this
-  resume). It is a Hermes attachment that never landed in the repo. Work proceeds on the tracker
-  files (CHECKPOINT / EDUMID_TASK_QUEUE / SKILL_USAGE_LEDGER / matrix), which encode its requirements.
-- **PRINCIPAL app wiring is OWNER-GATED.** The owner's own `PROJECT_TRACKER/PRINCIPAL_APP/` tracker
-  (dirty, uncommitted edits in the working tree) records **RCN-12 Option 2 (02 Dec 2026, final):
-  "Phase 1 NOT AUTHORIZED — existing implementation preserved untouched"** (`OWNER_REVIEW_DECISIONS.md`
-  §F). Principal build/wiring needs **GATE-1 owner authorization**. Therefore principal §23.9 gaps
-  (59 DEAD + 31 MISSING, incl. security Access-governance) are **NOT wired by this lane** — editing
-  `lib/principal/**` would violate the standing preserved-untouched policy. Read-only audit was done
-  (above) but no code changes. **Owner must authorize GATE-1** to proceed on principal.
+## DIRECTIVE REFRAME (2026-12-08 — EdumID_Hermes_Master_Directive.md restored + read fully)
+The restored directive REFRAMES this lane. Key rules that change the approach:
+- **§14.1.3 + §15.3.4: an honest-blocked dialog is NOT completion.** It is correct ONLY for a truly
+  `BLOCKED_SCOPE` item. Every OTHER blocked-dialog call site must be replaced by the REAL action
+  (build the endpoint, wire it, E2E-test, then remove the dialog/banner).
+- **§13.3 (owner, 7 Dec 2026): ALL roles authorized for backend build** — Owner, Super Admin,
+  Main/Sub Vendor, Principal, VP, Teacher, Photographer, Designer, Production Mgr, Machine Operator,
+  Accountant (web only), Student, Parent, Driver (no GPS). So building missing scoped endpoints IS
+  authorized; the limits (Accountant web-only, Driver no-GPS, Phase 1, privacy/legal) still apply.
+- **§12.3 backend-first:** backend defects block everything; run backend audit before UI fidelity;
+  queue backend items ahead of UI at same priority.
+- **§14.2 K1–K14 + §14.3 order:** pre-classified Student/Teacher findings. Foundation (student scope
+  RBAC + own-record + tenant isolation + security tests) → student reads → student writes → other
+  roles/sessions → client-only fixes. Several carry "owner decision needed" (field-edit rules,
+  who-approves-corrections, etc.).
+- **§15: the problem is SYSTEMIC across ALL roles**, not just Student/Teacher.
+- **§7.5 release gate:** ≥99% of frozen authorized scope VERIFIED; 100% critical journeys; no dead
+  buttons/unreachable screens; every repaired defect has regression coverage; skill receipts complete.
+
+## §15.1 MECHANICAL INVENTORY BASELINE (Flutter app, 2026-12-08, read-only grep)
+- `showBlockedDialog` call sites: **77** (1 shared helper in principal_widgets.dart).
+- Sample-data / "backend feature not wired" / "(demo)" / "design prototype" markers: **145**.
+- "no confirmed endpoint" / "honest-blocked" texts: **87**.
+- By-role (blocked+sample markers): teacher 42 · student 34 · principal 19 · driver 17 · vendor 10 ·
+  accountant 7 · owner 6 · sp 6 · parent 6 · coordinator 4 · vice_principal 0.
+- These must trend to ZERO (except true BLOCKED_SCOPE: Driver live-GPS, Phase 2 bus tracking) per
+  §15.5. This is the systemic backlog the directive mandates (§14/§15), backend-first (§12.3).
+- NOTE: web console (`03_SOURCE_CODE/web/`) needs the same §15.1 sweep (not yet run).
+
+## RCN-12 vs §13.3 RECONCILIATION (principal)
+- §13.3 ticks Principal for backend build (7 Dec). RCN-12 (repo PRINCIPAL_APP tracker, 02 Dec, final)
+  says principal app "preserved untouched / no implementation authorised" (GATE-1).
+- Directive line 4: repo owner-approved instructions WIN on conflict → **RCN-12 governs the principal
+  FLUTTER APP for now**; principal stays GATE-1-gated for app wiring until the owner explicitly
+  overrides RCN-12. Backend endpoints for principal (§13.3) are a separate question — flag to owner.
+- This lane will NOT touch `lib/principal/**` without owner authorization (already recorded above).
+
+
+- **`EdumID_Hermes_Master_Directive.md` was RESTORED by the owner 2026-12-08** at `D:\EDUMID\EdumID_Hermes_Master_Directive.md` and read in full (589 lines) — see DIRECTIVE REFRAME above. It is never edited/moved/renamed/deleted. (Earlier "not on disk" notes across cron runs 5/6/7 are now superseded.)
+- **PRINCIPAL app wiring is OWNER-GATED** (RCN-12 Option 2, final). Principal §23.9 gaps (59 DEAD + 31 MISSING incl. security Access-governance) NOT wired by this lane — editing `lib/principal/**` would violate the preserved-untouched policy. Read-only audit done; no code changes. **Owner must authorize GATE-1.** (See RCN-12 vs §13.3 reconciliation above.)
 - **Teacher prototype is being actively modified by the owner** (`02_DESIGN/Mobile_Design/
   teacher_app_prototype.html`, 504 insertions uncommitted). Teacher further wiring is deferred
   until that lands (wiring against a moving prototype = wasted/risky). Batch-1+2 wiring stands on
