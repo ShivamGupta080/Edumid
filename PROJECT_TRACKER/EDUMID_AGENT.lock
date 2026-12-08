@@ -1,4 +1,4 @@
-SESSION: directive run 12 (2026-12-08 23:13 IST) - Driver lane build: wire Profile+Vehicle to LIVE /transport/driver/me (commit 317baa6). RUN COMPLETE - releasing lock.
-START: 2026-12-08T17:43:00Z
-HEARTBEAT: 2026-12-08T17:55:00Z
-NOTE: Operator lane IN-FLIGHT by an active sibling session (uncommitted api.dart opsJobs() + OpJobsState + operator_wiring_test.dart rewritten mid-run) - NOT touched/duplicated. A TEMP stash `TEMP-run12-verify` (stash@{0}) was created to compile the committed tree for verification and LEFT IN PLACE (not dropped/popped - it holds an older snapshot of the sibling's OWN operator files; their live worktree is intact and authoritative). A future run may drop stash@{0} only after confirming the sibling's operator lane is committed.
+SESSION: directive run 13 (2026-12-09 04:14 IST) - Driver banner-honesty fix committed (b80bfd1). RUN COMPLETE - releasing lock.
+START: 2026-12-08T22:44:00Z (04:14 IST 2026-12-09)
+HEARTBEAT: 2026-12-08T22:58:00Z
+NOTE: Lock recovered from run-12 (heartbeat 2026-12-08T23:52Z, ~4h21m stale >45min). Run-12 TEMP stash `TEMP-run12-verify` is GONE (a sibling cleaned it up). Driver lane now FULLY honest (b80bfd1: Trip/Students/Incident/Social banners name their OWN blocker; false blanket "no driver-scoped data endpoint" lie gone; pairs with guard test 76e6ef6). Teacher lane (api.dart teacherApproveCorrection/rejectCorrection + teacher_app/ops/screens + teacher_live_wiring_test.dart) IN-FLIGHT owner/sibling - NOT touched/committed. Student (3 design-screen banners) + vendor (3 share/list/print-job banners, partly 16.4-gated) remain - next runs.
