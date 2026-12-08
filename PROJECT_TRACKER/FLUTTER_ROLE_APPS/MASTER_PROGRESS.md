@@ -228,3 +228,8 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   owner edits uncommitted at lane start.
 - Never mark VERIFIED on analyze/tests alone; each role needs the full §23.9 interaction audit
   + prototype compliance + business-logic fidelity.
+## RBAC audit (owner mandate) — progress
+- **Phase A backend audit COMPLETE**: `ROLE_PERMISSION_GAP_AUDIT.md` (25 rows: 20 approved-to-repair, 13 already-correct, 5 unresolved-conflict: Accountant C15 / Driver B3-C75 / Pre-Press 0032 / Student-app-exclusion §4.17 / Proof-lock C16). Security over-grants found (any-client student create/edit, school roster read privacy leak, PM dispatch any-vendor) + missing endpoints (vendor client/project create/edit, student soft-delete, self-photo) + unseeded roles (operator, field_executive, photographer).
+- **Operator lane COMPLETE** (backend `6008697` GET /ops/jobs + screens `3ae6721`): 5 DemoBanners → live OpJobsStateView (honest-empty names meta.reason, deadline em-dash), 151/151, analyze 0 errors; stash@{0} (cron stale snapshot) dropped post-commit.
+- **Driver lane COMPLETE** (cron run 12, `317baa6`): Driver profile/vehicle → live GET /transport/driver/me, 2 sample banners removed, 144/144.
+- **Phase B backend repair IN-FLIGHT** (`deleg_b070078c`): security over-grant gates + vendor client/project create/edit + client-scoped student soft-delete + self-photo upload + role-seed migration DRAFT (operator/field_executive/photographer — not applied). **Mobile permission wiring = Phase E, after Phase B.**
