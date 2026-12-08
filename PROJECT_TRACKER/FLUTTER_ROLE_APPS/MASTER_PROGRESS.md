@@ -29,13 +29,46 @@ Status vocabulary: NOT_STARTED / AUDIT_IN_PROGRESS / PARTIAL / VERIFIED / BLOCKE
 | 26 | Parent | parent_app_prototype.html | parent | — | NOT_STARTED |
 | 27 | Owner (Primary Owner) | owner_app_prototype.html | owner | owner_home_fidelity + metrics | NOT_STARTED |
 
+## §23.9 audit results (both audits complete, re-verified at HEAD 920e629 / commit 920e629)
+
+### Principal — 246 distinct data-acts (prior baseline RE-CORRECTED, was mis-bucketed)
+| Bucket | Prior | Now | Note |
+|---|---|---|---|
+| LIVE | 37 | **25** | prior counted screen-load reads + toasts as LIVE; now strict save/mutation with verified api chain |
+| HONEST-SAMPLE | 7 | **11** | |
+| DEAD-BUTTON | 38 | **59** | +21 — AccessScreen/Studio/Checkout/Social/NewRequest/Purchase/Requests/Quote/Invoice are UI-only (final api, 0 widget.api calls) |
+| MISSING | 132 | **31** | −101 (prior inflated by mis-bucketing DEAD + SHARED) |
+| SHARED-CONTROL | 29 | **119** | +90 (app-wide close-dialog/tab/toggle/filter boilerplate) |
+| UNCERTAIN | 3 | **1** | attalert-save untraceable — refused to infer |
+- 45 distinct widget.api methods all resolve to real endpoint + @RequireScope.
+- Top gaps: reprint approvals (DEAD — gate on whole queue), complaint creation (MISSING),
+  correction approvals (MISSING), bulk student import (MISSING), delivery ack (MISSING),
+  vendor request/quote/PO/payment chain (MISSING/DEAD), **Access governance SECURITY: deactivate-user/
+  force-logout/restrict/grant-delegation all DEAD — AccessScreen UI-only, access not revocable from app**.
+- Inventory: `C:/Users/shiva/AppData/Local/hermes/cache/scratch/principal_audit_239.md`.
+
+### Teacher — 120 distinct data-acts (162 occurrences)
+| Bucket | Count | Top items |
+|---|---|---|
+| LIVE | **9** | att-submit, edit-profile, change-password, mark-all-read, goto-attendance/verify/proof/students, dl-share |
+| HONEST-SAMPLE | **11** | Approve/Reject/Endorse/Verify/Print/Send via showBlockedDialog (explicit honest reason R-1/R-4/no-endpoint) |
+| DEAD-BUTTON | **3** | **nt-publish** (ops:1271, api.createNotice POST /school/notices exists unused) · **sms-send** (ops:1161) · **qr-scan** (ops:1200) — onTap left null, SILENTLY dead (violates §13/§19) |
+| MISSING | **32** | report-export (exportSchoolReportsCsv built never called) · ticket-raise · Add-Student (submit-student-full + ns-photo) · attendance helpers (att-all/draft/reset/correction — PATCH /attendance/:id/override exists) |
+| SHARED-CONTROL | **65** | |
+| UNCERTAIN | 0 | |
+- Fidelity test proves ONLY home screen; 3 DEAD-BUTTONs on SMS/QR/Notice screens → §23.9 NOT satisfied by home test alone.
+- Inventory: `C:/Users/shiva/AppData/Local/hermes/cache/scratch/teacher_audit_239.md`.
+
 ## Resume-from (next session)
-1. Finish the principal §23.9 interaction audit (prior baseline: LIVE 37 / HONEST-SAMPLE 7 /
-   DEAD-BUTTON 38 / MISSING 132 / SHARED-CONTROL 29 / UNCERTAIN 3 = 246). Re-verify against
-   current HEAD; wire DEAD-BUTTON/MISSING gaps on main session (TDD).
-2. Then teacher (audit dispatched in parallel), then SP/owner/designer (have fidelity tests).
-3. Then the no-fidelity-test roles (VP, coordinator, student, parent, vendor_fe, sub-vendor,
-   photographer, accountant full audit). Sales Person blocked on missing prototype (row 20).
+1. **WIRE TEACHER gaps first** (tractable: 3 DEAD one-liners with existing endpoints + 32 MISSING,
+   several have backend endpoints already). TDD on main session, sequential (shared role_router.dart/api.dart).
+   Batch 1: nt-publish, sms-send, qr-scan (DEAD) + report-export. Batch 2: ticket-raise, Add-Student,
+   attendance helpers. Verify each with widget test + live probe.
+2. Then principal gaps (bigger: 59 DEAD + 31 MISSING incl. security-relevant Access governance —
+   prioritize deactivate-user/force-logout/restrict).
+3. Then SP/owner/designer (have fidelity tests), then no-fidelity-test roles (VP, coordinator,
+   student, parent, vendor_fe, sub-vendor, photographer, accountant full audit). Sales Person
+   blocked on missing prototype (row 20).
 
 ## Constraints honored
 - Role-app file edits are SEQUENTIAL (shared `role_router.dart` + `api.dart`); read-only audits
