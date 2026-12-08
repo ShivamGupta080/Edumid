@@ -5,6 +5,7 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'coordinator_data.dart';
+import 'coordinator_home_metrics.dart';
 
 /// Honest blocked-state dialog (P-113): a control whose backend/business rule
 /// is genuinely unresolved for `school_coordinator` shows a clear reason —
@@ -116,9 +117,11 @@ const String _studentCreateReason =
 // HOME (LIVE: /school/overview + /school/students) — principal/Home
 // ============================================================================
 
-/// Loads the school overview and derives the KPI/snapshot counts live. Falls
-/// back to [CData] sample only for the weekly chart + projects (no confirmed
-/// coordinator endpoint for production summary).
+/// Loads the school overview + every client-scoped coordinator read live and
+/// derives the KPI/snapshot counts from REAL endpoint rows via
+/// [CoordHomeMetrics] — there is NO CData sample fallback. An empty source
+/// list renders the honest em-dash `—`, a section with no rows renders an
+/// honest empty state naming the endpoint (C28) — never a fabricated value.
 class CoordHomeScreen extends StatefulWidget {
   const CoordHomeScreen({super.key, required this.api, required this.onOpen});
   final Api api;
@@ -130,6 +133,19 @@ class CoordHomeScreen extends StatefulWidget {
 
 class _CoordHomeScreenState extends State<CoordHomeScreen> {
   Map<String, dynamic>? _ov;
+  Map<String, dynamic>? _profile;
+  List<dynamic> _students = const [];
+  List<dynamic> _classes = const [];
+  List<dynamic> _teachers = const [];
+  List<dynamic> _staff = const [];
+  List<dynamic> _proofs = const [];
+  List<dynamic> _orders = const [];
+  List<dynamic> _shipments = const [];
+  List<dynamic> _reprints = const [];
+  List<dynamic> _complaints = const [];
+  List<dynamic> _attTrend = const [];
+  List<dynamic> _notices = const [];
+  Map<String, dynamic> _attSummary = const {};
   bool _loading = true;
   String? _error;
 
@@ -141,33 +157,160 @@ class _CoordHomeScreenState extends State<CoordHomeScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
+    // Aggregation: each contract read is independent — one endpoint's 403/[]
+    // must not blank the others. The core overview surfaces an error + Retry
+    // on failure; the optional reads fall back to an empty list (honest '—' /
+    // empty state), never a sample value (C28).
+    Map<String, dynamic>? ov;
+    String? err;
     try {
-      final ov = await widget.api.schoolOverview();
-      if (!mounted) return;
-      setState(() { _ov = ov; _loading = false; });
+      ov = await widget.api.schoolOverview();
     } catch (_) {
-      if (!mounted) return;
-      setState(() { _error = 'Could not load school overview.'; _loading = false; });
+      ov = null;
+      err = 'Could not reach the school server. Check your connection and retry.';
+    }
+    final lists = await Future.wait<List<dynamic>>([
+      _safeList(() => widget.api.schoolStudents()),
+      _safeList(() => widget.api.schoolClasses()),
+      _safeList(() => widget.api.schoolTeachers()),
+      _safeList(() => widget.api.schoolStaff()),
+      _safeList(() => widget.api.schoolProofs()),
+      _safeList(() => widget.api.clientOrders()),
+      _safeList(() => widget.api.clientShipments()),
+      _safeList(() => widget.api.reprintRequests()),
+      _safeList(() => widget.api.schoolComplaints()),
+      _safeList(() => widget.api.schoolAttendanceTrend()),
+      _safeList(() => widget.api.schoolNotices()),
+    ]);
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
+    Map<String, dynamic>? prof;
+    try {
+      prof = await widget.api.schoolProfile();
+    } catch (_) {
+      prof = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _ov = ov;
+      _error = err;
+      _profile = prof;
+      _students = lists[0];
+      _classes = lists[1];
+      _teachers = lists[2];
+      _staff = lists[3];
+      _proofs = lists[4];
+      _orders = lists[5];
+      _shipments = lists[6];
+      _reprints = lists[7];
+      _complaints = lists[8];
+      _attTrend = lists[9];
+      _notices = lists[10];
+      _attSummary = att;
+      _loading = false;
+    });
+  }
+
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const [];
     }
   }
+
+  Future<Map<String, dynamic>> _safeMap(
+      Future<Map<String, dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  // --- honest helpers (C28: an absent value renders '—', never a sample) ---
+  static String _fmt(int? v) => v == null ? '—' : '$v';
+
+  int? _countOf(String key) {
+    final c = _ov?['counts'];
+    final v = c is Map ? c[key] : null;
+    return v is num ? v.toInt() : null;
+  }
+
+  String get _liveName =>
+      '${(_profile?['fullName'] ?? _profile?['full_name'] ?? _ov?['principalName']) ?? '—'}';
+  String get _schoolName => '${(_ov?['schoolName'] as String?) ?? '—'}';
+  String get _academicYear => '${(_ov?['academicYear'] as String?) ?? '—'}';
+
+  int? get _nStudents => _students.isEmpty ? _countOf('students') : _students.length;
+  int? get _nClasses => _classes.isEmpty ? _countOf('classes') : _classes.length;
+  int? get _nTeachers => _teachers.isEmpty ? null : _teachers.length;
+  int? get _nStaff => _staff.isEmpty ? null : _staff.length;
+
+  int? _statusCount(List<dynamic> rows, String status) =>
+      rows.isEmpty ? null : rows.where((r) {
+        final s = '${(r as Map)['status'] ?? ''}'.toLowerCase();
+        return s == status.toLowerCase();
+      }).length;
+
+  int? get _noPhoto => _statusCount(_students, 'photo_pending');
+  int? get _dataIncomplete => _statusCount(_students, 'pending');
+  int? get _proofsApproved => _statusCount(_proofs, 'approved');
+  int? get _proofsPending => _statusCount(_proofs, 'pending');
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final ov = _ov ?? const <String, dynamic>{};
-    final nStudents = ov['total_students'] ?? ov['students'] ?? CData.schoolTotal;
-    final nTeachers = ov['total_teachers'] ?? ov['teachers'] ?? CData.teachers.length;
-    final nStaff = ov['total_staff'] ?? ov['staff'] ?? CData.staff.length;
-    final nClasses = ov['total_classes'] ?? ov['classes'] ?? CData.classes.length;
+    final m = CoordHomeMetrics.from(
+      orders: _orders,
+      shipments: _shipments,
+      reprints: _reprints,
+      complaints: _complaints,
+    );
 
     if (_loading) {
       return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     }
 
+    // Live attendance-trend bars ({present, day, today}) from /attendance-trend.
+    final bars = _attTrend.whereType<Map>().map((d) {
+      final date = '${d['date'] ?? ''}';
+      return <String, dynamic>{
+        'present': (d['present'] as num?)?.toInt() ?? 0,
+        'day': date.length >= 10 ? date.substring(5, 10) : (date.isEmpty ? '—' : date),
+        'today': date == '${_attSummary['att_date'] ?? ''}',
+      };
+    }).toList();
+    // Top-3 classes by present ratio from the live attendance summary.
+    final sumClasses = (_attSummary['classes'] as List?) ?? const [];
+    final topClasses = <Map<String, dynamic>>[];
+    for (final c in sumClasses.whereType<Map>()) {
+      final m2 = Map<String, dynamic>.from(c);
+      final t = (m2['total'] as num?)?.toInt() ?? 0;
+      topClasses.add({
+        'name': m2['class_name'] ?? '—',
+        'present': (m2['present'] as num?)?.toInt() ?? 0,
+        'total': t,
+      });
+    }
+    topClasses.sort((a, b) {
+      final ta = (a['total'] as int) == 0 ? 0 : (a['present'] as int) / (a['total'] as int);
+      final tb = (b['total'] as int) == 0 ? 0 : (b['present'] as int) / (b['total'] as int);
+      return tb.compareTo(ta);
+    });
+    final todayTotal = (_attSummary['classes'] as List?)
+            ?.whereType<Map>()
+            .fold<int>(0, (a, c) => a + (((c['total'] as num?)?.toInt()) ?? 0)) ??
+        0;
+    final todayPresent = (_attSummary['classes'] as List?)
+            ?.whereType<Map>()
+            .fold<int>(0, (a, c) => a + (((c['present'] as num?)?.toInt()) ?? 0)) ??
+        0;
+    final todayPct = todayTotal == 0 ? '—' : '${(todayPresent / todayTotal * 100).round()}%';
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        // Hero (B)
+        // Hero (B) — live name/school from /school/profile + /school/overview.
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -183,23 +326,23 @@ class _CoordHomeScreenState extends State<CoordHomeScreen> {
                   shape: BoxShape.circle,
                   color: cs.surface.withOpacity(.9),
                 ),
-                child: Text(m3Initials(CData.name),
+                child: Text(m3Initials(_liveName),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: cs.primary)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(CData.name,
+                  Text(_liveName,
                       style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
                   Text(CData.role,
                       style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.85))),
-                  Text('Academic Year ${CData.academicYear}',
+                  Text('Academic Year $_academicYear',
                       style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.7))),
                   const SizedBox(height: 4),
                   Row(children: [
                     Icon(Icons.verified_user, size: 13, color: cs.onPrimaryContainer.withOpacity(.8)),
                     const SizedBox(width: 4),
-                    Flexible(child: Text(CData.school,
+                    Flexible(child: Text(_schoolName,
                         style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.8)))),
                   ]),
                 ]),
@@ -214,45 +357,47 @@ class _CoordHomeScreenState extends State<CoordHomeScreen> {
         // KPI stat cards (LIVE)
         SectionHead('Coordination overview'),
         _StatGrid(items: [
-          ('${CData.activeProjects}', 'Active projects', Icons.assignment_outlined, () => widget.onOpen('projects')),
-          ('$nStudents', 'Students (school)', Icons.groups_outlined, () => widget.onOpen('data')),
-          ('${CData.openComplaints}', 'Open complaints', Icons.report_problem_outlined, () => widget.onOpen('complaints')),
+          (_fmt(m.activeProjects), 'Active projects', Icons.assignment_outlined, () => widget.onOpen('projects')),
+          (_fmt(_nStudents), 'Students (school)', Icons.groups_outlined, () => widget.onOpen('data')),
+          (_fmt(m.openComplaints), 'Open complaints', Icons.report_problem_outlined, () => widget.onOpen('complaints')),
         ]),
-        // School snapshot drill tiles
+        // School snapshot drill tiles (LIVE counts)
         SectionHead('School snapshot',
-            trailing: StatusChip('$nClasses classes · $nClasses sections', tone: PillTone.ok, dot: true)),
+            trailing: StatusChip('${_fmt(_nClasses)} classes', tone: PillTone.ok, dot: true)),
         _SnapGrid(items: [
-          ('$nTeachers', 'Teachers', () => widget.onOpen('teachers')),
-          ('$nStaff', 'School staff', () => widget.onOpen('staff')),
-          ('$nClasses', 'Classes', () => widget.onOpen('classes')),
-          ('${CData.studentsCount}', 'Students', () => widget.onOpen('data')),
-          ('${CData.withoutPhoto}', 'No photo', () => widget.onOpen('data')),
-          ('${CData.dataIncomplete}', 'Data incomplete', () => widget.onOpen('data')),
-          ('${CData.proofApproved}', 'Proofs approved', () => widget.onOpen('proofs')),
-          ('${CData.inProduction}', 'In production', () => widget.onOpen('orders')),
+          (_fmt(_nTeachers), 'Teachers', () => widget.onOpen('teachers')),
+          (_fmt(_nStaff), 'School staff', () => widget.onOpen('staff')),
+          (_fmt(_nClasses), 'Classes', () => widget.onOpen('classes')),
+          (_fmt(_nStudents), 'Students', () => widget.onOpen('data')),
+          (_fmt(_noPhoto), 'No photo', () => widget.onOpen('data')),
+          (_fmt(_dataIncomplete), 'Data incomplete', () => widget.onOpen('data')),
+          (_fmt(_proofsApproved), 'Proofs approved', () => widget.onOpen('proofs')),
+          (_fmt(m.inProduction), 'In production', () => widget.onOpen('orders')),
         ]),
-        // Action needed queue
+        // Action needed queue (LIVE counts)
         SectionHead('Action needed',
             trailing: PrActionChip('Review all', onTap: () => widget.onOpen('proofs'))),
         SectionCard(children: [
-          _QueueRow('Correction request pending', CData.proofPending, 'C36 · final approver is Principal', () => widget.onOpen('proofs')),
-          _QueueRow('Reprints with Principal', CData.reprintsWithPrincipal, 'C25 · final approval', () => widget.onOpen('reprints')),
-          _QueueRow('Delivery discrepancies', CData.deliveryDiscrepancies, 'C26 · receipt confirm', () => widget.onOpen('delivery')),
-          _QueueRow('Open complaints', CData.openComplaints, 'C37 · SLA aware', () => widget.onOpen('complaints')),
+          _QueueRow('Correction request pending', _proofsPending ?? 0, 'C36 · final approver is Principal', () => widget.onOpen('proofs')),
+          _QueueRow('Reprints with Principal', m.pendingReprints ?? 0, 'C25 · final approval', () => widget.onOpen('reprints')),
+          _QueueRow('Delivery discrepancies', m.pendingDelivery ?? 0, 'C26 · receipt confirm', () => widget.onOpen('delivery')),
+          _QueueRow('Open complaints', m.openComplaints ?? 0, 'C37 · SLA aware', () => widget.onOpen('complaints')),
         ]),
-        // Quick actions (sample + blocked for studio)
+        // Quick actions (navigate; studio stays honest-blocked in the app).
         SectionHead('Quick actions'),
         _QuickGrid(items: [
           ('Attendance', 'Monitor + override (C34)', Icons.calendar_month_outlined, () => widget.onOpen('attendance')),
-          ('Projects', '${CData.activeProjects} active', Icons.assignment_outlined, () => widget.onOpen('projects')),
+          ('Projects', '${_fmt(m.activeProjects)} active', Icons.assignment_outlined, () => widget.onOpen('projects')),
           ('Design Studio', 'Select · assign · lock', Icons.palette_outlined, () => widget.onOpen('studio')),
           ('Order progress', 'Production summary', Icons.print_outlined, () => widget.onOpen('orders')),
           ('Delivery', 'Sign-off (C26)', Icons.local_shipping_outlined, () => widget.onOpen('delivery')),
-          ('Reprints', '${CData.reprintsWithPrincipal} to approve', Icons.print_disabled_outlined, () => widget.onOpen('reprints')),
+          ('Reprints', '${_fmt(m.pendingReprints)} to approve', Icons.print_disabled_outlined, () => widget.onOpen('reprints')),
           ('Notices', 'Announcements', Icons.notifications_none_outlined, () => widget.onOpen('notices')),
           ('Recognition', 'Share achievements', Icons.share_outlined, () => widget.onOpen('social')),
         ]),
-        // Attendance this week (sample fallback — trend not served to coordinator)
+        // Attendance this week — LIVE from /school/attendance-trend +
+        // /attendance/summary. An empty backend renders the honest empty state,
+        // never sample bars or a fabricated %.
         SectionHead('Attendance this week',
             trailing: PrActionChip('Monitor', icon: Icons.bar_chart, onTap: () => widget.onOpen('attendance'))),
         SectionCard(padding: const EdgeInsets.all(16), children: [
@@ -265,16 +410,24 @@ class _CoordHomeScreenState extends State<CoordHomeScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${CData.schoolPct}%',
+              Text(todayPct,
                   style: TextStyle(fontSize: M3Type.kpiNumber, fontWeight: FontWeight.w700, color: cs.onSurface)),
-              Text('${CData.schoolPresent} of ${CData.schoolTotal} present today',
+              Text(todayTotal == 0
+                  ? '—'
+                  : '$todayPresent of $todayTotal present today',
                   style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             ])),
           ]),
           const SizedBox(height: 12),
-          _WeekBars(data: CData.attTrend),
-          const SizedBox(height: 8),
-          for (final c in CData.classes.take(3)) _ClassBar(c),
+          if (bars.isEmpty)
+            Text('No attendance records yet (attendance-trend returns no rows for this school).',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+          else
+            _WeekBars(data: bars),
+          if (topClasses.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final c in topClasses.take(3)) _ClassBar(c),
+          ],
         ]),
       ],
     );
@@ -319,10 +472,18 @@ class _CoordDataHomeScreenState extends State<CoordDataHomeScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final ov = _ov ?? const <String, dynamic>{};
-    final nStudents = ov['total_students'] ?? ov['students'] ?? CData.schoolTotal;
-    final nTeachers = ov['total_teachers'] ?? ov['teachers'] ?? CData.teachers.length;
-    final nClasses = ov['total_classes'] ?? ov['classes'] ?? CData.classes.length;
-    final nStaff = ov['total_staff'] ?? ov['staff'] ?? CData.staff.length;
+    // LIVE counts only (C28): an absent field renders '—', never a sample.
+    int? n(String key) {
+      final c = ov['counts'];
+      final v = c is Map ? c[key] : null;
+      return v is num ? v.toInt() : null;
+    }
+
+    String f(int? v) => v == null ? '—' : '$v';
+    final nStudents = f(n('students'));
+    final nTeachers = f(n('staff'));
+    final nClasses = f(n('classes'));
+    final nStaff = f(n('staff'));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -339,9 +500,9 @@ class _CoordDataHomeScreenState extends State<CoordDataHomeScreen> {
               Icon(Icons.school, color: cs.onPrimaryContainer),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(CData.school,
+                Text('${ov['schoolName'] ?? '—'}',
                     style: TextStyle(fontSize: M3Type.sectionHead, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
-                Text('${CData.campus} · ${CData.schoolCode}',
+                Text('${ov['schoolCode'] ?? '—'}',
                     style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.8))),
               ])),
             ]),
@@ -449,10 +610,10 @@ class _CoordStudentsScreenState extends State<CoordStudentsScreen> {
             children: [
               for (var i = 0; i < items.length; i++)
                 RosterItem(
-                  name: '${(items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
-                  meta: 'Roll ${(items[i] as Map<String, dynamic>)['roll_no'] ?? '—'} · '
-                      '${(items[i] as Map<String, dynamic>)['admission_no'] ?? '—'} · '
-                      '${(items[i] as Map<String, dynamic>)['cls'] ?? ''}',
+                  name: '${(items[i] as Map<String, dynamic>)['fullName'] ?? (items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
+                  meta: 'Roll ${(items[i] as Map<String, dynamic>)['rollNo'] ?? (items[i] as Map<String, dynamic>)['roll_no'] ?? '—'} · '
+                      '${(items[i] as Map<String, dynamic>)['admissionNo'] ?? (items[i] as Map<String, dynamic>)['admission_no'] ?? '—'} · '
+                      '${(items[i] as Map<String, dynamic>)['className'] ?? (items[i] as Map<String, dynamic>)['class_name'] ?? (items[i] as Map<String, dynamic>)['cls'] ?? ''}',
                   status: '${(items[i] as Map<String, dynamic>)['status'] ?? 'Verified'}',
                   tone: i,
                   onTap: () => widget.onOpenStudent(items[i] as Map<String, dynamic>),
@@ -483,19 +644,21 @@ class CoordStudentDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final name = '${student['full_name'] ?? student['name'] ?? 'Student'}';
-    final cls = '${student['cls'] ?? student['class'] ?? '—'}';
-    final roll = '${student['roll_no'] ?? student['roll'] ?? '—'}';
-    final adm = '${student['admission_no'] ?? student['admission'] ?? '—'}';
+    final name = '${student['fullName'] ?? student['full_name'] ?? student['name'] ?? 'Student'}';
+    final cls = '${student['className'] ?? student['class_name'] ?? student['cls'] ?? student['class'] ?? '—'}';
+    final roll = '${student['rollNo'] ?? student['roll_no'] ?? student['roll'] ?? '—'}';
+    final adm = '${student['admissionNo'] ?? student['admission_no'] ?? student['admission'] ?? '—'}';
     final status = '${student['status'] ?? 'Verified'}';
     final rows = <MapEntry<String, String>>[
       MapEntry('Class & section', cls),
       MapEntry('Roll number', roll),
       MapEntry('Admission no.', adm),
       MapEntry('Card status', status),
-      MapEntry('Valid till', CData.studentById('st1')['validTill'] as String? ?? '31 Mar 2027'),
-      MapEntry('Blood group', '—'),
-      MapEntry('Guardian', '—'),
+      // C28: the backend has no valid-till/expiry column on the student row —
+      // render the honest marker, never a fabricated date.
+      MapEntry('Valid till', '—'),
+      MapEntry('Blood group', '${student['bloodGroup'] ?? '—'}'),
+      MapEntry('Guardian', '${student['guardian'] ?? '—'}'),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -587,7 +750,7 @@ class _CoordClassesScreenState extends State<CoordClassesScreen> {
       children: [
         SectionHead('Classes',
             trailing: Wrap(children: [
-              StatusChip('${_items.isEmpty ? CData.classes.length : _items.length} classes', tone: PillTone.ok, dot: true),
+              StatusChip(_loading ? '—' : '${_items.length} classes', tone: PillTone.ok, dot: true),
             ])),
         PrActionChip('Add Class', icon: Icons.add, filled: true, onTap: () {
           widget.onBlocked('Add Class', _classWriteReason);
@@ -615,11 +778,12 @@ class _CoordClassesScreenState extends State<CoordClassesScreen> {
 }
 
 // ============================================================================
-// ATTENDANCE (school-wide monitor: HONEST-BLOCK C16) — attendance
+// ATTENDANCE (LIVE /attendance/summary + /school/attendance-trend) — attendance
 // ============================================================================
 
 class CoordAttendanceScreen extends StatefulWidget {
-  const CoordAttendanceScreen({super.key, required this.onBlocked});
+  const CoordAttendanceScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String, String) onBlocked;
 
   @override
@@ -629,26 +793,93 @@ class CoordAttendanceScreen extends StatefulWidget {
 class _CoordAttendanceScreenState extends State<CoordAttendanceScreen> {
   String _view = 'classes';
 
+  // ── School-wide meta summary (GET /attendance/summary) ────────────────────
+  Map<String, dynamic> _sum = const {};
+  bool _sumLoading = true;
+  String? _sumError;
+
+  // ── 6-day trend (GET /school/attendance-trend) ────────────────────────────
+  List<dynamic> _trend = const [];
+  bool _trendLoading = true;
+  String? _trendError;
+
+  static String _fmt(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSummary();
+    _loadTrend();
+  }
+
+  Future<void> _loadSummary() async {
+    setState(() { _sumLoading = true; _sumError = null; });
+    try {
+      final data = await widget.api.attendanceSummary({'att_date': _fmt(DateTime.now())});
+      if (!mounted) return;
+      setState(() { _sum = data; _sumLoading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _sumError = '$e'; _sumLoading = false; });
+    }
+  }
+
+  Future<void> _loadTrend() async {
+    setState(() { _trendLoading = true; _trendError = null; });
+    try {
+      final r = await widget.api.schoolAttendanceTrend();
+      if (!mounted) return;
+      setState(() { _trend = r; _trendLoading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _trendError = '$e'; _trendLoading = false; });
+    }
+  }
+
+  List<Map<String, dynamic>> get _classes {
+    final c = _sum['classes'];
+    if (c is! List) return const [];
+    return c.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  int get _total => _classes.fold<int>(0, (a, c) => a + (((c['total'] as num?)?.toInt()) ?? 0));
+  int get _present => _classes.fold<int>(0, (a, c) => a + (((c['present'] as num?)?.toInt()) ?? 0));
+  int get _absent => _classes.fold<int>(0, (a, c) => a + (((c['absent'] as num?)?.toInt()) ?? 0));
+  int get _pct => _total == 0 ? 0 : (_present * 100 / _total).round();
+  String get _attDate => '${_sum['att_date'] ?? '—'}';
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SectionHead('Attendance monitor',
-          trailing: StatusChip('${CData.schoolPct}% today', tone: PillTone.ok, dot: true)),
-      Text('School-wide view (C16 · C34) · GET /api/attendance/summary. Overrides are audited.',
+          trailing: StatusChip(_sumLoading ? '…' : '$_pct% today', tone: PillTone.ok, dot: true)),
+      Text('School-wide view (C16 · C34) · GET /attendance/summary · '
+          'GET /school/attendance-trend. Overrides are audited.',
           style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _AttTile('21 Nov', 'Attendance date'),
-          _AttTile('${CData.schoolTotal}', 'Total students'),
-          _AttTile('${CData.schoolPresent}', 'Present'),
-          _AttTile('${CData.schoolTotal - CData.schoolPresent}', 'Absent'),
-          _AttTile('${CData.schoolPct}%', 'Attendance %'),
-        ]),
-      ),
+      if (_sumLoading)
+        const PrSkeletonList()
+      else if (_sumError != null)
+        Column(children: [
+          PrError(message: _sumError!, onRetry: _loadSummary),
+          const SizedBox(height: 10),
+        ])
+      else
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+            _AttTile(_attDate, 'Attendance date'),
+            _AttTile('$_total', 'Total students'),
+            _AttTile('$_present', 'Present'),
+            _AttTile('$_absent', 'Absent'),
+            _AttTile('$_pct%', 'Attendance %'),
+          ]),
+        ),
       const SizedBox(height: 12),
       Row(children: [
         _SubTab('By class', _view == 'classes', () => setState(() => _view = 'classes')),
@@ -658,39 +889,52 @@ class _CoordAttendanceScreenState extends State<CoordAttendanceScreen> {
       ]),
       const SizedBox(height: 10),
       PrBanner(icon: Icons.lock_outline, child: Text(
-          'School-wide monitor + every override is Principal/VP only (C16 · C34). '
-          'school_coordinator is not in SCHOOL_WIDE_ROLES and holds no '
-          'attendance.override, so GET /attendance/summary returns 403 '
-          'CLASS_NOT_ASSIGNED.')),
+          'Overrides are Principal/VP only (C16 · C34): school_coordinator is not '
+          'in SCHOOL_WIDE_ROLES and holds no attendance.override, so '
+          'PATCH /attendance/:id/override returns 403 OVERRIDE_NOT_PERMITTED.')),
     ]);
 
     if (_view == 'corrections') {
+      // C28: no coordinator endpoint serves attendance-correction requests —
+      // honest empty state naming the scope, never fabricated sample rows.
       return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
         head,
         SectionHead('Attendance correction requests',
-            trailing: StatusChip('${CData.attCorrections.length} pending', tone: PillTone.warn, dot: true)),
-        for (final c in CData.attCorrections) _CorrectionCard(c: c, onBlocked: widget.onBlocked),
+            trailing: StatusChip('not served', tone: PillTone.warn, dot: true)),
+        PrBanner(icon: Icons.info_outline, child: Text(
+            'Attendance correction requests are Principal/VP scope (C16). '
+            'school_coordinator holds no attendance-correction endpoint, so no '
+            'rows are returned for this role.')),
       ]);
     }
     if (_view == 'trend') {
       return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
         head,
         const SizedBox(height: 10),
-        SectionCard(padding: const EdgeInsets.all(16), children: [
-          Text('Last 6 school days', style: TextStyle(fontSize: M3Type.sectionHead, fontWeight: FontWeight.w600, color: cs.onSurface)),
-          Text('School-wide present count · ${CData.schoolTotal} enrolled',
-              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          const SizedBox(height: 14),
-          SizedBox(height: 180, child: _WeekBars(data: CData.attTrend)),
-        ]),
-        const SizedBox(height: 10),
-        SectionCard(padding: const EdgeInsets.all(16), children: [PrKvTable(rows: [
-          MapEntry('Enrolled (school)', '${CData.schoolTotal}'),
-          MapEntry('Present today', '${CData.schoolPresent}'),
-          MapEntry('Absent today', '${CData.schoolTotal - CData.schoolPresent}'),
-          MapEntry('Attendance today', '${CData.schoolPct}%'),
-          MapEntry('Best day (week)', 'Wed · 411 (95%)'),
-        ])]),
+        if (_trendLoading)
+          const PrSkeletonList()
+        else if (_trendError != null)
+          PrError(message: _trendError!, onRetry: _loadTrend)
+        else if (_trend.isEmpty)
+          PrBanner(icon: Icons.event_available_outlined, child: Text(
+              'No attendance records yet (attendance-trend returns no rows for this school).'))
+        else ...[
+          SectionCard(padding: const EdgeInsets.all(16), children: [
+            Text('Last 6 school days', style: TextStyle(fontSize: M3Type.sectionHead, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            Text('School-wide present count · $_total enrolled',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 14),
+            SizedBox(height: 180, child: _WeekBars(data: _trendBars())),
+          ]),
+          const SizedBox(height: 10),
+          SectionCard(padding: const EdgeInsets.all(16), children: [PrKvTable(rows: [
+            MapEntry('Enrolled (school)', '$_total'),
+            MapEntry('Present today', '$_present'),
+            MapEntry('Absent today', '$_absent'),
+            MapEntry('Attendance today', '$_pct%'),
+            MapEntry('Best day (week)', _bestDay()),
+          ])]),
+        ],
       ]);
     }
     if (_view == 'audit') {
@@ -700,17 +944,55 @@ class _CoordAttendanceScreenState extends State<CoordAttendanceScreen> {
         PrBanner(icon: Icons.lock_outline, child: Text(
             'Every override records actor, timestamp, previous value, new value '
             'and reason (C16 · C34). school_coordinator cannot view or perform '
-            'overrides (no attendance.override).')),
+            'overrides (no attendance.override), so no audit rows are served.')),
       ]);
     }
-    // By class (sample fallback + blocked per-row override)
+    // By class — LIVE per-class present/absent/total from /attendance/summary.
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
       head,
       const SizedBox(height: 10),
-      SectionCard(children: [
-        for (final c in CData.classes) _AttClassRow(c: c, onBlocked: widget.onBlocked),
-      ]),
+      if (_classes.isEmpty)
+        PrBanner(icon: Icons.event_available_outlined, child: Text(
+            'No attendance records yet (attendance/summary returns no classes for '
+            'this school).'))
+      else
+        SectionCard(children: [
+          for (final c in _classes) _AttClassRow(c: c, onBlocked: widget.onBlocked),
+        ]),
     ]);
+  }
+
+  /// Live attendance-trend bars mapped to `_WeekBars`' shape.
+  List<Map<String, dynamic>> _trendBars() {
+    final rows = _trend.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return rows.map((d) {
+      final date = '${d['date'] ?? ''}';
+      return <String, dynamic>{
+        'present': (d['present'] as num?)?.toInt() ?? 0,
+        'day': date.length >= 10 ? date.substring(5, 10) : (date.isEmpty ? '—' : date),
+        'today': date == _attDate,
+      };
+    }).toList();
+  }
+
+  /// The best school day in the trend (max present), honest '—' when empty.
+  String _bestDay() {
+    if (_trend.isEmpty) return '—';
+    Map<String, dynamic>? best;
+    var bestP = -1;
+    for (final d in _trend.whereType<Map>()) {
+      final p = ((d['present'] as num?)?.toInt()) ?? 0;
+      if (p > bestP) {
+        bestP = p;
+        best = Map<String, dynamic>.from(d);
+      }
+    }
+    if (best == null) return '—';
+    final date = '${best['date'] ?? ''}';
+    final day = date.length >= 10 ? date.substring(5, 10) : (date.isEmpty ? '—' : date);
+    final t = ((best['total'] as num?)?.toInt()) ?? 0;
+    final pct = t == 0 ? '—' : '${(bestP * 100 / t).round()}%';
+    return '$day · $bestP ($pct)';
   }
 }
 
@@ -753,16 +1035,17 @@ class _CoordProofsScreenState extends State<CoordProofsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final pending = _items.isEmpty
-        ? CData.proofPending
-        : _items.where((p) => '${(p as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending').length;
+    // Live pending count from GET /school/proofs (0 when the queue is empty).
+    final pending = _items
+        .where((p) => '${(p as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending')
+        .length;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SectionHead('Correction request pending',
-              trailing: StatusChip('$pending pending', tone: PillTone.warn, dot: true)),
+              trailing: StatusChip(_loading ? '—' : '$pending pending', tone: PillTone.warn, dot: true)),
           Text('Coordination · sign-off by Principal/VP (C89). ${CData.delegation}.',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
@@ -786,12 +1069,40 @@ class _CoordProofsScreenState extends State<CoordProofsScreen> {
 }
 
 // ============================================================================
-// ORDERS (sample production summary; coordinator is track-only) — orders
+// ORDERS (LIVE /client/orders; coordinator is track-only) — orders
 // ============================================================================
 
-class CoordOrdersScreen extends StatelessWidget {
-  const CoordOrdersScreen({super.key, required this.onBlocked});
+class CoordOrdersScreen extends StatefulWidget {
+  const CoordOrdersScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String, String) onBlocked;
+
+  @override
+  State<CoordOrdersScreen> createState() => _CoordOrdersScreenState();
+}
+
+class _CoordOrdersScreenState extends State<CoordOrdersScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() { _items = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load order progress.'; _loading = false; });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -800,12 +1111,66 @@ class CoordOrdersScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Order Progress',
-            trailing: StatusChip('track only', tone: PillTone.neutral, dot: true)),
-        Text('Coordination · track only (no final sign-off). Production summary is '
-            'not served to school_coordinator — sample data below.',
+            trailing: StatusChip(_loading ? '—' : '${_items.length} orders', tone: PillTone.neutral, dot: true)),
+        Text('Coordination · track only (no final sign-off) · GET /client/orders. '
+            'The endpoint serves order metadata only — no qty/stage counts (C28).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        for (final p in CData.projects) _ProjectCard(p),
+        const SizedBox(height: 10),
+        PrAsync(
+          loading: _loading,
+          error: _error,
+          items: _items,
+          onRetry: _load,
+          emptyIcon: Icons.print_outlined,
+          emptyTitle: 'No orders',
+          emptySub: 'No print orders for your campus.',
+          builder: (context, items) => Column(children: [
+            for (var i = 0; i < items.length; i++)
+              _OrderCard(o: items[i] as Map<String, dynamic>),
+          ]),
+        ),
       ],
+    );
+  }
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.o});
+  final Map<String, dynamic> o;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final status = '${o['status'] ?? '—'}';
+    // Live /client/orders rows: {orderNo, status, projectName, productKind,
+    // confirmedAt, releasedAt, createdAt}. qty/progress are NOT served — the
+    // honest marker '—' (C28), never a fabricated pipeline %.
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.print_outlined, color: cs.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${o['projectName'] ?? '—'}',
+                style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
+            Text('${o['orderNo'] ?? '—'} · ${o['productKind'] ?? '—'}',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          ])),
+          StatusChip(status, tone: _toneFor(status), dot: true),
+        ]),
+        const SizedBox(height: 12),
+        ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(
+          value: 0, minHeight: 8, backgroundColor: cs.surfaceContainerLow, color: cs.primary)),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('— cards', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          Text('—%', style: TextStyle(fontSize: M3Type.small, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Text('Created ${o['createdAt'] ?? '—'}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        ]),
+      ]),
     );
   }
 }
@@ -853,7 +1218,7 @@ class _CoordDeliveryScreenState extends State<CoordDeliveryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Delivery',
-            trailing: StatusChip('${_items.isEmpty ? CData.deliveries.length : _items.length} shipments', tone: PillTone.neutral, dot: true)),
+            trailing: StatusChip(_loading ? '—' : '${_items.length} shipments', tone: PillTone.neutral, dot: true)),
         Text('Coordination · no final sign-off (C26). Confirm receipt is '
             'Principal/vendor-side only.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
@@ -915,11 +1280,16 @@ class _CoordReprintsScreenState extends State<CoordReprintsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Live count from GET /reprint (C25: status stays `pending` until the
+    // vendor-side resolve; the coordinator tracks, final approval is Principal).
+    final withPrincipal = _items
+        .where((r) => '${(r as Map<String, dynamic>)['status']}'.toLowerCase() == 'pending')
+        .length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Reprints',
-            trailing: StatusChip('${CData.reprintsWithPrincipal} with Principal', tone: PillTone.warn, dot: true)),
+            trailing: StatusChip(_loading ? '—' : '$withPrincipal with Principal', tone: PillTone.warn, dot: true)),
         Text('Coordination · Principal limit (C25). Final approval is Principal only.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
@@ -980,11 +1350,18 @@ class _CoordComplaintsScreenState extends State<CoordComplaintsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Live open count from GET /school/complaints (C37: not closed/resolved).
+    final open = _items
+        .where((c) {
+          final s = '${(c as Map<String, dynamic>)['status']}'.toLowerCase();
+          return s != 'closed' && s != 'resolved';
+        })
+        .length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Complaints',
-            trailing: StatusChip('${CData.openComplaints} open', tone: PillTone.warn, dot: true)),
+            trailing: StatusChip(_loading ? '—' : '$open open', tone: PillTone.warn, dot: true)),
         Text('SLA aware (C37) · school_coordinator tracks but does not close.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
@@ -1204,24 +1581,27 @@ class _CoordProfileScreenState extends State<CoordProfileScreen> {
     final cs = Theme.of(context).colorScheme;
     if (_loading) return const Padding(padding: EdgeInsets.all(16), child: PrSkeletonList());
     final p = _p ?? const <String, dynamic>{};
-    final liveName = '${p['full_name'] ?? p['name'] ?? CData.name}';
-    final liveRole = '${p['role'] ?? CData.role}';
-    final liveSchool = '${p['school'] ?? p['school_name'] ?? CData.school}';
+    // LIVE /school/profile fields (C28): the endpoint serves id, fullName,
+    // email, phone, status, schoolName, schoolCode. Every absent/unserved field
+    // renders the honest em-dash '—' — never a sample value.
+    final liveName = '${p['fullName'] ?? p['full_name'] ?? p['name'] ?? '—'}';
+    final liveRole = CData.role;
+    final liveSchool = '${p['schoolName'] ?? p['school_name'] ?? p['school'] ?? '—'}';
     final personal = <MapEntry<String, String>>[
       MapEntry('Full name', liveName),
-      MapEntry('Profile photo', 'Uploaded · 1:1 crop'),
+      MapEntry('Profile photo', '—'),
       MapEntry('Gender', '${p['gender'] ?? '—'}'),
-      MapEntry('Mobile number', '${p['mobile'] ?? p['phone'] ?? '+91 98100 12345'}'),
-      MapEntry('Email', '${p['email'] ?? 'coordinator@gvps.edu.in'}'),
-      MapEntry('Address', '${p['address'] ?? '42, Green Valley Colony, Sector 15, Noida'}'),
+      MapEntry('Mobile number', '${p['phone'] ?? p['mobile'] ?? '—'}'),
+      MapEntry('Email', '${p['email'] ?? '—'}'),
+      MapEntry('Address', '${p['address'] ?? '—'}'),
     ];
     final employment = <MapEntry<String, String>>[
-      MapEntry('Coordinator ID', '${p['employee_id'] ?? 'SCR-GVPS-001'}'),
+      MapEntry('Coordinator ID', '${p['employee_id'] ?? '—'}'),
       MapEntry('School', liveSchool),
-      MapEntry('Campus', '${p['campus'] ?? 'Main Campus · Noida'}'),
-      MapEntry('Designation', '${p['designation'] ?? 'School Coordinator'}'),
-      MapEntry('Employment status', '${p['status'] ?? 'Active'}'),
-      MapEntry('Academic session', '${p['academic_year'] ?? CData.academicYear}'),
+      MapEntry('Campus', '${p['campus'] ?? '—'}'),
+      MapEntry('Designation', '${p['designation'] ?? '—'}'),
+      MapEntry('Employment status', '${p['status'] ?? '—'}'),
+      MapEntry('Academic session', '${p['academic_year'] ?? '—'}'),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -1244,7 +1624,7 @@ class _CoordProfileScreenState extends State<CoordProfileScreen> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(liveName, style: TextStyle(fontSize: M3Type.heroName, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
               Text(liveRole, style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.85))),
-              Text('Academic Year ${CData.academicYear}', style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.7))),
+              Text('Academic Year ${p['academic_year'] ?? '—'}', style: TextStyle(fontSize: M3Type.small, color: cs.onPrimaryContainer.withOpacity(.7))),
             ])),
           ]),
         ),
@@ -1305,7 +1685,7 @@ class _CoordTeachersScreenState extends State<CoordTeachersScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Teachers',
-            trailing: StatusChip('${_items.isEmpty ? CData.teachers.length : _items.length} teachers', tone: PillTone.ok, dot: true)),
+            trailing: StatusChip(_loading ? '—' : '${_items.length} teachers', tone: PillTone.ok, dot: true)),
         Text('Assignments (H) · school_coordinator reads the roster.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
@@ -1320,9 +1700,10 @@ class _CoordTeachersScreenState extends State<CoordTeachersScreen> {
           builder: (context, items) => SectionCard(children: [
             for (var i = 0; i < items.length; i++)
               RosterItem(
-                name: '${(items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
-                meta: '${(items[i] as Map<String, dynamic>)['designation'] ?? 'Teacher'} · '
-                    '${(items[i] as Map<String, dynamic>)['department'] ?? ''}',
+                // Live /school/teachers rows: {id, fullName, email, phone, status}.
+                // No designation/department field — honest marker (C28).
+                name: '${(items[i] as Map<String, dynamic>)['fullName'] ?? (items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
+                meta: '${(items[i] as Map<String, dynamic>)['email'] ?? '—'}',
                 status: '${(items[i] as Map<String, dynamic>)['status'] ?? 'Active'}',
                 tone: i,
               ),
@@ -1376,7 +1757,7 @@ class _CoordStaffScreenState extends State<CoordStaffScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('School Staff',
-            trailing: StatusChip('${_items.isEmpty ? CData.staff.length : _items.length} staff', tone: PillTone.ok, dot: true)),
+            trailing: StatusChip(_loading ? '—' : '${_items.length} staff', tone: PillTone.ok, dot: true)),
         Text('Roles & permissions (I) · school_coordinator reads the roster.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
@@ -1391,9 +1772,10 @@ class _CoordStaffScreenState extends State<CoordStaffScreen> {
           builder: (context, items) => SectionCard(children: [
             for (var i = 0; i < items.length; i++)
               RosterItem(
-                name: '${(items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
-                meta: '${(items[i] as Map<String, dynamic>)['role'] ?? 'Staff'} · '
-                    '${(items[i] as Map<String, dynamic>)['department'] ?? ''}',
+                // Live /school/staff rows: {id, fullName, email, phone, status}.
+                // No role/department field — honest marker (C28).
+                name: '${(items[i] as Map<String, dynamic>)['fullName'] ?? (items[i] as Map<String, dynamic>)['full_name'] ?? '—'}',
+                meta: '${(items[i] as Map<String, dynamic>)['email'] ?? '—'}',
                 status: '${(items[i] as Map<String, dynamic>)['status'] ?? 'Active'}',
                 tone: i,
               ),
@@ -1724,8 +2106,9 @@ class _ClassTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final name = '${c['name'] ?? c['id'] ?? '—'}';
+    // C28: /school/classes carries no class-teacher field — honest marker.
     final teacher = '${c['teacher'] ?? '—'}';
-    final total = c['total'] ?? c['student_count'] ?? '—';
+    final total = c['studentCount'] ?? c['student_count'] ?? c['total'] ?? '—';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -1806,59 +2189,35 @@ class _AttClassRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final pct = ((c['present'] as int) / (c['total'] as int) * 100).round();
+    // Live /attendance/summary rows: {class_id, class_name, present, absent,
+    // late, total}. No teacher field — honest marker (C28).
+    final name = '${c['class_name'] ?? c['name'] ?? '—'}';
+    final teacher = '${c['teacher'] ?? '—'}';
+    final present = (c['present'] as num?)?.toInt() ?? 0;
+    final total = (c['total'] as num?)?.toInt() ?? 0;
+    final pct = total == 0 ? 0 : (present / total * 100).round();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(children: [
-        SizedBox(width: 38, child: Text('${c['name']}', style: TextStyle(fontSize: M3Type.small, fontWeight: FontWeight.w600, color: cs.onSurface))),
-        const SizedBox(width: 10),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${c['teacher']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          const SizedBox(height: 4),
-          ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(
-            value: pct / 100, minHeight: 8,
-            backgroundColor: cs.surfaceContainerLow,
-            color: pct >= 95 ? cs.primary : pct >= 90 ? cs.tertiary : cs.error,
-          )),
-        ])),
-        const SizedBox(width: 10),
-        SizedBox(width: 76, child: Text('${c['present']}/${c['total']} · $pct%', textAlign: TextAlign.right,
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
-        Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
-      ]),
-    );
-  }
-}
-
-class _CorrectionCard extends StatelessWidget {
-  const _CorrectionCard({required this.c, required this.onBlocked});
-  final Map<String, dynamic> c;
-  final void Function(String, String) onBlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          StatusChip('${c['status']}', tone: _toneFor('${c['status']}'), dot: true),
-          const SizedBox(width: 8),
-          Text('${c['id']}', style: TextStyle(fontSize: M3Type.small, fontWeight: FontWeight.w700, color: cs.onSurfaceVariant)),
+      child: InkWell(
+        onTap: () => onBlocked('Attendance override', _attOverrideReason),
+        child: Row(children: [
+          SizedBox(width: 38, child: Text(name, style: TextStyle(fontSize: M3Type.small, fontWeight: FontWeight.w600, color: cs.onSurface))),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(teacher, style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 4),
+            ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(
+              value: total == 0 ? 0 : pct / 100, minHeight: 8,
+              backgroundColor: cs.surfaceContainerLow,
+              color: pct >= 95 ? cs.primary : pct >= 90 ? cs.tertiary : cs.error,
+            )),
+          ])),
+          const SizedBox(width: 10),
+          SizedBox(width: 76, child: Text('$present/$total · $pct%', textAlign: TextAlign.right,
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
+          Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
         ]),
-        const SizedBox(height: 6),
-        Text('${c['student']} · ${c['cls']} · ${c['issue']}',
-            style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
-        Text('Raised by ${c['by']} · ${c['ts']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 10),
-        Row(children: [
-          PrActionChip('Reject', onTap: () => onBlocked('Reject correction', _attOverrideReason)),
-          const SizedBox(width: 8),
-          PrActionChip('Authorize override', icon: Icons.check, filled: true, onTap: () => onBlocked('Authorize override', _attOverrideReason)),
-        ]),
-      ]),
+      ),
     );
   }
 }
@@ -1910,43 +2269,6 @@ class _ProofCard extends StatelessWidget {
   }
 }
 
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard(this.p);
-  final Map<String, dynamic> p;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final pr = CData.stageProgress(p);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.print_outlined, color: cs.primary),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${p['name']}', style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            Text('${p['grade']} · ${p['template']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          ])),
-          StatusChip('${p['status']}', tone: _toneFor('${p['status']}'), dot: true),
-        ]),
-        const SizedBox(height: 12),
-        ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(
-          value: pr / 100, minHeight: 8, backgroundColor: cs.surfaceContainerLow, color: cs.primary)),
-        const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('${p['qty']} cards', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          Text('$pr%', style: TextStyle(fontSize: M3Type.small, fontWeight: FontWeight.w700, color: cs.onSurface)),
-          Text('${p['vendor']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          Text('${p['due']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        ]),
-      ]),
-    );
-  }
-}
-
 class _DeliveryCard extends StatelessWidget {
   const _DeliveryCard({required this.d, required this.onBlocked});
   final Map<String, dynamic> d;
@@ -1956,18 +2278,21 @@ class _DeliveryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final status = '${d['status'] ?? 'In Production'}';
+    // Live /client/shipments rows: {orderNo, projectName, channelCode,
+    // carrierName, trackingNo, status, dispatchedQty, receivedQty, ...}.
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('${d['project'] ?? d['order_no'] ?? '—'}',
+          Expanded(child: Text('${d['projectName'] ?? d['project'] ?? d['order_no'] ?? '—'}',
               style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface))),
           StatusChip(status, tone: _toneFor(status), dot: true),
         ]),
         const SizedBox(height: 6),
-        Text('${d['courier'] ?? '—'} · AWB ${d['awb'] ?? '—'} · ${d['qty_sent'] ?? '—'} sent',
+        Text('${d['carrierName'] ?? '—'} · AWB ${d['trackingNo'] ?? '—'} · '
+            '${d['dispatchedQty'] ?? '—'} sent',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         PrActionChip('Confirm receipt (C26)', icon: Icons.check, filled: true, onTap: () => onBlocked('Confirm receipt', _deliveryConfirmReason)),
@@ -1996,7 +2321,7 @@ class _ReprintCard extends StatelessWidget {
           StatusChip(status, tone: _toneFor(status), dot: true),
         ]),
         const SizedBox(height: 6),
-        Text('${r['date'] ?? '—'} · by ${r['by'] ?? '—'}',
+        Text('${r['created_at'] ?? r['date'] ?? '—'} · by ${r['by'] ?? '—'}',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         Row(children: [
@@ -2029,7 +2354,7 @@ class _ComplaintCard extends StatelessWidget {
           StatusChip(status, tone: _toneFor(status), dot: true),
         ]),
         const SizedBox(height: 6),
-        Text('${c['category'] ?? ''} · ${c['priority'] ?? ''} · ${c['opened'] ?? '—'}',
+        Text('${c['category'] ?? ''} · ${c['priority'] ?? ''} · ${c['createdAt'] ?? c['opened'] ?? '—'}',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         if ((c['progress'] ?? '') != '') ...[
           const SizedBox(height: 6),
@@ -2054,7 +2379,9 @@ class _NoticeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final unread = n['read'] == false || n['is_read'] == false;
+    // Live /school/notices rows: {id, title, body, createdAt, readAt}. Unread
+    // when readAt is null (the backend has no boolean `read` field).
+    final unread = n['read'] == false || n['is_read'] == false || n['readAt'] == null;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.outlineVariant))),
@@ -2069,7 +2396,7 @@ class _NoticeRow extends StatelessWidget {
               style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
           if ((n['body'] ?? '') != '')
             Text('${n['body']}', style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          Text('${n['time'] ?? '—'}', style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          Text('${n['createdAt'] ?? n['time'] ?? '—'}', style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
         ])),
       ]),
     );
