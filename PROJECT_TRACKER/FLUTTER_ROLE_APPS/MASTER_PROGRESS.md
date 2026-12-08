@@ -118,12 +118,21 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
   parent verifies (analyze 0/0 + full flutter test >= 64 green) before commit.
 
 ## RCN-12 vs §13.3 RECONCILIATION (principal)
+- **OWNER GATE-1 AUTHORIZED (2026-12-08, user answered "1"): principal app wiring UNBLOCKED.**
+  RCN-12 Option 2 ("preserved untouched") is OVERRIDDEN by explicit owner authorization. This lane
+  may now edit `lib/principal/**` + build principal-scoped backend endpoints (§13.3 already
+  authorized backend for Principal). Priority per §5.2 = P0/P1 security first: the Access-governance
+  module (restrict / deactivate / force-logout / revoke-token) is the top gap — currently toggles in
+  `lib/principal/principal_access.dart` are "Design preview, not persisted (P-151)" because **no
+  backend access module exists**. Backend-first (§12.3): build principal-scoped access endpoints
+  (C61/C62/C66 + ABAC + audit + tenant isolation) then wire the toggles.
 - §13.3 ticks Principal for backend build (7 Dec). RCN-12 (repo PRINCIPAL_APP tracker, 02 Dec, final)
   says principal app "preserved untouched / no implementation authorised" (GATE-1).
-- Directive line 4: repo owner-approved instructions WIN on conflict → **RCN-12 governs the principal
-  FLUTTER APP for now**; principal stays GATE-1-gated for app wiring until the owner explicitly
-  overrides RCN-12. Backend endpoints for principal (§13.3) are a separate question — flag to owner.
-- This lane will NOT touch `lib/principal/**` without owner authorization (already recorded above).
+- Directive line 4: repo owner-approved instructions WIN on conflict. RCN-12 was the governing
+  repo policy for the principal app UNTIL the owner's explicit GATE-1 authorization (2026-12-08,
+  above) overrode it. Principal wiring is now UNBLOCKED; this lane edits `lib/principal/**` and
+  builds principal-scoped backend endpoints per §13.3. (Owner decision recorded above.)
+- This lane NOW touches `lib/principal/**` under GATE-1 authorization (owner decision 2026-12-08).
 
 
 - **`EdumID_Hermes_Master_Directive.md` was RESTORED by the owner 2026-12-08** at `D:\EDUMID\EdumID_Hermes_Master_Directive.md` and read in full (589 lines) — see DIRECTIVE REFRAME above. It is never edited/moved/renamed/deleted. (Earlier "not on disk" notes across cron runs 5/6/7 are now superseded.)
