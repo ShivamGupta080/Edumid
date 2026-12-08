@@ -899,6 +899,8 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
   bool _loading = true;
   String? _error;
   final Set<String> _busy = {};
+  final Set<String> _selectedProofIds = {};
+  bool _bulkBusy = false;
 
   @override
   void initState() {
@@ -933,6 +935,46 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
     }
   }
 
+  void _toggleSelect(String id) {
+    setState(() {
+      if (!_selectedProofIds.add(id)) _selectedProofIds.remove(id);
+    });
+  }
+
+  void _selectAllVisible(List<dynamic> items) {
+    setState(() {
+      for (final p in items) {
+        final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+        final id = '${m['id'] ?? m['proofId'] ?? ''}';
+        if (id.isNotEmpty) _selectedProofIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _bulkApprove() async {
+    if (_selectedProofIds.isEmpty || _bulkBusy) return;
+    final ids = _selectedProofIds.toList();
+    setState(() => _bulkBusy = true);
+    try {
+      final r = await widget.api.bulkSignOffProof(ids);
+      if (!mounted) return;
+      int n(Map<String, dynamic> m, String k) => (m[k] as List?)?.length ?? 0;
+      final approved = n(r, 'approved');
+      final skipped = n(r, 'skipped');
+      final rejected = n(r, 'rejected');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Bulk sign-off: $approved approved, $skipped skipped, $rejected rejected')));
+      _selectedProofIds.clear();
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Bulk sign-off failed', '$e');
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _proofs ?? const [];
@@ -944,32 +986,83 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
       emptyIcon: Icons.fact_check_outlined,
       emptyTitle: 'No correction requests',
       emptySub: 'No ID-card proofs are pending for this school.',
-      builder: (context, items) => Column(children: [
-        ...items.map((p) {
-          final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
-          final id = '${m['id'] ?? m['proofId'] ?? ''}';
-          final status = '${m['status'] ?? 'Pending'}';
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: ListTile(
-              title: Text('$id', style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
-              subtitle: Text('${m['remarks'] ?? ''}', style: TextStyle(fontSize: M3Type.listSub)),
-              trailing: PrPill(status),
+      builder: (context, items) {
+        return SingleChildScrollView(
+          child: Column(children: [
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Selected: ${_selectedProofIds.length}',
+                        style: const TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      TextButton(
+                          onPressed: () => _selectAllVisible(items),
+                          child: const Text('Select all (visible)')),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                          onPressed: _selectedProofIds.isEmpty
+                              ? null
+                              : () => setState(() => _selectedProofIds.clear()),
+                          child: const Text('Clear')),
+                    ]),
+                    if (_selectedProofIds.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      FilledButton.icon(
+                        key: const ValueKey('bulk-approve'),
+                        onPressed: _bulkBusy ? null : _bulkApprove,
+                        icon: _bulkBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2))
+                            : const Icon(Icons.verified_outlined),
+                        label: Text(
+                            'Approve selected (${_selectedProofIds.length})'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          );
-          // sign-off is exposed on the detail affordance below for pending items.
-        }),
-        const SizedBox(height: 8),
-        ...items.where((p) => '${(p as Map)['status'] ?? ''}'.toLowerCase() == 'pending').map((p) {
-          final m = (p as Map).cast<String, dynamic>();
-          final id = '${m['id'] ?? m['proofId'] ?? ''}';
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: PrButton('Sign off $id', icon: Icons.verified_outlined,
-                small: true, onTap: _busy.contains(id) ? null : () => _signOff(id)),
-          );
-        }),
-      ]),
+            ...items.map((p) {
+              final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+              final id = '${m['id'] ?? m['proofId'] ?? ''}';
+              final status = '${m['status'] ?? 'Pending'}';
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: ListTile(
+                  leading: Checkbox(
+                    value: _selectedProofIds.contains(id),
+                    onChanged: _bulkBusy ? null : (_) => _toggleSelect(id),
+                  ),
+                  title: Text(id, style: const TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+                  subtitle: Text(m['remarks'] ?? '', style: const TextStyle(fontSize: M3Type.listSub)),
+                  trailing: PrPill(status),
+                ),
+              );
+            }),
+            const SizedBox(height: 8),
+            ...items.where((p) => '${(p as Map)['status'] ?? ''}'.toLowerCase() == 'pending').map((p) {
+              final m = (p as Map).cast<String, dynamic>();
+              final id = '${m['id'] ?? m['proofId'] ?? ''}';
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: PrButton('Sign off $id', icon: Icons.verified_outlined,
+                    small: true, onTap: _busy.contains(id) ? null : () => _signOff(id)),
+              );
+            }),
+            const SizedBox(height: 12),
+          ]),
+        );
+      },
     );
   }
 }
