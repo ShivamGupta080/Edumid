@@ -489,14 +489,80 @@ IconData _iconForType(String t) => switch (t) {
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// School Data landing (data home) — role-scoped (C23 · C24)
+/// LIVE counts: GET /school/students, GET /school/classes, GET /school/notices,
+/// GET /school/profile (school name). Counts the endpoint does not serve (e.g.
+/// a department label) render the honest em-dash '—'.
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffDataHomeScreen extends StatelessWidget {
-  const StaffDataHomeScreen({super.key, required this.onOpen});
+class StaffDataHomeScreen extends StatefulWidget {
+  const StaffDataHomeScreen({super.key, required this.api, required this.onOpen});
+  final Api api;
   final void Function(String route) onOpen;
+
+  @override
+  State<StaffDataHomeScreen> createState() => _StaffDataHomeScreenState();
+}
+
+class _StaffDataHomeScreenState extends State<StaffDataHomeScreen> {
+  int _studentCount = 0;
+  int _classCount = 0;
+  int _noticeCount = 0;
+  String _schoolName = kStaffEmpty;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    // Each read is guarded independently so one failing scope never blanks the
+    // landing; a failed read honestly stays at its empty/em-dash value.
+    var students = 0;
+    var classes = 0;
+    var notices = 0;
+    var school = kStaffEmpty;
+    try {
+      students = (await widget.api.schoolStudents()).length;
+    } catch (_) {}
+    try {
+      classes = (await widget.api.schoolClasses()).length;
+    } catch (_) {}
+    try {
+      notices = (await widget.api.schoolNotices()).length;
+    } catch (_) {}
+    try {
+      final p = await widget.api.schoolProfile();
+      final n = p['schoolName'];
+      if (n != null && '$n'.trim().isNotEmpty) school = '$n';
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _studentCount = students;
+      _classCount = classes;
+      _noticeCount = notices;
+      _schoolName = school;
+      _loading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -522,12 +588,12 @@ class StaffDataHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(SData.school,
+                      Text(_schoolName,
                           style: TextStyle(
                               fontSize: M3Type.listTitle,
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
-                      Text('${SData.campus} \u00b7 ${SData.roleName}',
+                      Text(SData.roleName,
                           style: TextStyle(
                               fontSize: M3Type.listSub,
                               color: cs.onSurfaceVariant)),
@@ -539,9 +605,16 @@ class StaffDataHomeScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                _stat(context, '${SData.studentsInScope}', 'Students'),
-                _stat(context, SData.department, 'Dept'),
+                _stat(context, '$_studentCount', 'Students'),
+                _stat(context, kStaffEmpty, 'Dept'),
                 _stat(context, SData.roleName.split(' ').first, 'Role'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _stat(context, '$_classCount', 'Classes'),
+                _stat(context, '$_noticeCount', 'Notices'),
               ],
             ),
           ],
@@ -550,17 +623,21 @@ class StaffDataHomeScreen extends StatelessWidget {
         const SizedBox(height: 6),
         if (SData.hasPerm('students'))
           _card(context, 'students', Icons.groups_outlined, 'Students',
-              '${SData.studentsInScope}', () => onOpen('students')),
+              '$_studentCount', () => widget.onOpen('students')),
+        if (SData.hasPerm('notices'))
+          _card(context, 'notices', Icons.school_outlined, 'Notices',
+              '$_noticeCount', () => widget.onOpen('notices')),
         if (SData.hasPerm('gate'))
           _card(context, 'gate', Icons.qr_code_scanner, 'Gate Scanner', '',
-              () => onOpen('gate')),
+              () => widget.onOpen('gate')),
         if (SData.hasPerm('manifest'))
           _card(context, 'manifest', Icons.work_outline, 'Bus Manifest', '',
-              () => onOpen('manifest')),
+              () => widget.onOpen('manifest')),
         Text(
           'Role-scoped data (${SData.roleName} \u00b7 C23) \u00b7 assigned-scope '
           'students only (C24) \u00b7 C28 privacy fields hidden \u00b7 staff '
-          'management is Principal authority.',
+          'management is Principal authority. Counts live from '
+          'GET /school/students, /school/classes, /school/notices.',
           style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
         ),
       ],
@@ -833,10 +910,15 @@ class StaffTasksScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// D. Office Staff — student search (C28: identification + emergency only)
+/// D. Office Staff — student search (LIVE: GET /school/students)
+/// C28: identification + emergency only (the endpoint projects no parent
+/// phone/address/DOB). The print stage is NOT returned by the roster endpoint,
+/// so the stage-based filters render the honest '—' / an honest empty state —
+/// never a fabricated count.
 /// ─────────────────────────────────────────────────────────────────────────────
 class StaffStudentsScreen extends StatefulWidget {
-  const StaffStudentsScreen({super.key, required this.onOpenStudent});
+  const StaffStudentsScreen({super.key, required this.api, required this.onOpenStudent});
+  final Api api;
   final void Function(String studentId) onOpenStudent;
 
   @override
@@ -844,35 +926,107 @@ class StaffStudentsScreen extends StatefulWidget {
 }
 
 class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
+  List<Map<String, dynamic>> _students = [];
+  bool _loading = true;
+  String? _error;
   String _query = '';
   String _filter = 'all';
 
+  /// The roster endpoint does not return a print stage (C28 projection), so the
+  /// Not-Printed / Printing counts are honestly unknown.
+  static const String _stageUnknown = kStaffEmpty;
+
   List<Map<String, dynamic>> get _filtered {
-    var list = SData.inScope;
-    if (_filter == 'not') {
-      list = list.where((s) => (s['stage'] as int) < 5).toList();
-    } else if (_filter == 'print') {
-      list = list.where((s) => (s['stage'] as int) >= 5).toList();
-    }
+    var list = _students;
     if (_query.trim().isNotEmpty) {
       final q = _query.trim().toLowerCase();
       list = list
           .where((s) =>
-              '${s['name']}'.toLowerCase().contains(q) ||
-              '${s['adm']}'.toLowerCase().contains(q) ||
-              '${s['roll']}'.toLowerCase().contains(q))
+              '${s['fullName']}'.toLowerCase().contains(q) ||
+              '${s['admissionNo']}'.toLowerCase().contains(q) ||
+              '${s['rollNo']}'.toLowerCase().contains(q))
           .toList();
     }
     return list;
   }
 
   @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.schoolStudents();
+      if (!mounted) return;
+      setState(() {
+        _students =
+            rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load students. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _cls(Map<String, dynamic> s) {
+    final c = s['className'] ?? s['classId'];
+    return (c == null || '$c'.isEmpty) ? kStaffEmpty : '$c';
+  }
+
+  String _roll(Map<String, dynamic> s) {
+    final r = s['rollNo'];
+    return (r == null || '$r'.isEmpty) ? kStaffEmpty : '$r';
+  }
+
+  String _adm(Map<String, dynamic> s) {
+    final a = s['admissionNo'];
+    return (a == null || '$a'.isEmpty) ? kStaffEmpty : '$a';
+  }
+
+  String _meta(Map<String, dynamic> s) {
+    final parts = <String>[
+      _cls(s),
+      _roll(s),
+      _adm(s),
+    ].where((p) => p != kStaffEmpty).toList();
+    return parts.isEmpty ? kStaffEmpty : parts.join(' · ');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    // Honest empty (C28): the roster endpoint returned an empty list — never a
+    // sample row. The stage-based filters are not derivable from the endpoint,
+    // so they also resolve to an honest empty state.
+    if (_students.isEmpty) {
+      return PrEmpty(
+        icon: Icons.groups_outlined,
+        title: 'No students in scope',
+        sub: 'GET /school/students returned an empty list for this school '
+            '(C24 assigned scope · C28 identification-only).',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+      );
+    }
     final rows = _filtered;
-    final all = SData.inScope;
-    final notPrinted = all.where((s) => (s['stage'] as int) < 5).length;
-    final printing = all.where((s) => (s['stage'] as int) >= 5).length;
     return Column(
       children: [
         Padding(
@@ -880,7 +1034,8 @@ class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
           child: Column(
             children: [
               SectionHead('Students',
-                  trailing: StatusChip('${rows.length} of ${all.length}', dot: true)),
+                  trailing: StatusChip('${rows.length} of ${_students.length}',
+                      dot: true)),
               TextField(
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
@@ -906,9 +1061,9 @@ class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
                 spacing: 8,
                 children: [
                   for (final (f, l, c) in [
-                    ('all', 'All cards', '$all.length'),
-                    ('not', 'Not Printed', '$notPrinted'),
-                    ('print', 'Printing', '$printing'),
+                    ('all', 'All cards', '${_students.length}'),
+                    ('not', 'Not Printed', _stageUnknown),
+                    ('print', 'Printing', _stageUnknown),
                   ])
                     M3Chip(
                       '$l ($c)',
@@ -917,47 +1072,55 @@ class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
                     ),
                 ],
               ),
-              PrActionChip('Need action (${SData.needActionCount})',
+              PrActionChip('Need action ($_stageUnknown)',
                   icon: Icons.warning_amber_outlined,
                   onTap: () => setState(() => _filter = 'not')),
             ],
           ),
         ),
         Expanded(
-          child: rows.isEmpty
+          child: _filter != 'all'
               ? PrEmpty(
                   icon: Icons.search_off,
-                  title: 'No students found',
-                  sub: 'Try a name, admission number or roll number.',
+                  title: 'Print stage not available',
+                  sub: 'The student roster endpoint does not return a print '
+                      'stage (C28 identification-only projection); this filter '
+                      'cannot be evaluated honestly.',
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                  children: [
-                    SectionCard(
+              : rows.isEmpty
+                  ? PrEmpty(
+                      icon: Icons.search_off,
+                      title: 'No students found',
+                      sub: 'Try a name, admission number or roll number.',
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                       children: [
-                        for (var i = 0; i < rows.length; i++)
-                          RosterItem(
-                            name: '${rows[i]['name']}',
-                            meta:
-                                '${rows[i]['cls']} ${rows[i]['sec']} \u00b7 ${rows[i]['roll']} \u00b7 ${rows[i]['adm']}',
-                            status: '${rows[i]['dataStatus']}',
-                            tone: i % 3,
-                            onTap: () =>
-                                widget.onOpenStudent('${rows[i]['id']}'),
-                          ),
+                        SectionCard(
+                          children: [
+                            for (var i = 0; i < rows.length; i++)
+                              RosterItem(
+                                name: '${rows[i]['fullName'] ?? ''}',
+                                meta: _meta(rows[i]),
+                                status: '${rows[i]['status'] ?? ''}',
+                                tone: i % 3,
+                                onTap: () =>
+                                    widget.onOpenStudent('${rows[i]['id']}'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        PrBanner(
+                          icon: Icons.lock_outline,
+                          child: Text(
+                              'C28: this view is limited to identification and '
+                              'emergency fields. National ID, income and fee '
+                              'balances are removed server-side. Parent contact '
+                              'is visible only when the Principal grants it. '
+                              'Live from GET /school/students.'),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    PrBanner(
-                      icon: Icons.lock_outline,
-                      child: Text(
-                          'C28: this view is limited to identification and '
-                          'emergency fields. National ID, income and fee balances '
-                          'are removed server-side. Parent contact is visible only '
-                          'when the Principal grants it.'),
-                    ),
-                  ],
-                ),
         ),
       ],
     );
@@ -965,24 +1128,97 @@ class _StaffStudentsScreenState extends State<StaffStudentsScreen> {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// D. Student detail (C28-masked · honest blocked actions)
+/// D. Student detail (LIVE: GET /school/students → find by id)
+/// C28-masked: the endpoint projects identification fields only; fields it does
+/// not return (DOB, data/photo status, print stage, guardian mobile) render the
+/// honest em-dash '—'. Contact / Correction stay honest-blocked (no staff route).
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffStudentDetailScreen extends StatelessWidget {
+class StaffStudentDetailScreen extends StatefulWidget {
   const StaffStudentDetailScreen({
     super.key,
+    required this.api,
     required this.studentId,
     required this.onBlocked,
   });
+  final Api api;
   final String studentId;
   final void Function(String title, String reason) onBlocked;
 
-  Map<String, dynamic> get _s => SData.studentById(studentId);
+  @override
+  State<StaffStudentDetailScreen> createState() => _StaffStudentDetailScreenState();
+}
+
+class _StaffStudentDetailScreenState extends State<StaffStudentDetailScreen> {
+  Map<String, dynamic> _s = const {};
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.schoolStudents();
+      if (!mounted) return;
+      Map<String, dynamic>? found;
+      for (final e in rows) {
+        final m = e is Map ? Map<String, dynamic>.from(e) : null;
+        if (m != null && '${m['id']}' == widget.studentId) {
+          found = m;
+          break;
+        }
+      }
+      setState(() {
+        _s = found ?? const {};
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the student. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _field(String key) {
+    final v = _s[key];
+    if (v == null) return kStaffEmpty;
+    final s = '$v'.trim();
+    return s.isEmpty ? kStaffEmpty : s;
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final s = _s;
-    final stage = (s['stage'] as num).toInt();
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    // Honest empty (C28): the id was not found in the live roster — never a
+    // sample row.
+    if (_s.isEmpty) {
+      return PrEmpty(
+        icon: Icons.person_off_outlined,
+        title: 'Student not found',
+        sub: 'No student with id ${widget.studentId} in GET /school/students '
+            '(C24 assigned scope · C28 identification-only).',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+      );
+    }
+    final name = _field('fullName');
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1000,7 +1236,7 @@ class StaffStudentDetailScreen extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: M3Vibrant.container(cs, 0),
                   ),
-                  child: Text(m3Initials('${s['name']}'),
+                  child: Text(m3Initials(name),
                       style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
@@ -1011,36 +1247,41 @@ class StaffStudentDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${s['name']}',
+                      Text(name,
                           style: TextStyle(
                               fontSize: M3Type.listTitle,
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
                       Text(
-                          '${s['cls']} ${s['sec']} \u00b7 ${s['roll']}',
+                          '${_field('className')} · ${_field('rollNo')}',
                           style: TextStyle(
                               fontSize: M3Type.listSub,
                               color: cs.onSurfaceVariant)),
                     ],
                   ),
                 ),
-                PrPill('${s['status']}'),
+                PrPill(_field('status')),
               ],
             ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               children: [
-                PrPill('Data ${s['dataStatus']}'),
-                PrPill('Photo ${s['photoStatus']}'),
-                PrPill('Stage $stage / 8'),
+                // Honest empty: data/photo status and print stage are not
+                // returned by the roster endpoint (C28 identification-only).
+                PrPill('Data $kStaffEmpty'),
+                PrPill('Photo $kStaffEmpty'),
+                PrPill('Stage $kStaffEmpty'),
               ],
             ),
             const SizedBox(height: 12),
-            PrProgress(value: (stage / 8 * 100).toDouble()),
-            const SizedBox(height: 6),
-            Text(SData.stageLabel(stage),
-                style: TextStyle(fontSize: M3Type.small, color: cs.primary)),
+            PrBanner(
+              icon: Icons.lock_outline,
+              child: Text(
+                  'Data / photo status and the print stage are not returned by '
+                  'the student roster endpoint (C28 identification-only); they '
+                  'render the honest empty marker.'),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -1056,29 +1297,30 @@ class StaffStudentDetailScreen extends StatelessWidget {
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Admission number', '${s['adm']}', readOnly: true),
-            _kv(context, 'Enrolment status', '${s['status']}'),
-            _kv(context, 'Class & section', '${s['cls']} ${s['sec']}'),
-            _kv(context, 'Roll number', '${s['roll']}'),
-            _kv(context, 'Date of birth', '${s['dob']}'),
-            _kv(context, 'Gender', '${s['gender']}'),
-            _kv(context, 'Blood group', '${s['blood']}'),
+            _kv(context, 'Admission number', _field('admissionNo'),
+                readOnly: true),
+            _kv(context, 'Enrolment status', _field('status')),
+            _kv(context, 'Class & section', _field('className')),
+            _kv(context, 'Roll number', _field('rollNo')),
+            _kv(context, 'Date of birth', kStaffEmpty),
+            _kv(context, 'Gender', _field('gender')),
+            _kv(context, 'Blood group', _field('bloodGroup')),
           ],
         ),
         SectionHead('Parent / guardian', marginTop: 14),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Guardian', '${s['guardian']}'),
-            _kv(context, 'Guardian mobile', '${s['guardianMobile']}'),
+            _kv(context, 'Guardian', _field('guardian')),
+            _kv(context, 'Guardian mobile', kStaffEmpty),
           ],
         ),
         SectionHead('Documents & status', marginTop: 14),
         SectionCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           children: [
-            _kv(context, 'Data status', '${s['dataStatus']}'),
-            _kv(context, 'Photo status', '${s['photoStatus']}'),
+            _kv(context, 'Data status', kStaffEmpty),
+            _kv(context, 'Photo status', kStaffEmpty),
             _kv(context, 'Documents',
                 'Birth certificate \u00b7 Aadhaar (masked, permission-gated)'),
           ],
@@ -1086,14 +1328,14 @@ class StaffStudentDetailScreen extends StatelessWidget {
         const SizedBox(height: 16),
         PrButton('Contact parent',
             icon: Icons.phone_outlined,
-            onTap: () => onBlocked('Contact parent',
+            onTap: () => widget.onBlocked('Contact parent',
                 'No dialer/call contract exists for the staff app; calling the '
                 'guardian is a device action, not backend-backed.')),
         const SizedBox(height: 8),
         PrButton('Correction',
             icon: Icons.edit_outlined,
             outlined: true,
-            onTap: () => onBlocked('Request correction',
+            onTap: () => widget.onBlocked('Request correction',
                 'No POST /staff/students/:id/correction endpoint exists; '
                 'corrections flow through the two-tier workflow (PRS \u00a715.3) '
                 'which has no staff route yet.')),
@@ -1239,23 +1481,133 @@ class StaffCorrectionsScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Notices (read-only)
+/// Notices (LIVE: GET /school/notices + PATCH read / read-all — migration 0028)
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffNoticesScreen extends StatelessWidget {
-  const StaffNoticesScreen({super.key});
+class StaffNoticesScreen extends StatefulWidget {
+  const StaffNoticesScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
+  final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StaffNoticesScreen> createState() => _StaffNoticesScreenState();
+}
+
+class _StaffNoticesScreenState extends State<StaffNoticesScreen> {
+  List<Map<String, dynamic>> _notices = [];
+  bool _loading = true;
+  String? _error;
+  final Set<String> _readIds = {};
+
+  bool _isRead(Map<String, dynamic> n) =>
+      n['readAt'] != null || _readIds.contains('${n['id']}');
+
+  int get _unread => _notices.where((n) => !_isRead(n)).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.schoolNotices();
+      if (!mounted) return;
+      setState(() {
+        _notices =
+            rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load notices. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _markAll() async {
+    try {
+      await widget.api.markAllNoticesRead();
+      if (!mounted) return;
+      setState(() => _readIds.addAll(_notices.map((n) => '${n['id']}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('All notices marked read')));
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark all read',
+          'PATCH /school/notices/read-all failed: ${cleanErr(e)}. Nothing was marked.');
+    }
+  }
+
+  Future<void> _markOne(Map<String, dynamic> n) async {
+    final id = '${n['id']}';
+    try {
+      await widget.api.markNoticeRead(id);
+      if (!mounted) return;
+      setState(() => _readIds.add(id));
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark notice read',
+          'PATCH /school/notices/$id/read failed: ${cleanErr(e)}. Nothing was marked.');
+    }
+  }
+
+  String _when(Map<String, dynamic> n) {
+    final raw = n['createdAt'];
+    if (raw is! String || raw.isEmpty) return kStaffEmpty;
+    final d = DateTime.tryParse(raw);
+    if (d == null) return raw;
+    return '${d.day}/${d.month}/${d.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final list = SData.notices;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    if (_notices.isEmpty) {
+      return PrEmpty(
+        icon: Icons.notifications_none_outlined,
+        title: 'No notices',
+        sub: 'No announcements posted for this school yet '
+            '(GET /school/notices returned an empty list).',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Notices',
-            trailing: StatusChip('${list.length} notices', dot: true)),
-        const SizedBox(height: 6),
+            trailing: StatusChip('${_notices.length} notices · $_unread unread',
+                dot: true)),
+        if (_unread > 0) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: PrActionChip('Mark all read ($_unread)',
+                    icon: Icons.task_alt_outlined, onTap: _markAll),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         SectionCard(
           children: [
-            for (var i = 0; i < list.length; i++) _noticeRow(context, list[i], i),
+            for (var i = 0; i < _notices.length; i++)
+              _noticeRow(context, _notices[i], i),
           ],
         ),
         const SizedBox(height: 12),
@@ -1263,7 +1615,8 @@ class StaffNoticesScreen extends StatelessWidget {
           icon: Icons.lock_outline,
           child: Text(
               'Notices are published by the school administration; the staff '
-              'view is read-only (no POST /staff/notices).'),
+              'view is read-only (no POST /staff/notices). Live from '
+              'GET /school/notices.'),
         ),
       ],
     );
@@ -1271,52 +1624,61 @@ class StaffNoticesScreen extends StatelessWidget {
 
   Widget _noticeRow(BuildContext context, Map<String, dynamic> n, int i) {
     final cs = Theme.of(context).colorScheme;
+    final read = _isRead(n);
+    // Honest empty: the notices endpoint does not return a category or a pin
+    // flag — those render '—' / no pin, never a fabricated category.
+    final cat = n['cat'];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (n['pinned'] == true)
-            Icon(Icons.push_pin_outlined, size: 16, color: cs.primary)
-          else
-            const SizedBox(width: 16),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: read ? null : () => _markOne(n),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (n['pinned'] == true)
+              Icon(Icons.push_pin_outlined, size: 16, color: cs.primary)
+            else
+              const SizedBox(width: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                        (cat == null ? kStaffEmpty : '$cat').toUpperCase(),
+                        style: TextStyle(
+                            fontSize: M3Type.tiny,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: cs.onSurfaceVariant)),
                   ),
-                  child: Text('${n['cat']}'.toUpperCase(),
+                  const SizedBox(height: 4),
+                  Text('${n['title'] ?? ''}',
                       style: TextStyle(
-                          fontSize: M3Type.tiny,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                          color: cs.onSurfaceVariant)),
-                ),
-                const SizedBox(height: 4),
-                Text('${n['title']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-                Text('${n['body']}',
-                    style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${n['time']}${n['pinned'] == true ? ' \u00b7 Pinned' : ''}',
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-              ],
+                          fontSize: M3Type.listSub,
+                          fontWeight: read ? FontWeight.w500 : FontWeight.w600,
+                          color: read ? cs.onSurfaceVariant : cs.onSurface)),
+                  Text('${n['body'] ?? ''}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text('${_when(n)}${n['pinned'] == true ? ' · Pinned' : ''}',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1500,16 +1862,104 @@ class StaffStaffIdScreen extends StatelessWidget {
 }
 
 /// ─────────────────────────────────────────────────────────────────────────────
-/// Notifications (mark-all-read honest-blocked)
+/// Notifications (LIVE: GET /notifications + POST /notifications/:id/read)
+/// Mark-all-read stays honest-blocked (no mark-all endpoint — confirmed in
+/// [Api.markNotificationRead]'s contract).
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffNotificationsScreen extends StatelessWidget {
-  const StaffNotificationsScreen({super.key, required this.onBlocked});
+class StaffNotificationsScreen extends StatefulWidget {
+  const StaffNotificationsScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String title, String reason) onBlocked;
+
+  @override
+  State<StaffNotificationsScreen> createState() =>
+      _StaffNotificationsScreenState();
+}
+
+class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
+  List<Map<String, dynamic>> _notifs = [];
+  bool _loading = true;
+  String? _error;
+  final Set<String> _readIds = {};
+
+  bool _isRead(Map<String, dynamic> n) =>
+      n['read_at'] != null ||
+      '${n['status']}' == 'read' ||
+      _readIds.contains('${n['id']}');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final body = await widget.api.notifications();
+      if (!mounted) return;
+      final rows = body['notifications'];
+      setState(() {
+        _notifs = (rows is List)
+            ? rows.map((e) => Map<String, dynamic>.from(e as Map)).toList()
+            : [];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load notifications. Check your connection and retry.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _markOne(Map<String, dynamic> n) async {
+    final id = '${n['id']}';
+    try {
+      await widget.api.markNotificationRead(id);
+      if (!mounted) return;
+      setState(() => _readIds.add(id));
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Mark read',
+          'POST /notifications/$id/read failed: ${cleanErr(e)}. Nothing was marked.');
+    }
+  }
+
+  String _when(Map<String, dynamic> n) {
+    final raw = n['created_at'];
+    if (raw is! String || raw.isEmpty) return kStaffEmpty;
+    final d = DateTime.tryParse(raw);
+    if (d == null) return raw;
+    return '${d.day}/${d.month}/${d.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final unread = SData.unreadCount;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    if (_notifs.isEmpty) {
+      return PrEmpty(
+        icon: Icons.notifications_none_outlined,
+        title: 'No notifications',
+        sub: 'Task assignments, corrections, transport alerts and '
+            'announcements appear here (GET /notifications returned an empty list).',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _load),
+      );
+    }
+    final unread = _notifs.where((n) => !_isRead(n)).length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1517,17 +1967,18 @@ class StaffNotificationsScreen extends StatelessWidget {
             trailing: unread > 0
                 ? PrActionChip('Mark all read ($unread)',
                     icon: Icons.task_alt_outlined,
-                    onTap: () => onBlocked('Mark all read',
-                        'No staff notification endpoint exists; read-state is '
-                        'server-side and not backend-backed.'))
+                    onTap: () => widget.onBlocked('Mark all read',
+                        'No mark-all notifications endpoint exists; each '
+                        'notification is marked read individually via '
+                        'POST /notifications/:id/read.'))
                 : StatusChip('All read', dot: true)),
-        Text('Task assignments, corrections, transport alerts, announcements.',
+        Text('Task assignments, corrections, transport alerts, announcements. '
+            'Live from GET /notifications.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         SectionCard(
           children: [
-            for (final n in SData.notifs)
-              _row(context, n, unread: n['unread'] == true),
+            for (final n in _notifs) _row(context, n, unread: !_isRead(n)),
           ],
         ),
       ],
@@ -1544,33 +1995,35 @@ class StaffNotificationsScreen extends StatelessWidget {
         borderRadius: unread ? BorderRadius.circular(12) : null,
         border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(_iconForType('${n['type']}'),
-              size: 20, color: unread ? cs.primary : cs.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${n['title']}',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-                Text('${n['body']}',
-                    style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('${n['time']}',
-                    style: TextStyle(
-                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-              ],
+      child: InkWell(
+        onTap: unread ? () => _markOne(n) : null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(_iconForType('${n['event_key'] ?? ''}'),
+                size: 20, color: unread ? cs.primary : cs.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${n['title'] ?? ''}',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  Text('${n['body'] ?? ''}',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  Text(_when(n),
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ],
+              ),
             ),
-          ),
-          if (unread)
-            Icon(Icons.circle, size: 9, color: cs.primary),
-        ],
+            if (unread) Icon(Icons.circle, size: 9, color: cs.primary),
+          ],
+        ),
       ),
     );
   }

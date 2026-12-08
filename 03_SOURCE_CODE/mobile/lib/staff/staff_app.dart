@@ -135,11 +135,14 @@ class _StaffAppState extends State<StaffApp> {
 
   Widget _body() => switch (_route) {
         'home' => StaffHomeScreen(api: widget.api, onOpen: _go),
-        'datahome' => StaffDataHomeScreen(onOpen: _go),
+        'datahome' => StaffDataHomeScreen(api: widget.api, onOpen: _go),
         'tasks' => StaffTasksScreen(onBlocked: _blocked),
-        'students' => StaffStudentsScreen(onOpenStudent: _openStudent),
+        'students' =>
+          StaffStudentsScreen(api: widget.api, onOpenStudent: _openStudent),
         'student' => StaffStudentDetailScreen(
-            studentId: _studentId, onBlocked: _blocked),
+            api: widget.api,
+            studentId: _studentId,
+            onBlocked: _blocked),
         'invoices' => StaffInvoicesScreen(
             api: widget.api,
             onOpenInvoice: (id) {
@@ -159,10 +162,11 @@ class _StaffAppState extends State<StaffApp> {
             onOpenManifest: () => _go('manifest'),
             onBlocked: _blocked),
         'corrections' => StaffCorrectionsScreen(onBlocked: _blocked),
-        'notices' => const StaffNoticesScreen(),
+        'notices' => StaffNoticesScreen(api: widget.api, onBlocked: _blocked),
         'schedule' => const StaffScheduleScreen(),
         'staffid' => StaffStaffIdScreen(onBlocked: _blocked),
-        'notifications' => StaffNotificationsScreen(onBlocked: _blocked),
+        'notifications' =>
+          StaffNotificationsScreen(api: widget.api, onBlocked: _blocked),
         'profile' => StaffProfileScreen(api: widget.api, onBlocked: _blocked),
         'more' => StaffMoreScreen(onOpen: _go, onSignOut: _signOut),
         'gallery' => StaffGalleryScreen(

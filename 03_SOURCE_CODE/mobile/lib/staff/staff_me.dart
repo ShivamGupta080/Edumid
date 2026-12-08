@@ -56,6 +56,8 @@ class StaffMeController extends ChangeNotifier {
   Map<String, dynamic>? _wallet; // wallet.data — null when unavailable
   bool _walletAvailable = true;
   String? _walletReason;
+  String _schoolName = kStaffEmpty;
+  String _schoolCode = kStaffEmpty;
 
   Future<void> load() async {
     loading = true;
@@ -73,6 +75,17 @@ class StaffMeController extends ChangeNotifier {
       if (d is Map) meData = Map<String, dynamic>.from(d);
     } catch (_) {
       meData = null;
+    }
+
+    // School identity (GET /school/profile, client-scoped) — supplies the
+    // friendly school NAME / CODE that /staff/me does not return. Non-fatal:
+    // if the read fails (or returns nothing) the name honestly stays '—'.
+    Map<String, dynamic>? schoolData;
+    try {
+      final p = await api.schoolProfile();
+      schoolData = Map<String, dynamic>.from(p);
+    } catch (_) {
+      schoolData = null;
     }
 
     Map<String, dynamic>? walletData;
@@ -100,6 +113,8 @@ class StaffMeController extends ChangeNotifier {
     _walletAvailable = walletOk;
     _walletReason = walletWhy;
     walletError = walletErr;
+    _schoolName = staffTxt(schoolData?['schoolName']);
+    _schoolCode = staffTxt(schoolData?['schoolCode']);
     // Only a missing IDENTITY is a hard, retryable error for these surfaces.
     error = meData == null
         ? 'Could not load your profile. Check your connection and retry.'
@@ -120,8 +135,12 @@ class StaffMeController extends ChangeNotifier {
   String get designation => staffTxt(_me['designation']);
   String get employeeId => staffTxt(_me['employeeId']);
   String get department => staffTxt(_me['department']);
-  /// A friendly school NAME is not returned by /staff/me (only a `clientId`).
-  String get schoolName => kStaffEmpty;
+  /// A friendly school NAME is not returned by /staff/me (only a `clientId`),
+  /// so it is read from GET /school/profile (`schoolName`); honest '—' when the
+  /// school read fails or returns nothing.
+  String get schoolName => _schoolName;
+  /// School code from GET /school/profile (`schoolCode`); honest '—' when absent.
+  String get schoolCode => _schoolCode;
 
   /// Initials for the avatar circle, from the REAL full name only.
   String get initials {
