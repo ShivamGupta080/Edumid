@@ -499,7 +499,10 @@ class DriverTripScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        const DemoBanner(
+            message: 'Sample data — trip start/end and GPS actions are '
+                'on-device only; trip lifecycle is not persisted yet '
+                '(no driver-trip endpoint).'),
         SectionHead('Trip', marginTop: 0, trailing: driverTripPill(s)),
         const SizedBox(height: 6),
         const Text(
@@ -650,7 +653,10 @@ class DriverStudentsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        const DemoBanner(
+            message: 'Sample data — there is no driver-scoped student-roster '
+                'endpoint yet, so the manifest below is prototype data. The '
+                'driver\'s own route/vehicle ARE live (GET /transport/driver/me).'),
         SectionHead('Students', marginTop: 0,
             trailing: StatusChip('${DriverData.studentsCount} on route', tone: PillTone.ok)),
         const SizedBox(height: 6),
@@ -795,7 +801,10 @@ class _DriverIncidentScreenState extends State<DriverIncidentScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        const DemoBanner(
+            message: 'Sample data — reporting an incident honest-blocks: there '
+                'is no incident-submission endpoint for the driver role yet, so '
+                'nothing is sent or persisted.'),
         SectionHead('Report incident', marginTop: 0,
             trailing: StatusChip('Submitted by ${DriverData.driverFirst}', tone: PillTone.neutral)),
         const SizedBox(height: 12),
@@ -1350,7 +1359,10 @@ class DriverSocialScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no driver-scoped data endpoint (transport is client-scoped)'),
+        const DemoBanner(
+            message: 'Sample data — recognition metrics are prototype values; '
+                'there is no driver recognition/share endpoint yet. Share stays '
+                'consent-gated (C28).'),
         SectionHead('Recognition', marginTop: 4,
             trailing: StatusChip(consent ? 'Consent on' : 'Shareable',
                 tone: consent ? PillTone.ok : PillTone.neutral, icon: Icons.verified)),
