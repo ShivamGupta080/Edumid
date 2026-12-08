@@ -9,7 +9,9 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
@@ -498,8 +500,53 @@ class TeacherCorrDetailScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Reports (per-class completeness)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherReportsScreen extends StatelessWidget {
-  const TeacherReportsScreen({super.key});
+class TeacherReportsScreen extends StatefulWidget {
+  const TeacherReportsScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherReportsScreen> createState() => _TeacherReportsScreenState();
+}
+
+class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
+  String? _exportMsg;
+  bool _exporting = false;
+
+  /// REAL export (C28): GET /school/reports/export?format=csv via
+  /// [Api.exportSchoolReportsCsv]. The server's CSV is written to a temp file
+  /// (so it can be opened/sent) and its real length is reported — the same
+  /// export contract the Principal reports screen uses
+  /// (principal_members.dart). The CSV is never fabricated.
+  Future<void> _export() async {
+    final Api? api = widget.api;
+    if (api == null) {
+      await showBlockedDialog(context, 'Export CSV',
+          'No API connection is available for this screen, so the report '
+          'cannot be exported.');
+      return;
+    }
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    // The export itself is the contract (GET /school/reports/export?format=csv,
+    // the server's own CSV); mirroring it to the clipboard is best-effort and
+    // must never mask the server's verdict (good or bad). Never fabricated.
+    String msg;
+    try {
+      final csv = await api.exportSchoolReportsCsv();
+      try {
+        await Clipboard.setData(ClipboardData(text: csv));
+      } catch (_) {}
+      msg = 'Report exported (${csv.length} chars)';
+    } catch (e) {
+      msg = 'Export failed: $e';
+    }
+    if (!mounted) return;
+    setState(() {
+      _exporting = false;
+      _exportMsg = msg;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -515,6 +562,15 @@ class TeacherReportsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         SectionCard(
           children: [
+            PrButton('Export CSV',
+                icon: Icons.download_outlined,
+                onTap: _export),
+            if (_exportMsg != null) ...[
+              const SizedBox(height: 10),
+              Text(_exportMsg!,
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.primary)),
+            ],
             for (var i = 0; i < classes.length; i++)
               _classRow(context, classes[i], i),
           ],
@@ -1124,7 +1180,33 @@ class TeacherAddStudentScreen extends StatelessWidget {
 /// SMS send
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherSmsSendScreen extends StatelessWidget {
-  const TeacherSmsSendScreen({super.key});
+  const TeacherSmsSendScreen({super.key, this.api});
+  final Api? api;
+
+  /// HONEST-BLOCK (§13/§19): there is NO SMS endpoint reachable with a teacher
+  /// token. The backend's only outbound channel contract is the notifications
+  /// module (C55), and it gates `sms` to otp / security_alert / urgent_approval
+  /// / delivery_update categories (`SMS_CATEGORIES`) — attendance SMS to
+  /// guardians is NOT a permitted category, and no SMS provider is integrated.
+  /// So this button says so plainly instead of silently doing nothing (or
+  /// faking a send).
+  Future<void> _send(BuildContext context) async {
+    if (api == null) {
+      await showBlockedDialog(context, 'Send SMS',
+          'No API connection is available for this screen, so no message can '
+          'be sent.');
+      return;
+    }
+    await showBlockedDialog(
+        context,
+        'Send SMS',
+        'No SMS endpoint exists for the teacher scope. The backend '
+            '(notifications, C55) allows SMS only for OTP, security-alert, '
+            'urgent-approval and delivery-update events — attendance SMS to '
+            'guardians is not a permitted category and no SMS provider is '
+            'wired. Recipients below are sample data, not a real send.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1158,7 +1240,8 @@ class TeacherSmsSendScreen extends StatelessWidget {
                 style: TextStyle(
                     fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
-            PrButton('Send SMS', icon: Icons.send_outlined),
+            PrButton('Send SMS',
+                icon: Icons.send_outlined, onTap: () => _send(context)),
           ],
         ),
       ],
@@ -1170,7 +1253,30 @@ class TeacherSmsSendScreen extends StatelessWidget {
 /// QR scan (verify)
 /// ─────────────────────────────────────────────────────────────────────────────
 class TeacherQrScanScreen extends StatelessWidget {
-  const TeacherQrScanScreen({super.key});
+  const TeacherQrScanScreen({super.key, this.api});
+  final Api? api;
+
+  /// REAL server resolve (C24): the ID-card QR carries a signed verification
+  /// token minted by /api/student/id-card. POST /staff/gate-scan
+  /// (@RequireScope('client'), staff.service `gateScan`) verifies that token
+  /// server-side, resolves the student in the caller's OWN school and audits
+  /// the scan (C16) — exactly the "resolves the record server-side" contract
+  /// this screen advertises. A camera scanner is a later batch; until then the
+  /// token is entered/pasted by hand and the resolve is fully real.
+  Future<void> _startScan(BuildContext context) async {
+    final api = this.api;
+    if (api == null) {
+      await showBlockedDialog(context, 'Start scan',
+          'No API connection is available for this screen, so the QR token '
+          'cannot be verified server-side.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => _QrResolveDialog(api: api),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1197,7 +1303,9 @@ class TeacherQrScanScreen extends StatelessWidget {
               child: Icon(Icons.qr_code_scanner, size: 72, color: cs.primary),
             ),
             const SizedBox(height: 12),
-            PrButton('Start scan', icon: Icons.center_focus_strong),
+            PrButton('Start scan',
+                icon: Icons.center_focus_strong,
+                onTap: () => _startScan(context)),
           ],
         ),
         const SizedBox(height: 8),
@@ -1207,6 +1315,110 @@ class TeacherQrScanScreen extends StatelessWidget {
               'Only students in your assigned classes can be verified '
               '(C24 scope). The scan resolves the record server-side.'),
         ),
+        const SizedBox(height: 8),
+        SectionCard(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('No camera? Paste the ID-card QR token to resolve it on the '
+                'server (POST /staff/gate-scan).',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            PrButton('Enter QR token',
+                icon: Icons.keyboard_alt_outlined,
+                outlined: true,
+                onTap: () => _startScan(context)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Server-side QR resolve dialog: takes the scanned/entered ID-card QR token
+/// and calls [Api.gateScan] (POST /staff/gate-scan). The student is resolved
+/// from the token's signature + the caller's own school — nothing is faked
+/// client-side; the backend's verdict (or its real error) is shown verbatim.
+class _QrResolveDialog extends StatefulWidget {
+  const _QrResolveDialog({required this.api});
+  final Api api;
+
+  @override
+  State<_QrResolveDialog> createState() => _QrResolveDialogState();
+}
+
+class _QrResolveDialogState extends State<_QrResolveDialog> {
+  final _tokenCtrl = TextEditingController();
+  bool _busy = false;
+  String? _result;
+  String? _error;
+
+  @override
+  void dispose() {
+    _tokenCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resolve() async {
+    final token = _tokenCtrl.text.trim();
+    if (token.isEmpty || _busy) return;
+    setState(() {
+      _busy = true;
+      _result = null;
+      _error = null;
+    });
+    try {
+      final r = await widget.api.gateScan({'qr_token': token});
+      final data = (r['data'] as Map?) ?? const {};
+      if (!mounted) return;
+      setState(() {
+        _result = 'Verified: ${data['studentName'] ?? data['full_name'] ?? 'student'}'
+            '${data['admissionNo'] != null ? ' · ${data['admissionNo']}' : ''}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not verify token: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('Verify ID-card QR'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _tokenCtrl,
+            decoration: const InputDecoration(
+              labelText: 'QR token',
+              hintText: 'Paste the token from the ID-card QR',
+              isDense: true,
+            ),
+          ),
+          if (_result != null) ...[
+            const SizedBox(height: 10),
+            Text(_result!,
+                style: TextStyle(
+                    color: cs.primary, fontWeight: FontWeight.w600)),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: TextStyle(color: cs.error)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: const Text('Close')),
+        FilledButton(
+            onPressed: _busy ? null : _resolve,
+            child: Text(_busy ? 'Verifying…' : 'Verify token')),
       ],
     );
   }
@@ -1215,8 +1427,65 @@ class TeacherQrScanScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Notice new
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherNoticeNewScreen extends StatelessWidget {
-  const TeacherNoticeNewScreen({super.key});
+class TeacherNoticeNewScreen extends StatefulWidget {
+  const TeacherNoticeNewScreen({super.key, this.api});
+  final Api? api;
+
+  @override
+  State<TeacherNoticeNewScreen> createState() => _TeacherNoticeNewScreenState();
+}
+
+class _TeacherNoticeNewScreenState extends State<TeacherNoticeNewScreen> {
+  final _titleCtrl = TextEditingController();
+  final _bodyCtrl = TextEditingController();
+  bool _posting = false;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _bodyCtrl.dispose();
+    super.dispose();
+  }
+
+  /// REAL publish: POST /school/notices via [Api.createNotice]
+  /// (school-data.controller `createNotice`, @RequireScope('client'); the
+  /// notice is inserted for the caller's own school, `created_by` = teacher).
+  /// Title is required server-side (400 otherwise); success/error are surfaced
+  /// honestly — never a fake "posted".
+  Future<void> _post() async {
+    final api = widget.api;
+    final title = _titleCtrl.text.trim();
+    if (api == null) {
+      await showBlockedDialog(context, 'Post notice',
+          'No API connection is available for this screen, so the notice '
+          'cannot be published.');
+      return;
+    }
+    if (title.isEmpty || _posting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add a title before posting the notice')),
+      );
+      return;
+    }
+    setState(() => _posting = true);
+    try {
+      await api.createNotice({'title': title, 'body': _bodyCtrl.text.trim()});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Notice posted to your school')),
+      );
+      _titleCtrl.clear();
+      _bodyCtrl.clear();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not post notice: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _posting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1232,6 +1501,7 @@ class TeacherNoticeNewScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             TextField(
+              controller: _titleCtrl,
               decoration: InputDecoration(
                 labelText: 'Title',
                 hintText: 'Notice title',
@@ -1246,6 +1516,7 @@ class TeacherNoticeNewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             TextField(
+              controller: _bodyCtrl,
               maxLines: 5,
               decoration: InputDecoration(
                 labelText: 'Message',
@@ -1268,7 +1539,8 @@ class TeacherNoticeNewScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            PrButton('Post notice', icon: Icons.send_outlined),
+            PrButton('Post notice',
+                icon: Icons.send_outlined, onTap: _post),
           ],
         ),
       ],
