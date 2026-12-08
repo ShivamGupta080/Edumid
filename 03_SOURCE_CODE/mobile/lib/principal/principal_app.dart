@@ -7,6 +7,7 @@ import '../m3/m3_theme.dart';
 import 'principal_extras.dart';
 import 'principal_forms.dart';
 import 'principal_home.dart';
+import 'principal_home_metrics.dart';
 import 'principal_members.dart';
 import 'principal_ops.dart';
 import 'principal_quick.dart';
@@ -393,6 +394,14 @@ class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _students = const [];
   List<dynamic> _classes = const [];
+  List<dynamic> _orders = const [];
+  List<dynamic> _shipments = const [];
+  List<dynamic> _reprints = const [];
+  List<dynamic> _complaints = const [];
+  List<dynamic> _drivers = const [];
+  List<dynamic> _attTrend = const [];
+  Map<String, dynamic> _attSummary = const {};
+  List<dynamic> _notices = const [];
   bool _loading = true;
   String? _error;
 
@@ -407,33 +416,69 @@ class _HomeHostState extends State<_HomeHost> {
       _loading = true;
       _error = null;
     });
+    // Aggregation: each contract read is independent — one endpoint's 403/[]
+    // must not blank the others. The core reads (overview / students) surface
+    // an error + Retry on failure; the optional reads fall back to an empty
+    // list (honest '—' / empty state), never a sample value (C28).
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
-    List<dynamic> cl = const [];
     String? err;
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
       ov = null;
+      err = 'Could not reach the school server. Check your connection and retry.';
     }
     try {
       st = await widget.api.schoolStudents();
     } catch (_) {
-      err = 'Could not reach the school server. Check your connection and retry.';
+      st = const [];
+      err = err ?? 'Could not reach the school server. Check your connection and retry.';
     }
-    try {
-      cl = await widget.api.schoolClasses();
-    } catch (_) {
-      // Class summary stays honest-empty; the overview count still shows.
-    }
+    final lists = await Future.wait<List<dynamic>>([
+      _safeList(widget.api.schoolClasses),
+      _safeList(widget.api.clientOrders),
+      _safeList(widget.api.clientShipments),
+      _safeList(widget.api.reprintRequests),
+      _safeList(widget.api.schoolComplaints),
+      _safeList(widget.api.transportDrivers),
+      _safeList(widget.api.schoolAttendanceTrend),
+      _safeList(widget.api.schoolNotices),
+    ]);
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
     if (!mounted) return;
     setState(() {
       _overview = ov;
       _students = st;
-      _classes = cl;
+      _classes = lists[0];
+      _orders = lists[1];
+      _shipments = lists[2];
+      _reprints = lists[3];
+      _complaints = lists[4];
+      _drivers = lists[5];
+      _attTrend = lists[6];
+      _notices = lists[7];
+      _attSummary = att;
       _loading = false;
       _error = err;
     });
+  }
+
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>> _safeMap(
+      Future<Map<String, dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// The prototype's `.hero-sub` role line ("Principal · School Admin"),
@@ -449,9 +494,20 @@ class _HomeHostState extends State<_HomeHost> {
     return RefreshIndicator(
       onRefresh: _load,
       child: PrincipalHomeScreen(
+        metrics: PrincipalHomeMetrics.from(
+          orders: _orders,
+          shipments: _shipments,
+          reprints: _reprints,
+          complaints: _complaints,
+          drivers: _drivers,
+        ),
         overview: _overview,
         students: _students,
         classes: _classes,
+        attTrend: _attTrend,
+        attSummary: _attSummary,
+        projects: _orders,
+        notices: _notices,
         loading: _loading,
         error: _error,
         roleLabel: _roleLabel,

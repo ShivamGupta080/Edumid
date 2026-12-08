@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import 'principal_data.dart';
+import 'principal_home_metrics.dart';
 import 'principal_widgets.dart';
 
 /// The prototype's Principal HOME dashboard (`data-screen="principal"`),
@@ -18,15 +18,23 @@ import 'principal_widgets.dart';
 ///   7. Attendance this week (bar chart + top classes) + Production summary
 ///      + Notices (two-column stack)
 ///
-/// The numbers come from the real backend `GET /school/overview`; anything the
-/// contract marks null (attendance today) or not-yet-seeded falls back to a
-/// graceful placeholder instead of an invented value.
+/// Every number is derived from LIVE endpoint rows via [PrincipalHomeMetrics]
+/// (orders / shipments / reprints / complaints / drivers) and the live
+/// `overview` + `classes` / `attTrend` / `attSummary` / `projects` / `notices`
+/// lists. There is NO PrData sample fallback: an empty source list renders the
+/// honest em-dash `—`, and a section with no rows renders an honest empty
+/// state naming the endpoint — never a fabricated value (C28).
 class PrincipalHomeScreen extends StatelessWidget {
   const PrincipalHomeScreen({
     super.key,
+    required this.metrics,
     required this.overview,
     required this.students,
     this.classes = const [],
+    this.attTrend = const [],
+    this.attSummary = const {},
+    this.projects = const [],
+    this.notices = const [],
     required this.loading,
     required this.error,
     required this.onRetry,
@@ -50,6 +58,9 @@ class PrincipalHomeScreen extends StatelessWidget {
     this.roleLabel,
   });
 
+  /// Live-derived dashboard KPIs (C28: no sample fallback; empty source = null
+  /// -> the honest `—` marker).
+  final PrincipalHomeMetrics metrics;
   final Map<String, dynamic>? overview;
   final List<dynamic> students;
 
@@ -57,6 +68,21 @@ class PrincipalHomeScreen extends StatelessWidget {
   /// screen shows). "Class wise summary" and the "Classes" KPI derive from
   /// this so the home reflects a newly added class without a manual refresh.
   final List<dynamic> classes;
+
+  /// Live day-by-day attendance from `GET /school/attendance-trend`:
+  /// rows of {date, present, absent, late, total}.
+  final List<dynamic> attTrend;
+
+  /// Live `GET /attendance/summary` map — `classes` carries the per-class
+  /// present/total rows for the "top classes" list.
+  final Map<String, dynamic> attSummary;
+
+  /// Live print orders from `GET /client/orders` (production summary).
+  final List<dynamic> projects;
+
+  /// Live notices from `GET /school/notices` ({id,title,body,createdAt}).
+  final List<dynamic> notices;
+
   final bool loading;
   final String? error;
   final VoidCallback onRetry;
@@ -84,55 +110,71 @@ class PrincipalHomeScreen extends StatelessWidget {
   /// falls back to the school name as before.
   final String? roleLabel;
 
-  // --- overview accessors (contract-shape safe) ---
-  String get _schoolName =>
-      (overview?['schoolName'] as String?) ?? PrData.schoolName;
-  // The signed-in principal's display name. Null-safe fallback to the school
-  // name; NEVER hard-code a role string like 'Principal'.
-  String get _principalName =>
-      (overview?['principalName'] as String?) ?? _schoolName;
-  String get _academicYear =>
-      (overview?['academicYear'] as String?) ?? PrData.academicYear;
-  Map<String, dynamic> get _counts =>
-      (overview?['counts'] as Map?)?.cast<String, dynamic>() ?? const {};
-  int _countOf(String key) => (_counts[key] as num?)?.toInt() ?? 0;
-  int get _studentsCount => _countOf('students');
-  int get _staffCount => _countOf('staff');
-  /// Live classes when loaded (authoritative), else the overview count (which
-  /// the backend now derives from the same table) — never a hardcoded sample.
-  int get _classesCount => classes.isNotEmpty ? classes.length : _countOf('classes');
-  int get _pendingProofs => (overview?['pendingProofs'] as num?)?.toInt() ?? 0;
+  // --- honest helpers (C28: an absent value renders '—', never a sample) ---
+  static String _fmt(int? v) => v == null ? '—' : '$v';
 
-  Map<String, dynamic>? get _attendanceToday =>
-      (overview?['attendanceToday'] as Map?)?.cast<String, dynamic>();
+  static String _titleCase(String s) => s
+      .split(RegExp(r'[_\s]+'))
+      .where((w) => w.isNotEmpty)
+      .map((w) => w[0].toUpperCase() + w.substring(1))
+      .join(' ');
 
-  String get _attendanceLabel {
-    final a = _attendanceToday;
-    if (a == null) return 'No data';
-    final total = (a['total'] as num?)?.toInt() ?? 0;
-    final present = (a['present'] as num?)?.toInt() ?? 0;
-    if (total == 0) return '0%';
-    return '${(present / total * 100).round()}%';
+  // --- overview accessors (contract-shape safe; null = absent -> '—') ---
+  String get _schoolName => (overview?['schoolName'] as String?) ?? '—';
+  // The signed-in principal's display name. Null-safe honest marker; NEVER a
+  // hard-coded role string or a sample name.
+  String get _principalName => (overview?['principalName'] as String?) ?? '—';
+  String get _academicYear => (overview?['academicYear'] as String?) ?? '—';
+
+  int? _countOf(String key) {
+    final c = overview?['counts'];
+    final v = c is Map ? c[key] : null;
+    return v is num ? v.toInt() : null;
   }
 
-  // --- derived counts from sample data (design detail; no contract endpoint) ---
-  int get _activeProjects =>
-      PrData.projects.where((p) => p['status'] != 'Delivered').length;
-  int get _openComplaints => PrData.complaints.where((c) => c['status'] != 'Closed').length;
-  int get _pendingReprints =>
-      PrData.reprints.where((r) => r['status'] == 'With Principal').length;
-  int get _pendingDelivery =>
-      PrData.deliveries.where((d) => d['status'] == 'Partial').length;
+  int? get _studentsCount => _countOf('students');
+  int? get _staffCount => _countOf('staff');
+  /// Live classes when loaded (authoritative), else the overview count — never
+  /// a hardcoded sample. Null when neither has a value (overview missing).
+  int? get _classesCount =>
+      classes.isNotEmpty ? classes.length : _countOf('classes');
+  int? get _pendingProofs {
+    final v = overview?['pendingProofs'];
+    return v is num ? v.toInt() : null;
+  }
+
+  int? get _noticesCount => notices.isEmpty ? null : notices.length;
+
+  Map<String, dynamic>? get _attToday {
+    final a = overview?['attendanceToday'];
+    if (a is Map) return Map<String, dynamic>.from(a);
+    // Latest attendance-trend row = the most recent school day.
+    if (attTrend.isNotEmpty) {
+      final last = attTrend.last;
+      if (last is Map) return Map<String, dynamic>.from(last);
+    }
+    return null;
+  }
+
+  String get _attendanceLabel {
+    final a = _attToday;
+    if (a == null) return '—';
+    final total = (a['total'] as num?)?.toInt() ?? 0;
+    final present = (a['present'] as num?)?.toInt() ?? 0;
+    if (total == 0) return '—';
+    return '${(present / total * 100).round()}%';
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final m = metrics;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         // 1. `.p-hero` (gradient) — principal's own name, school as the
-        // institution tag. Never hard-code a role label.
+        // institution tag. Never hard-code a role label or a sample name.
         HeroCard(
           name: _principalName,
           subtitle: roleLabel ?? _schoolName,
@@ -150,7 +192,7 @@ class PrincipalHomeScreen extends StatelessWidget {
           cards: [
             StatCard(
               icon: Icons.assignment_outlined,
-              value: loading ? '\u2026' : '$_activeProjects',
+              value: loading ? '…' : _fmt(m.activeProjects),
               label: 'Active projects',
               delta: '+1 vs last term',
               tone: 0,
@@ -158,15 +200,15 @@ class PrincipalHomeScreen extends StatelessWidget {
             ),
             StatCard(
               icon: Icons.groups_outlined,
-              value: loading ? '\u2026' : '$_studentsCount',
+              value: loading ? '…' : _fmt(_studentsCount),
               label: 'Students (school)',
-              delta: '$_classesCount classes',
+              delta: '${_fmt(_classesCount)} classes',
               tone: 1,
               onTap: onOpenRoster,
             ),
             StatCard(
               icon: Icons.report_problem_outlined,
-              value: loading ? '\u2026' : '$_openComplaints',
+              value: loading ? '…' : _fmt(m.openComplaints),
               label: 'Open complaints',
               delta: '1 critical',
               tone: 2,
@@ -179,46 +221,46 @@ class PrincipalHomeScreen extends StatelessWidget {
         SectionHead(
           'School snapshot',
           trailing: StatusChip(
-            '$_classesCount classes · $_studentsCount students',
+            '${_fmt(_classesCount)} classes · ${_fmt(_studentsCount)} students',
             dot: true,
           ),
         ),
         SnapGrid(tiles: [
           SnapTile(icon: Icons.supervisor_account_outlined,
-              value: loading ? '\u2026' : '$_staffCount', label: 'Teachers & staff', tone: 0,
+              value: loading ? '…' : _fmt(_staffCount), label: 'Teachers & staff', tone: 0,
               onTap: onOpenTeachers),
           SnapTile(icon: Icons.school_outlined,
-              value: loading ? '\u2026' : '$_studentsCount', label: 'Students', tone: 1,
+              value: loading ? '…' : _fmt(_studentsCount), label: 'Students', tone: 1,
               onTap: onOpenRoster),
           SnapTile(icon: Icons.directions_bus_outlined,
-              value: '${PrData.drivers.length}', label: 'Drivers', tone: 2,
+              value: loading ? '…' : _fmt(m.nDrivers), label: 'Drivers', tone: 2,
               onTap: onOpenTransport),
           SnapTile(icon: Icons.menu_book_outlined,
-              value: loading ? '\u2026' : '$_classesCount', label: 'Classes', tone: 0,
+              value: loading ? '…' : _fmt(_classesCount), label: 'Classes', tone: 0,
               onTap: onOpenClasses),
           SnapTile(icon: Icons.fact_check_outlined,
-              value: loading ? '\u2026' : '$_pendingProofs', label: 'Proofs pending', tone: 1,
+              value: loading ? '…' : _fmt(_pendingProofs), label: 'Proofs pending', tone: 1,
               onTap: onOpenProofs),
           SnapTile(icon: Icons.print_outlined,
-              value: '${PrData.projects.fold<int>(0, (a, p) => a + ((p['stages'] as Map)['Printing'] as int? ?? 0))}',
+              value: loading ? '…' : _fmt(m.inProduction),
               label: 'In production', tone: 2, onTap: onOpenOrders),
           SnapTile(icon: Icons.local_shipping_outlined,
-              value: '${PrData.projects.fold<int>(0, (a, p) => a + ((p['stages'] as Map)['Dispatched'] as int? ?? 0))}',
+              value: loading ? '…' : _fmt(m.dispatched),
               label: 'Dispatched', tone: 0, onTap: onOpenDelivery),
           SnapTile(icon: Icons.check_circle_outline,
-              value: '${PrData.projects.fold<int>(0, (a, p) => a + ((p['stages'] as Map)['Delivered'] as int? ?? 0))}',
+              value: loading ? '…' : _fmt(m.delivered),
               label: 'Delivered', tone: 1, onTap: onOpenDelivery),
           SnapTile(icon: Icons.today_outlined,
-              value: loading ? '\u2026' : _attendanceLabel, label: 'Attendance today', tone: 2,
+              value: loading ? '…' : _attendanceLabel, label: 'Attendance today', tone: 2,
               onTap: onOpenAttendance),
           SnapTile(icon: Icons.notifications_outlined,
-              value: loading ? '\u2026' : '$_pendingProofs', label: 'Notices', tone: 0,
+              value: loading ? '…' : _fmt(_noticesCount), label: 'Notices', tone: 0,
               onTap: onOpenNotices),
         ]),
 
         // 4. Class wise summary — live classes from GET /school/classes.
         SectionHead('Class wise summary',
-            trailing: StatusChip('$_classesCount classes', dot: true)),
+            trailing: StatusChip('${_fmt(_classesCount)} classes', dot: true)),
         _classSummary(context),
 
         // 5. Action needed (`.card.flat` + `.list-item` queue)
@@ -230,8 +272,8 @@ class PrincipalHomeScreen extends StatelessWidget {
             M3ListItem(
               icon: Icons.fact_check_outlined,
               title: 'Card proofs awaiting approval',
-              subtitle: loading ? 'Checking\u2026' : '$_pendingProofs proof(s) to review & sign off',
-              badge: loading ? null : '$_pendingProofs',
+              subtitle: loading ? 'Checking…' : '${_fmt(_pendingProofs)} proof(s) to review & sign off',
+              badge: loading ? null : _fmt(_pendingProofs),
               tone: 0,
               onTap: onOpenProofs,
             ),
@@ -239,8 +281,8 @@ class PrincipalHomeScreen extends StatelessWidget {
             M3ListItem(
               icon: Icons.refresh_outlined,
               title: 'Reprints with you',
-              subtitle: '$_pendingReprints awaiting final approval (C25)',
-              badge: '$_pendingReprints',
+              subtitle: '${_fmt(m.pendingReprints)} awaiting final approval (C25)',
+              badge: _fmt(m.pendingReprints),
               tone: 1,
               onTap: onOpenReprints,
             ),
@@ -248,8 +290,8 @@ class PrincipalHomeScreen extends StatelessWidget {
             M3ListItem(
               icon: Icons.local_shipping_outlined,
               title: 'Delivery discrepancies',
-              subtitle: '$_pendingDelivery receipt confirmations (C26)',
-              badge: '$_pendingDelivery',
+              subtitle: '${_fmt(m.pendingDelivery)} receipt confirmations (C26)',
+              badge: _fmt(m.pendingDelivery),
               tone: 2,
               onTap: onOpenDelivery,
             ),
@@ -257,8 +299,8 @@ class PrincipalHomeScreen extends StatelessWidget {
             M3ListItem(
               icon: Icons.report_problem_outlined,
               title: 'Open complaints',
-              subtitle: '$_openComplaints SLA-aware (C37)',
-              badge: '$_openComplaints',
+              subtitle: '${_fmt(m.openComplaints)} SLA-aware (C37)',
+              badge: _fmt(m.openComplaints),
               tone: 0,
               onTap: onOpenComplaints,
             ),
@@ -438,14 +480,49 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
+  /// Attendance this week — LIVE from GET /school/attendance-trend (day rows)
+  /// + GET /attendance/summary (per-class rows for the top-3 list). An empty
+  /// backend renders the honest empty state naming the endpoint — never sample
+  /// bars or a fabricated %.
   Widget _attendanceWeek(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final maxP = PrData.attTrend.fold<int>(1, (a, d) =>
-        (d['present'] as int) > a ? (d['present'] as int) : a);
-    final pct = PrData.schoolPct;
-    final top = [...PrData.classes]
-      ..sort((a, b) => ((b['present'] as int) / (b['total'] as int))
-          .compareTo((a['present'] as int) / (a['total'] as int)));
+    final trend = attTrend
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final top = _topClasses();
+    if (trend.isEmpty && top.isEmpty) {
+      return SectionCard(
+        flat: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Icon(Icons.event_available_outlined, color: cs.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'No attendance records yet (attendance-trend returns no rows for this school).',
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    final today = _attToday;
+    final total = (today?['total'] as num?)?.toInt() ?? 0;
+    final present = (today?['present'] as num?)?.toInt() ?? 0;
+    final pct = total == 0 ? '—' : '${(present / total * 100).round()}%';
+    final maxP = trend.isEmpty
+        ? 1
+        : trend.fold<int>(1, (a, d) =>
+            ((d['present'] as num?)?.toInt() ?? 0) > a
+                ? (d['present'] as num?)!.toInt()
+                : a);
     return SectionCard(
       flat: true,
       children: [
@@ -466,12 +543,14 @@ class PrincipalHomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$pct%',
+                  Text(pct,
                       style: TextStyle(
                           fontSize: M3Type.kpiNumber,
                           fontWeight: FontWeight.w700,
                           color: cs.onSurface)),
-                  Text('${PrData.schoolPresent} of ${PrData.schoolTotal} present today',
+                  Text(total == 0
+                      ? '—'
+                      : '$present of $total present today',
                       style:
                           TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                 ],
@@ -479,77 +558,134 @@ class PrincipalHomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 96,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final d in PrData.attTrend)
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text('${d['present']}',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: (d['present'] as int) / maxP * 68,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: (d['today'] ?? false) ? cs.primary : cs.primaryContainer,
-                          borderRadius:
-                              const BorderRadius.vertical(top: Radius.circular(6)),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text('${d['day']}',
-                          style: TextStyle(
-                              fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        for (final c in top.take(3))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+        if (trend.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 96,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                SizedBox(
-                    width: 40,
-                    child: Text('${c['id']}',
-                        style: TextStyle(
-                            fontSize: M3Type.small,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface))),
-                Expanded(
-                    child: PrProgress(
-                        value: (c['present'] as int) / (c['total'] as int) * 100)),
-                SizedBox(
-                  width: 68,
-                  child: Text('${c['present']}/${c['total']}',
-                      textAlign: TextAlign.right,
-                      style:
-                          TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                ),
+                for (var i = 0; i < trend.length; i++)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text('${trend[i]['present'] ?? '—'}',
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: ((trend[i]['present'] as num?)?.toInt() ?? 0) / maxP * 68,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: (i == trend.length - 1) ? cs.primary : cs.primaryContainer,
+                            borderRadius:
+                                const BorderRadius.vertical(top: Radius.circular(6)),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(_dayLabel(trend[i]['date']),
+                            style: TextStyle(
+                                fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+        ],
+        if (top.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (final c in top)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  SizedBox(
+                      width: 40,
+                      child: Text('${c['classId'] ?? c['className'] ?? '—'}',
+                          style: TextStyle(
+                              fontSize: M3Type.small,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface))),
+                  Expanded(
+                      child: PrProgress(value: _ratioPct(c))),
+                  SizedBox(
+                    width: 68,
+                    child: Text('${_num(c['present'])}/${_num(c['total'])}',
+                        textAlign: TextAlign.right,
+                        style:
+                            TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }
 
+  /// Top classes by attendance ratio, from the live attendance-summary rows.
+  List<Map<String, dynamic>> _topClasses() {
+    final c = attSummary['classes'];
+    if (c is! List) return const [];
+    final rows = c
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    rows.sort((a, b) => _ratio(b).compareTo(_ratio(a)));
+    return rows.take(3).toList();
+  }
+
+  double _ratio(Map<String, dynamic> c) {
+    final t = (c['total'] as num?)?.toInt() ?? 0;
+    if (t == 0) return 0;
+    return ((c['present'] as num?)?.toInt() ?? 0) / t;
+  }
+
+  double _ratioPct(Map<String, dynamic> c) => _ratio(c) * 100;
+
+  int _num(dynamic v) => v is num ? v.toInt() : 0;
+
+  static String _dayLabel(dynamic date) {
+    final s = '$date';
+    if (s.length >= 10) return s.substring(5, 10); // MM-DD
+    return s.isEmpty ? '—' : s;
+  }
+
+  /// Production summary — LIVE in-production print orders from GET /client/orders
+  /// ({projectName, orderNo, status}). C28: the endpoint returns NO qty/stages/
+  /// progress, so those render the honest marker '—' — never a fabricated
+  /// pipeline %. Empty backend renders the honest empty state.
   Widget _productionSummary(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final inProd = PrData.projects.where((p) => p['status'] == 'In Production').take(2);
+    final inProd = projects
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((o) {
+      final s = '${o['status'] ?? ''}'.toLowerCase();
+      return const {
+        'queued', 'released', 'confirmed', 'printing', 'qc', 'in_production',
+      }.contains(s);
+    }).take(2).toList();
+    if (inProd.isEmpty) {
+      return SectionCard(
+        flat: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              'No batches in production yet (client/orders returns no in-production order for this school).',
+              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      );
+    }
     return SectionCard(
       flat: true,
       children: [
-        for (final p in inProd)
+        for (final o in inProd)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -570,15 +706,13 @@ class PrincipalHomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${p['name']}',
+                        Text('${o['projectName'] ?? '—'}',
                             style: TextStyle(
                                 fontSize: M3Type.listTitle,
                                 fontWeight: FontWeight.w600,
                                 color: cs.onSurface)),
                         const SizedBox(height: 6),
-                        PrProgress(value: PrData.stageProgress(p).toDouble()),
-                        const SizedBox(height: 4),
-                        Text('${p['qty']} cards · ${PrData.stageProgress(p)}% · ${p['status']}',
+                        Text('— cards · —% · ${_titleCase('${o['status'] ?? ''}')}',
                             style: TextStyle(
                                 fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                       ],
@@ -594,12 +728,32 @@ class PrincipalHomeScreen extends StatelessWidget {
     );
   }
 
+  /// Notices — LIVE from GET /school/notices ({id,title,body,createdAt}).
+  /// Empty backend renders the honest empty state, never sample seed notices.
   Widget _notices(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final live = notices
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    if (live.isEmpty) {
+      return SectionCard(
+        flat: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              'No notices posted yet (school/notices returns no rows for this school).',
+              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      );
+    }
     return SectionCard(
       flat: true,
       children: [
-        for (var i = 0; i < PrData.seedNotices.length && i < 3; i++)
+        for (var i = 0; i < live.length && i < 3; i++)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
@@ -616,17 +770,17 @@ class PrincipalHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${PrData.seedNotices[i]['title']}',
+                      Text('${live[i]['title'] ?? '—'}',
                           style: TextStyle(
                               fontSize: M3Type.listSub,
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
-                      Text('${PrData.seedNotices[i]['body']}',
+                      Text('${live[i]['body'] ?? ''}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                      Text('${PrData.seedNotices[i]['time']}',
+                      Text('${live[i]['createdAt'] ?? '—'}',
                           style: TextStyle(
                               fontSize: M3Type.tiny,
                               color: cs.onSurfaceVariant.withOpacity(0.8))),

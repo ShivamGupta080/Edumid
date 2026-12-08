@@ -4,7 +4,6 @@ import '../api.dart';
 import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import 'principal_data.dart';
 import 'principal_widgets.dart';
 
 /// DATA & DOCUMENTS (datahome): school-wide data overview — a faithful port of
@@ -601,8 +600,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final p = _p;
-    final personal = <String, dynamic>{...PrData.profilePersonal};
-    final employment = <String, dynamic>{...PrData.profileEmployment};
+    // C28: the profile endpoint (GET /school/profile) returns exactly
+    // id/fullName/email/phone/status/schoolName/schoolCode. Rows are built
+    // ONLY from live values — there is NO PrData.profilePersonal /
+    // profileEmployment sample fallback (DOB/address/designation have no
+    // column server-side and are not shown at all, never fabricated).
+    final personal = <String, dynamic>{};
+    final employment = <String, dynamic>{};
     if (p != null) {
       if (p['fullName'] != null) personal['Full name'] = p['fullName'];
       if (p['phone'] != null) personal['Mobile'] = p['phone'];
@@ -637,10 +641,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         HeroCard(
-          name: (p?['fullName'] as String?) ?? PrData.principalName,
+          name: (p?['fullName'] as String?) ?? '—',
           subtitle: 'Principal',
-          academicYear: PrData.academicYear,
-          tag: (p?['schoolCode'] as String?) ?? PrData.schoolCode,
+          academicYear: (p?['academicYear'] as String?) ?? '—',
+          tag: (p?['schoolCode'] as String?) ?? '—',
         ),
         const SizedBox(height: 16),
         SectionCard(
@@ -651,7 +655,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: TextStyle(
                     fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
             const SizedBox(height: 12),
-            PrKvTable(rows: personalRows),
+            if (personalRows.isEmpty)
+              Text('No personal details returned by the school server yet.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else
+              PrKvTable(rows: personalRows),
           ],
         ),
         const SizedBox(height: 12),
@@ -663,7 +671,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: TextStyle(
                     fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
             const SizedBox(height: 12),
-            PrKvTable(rows: employmentRows),
+            if (employmentRows.isEmpty)
+              Text('No employment details returned by the school server yet.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else
+              PrKvTable(rows: employmentRows),
           ],
         ),
         const SizedBox(height: 12),
