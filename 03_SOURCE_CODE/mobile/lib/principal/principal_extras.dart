@@ -442,6 +442,57 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
 
   String _str(String k) => (_s[k] ?? '').toString();
 
+  /// The prototype's 8-stage ID-card production journey (C25 · C26), shown
+  /// as structure. Completion is C28-unknown: no read endpoint exposes the
+  /// per-student pipeline, so no stage may claim done/pending.
+  static const List<(String, String)> _stages = [
+    ('Data Received', 'Student data arrived from admission records.'),
+    ('Profile Edited', 'Student details were reviewed and updated.'),
+    ('Photo Added', 'Student photograph uploaded to the profile.'),
+    ('Sent for Print', 'Print request sent to the card printing vendor.'),
+    ('Printing Started', 'Assigned vendor started printing the ID card.'),
+    ('Dispatched by Vendor', 'Cards packed and handed over for delivery.'),
+    ('Delivered by Vendor', 'Vendor marked the card delivered at the school.'),
+    ('Received at School', 'Verified and marked received (C26).'),
+  ];
+
+  Widget _stageRow(ColorScheme cs, String name, String desc) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.surfaceContainerHighest,
+            ),
+            child: Icon(Icons.circle_outlined,
+                size: 14, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text(desc,
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editStudent() async {
     final nameC = TextEditingController(text: _str('fullName'));
     final rollC = TextEditingController(text: _str('rollNo'));
@@ -530,6 +581,25 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
           name: _str('fullName').isEmpty ? 'Student' : _str('fullName'),
           subtitle: '$cls · Roll ${_str('rollNo')}',
           tag: _str('admissionNo'),
+        ),
+        const SizedBox(height: 16),
+        SectionHead('ID card journey'),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final st in _stages) _stageRow(cs, st.$1, st.$2),
+            const SizedBox(height: 8),
+            PrBanner(
+              icon: Icons.info_outline,
+              child: const Text(
+                'C24: details are editable until Verify & Lock. The journey is the '
+                'live 8-stage production pipeline (C25 · C26), but the pipeline is '
+                'not exposed by any read endpoint yet — so stage progress is '
+                'unknown (—, C28), never a fabricated count.',
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         SectionCard(
