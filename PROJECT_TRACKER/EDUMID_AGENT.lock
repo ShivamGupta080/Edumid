@@ -1,3 +1,29 @@
+SESSION: directive run 27 (2026-12-09 IST) - principal T5 per-student ID-card tracking detail wired + C28-honest (user follow-up: "iske baad t4 and t5 screen aani chahiye")
+START: 2026-12-09T20:35 IST (run-26 lock released → this run claimed)
+HEARTBEAT: 2026-12-09T20:55 IST
+STATUS: RUN COMPLETE
+lock: released
+note-run27: §17.1 SHA aa15ff31…438d2f UNCHANGED. HEAD beead41 → 269d546 on main (T5 fix).
+  Prototype T4/T5 = Classes screen ID-card workflow by class: T4 = class roster (wired a12da5a),
+  T5 = per-student connected detail (hero + 8-stage journey rail C25/C26 + record + C24 Edit).
+  ROOT CAUSE: app routed 'student' to StudentDetailScreen (C30/C31 record) ONLY; the journey-rail
+  port PrincipalStudentScreen (principal_roster.dart:195-304) was DEAD (0 call sites) and carried a
+  hardcoded 'done = i < 3' demo progress = C28 fabrication.
+  THE FIX (commit 269d546, 3 files +169/−114): merged the 8-stage journey into the ROUTED
+  StudentDetailScreen (principal_extras.dart) so 'student' IS the complete T5, C28-honest (pipeline
+  not exposed by any read endpoint — no cards table; reports() documents idcard empty → every stage
+  neutral + honest "not exposed" note, never a fabricated count); deleted dead PrincipalStudentScreen
+  + its unused m3_theme import.
+  TDD RED→GREEN: test/principal_t5_student_detail_test.dart 3/3 (journey renders; C28-honest no
+  checkmarks + 'not exposed' note; record + live Edit preserved). flutter analyze 0 errors.
+  Related suites 52/52 GREEN (principal home/access/reprint + role_router + school/staff live).
+  debug APK REBUILT (app-debug.apk, 20:50, 114,349,939 B, sha1 697d7626eb5ad6a3473bd997da9c2c7dd55b9f0d)
+  — includes T4 + T5. baseUrl = live Railway.
+  In-flight owner/sibling respected (NOT staged): teacher_app_prototype.html (owner), M8_PERFORMANCE_BENCHMARK.md
+  (sibling). Committed ONLY my 3 mobile files. Ledger SGR-044 added; SGR-042 noted as pre-existing overwrite.
+  Resume/next: per-class Card stats + per-student journey progress = C28 honest gaps (OWNER SCOPE DECISION);
+  P1-4/P1-5 owner-gated (§17.4). Next run: §11.3.3 SWEEP or await owner decisions.
+---
 SESSION: directive run 26 (2026-12-09 IST) - principal Classes "Student List" dead button fix (user debug-APK feedback)
 START: 2026-12-09T20:05 IST (took over stale run-26 claim — lock mtime 19:32, heartbeat >45min old → crashed sibling, no live session)
 HEARTBEAT: 2026-12-09T20:25 IST
