@@ -160,7 +160,7 @@ class _VendorAppState extends State<VendorApp> {
 
   Widget _body() => switch (_route) {
         'home' => VendorHomeScreen(
-            schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
+            api: widget.api, schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
         'profile' => VendorProfileScreen(api: widget.api, onBlocked: _blocked),
         'schools' => VendorSchoolsScreenView(api: widget.api, onOpen: _openClient),
         'school' => _client == null
@@ -225,7 +225,7 @@ class _VendorAppState extends State<VendorApp> {
             : VendorPrintJobScreen(
                 job: _job!, schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onBack: _back, onBlocked: _blocked),
-        _ => VendorHomeScreen(schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
+        _ => VendorHomeScreen(api: widget.api, schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
       };
 
   /// The Students/Collect tab with no school chosen yet — prompt to pick one.

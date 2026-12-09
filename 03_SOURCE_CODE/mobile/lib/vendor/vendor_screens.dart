@@ -147,6 +147,19 @@ Widget _vFuture({
   );
 }
 
+/// Initials for the live identity hero — from the REAL `full_name` (C28): a
+/// null/empty name renders the honest empty marker `—`, never a sample avatar.
+String _heroInitials(String? name) {
+  final n = (name ?? '').trim();
+  if (n.isEmpty) return _dash;
+  final parts =
+      n.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.length >= 2) {
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+  return n.substring(0, 1).toUpperCase();
+}
+
 // ───────────────────────── CLIENT / PROJECT WRITE FORMS ───────────────────────
 // Vendor client + project create/edit (Phase B §3.1 · migration 0038 — the
 // owner-applied vendor POST/PATCH /clients + /projects). The forms NEVER
@@ -553,20 +566,45 @@ Widget _noteRow(BuildContext context, Map<String, dynamic> n,
 }
 
 // ───────────────────────── HOME (V_screenHome) ─────────────────────────
-/// SAMPLE-DATA: the hero identity, per-school project metadata and today's
-/// assignment have no vendor endpoint (`GET /clients` returns {id, school_code,
-/// name} only). The assigned-school stat mirrors GET /clients; the richer
-/// breakdown is the faithful seed.
-class VendorHomeScreen extends StatelessWidget {
+/// LIVE: the home identity hero (profile header) loads from `GET /vendor/profile`
+/// (`@RequireScope('vendor')`) — the caller's REAL full_name / email + vendor org
+/// (name / status). Fields the schema does not return come back as explicit
+/// `null` and render the honest empty marker `—` (C28) — never the old sample
+/// identity. A `{data:null}` answer shows the honest empty state naming
+/// `meta.reason`. The rest of the home body (assigned-school stat, today's
+/// per-school project metadata, notifications preview) still has no vendor
+/// endpoint and stays the faithful sample seed — that scope is unchanged.
+class VendorHomeScreen extends StatefulWidget {
   const VendorHomeScreen({
     super.key,
+    required this.api,
     required this.schoolCount,
     required this.onNav,
     required this.onBlocked,
   });
+  final Api api;
   final int schoolCount;
   final void Function(String) onNav;
   final void Function(String, String) onBlocked;
+
+  @override
+  State<VendorHomeScreen> createState() => _VendorHomeScreenState();
+}
+
+class _VendorHomeScreenState extends State<VendorHomeScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _vendorSection(widget.api.vendorProfile);
+  }
+
+  void _reload() {
+    setState(() {
+      _future = _vendorSection(widget.api.vendorProfile);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -576,34 +614,62 @@ class VendorHomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        IdHero(
-          initials: VendorData.initials(VendorData.name),
-          name: VendorData.firstName,
-          sub: '${VendorData.role} · ${VendorData.feId} · ${VendorData.vendorCode}',
-          chips: [
-            const IconChipData(Icons.school_outlined, VendorData.vendor),
-            const IconChipData(Icons.account_circle_outlined, VendorData.role),
-          ],
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load your profile',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            if (data == null) {
+              return PrEmpty(
+                icon: Icons.account_circle_outlined,
+                title: 'Profile not available',
+                sub: 'GET /vendor/profile returned no profile for your vendor '
+                    'sign-in (reason: ${reason ?? 'unknown'}). Nothing is '
+                    'invented here (C28).',
+                action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+              );
+            }
+            final user = data['user'] is Map
+                ? Map<String, dynamic>.from(data['user'] as Map)
+                : <String, dynamic>{};
+            final vendor = data['vendor'] is Map
+                ? Map<String, dynamic>.from(data['vendor'] as Map)
+                : <String, dynamic>{};
+            final fullName = user['full_name']?.toString();
+            final email = user['email']?.toString();
+            final vendorName = vendor['name']?.toString();
+            final vendorStatus = vendor['status']?.toString();
+            return IdHero(
+              initials: _heroInitials(fullName),
+              name: fullName ?? _dash,
+              sub: email ?? _dash,
+              chips: [
+                IconChipData(Icons.badge_outlined, vendorName ?? _dash),
+                IconChipData(
+                    Icons.verified_outlined, vendorStatus ?? _dash),
+              ],
+            );
+          },
         ),
         const DemoBanner(
             message: 'Demo data — vendor profile + project metadata not yet served'),
         const SizedBox(height: 14),
         StatGrid(items: [
-          StatItem('$schoolCount', 'Assigned Schools', Icons.school_outlined,
-              onTap: () => onNav('schools')),
+          StatItem('${widget.schoolCount}', 'Assigned Schools', Icons.school_outlined,
+              onTap: () => widget.onNav('schools')),
           StatItem('${VendorData.totalPending}', 'Pending Students',
               Icons.person_outline,
-              onTap: () => onNav('students')),
+              onTap: () => widget.onNav('students')),
           StatItem('${VendorData.completedProjects}', 'Completed Projects',
               Icons.verified_outlined,
-              onTap: () => onNav('social')),
+              onTap: () => widget.onNav('social')),
           StatItem('School signups', 'Approval queue',
               Icons.how_to_reg_outlined,
-              onTap: () => onNav('schoolsignups')),
+              onTap: () => widget.onNav('schoolsignups')),
         ]),
         SectionTitle('Today’s assignment',
             trailing: PrActionChip('My schools',
-                icon: Icons.school_outlined, onTap: () => onNav('schools'))),
+                icon: Icons.school_outlined, onTap: () => widget.onNav('schools'))),
         _vCard(context, child: Column(children: [
           KvRow('School', '${today['name']}'),
           KvRow('Project', '${today['project']}'),
@@ -630,25 +696,25 @@ class VendorHomeScreen extends StatelessWidget {
           childAspectRatio: 1.5,
           children: [
             _quick(context, Icons.school_outlined, 'My Schools',
-                '$schoolCount assigned', () => onNav('schools')),
+                '${widget.schoolCount} assigned', () => widget.onNav('schools')),
             _quick(context, Icons.photo_camera_outlined, 'Start Collection',
-                '${today['name']}'.split(' ')[0], () => onNav('students')),
+                '${today['name']}'.split(' ')[0], () => widget.onNav('students')),
             _quick(context, Icons.person_outline, 'Pending Students',
-                '${VendorData.totalPending} left', () => onNav('students')),
+                '${VendorData.totalPending} left', () => widget.onNav('students')),
             _quick(context, Icons.sync, 'Sync Data', 'Offline records',
-                () => onNav('students')),
+                () => widget.onNav('students')),
             _quick(context, Icons.share_outlined, 'Recognition',
-                'Share achievements', () => onNav('social')),
+                'Share achievements', () => widget.onNav('social')),
             _quick(context, Icons.print_outlined, 'Print & Dispatch',
-                'ID-card print jobs', () => onNav('printjobs')),
+                'ID-card print jobs', () => widget.onNav('printjobs')),
           ],
         ),
         SectionTitle('Notifications',
             trailing: PrActionChip('View all',
-                icon: Icons.notifications_none, onTap: () => onNav('notifications'))),
+                icon: Icons.notifications_none, onTap: () => widget.onNav('notifications'))),
         _vCard(context, child: Column(children: [
           for (final n in VendorData.notifications.take(3))
-            _noteRow(context, n, onTap: () => onNav('notifications')),
+            _noteRow(context, n, onTap: () => widget.onNav('notifications')),
         ])),
         const SizedBox(height: 12),
         _vCard(context, outlined: true, child: ListTile(
