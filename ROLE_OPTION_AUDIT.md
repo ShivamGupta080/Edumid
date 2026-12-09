@@ -110,11 +110,12 @@ Status legend: ✅ **wired** (live backend + permission-gated) · 🧱 **honest-
 
 ---
 
-## Corrections backlog (to apply)
-1. **Teacher student-detail** (§4.6): wire live student fetch + Edit (`updateStudent`) + Soft-delete (`student.soft_delete` assigned scope); remove legend-only + TData sample. Backend endpoints exist.
-2. **Parent correction** (§4.18): update stale doc; wire GET `/parent/corrections` list; honest-block submit (no POST) OR add `POST /parent/corrections` backend submit per matrix 4.18.
-3. **Staff staffid** (§4.8): wire to live profile (remove SData sample identity).
-4. Accountant (§4.15) — in-flight lane.
+## Corrections — APPLIED (commit `2c479bd`)
+1. **Teacher student-detail** (§4.6) ✅ — Stateful; live `GET /school/students` fetch; **Edit** → `updateStudent`, **Soft-delete** → `deleteStudent` (assigned scope); permanent delete stays owner/superadmin; Verify/correction honest-block; TData sample removed.
+2. **Parent correction** (§4.18) ✅ — list wired to live `GET /parent/corrections`; **submit honest-blocked** with exact reason `no POST /parent/corrections submit endpoint`; stale doc comment fixed.
+3. **Staff staffid** (§4.8) ✅ — Stateful; live `GET /staff/me` + `/school/profile`; SData sample removed; absent columns → `—`.
+4. Accountant (§4.15) ✅ — finance endpoints + accountant mobile invoice ledger live.
+Tests: mobile 281/281, backend 322/322 (29 suites), analyze 0 errors.
 
 ## Do-NOT-repair (correct blocks / architectural)
 - Coordinator soft-delete, Teacher reprint approve/reject, VP User Access/Proof sign-off, SP no-endpoint screens — all correct per matrix (role lacks authority or no endpoint).
