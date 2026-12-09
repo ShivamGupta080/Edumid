@@ -377,6 +377,8 @@ class ClassesScreen extends StatefulWidget {
 class _ClassesScreenState extends State<ClassesScreen> {
   List<dynamic> _items = const [];
   Map<String, dynamic> _reports = const {};
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
   bool _loading = true;
   String? _error;
   bool _busyProof = false;
@@ -385,6 +387,12 @@ class _ClassesScreenState extends State<ClassesScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -438,6 +446,25 @@ class _ClassesScreenState extends State<ClassesScreen> {
           SectionHead('Classes', trailing: StatusChip('${_items.length} classes', dot: true)),
           Text('ID-card workflow by class (T4/T5) · tap Student List to open that class roster.',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          // Material-You search bar (owner: "add search bar above") — filters the
+          // class tiles. Style mirrors the prototype `.search-box`.
+          TextField(
+            key: const ValueKey('classes-search'),
+            controller: _searchCtrl,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: 'Search class',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: cs.surfaceContainerHighest,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+          ),
           const SizedBox(height: 8),
           // Prototype `.goto-addclass` — the primary action on this screen.
           SizedBox(
@@ -470,14 +497,39 @@ class _ClassesScreenState extends State<ClassesScreen> {
             emptyIcon: Icons.menu_book_outlined,
             emptyTitle: 'No classes yet',
             emptySub: 'Classes appear here once the school record has them.',
-            builder: (context, items) => Column(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  _classTile(context, items[i], i),
-                  const SizedBox(height: 10),
+            builder: (context, items) {
+              final q = _query.trim().toLowerCase();
+              final filtered = q.isEmpty
+                  ? items
+                  : items.where((t) {
+                      final m = (t as Map).cast<String, dynamic>();
+                      final name = '${m['name'] ?? m['id'] ?? ''}'.toLowerCase();
+                      final id = '${m['id'] ?? ''}'.toLowerCase();
+                      return name.contains(q) || id.contains(q);
+                    }).toList();
+              if (filtered.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 36),
+                  child: Column(children: [
+                    Icon(Icons.search_off_outlined, size: 44, color: cs.onSurfaceVariant),
+                    const SizedBox(height: 8),
+                    Text('No matching classes',
+                        style: TextStyle(fontSize: M3Type.listTitle, color: cs.onSurface)),
+                    const SizedBox(height: 4),
+                    Text('Try a different class name.',
+                        style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ]),
+                );
+              }
+              return Column(
+                children: [
+                  for (var i = 0; i < filtered.length; i++) ...[
+                    _classTile(context, filtered[i], i),
+                    const SizedBox(height: 10),
+                  ],
                 ],
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),

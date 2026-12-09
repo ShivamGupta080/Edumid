@@ -90,4 +90,39 @@ void main() {
     expect(find.textContaining('pipeline'), findsWidgets,
         reason: 'the empty state must name the gap, not silently show 0');
   });
+
+  testWidgets('Classes search bar filters the class tiles (owner: "add search bar above")',
+      (tester) async {
+    setSurface(tester);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ClassesScreen(api: _api(), onAddClass: () {})),
+    ));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // A Material-You search field sits ABOVE the tiles.
+    final field = find.byType(TextField).first;
+    expect(field, findsOneWidget, reason: 'a search bar must be above the class tiles');
+    expect(find.text('Class Grade 6 - A'), findsOneWidget);
+    expect(find.text('Class Grade 6 - B'), findsOneWidget);
+
+    // Typing filters to the matching class only.
+    await tester.enterText(field, 'Grade 6 - A');
+    await tester.pumpAndSettle();
+    expect(find.text('Class Grade 6 - A'), findsOneWidget);
+    expect(find.text('Class Grade 6 - B'), findsNothing,
+        reason: 'non-matching class must be filtered out');
+
+    // No match -> honest empty state (never a fabricated card).
+    await tester.enterText(field, 'zzz-nope');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching classes'), findsOneWidget,
+        reason: 'a no-match query must show an honest empty state');
+
+    // Clearing restores both tiles.
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Class Grade 6 - A'), findsOneWidget);
+    expect(find.text('Class Grade 6 - B'), findsOneWidget);
+  });
 }
