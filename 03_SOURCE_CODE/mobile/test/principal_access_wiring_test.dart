@@ -6,7 +6,7 @@ import 'package:edumid_app/principal/principal_access.dart';
 
 /// §23.9 wiring regression guards for the Principal ACCESS-GOVERNANCE screen
 /// (same recorder-mock pattern as teacher_wiring_test.dart /
-/// owner_accountant_wiring_test.dart).
+/// owner_wiring_test.dart).
 ///
 /// The Users tab is now LIVE against the access-governance backend (7590f7c):
 ///   GET  /school/access                     -> [Api.listAccess]

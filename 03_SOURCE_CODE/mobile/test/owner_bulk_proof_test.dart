@@ -7,7 +7,7 @@ import 'package:edumid_app/owner/owner_screens.dart';
 /// OWNER bulk proof approval wiring (P-141 bulk sign-off, C36 final approver).
 ///
 /// Same recorder-mock `implements Api` pattern as
-/// [owner_accountant_wiring_test.dart] / [teacher_wiring_test.dart]: a
+/// [owner_wiring_test.dart] / [teacher_wiring_test.dart]: a
 /// hand-rolled stub records the calls, every other Api member resolves via
 /// noSuchMethod. No fake success is rendered — the real payload the screen
 /// builds is asserted against.

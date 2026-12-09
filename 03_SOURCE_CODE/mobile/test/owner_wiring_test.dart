@@ -3,17 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
-import 'package:edumid_app/accountant/accountant_screens.dart';
 import 'package:edumid_app/owner/owner_screens.dart';
 
-/// §23.9 wiring regression guards for the Accountant + Owner dead/missing
-/// controls (same recorder-mock pattern as teacher_wiring_test.dart).
+/// §23.9 wiring regression guards for the Owner dead/missing controls
+/// (recorder-mock pattern). This file is the renamed successor of the former
+/// `owner_accountant_wiring_test.dart`: the Accountant change-password guards
+/// were removed WITH the Accountant mobile app (owner decision §20.5 / D5 —
+/// Accountant is web-only, mobile screens removed). The Owner guards are
+/// preserved unchanged here — no delete-without-replace.
 ///
-/// 1. `acc-change-pass` — Accountant profile 'Change password'
+/// 1. `own-change-pass` — Owner profile 'Change password'
 ///    -> [Api.changePassword] (POST /auth/change-password).
-/// 2. `own-change-pass` — Owner profile 'Change password'
-///    -> [Api.changePassword] (POST /auth/change-password).
-/// 3. `own-report-export` — Owner reports 'Export' chip
+/// 2. `own-report-export` — Owner reports 'Export' chip
 ///    -> [Api.exportSchoolReportsCsv] (GET /school/reports/export?format=csv).
 ///
 /// Every test asserts the REAL api method was invoked with the real payload —
@@ -84,51 +85,6 @@ void main() {
     await tester.tap(find.text('Update password'));
     await tester.pumpAndSettle();
   }
-
-  testWidgets(
-      'GAP acc-change-pass: Accountant Change password calls '
-      'Api.changePassword (POST /auth/change-password) with current+new and '
-      'shows a real success SnackBar', (tester) async {
-    final api = _RecordingApi();
-    await pump(
-        tester,
-        AccountantProfileScreen(
-            api: api, onBlocked: (_, __) {}));
-
-    await tester.tap(find.text('Change password'));
-    await tester.pumpAndSettle();
-    expect(find.text('Update password'), findsOneWidget,
-        reason: 'the change-password dialog must open');
-
-    await fillAndSubmit(tester);
-
-    expect(api.calls, contains('changePassword'),
-        reason: 'Update password must hit the real changePassword endpoint');
-    expect(api.bodies.last['currentPassword'], 'OldPass1234');
-    expect(api.bodies.last['newPassword'], 'NewPass12345');
-    expect(find.textContaining('Password updated'), findsOneWidget,
-        reason: 'success must be a real post-change confirmation');
-  });
-
-  testWidgets(
-      'GAP acc-change-pass validation: a short/mismatched new password shows '
-      'inline errors and never calls changePassword', (tester) async {
-    final api = _RecordingApi();
-    await pump(
-        tester,
-        AccountantProfileScreen(
-            api: api, onBlocked: (_, __) {}));
-
-    await tester.tap(find.text('Change password'));
-    await tester.pumpAndSettle();
-    await fillAndSubmit(tester,
-        current: '', next: 'short', confirm: 'other');
-
-    expect(api.calls, isNot(contains('changePassword')),
-        reason: 'invalid input must be rejected client-side before any call');
-    expect(find.textContaining('at least 10 characters'), findsOneWidget);
-    expect(find.textContaining('do not match'), findsOneWidget);
-  });
 
   testWidgets(
       'GAP own-change-pass: Owner Change password calls Api.changePassword '
