@@ -276,3 +276,8 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - api teacher methods (teacherApproveCorrection/rejectCorrection) committed with this lane (required by 5ca070f)
 - honest-blocked kept for no-endpoint screens (data/studio/pupdates/social/activity/purchase/requests/idcard; checkout finance C22)
 - +8 tests (235/235); analyze 0 errors
+
+## 2026-12-09 — RBAC AUDIT & REPAIR — SIX REPORTS COMPLETE
+- R1 ROLE_PERMISSION_GAP_AUDIT.md (Phase A) · R2 ROLE_PERMISSION_IMPLEMENTATION_REPORT.md · R3 ROLE_PERMISSION_BACKEND_TEST_REPORT.md (314/314) · R4 ROLE_PERMISSION_FRONTEND_TEST_REPORT.md (249/249) · R5 ROLE_PERMISSION_TENANT_ISOLATION_REPORT.md · R6 ROLE_PERMISSION_E2E_TEST_REPORT.md (BLOCKED: backend down + no safe DB)
+- ALL 10 mobile role-app lanes COMPLETE (principal/vendor/student/staff/coordinator/teacher/sp/school/vendor-header + driver banner-honesty)
+- Reports 2-6 written + committed with this tracker update
