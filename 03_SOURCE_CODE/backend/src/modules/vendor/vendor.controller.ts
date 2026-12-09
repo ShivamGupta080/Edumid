@@ -1,12 +1,45 @@
-import { Controller, Get, Param, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { IsArray, IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { VendorService } from './vendor.service';
+import { validateSocialShareContent } from './social-guard';
 
 /**
- * Vendor-scoped READ endpoints (GET only) backing the vendor mobile screens.
- * Directive §12.3/§16.3 — vendor first. READ-ONLY by design: no write/mutation
- * route lives here (the vendor app's profile-write / print / send / lock actions
- * are separate, confirmed-blocked design stubs and are intentionally NOT built).
+ * DTO for POST /vendor/social/validate-share. Every field is decorated — the
+ * global ValidationPipe runs whitelist+forbidNonWhitelisted, so an undecorated
+ * field is rejected as non-whitelisted (backend pitfall 31). `client_id` is
+ * deliberately ABSENT: scope comes from the verified vendor token, never a
+ * body field.
+ */
+class ValidateShareDto {
+  @IsString()
+  @MaxLength(2000)
+  text!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  includesStudentPhoto?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  includesStudentName?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  mediaUrls?: string[];
+}
+
+/**
+ * Vendor-scoped endpoints backing the vendor mobile screens. READ routes (GET)
+ * + ONE server-side validation route (POST /social/validate-share) that carries
+ * NO persistence — it enforces the owner D7 social/share privacy policy
+ * (§20.7: general posts only, no student names/photos/data) at the API boundary
+ * so the control is not frontend-only. There is intentionally no
+ * create/share-write route here: persisting social posts needs a `social_posts`
+ * table, which is a SEPARATE §17.4-gated deliverable. The vendor app's
+ * profile-write / print / send / lock actions remain separate, confirmed-blocked
+ * design stubs and are intentionally NOT built.
  *
  * Guards mirror the EXISTING vendor endpoints in src/modules/clients/:
  *   AuthGuard (global) → PermissionsGuard (global, no key = auth-only)
@@ -50,6 +83,24 @@ export class VendorController {
   @RequireScope('vendor')
   async socialCards(@Req() req: any) {
     return this.vendor.socialCards(req.user);
+  }
+
+  /**
+   * POST /vendor/social/validate-share — server-side enforcement of the owner
+   * D7 social/share privacy policy (§20.7 "b": general posts ONLY — no student
+   * names, photos, or any student data). Pure validation, NO persistence, NO
+   * migration: the client calls this before publishing/sharing and the API is
+   * the authoritative gate (never frontend-only). Returns the guard verdict
+   * {allowed, code, reason}; a disallowed payload is a 200 with
+   * allowed:false (the caller decides UX), so the verdict shape is contract-
+   * stable and unit-tested in social-guard.spec.ts. Persisting an approved
+   * post is a SEPARATE §17.4-gated feature (social_posts table) and is NOT
+   * built here.
+   */
+  @Post('social/validate-share')
+  @RequireScope('vendor')
+  validateShare(@Body() dto: ValidateShareDto) {
+    return validateSocialShareContent(dto);
   }
 
   /**
