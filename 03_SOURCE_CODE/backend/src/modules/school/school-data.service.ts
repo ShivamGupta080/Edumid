@@ -63,6 +63,46 @@ export class SchoolDataService {
     return r.rows[0]?.id ?? null;
   }
 
+  /**
+   * P1-6 §20.12(6) cross-campus read resolution (owner decision #6 — Owner+SP
+   * FULL access across ALL their OWN campuses). ALWAYS returns a campus-id set
+   * (never null), so query param indices stay stable:
+   *   - super_admin  → ALL live campuses (platform-wide).
+   *   - super_principal → its OWN `user_campuses` (empty → reads nothing,
+   *     empty-not-leak; never widens to platform scope).
+   *   - every other client-scoped role → [its single token campus] (unchanged).
+   * Throws NO_CLIENT_SCOPE for a regular role with no campus claim. A campus
+   * outside the caller's explicit assignment is never leaked.
+   */
+  private async resolveReadCampuses(user: AuthedUser): Promise<string[]> {
+    if (user?.role === 'super_admin') {
+      const r = await this.pool.query(
+        `SELECT id FROM clients WHERE deleted_at IS NULL`,
+      );
+      return r.rows.map((x) => x.id as string);
+    }
+    if (user?.role === 'super_principal') {
+      const r = await this.pool.query(
+        `SELECT client_id FROM user_campuses WHERE user_id = $1`,
+        [user.sub],
+      );
+      return r.rows.map((x) => x.client_id as string);
+    }
+    const single = await this.resolveClient(user);
+    if (!single) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    return [single];
+  }
+
+  /**
+   * Build a tenant WHERE fragment for a cross-campus read. `campuses` is the
+   * output of resolveReadCampuses (a non-empty-or-empty set). `client_id` is
+   * the unaliased column; callers with a JOIN alias it (`.replace(...)`).
+   * Empty set → ANY(empty) → 0 rows (empty-not-leak), never a widen.
+   */
+  private campusFilter(campuses: string[]): { clause: string; params: any[] } {
+    return { clause: ' AND client_id = ANY($1::uuid[])', params: [campuses] };
+  }
+
   /** Fetch a school row (id + school_code) for the caller's own client. */
   private async schoolRow(user: AuthedUser): Promise<{ id: string; name: string; school_code: string } | null> {
     const clientId = await this.resolveClient(user);
@@ -116,20 +156,38 @@ export class SchoolDataService {
    * GET /school/overview — dashboard summary for the caller's own school.
    */
   async overview(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
-
-    const school = await this.pool.query(
-      `SELECT name, school_code FROM clients WHERE id = $1`,
-      [clientId],
-    );
-    const row = school.rows[0];
+    const campuses = await this.resolveReadCampuses(user);
+    // SP with no explicit campus rows → empty-not-leak, never widen.
+    if (campuses.length === 0) {
+      return {
+        data: {
+          schoolName: null, schoolCode: null, principalName: null,
+          academicYear: SchoolDataService.currentAcademicYear(),
+          counts: { students: 0, staff: 0, classes: 0 },
+          attendanceToday: null, pendingProofs: 0,
+        },
+      };
+    }
+    const cf = this.campusFilter(campuses);
+    // Single campus → the school row; multi-campus → a label, never fabricate.
+    const school = campuses.length === 1
+      ? await this.pool.query(
+          `SELECT name, school_code FROM clients WHERE id = $1`, [campuses[0]],
+        )
+      : null;
+    const row = school?.rows[0];
+    const schoolName = campuses.length > 1
+      ? `${campuses.length} Campuses`
+      : (row?.name ?? null);
+    const schoolCode = campuses.length > 1
+      ? null
+      : (row?.school_code ?? null);
 
     const [students, staff, classesCount, pendingProofs, principal] = await Promise.all([
       this.pool.query(
         `SELECT count(*)::int AS n FROM students
-          WHERE client_id = $1 AND deleted_at IS NULL`,
-        [clientId],
+          WHERE deleted_at IS NULL${cf.clause}`,
+        cf.params,
       ),
       // Best-effort staff headcount: users in this client holding a
       // school-side staff/teacher role.
@@ -138,9 +196,9 @@ export class SchoolDataService {
            FROM users u
            JOIN user_roles ur ON ur.user_id = u.id
            JOIN roles r ON r.id = ur.role_id
-          WHERE u.client_id = $1 AND u.deleted_at IS NULL
+          WHERE u.deleted_at IS NULL${cf.clause.replace('client_id =', 'u.client_id =')}
             AND r.key IN ('teacher','staff')`,
-        [clientId],
+        cf.params,
       ),
       // Real class count for the caller's own school — project-scoped, same
       // scoping as the `classes()` read (active classes only, deleted excluded).
@@ -150,9 +208,9 @@ export class SchoolDataService {
         `SELECT count(*)::int AS n
            FROM classes c
            JOIN projects p ON p.id = c.project_id
-          WHERE p.client_id = $1 AND p.deleted_at IS NULL
+          WHERE p.deleted_at IS NULL${cf.clause.replace('client_id =', 'p.client_id =')}
             AND c.deleted_at IS NULL`,
-        [clientId],
+        cf.params,
       ),
       // Best-effort pending proofs: card proofs of this client's projects that
       // are not yet signed off.
@@ -160,9 +218,9 @@ export class SchoolDataService {
         `SELECT count(*)::int AS n
            FROM proofs p
            JOIN projects pr ON pr.id = p.project_id
-          WHERE pr.client_id = $1
+          WHERE pr.client_id = ANY($1::uuid[])
             AND p.status <> 'approved'`,
-        [clientId],
+        cf.params,
       ),
       // Caller's own display name — the principal (school_admin) acting on
       // this client. Never fabricate; null when the user row is missing.
@@ -171,8 +229,8 @@ export class SchoolDataService {
 
     return {
       data: {
-        schoolName: row?.name ?? null,
-        schoolCode: row?.school_code ?? null,
+        schoolName,
+        schoolCode,
         // The signed-in principal's display name; null if the user row is
         // missing — never fabricate a fallback like 'Principal'.
         principalName: principal.rows[0]?.full_name ?? null,
@@ -194,8 +252,8 @@ export class SchoolDataService {
    * roll_no. gender/guardian/bloodGroup are projected from the `profile` jsonb.
    */
   async students(user: AuthedUser, unassigned = false) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
 
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status,
@@ -205,10 +263,10 @@ export class SchoolDataService {
               COALESCE(s.profile->>'bloodGroup', '')    AS blood_group
          FROM students s
          LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
-        WHERE s.client_id = $1 AND s.deleted_at IS NULL
+        WHERE s.deleted_at IS NULL${cf.clause.replace('client_id =', 's.client_id =')}
           AND ($2::boolean = false OR s.class_id IS NULL)
         ORDER BY s.roll_no NULLS LAST, s.admission_no`,
-      [clientId, unassigned],
+      [...cf.params, unassigned],
     );
 
     return {
@@ -471,16 +529,16 @@ export class SchoolDataService {
 
   /** GET /school/teachers | /school/staff — the caller's own school staff by role. */
   async roleUsers(user: AuthedUser, roleKey: 'teacher' | 'staff') {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
       `SELECT DISTINCT u.id, u.full_name, u.email, u.phone, u.status
          FROM users u
          JOIN user_roles ur ON ur.user_id = u.id
          JOIN roles ro ON ro.id = ur.role_id
-        WHERE u.client_id = $1 AND u.deleted_at IS NULL AND ro.key = $2
+        WHERE u.client_id = ANY($1::uuid[]) AND u.deleted_at IS NULL AND ro.key = $2
         ORDER BY u.full_name`,
-      [clientId, roleKey],
+      [...cf.params, roleKey],
     );
     return {
       data: r.rows.map((u) => ({
@@ -503,17 +561,17 @@ export class SchoolDataService {
    *                  by any read endpoint yet; the client falls back to sample.
    */
   async reports(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
 
     const stu = await this.pool.query(
       `SELECT c.id AS class_id, c.name AS class_name, count(s.id)::int AS count
          FROM classes c
          LEFT JOIN students s ON s.class_id = c.id AND s.deleted_at IS NULL
         WHERE c.deleted_at IS NULL
-          AND c.project_id IN (SELECT id FROM projects WHERE client_id = $1)
+          AND c.project_id IN (SELECT id FROM projects WHERE client_id = ANY($1::uuid[]))
         GROUP BY c.id, c.name ORDER BY c.name`,
-      [clientId],
+      cf.params,
     );
 
     const att = await this.pool.query(
@@ -523,9 +581,9 @@ export class SchoolDataService {
               count(*)::int AS total
          FROM attendance a
          JOIN classes c ON c.id = a.class_id
-        WHERE a.client_id = $1 AND a.att_date = CURRENT_DATE AND a.deleted_at IS NULL
+        WHERE a.client_id = ANY($1::uuid[]) AND a.att_date = CURRENT_DATE AND a.deleted_at IS NULL
         GROUP BY c.id, c.name ORDER BY c.name`,
-      [clientId],
+      cf.params,
     );
 
     const t = await this.pool.query(
@@ -533,9 +591,9 @@ export class SchoolDataService {
          FROM users u
          JOIN user_roles ur ON ur.user_id = u.id
          JOIN roles ro ON ro.id = ur.role_id
-        WHERE u.client_id = $1 AND u.deleted_at IS NULL AND ro.key = 'teacher'
+        WHERE u.client_id = ANY($1::uuid[]) AND u.deleted_at IS NULL AND ro.key = 'teacher'
         ORDER BY u.full_name`,
-      [clientId],
+      cf.params,
     );
     const teacherIds = t.rows.map((x) => x.id);
     const uc = teacherIds.length
@@ -591,13 +649,14 @@ export class SchoolDataService {
     if (f !== 'csv' && f !== 'json') {
       throw new BadRequestException({ code: 'BAD_FORMAT', message: `Unsupported export format: ${format}` });
     }
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
     const { data } = await this.reports(user);
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [user.sub, 'reports.exported', `school:${clientId}`, String(clientId), JSON.stringify({ format: f })],
+      [user.sub, 'reports.exported',
+       campuses.length ? `schools:${campuses.join(',')}` : 'platform',
+       campuses[0] ?? null, JSON.stringify({ format: f })],
     );
     if (f === 'json') return { format: 'json' as const, data: data.groups };
     return {
@@ -715,8 +774,8 @@ export class SchoolDataService {
 
   /** GET /school/classes — the caller's own school classes (project-scoped). */
   async classes(user: AuthedUser, deleted = false) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     if (deleted) {
       // Deleted Classes section (policy §7): name, deletion date, deleted by, restore.
       const r = await this.pool.query(
@@ -726,9 +785,9 @@ export class SchoolDataService {
            JOIN projects p ON p.id = c.project_id
            LEFT JOIN users u  ON u.id  = c.deleted_by
            LEFT JOIN users ur ON ur.id = c.restored_by
-          WHERE p.client_id = $1 AND p.deleted_at IS NULL AND c.deleted_at IS NOT NULL
+          WHERE p.client_id = ANY($1::uuid[]) AND p.deleted_at IS NULL AND c.deleted_at IS NOT NULL
           ORDER BY c.deleted_at DESC`,
-        [clientId],
+        cf.params,
       );
       return {
         data: r.rows.map((c) => ({
@@ -747,10 +806,10 @@ export class SchoolDataService {
          FROM classes c
          JOIN projects p ON p.id = c.project_id
          LEFT JOIN students s ON s.class_id = c.id AND s.deleted_at IS NULL
-        WHERE p.client_id = $1 AND p.deleted_at IS NULL AND c.deleted_at IS NULL
+        WHERE p.client_id = ANY($1::uuid[]) AND p.deleted_at IS NULL AND c.deleted_at IS NULL
         GROUP BY c.id, c.name, c.class_scope
         ORDER BY c.name`,
-      [clientId],
+      cf.params,
     );
     return { data: r.rows.map((c) => ({ id: c.id, name: c.name, classScope: c.class_scope, studentCount: c.student_count })) };
   }
@@ -817,12 +876,11 @@ export class SchoolDataService {
    * of class deletion — this number is what the confirmation dialog reports).
    */
   async classImpact(user: AuthedUser, classId: string) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
       `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
-        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
-      [classId, clientId],
+        WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL LIMIT 1`,
+      [classId, campuses],
     );
     if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
     const cnt = await this.pool.query(
@@ -1037,15 +1095,15 @@ export class SchoolDataService {
 
   /** GET /school/proofs — the caller's own school card proofs (newest first). */
   async proofs(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
       `SELECT p.id, p.status, p.version, p.created_at
          FROM proofs p
          JOIN projects pr ON pr.id = p.project_id
-        WHERE pr.client_id = $1 AND pr.deleted_at IS NULL
+        WHERE pr.client_id = ANY($1::uuid[]) AND pr.deleted_at IS NULL
         ORDER BY p.created_at DESC`,
-      [clientId],
+      cf.params,
     );
     return {
       data: r.rows.map((p) => ({
@@ -1059,18 +1117,18 @@ export class SchoolDataService {
 
   /** GET /school/projects — the caller's own school design projects (master designs). */
   async projects(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
       `SELECT t.id, t.name, t.product_kind, t.client_id,
               COUNT(tv.id)::int AS version_count, MAX(tv.version) AS latest_version,
               MAX(tv.created_at) AS updated_at
          FROM templates t
          LEFT JOIN template_versions tv ON tv.template_id = t.id
-        WHERE t.client_id = $1 OR t.client_id IS NULL
+        WHERE (t.client_id = ANY($1::uuid[]) OR t.client_id IS NULL)
         GROUP BY t.id, t.name, t.product_kind, t.client_id
         ORDER BY MAX(tv.created_at) DESC NULLS LAST`,
-      [clientId],
+      cf.params,
     );
     return {
       data: r.rows.map((t) => ({
@@ -1087,8 +1145,8 @@ export class SchoolDataService {
 
   /** GET /school/attendance-trend — day-by-day present/absent/late for the school. */
   async attendanceTrend(user: AuthedUser, days: number) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const n = Math.min(Number(days) || 14, 60);
     const r = await this.pool.query(
       `SELECT a.att_date,
@@ -1097,10 +1155,10 @@ export class SchoolDataService {
               COUNT(*) FILTER (WHERE a.status = 'late')::int     AS late,
               COUNT(*)::int                                       AS total
          FROM attendance a
-        WHERE a.client_id = $1 AND a.att_date >= CURRENT_DATE - ($2::int - 1)
+        WHERE a.client_id = ANY($1::uuid[]) AND a.att_date >= CURRENT_DATE - ($2::int - 1)
         GROUP BY a.att_date
         ORDER BY a.att_date`,
-      [clientId, n],
+      [...cf.params, n],
     );
     return {
       data: r.rows.map((d) => ({
@@ -1115,14 +1173,14 @@ export class SchoolDataService {
 
   /** GET /school/notices — the caller's own school notices (newest first). */
   async notices(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
       `SELECT id, title, body, created_at, read_at
          FROM notices
-        WHERE client_id = $1 AND deleted_at IS NULL
+        WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
         ORDER BY created_at DESC`,
-      [clientId],
+      cf.params,
     );
     return {
       data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, readAt: n.read_at ?? null })),
@@ -1175,14 +1233,14 @@ export class SchoolDataService {
 
   /** GET /school/complaints — the caller's own school complaints (newest first). */
   async complaints(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
       `SELECT id, subject, detail, status, created_at
          FROM complaints
-        WHERE client_id = $1 AND deleted_at IS NULL
+        WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
         ORDER BY created_at DESC`,
-      [clientId],
+      cf.params,
     );
     return {
       data: r.rows.map((c) => ({
@@ -1256,13 +1314,31 @@ export class SchoolDataService {
    * server-side (ON unless a settings row explicitly says OFF).
    */
   async schoolSettings(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const campuses = await this.resolveReadCampuses(user);
+    // Multi-campus (Owner platform / SP across several): a channel reads as
+    // enabled unless EVERY accessible campus has explicitly disabled it.
+    const anyEnabled = async (key: string) => {
+      if (campuses.length === 1) {
+        return clientSettingEnabled(this.pool, campuses[0], key);
+      }
+      const r = await this.pool.query(
+        `SELECT value FROM settings
+          WHERE scope='client' AND scope_id = ANY($1::uuid[])
+            AND role_key IS NULL AND key = $2`,
+        [campuses, key],
+      );
+      const disabled = r.rows.filter(
+        (x) => typeof x.value === 'object' && x.value !== null && x.value.enabled === false,
+      );
+      // Disabled only when every campus carrying a row is disabled; a campus
+      // with no row defaults to enabled.
+      return disabled.length === 0 || disabled.length < r.rows.length;
+    };
     const [parentPhoto, parentCorrection, studentPhoto, studentCorrection] = await Promise.all([
-      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.parentPhotoUpload),
-      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.parentCorrection),
-      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.studentPhotoUpload),
-      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.studentCorrection),
+      anyEnabled(D8_SETTINGS.parentPhotoUpload),
+      anyEnabled(D8_SETTINGS.parentCorrection),
+      anyEnabled(D8_SETTINGS.studentPhotoUpload),
+      anyEnabled(D8_SETTINGS.studentCorrection),
     ]);
     return {
       data: {
