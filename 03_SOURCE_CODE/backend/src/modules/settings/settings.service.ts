@@ -67,10 +67,10 @@ export class SettingsService {
 
 // ───────── P1-3 §20.8 / D8 — parent/student settings + photo approval gate ─────────
 export const D8_SETTINGS = {
-  parentPhotoUpload: 'parent.photo_upload',
-  parentCorrection: 'parent.correction',
-  studentPhotoUpload: 'student.photo_upload',
-  studentCorrection: 'student.correction',
+  parentPhotoUpload: 'parents.photo_upload',
+  parentCorrection: 'parents.correction',
+  studentPhotoUpload: 'students.photo_upload',
+  studentCorrection: 'students.correction',
 } as const;
 
 /**
