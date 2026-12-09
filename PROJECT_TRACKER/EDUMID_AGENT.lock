@@ -1,7 +1,13 @@
-SESSION: directive run 20 (2026-12-09 IST) - P1-3 photo approval gate + parent/student settings COMPLETED.
-START: 2026-12-09T08:35:00Z (14:05 IST 2026-12-09)
-HEARTBEAT: 2026-12-09T09:01:00Z (14:31 IST 2026-12-09)
-STATUS: RUN COMPLETE — P1-3 DONE_VERIFIED. Released lock.
+SESSION: directive run 21 (2026-12-09 IST) - P1-7 Accountant mobile REMOVAL (§20.12(7), §20.5/D5 web-only) DONE_VERIFIED
+START: 2026-12-09T10:14:00Z (15:44 IST 2026-12-09)
+HEARTBEAT: 2026-12-09T10:14:00Z (15:44 IST 2026-12-09)
+STATUS: RUN COMPLETE — P1-7 DONE_VERIFIED (commit 4e0ecab). Released lock.
+NOTE: P1-5 + P1-4 both gated on ONE owner migration approval (§17.4). Took the
+next NON-GATED item P1-7 (Accountant mobile removal, §20.5/D5) — no migration.
+flutter analyze 0 errors; FULL flutter test 259/259 GREEN. In-flight owner/
+sibling files respected (teacher prototype, school-data.service, M8 benchmark).
+NEXT: P1-8 (vendor social/share limits, §20.7/D7) — check if it needs a new
+table or reuses the existing social surface. P1-6 IN_PROGRESS (allow-list reads).
 NOTE: Recovered run-19 lock (its heartbeat 08:51Z went stale after a live sibling concurrency
 conflict on school-data.service duplicate sendForPrinting). Reconciled to ONE canonical copy
 (did NOT destroy sibling work), completed the remaining RED→GREEN, verified, and committed.
