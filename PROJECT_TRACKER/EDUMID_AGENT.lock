@@ -1,4 +1,4 @@
-SESSION: directive run 13 (2026-12-09 04:14 IST) - Driver banner-honesty fix committed (b80bfd1). RUN COMPLETE - releasing lock.
-START: 2026-12-08T22:44:00Z (04:14 IST 2026-12-09)
-HEARTBEAT: 2026-12-08T22:58:00Z
-NOTE: Lock recovered from run-12 (heartbeat 2026-12-08T23:52Z, ~4h21m stale >45min). Run-12 TEMP stash `TEMP-run12-verify` is GONE (a sibling cleaned it up). Driver lane now FULLY honest (b80bfd1: Trip/Students/Incident/Social banners name their OWN blocker; false blanket "no driver-scoped data endpoint" lie gone; pairs with guard test 76e6ef6). Teacher lane (api.dart teacherApproveCorrection/rejectCorrection + teacher_app/ops/screens + teacher_live_wiring_test.dart) IN-FLIGHT owner/sibling - NOT touched/committed. Student (3 design-screen banners) + vendor (3 share/list/print-job banners, partly 16.4-gated) remain - next runs.
+SESSION: directive run 14 (2026-12-09 06:38 IST) - STUDENT attendance+reprint READs committed (07266ac). Claiming G-STU2 (Home banner).
+START: 2026-12-09T01:08:00Z (06:38 IST 2026-12-09)
+HEARTBEAT: 2026-12-09T01:08:00Z
+NOTE: Lock recovered from run-13 (heartbeat 2026-12-08T22:58Z, ~3h40m stale). G-STU Attendance+Reprint DONE_VERIFIED (07266ac: 2 backend student-scoped READs + client wiring; student banners 3->1; flutter test 253/253, backend jest 314/314, analyze 0 err). Remaining: G-STU2 Home banner -> GET /student/profile; vendor share/list/print-job GETs (16.4 gate); teacher lane in-flight (owner/sibling) - not touched.
