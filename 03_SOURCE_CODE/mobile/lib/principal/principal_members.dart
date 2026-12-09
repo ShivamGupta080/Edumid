@@ -376,6 +376,7 @@ class ClassesScreen extends StatefulWidget {
 
 class _ClassesScreenState extends State<ClassesScreen> {
   List<dynamic> _items = const [];
+  Map<String, dynamic> _reports = const {};
   bool _loading = true;
   String? _error;
   bool _busyProof = false;
@@ -395,7 +396,16 @@ class _ClassesScreenState extends State<ClassesScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load classes.'; _loading = false; });
+      return;
     }
+    // Per-class attendance + teacher mapping (GET /school/reports) — a 403 or
+    // empty here must NOT blank the classes list; it only leaves attendance
+    // unknown (honest '—' / Active pill).
+    try {
+      final rep = await widget.api.schoolReports();
+      if (!mounted) return;
+      setState(() => _reports = rep);
+    } catch (_) {/* attendance unknown → honest */}
   }
 
   /// GET /id-cards/classes-pdf — class-wise proof-reading PDF of ALL classes.
@@ -474,12 +484,76 @@ class _ClassesScreenState extends State<ClassesScreen> {
     );
   }
 
+  /// Per-class attendance % (real, GET /school/reports groups.attendance).
+  String? _attendancePct(String classId) {
+    final groups = _reports['groups'];
+    if (groups is! Map) return null;
+    final att = groups['attendance'];
+    if (att is! List) return null;
+    for (final e in att) {
+      if (e is Map && e['classId'] == classId) {
+        final t = e['total'];
+        final p = e['present'];
+        if (t is num && t.toInt() > 0 && p is num) {
+          return '${(p.toDouble() / t.toDouble() * 100).round()}%';
+        }
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /// Class teacher (real, GET /school/reports groups.teacher classes[] by
+  /// class NAME). Honest — the prototype's sample teacher is never used.
+  String? _teacherFor(String className) {
+    final groups = _reports['groups'];
+    if (groups is! Map) return null;
+    final tch = groups['teacher'];
+    if (tch is! List) return null;
+    for (final e in tch) {
+      if (e is Map) {
+        final cls = e['classes'];
+        if (cls is List && cls.contains(className)) {
+          final nm = e['name'];
+          if (nm != null && nm.toString().isNotEmpty) return nm.toString();
+        }
+      }
+    }
+    return null;
+  }
+
+  /// One metric cell of the prototype's `.ct-meta` 2x2 grid (label above,
+  /// bold value below), keyed so a widget test can pin its honest value.
+  Widget _metric(BuildContext context, String label, String value, String key) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 2),
+          Text(value,
+              key: ValueKey(key),
+              style: TextStyle(
+                  fontSize: M3Type.listTitle,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface)),
+        ],
+      ),
+    );
+  }
+
   Widget _classTile(BuildContext context, dynamic t, int i) {
     final cs = Theme.of(context).colorScheme;
     final m = (t as Map).cast<String, dynamic>();
     String s(dynamic v) => (v == null) ? '' : v.toString();
-    final name = s(m['name']).isEmpty ? s(m['id']) : s(m['name']);
+    final id = s(m['id']);
+    final name = s(m['name']).isEmpty ? id : s(m['name']);
     final scope = s(m['classScope']).isEmpty ? 'Section A' : s(m['classScope']);
+    final count = m['studentCount'] is num ? (m['studentCount'] as num).toInt() : null;
+    final teacher = _teacherFor(name);
+    final pct = _attendancePct(id);
     return SectionCard(
       flat: false,
       padding: const EdgeInsets.all(16),
@@ -506,45 +580,48 @@ class _ClassesScreenState extends State<ClassesScreen> {
                           fontSize: M3Type.listTitle,
                           fontWeight: FontWeight.w600,
                           color: cs.onSurface)),
-                  Text('$scope · Class Teacher ${PrData.classes.isNotEmpty ? PrData.classes[i % PrData.classes.length]['teacher'] : '\u2014'}',
+                  Text('$scope · ${count ?? '\u2014'} students · Class Teacher ${teacher ?? '\u2014'}',
                       style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
-            PrPill('Active'),
+            // Prototype `pill(pct >= 100 ? 'Full' : 'Partial')`; unknown → Active.
+            PrPill(pct == null ? 'Active' : (pct == 100 ? 'Full' : 'Partial')),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
+        // Prototype `.ct-meta` — the 2x2 stat grid (Cards Received /
+        // In Production / Pending / Attendance).
+        Column(
           children: [
-            _miniStat(context, 'Cards', '\u2014'),
-            _miniStat(context, 'In production', '\u2014'),
-            _miniStat(context, 'Pending', '\u2014'),
+            Row(
+              children: [
+                _metric(context, 'Cards Received', '\u2014', 'stat-$id-received'),
+                _metric(context, 'In Production', '\u2014', 'stat-$id-production'),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _metric(context, 'Pending', '\u2014', 'stat-$id-pending'),
+                _metric(context, 'Attendance', pct ?? '\u2014', 'stat-$id-attendance'),
+              ],
+            ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        // C28: the per-class card pipeline (received/production/pending) needs
+        // the per-student card stage (C25/C26), which no read endpoint exposes
+        // yet — state the gap, never a fabricated 0/1/0.
+        Text('Card pipeline (received/production/pending) is not exposed by any read endpoint yet (C28).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
           child: PrActionChip('Student List', icon: Icons.list_alt_outlined,
-              onTap: () => widget.onOpenStudents?.call(s(m['id']), name)),
+              onTap: () => widget.onOpenStudents?.call(id, name)),
         ),
       ],
-    );
-  }
-
-  Widget _miniStat(BuildContext context, String label, String value) {
-    final cs = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value,
-              style: TextStyle(
-                  fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
-          Text(label,
-              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-        ],
-      ),
     );
   }
 }
