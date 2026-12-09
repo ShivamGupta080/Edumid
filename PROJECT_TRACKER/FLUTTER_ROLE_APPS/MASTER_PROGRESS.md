@@ -281,3 +281,10 @@ The restored directive REFRAMES this lane. Key rules that change the approach:
 - R1 ROLE_PERMISSION_GAP_AUDIT.md (Phase A) · R2 ROLE_PERMISSION_IMPLEMENTATION_REPORT.md · R3 ROLE_PERMISSION_BACKEND_TEST_REPORT.md (314/314) · R4 ROLE_PERMISSION_FRONTEND_TEST_REPORT.md (249/249) · R5 ROLE_PERMISSION_TENANT_ISOLATION_REPORT.md · R6 ROLE_PERMISSION_E2E_TEST_REPORT.md (BLOCKED: backend down + no safe DB)
 - ALL 10 mobile role-app lanes COMPLETE (principal/vendor/student/staff/coordinator/teacher/sp/school/vendor-header + driver banner-honesty)
 - Reports 2-6 written + committed with this tracker update
+
+## 2026-12-09 — OWNER DECISIONS APPLIED (5/5 recorded DECISION_REGISTER)
+- §16.4.3 Vendor social/share IN-SCOPE → vendor share/list/print-job GETs lane IN-FLIGHT (deleg_468aa8ba sa-0)
+- §16.4.1 Accountant mobile IN-SCOPE → accountant mobile lane IN-FLIGHT (deleg_468aa8ba sa-1)
+- Staff L50 READ keys granted → migration 0040 applied (b49b0c0): staff now student.view+staff.view+report.view_scoped (READ-ONLY); unblocks /school/students|teachers|staff|reports for staff; backend 314/314 re-verified
+- Teacher home hero → owner chose pinned TData placeholder (NO code change; C28 tension stays, recorded)
+- Phase F read-only e2e APPROVED (login+GET only, no writes) → pending vendor/accountant lanes land (backend stable)
