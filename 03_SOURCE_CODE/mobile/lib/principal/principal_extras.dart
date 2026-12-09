@@ -225,9 +225,16 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
 /// filter chips and a per-student status pill. Card-production stages are
 /// portal-managed (C21-C29) — the roster here is the school's real student list.
 class IdCardTrackerScreen extends StatefulWidget {
-  const IdCardTrackerScreen({super.key, required this.api, this.onOpenStudent});
+  const IdCardTrackerScreen({super.key, required this.api, this.onOpenStudent,
+      this.classFilter, this.className});
   final Api api;
   final void Function(Map<String, dynamic> student)? onOpenStudent;
+
+  /// When set, only students of this class are shown (class-scoped roster).
+  final String? classFilter;
+
+  /// Display name for the scoped header (e.g. 'Grade 6 - A').
+  final String? className;
 
   @override
   State<IdCardTrackerScreen> createState() => _IdCardTrackerScreenState();
@@ -267,6 +274,8 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       final st = s(m['status']).toLowerCase();
       if (_filter == 'active' && st != 'active') return false;
       if (_filter == 'inactive' && st == 'active') return false;
+      final cf = widget.classFilter;
+      if (cf != null && cf.isNotEmpty && s(m['classId']) != cf) return false;
       if (q.isEmpty) return true;
       final name = s(m['fullName']).toLowerCase();
       final adm = s(m['admissionNo']).toLowerCase();
@@ -287,10 +296,18 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                SectionHead('ID Card Tracker',
-                    trailing: StatusChip('${shown.length} students', dot: true)),
-                Text('Student ID-card tracking (T4/T5) · live roster.',
-                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                SectionHead(
+                    widget.classFilter != null && widget.classFilter!.isNotEmpty
+                        ? '${widget.className ?? 'Class'} · Students'
+                        : 'ID Card Tracker',
+                    trailing:
+                        StatusChip('${shown.length} students', dot: true)),
+                Text(
+                    widget.classFilter != null && widget.classFilter!.isNotEmpty
+                        ? 'Class roster · scoped to ${widget.className ?? 'this class'} (live).'
+                        : 'Student ID-card tracking (T4/T5) · live roster.',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
                 const SizedBox(height: 12),
                 _search(context, cs),
                 const SizedBox(height: 8),

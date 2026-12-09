@@ -362,9 +362,13 @@ class _StaffScreenState extends State<StaffScreen> {
 /// CLASSES (T4/T5): `GET /school/classes`, live-wired.
 class ClassesScreen extends StatefulWidget {
   const ClassesScreen(
-      {super.key, required this.api, required this.onAddClass});
+      {super.key, required this.api, required this.onAddClass,
+      this.onOpenStudents});
   final Api api;
   final VoidCallback onAddClass;
+
+  /// Opens a class-scoped student roster; called with (classId, displayName).
+  final void Function(String classId, String className)? onOpenStudents;
 
   @override
   State<ClassesScreen> createState() => _ClassesScreenState();
@@ -521,7 +525,8 @@ class _ClassesScreenState extends State<ClassesScreen> {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
-          child: PrActionChip('Student List', icon: Icons.list_alt_outlined),
+          child: PrActionChip('Student List', icon: Icons.list_alt_outlined,
+              onTap: () => widget.onOpenStudents?.call(s(m['id']), name)),
         ),
       ],
     );

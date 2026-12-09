@@ -42,7 +42,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
   /// The 39 screens in the prototype's SCREENS order (authoritative).
   static const List<String> _screens = [
     'principal', 'projects', 'studio', 'datahome', 'data', 'classes', 'addclass',
-    'attalerts', 'qrcode', 'assignct', 'sharelink', 'student',
+    'attalerts', 'qrcode', 'assignct', 'sharelink', 'student', 'classstudents',
     'attendance', 'attdetail', 'proofs', 'orders', 'delivery', 'reprints',
     'complaints', 'notices', 'settings', 'formset', 'profile', 'teachers',
     'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
@@ -91,6 +91,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
   String _invoiceNo = 'INV-2041';
   String _quoteNo = 'Q-7788';
   Map<String, dynamic>? _student;
+  String? _classFilter;
+  String? _className;
   final List<String> _stack = [];
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
@@ -142,8 +144,24 @@ class _PrincipalAppState extends State<PrincipalApp> {
               _student = s;
               _go('student');
             }),
-        'classes' =>
-            ClassesScreen(api: widget.api, onAddClass: () => _go('addclass')),
+        'classes' => ClassesScreen(
+            api: widget.api,
+            onAddClass: () => _go('addclass'),
+            onOpenStudents: (classId, className) {
+              setState(() {
+                _classFilter = classId;
+                _className = className;
+              });
+              _go('classstudents');
+            }),
+        'classstudents' => IdCardTrackerScreen(
+            api: widget.api,
+            classFilter: _classFilter,
+            className: _className,
+            onOpenStudent: (s) {
+              _student = s;
+              _go('student');
+            }),
         'addclass' => AddClassScreen(api: widget.api),
         'attalerts' => AttendanceAlertsScreen(api: widget.api),
         'qrcode' => const QrCodeScreen(),
@@ -216,6 +234,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'assignct' => ('Assign class teacher', 'Class to teacher map'),
         'sharelink' => ('Share web app link', 'Invite via link'),
         'student' => ('Student record', ''),
+        'classstudents' => ('Class students', 'Class roster'),
         'attendance' => ('Attendance', 'School-wide monitor'),
         'attdetail' => ('Attendance record', ''),
         'proofs' => ('Proofs', 'Correction approvals'),
