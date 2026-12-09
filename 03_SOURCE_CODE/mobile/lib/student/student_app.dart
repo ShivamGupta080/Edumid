@@ -126,6 +126,7 @@ class _StudentAppState extends State<StudentApp> {
 
   Widget _body() => switch (_route) {
         'student' => StudentHomeScreen(
+            api: widget.api,
             schoolName: stu.school,
             onBlocked: _blocked,
             onNav: _go,
@@ -158,7 +159,11 @@ class _StudentAppState extends State<StudentApp> {
         'bus' => StudentBusScreen(api: widget.api, schoolName: stu.school),
         'social' => StudentSocialScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
-        _ => StudentHomeScreen(schoolName: stu.school, onBlocked: _blocked, onNav: _go),
+        _ => StudentHomeScreen(
+            api: widget.api,
+            schoolName: stu.school,
+            onBlocked: _blocked,
+            onNav: _go),
       };
 
   /// Title/subtitle reproduced exactly from the prototype's `appbarFor` map.

@@ -173,9 +173,11 @@ Widget _idCard(BuildContext context) {
 // HOME
 // ---------------------------------------------------------------------------
 
-class StudentHomeScreen extends StatelessWidget {
+class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen(
-      {super.key, required this.schoolName, this.onBlocked, this.onNav});
+      {super.key, required this.api, required this.schoolName,
+      this.onBlocked, this.onNav});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -186,13 +188,96 @@ class StudentHomeScreen extends StatelessWidget {
   final void Function(String screenId)? onNav;
 
   @override
+  State<StudentHomeScreen> createState() => _StudentHomeScreenState();
+}
+
+class _StudentHomeScreenState extends State<StudentHomeScreen> {
+  Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _attendance = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    // Two independent reads; one failing must not blank the other (skill rule:
+    // a home that aggregates several reads fetches each in its own try/catch).
+    Map<String, dynamic>? profile;
+    List<Map<String, dynamic>> attendance = const [];
+    try {
+      profile = await widget.api.studentProfile();
+    } catch (_) {
+      profile = null;
+    }
+    try {
+      final b = await widget.api.studentAttendance();
+      final d = b['data'];
+      if (d is List) {
+        attendance =
+            d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {
+      attendance = const [];
+    }
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _attendance = attendance;
+      _loading = false;
+    });
+  }
+
+  // Live hero identity — real endpoint value or the honest em-dash (C28).
+  String get _name {
+    final n = _profile?['fullName'];
+    return (n is String && n.trim().isNotEmpty) ? n : '\u2014';
+  }
+
+  String get _className {
+    final c = _profile?['className'];
+    return (c is String && c.trim().isNotEmpty) ? c : '\u2014';
+  }
+
+  String get _roll {
+    final r = _profile?['rollNo'];
+    return (r is String && r.trim().isNotEmpty) ? r : '\u2014';
+  }
+
+  // Live attendance summary — DERIVED from the fetched rows (never hardcoded).
+  int get _present =>
+      _attendance.where((r) => r['status'] == 'present').length;
+  int get _absent => _attendance.where((r) => r['status'] == 'absent').length;
+  int get _leave =>
+      _attendance.where((r) => r['status'] == 'leave').length;
+  int get _late => _attendance.where((r) => r['status'] == 'late').length;
+  int get _total => _attendance.length;
+  int get _percent =>
+      _total == 0 ? 0 : ((_present + _late) * 100 / _total).round();
+
+  // Convenience accessors for the widget's constructor params.
+  void Function(String title, String reason)? get onBlocked =>
+      widget.onBlocked;
+  void Function(String screenId)? get onNav => widget.onNav;
+  String get schoolName => widget.schoolName;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
+        DemoBanner(
+            message: _profile != null
+                ? 'Live identity + attendance (GET /student/profile, '
+                    '/student/attendance)'
+                : 'Live attendance where available; identity unavailable'),
         // Hero
         Container(
           padding: const EdgeInsets.all(16),
@@ -205,7 +290,7 @@ class StudentHomeScreen extends StatelessWidget {
               CircleAvatar(
                 radius: 26,
                 backgroundColor: scheme.primary,
-                child: Text(stu.first.substring(0, 1),
+                child: Text(_name.substring(0, 1),
                     style: TextStyle(
                         color: scheme.onPrimary,
                         fontSize: 20,
@@ -216,9 +301,9 @@ class StudentHomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Hi, ${stu.first}',
+                    Text('Hi, $_name',
                         style: theme.textTheme.headlineSmall),
-                    Text('${stu.className} · Roll ${stu.roll}',
+                    Text('$_className · Roll $_roll',
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 6),
                     _pill(context, 'ID Verified'),
@@ -326,12 +411,12 @@ class StudentHomeScreen extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       CircularProgressIndicator(
-                        value: stu.percent / 100,
+                        value: _total == 0 ? 0 : _percent / 100,
                         strokeWidth: 6,
                         color: scheme.primary,
                         backgroundColor: scheme.surfaceContainerHighest,
                       ),
-                      Text('${stu.percent}%',
+                      Text('$_percent%',
                           style: theme.textTheme.labelMedium),
                     ],
                   ),
@@ -341,11 +426,16 @@ class StudentHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Present ${stu.present} · Absent ${stu.absent}',
+                      Text('Present $_present · Absent $_absent',
                           style: theme.textTheme.bodyMedium),
-                      Text('Leave ${stu.leave} · Late ${stu.late}',
+                      Text('Leave $_leave · Late $_late',
                           style: theme.textTheme.bodyMedium),
-                      Text('of ${stu.workingDays} working days (demo)',
+                      Text(
+                          _total == 0
+                              ? 'No attendance marks recorded yet '
+                                  '(no-attendance-rows)'
+                              : 'of $_total recorded marks (no-attendance-rows '
+                                  'when empty)',
                           style: theme.textTheme.bodySmall),
                     ],
                   ),
