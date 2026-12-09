@@ -8,6 +8,7 @@ import {
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { D8_SETTINGS, clientSettingEnabled } from '../settings/settings.service';
 import {
   CreateCorrectionDto,
   FaultParty,
@@ -130,6 +131,20 @@ export class CorrectionsService {
     if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     if (this.isClient(user) && s.client_id !== user.client) {
       throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' }); // empty-not-leak
+    }
+    // P1-3 §20.8 / D8 — the Principal can turn the parent/student CORRECTION
+    // channel OFF per school (owner default ON). Only the self-service raiser
+    // roles (parent/student) are gated; school-side raises are not.
+    const gateRole = user.role === 'teacher' ? 'teacher' : (dto.raised_by_role ?? 'parent');
+    if (gateRole === 'parent' || gateRole === 'student') {
+      const correctionKey = gateRole === 'parent' ? D8_SETTINGS.parentCorrection : D8_SETTINGS.studentCorrection;
+      const enabled = await clientSettingEnabled(this.pool, s.client_id, correctionKey, true);
+      if (!enabled) {
+        throw new ForbiddenException({
+          code: 'CORRECTION_DISABLED',
+          message: 'The school has disabled correction requests for your role',
+        });
+      }
     }
     // ON-RECORD value, re-read server-side where the field maps to a known column.
     const oldValue = dto.field === 'full_name' || dto.field === 'name' ? (s.full_name ?? null) : (dto.old_value ?? null);

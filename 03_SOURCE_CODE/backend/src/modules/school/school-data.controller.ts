@@ -10,6 +10,7 @@ import {
   AssignStudentsDto,
   SetTeacherClassesDto,
   UploadStudentPhotoDto,
+  UpdateSchoolSettingsDto,
 } from './school-data.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -123,6 +124,35 @@ export class SchoolDataController {
   @RequirePermission('student.photo.upload')
   async uploadStudentPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: UploadStudentPhotoDto) {
     return this.schoolData.uploadOwnStudentPhoto(req.user as AuthedUser, id, dto);
+  }
+
+  /** POST /school/students/:id/send-print (P1-3 §20.8 / D8) — a school-side role
+   *  releases ONE student's ID-card data for printing. This is the explicit
+   *  school release that the vendor card build gate (cards.buildCard) requires;
+   *  defaults to 'not_sent' so nothing reaches the vendor before it. Teacher is
+   *  class-scoped (service enforces matrix §6). */
+  @Post('students/:id/send-print')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.card.send_print')
+  async sendStudentForPrinting(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.sendForPrinting(req.user as AuthedUser, id);
+  }
+
+  /** GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the
+   *  Principal can toggle, for the caller's OWN school (defaults ON server-side). */
+  @Get('settings')
+  @RequireScope('client')
+  async schoolSettings(@Req() req: any) {
+    return this.schoolData.schoolSettings(req.user as AuthedUser);
+  }
+
+  /** PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE channel. */
+  @Patch('settings')
+  @RequireScope('client')
+  @RequirePermission('settings.manage')
+  async updateSchoolSettings(@Req() req: any, @Body() dto: UpdateSchoolSettingsDto) {
+    return this.schoolData.updateSchoolSettings(req.user as AuthedUser, dto);
   }
 
   /** GET /school/teachers — the caller's own school teachers. */

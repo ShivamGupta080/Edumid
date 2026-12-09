@@ -46,12 +46,21 @@ export class CardsService {
     await this.assertClient(user, clientId);
 
     const st = await this.pool.query(
-      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
+      `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id, print_release_status
        FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
     );
     if (!st.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const student = st.rows[0];
+    // P1-3 §20.8 / D8 — hard gate: card data reaches the vendor ONLY after a
+    // school-side role sends the student for printing. Defaults to 'not_sent'
+    // (nothing reaches the vendor before an explicit school release).
+    if (student.print_release_status !== 'sent') {
+      throw new ForbiddenException({
+        code: 'NOT_SENT_FOR_PRINTING',
+        message: 'This student has not been sent for printing by the school',
+      });
+    }
 
     const tpl = await this.ensureDefaultTemplate(clientId);
     const v = await this.pool.query(

@@ -6,6 +6,7 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { D8_SETTINGS, clientSettingEnabled, upsertClientSetting } from '../settings/settings.service';
 
 /** Postgres unique-violation → 409 (email/phone/admission_no). */
 function isUniqueViolation(err: unknown): boolean {
@@ -26,6 +27,14 @@ const SCHOOL_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'vice_princip
 
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
 const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
+
+/**
+ * School-side roles that may release a student's ID-card data for printing
+ * (owner §20.8 / D8: teacher, staff, or above — VP / Principal; + Super
+ * Principal as Principal-equivalent per §20.6). The vendor card build is denied
+ * until one of these roles sends the student for printing.
+ */
+const SEND_FOR_PRINTING_ROLES = ['teacher', 'staff', 'vice_principal', 'school_admin', 'super_principal'] as const;
 
 /**
  * Client-scoped school data for SCHOOL roles (Principal=school_admin,
@@ -397,11 +406,29 @@ export class SchoolDataService {
     if (!this.isSuperAdmin(user) && !(SELF_SERVICE_PHOTO_ROLES as readonly string[]).includes(user.role)) {
       throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Self-service photo upload is for the student/parent only' });
     }
+    // P1-3 §20.8 / D8 — the Principal can turn the parent/student photo channel
+    // OFF per school. Owner-recorded default: ON. Only the self-service roles
+    // (parent/student) are gated by this setting; school-side uploads are not.
+    if (user.role === 'parent' || user.role === 'student') {
+      const photoKey = user.role === 'parent' ? D8_SETTINGS.parentPhotoUpload : D8_SETTINGS.studentPhotoUpload;
+      if (!(await clientSettingEnabled(this.pool, clientId, photoKey))) {
+        throw new ForbiddenException({ code: 'PHOTO_UPLOAD_DISABLED', message: 'Photo uploads are currently disabled for your role' });
+      }
+    }
     if (!dto.data_base64 || !Buffer.from(dto.data_base64, 'base64').length) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'data_base64 is required and must be valid base64' });
     }
     if (!dto.mime || !dto.filename) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'mime and filename are required for a base64 upload' });
+    }
+    // P1-3 §20.8 / D8 — Principal per-school toggle. When the Parents group has
+    // photo upload OFF, a self-service upload is DENIED (defaults ON per owner).
+    const parentPhotoEnabled = await clientSettingEnabled(this.pool, clientId, 'parent.photo_upload', true);
+    if (!parentPhotoEnabled) {
+      throw new ForbiddenException({
+        code: 'PHOTO_UPLOAD_DISABLED',
+        message: 'The school has disabled parent/student photo upload',
+      });
     }
     const st = await this.pool.query(
       `SELECT id, admission_no FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
@@ -1190,6 +1217,90 @@ export class SchoolDataService {
     return { data: { id: c.id, subject: c.subject, detail: c.detail, status: c.status, createdAt: c.created_at } };
   }
 
+  /**
+   * POST /school/students/:id/send-for-printing (P1-3 §20.8 / D8).
+   * A school-side role releases ONE student's ID-card data for printing. The
+   * vendor card build is denied until this is set (cards.buildCard gate);
+   * defaults to 'not_sent'. Teacher is class-scoped (matrix §6).
+   */
+  async sendForPrinting(user: AuthedUser, studentId: string) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!this.isSuperAdmin(user) && !(SEND_FOR_PRINTING_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'You are not permitted to send students for printing' });
+    }
+    const s = await this.pool.query(
+      `SELECT id, class_id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    const student = s.rows[0];
+    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await this.assertTeacherClassScope(user, student.class_id ?? null);
+    await this.pool.query(
+      `UPDATE students SET print_release_status='sent', sent_for_printing_by=$1, sent_for_printing_at=now()
+       WHERE id = $2 AND client_id = $3`,
+      [user.sub, studentId, clientId],
+    );
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'cards.sent_for_printing', `student:${studentId}`, String(clientId),
+       JSON.stringify({ via: 'school_side' })],
+    );
+    return { data: { id: studentId, print_release_status: 'sent' } };
+  }
+
+  /**
+   * GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the
+   * Principal can toggle, for the caller's OWN school. Defaults applied
+   * server-side (ON unless a settings row explicitly says OFF).
+   */
+  async schoolSettings(user: AuthedUser) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const [parentPhoto, parentCorrection, studentPhoto, studentCorrection] = await Promise.all([
+      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.parentPhotoUpload),
+      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.parentCorrection),
+      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.studentPhotoUpload),
+      clientSettingEnabled(this.pool, clientId, D8_SETTINGS.studentCorrection),
+    ]);
+    return {
+      data: {
+        parents: { photo_upload: parentPhoto, correction: parentCorrection },
+        students: { photo_upload: studentPhoto, correction: studentCorrection },
+      },
+    };
+  }
+
+  /**
+   * PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE channel.
+   * body: { group: 'parents'|'students', setting: 'photo_upload'|'correction',
+   * enabled: boolean }.
+   */
+  async updateSchoolSettings(user: AuthedUser, dto: UpdateSchoolSettingsDto) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!this.isSuperAdmin(user) && user.role !== 'school_admin' && user.role !== 'super_principal') {
+      throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'Only the Principal may change these school settings' });
+    }
+    if (!['parents', 'students'].includes(dto.group ?? '') || !['photo_upload', 'correction'].includes(dto.setting ?? '')
+        || typeof dto.enabled !== 'boolean') {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'group ∈ {parents,students}, setting ∈ {photo_upload,correction}, enabled boolean required',
+      });
+    }
+    const key = `${dto.group}.${dto.setting}`;
+    await upsertClientSetting(this.pool, clientId, key, { enabled: dto.enabled }, user.sub);
+    await this.pool.query(
+      `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
+       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+      [user.sub, 'settings.school_updated', `client:${clientId}`, String(clientId),
+       JSON.stringify({ key, enabled: dto.enabled })],
+    );
+    return { data: { key, value: { enabled: dto.enabled } } };
+  }
+
   /** Build a `profile` jsonb fragment from the student DTO (C28-safe fields only). */
   private profileFromDto(dto: CreateStudentDto | UpdateStudentDto): Record<string, unknown> {
     const profile: Record<string, unknown> = {};
@@ -1281,6 +1392,18 @@ export interface UploadStudentPhotoDto {
   data_base64?: string;
   mime?: string;
   filename?: string;
+}
+
+/**
+ * PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE
+ * parent/student channel. group ∈ {parents, students}; setting ∈
+ * {photo_upload, correction}; enabled boolean. Stored as a client-scoped
+ * `settings` row keyed `<group>.<setting>`.
+ */
+export interface UpdateSchoolSettingsDto {
+  group?: 'parents' | 'students';
+  setting?: 'photo_upload' | 'correction';
+  enabled?: boolean;
 }
 
 /** Map a MIME type to a file extension for stored self-service uploads. */
