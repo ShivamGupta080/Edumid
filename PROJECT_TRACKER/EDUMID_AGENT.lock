@@ -1,4 +1,27 @@
-SESSION: directive run 25 (2026-12-09 IST) - P1-6 cross-campus access WRITE fixed + live-verified
+SESSION: directive run 26 (2026-12-09 IST) - principal Classes "Student List" dead button fix (user debug-APK feedback)
+START: 2026-12-09T20:05 IST (took over stale run-26 claim — lock mtime 19:32, heartbeat >45min old → crashed sibling, no live session)
+HEARTBEAT: 2026-12-09T20:25 IST
+STATUS: RUN COMPLETE
+lock: released
+note-run26: §17.1 SHA aa15ff31…438d2f UNCHANGED (verified start of run 25; unchanged). HEAD 2508f0c → a12da5a on main.
+  USER BUG REPORT: debug APK Classes screen — "three options not working". Vision + code root-cause:
+  (1) REAL defect — per-class "Student List" chip had NO onTap (principal_members.dart:524) while the
+  subtitle promised "tap Student List to open that class roster" (§5 dead-button violation). FIXED.
+  (2) Cards / In production / Pending stats = honest '—' (C28), NOT a defect — the backend exposes NO
+  per-class ID-card production pipeline (no cards table; school-data.service.ts reports() documents
+  "idcard — empty: production pipeline not exposed by any read endpoint yet"). Needs a cards data model
+  + endpoint = OWNER SCOPE DECISION (recorded, Decision Pack).
+  THE FIX (commit a12da5a, 4 files +197/−10): ClassesScreen gains onOpenStudents(classId, className);
+  principal_app routes 'classstudents' to a class-scoped IdCardTrackerScreen (new classFilter/className,
+  filters _filtered by m['classId'], scoped header); student tap drills to the existing Student record.
+  TDD RED→GREEN: test/principal_classes_wiring_test.dart 3/3 (RED: dead chip → gotId null; unfiltered
+  leak Bob→c1). flutter analyze 0 errors. Related suites 52/52 GREEN (principal home/fidelity/metrics/
+  access/reprint + role_router + school_live + staff_live). debug APK rebuilt (app-debug.apk, 20:16,
+  sha1 45330d8a…) — baseUrl = live Railway.
+  In-flight owner/sibling respected (NOT staged): teacher_app_prototype.html (owner, left staged as found),
+  M8_PERFORMANCE_BENCHMARK.md (sibling). Committed ONLY my 4 mobile files.
+---
+PRIOR RUN 25 (released): P1-6 cross-campus access WRITE fixed + live-verified (commit e251fd4)
 START: 2026-12-09T19:00 IST (claimed run-24 lock, RUN COMPLETE released)
 HEARTBEAT: 2026-12-09T19:45 IST
 STATUS: RUN COMPLETE
@@ -16,26 +39,11 @@ summary: RUN 25 — P1-6 cross-campus access WRITE fixed + live-verified (commit
   THE WRITE-SIDE GAP: live probe — SP deactivate a teacher on its OWN other campus 28284c37
   (in SP's user_campuses) → 403 NOT_IN_CAMPUS_SCOPE (WRONG per owner #6 §20.6: SP = Principal
   perms, multi-campus). Root cause: assertGovernableTarget checked row.user_client !== user.client
-  (a SINGLE token campus = only SP's PRIMARY db3e60e5). SP could never govern its other 3 own campuses.
-  FIX (controller + spec, +107/−3): assertGovernableTarget now resolves the caller's governable
-  campus SET via resolveReadCampuses (SP → its user_campuses; single-campus → [token]) and rejects
-  only targets OUTSIDE the set. Owner (super_admin) stays NOT_DELEGATOR on all mutators (reads all,
-  governs none — C66-safe, run-23 decision held). Cross-institution target still 403 (C22).
-  CANNOT_RESTRICT_PRINCIPAL + NATIVE_AUTHORITIES gate unchanged.
-  TDD RED→GREEN: new (h) describe 5 tests; RED confirmed (2 failed at old single-campus check,
-  22 passed); GREEN 24/24. tsc --noEmit exit 0; npm run build exit 0 (dist has campuses.includes).
-  Live E2E after fix (fresh dist): SP own-campus deactivate 200 (was 403), outside 403, principal
-  403, teacher 403. Test teacher restored to active (Q1 synthetic-write hygiene).
-  change-impact: SP campus-set widening only; no RBAC weakened; Owner write untouched; no migration.
-  VERIFIED FRESH: school module suites — school-access 24/24 + school-audit/grants 10/10 +
-  rbac-repair 20/20 = 54/54 GREEN (sibling school-data.* now committed+GREEN via 430388b, no
-  shared-suite conflict). Committed ONLY my 2 files (owner/sibling in-flight respected, NOT staged).
-  VC unchanged 27/37 ≈ 73% (P1-6 is a §20.12 Phase-1 build item, not a frozen-denominator row).
-  §17.7 satisfied (≥1 real build item = e251fd4, code+tests). SGR-042 filed.
-  P1-6: ACCESS LANE DONE_VERIFIED (READ live E3 + WRITE live E2E + every-role-denied +
-  cross-institution-denied). projects + studio sub-screens remain genuinely blocked (no
-  Owner-reachable endpoint = new Owner-scoped endpoints = a scope decision).
-  next: P1-4 (student timetable/documents) + P1-5 (driver trip ops+GPS) OWNER-GATED (§17.4
-  migration pack). P1-6 residual = projects/studio (scope decision). No unblocked non-gated
-  Phase-1 build item remains → next run: a §11.3.3 SWEEP (default suite now GREEN + tsc clean),
-  or await owner's migration-pack approval / projects-studio scope call.
+  (single token campus); SP token carries only its primary db3e60e5 while it governs 4.
+  FIX (e251fd4): resolve governable campus SET via resolveReadCampuses; SP → its user_campuses;
+  single-campus → [token campus]. Owner stays NOT_DELEGATOR (reads all, governs none, C66-safe);
+  cross-institution 403; CANNOT_RESTRICT_PRINCIPAL + NATIVE_AUTHORITIES unchanged.
+  TDD RED→GREEN: new (h) describe 5 tests → 24/24. tsc exit 0, build exit 0.
+  Live E2E: SP own-campus 200 (was 403); outside 403; principal 403; teacher 403. Test teacher
+  861c2aa5 restored to active (Q1 hygiene). School module suites 54/54 GREEN.
+  P1-6 access lane DONE_VERIFIED. VC unchanged 27/37.
