@@ -858,11 +858,11 @@ class ParentCorrectionScreen extends StatelessWidget {
   void _submit() {
     actions.onBlocked(
         'Submit correction request',
-        'No correction endpoint exists on the backend. There is no '
-            '`corrections` module and no POST /api/corrections (or parent '
-            'correction route); the student-record write that DOES exist '
-            '(PATCH /api/school/students/:id) is a @RequireScope(\'client\') '
-            'school-role route, not parent. Nothing was submitted or saved.');
+        'no POST /parent/corrections submit endpoint — corrections are '
+            'read-only for the parent (GET /parent/corrections is live); the '
+            'student-record write that DOES exist (PATCH /api/school/students/'
+            ':id) is a @RequireScope(\'client\') school-role route, not parent. '
+            'Nothing was submitted or saved.');
   }
 
   @override

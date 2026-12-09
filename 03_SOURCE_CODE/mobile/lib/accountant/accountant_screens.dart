@@ -4,9 +4,9 @@
 ///
 /// LIVE school-side finance: the invoice ledger + KPIs derive from
 /// `GET /client/invoices` (`@RequireScope('client')`, no `@RequirePermission`)
-/// — the invoice list, home stats and pending list are live when the endpoint
-/// returns rows; an empty/403 response falls back to clearly-labelled sample
-/// [AData] data (never passed off as live).
+/// — the invoice list, home stats and pending list render as loading ->
+/// spinner / error + Retry / honest-empty (C28) / live rows. There is no
+/// sample fallback — an empty ledger is a real server answer.
 ///
 /// HONEST-BLOCKED: settlement, expenses, periods, reconcile and profit are
 /// vendor/platform finance per C83/C85/C77 — the backend exposes NO
@@ -24,6 +24,84 @@ import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_widgets.dart';
 import 'accountant_data.dart';
+
+/// Async read-state for the live school invoice ledger (`GET /client/invoices`).
+/// `loading` -> spinner, `failed` -> PrError + Retry (re-issued via [onRetry]),
+/// an empty ledger (or `{data:null}`) -> the HONEST empty state naming
+/// `meta.reason` when the backend supplies one, real rows -> live content.
+/// Never a fabricated row and never a sample fallback (C28).
+class AccountantLedger {
+  const AccountantLedger({
+    this.loading = true,
+    this.failed = false,
+    this.error,
+    this.reason,
+    this.rows = const [],
+    this.onRetry,
+  });
+
+  final bool loading;
+  final bool failed;
+  final String? error;
+  final String? reason; // meta.reason for an honest-empty answer, if any.
+  final List<Map<String, dynamic>> rows;
+  final void Function()? onRetry;
+
+  /// A successful read completed (rows or honest-empty) — no longer in flight
+  /// and not failed.
+  bool get loaded => !loading && !failed;
+
+  /// Live rows are present and renderable.
+  bool get hasRows => loaded && rows.isNotEmpty;
+}
+
+/// Shared async-state renderer for the live school invoice ledger. Replaces the
+/// old sample/banner fallback on the Home / Invoices / Payments screens:
+/// loading -> spinner, failed read -> PrError + Retry (re-issued via the
+/// shell's retry), an empty ledger -> HONEST empty state naming `meta.reason`
+/// when the backend supplies one — never a fabricated row (C28). On success
+/// the screen renders REAL rows via [content].
+class AccountantLedgerSection extends StatelessWidget {
+  const AccountantLedgerSection({
+    super.key,
+    required this.ledger,
+    required this.emptyTitle,
+    required this.emptySub,
+    required this.content,
+  });
+
+  final AccountantLedger ledger;
+  final String emptyTitle;
+  final String emptySub;
+  final WidgetBuilder content;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ledger.loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (ledger.failed) {
+      return PrError(
+        message:
+            'Could not load the invoice ledger: ${ledger.error ?? 'request failed'}',
+        onRetry: () => ledger.onRetry?.call(),
+      );
+    }
+    if (ledger.rows.isEmpty) {
+      return PrEmpty(
+        icon: Icons.receipt_long_outlined,
+        title: emptyTitle,
+        sub: ledger.reason == null
+            ? emptySub
+            : '$emptySub (reason: ${ledger.reason}). Nothing is invented.',
+      );
+    }
+    return content(context);
+  }
+}
 
 /// Shared honest-blocked finance-report scaffold (C83/C85/C77).
 class _BlockedFinance extends StatelessWidget {
@@ -188,27 +266,23 @@ class AccountantDataHomeScreen extends StatelessWidget {
 class AccountantHomeScreen extends StatelessWidget {
   const AccountantHomeScreen({
     super.key,
-    required this.invoices,
-    required this.live,
+    required this.ledger,
     required this.onOpen,
     required this.onBlocked,
-    this.loading = false,
-    this.error,
   });
 
-  final List<Map<String, dynamic>> invoices;
-  final bool live;
+  final AccountantLedger ledger;
   final void Function(String) onOpen;
   final void Function(String, String) onBlocked;
-  final bool loading;
-  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final rows = live ? invoices : AData.invoices;
-    final collected = AData.collected(rows);
-    final outstanding = AData.outstanding(rows);
+    // Live rows only; loading/error/empty -> the KPIs stay the honest '—'
+    // (C28) and the ledger section below renders spinner/error/empty.
+    final rows = ledger.hasRows ? ledger.rows : const <Map<String, dynamic>>[];
+    final collected = rows.isEmpty ? null : AData.collected(rows);
+    final outstanding = rows.isEmpty ? null : AData.outstanding(rows);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -259,13 +333,13 @@ class AccountantHomeScreen extends StatelessWidget {
           cards: [
             StatCard(
               icon: Icons.receipt_long_outlined,
-              value: '\u20b9${AData.inr(outstanding)}',
+              value: outstanding == null ? '\u2014' : '\u20b9${AData.inr(outstanding)}',
               label: 'Outstanding',
               onTap: () => onOpen('invoices'),
             ),
             StatCard(
               icon: Icons.payments_outlined,
-              value: '\u20b9${AData.inr(collected)}',
+              value: collected == null ? '\u2014' : '\u20b9${AData.inr(collected)}',
               label: 'Collected',
               onTap: () => onOpen('payments'),
             ),
@@ -283,27 +357,6 @@ class AccountantHomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        if (!live) ...[
-          const SizedBox(height: 12),
-          if (loading)
-            PrBanner(
-              icon: Icons.hourglass_top,
-              child: Text(
-                'Loading invoice ledger\u2026',
-                style: TextStyle(fontSize: M3Type.small),
-              ),
-            )
-          else
-            PrBanner(
-              icon: Icons.info_outline,
-              child: Text(
-                'Sample data \u2014 the school invoice ledger is not reachable '
-                'right now (endpoint empty/403${error != null ? ': $error' : ''}). '
-                'Rows are sample, not live.',
-                style: TextStyle(fontSize: M3Type.small),
-              ),
-            ),
-        ],
         const SizedBox(height: 20),
         SectionHead('Finance actions'),
         const SizedBox(height: 4),
@@ -322,17 +375,22 @@ class AccountantHomeScreen extends StatelessWidget {
         const SizedBox(height: 20),
         SectionHead('Invoices pending'),
         const SizedBox(height: 4),
-        SectionCard(
-          children: [
-            for (final inv in AData.pending(rows).take(3))
-              M3ListItem(
-                title: AData.invNo(inv),
-                subtitle:
-                    '${AData.invKind(inv)} \u00b7 \u20b9${AData.inr(AData.invTotal(inv))}',
-                icon: Icons.receipt_long_outlined,
-                onTap: () => onOpen('invoices'),
-              ),
-          ],
+        AccountantLedgerSection(
+          ledger: ledger,
+          emptyTitle: 'No invoices pending',
+          emptySub: 'No school invoices on record for this period.',
+          content: (context) => SectionCard(
+            children: [
+              for (final inv in AData.pending(rows).take(3))
+                M3ListItem(
+                  title: AData.invNo(inv),
+                  subtitle:
+                      '${AData.invKind(inv)} \u00b7 \u20b9${AData.inr(AData.invTotal(inv))}',
+                  icon: Icons.receipt_long_outlined,
+                  onTap: () => onOpen('invoices'),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -352,95 +410,88 @@ class AccountantHomeScreen extends StatelessWidget {
   }
 }
 
-/// Invoice ledger — live from `GET /client/invoices` when rows exist.
+/// Invoice ledger — live from `GET /client/invoices` (loading->spinner,
+/// error+Retry, honest-empty; never a sample fallback).
 class AccountantInvoicesScreen extends StatelessWidget {
   const AccountantInvoicesScreen({
     super.key,
-    required this.invoices,
-    required this.live,
+    required this.ledger,
     required this.onOpenInvoice,
     required this.onBlocked,
   });
 
-  final List<Map<String, dynamic>> invoices;
-  final bool live;
+  final AccountantLedger ledger;
   final void Function(String) onOpenInvoice;
   final void Function(String, String) onBlocked;
 
   @override
   Widget build(BuildContext context) {
-    final rows = live ? invoices : AData.invoices;
-    final billed = AData.totalBilled(rows);
-    final collected = AData.collected(rows);
-    final outstanding = AData.outstanding(rows);
+    final rows = ledger.hasRows ? ledger.rows : const <Map<String, dynamic>>[];
+    final billed = rows.isEmpty ? null : AData.totalBilled(rows);
+    final collected = rows.isEmpty ? null : AData.collected(rows);
+    final outstanding = rows.isEmpty ? null : AData.outstanding(rows);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         KpiRow(
           tiles: [
             KpiTile(
-                number: '\u20b9${AData.inr(billed)}', label: 'Total billed'),
+                number: billed == null ? '\u2014' : '\u20b9${AData.inr(billed)}',
+                label: 'Total billed'),
             KpiTile(
-                number: '\u20b9${AData.inr(collected)}', label: 'Collected'),
+                number: collected == null ? '\u2014' : '\u20b9${AData.inr(collected)}',
+                label: 'Collected'),
             KpiTile(
-                number: '\u20b9${AData.inr(outstanding)}',
+                number: outstanding == null ? '\u2014' : '\u20b9${AData.inr(outstanding)}',
                 label: 'Outstanding'),
           ],
         ),
-        if (!live) ...[
-          const SizedBox(height: 12),
-          PrBanner(
-            icon: Icons.info_outline,
-            child: Text(
-              'Sample data \u2014 invoice ledger not reachable (empty/403). '
-              'Rows are sample, not live.',
-              style: TextStyle(fontSize: M3Type.small),
-            ),
-          ),
-        ],
         const SizedBox(height: 16),
-        for (final inv in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SectionCard(
-              children: [
-                M3ListItem(
-                  title: AData.invNo(inv),
-                  subtitle: AData.invKind(inv),
-                  icon: Icons.receipt_long_outlined,
-                  trailing: StatusChip(
-                    AData.invStatusLabel(inv),
-                    tone: AData.invIsPaid(inv)
-                        ? PillTone.ok
-                        : AData.invPaid(inv) > 0
-                            ? PillTone.warn
-                            : PillTone.neutral,
-                  ),
-                  onTap: () => onOpenInvoice(AData.invId(inv)),
-                ),
+        AccountantLedgerSection(
+          ledger: ledger,
+          emptyTitle: 'No invoices',
+          emptySub: 'No school invoices on record for this period.',
+          content: (context) => Column(
+            children: [
+              for (final inv in rows)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SectionCard(
                     children: [
-                      Text('\u20b9${AData.inr(AData.invTotal(inv))}',
-                          style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600)),
-                      Text(
-                        'due \u20b9${AData.inr(AData.invTotal(inv) - AData.invPaid(inv))}',
-                        style: TextStyle(fontSize: M3Type.small),
+                      M3ListItem(
+                        title: AData.invNo(inv),
+                        subtitle: AData.invKind(inv),
+                        icon: Icons.receipt_long_outlined,
+                        trailing: StatusChip(
+                          AData.invStatusLabel(inv),
+                          tone: AData.invIsPaid(inv)
+                              ? PillTone.ok
+                              : AData.invPaid(inv) > 0
+                                  ? PillTone.warn
+                                  : PillTone.neutral,
+                        ),
+                        onTap: () => onOpenInvoice(AData.invId(inv)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('\u20b9${AData.inr(AData.invTotal(inv))}',
+                                style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600)),
+                            Text(
+                              'due \u20b9${AData.inr(AData.invTotal(inv) - AData.invPaid(inv))}',
+                              style: TextStyle(fontSize: M3Type.small),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-        if (rows.isEmpty)
-          PrEmpty(
-            icon: Icons.receipt_long_outlined,
-            title: 'No invoices',
-            sub: 'No school invoices on record for this period.',
-          ),
+        ),
       ],
     );
   }
@@ -522,59 +573,58 @@ class AccountantInvoiceScreen extends StatelessWidget {
 class AccountantPaymentsScreen extends StatelessWidget {
   const AccountantPaymentsScreen({
     super.key,
-    required this.invoices,
-    required this.live,
+    required this.ledger,
     required this.onBlocked,
   });
 
-  final List<Map<String, dynamic>> invoices;
-  final bool live;
+  final AccountantLedger ledger;
   final void Function(String, String) onBlocked;
 
   @override
   Widget build(BuildContext context) {
-    final rows = live ? invoices : AData.invoices;
+    final rows = ledger.hasRows ? ledger.rows : const <Map<String, dynamic>>[];
     final receipts = rows.where((i) => AData.invPaid(i) > 0).toList();
-    final collected = AData.collected(rows);
+    final collected = rows.isEmpty ? null : AData.collected(rows);
+    final outstanding = rows.isEmpty ? null : AData.outstanding(rows);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         KpiRow(
           tiles: [
             KpiTile(
-                number: '\u20b9${AData.inr(collected)}', label: 'Collected'),
-            KpiTile(number: '${receipts.length}', label: 'Receipts'),
+                number: collected == null ? '\u2014' : '\u20b9${AData.inr(collected)}',
+                label: 'Collected'),
             KpiTile(
-                number: '\u20b9${AData.inr(AData.outstanding(rows))}',
+                number: ledger.hasRows ? '${receipts.length}' : '\u2014',
+                label: 'Receipts'),
+            KpiTile(
+                number: outstanding == null ? '\u2014' : '\u20b9${AData.inr(outstanding)}',
                 label: 'Outstanding'),
           ],
         ),
-        if (!live) ...[
-          const SizedBox(height: 12),
-          PrBanner(
-            icon: Icons.info_outline,
-            child: Text('Sample data \u2014 ledger not reachable.',
-                style: TextStyle(fontSize: M3Type.small)),
-          ),
-        ],
         const SizedBox(height: 16),
         SectionHead('Receipts'),
         const SizedBox(height: 4),
-        SectionCard(
-          children: [
-            for (final r in receipts)
-              M3ListItem(
-                title: AData.invNo(r),
-                subtitle: '${AData.invKind(r)} \u00b7 paid \u20b9${AData.inr(AData.invPaid(r))}',
-                icon: Icons.payments_outlined,
-              ),
-            if (receipts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('No receipts on record.',
-                    style: TextStyle(fontSize: M3Type.body)),
-              ),
-          ],
+        AccountantLedgerSection(
+          ledger: ledger,
+          emptyTitle: 'No receipts',
+          emptySub: 'No payments received on record for this period.',
+          content: (context) => SectionCard(
+            children: [
+              for (final r in receipts)
+                M3ListItem(
+                  title: AData.invNo(r),
+                  subtitle: '${AData.invKind(r)} \u00b7 paid \u20b9${AData.inr(AData.invPaid(r))}',
+                  icon: Icons.payments_outlined,
+                ),
+              if (receipts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('No receipts on record.',
+                      style: TextStyle(fontSize: M3Type.body)),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         PrButton(

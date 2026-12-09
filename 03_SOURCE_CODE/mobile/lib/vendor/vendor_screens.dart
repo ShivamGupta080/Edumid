@@ -100,6 +100,22 @@ PillTone _toneOf(String status) => switch (status) {
       _ => PillTone.neutral,
     };
 
+/// Honest tone for a REAL print-order status (GET /vendor/print-jobs). The
+/// order statuses come verbatim from print_orders; a known terminal state
+/// renders ok, an in-flight one warn, anything else neutral — never a
+/// fabricated label.
+PillTone _jobTone(String s) {
+  final t = s.toLowerCase();
+  if (t.contains('deliver') || t.contains('complete') || t.contains('received')) {
+    return PillTone.ok;
+  }
+  if (t.contains('print') || t.contains('production') || t.contains('confirm') ||
+      t.contains('ready') || t.contains('dispatch') || t.contains('released')) {
+    return PillTone.warn;
+  }
+  return PillTone.neutral;
+}
+
 /// C28 honest-empty marker. A field a vendor READ endpoint returns as `null`
 /// (or does not return) renders this em-dash — never a sample/fabricated value.
 const String _dash = '\u2014';
@@ -721,8 +737,9 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
           leading: Icon(Icons.lock_outline, size: 18, color: cs.primary),
           title: Text(
             'Field Executive scope: assigned schools and projects only. Proof '
-            'approval, payments, finance, print orders, student deletion and '
-            'vendor hierarchy are not available to this role (C35, C73).',
+            'approval, payments, finance, student deletion and '
+            'vendor hierarchy are not available to this role (C35, C73). '
+            'Print production orders are read-only via GET /vendor/print-jobs.',
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.35),
           ),
         )),
@@ -2260,9 +2277,11 @@ class VendorMoreScreen extends StatelessWidget {
               'Finance & billing is vendor-finance only; the Field Executive '
               'holds no billing.view / finance permission (C35).'),
           restricted(Icons.print_outlined, 'Print orders',
-              'Not allowed · production only',
-              'Print orders are production-only. No print-order endpoint is '
-              'enumerable for the Field Executive role (C35).'),
+              'Read-only · GET /vendor/print-jobs',
+              'Print production orders are READ-ONLY for the Field Executive: '
+              'GET /vendor/print-jobs enumerates the vendor’s real orders. '
+              'Advancing (ready-for-dispatch / dispatch) is production_manager '
+              'only (migration 0010, C35).'),
           restricted(Icons.block, 'Student deletion',
               'Not allowed · soft-delete is school-side (C6)',
               'Student deletion (C6) is school-side. Although the backend '
@@ -2315,16 +2334,40 @@ class VendorMoreScreen extends StatelessWidget {
 }
 
 // ───────────────────────── SOCIAL / RECOGNITION ───────────────────────────────
-/// SAMPLE-DATA (C28-safe: name + role + achievement only). The consent toggle is
-/// a local stub; share to Instagram has no endpoint → honest-block.
-class VendorSocialScreen extends StatelessWidget {
-  const VendorSocialScreen({super.key, required this.onBlocked});
+/// LIVE (GET /vendor/social-cards): the vendor's recognition cards + share/reach
+/// metrics, owner decision §16.4.3 in-scope. There is NO social_cards table in
+/// the schema (verified — the backend honestly answers `{data:null, meta:
+/// {available:false, reason:'no-social-cards-table'}}`), so this screen renders
+/// the HONEST empty state naming `meta.reason` verbatim and invents NO card
+/// (C28). Loading → spinner; a failed read → PrError + Retry (Retry re-issues).
+/// The share/reach KPIs are the honest marker `—` (no metrics table). The
+/// consent toggle is a local stub; share to Instagram has no endpoint →
+/// honest-block (unchanged).
+class VendorSocialScreen extends StatefulWidget {
+  const VendorSocialScreen({super.key, required this.api, required this.onBlocked});
+  final Api api;
   final void Function(String, String) onBlocked;
+
+  @override
+  State<VendorSocialScreen> createState() => _VendorSocialScreenState();
+}
+
+class _VendorSocialScreenState extends State<VendorSocialScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _vendorSection(() => widget.api.vendorSocialCards());
+  }
+
+  void _reload() => setState(() {
+        _future = _vendorSection(() => widget.api.vendorSocialCards());
+      });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final cards = VendorData.socialCards;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -2336,16 +2379,7 @@ class VendorSocialScreen extends StatelessWidget {
         Text('Celebrate your own field achievements and share them to Instagram — '
             'every card carries the EdumID watermark, @edumid and a QR back to the '
             'school.', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 6),
-        const DemoBanner(message: 'Sample data — share/reach metrics have no GET endpoint; '
-            'recognition cards are faithful sample (C28).'),
         const SizedBox(height: 12),
-        Row(children: [
-          _kpi(context, '—', 'Shares'),
-          _kpi(context, '—', 'Est. reach'),
-          _kpi(context, '—', 'Batches complete'),
-        ]),
-        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -2372,34 +2406,81 @@ class VendorSocialScreen extends StatelessWidget {
                 'Share consent — I agree to publish these recognition cards '
                 '(name + role + achievement only).',
                 style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer))),
-            Switch(value: false, onChanged: (_) => onBlocked('Share consent',
+            Switch(value: false, onChanged: (_) => widget.onBlocked('Share consent',
                 'Consent + share-to-Instagram is a C28 design stub — there is no '
-                'share endpoint; recognition cards are sample data.')),
+                'share endpoint; recognition cards come from GET /vendor/social-cards.')),
           ]),
         ),
-        SectionTitle('Recognition cards',
-            trailing: Text('${cards.length}', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
-        _vCard(context, child: Column(children: [
-          for (var i = 0; i < cards.length; i++)
-            ListTile(
-              onTap: () => onBlocked('Share “${cards[i]['title']}”',
-                  'No share endpoint. Recognition sharing is a C28 design stub — '
-                  'cards are sample data; sharing to Instagram has no backend.'),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VendorTheme.rMorph)),
-              leading: Container(
-                width: 40, height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(12)),
-                child: Text(cards[i]['emoji'] ?? '🏅', style: const TextStyle(fontSize: 20)),
-              ),
-              title: Text(cards[i]['title'] ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              subtitle: Text('${cards[i]['who']} · ${cards[i]['sub']}',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-              trailing: Icon(Icons.share_outlined, size: 18, color: cs.onSurfaceVariant),
-            ),
-        ])),
+        const SizedBox(height: 12),
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load recognition cards',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            // Share/reach KPIs — no metrics table exists → honest marker.
+            final cards = data != null && data['cards'] is List
+                ? (data['cards'] as List).cast<Map>()
+                : const <Map>[];
+            final shares = data?['shares'];
+            final reach = data?['reach'];
+            final batches = data?['batches_complete'];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  _kpi(context, shares?.toString() ?? _dash, 'Shares'),
+                  _kpi(context, reach?.toString() ?? _dash, 'Est. reach'),
+                  _kpi(context, batches?.toString() ?? _dash, 'Batches complete'),
+                ]),
+                const SizedBox(height: 14),
+                if (data == null)
+                  PrEmpty(
+                    icon: Icons.share_outlined,
+                    title: 'Recognition cards not available',
+                    sub: 'GET /vendor/social-cards returned no cards '
+                        '(reason: ${reason ?? 'unknown'}). No social_cards '
+                        'table exists in the schema — nothing is invented here '
+                        '(C28).',
+                    action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+                  )
+                else ...[
+                  SectionTitle('Recognition cards',
+                      trailing: Text('${cards.length}',
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
+                  if (cards.isEmpty)
+                    PrEmpty(
+                      icon: Icons.share_outlined,
+                      title: 'No recognition cards',
+                      sub: 'The backend returned no cards (C28).',
+                    )
+                  else
+                    _vCard(context, child: Column(children: [
+                      for (final card in cards)
+                        ListTile(
+                          onTap: () => widget.onBlocked('Share "${card['title']}"',
+                              'No share endpoint. Recognition sharing is a C28 '
+                              'design stub — sharing to Instagram has no backend.'),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(VendorTheme.rMorph)),
+                          leading: Container(
+                            width: 40, height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                                color: cs.primaryContainer,
+                                borderRadius: BorderRadius.circular(12)),
+                            child: Text(card['emoji'] ?? '🏅', style: const TextStyle(fontSize: 20)),
+                          ),
+                          title: Text(card['title'] ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: Text('${card['who']} · ${card['sub']}',
+                              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                          trailing: Icon(Icons.share_outlined, size: 18, color: cs.onSurfaceVariant),
+                        ),
+                    ])),
+                ],
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -2421,63 +2502,168 @@ class VendorSocialScreen extends StatelessWidget {
 }
 
 // ───────────────────────── PRINT JOBS (V_screenPrintJobs) ─────────────────────
-/// SAMPLE-DATA: there is no GET endpoint enumerating vendor production orders /
-/// print jobs (orders/cards/delivery expose no vendor list). The 4-up stat grid
-/// + filter chips are derived from the seed records (VID_seedJobs).
-class VendorPrintJobsScreen extends StatelessWidget {
+/// LIVE (GET /vendor/print-jobs): the vendor's REAL print production orders
+/// (owner decision §16.4.3 in-scope). Order-level rows scoped to the caller's
+/// vendor (owner OR servicing — C53 visibility). Loading → spinner; a failed
+/// read → PrError + Retry (Retry re-issues); `{data:null, meta:{reason}}`
+/// (no_print_jobs / no_vendor_scope) → the HONEST empty state naming
+/// `meta.reason` verbatim; real rows render VERBATIM. Per-student identity
+/// (name/admission/class) is NOT a column on print_orders → null → the row
+/// shows the honest marker `—` (C28), never an invented student. The 3-up stat
+/// grid is derived from the REAL rows (order count, total production jobs,
+/// distinct clients) — never a seed bucket; the filter chips are the REAL
+/// distinct order statuses.
+class VendorPrintJobsScreen extends StatefulWidget {
   const VendorPrintJobsScreen({
     super.key,
+    required this.api,
     required this.schoolName,
     required this.onOpenJob,
   });
+  final Api api;
   final String schoolName;
   final void Function(Map<String, dynamic>) onOpenJob;
 
   @override
+  State<VendorPrintJobsScreen> createState() => _VendorPrintJobsScreenState();
+}
+
+class _VendorPrintJobsScreenState extends State<VendorPrintJobsScreen> {
+  late Future<(Map<String, dynamic>?, String?)> _future;
+  List<Map<String, dynamic>> _rows = const [];
+  List<String> _statuses = const [];
+  int _filter = 0; // 0 = All, else 1-based into _statuses.
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  void _reload() => setState(() {
+        _future = _load();
+      });
+
+  Future<(Map<String, dynamic>?, String?)> _load() async {
+    final env = await widget.api.vendorPrintJobs();
+    final meta = env['meta'];
+    final reason = meta is Map ? meta['reason']?.toString() : null;
+    final data = env['data'];
+    if (data is List) {
+      final rows = data
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      _rows = rows;
+      _statuses = rows
+          .map((r) => '${r['status'] ?? ''}')
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .toList();
+      if (_filter >= _statuses.length + 1) _filter = 0;
+    } else {
+      _rows = const [];
+      _statuses = const [];
+      _filter = 0;
+    }
+    return (data is Map ? Map<String, dynamic>.from(data) : null, reason);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final b = VendorData.jobBuckets();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — no GET endpoint enumerates vendor '
-            'production orders / print jobs'),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.92,
-          children: [
-            _stat(context, '${b['production']}', 'To Print', Icons.local_print_shop_outlined),
-            _stat(context, '${b['dispatch']}', 'Ready to Dispatch', Icons.inventory_2_outlined),
-            _stat(context, '${b['transit']}', 'In Transit', Icons.local_shipping_outlined),
-          ],
+        _vFuture(
+          future: _future,
+          errorPrefix: 'Could not load print jobs',
+          onRetry: _reload,
+          builder: (context, data, reason) {
+            if (data == null && _rows.isEmpty) {
+              return PrEmpty(
+                icon: Icons.local_print_shop_outlined,
+                title: 'No print jobs yet',
+                sub: 'GET /vendor/print-jobs returned no production orders '
+                    '(reason: ${reason ?? 'no_print_jobs'}). Nothing is '
+                    'invented here (C28).',
+                action: PrButton('Retry', icon: Icons.refresh, onTap: _reload),
+              );
+            }
+            final totalJobs = _rows.fold<int>(0,
+                (s, r) => s + (int.tryParse('${r['job_count'] ?? 0}') ?? 0));
+            final clients = _rows
+                .map((r) => '${r['client_name'] ?? ''}')
+                .where((c) => c.isNotEmpty)
+                .toSet()
+                .length;
+            final filtered = _filter == 0
+                ? _rows
+                : _rows
+                    .where((r) =>
+                        '${r['status'] ?? ''}' == _statuses[_filter - 1])
+                    .toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.92,
+                  children: [
+                    _stat(context, '${_rows.length}', 'Orders',
+                        Icons.local_print_shop_outlined),
+                    _stat(context, '$totalJobs', 'Production jobs',
+                        Icons.inventory_2_outlined),
+                    _stat(context, '$clients', 'Clients',
+                        Icons.school_outlined),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SectionTitle('Print jobs',
+                    trailing: PrActionChip(widget.schoolName,
+                        icon: Icons.school_outlined)),
+                if (_statuses.isNotEmpty)
+                  FilterChipRow(
+                    labels: ['All', ..._statuses],
+                    selected: _filter,
+                    onSelected: (i) => setState(() => _filter = i),
+                  ),
+                const SizedBox(height: 12),
+                if (filtered.isEmpty)
+                  PrEmpty(
+                    icon: Icons.search,
+                    title: 'No orders match this status',
+                    sub: 'No ${_statuses[_filter - 1]} order right now.',
+                  )
+                else
+                  _vCard(context, child: Column(children: [
+                    for (final j in filtered)
+                      ListTile(
+                        onTap: () => widget.onOpenJob(j),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(VendorTheme.rMorph)),
+                        leading:
+                            Icon(Icons.local_print_shop_outlined, color: cs.primary),
+                        title: Text('${j['order_no'] ?? _dash}',
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                            '${j['project_name'] ?? _dash} · ${j['client_name'] ?? _dash} · '
+                            '${j['job_count'] ?? 0} jobs',
+                            style: TextStyle(
+                                fontSize: 12, color: cs.onSurfaceVariant)),
+                        trailing: Pill('${j['status'] ?? _dash}',
+                            tone: _jobTone('${j['status'] ?? ''}')),
+                      ),
+                  ])),
+              ],
+            );
+          },
         ),
-        SectionTitle('Print jobs',
-            trailing: PrActionChip(schoolName, icon: Icons.school_outlined)),
-        FilterChipRow(
-          labels: const ['All', 'Sent for Print', 'Printing Started', 'Dispatched by Vendor', 'Delivered by Vendor'],
-          selected: 0,
-          onSelected: (_) {},
-        ),
-        const SizedBox(height: 12),
-        _vCard(context, child: Column(children: [
-          for (final j in VendorData.jobs)
-            ListTile(
-              onTap: () => onOpenJob(j),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VendorTheme.rMorph)),
-              leading: Icon(Icons.badge_outlined, color: cs.primary),
-              title: Text('${j['name']}',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              subtitle: Text('${j['adm']} · ${j['cls']} ${j['sec']} · ${j['batch']}',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-              trailing: Pill('${VendorData.stageAt(j['stage'] as int)['short']}',
-                  tone: (j['stage'] as int) >= 7 ? PillTone.ok : PillTone.warn),
-            ),
-        ])),
       ],
     );
   }
@@ -2500,12 +2686,16 @@ class VendorPrintJobsScreen extends StatelessWidget {
 }
 
 // ───────────────────────── PRINT JOB DETAIL (V_screenPrintJob) ────────────────
-/// SAMPLE-DATA base (seed job). Stage-advance actions honest-block: the dispatch
-/// endpoints exist (`POST /orders/:id/ready-for-dispatch` = dispatch.mark_ready,
-/// `POST /orders/:id/dispatch` = dispatch.record_courier; production_manager
-/// holds both per migration 0010) but NO endpoint enumerates the vendor's
-/// production orders to obtain the orderId — the prototype job is per-student
-/// and cannot be mapped to a real order id. "Received at School" is school-side.
+/// LIVE (GET /vendor/print-jobs order row): the vendor's REAL print order.
+/// The backend returns order-level rows {order_id, order_no, status, project_id,
+/// project_name, product_kind, client_id, client_name, job_count, confirmed_at,
+/// released_at, created_at} — per-student identity (name/admission/class) and
+/// the per-student journey are NOT columns on print_orders → null → the honest
+/// marker `—` (C28), never an invented student. The stage timeline is derived
+/// from the REAL order timestamps (created / confirmed / released) + status.
+/// Stage-advance is honest-blocked: the dispatch WRITE endpoints exist but this
+/// lane wires the GET read surface only — advancing is a separate owner-approved
+/// write flow. "Received at School" is school-side (unchanged).
 class VendorPrintJobScreen extends StatelessWidget {
   const VendorPrintJobScreen({
     super.key,
@@ -2520,84 +2710,86 @@ class VendorPrintJobScreen extends StatelessWidget {
   final void Function(String, String) onBlocked;
 
   void _blockAdvance(String label) => onBlocked(label,
-      'The dispatch endpoints exist (POST /orders/:id/ready-for-dispatch = '
+      'Dispatch writes exist (POST /orders/:id/ready-for-dispatch = '
       'dispatch.mark_ready; POST /orders/:id/dispatch = dispatch.record_courier; '
-      'held by production_manager per migration 0010) but there is NO endpoint '
-      'that enumerates the vendor’s production orders to obtain the orderId — '
-      'this per-student print job cannot be mapped to a real order id. '
-      'Advance is honest-blocked (R-1).');
+      'held by production_manager per migration 0010) but this lane only wires '
+      'the GET read surface. Advancing the journey is a separate owner-approved '
+      'write flow (R-1) — this screen reads the real order state only.');
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final stage = job['stage'] as int;
-    final meta = VendorData.stageAt(stage);
-    final events = (job['events'] as List? ?? const []).cast<Map>();
+    final orderNo = job['order_no']?.toString() ?? _dash;
+    final status = job['status']?.toString() ?? _dash;
+    final projectName = job['project_name']?.toString() ?? _dash;
+    final clientName = job['client_name']?.toString() ?? _dash;
+    final productKind = job['product_kind']?.toString() ?? _dash;
+    final jobCount = job['job_count'] ?? 0;
+    final created = job['created_at']?.toString() ?? _dash;
+    final confirmed = job['confirmed_at']?.toString();
+    final released = job['released_at']?.toString();
+    final timeline = <(String, String)>[
+      ('Order created', created),
+      if (confirmed != null) ('Confirmed', confirmed),
+      if (released != null) ('Released to print', released),
+      ('Current status', status),
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        const DemoBanner(message: 'Sample data — print-job journey is the seed; '
-            'no vendor production-order list endpoint'),
-        const SizedBox(height: 8),
         _vCard(context, child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(Icons.badge_outlined, color: cs.primary),
+              Icon(Icons.local_print_shop_outlined, color: cs.primary),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${job['name']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                Text('${job['adm']} · ${job['cls']} ${job['sec']} · $schoolName',
+                Text(orderNo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                Text('$projectName · $clientName',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
               ])),
             ]),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              Pill(meta['label']!, tone: stage >= 7 ? PillTone.ok : PillTone.warn,
-                  icon: stage >= 7 ? Icons.check : Icons.print),
-              Pill('${job['cards']} card${job['cards'] == 1 ? '' : 's'}',
+              Pill(status, tone: _jobTone(status), icon: Icons.print),
+              Pill('$jobCount production job${jobCount == 1 ? '' : 's'}',
                   icon: Icons.inventory_2_outlined),
-              Pill('${job['batch']}', icon: Icons.print_outlined),
             ]),
           ]),
         )),
         Row(children: [
           Expanded(child: Text('ID-card production', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-          PrActionChip(VendorData.stageProgress(stage), icon: Icons.route),
+          PrActionChip(status, icon: Icons.route),
         ]),
         const SizedBox(height: 8),
         _vCard(context, outlined: true, child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('You advance the print & dispatch stages. Data and receipt stages '
-                'are school-side and shown read-only.',
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            Text('The order status and timestamps come verbatim from '
+                'GET /vendor/print-jobs. Per-student identity and the per-student '
+                'journey are not columns on print_orders, so they render the '
+                'honest marker (C28).',
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.35)),
             const SizedBox(height: 14),
-            _stepper(context, stage),
-            const SizedBox(height: 8),
-            _metaTable(job),
+            _timeline(context, timeline),
           ]),
         )),
         const SizedBox(height: 12),
-        if (stage == 5)
-          PrButton('Mark Dispatched', icon: Icons.inventory_2_outlined, onTap: () => _blockAdvance('Mark Dispatched'))
-        else if (stage == 6)
-          PrButton('Mark Delivered', icon: Icons.local_shipping_outlined, onTap: () => _blockAdvance('Mark Delivered'))
-        else if (stage >= 7)
-          Row(children: [Expanded(child: Pill('Delivered · awaiting school receipt', tone: PillTone.ok, icon: Icons.check))])
-        else
-          Row(children: [Expanded(child: Pill('Awaiting print slot', tone: PillTone.warn, icon: Icons.local_print_shop_outlined))]),
+        Row(children: [
+          Expanded(child: Pill('Advance is a separate write flow', tone: PillTone.warn, icon: Icons.route)),
+        ]),
         const SizedBox(height: 12),
-        SectionTitle('Journey events'),
+        SectionTitle('Order details'),
         _vCard(context, child: Column(children: [
-          for (final e in events)
-            ListTile(
-              dense: true,
-              leading: Icon(Icons.circle, size: 8, color: cs.primary),
-              title: Text('${e['label']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-              subtitle: Text('${e['when']} · ${e['by']}${e['note'] != null ? ' · ${e['note']}' : ''}',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-            ),
+          KvRow('Order no', orderNo),
+          KvRow('Status', status),
+          KvRow('Project', projectName),
+          KvRow('Client', clientName),
+          KvRow('Product kind', productKind),
+          KvRow('Production jobs', '$jobCount'),
+          KvRow('Created', created),
+          KvRow('Confirmed', confirmed ?? _dash),
+          KvRow('Released', released ?? _dash),
         ])),
         const SizedBox(height: 12),
         _vCard(context, outlined: true, child: Padding(
@@ -2616,50 +2808,23 @@ class VendorPrintJobScreen extends StatelessWidget {
     );
   }
 
-  Widget _stepper(BuildContext context, int stage) {
+  Widget _timeline(BuildContext context, List<(String, String)> timeline) {
     final cs = Theme.of(context).colorScheme;
-    final stages = VendorData.stages;
     return Column(children: [
-      for (var i = 0; i < stages.length; i++)
-        Builder(builder: (_) {
-          final idx = i + 1;
-          final done = idx < stage;
-          final cur = idx == stage;
-          final vendorOwned = VendorData.vendorStageIds.contains(stages[i]['id']);
-          final color = done
-              ? cs.primary
-              : cur
-                  ? cs.tertiary
-                  : cs.outlineVariant;
-          return Row(children: [
+      for (var i = 0; i < timeline.length; i++)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
             Container(width: 22, height: 22, alignment: Alignment.center,
-                decoration: BoxDecoration(color: done || cur ? color : cs.surfaceContainerHighest, shape: BoxShape.circle),
-                child: done
-                    ? const Icon(Icons.check, size: 13, color: Colors.white)
-                    : Text('$idx', style: TextStyle(fontSize: 11, color: cur ? Colors.white : cs.onSurfaceVariant))),
+                decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                child: const Icon(Icons.check, size: 13, color: Colors.white)),
             const SizedBox(width: 10),
-            Expanded(child: Text('${stages[i]['label']} · ${stages[i]['by']}-side'
-                '${vendorOwned ? ' · you advance this' : ' · read-only'}',
-                style: TextStyle(fontSize: 12, color: (done || cur) ? cs.onSurface : cs.onSurfaceVariant))),
-          ]);
-        }),
+            Expanded(child: Text(timeline[i].$1,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+            Text(timeline[i].$2,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          ]),
+        ),
     ]);
-  }
-
-  Widget _metaTable(Map<String, dynamic> j) {
-    final rows = <MapEntry<String, String>>[];
-    void add(String k, dynamic v) { if ('$v'.isNotEmpty && '$v' != 'null') rows.add(MapEntry(k, '$v')); }
-    add('Sent for print', j['sentAt']);
-    add('Printing started', j['printingAt']);
-    add('Dispatched by vendor', j['dispatchedAt']);
-    add('Delivered by vendor', j['deliveredAt']);
-    if (j['courier'] != null) {
-      add('Courier & tracking', '${j['courier']}${j['tracking'] != null ? ' · ${j['tracking']}' : ''}');
-    }
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(children: [for (final r in rows) KvRow(r.key, r.value)]),
-    );
   }
 }

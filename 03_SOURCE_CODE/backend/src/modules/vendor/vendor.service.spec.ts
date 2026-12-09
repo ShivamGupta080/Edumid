@@ -248,4 +248,93 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       expect(res.data.student.photo_captured).toBe(false);
     });
   });
+
+  // ── 4. GET /vendor/social-cards ──────────────────────────────────────────
+  describe('socialCards', () => {
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.socialCards(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('is HONEST-EMPTY (no-social-cards-table) — never invents a card', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.socialCards(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.available).toBe(false);
+      expect(res.meta.reason).toBe('no-social-cards-table');
+      expect(pool.query).not.toHaveBeenCalled(),
+        'no social_cards table exists — nothing to query, nothing invented';
+    });
+  });
+
+  // ── 5. GET /vendor/print-jobs ────────────────────────────────────────────
+  describe('printJobs', () => {
+    const PRINT_JOBS_SQL = () => (sql: string) =>
+      sql.includes('FROM print_orders po') &&
+      sql.includes('owner_vendor_id = $1') &&
+      sql.includes('servicing_vendor_id = $1');
+
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('returns the vendor REAL print orders, scoped to owner OR servicing vendor', async () => {
+      const pool = mockPool([
+        (sql) =>
+          PRINT_JOBS_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+                    confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
+                    project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
+                    client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+                  },
+                  {
+                    order_id: 'po-2', order_no: 'PO100002', status: 'completed',
+                    confirmed_at: null, released_at: null, created_at: '2026-11-19',
+                    project_id: null, project_name: null, product_kind: null,
+                    client_id: null, client_name: null, job_count: 0,
+                  },
+                ],
+              }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(vendorUser);
+
+      // Tenancy: the read is filtered by the caller's verified vendor claim.
+      expect(pool.calls[0].params).toEqual(['vendor-1']);
+      expect(pool.calls[0].sql).toMatch(/owner_vendor_id = \$1/);
+      expect(pool.calls[0].sql).toMatch(/servicing_vendor_id = \$1/);
+
+      // Real rows come through verbatim; absent per-student identity is null.
+      expect(res.data[0]).toEqual({
+        order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+        confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
+        project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
+        client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+      });
+      expect(res.data[1].job_count).toBe(0);
+      expect(res.meta.reason).toMatch(/not a column/i);
+    });
+
+    it('returns {data:null, reason:no_print_jobs} when the vendor has no print orders', async () => {
+      const pool = mockPool([() => ({ rows: [] })]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_print_jobs');
+    });
+  });
 });

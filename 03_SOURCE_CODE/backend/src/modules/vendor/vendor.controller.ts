@@ -40,4 +40,26 @@ export class VendorController {
   async studentCollectionWorkflow(@Req() req: any, @Param('studentId') studentId: string) {
     return this.vendor.studentCollectionWorkflow(req.user, studentId);
   }
+
+  /**
+   * GET /vendor/social-cards — the vendor's recognition cards + share/reach
+   * metrics (§16.4.3 in-scope). Honest-empty (`no-social-cards-table`) — no
+   * social_cards table exists in the schema; nothing is invented (C28).
+   */
+  @Get('social-cards')
+  @RequireScope('vendor')
+  async socialCards(@Req() req: any) {
+    return this.vendor.socialCards(req.user);
+  }
+
+  /**
+   * GET /vendor/print-jobs — the vendor's REAL print production orders
+   * (§16.4.3 in-scope). Order-level rows scoped to the caller's vendor (owner
+   * OR servicing, C53) — never another tenant's orders.
+   */
+  @Get('print-jobs')
+  @RequireScope('vendor')
+  async printJobs(@Req() req: any) {
+    return this.vendor.printJobs(req.user);
+  }
 }

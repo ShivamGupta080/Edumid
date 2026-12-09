@@ -73,8 +73,13 @@ void main() {
       expect(AData.invIsPaid(live), isTrue);
     });
 
-    test('sample keys still resolve', () {
-      final s = AData.invoices.first;
+    test('legacy/sample-shaped keys still resolve (defensive normalizers)', () {
+      // The sample invoice list is removed (C28: no fake ledger fallback), but
+      // the normalizers stay defensive over the prototype's legacy shape.
+      final s = {
+        'id': 'INV-2026-0114', 'name': 'Aarav Sharma', 'due': '30 Nov 2026',
+        'total': 4500, 'paid': 0, 'status': 'Pending',
+      };
       expect(AData.invNo(s), 'INV-2026-0114');
       expect(AData.invKind(s), 'Aarav Sharma');
       expect(AData.invTotal(s), 4500);

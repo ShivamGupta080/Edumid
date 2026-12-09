@@ -1,16 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:edumid_app/accountant/accountant_app.dart';
 import 'package:edumid_app/api.dart';
 import 'package:edumid_app/accountant/accountant_data.dart';
 
-/// Fake Api returning the PRODUCTION invoice row shape (finance.service.ts
-/// listForClient: id, invoice_no, kind, status, amount, gst_amount, paid_amount)
-/// so the widget tests lock the real live wiring, not a fabricated shape.
+/// Fake Api returning the PRODUCTION `{data, meta}` envelope for
+/// `GET /client/invoices` (finance.service.ts listForClient:
+/// id, invoice_no, kind, status, amount, gst_amount, paid_amount) so the widget
+/// tests lock the real live wiring, not a fabricated shape.
 class _FakeApi extends Api {
-  _FakeApi() : super(baseUrl: 'http://127.0.0.1:0/api/v1');
+  _FakeApi(this._handler) : super(baseUrl: 'http://127.0.0.1:0/api/v1');
+  final Future<Map<String, dynamic>> Function() _handler;
+  int calls = 0;
   @override
-  Future<List<dynamic>> clientInvoices() async => [
+  Future<Map<String, dynamic>> clientInvoicesEnvelope() {
+    calls++;
+    return _handler();
+  }
+}
+
+/// Production live envelope — 3 rows: issued / partially_paid / paid.
+Map<String, dynamic> _liveEnvelope() => {
+      'data': [
         {
           'id': 1,
           'invoice_no': 'GVPS-1102-0001',
@@ -38,8 +51,9 @@ class _FakeApi extends Api {
           'gst_amount': 0,
           'paid_amount': 4500,
         },
-      ];
-}
+      ],
+      'meta': <String, dynamic>{},
+    };
 
 Widget _wrap(Api api) => MaterialApp(
       theme: ThemeData(
@@ -52,7 +66,7 @@ Widget _wrap(Api api) => MaterialApp(
 void main() {
   testWidgets('home renders identity + live KPIs derived from the ledger',
       (tester) async {
-    await tester.pumpWidget(_wrap(_FakeApi()));
+    await tester.pumpWidget(_wrap(_FakeApi(() async => _liveEnvelope())));
     await tester.pumpAndSettle();
 
     expect(find.text('Priya Menon'), findsOneWidget);
@@ -71,11 +85,13 @@ void main() {
     // Net payable to vendors + Net profit are honest-blocked for the
     // client-scoped School Accountant (vendor/super_admin-only finance) -> '—'.
     expect(find.text('\u2014'), findsNWidgets(2));
+    // Never a sample fallback banner on the live Home screen.
+    expect(find.textContaining('Sample data'), findsNothing);
   });
 
   testWidgets('settlement action opens the honest-blocked screen',
       (tester) async {
-    await tester.pumpWidget(_wrap(_FakeApi()));
+    await tester.pumpWidget(_wrap(_FakeApi(() async => _liveEnvelope())));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
@@ -97,7 +113,7 @@ void main() {
   });
 
   testWidgets('billing nav shows the live invoice ledger rows', (tester) async {
-    await tester.pumpWidget(_wrap(_FakeApi()));
+    await tester.pumpWidget(_wrap(_FakeApi(() async => _liveEnvelope())));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Billing'));
@@ -113,6 +129,109 @@ void main() {
     expect(find.text('Partial'), findsOneWidget);
     expect(find.text('Paid'), findsOneWidget);
     // sample fallback banner must NOT appear when live
+    expect(find.textContaining('Sample data'), findsNothing);
+  });
+
+  testWidgets('loading shows a spinner (never sample) until the ledger resolves',
+      (tester) async {
+    final completer = Completer<Map<String, dynamic>>();
+    final api = _FakeApi(() => completer.future);
+    await tester.pumpWidget(_wrap(api));
+    await tester.pump();
+
+    await tester.tap(find.text('Billing'));
+    await tester.pump();
+
+    // in-flight read -> spinner, and the honest '—' KPIs (no fabricated ₹0)
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+    expect(find.text('\u2014'), findsWidgets);
+    expect(find.text('\u20b90'), findsNothing); // never a fabricated ₹0
+    expect(find.textContaining('Sample data'), findsNothing);
+
+    completer.complete(_liveEnvelope());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('GVPS-1102-0001'), findsOneWidget);
+    expect(find.text('\u20b913,500'), findsOneWidget); // Total billed
+  });
+
+  testWidgets('error shows the error card + Retry (never sample, never fake)',
+      (tester) async {
+    final api = _FakeApi(() async => throw Exception('403'));
+    await tester.pumpWidget(_wrap(api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Billing'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not load the invoice ledger'),
+        findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.textContaining('Sample data'), findsNothing);
+    // KPIs stay the honest '—', not a fabricated ₹0.
+    expect(find.text('\u2014'), findsNWidgets(3));
+  });
+
+  testWidgets('honest-empty names the reason and never shows a sample row',
+      (tester) async {
+    final api = _FakeApi(
+        () async => {'data': <dynamic>[], 'meta': {'reason': 'no_invoices'}});
+    await tester.pumpWidget(_wrap(api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Billing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No invoices'), findsOneWidget);
+    expect(find.textContaining('no_invoices'), findsOneWidget);
+    expect(find.textContaining('Nothing is invented'), findsOneWidget);
+    expect(find.textContaining('Sample data'), findsNothing);
+    // KPIs are the honest '—' (C28), never ₹0.
+    expect(find.text('\u2014'), findsNWidgets(3));
+  });
+
+  testWidgets('Retry re-fetches and recovers from error to live rows',
+      (tester) async {
+    var calls = 0;
+    final api = _FakeApi(() async {
+      calls++;
+      if (calls == 1) throw Exception('500');
+      return _liveEnvelope();
+    });
+    await tester.pumpWidget(_wrap(api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Billing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('GVPS-1102-0001'), findsOneWidget);
+  });
+
+  testWidgets('payments screen shows the honest-empty receipts state',
+      (tester) async {
+    final api = _FakeApi(
+        () async => {'data': <dynamic>[], 'meta': {'reason': 'no_invoices'}});
+    await tester.pumpWidget(_wrap(api));
+    await tester.pumpAndSettle();
+
+    // Payments is a Home finance action tile, not a bottom-nav destination.
+    await tester.scrollUntilVisible(
+      find.text('Payments'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Payments'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No receipts'), findsOneWidget);
+    expect(find.textContaining('no_invoices'), findsOneWidget);
     expect(find.textContaining('Sample data'), findsNothing);
   });
 }

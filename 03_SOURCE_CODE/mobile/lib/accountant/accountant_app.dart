@@ -20,10 +20,12 @@ String _err(Object e) => e.toString().replaceFirst('Exception: ', '');
 /// default (`accountant`) and does NOT ship a demo role switcher (C23).
 ///
 /// LIVE school-side finance: the app fetches `GET /client/invoices`
-/// (`@RequireScope('client')`, no `@RequirePermission`) once on launch and
-/// threads the live ledger to the Home (KPIs + pending), Invoices and
-/// Payments screens. An empty/403 response falls back to clearly-labelled
-/// sample [AData] rows — never passed off as live.
+/// (`@RequireScope('client')`, no `@RequirePermission`) on launch and on
+/// Retry, threading the live ledger to the Home (KPIs + pending), Invoices
+/// and Payments screens as loading -> spinner / error + Retry / honest-empty
+/// (C28) / live rows. The old sample fallback is gone — an empty ledger is a
+/// real server answer (`meta.reason = no_invoices`) and renders honestly,
+/// never sample rows.
 ///
 /// HONEST-BLOCKED: settlement, expenses, periods, reconcile and profit are
 /// vendor/platform finance per C83/C85/C77 (no client-scoped read exists), so
@@ -53,11 +55,12 @@ class _AccountantAppState extends State<AccountantApp> {
   String _invoiceId = '';
   final List<String> _stack = [];
 
-  // live invoice ledger (fetched once on launch)
+  // live invoice ledger (fetched on launch and on Retry)
   List<Map<String, dynamic>> _invoices = [];
-  bool _live = false;
   bool _loading = true;
+  bool _failed = false;
   String? _error;
+  String? _reason;
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
 
@@ -70,25 +73,48 @@ class _AccountantAppState extends State<AccountantApp> {
   Future<void> _loadInvoices() async {
     setState(() {
       _loading = true;
+      _failed = false;
       _error = null;
+      _reason = null;
     });
     try {
-      final rows = await widget.api.clientInvoices();
+      final env = await widget.api.clientInvoicesEnvelope();
+      final data = env['data'];
+      final meta = env['meta'];
+      final rows = data is List ? data : const <dynamic>[];
+      final reason = meta is Map ? '${meta['reason'] ?? ''}' : '';
       if (!mounted) return;
       setState(() {
-        _invoices = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _live = _invoices.isNotEmpty;
+        _invoices = rows
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
         _loading = false;
+        _failed = false;
+        _error = null;
+        _reason = reason.isEmpty ? null : reason;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _failed = true;
         _error = _err(e);
-        _live = false;
         _loading = false;
       });
     }
   }
+
+  /// The live-ledger read-state threaded to the screens: loading -> spinner,
+  /// failed -> error + Retry, empty -> honest-empty naming the reason, rows ->
+  /// live content. Never a sample fallback (C28).
+  AccountantLedger get _ledger => AccountantLedger(
+        loading: _loading,
+        failed: _failed,
+        error: _error,
+        reason: _reason,
+        rows: _invoices,
+        onRetry: _loadInvoices,
+      );
 
   /// Bottom nav derived exactly like `A_navItems()` (role-perm gated).
   List<M3Destination> get _nav => [
@@ -150,23 +176,17 @@ class _AccountantAppState extends State<AccountantApp> {
     }
   }
 
-  /// The ledger to render: live rows when the endpoint returned some, else the
-  /// clearly-labelled sample fallback (never passed off as live).
-  List<Map<String, dynamic>> get _ledger => _live ? _invoices : AData.invoices;
+  /// The ledger to render comes from [_ledger] (AccountantLedger read-state).
 
   Widget _body() => switch (_route) {
         'home' => AccountantHomeScreen(
-            invoices: _ledger,
-            live: _live,
+            ledger: _ledger,
             onOpen: _go,
             onBlocked: _blocked,
-            loading: _loading,
-            error: _error,
           ),
         'datahome' => AccountantDataHomeScreen(onOpen: _go),
         'invoices' => AccountantInvoicesScreen(
-            invoices: _ledger,
-            live: _live,
+            ledger: _ledger,
             onOpenInvoice: (id) {
               _invoiceId = id;
               _go('invoice');
@@ -178,8 +198,7 @@ class _AccountantAppState extends State<AccountantApp> {
             onBlocked: _blocked,
           ),
         'payments' => AccountantPaymentsScreen(
-            invoices: _ledger,
-            live: _live,
+            ledger: _ledger,
             onBlocked: _blocked,
           ),
         'settlement' => AccountantSettlementScreen(onBlocked: _blocked),
@@ -201,20 +220,17 @@ class _AccountantAppState extends State<AccountantApp> {
             onSignOut: _signOut,
           ),
         _ => AccountantHomeScreen(
-            invoices: _ledger,
-            live: _live,
+            ledger: _ledger,
             onOpen: _go,
             onBlocked: _blocked,
-            loading: _loading,
-            error: _error,
           ),
       };
 
   Map<String, dynamic> _selectedInvoice() {
-    for (final inv in _ledger) {
+    for (final inv in _invoices) {
       if (AData.invId(inv) == _invoiceId) return inv;
     }
-    return _ledger.isNotEmpty ? _ledger.first : const {};
+    return _invoices.isNotEmpty ? _invoices.first : const {};
   }
 
   /// Title/subtitle reproduced from the prototype's `A_metaFor()`.

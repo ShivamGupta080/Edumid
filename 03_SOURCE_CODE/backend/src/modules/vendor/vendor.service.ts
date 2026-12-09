@@ -230,6 +230,82 @@ export class VendorService {
     };
   }
 
+  /**
+   * GET /vendor/social-cards — the vendor's recognition cards + share/reach
+   * metrics (owner decision §16.4.3 in-scope). HONEST-EMPTY: no social_cards /
+   * recognition table exists in the schema (verified — parent/student/teacher
+   * social-cards are honest-empty for the same reason, `no-social-cards-table`),
+   * so this answers `{data:null, meta:{available:false, reason}}` — never a
+   * fabricated card. Share/reach is a C28 privacy-gated design stub (name +
+   * role + achievement only); no table means nothing is invented. Mirrors the
+   * sibling role endpoints exactly.
+   */
+  async socialCards(user: AuthedUser) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    return {
+      data: null,
+      meta: {
+        available: false,
+        reason:
+          'no-social-cards-table',
+      },
+    };
+  }
+
+  /**
+   * GET /vendor/print-jobs — the vendor's REAL print production orders
+   * (owner decision §16.4.3 in-scope). Order-level rows from print_orders,
+   * scoped to the caller's vendor (owner OR servicing — C53 visibility, the
+   * same tenant filter the other vendor reads use). The prototype's per-student
+   * print-job identity (name/admission/class) is NOT a column on print_orders
+   * — the production model is order/job level, so per-student identity is
+   * returned as null and the screen renders the honest marker `—` (C28), never
+   * an invented row. No matching row → `{data:null, meta:{reason}}`, not []. A
+   * non-vendor caller gets 403 at the ScopeGuard.
+   */
+  async printJobs(user: AuthedUser) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT po.id AS order_id, po.order_no, po.status,
+              po.confirmed_at, po.released_at, po.created_at,
+              p.id AS project_id, p.name AS project_name, p.product_kind,
+              c.id AS client_id, c.name AS client_name,
+              (SELECT COUNT(*)::int FROM production_jobs pj
+                WHERE pj.print_order_id = po.id) AS job_count
+       FROM print_orders po
+       JOIN projects p ON p.id = po.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE p.deleted_at IS NULL
+         AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+       ORDER BY po.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_print_jobs' } };
+    return {
+      data: res.rows.map((r) => ({
+        order_id: r.order_id,
+        order_no: r.order_no ?? null,
+        status: r.status ?? null,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        product_kind: r.product_kind ?? null,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        confirmed_at: r.confirmed_at ?? null,
+        released_at: r.released_at ?? null,
+        created_at: r.created_at ?? null,
+        job_count: Number(r.job_count) || 0,
+      })),
+      meta: {
+        reason:
+          'Real: order identity, status, project/client, confirmed/released dates and ' +
+          'production-job count from print_orders, scoped to your vendor (owner OR ' +
+          'servicing). Per-student identity (name/admission/class) is not a column on ' +
+          'print_orders — returned as null, not invented.',
+      },
+    };
+  }
+
   /** Returns true iff the client is owned or serviced by the caller's vendor. */
   private async assertClientAccess(user: AuthedUser, clientId: string) {
     const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;

@@ -124,3 +124,72 @@ describe('FinanceService — Razorpay outbound intent', () => {
     expect(pool.calls.some((c) => c.sql.includes('INTO payments'))).toBe(false);
   });
 });
+
+/**
+ * Finance listForClient (PRS §15.3 "GET /api/client/invoices") — the
+ * client-scoped (school) read that the School Accountant app wires to. Mock the
+ * pg pool and assert the SQL/params + honest-empty meta. No real data; every
+ * fixture is synthetic. Tenant isolation: the WHERE clause must be driven ONLY
+ * by the verified token's client claim — never a body/query-supplied id.
+ */
+describe('FinanceService — listForClient (client-scoped school read)', () => {
+  type Handler = (sql: string, params: any[]) => { rows?: any[] } | undefined;
+
+  const clientUser = { sub: 'user-school', role: 'school_admin', vendor: null, client: 'client-9' };
+  /** Razorpay OUTBOUND disabled (default) — not exercised by this read. */
+  const noOutbound = { hasRazorpayOutbound: () => false };
+  const noGateway = { createPaymentLink: jest.fn(), createOrder: jest.fn() } as any;
+
+  function mockPool(handlers: Handler[] = []) {
+    const calls: { sql: string; params: any[] }[] = [];
+    const query = jest.fn(async (sql: string, params: any[] = []) => {
+      calls.push({ sql, params });
+      for (const h of handlers) {
+        const r = h(sql, params);
+        if (r) return { rows: r.rows ?? [] };
+      }
+      return { rows: [] };
+    });
+    return { query, calls };
+  }
+
+  const INVOICE_ROWS = [
+    {
+      id: 'inv-11', invoice_no: 'INV90011', kind: 'final', status: 'issued',
+      amount: '1500.00', gst_amount: '0.00', currency: 'INR', issued_at: '2026-11-01T00:00:00Z',
+      paid_amount: '0',
+    },
+  ];
+
+  it('no client claim → honest-empty naming the reason, no SQL run', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
+    const res = await svc.listForClient({ sub: 'u', role: 'school_admin', vendor: null, client: null });
+    expect(res).toEqual({ data: [], meta: { reason: 'no_client_scope' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('scopes the SQL to the token client claim and returns live rows', async () => {
+    const pool = mockPool([(sql: string) => (sql.includes('FROM invoices') ? { rows: INVOICE_ROWS } : undefined)]);
+    const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
+    const res = await svc.listForClient(clientUser);
+
+    expect(res.data).toEqual(INVOICE_ROWS);
+    expect(res.meta).toBeUndefined();
+
+    const q = pool.calls[0];
+    expect(q.sql).toContain('FROM invoices');
+    expect(q.sql).toContain('WHERE client_id = $1');
+    expect(q.params).toEqual(['client-9']); // ONLY the token's client claim — no body id
+    expect(q.sql).toContain('paid_amount'); // receipts (paid) subquery
+    expect(q.sql).toContain('ORDER BY created_at DESC');
+    expect(q.sql).toContain('LIMIT 100');
+  });
+
+  it('empty ledger → honest-empty naming the reason (never a fabricated row)', async () => {
+    const pool = mockPool([(sql: string) => (sql.includes('FROM invoices') ? { rows: [] } : undefined)]);
+    const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
+    const res = await svc.listForClient(clientUser);
+    expect(res).toEqual({ data: [], meta: { reason: 'no_invoices' } });
+  });
+});

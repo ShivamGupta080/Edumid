@@ -316,7 +316,12 @@ export class FinanceService {
    * never a body/query-supplied id. Empty when the caller has no client scope.
    */
   async listForClient(user: AuthedUser) {
-    if (!user?.client) return { data: [] };
+    if (!user?.client) {
+      // Belt-and-suspenders: the ScopeGuard already rejects a call with no
+      // client claim (403 before the handler); this keeps the service honest
+      // and names the exact reason (C28) — never fabricated rows.
+      return { data: [], meta: { reason: 'no_client_scope' } };
+    }
     const res = await this.pool.query(
       `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at,
               COALESCE((SELECT SUM(p.amount) FROM payments p
@@ -325,6 +330,11 @@ export class FinanceService {
          FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [user.client],
     );
+    // Honest-empty (C28): name the reason so the screen never shows a fake
+    // row. An empty ledger is a REAL server answer, not an error.
+    if (res.rows.length === 0) {
+      return { data: [], meta: { reason: 'no_invoices' } };
+    }
     return { data: res.rows };
   }
 

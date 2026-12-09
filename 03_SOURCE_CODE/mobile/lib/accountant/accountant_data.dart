@@ -1,13 +1,15 @@
 /// In-memory sample data backing the Accountant screens that have NO live
 /// client-scoped finance endpoint (settlement, expenses, periods, profit,
 /// tasks, notices, profile) — mirroring the prototype's mock collections
-/// (`accountant_app_prototype.html` `A_*`).
+/// (`accountant_app_prototype.html` `A_*`). Every such sample is rendered
+/// behind an explicit "Sample view · not live" label — never passed off as
+/// live, and never used to fake the invoice ledger.
 ///
-/// The two LIVE school-side finance reads are `GET /client/invoices` and
-/// `POST /client/payments/initiate` (both `@RequireScope('client')`, no
-/// `@RequirePermission`) — those screens load from [Api] and fall back to the
-/// sample lists here ONLY when the endpoint is empty/403, clearly marked
-/// sample (never passed off as live).
+/// The LIVE school-side finance read is `GET /client/invoices`
+/// (`@RequireScope('client')`, no `@RequirePermission`): the Home / Invoices /
+/// Payments screens load it from [Api] as loading -> spinner / error + Retry /
+/// honest-empty (C28, naming `meta.reason`) / live rows. There is NO sample
+/// fallback for the invoice ledger — an empty ledger is a real server answer.
 ///
 /// School-side aggregation (vendor settlements payable, school expenses,
 /// platform periods, school P&L) is vendor-platform finance per C83/C85/C77
@@ -82,34 +84,11 @@ class AData {
       'The School Accountant sees the billing ledger + receipts (live); '
       'these reports await an owner-authorized client-scoped finance endpoint.';
 
-  // ---- sample fallback finance data (honest, only when endpoint empty) ----
-  // Mirrors the prototype mock. Live data replaces these on the screens that
-  // fetch `GET /client/invoices`.
-  static const List<Map<String, dynamic>> invoices = [
-    {
-      'id': 'INV-2026-0114', 'name': 'Aarav Sharma', 'due': '30 Nov 2026',
-      'total': 4500, 'paid': 0, 'status': 'Pending',
-    },
-    {
-      'id': 'INV-2026-0113', 'name': 'Diya Patel', 'due': '28 Nov 2026',
-      'total': 4500, 'paid': 2000, 'status': 'Partial',
-    },
-    {
-      'id': 'INV-2026-0112', 'name': 'Kabir Khan', 'due': '25 Nov 2026',
-      'total': 4500, 'paid': 4500, 'status': 'Paid',
-    },
-    {
-      'id': 'INV-2026-0111', 'name': 'Sara Nair', 'due': '22 Nov 2026',
-      'total': 4500, 'paid': 4500, 'status': 'Paid',
-    },
-    {
-      'id': 'INV-2026-0110', 'name': 'Rohan Gupta', 'due': '20 Nov 2026',
-      'total': 4500, 'paid': 4500, 'status': 'Paid',
-    },
-  ];
-
-  // ---- the honest sample fallback for the vendor-platform reporting screens
-  // (shown ONLY as clearly-labelled sample; live client data does not exist).
+  // ---- sample fallback data for the HONEST-BLOCKED reporting screens ----
+  // These mirror the prototype mock and are rendered ONLY behind an explicit
+  // "Sample view · not live" label — the screens are honest-blocked (C83/C85/
+  // C77). There is deliberately NO sample invoice list: the invoice ledger is
+  // LIVE (`GET /client/invoices`) and an empty ledger renders honestly.
   static const List<Map<String, dynamic>> settlements = [
     {'id': 'SET-2026-11-02', 'party': 'Print Hub \u00b7 vendor', 'gross': 85000, 'net': 76500, 'status': 'Pending'},
     {'id': 'SET-2026-11-01', 'party': 'Blue Dart \u00b7 logistics', 'gross': 120000, 'net': 108000, 'status': 'Settled'},
@@ -126,14 +105,13 @@ class AData {
 
   // ---- derived helpers (over the LIVE invoice list when available) ----
   /// Total billed across [list]. `list` is the live `GET /client/invoices`
-  /// rows, or the sample fallback when the endpoint is empty. Reads through
-  /// [invTotal] so the LIVE shape (`amount`) and the sample shape (`total`)
-  /// both classify correctly.
+  /// rows. Reads through [invTotal] so the LIVE shape (`amount`) classifies
+  /// correctly.
   static int totalBilled(List<Map<String, dynamic>> list) =>
       list.fold(0, (a, i) => a + invTotal(i));
 
   /// Collected so far across [list] (paid + partial). Reads through [invPaid]
-  /// so the LIVE shape (`paid_amount`) and the sample shape (`paid`) both work.
+  /// so the LIVE shape (`paid_amount`) classifies correctly.
   static int collected(List<Map<String, dynamic>> list) =>
       list.fold(0, (a, i) => a + invPaid(i));
 

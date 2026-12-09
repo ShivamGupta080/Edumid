@@ -1768,13 +1768,80 @@ class StaffScheduleScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Staff ID (digital identity with QR · share/PDF honest-blocked)
 /// ─────────────────────────────────────────────────────────────────────────────
-class StaffStaffIdScreen extends StatelessWidget {
-  const StaffStaffIdScreen({super.key, required this.onBlocked});
+class StaffStaffIdScreen extends StatefulWidget {
+  const StaffStaffIdScreen({super.key, required this.onBlocked, this.api});
   final void Function(String title, String reason) onBlocked;
+  final Api? api;
+
+  @override
+  State<StaffStaffIdScreen> createState() => _StaffStaffIdScreenState();
+}
+
+/// LIVE staff digital ID (matrix §4.8 — staff identity). The profile is the
+/// real GET /staff/me row (+ school name from GET /school/profile), loaded via
+/// [StaffMeController]; the prototype's SData sample identity is gone. Fields
+/// the backend does not project (designation/department/employeeId — no such
+/// columns on `users` yet) render the honest em-dash '—' (C28), never a sample
+/// value. Share/PDF stay honest-blocks (no backend endpoint).
+class _StaffStaffIdScreenState extends State<StaffStaffIdScreen> {
+  StaffMeController? _me;
+
+  @override
+  void initState() {
+    super.initState();
+    final api = widget.api;
+    if (api == null) return;
+    _me = StaffMeController(api);
+    _me!.addListener(_onMe);
+    _me!.load();
+  }
+
+  void _onMe() => setState(() {});
+
+  @override
+  void dispose() {
+    _me?.removeListener(_onMe);
+    _me?.dispose();
+    super.dispose();
+  }
+
+  void Function(String title, String reason) get onBlocked => widget.onBlocked;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final me = _me;
+    if (me == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [
+          PrError(
+              message: 'No API connection.',
+              onRetry: () {
+                final api = widget.api;
+                if (api == null) return;
+                setState(() {
+                  _me = StaffMeController(api);
+                  _me!.addListener(_onMe);
+                  _me!.load();
+                });
+              }),
+        ],
+      );
+    }
+    if (me.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (me.error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: me.error!, onRetry: me.load)],
+      );
+    }
+    final name = me.fullName.isEmpty ? '\u2014' : me.fullName;
+    final designation = me.designation.isEmpty ? '\u2014' : me.designation;
+    final department = me.department.isEmpty ? '\u2014' : me.department;
+    final school = me.schoolName.isEmpty ? '\u2014' : me.schoolName;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -1790,21 +1857,21 @@ class StaffStaffIdScreen extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: M3Vibrant.container(cs, 0),
               ),
-              child: Text(m3Initials(SData.name),
+              child: Text(me.initials,
                   style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
                       color: M3Vibrant.onContainer(cs, 0))),
             ),
             const SizedBox(height: 10),
-            Text(SData.name,
+            Text(name,
                 style: TextStyle(
                     fontSize: M3Type.listTitle,
                     fontWeight: FontWeight.w600,
                     color: cs.onSurface)),
-            Text('${SData.designation} \u00b7 ${SData.department}',
+            Text('$designation \u00b7 $department',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            Text(SData.school,
+            Text(school,
                 style: TextStyle(
                     fontSize: M3Type.small,
                     fontWeight: FontWeight.w600,
@@ -1854,7 +1921,8 @@ class StaffStaffIdScreen extends StatelessWidget {
           child: Text(
               'Every school staff member has a digital staff ID with QR, '
               'notifications and assigned tasks (PRS \u00a714.13). The QR encodes '
-              'an HMAC-signed token, never a raw ID.'),
+              'an HMAC-signed token, never a raw ID. Designation/department are '
+              'not yet columns on the users table, so they honestly show \u2014.'),
         ),
       ],
     );

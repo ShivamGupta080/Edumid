@@ -45,8 +45,11 @@ import 'parent_screens.dart';
 ///   • Verification      — no parent verify route; `POST /school/proofs/:id/
 ///                         sign-off` is Principal-only (`proof.approve`).
 ///                         → HONEST-BLOCK.
-///   • Correction        — no `corrections` module / endpoint exists at all.
-///                         → HONEST-BLOCK.
+///   • Correction        — `GET /parent/corrections` EXISTS (parent.controller.ts)
+///                         and is wired live to the correction screen; the list
+///                         is real. SUBMIT has NO backend POST — the submit
+///                         button honest-blocks with the exact reason
+///                         'no POST /parent/corrections submit endpoint'.
 ///   • LIVE (confirmed)  — `GET /notifications` + `POST /notifications/:id/read`
 ///                         (no @RequireScope / permission key → any authenticated
 ///                         role, user-scoped) and `POST /auth/logout`. These are

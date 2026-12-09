@@ -754,6 +754,17 @@ class Api {
   /// GET /client/invoices — the caller's OWN school invoices (finance module).
   Future<List<dynamic>> clientInvoices() => _schoolList('/client/invoices');
 
+  /// GET /client/invoices — FULL `{data, meta}` envelope for the caller's OWN
+  /// school invoices (finance.service.listForClient). Mirrors the vendor READ
+  /// envelope: live rows are returned verbatim, and an empty ledger is an
+  /// explicit `{data: [], meta:{reason}}` (`no_client_scope` / `no_invoices`)
+  /// — never a fabricated row (C28). Surfacing `meta` lets the Accountant
+  /// screens name the honest-empty reason instead of showing sample data.
+  /// Throws on non-2xx (e.g. 403 no client scope), which the screen surfaces
+  /// as the error + Retry state.
+  Future<Map<String, dynamic>> clientInvoicesEnvelope() =>
+      _vendorEnvelope('/client/invoices');
+
   /// GET /reprint — the caller's OWN school reprint requests (reprint module).
   Future<List<dynamic>> reprintRequests() => _schoolList('/reprint');
 
@@ -891,6 +902,31 @@ class Api {
   Future<Map<String, dynamic>> vendorStudentCollectionWorkflow(
           String studentId) =>
       _vendorEnvelope('/vendor/students/$studentId/collection-workflow');
+
+  /// GET /vendor/social-cards — the vendor's recognition cards + share/reach
+  /// metrics (owner decision §16.4.3 in-scope). Returns the full `{data, meta}`
+  /// envelope. There is NO social_cards table in the schema (verified — the
+  /// sibling parent/student/teacher social-cards honest-empty for the same
+  /// reason), so the backend honestly answers `{data:null, meta:{available:
+  /// false, reason:'no-social-cards-table'}}` — nothing is fabricated (C28).
+  /// The screen names `meta.reason` verbatim and invents NO card. `data:null`
+  /// + `meta.reason` = honest-empty.
+  Future<Map<String, dynamic>> vendorSocialCards() =>
+      _vendorEnvelope('/vendor/social-cards');
+
+  /// GET /vendor/print-jobs — the vendor's REAL print production orders
+  /// (owner decision §16.4.3 in-scope). Returns the full `{data, meta}`
+  /// envelope. `data` is a List of order rows `{order_id, order_no, status,
+  /// project_id, project_name, product_kind, client_id, client_name,
+  /// confirmed_at, released_at, created_at, job_count}` scoped to the caller's
+  /// vendor (owner OR servicing — C53 visibility, never another tenant's
+  /// orders). Per-student identity (name/admission/class) is NOT a column on
+  /// print_orders → null → the screen renders the honest marker `—` (C28).
+  /// `data:null` + `meta.reason` (no_print_jobs / no_vendor_scope) =
+  /// honest-empty; a non-vendor caller gets 403 at the ScopeGuard → throws →
+  /// the screen surfaces an error + Retry.
+  Future<Map<String, dynamic>> vendorPrintJobs() =>
+      _vendorEnvelope('/vendor/print-jobs');
 
   // ─── Vendor client/project WRITE (Phase B §3.1 · migration 0038) ────────────
   //
@@ -1319,4 +1355,10 @@ class Api {
     }
     throw Exception('school/notices/read-all ${r.statusCode} ${_errText(r)}');
   }
+
+  /// DELETE /school/students/:id — soft-delete the caller's own student
+  /// (matrix §4.6 grants the teacher `student.soft_delete` in their assigned
+  /// scope; the backend enforces school-authority + teacher-class scope and
+  /// never a permanent delete from this surface). Returns true on 2xx.
+  Future<bool> deleteStudent(String id) => _schoolDelete('/school/students/$id');
 }

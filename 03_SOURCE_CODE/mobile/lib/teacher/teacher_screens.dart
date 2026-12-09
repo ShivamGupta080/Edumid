@@ -810,139 +810,364 @@ class _TeacherStudentsScreenState extends State<TeacherStudentsScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// E. Student Detail (connected · C28 privacy)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherStudentDetailScreen extends StatelessWidget {
-  const TeacherStudentDetailScreen({super.key, required this.studentId});
+class TeacherStudentDetailScreen extends StatefulWidget {
+  const TeacherStudentDetailScreen(
+      {super.key, required this.studentId, this.api});
   final String studentId;
+  final Api? api;
 
-  Map<String, dynamic> get _s => TData.byId(studentId);
+  @override
+  State<TeacherStudentDetailScreen> createState() =>
+      _TeacherStudentDetailScreenState();
+}
+
+/// LIVE student detail (matrix §4.6 — teacher `student.edit` + `student.soft_delete`
+/// in assigned scope). The roster is fetched from GET /school/students (the
+/// client-scoped whole-school list; no single-student GET exists) and the row
+/// is matched by id. The backend enforces the teacher-class scope on PATCH /
+/// DELETE, so the buttons are real wires, not a legend.
+///
+/// C28 honesty: the server DTO projects a LIMITED field set (id, admissionNo,
+/// fullName, rollNo, gender, guardian, bloodGroup, status, className) — parent
+/// phone/address/DOB and the photo/proof workflow statuses are intentionally
+/// NOT projected, so they render the honest em-dash '—', never a sample value.
+/// Verify-data / Request-correction stay honest-blocks (no teacher-scoped
+/// endpoint exists for either).
+class _TeacherStudentDetailScreenState
+    extends State<TeacherStudentDetailScreen> {
+  Map<String, dynamic>? _s;
+  bool _loading = true;
+  String? _error;
+  bool _busy = false;
+
+  String get _id => widget.studentId;
+  String _v(dynamic v) => (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'No API connection.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await api.schoolStudents();
+      Map<String, dynamic>? found;
+      for (final r in rows) {
+        if (r is Map && '${r['id']}' == _id) {
+          found = Map<String, dynamic>.from(r);
+          break;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _s = found;
+        _loading = false;
+        // Honest-empty: a student not in the roster (soft-deleted / out of
+        // scope) is reported, never fabricated from a sample.
+        _error = found == null
+            ? 'Student $_id was not found in the live school roster.'
+            : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the student. Check your connection and retry.';
+      });
+    }
+  }
+
+  Future<void> _edit() async {
+    final api = widget.api;
+    if (api == null || _s == null || _busy) return;
+    final cs = Theme.of(context).colorScheme;
+    final s = _s!;
+    final nameC = TextEditingController(text: _v(s['fullName']));
+    final rollC = TextEditingController(text: _v(s['rollNo']));
+    final genderC = TextEditingController(text: _v(s['gender']));
+    final guardianC = TextEditingController(text: _v(s['guardian']));
+    final bloodC = TextEditingController(text: _v(s['bloodGroup']));
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit student'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                  controller: nameC,
+                  decoration: const InputDecoration(
+                      labelText: 'Full name', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: rollC,
+                  decoration: const InputDecoration(
+                      labelText: 'Roll number', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: genderC,
+                  decoration: const InputDecoration(
+                      labelText: 'Gender', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: guardianC,
+                  decoration: const InputDecoration(
+                      labelText: 'Guardian name', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: bloodC,
+                  decoration: const InputDecoration(
+                      labelText: 'Blood group', border: OutlineInputBorder())),
+              const SizedBox(height: 8),
+              Text(
+                'PATCH /school/students/$_id — teacher scoped to assigned '
+                'classes by the backend.',
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (saved != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await api.updateStudent(_id, {
+        'fullName': nameC.text.trim(),
+        'rollNo': rollC.text.trim().isEmpty ? null : rollC.text.trim(),
+        'gender': genderC.text.trim(),
+        'guardian': guardianC.text.trim(),
+        'bloodGroup': bloodC.text.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Student updated.')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Update failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _softDelete() async {
+    final api = widget.api;
+    if (api == null || _s == null || _busy) return;
+    final s = _s!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Soft-delete student?'),
+        content: Text(
+            'Delete ${_v(s['fullName'])} (${_v(s['admissionNo'])})? This is a '
+            'soft delete in your assigned scope (matrix §4.6 · '
+            'DELETE /school/students/$_id). A permanent delete is '
+            'owner/superadmin-only.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Soft delete')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await api.deleteStudent(_id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Student soft-deleted.')));
+      await _load(); // the roster no longer carries it -> honest empty state
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Soft delete failed: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final s = _s;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: M3Vibrant.container(cs, 0),
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _s == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        children: [PrError(message: _error!, onRetry: _load)],
+      );
+    }
+    final s = _s ?? const <String, dynamic>{};
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: M3Vibrant.container(cs, 0),
+                    ),
+                    child: Text(m3Initials(_v(s['fullName'])),
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: M3Vibrant.onContainer(cs, 0))),
                   ),
-                  child: Text(m3Initials('${s['name']}'),
-                      style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: M3Vibrant.onContainer(cs, 0))),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${s['name']}',
-                          style: TextStyle(
-                              fontSize: M3Type.listTitle,
-                              fontWeight: FontWeight.w600,
-                              color: cs.onSurface)),
-                      Text(
-                          '${s['adm']} \u00b7 ${s['cls']}-${s['sec']} \u00b7 Roll ${s['roll']}',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
-                              color: cs.onSurfaceVariant)),
-                    ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_v(s['fullName']),
+                            style: TextStyle(
+                                fontSize: M3Type.listTitle,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface)),
+                        Text(
+                            '${_v(s['admissionNo'])} \u00b7 ${_v(s['className'])} \u00b7 Roll ${_v(s['rollNo'])}',
+                            style: TextStyle(
+                                fontSize: M3Type.listSub,
+                                color: cs.onSurfaceVariant)),
+                      ],
+                    ),
                   ),
-                ),
-                PrPill('${s['dataStatus']}'),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                PrPill('Data ${s['dataStatus']}'),
-                PrPill('Photo ${s['photoStatus']}'),
-                PrPill('Proof ${s['proofStatus']}'),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        PrBanner(
-          icon: Icons.lock_outline,
-          child: Text(
-              'C28 privacy: national ID, income, fee balance and vendor margin '
-              'are never shown (server DTO projection).'),
-        ),
-        SectionHead('Student', marginTop: 18),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            _kv(context, 'Date of birth', '${s['dob']}'),
-            _kv(context, 'Gender', '${s['gender']}'),
-            _kv(context, 'Blood group', '${s['blood']}'),
-            _kv(context, 'Mobile', '${s['mob']}'),
-            _kv(context, 'Address', '${s['addr']}'),
-            _kv(context, 'Admission no.', '${s['adm']}', readOnly: true),
-          ],
-        ),
-        SectionHead('Guardian', marginTop: 14),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            _kv(context, '${s['grel']}', '${s['g']} \u00b7 ${s['gm']}'),
-            _kv(context, 'Father', '${s['fg']} \u00b7 ${s['fgm']}'),
-            _kv(context, 'Mother', '${s['mg']} \u00b7 ${s['mgm']}'),
-          ],
-        ),
-        SectionHead('Academic', marginTop: 14),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            _kv(context, 'Class / Section', '${s['cls']}-${s['sec']}'),
-            _kv(context, 'Session', '${s['session']}'),
-            _kv(context, 'Class teacher', '${s['classTeacher']}'),
-            _kv(context, 'Enrollment', '${s['enroll']}'),
-            _kv(context, 'Valid till', '${s['validTill']}'),
-          ],
-        ),
-        SectionHead('Permissions', marginTop: 14),
-        SectionCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            _perm(context, Icons.visibility_outlined, 'View', 'Permitted'),
-            _perm(context, Icons.edit_outlined, 'Edit', 'Permitted'),
-            _perm(context, Icons.block_outlined, 'Change admission no.',
-                'Not permitted', err: true),
-            _perm(context, Icons.fact_check_outlined, 'Verify data', 'Permitted'),
-            _perm(context, Icons.badge_outlined, 'Verify proof', 'Permitted'),
-            _perm(context, Icons.gavel_outlined, 'Approve final proof',
-                'Not permitted (unless delegated)', err: true),
-            _perm(context, Icons.priority_high_outlined, 'Request correction',
-                'Permitted'),
-            _perm(context, Icons.delete_outline, 'Soft delete', 'Permitted'),
-            _perm(context, Icons.delete_forever_outlined, 'Permanent delete',
-                'Not permitted', err: true),
-          ],
-        ),
-        const SizedBox(height: 16),
-        PrButton('Verify data', icon: Icons.fact_check_outlined,
-            onTap: () => showBlockedDialog(context, 'Verify data',
-                'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
-        const SizedBox(height: 8),
-        PrButton('Request correction',
-            icon: Icons.priority_high_outlined, outlined: true,
-            onTap: () => showBlockedDialog(context, 'Request correction',
-                'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
-      ],
+                  PrPill(_v(s['status'])),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  PrPill('Data ${_v(s['status'])}'),
+                  PrPill('Photo \u2014'),
+                  PrPill('Proof \u2014'),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.lock_outline,
+            child: Text(
+                'C28 privacy: national ID, income, fee balance, parent phone/'
+                'address/DOB and the photo/proof workflow statuses are not '
+                'projected by the server DTO — shown as \u2014.'),
+          ),
+          SectionHead('Student', marginTop: 18),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            children: [
+              _kv(context, 'Date of birth', '\u2014'),
+              _kv(context, 'Gender', _v(s['gender'])),
+              _kv(context, 'Blood group', _v(s['bloodGroup'])),
+              _kv(context, 'Mobile', '\u2014'),
+              _kv(context, 'Address', '\u2014'),
+              _kv(context, 'Admission no.', _v(s['admissionNo']),
+                  readOnly: true),
+            ],
+          ),
+          SectionHead('Guardian', marginTop: 14),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            children: [
+              _kv(context, 'Guardian', _v(s['guardian'])),
+              _kv(context, 'Father', '\u2014'),
+              _kv(context, 'Mother', '\u2014'),
+            ],
+          ),
+          SectionHead('Academic', marginTop: 14),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            children: [
+              _kv(context, 'Class / Section', _v(s['className'])),
+              _kv(context, 'Session', '\u2014'),
+              _kv(context, 'Class teacher', '\u2014'),
+              _kv(context, 'Enrollment', '\u2014'),
+              _kv(context, 'Valid till', '\u2014'),
+            ],
+          ),
+          SectionHead('Permissions', marginTop: 14),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            children: [
+              _perm(context, Icons.visibility_outlined, 'View', 'Permitted'),
+              _perm(context, Icons.edit_outlined, 'Edit', 'Permitted'),
+              _perm(context, Icons.block_outlined, 'Change admission no.',
+                  'Not permitted', err: true),
+              _perm(context, Icons.fact_check_outlined, 'Verify data',
+                  'Not permitted (no teacher endpoint)', err: true),
+              _perm(context, Icons.badge_outlined, 'Verify proof',
+                  'Not permitted (no teacher endpoint)', err: true),
+              _perm(context, Icons.gavel_outlined, 'Approve final proof',
+                  'Not permitted (unless delegated)', err: true),
+              _perm(context, Icons.priority_high_outlined, 'Request correction',
+                  'Not permitted (no teacher endpoint)', err: true),
+              _perm(context, Icons.delete_outline, 'Soft delete', 'Permitted'),
+              _perm(context, Icons.delete_forever_outlined, 'Permanent delete',
+                  'Not permitted', err: true),
+            ],
+          ),
+          const SizedBox(height: 16),
+          PrButton('Edit',
+              icon: Icons.edit_outlined,
+              onTap: _busy ? null : _edit),
+          const SizedBox(height: 8),
+          PrButton('Soft delete',
+              icon: Icons.delete_outline,
+              outlined: true,
+              onTap: _busy ? null : _softDelete),
+          const SizedBox(height: 8),
+          PrButton('Verify data', icon: Icons.fact_check_outlined,
+              onTap: () => showBlockedDialog(context, 'Verify data',
+                  'No teacher-scoped verify endpoint exists; data/proof review is vendor-scoped (POST proofs/:proofId/review is @RequireScope(vendor)).')),
+          const SizedBox(height: 8),
+          PrButton('Request correction',
+              icon: Icons.priority_high_outlined, outlined: true,
+              onTap: () => showBlockedDialog(context, 'Request correction',
+                  'R-1: no correction-request endpoint exists; the correction flow is unresolved — not invented.')),
+        ],
+      ),
     );
   }
 

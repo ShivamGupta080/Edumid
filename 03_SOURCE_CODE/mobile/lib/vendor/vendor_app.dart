@@ -55,7 +55,7 @@ class _VendorAppState extends State<VendorApp> {
   final List<String> _stack = [];
   Map<String, dynamic>? _client; // selected real client (from GET /clients)
   Map<String, dynamic>? _student; // selected real student (from GET .../students)
-  Map<String, dynamic>? _job; // selected sample print job
+  Map<String, dynamic>? _job; // selected real print order (GET /vendor/print-jobs)
   List<Map<String, dynamic>> _classes = []; // roster-counts for the collect form
   int _schoolCount = 0;
   int _unread = 0;
@@ -214,12 +214,14 @@ class _VendorAppState extends State<VendorApp> {
             onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationPrefsScreen(api: widget.api),
             ))),
-        'social' => VendorSocialScreen(onBlocked: _blocked),
+        'social' => VendorSocialScreen(api: widget.api, onBlocked: _blocked),
         'printjobs' => VendorPrintJobsScreen(
+            api: widget.api,
             schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
             onOpenJob: _openJob),
         'printjob' => _job == null
             ? VendorPrintJobsScreen(
+                api: widget.api,
                 schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onOpenJob: _openJob)
             : VendorPrintJobScreen(

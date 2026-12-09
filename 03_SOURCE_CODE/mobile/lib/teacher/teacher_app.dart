@@ -120,7 +120,8 @@ class _TeacherAppState extends State<TeacherApp> {
             onOpenStudent: _openStudent,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
             liveStudents: _liveFetched ? _liveStudents : null),
-        'student' => TeacherStudentDetailScreen(studentId: _studentId),
+        'student' => TeacherStudentDetailScreen(
+            studentId: _studentId, api: widget.api),
         'attendance' => TeacherAttendanceScreen(
             api: widget.api,
             initialClass: _classFilter.isEmpty ? null : _classFilter),
