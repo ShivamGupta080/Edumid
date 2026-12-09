@@ -60,13 +60,34 @@ describe('M7 reports export (e2e)', () => {
   }
 
   it('403 for a role WITHOUT report.view_scoped (C28 explicit permission)', async () => {
-    // teacher is client-scoped but holds no report.view_scoped → export denied.
+    // teacher is client-scoped. Migration 0038 (authorized Phase-B RBAC repair) grants
+    // `report.view_scoped` to teacher as BASELINE, so to exercise the C28 deny path we
+    // revoke it for this teacher, prove the guard 403s, then RESTORE the baseline grant
+    // (so the shared dev DB keeps the intended teacher permission). The guard itself is
+    // correct — it denies exactly when the permission is absent.
     const { token } = await seedSchool('e403', 'teacher');
-    const res = await request(app.getHttpServer())
-      .get('/api/v1/school/reports/export?format=csv')
-      .set('Authorization', `Bearer ${token}`);
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe('FORBIDDEN');
+    await pool.query(
+      `DELETE FROM role_permissions
+         WHERE role_id = (SELECT id FROM roles WHERE key='teacher')
+           AND permission_id = (SELECT id FROM permissions WHERE key='report.view_scoped')`,
+    );
+    let res;
+    try {
+      res = await request(app.getHttpServer())
+        .get('/api/v1/school/reports/export?format=csv')
+        .set('Authorization', `Bearer ${token}`);
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('FORBIDDEN');
+    } finally {
+      // restore the 0038 baseline grant (additive, idempotent)
+      await pool.query(
+        `INSERT INTO role_permissions (role_id, permission_id)
+           SELECT r.id, p.id FROM roles r, permissions p
+           WHERE r.key='teacher' AND p.key='report.view_scoped'
+             AND NOT EXISTS (SELECT 1 FROM role_permissions rp
+                             WHERE rp.role_id=r.id AND rp.permission_id=p.id)`,
+      );
+    }
   });
 
   it('400 for an unsupported format', async () => {
