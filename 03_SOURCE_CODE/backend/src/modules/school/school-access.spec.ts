@@ -232,6 +232,9 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     const captured: Array<{ sql: string; params: unknown[] }> = [];
     pool.query = jest.fn((sql: string, params: unknown[]) => {
       captured.push({ sql, params });
+      const s = sql.toLowerCase();
+      // The campus-resolution query for a single-campus role must return its token campus.
+      if (s.includes('from clients where id')) return { rows: [{ id: 'c1' }] };
       return {
         rows: [
           { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
@@ -241,11 +244,15 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     }) as any;
 
     const r = await service.listAccess(principal);
-    const [sql, params] = [captured[0].sql, captured[0].params as unknown[]];
+    // The users query is the one that carries the campus filter (there is also a
+    // campus-resolution query before it for P1-6).
+    const usersCall = captured.find((c) => c.sql.toLowerCase().includes('from users u'))!;
+    const [sql, params] = [usersCall.sql, usersCall.params as unknown[]];
 
-    // Query is scoped to the caller's client_id (never returns another campus).
-    expect(sql.toLowerCase()).toContain('where u.client_id = $1');
-    expect(params).toEqual(['c1']);
+    // Query is scoped to the caller's resolved campus SET (never another campus).
+    // P1-6: single-campus roles resolve to [token campus] and filter via ANY($1).
+    expect(sql.toLowerCase()).toContain('client_id = any(');
+    expect(params[0]).toEqual(['c1']);
     // Active-session count is a live, non-revoked count (C61-aware).
     expect(sql.toLowerCase()).toContain('revoked_at is null');
     // The projection exposes the mandated fields only.
@@ -267,5 +274,109 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     expect(r.data.status).toBe('restricted');
     // The audit tenant is still the CALLER's campus, not the forged one.
     expect(auditRows[0].params[3]).toBe('client:c1');
+  });
+
+  // ── (g) P1-6 §20.12(6) cross-campus READ for Owner + Super Principal ─────
+  // Owner decision #6: Owner (super_admin) + Super Principal get FULL READ
+  // access across ALL their OWN campuses. The access list must resolve a campus
+  // SET (never widen past the caller's own assignment) instead of hard-failing
+  // on a single token campus. Write governance is NOT widened by this.
+  describe('(g) cross-campus listAccess (Owner + SP)', () => {
+    // A platform Owner: no client claim, resolves to ALL live campuses.
+    const owner = { sub: 'ow1', role: 'super_admin', vendor: null, client: null } as any;
+    // A Super Principal assigned to campuses c1 + c2 via user_campuses.
+    const superPrincipal = { sub: 'sp1', role: 'super_principal', vendor: null, client: null } as any;
+
+    function campusPool(usersRows: unknown[]) {
+      return {
+        query: jest.fn((sql: string) => {
+          const s = sql.toLowerCase();
+          if (s.includes('from user_campuses')) {
+            return { rows: [{ client_id: 'c1' }, { client_id: 'c2' }] };
+          }
+          if (s.includes('from clients where id')) {
+            // resolveClient for a regular role — the token campus exists.
+            return { rows: [{ id: 'c1' }] };
+          }
+          if (s.includes('select id from clients')) {
+            // super_admin → ALL live campuses.
+            return { rows: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }] };
+          }
+          if (s.includes('from users u')) {
+            return { rows: usersRows, rowCount: usersRows.length };
+          }
+          return { rows: [], rowCount: 0 };
+        }),
+      } as any;
+    }
+
+    it('(g) Owner (super_admin, no client token) reads across ALL campuses', async () => {
+      service = new SchoolAccessService(campusPool([
+        { user_id: 'u1', full_name: 'Campus A User', role_key: 'teacher', status: 'active', active_sessions: '1' },
+        { user_id: 'u2', full_name: 'Campus B User', role_key: 'staff', status: 'active', active_sessions: '0' },
+      ]) as unknown as Pool);
+
+      const r = await service.listAccess(owner);
+      // No NO_CLIENT_SCOPE thrown for the platform Owner.
+      expect(r.data).toHaveLength(2);
+    });
+
+    it('(g) SP reads only its OWN assigned campuses, never widens to platform scope', async () => {
+      const pool = campusPool([
+        { user_id: 'u1', full_name: 'Assigned Campus User', role_key: 'teacher', status: 'active', active_sessions: '1' },
+      ]);
+      service = new SchoolAccessService(pool as unknown as Pool);
+
+      const r = await service.listAccess(superPrincipal);
+      expect(r.data).toHaveLength(1);
+
+      // The query filters to the SP's OWN campus SET (c1,c2) — not platform-wide.
+      const call = pool.query.mock.calls.find((c: any[]) => String(c[0]).toLowerCase().includes('from users u'));
+      const [sql, params] = [String(call![0]).toLowerCase(), call![1] as unknown[]];
+      expect(sql).toContain('client_id = any(');
+      // SP is BOUNDED to its assigned set, never all campuses.
+      expect((params[0] as string[]).sort()).toEqual(['c1', 'c2']);
+    });
+
+    it('(g) a regular role is UNCHANGED — still scoped to its single token campus', async () => {
+      const pool = campusPool([
+        { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
+      ]);
+      service = new SchoolAccessService(pool as unknown as Pool);
+
+      const r = await service.listAccess(principal);
+      expect(r.data).toHaveLength(1);
+      const call = pool.query.mock.calls.find((c: any[]) => String(c[0]).toLowerCase().includes('from users u'));
+      expect((call![1] as unknown[])[0]).toEqual(['c1']);
+    });
+
+    it('(g) a regular role with NO campus claim still 404s NO_CLIENT_SCOPE', async () => {
+      const pool = {
+        query: jest.fn((sql: string) => {
+          const s = sql.toLowerCase();
+          if (s.includes('from clients where id')) return { rows: [] }; // resolveClient → null
+          return { rows: [], rowCount: 0 };
+        }),
+      } as any;
+      service = new SchoolAccessService(pool as unknown as Pool);
+
+      await expect(service.listAccess({ ...principal, client: null } as any))
+        .rejects.toMatchObject({ response: { code: 'NO_CLIENT_SCOPE' } });
+    });
+
+    it('(g) an SP with NO assigned campuses reads NOTHING (empty-not-leak)', async () => {
+      const pool = {
+        query: jest.fn((sql: string) => {
+          const s = sql.toLowerCase();
+          if (s.includes('from user_campuses')) return { rows: [] }; // no assignments
+          if (s.includes('from users u')) return { rows: [], rowCount: 0 };
+          return { rows: [], rowCount: 0 };
+        }),
+      } as any;
+      service = new SchoolAccessService(pool as unknown as Pool);
+
+      const r = await service.listAccess(superPrincipal);
+      expect(r.data).toEqual([]);
+    });
   });
 });

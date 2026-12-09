@@ -14,6 +14,16 @@ import { AccessActionDto } from './dto/access-action.dto';
 const NATIVE_AUTHORITIES = new Set(['school_admin', 'super_principal', 'admin']);
 
 /**
+ * Roles that may VIEW access states across their resolved campus set (P1-6
+ * §20.12(6)). The platform Owner (`super_admin`) reads across ALL campuses per
+ * owner decision #6 but does NOT gain write governance — the mutators below
+ * still gate on NATIVE_AUTHORITIES + assertGovernableTarget, so an Owner can
+ * SEE every campus yet can never restrict/deactivate a Principal (C66) or a
+ * user outside its governed set.
+ */
+const VIEW_AUTHORITIES = new Set([...NATIVE_AUTHORITIES, 'super_admin']);
+
+/**
  * P0/P1 ACCESS-GOVERNANCE (owner GATE-1 authorized; directive S12.3 backend-first).
  *
  * A campus Principal governs the ACCESS STATE of the users on its OWN campus only:
@@ -96,17 +106,37 @@ export class SchoolAccessService {
   }
 
   /**
-   * GET /school/access — list access states for the Principal's OWN campus ONLY.
-   * Returns target user id, full_name, email, role_key, users.status and the count
-   * of active (non-revoked) sessions. Strictly filtered to the caller's client_id
-   * (tenant isolation — a different campus leaks nothing).
+   * GET /school/access — list access states, cross-campus (P1-6 §20.12(6)).
+   * Owner decision #6: Owner (super_admin) + Super Principal get FULL READ
+   * access across ALL their OWN campuses; every other role is scoped to its
+   * single token campus (unchanged). The campus SET is resolved server-side
+   * from the verified token — never from the body — and SP stays bounded to
+   * its OWN `user_campuses` (empty → reads nothing, empty-not-leak). Write
+   * governance is NOT widened by this (mutators still assert the single-campus
+   * target below).
    */
+  private async resolveReadCampuses(user: AuthedUser): Promise<string[]> {
+    if (user?.role === 'super_admin') {
+      const r = await this.pool.query(`SELECT id FROM clients WHERE deleted_at IS NULL`);
+      return r.rows.map((x) => x.id as string);
+    }
+    if (user?.role === 'super_principal') {
+      const r = await this.pool.query(`SELECT client_id FROM user_campuses WHERE user_id = $1`, [user.sub]);
+      return r.rows.map((x) => x.client_id as string);
+    }
+    if (!user?.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(`SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`, [user.client]);
+    const single = r.rows[0]?.id ?? null;
+    if (!single) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    return [single];
+  }
+
   async listAccess(user: AuthedUser) {
-    if (!NATIVE_AUTHORITIES.has(user.role)) {
+    if (!VIEW_AUTHORITIES.has(user.role)) {
       throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may view access states' });
     }
-    if (!user.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
+    const campuses = await this.resolveReadCampuses(user);
     const r = await this.pool.query(
       `SELECT u.id AS user_id, u.full_name, u.email, r.key AS role_key, u.status,
               (SELECT count(*) FROM sessions s
@@ -114,9 +144,9 @@ export class SchoolAccessService {
          FROM users u
          LEFT JOIN user_roles ur ON ur.user_id = u.id
          LEFT JOIN roles r ON r.id = ur.role_id
-        WHERE u.client_id = $1
+        WHERE u.client_id = ANY($1::uuid[])
         ORDER BY u.full_name ASC`,
-      [user.client],
+      [campuses],
     );
     return { data: r.rows };
   }
