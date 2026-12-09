@@ -73,9 +73,13 @@ export class SchoolAccessService {
     const row = del.rows[0];
     if (!row) throw new NotFoundException({ code: 'TARGET_NOT_FOUND' });
 
-    // Campus scope (C22): the target must belong to the caller's OWN campus. The
-    // scope comes from the verified token (user.client) — never from the body.
-    if (user.client && row.user_client && row.user_client !== user.client) {
+    // Campus scope (C22): the target must belong to the caller's OWN governed
+    // campus SET — resolved from the verified token (never from the body). The
+    // Super Principal governs across ALL its assigned user_campuses (owner #6);
+    // a single-campus role resolves to [token campus]; the Owner (super_admin)
+    // is already denied above (NOT_DELEGATOR) and never reaches this check.
+    const campuses = await this.resolveReadCampuses(user);
+    if (!campuses.includes(row.user_client)) {
       throw new ForbiddenException({ code: 'NOT_IN_CAMPUS_SCOPE', message: 'Target belongs to another campus' });
     }
 
