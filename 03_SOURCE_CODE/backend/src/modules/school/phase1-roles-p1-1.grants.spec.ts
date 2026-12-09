@@ -22,7 +22,10 @@ function resolveDbUrl(): string | undefined {
   const url = process.env.DATABASE_URL;
   if (url) return url;
   try {
-    const envPath = path.resolve(__dirname, '../../../../.env');
+    // backend/.env is 3 levels up from src/modules/school (proven: resolves to
+    // D:\EDUMID\03_SOURCE_CODE\backend\.env). 4 levels up does NOT exist, which
+    // would silently skip every assertion below.
+    const envPath = path.resolve(__dirname, '../../../.env');
     const env = fs.readFileSync(envPath, 'utf8');
     const m = env.match(/DATABASE_URL\s*=\s*"?([^"\r\n]+)"?/);
     return m ? m[1] : undefined;
