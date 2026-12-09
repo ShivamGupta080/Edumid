@@ -445,49 +445,80 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   /// The prototype's 8-stage ID-card production journey (C25 · C26), shown
   /// as structure. Completion is C28-unknown: no read endpoint exposes the
   /// per-student pipeline, so no stage may claim done/pending.
-  static const List<(String, String)> _stages = [
-    ('Data Received', 'Student data arrived from admission records.'),
-    ('Profile Edited', 'Student details were reviewed and updated.'),
-    ('Photo Added', 'Student photograph uploaded to the profile.'),
-    ('Sent for Print', 'Print request sent to the card printing vendor.'),
-    ('Printing Started', 'Assigned vendor started printing the ID card.'),
-    ('Dispatched by Vendor', 'Cards packed and handed over for delivery.'),
-    ('Delivered by Vendor', 'Vendor marked the card delivered at the school.'),
-    ('Received at School', 'Verified and marked received (C26).'),
+  static const List<String> _stages = [
+    'Data Received',
+    'Profile Edited',
+    'Photo Added',
+    'Sent for Print',
+    'Printing Started',
+    'Dispatched by Vendor',
+    'Delivered by Vendor',
+    'Received at School',
   ];
 
-  Widget _stageRow(ColorScheme cs, String name, String desc) {
+  /// Prototype journey tile: circle with the stage number (pending) + label +
+  /// subtext. No check/done marker (C28 — completion is not exposed).
+  Widget _stageTile(ColorScheme cs, int n, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 26,
-            height: 26,
+            width: 28,
+            height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: cs.surfaceContainerHighest,
+              border: Border.all(color: cs.outlineVariant),
             ),
-            child: Icon(Icons.circle_outlined,
-                size: 14, color: cs.onSurfaceVariant),
+            child: Text('$n',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurfaceVariant)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
+                Text(label,
                     style: TextStyle(
                         fontSize: M3Type.listSub,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
-                Text(desc,
-                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                Text('Pending — pipeline not exposed',
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Prototype summary card (Current / Print Vendor / Received By).
+  Widget _summaryCard(ColorScheme cs, String k, String v) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(k,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Text(v,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface)),
         ],
       ),
     );
@@ -563,9 +594,19 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final cls = _str('className').isEmpty ? 'Unassigned' : _str('className');
+    // Prototype "Profile Details" kv — C31 masks DOB/father/mother/contact/
+    // address from the school app, so those render honest '—' (never invented).
+    final profileFields = <MapEntry<String, String>>[
+      MapEntry('Date of Birth', '—'),
+      MapEntry('Class / Section', cls),
+      MapEntry('Father', '—'),
+      MapEntry('Mother', '—'),
+      MapEntry('Contact', '—'),
+      MapEntry('Admission ID', _str('admissionNo')),
+      MapEntry('Address', '—'),
+    ];
+    // C30 · C31 live school-visible record (prototype recordBlock parity).
     final fields = <MapEntry<String, String>>[
-      MapEntry('Admission No', _str('admissionNo')),
-      MapEntry('Class', cls),
       MapEntry('Roll No', _str('rollNo')),
       MapEntry('Gender', _str('gender')),
       MapEntry('Blood group', _str('bloodGroup')),
@@ -583,13 +624,54 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
           tag: _str('admissionNo'),
         ),
         const SizedBox(height: 16),
-        SectionHead('ID card journey'),
+        SectionHead('Profile Details'),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            for (final st in _stages) _stageRow(cs, st.$1, st.$2),
+            PrKvTable(rows: profileFields),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionHead('Student record (C30 · C31)'),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            PrKvTable(rows: fields),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionHead('Full Status Bar'),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                  value: 0,
+                  minHeight: 8,
+                  backgroundColor: cs.surfaceContainerHighest,
+                  color: cs.primary),
+            ),
             const SizedBox(height: 8),
+            Text('— / 8 · —%',
+                style: TextStyle(
+                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < _stages.length; i++)
+              _stageTile(cs, i + 1, _stages[i]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: _summaryCard(cs, 'Current', '—')),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: _summaryCard(cs, 'Print Vendor', 'Not assigned')),
+              const SizedBox(width: 8),
+              Expanded(child: _summaryCard(cs, 'Received By', 'Awaiting')),
+            ]),
+            const SizedBox(height: 12),
             PrBanner(
               icon: Icons.info_outline,
               child: const Text(
@@ -602,26 +684,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
           ],
         ),
         const SizedBox(height: 16),
+        SectionHead('Quick links'),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Student record (C30 · C31)',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 12),
-            PrKvTable(rows: fields),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Quick links',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               PrActionChip('Attendance', icon: Icons.event_available_outlined),
               PrActionChip('Proofs', icon: Icons.fact_check_outlined),

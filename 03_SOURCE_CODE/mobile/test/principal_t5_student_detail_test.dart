@@ -41,6 +41,18 @@ Map<String, dynamic> _student() => <String, dynamic>{
       'className': 'Grade 6 - A',
     };
 
+// The prototype's exact 8-stage journey (tracker_mobile.html STAGES).
+const List<String> _stages = [
+  'Data Received',
+  'Profile Edited',
+  'Photo Added',
+  'Sent for Print',
+  'Printing Started',
+  'Dispatched by Vendor',
+  'Delivered by Vendor',
+  'Received at School',
+];
+
 void main() {
   Future<void> pumpDetail(WidgetTester tester, {Api? api}) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -60,16 +72,51 @@ void main() {
     while (tester.takeException() != null) {}
   }
 
-  testWidgets('T5 renders the ID-card journey section (prototype T5 parity)',
+  testWidgets('T5 renders the prototype sections in order (prototype parity)',
       (tester) async {
     await pumpDetail(tester);
 
-    expect(find.text('ID card journey'), findsOneWidget,
-        reason: 'the T5 connected detail must show the ID-card journey rail');
-    expect(find.text('Data Received'), findsOneWidget,
-        reason: 'the 8-stage journey rail starts at Data Received');
-    expect(find.text('Received at School'), findsOneWidget,
-        reason: 'the 8-stage journey rail ends at Received at School (C26)');
+    final profile = find.text('Profile Details');
+    final record = find.text('Student record (C30 · C31)');
+    final statusBar = find.text('Full Status Bar');
+    final quickLinks = find.text('Quick links');
+
+    expect(profile, findsOneWidget,
+        reason: 'prototype openDetail opens with Profile Details');
+    expect(record, findsOneWidget,
+        reason: 'the role record (recordBlock) sits after Profile Details');
+    expect(statusBar, findsOneWidget,
+        reason: 'the Full Status Bar (trackBlock) is the tracking core of T5');
+    expect(quickLinks, findsOneWidget,
+        reason: 'the C24 Edit action surface is preserved');
+
+    // Section order must match the prototype: Profile → record → Status Bar.
+    final yProfile = tester.getTopLeft(profile).dy;
+    final yRecord = tester.getTopLeft(record).dy;
+    final yStatus = tester.getTopLeft(statusBar).dy;
+    expect(yProfile < yRecord, isTrue,
+        reason: 'Profile Details must come before the record (prototype order)');
+    expect(yRecord < yStatus, isTrue,
+        reason: 'the record must come before the Full Status Bar (prototype order)');
+  });
+
+  testWidgets('T5 Full Status Bar renders the 8-stage rail + honest count',
+      (tester) async {
+    await pumpDetail(tester);
+
+    for (final s in _stages) {
+      expect(find.text(s), findsOneWidget,
+          reason: 'the 8-stage journey must render "$s" (prototype STAGES)');
+    }
+    expect(find.text('— / 8 · —%'), findsOneWidget,
+        reason: 'stage count is honest "—/8", never a demo "3 of 8" (C28)');
+    expect(find.text('Current'), findsOneWidget);
+    expect(find.text('Print Vendor'), findsOneWidget);
+    expect(find.text('Received By'), findsOneWidget);
+    expect(find.text('Not assigned'), findsOneWidget,
+        reason: 'Print Vendor summary is neutral-honest (no data yet)');
+    expect(find.text('Awaiting'), findsOneWidget,
+        reason: 'Received By summary is neutral-honest (no data yet)');
   });
 
   testWidgets('T5 journey is C28-honest — no fabricated stage progress',
@@ -79,9 +126,29 @@ void main() {
     expect(find.byIcon(Icons.check), findsNothing,
         reason: 'no stage may show a done checkmark — the production pipeline '
             'is not exposed by any read endpoint yet (C28)');
-    expect(find.textContaining('not exposed'), findsOneWidget,
+    expect(find.text('Pending — pipeline not exposed'), findsNWidgets(8),
+        reason: 'every journey tile is pending-honest, never a demo "done"');
+    expect(find.textContaining('not exposed'), findsWidgets,
         reason: 'the honest empty state must name the backend gap, not invent '
             'a demo "3 of 8 done" journey');
+    expect(find.textContaining('3 of 8'), findsNothing,
+        reason: 'no fabricated stage count may appear');
+  });
+
+  testWidgets('T5 Profile Details masks C31 fields honestly', (tester) async {
+    await pumpDetail(tester);
+
+    expect(find.text('Date of Birth'), findsOneWidget);
+    expect(find.text('Class / Section'), findsOneWidget);
+    expect(find.text('Father'), findsOneWidget);
+    expect(find.text('Mother'), findsOneWidget);
+    expect(find.text('Contact'), findsOneWidget);
+    expect(find.text('Address'), findsOneWidget);
+    // C31: parent phone/address/DOB are masked → honest '—' (never invented).
+    expect(find.text('—'), findsWidgets,
+        reason: 'DOB/Father/Mother/Contact/Address render the C31 mask, not a value');
+    expect(find.text('Grade 6 - A'), findsWidgets,
+        reason: 'Class/Section comes from the live roster row');
   });
 
   testWidgets('T5 keeps the C30/C31 record + live Edit chip (no regression)',
