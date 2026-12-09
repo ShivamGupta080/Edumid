@@ -1,8 +1,11 @@
-SESSION: directive run 31 (2026-12-09 IST) - P1-5 Migration Approval Pack drafted (docs-only, NO SQL, no migration)
-START: 2026-12-09T22:50 IST (claimed run-30 lock, RUN COMPLETE/released, heartbeat 22:00 stale >45min)
-HEARTBEAT: 2026-12-09T22:52 IST
-STATUS: RUN COMPLETE
-lock: released
+SESSION: directive run 32 (2026-12-09 IST) - SWEEP re-verify (no unblocked non-gated build item)
+START: 2026-12-09T23:30 IST (claimed run-31 lock, RUN COMPLETE/released, heartbeat 22:52 stale >45min)
+HEARTBEAT: 2026-12-09T23:32 IST
+STATUS: IN_PROGRESS
+lock: held (run 32)
+note-run32: directive SHA aa15ff31…438d2f UNCHANGED. HEAD 647c9c5. Owner/sibling in-flight dirty files
+  respected, NOT staged (teacher_app_prototype.html = owner; owner/owner_screens/principal/school/sp .dart +
+  untracked principal_*filter.dart + M8_PERFORMANCE_BENCHMARK.md = sibling). This run = backend SWEEP lane.
 note-run31: §17.1 SHA aa15ff31…438d2f UNCHANGED. HEAD 718d66a. A PARALLEL sibling is ACTIVE on the
   mobile lane (principal_app.dart / school_app.dart / sp_app.dart modified + UNTRACKED
   principal_status_filter.dart + test) and owner teacher_app_prototype.html is dirty (+504/-15) —
