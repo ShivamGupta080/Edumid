@@ -1,10 +1,37 @@
-SESSION: directive run 22 (2026-12-09 IST) - P1-8 Vendor social/share D7 privacy guard (§20.12(8), §20.7/D7) DONE_VERIFIED
-START: 2026-12-09T11:06:00Z (16:36 IST 2026-12-09)
-HEARTBEAT: 2026-12-09T11:06:00Z (16:36 IST 2026-12-09)
-STATUS: RUN COMPLETE — P1-8 DONE_VERIFIED (commit 716bb59). Released lock.
-NOTE: P1-6-remaining backend read-tests SKIPPED → sibling-in-flight (their uncommitted
-school-data.service.ts owns the resolveReadCampuses/campusFilter region). Took next non-gated
-item P1-8 (vendor D7 privacy guard, §20.7) — pure fn, NO migration. social-guard.spec 16/16;
-tsc exit 0. Known RED NOT-mine: 5 school-data.* fails = sibling's uncommitted SchoolDataService.
-NEXT: P1-6 Owner/SP mobile sub-screens (clean Flutter lane) — check not sibling-in-flight.
-P1-4 + P1-5 remain owner-gated (§17.4 migration approval).
+SESSION: directive run 23 (2026-12-09 IST) - P1-6 remaining: Owner/SP mobile sub-screens
+START: 2026-12-09T17:24 IST (claimed run-22 lock, RUN COMPLETE released)
+HEARTBEAT: 2026-12-09T17:39 IST
+STATUS: RUN COMPLETE
+lock: released
+summary: RUN 23 — P1-6 remainder (§20.12(6) Owner/SP cross-campus ACCESS read + Owner USER ACCESS screen).
+  Claimed run-22 lock. §17.1 SHA aa15ff31…438d2f UNCHANGED (re-verified end of run). HEAD advanced via siblings
+  (206c57a cross-campus WRITES + cf0d65e P1-8 docs); backend/src + web CLEAN; 02_DESIGN dirty = ONLY owner's
+  pre-existing teacher_app_prototype.html edit (+504/−15), respected (§17.2).
+  Audited the 3 queued Owner sub-screens against the REAL backend (flutter-role-app "grep route + READ guard"):
+    projects → NO GET /api/client/projects; projects.controller.ts = vendor-scoped POST/PATCH only. CORRECT, left honest-blocked.
+    studio   → design.* all vendor/client-scoped; platform Owner carries neither; 7-stage workflow needs design-project context. CORRECT, left honest-blocked.
+    access   → kAccess reason ("only GET /auth/contexts, cannot list users") FLATLY WRONG — GET /school/access EXISTED (list + restrict/deactivate/force-logout/activate); REAL gap = single-campus `WHERE u.client_id=$1` that 403'd/NO_CLIENT_SCOPE'd the Owner's platform token.
+  Backend d733d14 (school-access.controller.ts + .spec.ts): listAccess resolves a campus SET via new resolveReadCampuses
+  (mirrors ba550be: super_admin→ALL live campuses; super_principal→OWN user_campuses empty-not-leak; others→[token campus])
+  filtered client_id = ANY($1::uuid[]). NEW VIEW_AUTHORITIES = NATIVE_AUTHORITIES + super_admin gates listAccess ONLY —
+  Owner can VIEW cross-campus, gains NO write governance (mutators still NATIVE_AUTHORITIES + assertGovernableTarget; C66 holds).
+  TDD RED→GREEN watched-fail: (g) cross-campus listAccess (5 tests); RED showed Owner/SP NO_CLIENT_SCOPE + old literal client_id=$1.
+  Fixed 2 real issues surfaced by RED (Owner not in NATIVE_AUTHORITIES → added VIEW_AUTHORITIES; (f) tenant-isolation test pinned
+  literal single-campus SQL → assert equivalent client_id = any( + ['c1'], relocated users query). GREEN: school-access.spec 19/19;
+  tsc -p tsconfig.json --noEmit exit 0.
+  Mobile 54e9e2e (api.dart, owner_app.dart, owner_screens.dart, test/owner_access_wiring_test.dart): NEW schoolAccess() stamped on
+  the shared _schoolList helper → GET /school/access. NEW OwnerAccessScreen (PrAsync over live read, mirrors OwnerActivityScreen)
+  renders real name/role/status/active-sessions, honest — (C28) for absent fields, honest empty state naming campus scope, READ-ONLY
+  banner (restrict/deactivate Principal-only per C66, not exposed). Removed now-false kAccess constant + dead duplicate 'access'
+  blocked case (compile error once kAccess deleted — caught by full flutter analyze). owner_access_wiring_test.dart 3/3.
+  Fresh verification: flutter analyze 0 errors (546 pre-existing info-lints; grep error-count=0); FULL flutter test 262/262 GREEN exit 0
+  (up from 259). Backend `jest school`: school-access + rbac-repair + audit + grants PASS; 4 school-data.* suites still RED.
+  KNOWN RED NOT-MINE (proven): git stash push -- school-access.* → re-ran school-data.service on clean HEAD → still 2 failed / 5 passed →
+  pre-existing sibling SchoolDataService RED, unrelated to this diff. Stash popped, files restored intact.
+  Live E3 of the access route DEFERRED honestly (E2 unit/contract only). VC unchanged 27/37 ≈ 73% (P1-6 is a §20.12 Phase-1 build item,
+  not a frozen-denominator row). §17.7 satisfied (≥1 real build item = d733d14 + 54e9e2e, code+tests). Committed ONLY my 2 backend + 4
+  mobile files (git diff --cached verified exactly my set twice); owner/sibling in-flight files respected, NOT staged. SGR-040 filed.
+  Queue/ledger/checkpoint/status updated.
+  next: no unblocked non-gated Phase-1 build item remains — P1-4 + P1-5 owner-gated (§17.4 migration pack); P1-6 projects/studio VERIFIED
+  genuinely blocked (need NEW Owner-scoped endpoints = a scope decision). Next run → live-verify the P1-6 access read (E2→E3), or a
+  §11.3.3 SWEEP, or await owner migration-pack approval to unblock P1-4/P1-5.
