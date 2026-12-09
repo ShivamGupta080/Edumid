@@ -15,6 +15,15 @@ export type CorrectionStatus = (typeof CORRECTION_STATUSES)[number];
 export const RAISER_ROLES = ['student', 'parent', 'teacher'] as const;
 export type RaiserRole = (typeof RAISER_ROLES)[number];
 
+/**
+ * Flow B fault attribution (owner decision D1 §20.1 + D9 §20.9). When the fault
+ * is the TEACHER's, the correction must ESCALATE to a higher authority (Principal
+ * / VP / Coordinator) — a teacher can never approve a correction of their own
+ * fault. Any other value (or null) is the normal class-teacher-approved path.
+ */
+export const FAULT_PARTIES = ['student', 'parent', 'teacher', 'school', 'other'] as const;
+export type FaultParty = (typeof FAULT_PARTIES)[number];
+
 /** POST /corrections — a student / parent / teacher raises a data correction. */
 export class CreateCorrectionDto {
   @IsUUID() student_id!: string;
@@ -23,6 +32,7 @@ export class CreateCorrectionDto {
   @IsOptional() @IsString() new_value?: string; // CORRECT data (filled below)
   @IsOptional() @IsString() evidence_ref?: string; // C9=B dedicated correction evidence
   @IsOptional() @IsIn(RAISER_ROLES) raised_by_role?: RaiserRole;
+  @IsOptional() @IsIn(FAULT_PARTIES) fault_party?: FaultParty; // 'teacher' → escalate to higher authority (D1/D9)
   @IsOptional() @IsString() note?: string;
 }
 

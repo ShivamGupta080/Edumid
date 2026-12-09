@@ -10,6 +10,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import {
   CreateCorrectionDto,
+  FaultParty,
   ListCorrectionsQuery,
   RejectCorrectionDto,
   TeacherApproveCorrectionDto,
@@ -28,8 +29,16 @@ import {
  *                self-raise on their own data fault is reviewed by the same
  *                teacher (teacher_id = the reviewing teacher, checked against
  *                user_classes).
+ *   • TEACHER-FAULT ESCALATION (D1 §20.1 / D9 §20.9) — when the fault is the
+ *                TEACHER's (fault_party='teacher'), a teacher can NEVER approve
+ *                a correction of their own fault: teacher-approve is refused and
+ *                the correction ESCALATES to a higher authority (Principal / VP /
+ *                Coordinator) who signs it off directly, before it reaches the
+ *                vendor.
  *   • SIGN-OFF — ANY of {Principal, Vice Principal, Super Principal,
- *                Coordinator}, NO threshold; requires teacher approval first.
+ *                Coordinator}, NO threshold; requires teacher approval first,
+ *                EXCEPT a teacher-fault correction which the higher authority
+ *                approves directly (the teacher cannot approve their own fault).
  *                After sign-off, if the locked proof is invalid (C7/C36) the
  *                proof is revised → the correction becomes a Type-2 reprint.
  *   • UPDATE   — PUT /corrections/:id revises the corrected data / a revised
@@ -128,8 +137,8 @@ export class CorrectionsService {
     const r = await this.pool.query(
       `INSERT INTO correction_requests
          (student_id, class_id, old_value, new_value, evidence_ref, raised_by, raised_by_role,
-          client_id, project_id, field, note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+          client_id, project_id, field, note, fault_party)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
       [
         dto.student_id,
         s.class_id,
@@ -142,6 +151,7 @@ export class CorrectionsService {
         s.project_id ?? null,
         dto.field,
         dto.note ?? null,
+        (dto.fault_party ?? null) as FaultParty | null,
       ],
     );
     await this.audit(r.rows[0].id, 'create', user.sub, null, 'pending', {
@@ -149,6 +159,7 @@ export class CorrectionsService {
       old_value: oldValue,
       new_value: dto.new_value ?? null,
       raised_by_role: raiserRole,
+      fault_party: dto.fault_party ?? null,
     });
     return { data: this.projectCorrection(r.rows[0]) };
   }
@@ -158,8 +169,12 @@ export class CorrectionsService {
   /**
    * POST /corrections/:id/teacher-approve — the CLASS-SCOPED teacher reviews and
    * approves (C24). Only a teacher assigned to the correction's class (via
-   * user_classes) may approve; a teacher self-raise on their own data fault is
-   * reviewed by the same teacher. Requires the correction to still be pending.
+   * user_classes) may approve. Requires the correction to still be pending.
+   *
+   * TEACHER-FAULT ESCALATION (D1 §20.1 / D9 §20.9): a teacher can NEVER approve a
+   * correction of their OWN fault. When fault_party='teacher' the class teacher is
+   * refused here and the correction must be signed off by a higher authority
+   * (Principal / VP / Coordinator) instead — see signOff().
    */
   async teacherApprove(user: AuthedUser, id: string, dto: TeacherApproveCorrectionDto = {}) {
     if (user?.role !== 'teacher' && !this.isSuperAdmin(user)) {
@@ -173,6 +188,14 @@ export class CorrectionsService {
       throw new BadRequestException({
         code: 'NOT_PENDING',
         message: 'Only a pending correction may be teacher-approved (C24)',
+      });
+    }
+    // D1/D9: the at-fault teacher cannot approve their own fault → escalate.
+    if (row.fault_party === 'teacher' && !this.isSuperAdmin(user)) {
+      throw new ForbiddenException({
+        code: 'TEACHER_FAULT_ESCALATION_REQUIRED',
+        message:
+          'A teacher-fault correction must be approved by a higher authority (Principal/VP/Coordinator); a teacher cannot approve their own fault (D1)',
       });
     }
     // C24 class scope: the teacher must be assigned to the student's class.
@@ -203,8 +226,11 @@ export class CorrectionsService {
 
   /**
    * POST /corrections/:id/sign-off — ANY of {Principal, VP, Super Principal,
-   * Coordinator}, NO threshold (owner ruling). Requires teacher approval first.
-   * After sign-off, an invalid locked proof (C7/C36) is revised → Type-2 reprint.
+   * Coordinator}, NO threshold (owner ruling). Requires teacher approval first —
+   * EXCEPT a TEACHER-FAULT correction (fault_party='teacher'): the teacher cannot
+   * approve their own fault (D1/D9), so the higher authority signs it off
+   * directly from `pending`. After sign-off, an invalid locked proof (C7/C36) is
+   * revised → Type-2 reprint.
    */
   async signOff(user: AuthedUser, id: string) {
     if (!this.isSignOffApprover(user)) {
@@ -214,10 +240,16 @@ export class CorrectionsService {
       });
     }
     const row = await this.loadScoped(user, id);
-    if (row.status !== 'teacher_approved') {
+    const teacherFault = row.fault_party === 'teacher';
+    const statusOk = teacherFault
+      ? row.status === 'pending' || row.status === 'teacher_approved'
+      : row.status === 'teacher_approved';
+    if (!statusOk) {
       throw new BadRequestException({
         code: 'TEACHER_APPROVAL_REQUIRED',
-        message: 'A correction must be teacher-approved before final sign-off',
+        message: teacherFault
+          ? 'A teacher-fault correction is awaiting higher-authority sign-off (Principal/VP/Coordinator)'
+          : 'A correction must be teacher-approved before final sign-off',
       });
     }
     const upd = await this.pool.query(
@@ -357,6 +389,7 @@ export class CorrectionsService {
       evidence_ref: row.evidence_ref ?? null,
       raised_by: row.raised_by ?? null,
       raised_by_role: row.raised_by_role ?? null,
+      fault_party: row.fault_party ?? null,
       note: row.note ?? null,
       teacher_id: row.teacher_id ?? null,
       teacher_approved_at: row.teacher_approved_at ?? null,

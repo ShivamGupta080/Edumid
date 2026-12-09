@@ -60,7 +60,7 @@ describe('CorrectionsService', () => {
   }
 
   /** Load a correction row (scoped by the caller's client). */
-  function correctionHandler(opts: { status?: string; clientId?: string; teacherId?: string | null; signedOffBy?: string | null; raisedBy?: string } = {}) {
+  function correctionHandler(opts: { status?: string; clientId?: string; teacherId?: string | null; signedOffBy?: string | null; raisedBy?: string; faultParty?: string | null } = {}) {
     return (sql: string) =>
       sql.includes('FROM correction_requests cc') && sql.includes('WHERE cc.id =')
         ? {
@@ -77,6 +77,7 @@ describe('CorrectionsService', () => {
                 teacher_id: opts.teacherId ?? null,
                 signed_off_by: opts.signedOffBy ?? null,
                 raised_by: opts.raisedBy ?? 'user-parent',
+                fault_party: opts.faultParty ?? null,
               },
             ],
           }
@@ -163,6 +164,66 @@ describe('CorrectionsService', () => {
     const pool = mockPool();
     const svc = new CorrectionsService(pool as any);
     await expect(svc.teacherApprove(principal, 'cor-1', { note: 'x' })).rejects.toThrow(ForbiddenException);
+  });
+
+  // ── Flow B teacher-fault escalation (D1 §20.1 / D9 §20.9) ──
+
+  it('a teacher CANNOT teacher-approve a correction whose fault is the teacher’s (D1: a teacher never approves their own fault)', async () => {
+    const pool = mockPool([correctionHandler({ status: 'pending', faultParty: 'teacher' })]);
+    const svc = new CorrectionsService(pool as any);
+    await expect(svc.teacherApprove(teacher, 'cor-1', { note: 'self-approve' })).rejects.toThrow(ForbiddenException);
+    // No teacher.approve is written — the correction is NOT approved by the at-fault teacher.
+    expect(pool.calls.some((c) => c.sql.includes('UPDATE correction_requests'))).toBe(false);
+  });
+
+  it('a teacher-fault correction ESCALATES to a higher authority: Principal/VP/Coordinator signs off directly from pending (D1/D9)', async () => {
+    for (const approver of [principal, vp, coordinator]) {
+      const pool = mockPool([
+        correctionHandler({ status: 'pending', faultParty: 'teacher' }),
+        (sql: string, params: any[]) =>
+          sql.includes('UPDATE correction_requests') && sql.includes("status = 'signed_off'")
+            ? { rows: [{ id: 'cor-1', status: 'signed_off', signed_off_by: params[0], signed_off_at: new Date() }] }
+            : undefined,
+      ]);
+      const svc = new CorrectionsService(pool as any);
+      const res = await svc.signOff(approver, 'cor-1');
+      expect(res.data.status).toBe('signed_off');
+      expect(res.data.signed_off_by).toBe(approver.sub);
+      const audit = pool.calls.find((c) => c.sql.includes('INTO correction_audit'));
+      expect(audit?.params?.[1]).toBe('sign_off');
+    }
+  });
+
+  it('a teacher still cannot sign off a teacher-fault correction (escalation is to a HIGHER authority only)', async () => {
+    const pool = mockPool([correctionHandler({ status: 'pending', faultParty: 'teacher' })]);
+    const svc = new CorrectionsService(pool as any);
+    await expect(svc.signOff(teacher, 'cor-1')).rejects.toThrow(ForbiddenException);
+  });
+
+  it('raise records the teacher-fault attribution (fault_party) supplied by the requester', async () => {
+    const pool = mockPool([
+      studentHandler(),
+      (sql: string, params: any[]) =>
+        sql.includes('INTO correction_requests')
+          ? {
+              rows: [
+                {
+                  id: 'cor-9', student_id: 'student-1', class_id: 'class-1', project_id: 'project-1',
+                  client_id: 'client-1', field: 'full_name', old_value: params[2], new_value: params[3],
+                  raised_by: params[5], raised_by_role: 'teacher', fault_party: params[11], status: 'pending',
+                },
+              ],
+            }
+          : undefined,
+    ]);
+    const svc = new CorrectionsService(pool as any);
+    const res = await svc.raise(teacher, {
+      student_id: 'student-1', field: 'full_name', new_value: 'Aarav S Sharma',
+      raised_by_role: 'teacher', fault_party: 'teacher',
+    });
+    expect(res.data.fault_party).toBe('teacher');
+    const ins = pool.calls.find((c) => c.sql.includes('INTO correction_requests'))!;
+    expect(ins.params).toContain('teacher'); // fault_party stamped for escalation
   });
 
   // ── final sign-off (any of the set, no threshold) ──

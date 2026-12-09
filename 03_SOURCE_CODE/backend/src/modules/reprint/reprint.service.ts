@@ -872,6 +872,13 @@ export class ReprintService {
    * confirmed the charge + reason (C57). Requires the reprint to already be
    * billable (i.e. a school responsibility resolved WITH the charge communicated);
    * free replacements and held reprints are never billed to the school.
+   *
+   * D1 §20.1 (cost): the reprint cost is paid by the SCHOOL, so billing also
+   * raises a client INVOICE for the reprint's own computed total_charge (no
+   * invented price) under the EXISTING invoice rules. That invoice is what makes
+   * the charge visible to the Accountant (GET /client/invoices, client-scoped)
+   * and vendor finance (GET /clients/:id/invoices + reconciliation). A non-billable
+   * reprint raises no invoice — nothing is charged to the school (C38).
    */
   async bill(user: AuthedUser, id: string, dto: BillReprintDto) {
     if (!this.isApprover(user)) {
@@ -889,7 +896,7 @@ export class ReprintService {
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const rr = await this.pool.query(
-      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
+      `SELECT r.*, c.id AS client_id ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
       [...scope.params, id],
     );
     const row = rr.rows[0];
@@ -912,11 +919,38 @@ export class ReprintService {
         WHERE id = $2 RETURNING *`,
       [user.sub, id],
     );
+    // D1 §20.1: expose the school reprint charge as a client invoice so the
+    // Accountant + vendor finance see it. Uses the reprint's OWN total_charge.
+    const invoiceNo = await this.createSchoolChargeInvoice(row);
     await this.audit(id, 'bill', user.sub, row.status, 'billed', {
       total_charge: row.total_charge === null ? null : Number(row.total_charge),
       school_confirmed: true,
+      invoice_no: invoiceNo,
     });
     return { data: this.projectRequest(upd.rows[0]) };
+  }
+
+  /**
+   * D1 §20.1 cost — raise the client INVOICE for a school-billable reprint so the
+   * charge is EXPOSED to the Accountant (GET /client/invoices) and vendor finance
+   * (GET /clients/:id/invoices, reconciliation). The amount is the reprint's own
+   * computed total_charge (never an invented price); kind='reprint' marks it as a
+   * reprint charge; status='issued' so it surfaces under the existing invoice
+   * rules. Returns the system invoice_no, or null when there is nothing chargeable
+   * (no school / no positive total) — never a fabricated charge.
+   */
+  private async createSchoolChargeInvoice(row: any): Promise<string | null> {
+    const amount = row.total_charge === null || row.total_charge === undefined ? 0 : Number(row.total_charge);
+    if (!row.client_id || !Number.isFinite(amount) || amount <= 0) return null;
+    const seq = await this.pool.query(`SELECT nextval('invoice_no_seq') AS n`);
+    if (!seq.rows[0]) return null; // no invoice sequence → do not fabricate a charge
+    const invoiceNo = `INV${seq.rows[0].n}`;
+    await this.pool.query(
+      `INSERT INTO invoices (project_id, client_id, invoice_no, kind, status, amount, issued_at)
+       VALUES ($1,$2,$3,'reprint','issued',$4,now())`,
+      [row.project_id ?? null, row.client_id, invoiceNo, amount],
+    );
+    return invoiceNo;
   }
 
   // ───────────────────────── C38 listing + report ─────────────────────────

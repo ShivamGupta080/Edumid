@@ -462,6 +462,50 @@ describe('ReprintService', () => {
       .rejects.toThrow(BadRequestException);
   });
 
+  // ── D1 §20.1 cost: the school reprint charge is EXPOSED to Accountant + vendor finance ──
+
+  it('billing a school reprint creates a client INVOICE so the charge is visible to the Accountant and vendor finance (D1)', async () => {
+    const billableRow = {
+      id: 'rp-1', order_id: 'order-1', project_id: 'project-1', client_id: 'client-1',
+      status: 'approved', billable: true, total_charge: '30', quantity: 3,
+    };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...billableRow, status: 'billed', billed_at: 'now' }] } : undefined),
+      (sql: string) => (sql.includes('nextval') ? { rows: [{ n: 100123 }] } : undefined),
+      (sql: string, params: any[]) =>
+        sql.includes('INTO invoices')
+          ? { rows: [{ id: 'inv-1', invoice_no: params[2], amount: params[4] }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).bill(superAdmin, 'rp-1', { school_confirmed: true });
+    expect(res.data.status).toBe('billed');
+    const inv = pool.calls.find((c) => c.sql.includes('INTO invoices'));
+    expect(inv).toBeDefined();
+    // The charge uses the reprint's OWN computed total (no invented price), for the reprint's school.
+    expect(inv!.params).toContain('client-1');           // client_id → the school
+    expect(inv!.params).toContain('project-1');           // project_id
+    expect(inv!.params).toContain('INV100123');           // system invoice_no
+    expect(inv!.params).toContain(30);                    // amount = reprint total_charge
+    expect(inv!.sql).toContain("'reprint'");              // invoice kind marks it as a reprint charge
+    expect(inv!.sql).toContain("'issued'");               // issued → surfaces to Accountant + vendor finance
+  });
+
+  it('a free (non-billable) reprint creates NO invoice — nothing is charged to the school (C38)', async () => {
+    const freeRow = {
+      id: 'rp-2', order_id: 'order-1', project_id: 'project-1', client_id: 'client-1',
+      status: 'approved', billable: false, total_charge: null, quantity: 2,
+    };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [freeRow] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...freeRow, status: 'billed' }] } : undefined),
+    ]);
+    // bill() rejects a non-billable reprint outright, so no invoice can be raised.
+    await expect(new ReprintService(pool as any).bill(superAdmin, 'rp-2', { school_confirmed: true }))
+      .rejects.toThrow(BadRequestException);
+    expect(pool.calls.some((c) => c.sql.includes('INTO invoices'))).toBe(false);
+  });
+
   // ── audit on adjustment (C31/C57) ──
 
   it('re-resolving a decided reprint is an audited ADJUSTMENT capturing the quantity change (C31)', async () => {
