@@ -8,12 +8,12 @@
 | Stage | Scope | Status | Notes |
 |---|---|---|---|
 | A — Project audit | repo, app, prototypes, APIs, DB, decisions | IN_PROGRESS | See audit findings below |
-| B — Requirement mapping | screen/button/API/workflow/DB/permission inventories | IN_PROGRESS | Inventories below |
-| C — Architecture & contracts | reuse approved arch, define missing contracts | NOT_STARTED | |
-| D — Full implementation | all screens/interactions/APIs/business rules | IN_PROGRESS | App was already substantially built |
-| E — Integration | frontend↔backend, contracts, auth, persistence | IN_PROGRESS | 36 API methods wired across 8 files |
-| F — Quality assurance | analyze/tests/e2e/prototype compliance | IN_PROGRESS | 21/21 class-deletion acceptance tests pass |
-| G — Final completion audit | requirement↔implementation, buttons, APIs, workflows | NOT_STARTED | |
+| B — Requirement mapping | screen/button/API/workflow/DB/permission inventories | IN_PROGRESS | Inventories below; 146-interaction audit + 49-screen compliance RE-AUDITED against current code (through 0ccac6a) |
+| C — Architecture & contracts | reuse approved arch, define missing contracts | IN_PROGRESS | **B5 direct-checkout architecture proposal COMPLETE** (`B5_CHECKOUT_ARCHITECTURE.md`) — design only, NOT implemented |
+| D — Full implementation | all screens/interactions/APIs/business rules | BLOCKED | **Phase 1 NOT AUTHORIZED (RCN-12 Option 2).** No implementation authorised; app was already substantially built (preserved untouched) |
+| E — Integration | frontend↔backend, contracts, auth, persistence | IN_PROGRESS | 34 distinct api methods live-called across principal screens (live-wired files: addclass, extras, ops, members, vorder, forms, live_tracking, app) |
+| F — Quality assurance | analyze/tests/e2e/prototype compliance | BLOCKED | 21/21 class-deletion acceptance tests passed (owner policy); full e2e + `62/62` re-run blocked by **B4 (Postgres crash)**; live verification deferred by owner |
+| G — Final completion audit | requirement↔implementation, buttons, APIs, workflows | NOT_STARTED | Blocked on Phase 1 authorisation |
 
 ## Stage A — audit findings (2026-12-02)
 
@@ -37,11 +37,16 @@
 
 ## Current focus
 
-- Build the full inventory set (this folder) — SCREEN, BUTTON, API, DB, WORKFLOW, PERMISSION.
-- Audit the 146 prototype `data-act` interactions against the app; close dead/missing ones.
-- Per-screen prototype compliance pass.
+**This engagement = READ-ONLY AUDIT + DESIGN (Phase 1 NOT authorized — RCN-12 Option 2).** Completed this pass:
+- **Deliverable 1** — 146-interaction audit, re-verified against current code: `BUTTON_INTERACTION_INVENTORY.md`.
+- **Deliverable 2** — screen-by-screen compliance, all 49 screens: `PROTOTYPE_COMPLIANCE.md`.
+- **Deliverable 3** — B5 direct-checkout architecture proposal: `B5_CHECKOUT_ARCHITECTURE.md` (design only).
+- **Deliverable 4** — prioritised dependency + blocker register: `BLOCKERS_AND_DECISIONS.md`.
+- **Deliverable 5+6** — implementation roadmap + owner decisions required: `IMPLEMENTATION_ROADMAP.md`.
+- **Next:** owner reviews the deliverables + authorises Phase 1 (GATE-1) and the amendment batch (GATE-2) before ANY build. See `IMPLEMENTATION_ROADMAP.md`.
 
 ## Session log
 
-- 2026-12-02: Stage A audit run. 49/49 screens confirmed present. api/method + per-file wiring
-  inventory extracted. Tracker initialized.
+- 2026-12-02: Stage A audit run. 49/49 screens confirmed present. api/method + per-file wiring inventory extracted. Tracker initialized.
+- 2026-12-02: **RCN-12 Option 2 decision recorded** (Phase 1 NOT authorized; existing implementation preserved untouched) — `OWNER_REVIEW_DECISIONS.md` §F. Canonical corrections to `PROJECT_STATUS.md` + `m1-foundation-design.md` prepared as proposed patches F-1/F-2 (NOT applied).
+- 2026-12-02: Read-only 146-interaction audit + 49-screen compliance re-run against current code (corrected stale Stage-B entries for proofs sign-off, complaints escalate/close, notices mark-all-read, classes Add Class). B5 direct-checkout architecture proposal written. Blocker register re-prioritised. Implementation roadmap + owner-decision list produced. **No source/prototype/DB change; nothing committed.**
