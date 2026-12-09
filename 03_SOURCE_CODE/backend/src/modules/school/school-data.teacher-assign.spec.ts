@@ -25,7 +25,9 @@ describe('SchoolDataService — teacher class assignment (P-112)', () => {
       connect: jest.fn().mockResolvedValue(conn),
       query: jest.fn((sql: string, params: unknown[]) => {
         if (sql.includes('FROM users u')) {
-          return { rows: teacherExists ? [{ id: params[0] }] : [] };
+          // Teacher row carries its OWN campus (client_id) — the cross-campus
+          // write audit targets the teacher's campus, not the caller's.
+          return { rows: teacherExists ? [{ id: params[0], client_id: 'c1' }] : [] };
         }
         if (sql.includes('FROM classes c')) {
           return { rows: (params[0] as string[]).slice(0, ownClassCount).map((id) => ({ id })) };

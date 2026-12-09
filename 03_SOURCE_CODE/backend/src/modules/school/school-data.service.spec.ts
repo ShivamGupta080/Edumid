@@ -30,10 +30,14 @@ describe('SchoolDataService — complaints status validation (P-111)', () => {
   it('accepts escalated (SLA) — no VALIDATION throw (was 400 before P-111)', async () => {
     const r = await service.updateComplaintStatus(user, 'x', { status: 'escalated' } as any);
     expect(r.data.status).toBe('escalated');
-    expect(pool.query).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE complaints'),
-      ['escalated', 'x', 'c1'],
-    );
+    // P1-6 cross-campus: the complaint is scoped to the caller's allowed campus
+    // SET (client_id = ANY($3::uuid[])); a single-campus caller resolves to ['c1'].
+    const call = pool.query.mock.calls.find((c: any[]) => c[0].includes('UPDATE complaints'));
+    expect(call).toBeDefined();
+    // P1-6 cross-campus: the complaint is scoped to the caller's allowed campus
+    // SET (client_id = ANY($3::uuid[])); a single-campus caller resolves to ['c1'].
+    expect(call[0]).toContain('client_id = ANY($3::uuid[])');
+    expect(call[1]).toEqual(['escalated', 'x', ['c1']]);
   });
 
   it('accepts open, resolved and closed', async () => {
@@ -96,7 +100,9 @@ describe('SchoolDataService — overview class count (not hardcoded 0)', () => {
       .find((q) => q.includes('FROM classes c'));
     expect(classQuery).toBeDefined();
     expect(classQuery).toContain('JOIN projects p ON p.id = c.project_id');
-    expect(classQuery).toContain('p.client_id = $1');
+    // P1-6 cross-campus: campus scoping is a SET filter (p.client_id = ANY($1::uuid[])),
+    // not a single-campus `p.client_id = $1`. Same project-scope, deleted-excluded semantics.
+    expect(classQuery).toContain('p.client_id = ANY($1::uuid[])');
     expect(classQuery).toContain('c.deleted_at IS NULL');
     expect(classQuery).toContain('p.deleted_at IS NULL');
   });

@@ -22,7 +22,9 @@ describe('SchoolDataService — sendForPrinting (P1-3)', () => {
     pool = { query: jest.fn() };
     pool.query.mockImplementation((sql: string) => {
       if (sql.includes('FROM students WHERE id = $1 AND client_id')) {
-        return Promise.resolve({ rows: [{ id: 's1', class_id: 'c-8a' }] });
+        // Student row carries its OWN campus (client_id) — the cross-campus
+        // audit targets the student's campus, not the caller's.
+        return Promise.resolve({ rows: [{ id: 's1', class_id: 'c-8a', client_id: 'c1' }] });
       }
       if (sql.includes("UPDATE students SET print_release_status='sent'")) {
         return Promise.resolve({ rows: [{ id: 's1', print_release_status: 'sent' }], rowCount: 1 });

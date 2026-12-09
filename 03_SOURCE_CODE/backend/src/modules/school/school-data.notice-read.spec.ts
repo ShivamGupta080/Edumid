@@ -19,13 +19,19 @@ describe('SchoolDataService — notices read state (P-114)', () => {
     (service as any).resolveClient = jest.fn().mockResolvedValue('c1');
   });
 
-  it('marks one notice read, tenant-scoped', async () => {
+  it('marks one notice read, tenant-scoped (campus-set)', async () => {
     const r = await service.markNoticeRead(user, 'n1');
     expect(r.data.id).toBe('n1');
-    expect(pool.query).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE notices'),
-      ['n1', 'c1'],
-    );
+    // P1-6 cross-campus: the notice is scoped to the caller's allowed campus SET
+    // (client_id = ANY($2::uuid[])), not a single client_id literal. A single-campus
+    // caller resolves to ['c1'] — same isolation, now a campus SET.
+    const call = pool.query.mock.calls.find((c: any[]) => c[0].includes('UPDATE notices'));
+    expect(call).toBeDefined();
+    // P1-6 cross-campus: the notice is scoped to the caller's allowed campus SET
+    // (client_id = ANY($2::uuid[])), not a single client_id literal. A single-campus
+    // caller resolves to ['c1'] — same isolation, now a campus SET.
+    expect(call[0]).toContain('client_id = ANY($2::uuid[])');
+    expect(call[1]).toEqual(['n1', ['c1']]);
   });
 
   it('rejects when the notice is not found / not owned', async () => {
