@@ -18,6 +18,8 @@ import { mintIdentityToken } from '../src/modules/student-identity/card-token';
  * phone / address; a student can only ever read their OWN card.
  */
 describe('Student identity + staff + principal finance (e2e)', () => {
+  // cold first connection (createApp + argon2 + pool spin-up) can exceed jest's 5s default — see e2e skill
+  jest.setTimeout(60000);
   let app: INestApplication;
   let pool: Pool;
   const password = 'Str0ngPass!23';
