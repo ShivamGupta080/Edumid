@@ -59,3 +59,10 @@ NOTE: To answer any of these, reply with the decision ID + your choice (e.g. "D-
 ## OPEN — 2026-12-09 (Teacher home hero test-pinned TData sample fallback)
 - **teacher_screens.dart:4-75 + teacher_home_fidelity_test.dart:18**: teacher home dashboard uses TData SAMPLE counts (assignedClasses/inScope/missPhoto/dayPct) when the overview endpoint returns empty — a C28 honesty tension, but the fidelity test EXPLICITLY PINS the fallback ('empty -> honest TData fallback').
 - **Open question for owner**: (a) keep the pinned TData placeholder (demo/graceful empty — current), or (b) change to honest '—' on empty + update the pinned fidelity test (C28-correct). The teacher OPS screens (corrections/reprints/verify/notifications/profile/timetable) are C28-clean; only the home hero is in tension.
+
+## OWNER DECISIONS — 2026-12-09 (quoted from clarify responses; recorded §17.5)
+1. **§16.4.3 Vendor social/share** — "In-scope — share/list/print-job GETs abhi wire karo" → wire vendor share/list/print-job-journey GETs + mobile screens.
+2. **§16.4.1 + C15 Accountant mobile** — "In-scope — accountant mobile screens banao" → build accountant mobile screens + backend GETs.
+3. **Staff scope L50** — "Staff ko school-wide read keys grant karo (deviates — NOT recommended)" → OWNER DEVIATES from matrix L50 OWN/assigned scope; grant staff school-wide read keys (additive migration 0040). Documented as owner decision (my recommendation was honest-blocked).
+4. **Teacher home hero** — "Pinned TData placeholder rakho (demo/graceful empty)" → KEEP pinned TData fallback (C28 tension stays, owner chose placeholder). NO code change.
+5. **Phase F e2e** — "Haan — read-only e2e approve karo (login + GET only)" → read-only probes against local :5433 approved (no writes ever, §17.3.3).
