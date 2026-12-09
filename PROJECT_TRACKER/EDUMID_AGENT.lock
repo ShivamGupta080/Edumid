@@ -1,10 +1,11 @@
-SESSION: directive run 34 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend) - ALL 40 e2e specs GREEN isolated, no defects found
-START: 2026-12-10T02:16 IST (claimed run-33 lock, RUN COMPLETE/released, heartbeat 01:44 stale >45min)
-END: 2026-12-10T02:29 IST
-HEARTBEAT: 2026-12-10T02:29 IST
+SESSION: directive run 35 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend) - ALL 40 e2e specs GREEN isolated, no defects found
+START: 2026-12-10T03:04 IST (claimed run-34 lock, RUN COMPLETE/released, heartbeat 02:29)
+END: 2026-12-10T03:22 IST
+HEARTBEAT: 2026-12-10T03:22 IST
 STATUS: RUN COMPLETE
-lock: released (run 34)
-note: directive SHA aa15ff31…438d2f UNCHANGED (re-verified). SWEEP: unit 376/376 (36 suites) exit 0 + tsc 0 +
-      ALL 40 e2e specs EACH isolated vs live PG :5433 -> 40/40 GREEN, 0 RED (no shared-DB pollution this pass).
-      NO production code touched, NO commit made (sweep-only). VC 27/37 ≈ 73% unchanged. No queue item added.
-      Owner teacher_app_prototype.html + sibling backend/mobile lanes respected, NOT staged, NOT touched. SGR-050 filed.
+lock: released (run 35)
+note: directive SHA aa15ff31…438d2f UNCHANGED (re-verified). SWEEP: tsc 0 + unit 376/376 (36 suites) exit 0 +
+      ALL 40 e2e specs EACH isolated vs live PG :5433 -> 40/40 GREEN, 0 RED (transport-driver-linkage 9/9 run
+      isolated after 600s cap split the loop). 2nd consecutive ZERO-pollution sweep. NO production code touched,
+      docs-only commit. VC 27/37 ≈ 73% unchanged. No queue item added. Owner teacher_app_prototype.html +
+      sibling backend(card-stage)/mobile(principal/owner/sp) lanes respected, NOT staged, NOT touched. SGR-051 filed.
