@@ -94,7 +94,49 @@ export class SchoolDataService {
   }
 
   /**
-   * Build a tenant WHERE fragment for a cross-campus read. `campuses` is the
+   * P1-6 cross-campus WRITE resolution (owner decision #6 — Owner+SP FULL
+   * access across ALL their OWN campuses). For a CREATE, the caller supplies
+   * the target campus via `campusId` (Owner/SP multi-campus) or omits it
+   * (single-campus role → its token client). Validates the target is in the
+   * caller's allowed set — a campus outside it → 403 NOT_IN_CAMPUS_SCOPE,
+   * never a widen. SP stays bounded to its OWN institution (§20.12).
+   */
+  private async resolveWriteCampus(
+    user: AuthedUser,
+    campusId?: string | null,
+  ): Promise<string> {
+    const allowed = await this.resolveReadCampuses(user);
+    if (allowed.length === 0) {
+      throw new ForbiddenException({
+        code: 'NO_CAMPUS_SCOPE',
+        message: 'You have no campus access to write into',
+      });
+    }
+    if (user.role === 'super_admin' || user.role === 'super_principal') {
+      // No explicit target → fall back to the caller's FIRST allowed campus
+      // (validated below). The mobile app should pass `campusId` for a
+      // deliberate write; the fallback keeps single-canvas flows working.
+      const target = campusId ?? allowed[0];
+      if (!allowed.includes(target)) {
+        throw new ForbiddenException({
+          code: 'NOT_IN_CAMPUS_SCOPE',
+          message: 'Campus outside your assigned scope',
+        });
+      }
+      return target;
+    }
+    const single = await this.resolveClient(user);
+    if (!single) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (campusId && campusId !== single) {
+      throw new ForbiddenException({
+        code: 'NOT_IN_CAMPUS_SCOPE',
+        message: 'Campus outside your assigned scope',
+      });
+    }
+    return single;
+  }
+
+  /** Build a tenant WHERE fragment for a cross-campus read. `campuses` is the
    * output of resolveReadCampuses (a non-empty-or-empty set). `client_id` is
    * the unaliased column; callers with a JOIN alias it (`.replace(...)`).
    * Empty set → ANY(empty) → 0 rows (empty-not-leak), never a widen.
@@ -107,6 +149,17 @@ export class SchoolDataService {
   private async schoolRow(user: AuthedUser): Promise<{ id: string; name: string; school_code: string } | null> {
     const clientId = await this.resolveClient(user);
     if (!clientId) return null;
+    const r = await this.pool.query(
+      `SELECT id, name, school_code FROM clients WHERE id = $1`,
+      [clientId],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  /** School row for an EXPLICIT campus id (P1-6 cross-campus writes). */
+  private async schoolRowById(
+    clientId: string,
+  ): Promise<{ id: string; name: string; school_code: string } | null> {
     const r = await this.pool.query(
       `SELECT id, name, school_code FROM clients WHERE id = $1`,
       [clientId],
@@ -295,8 +348,7 @@ export class SchoolDataService {
    */
   async createStudent(user: AuthedUser, dto: CreateStudentDto) {
     this.assertSchoolAuthority(user);
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const clientId = await this.resolveWriteCampus(user, dto.campusId);
     if (!dto.admissionNo || !dto.fullName) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'admissionNo and fullName are required' });
     }
@@ -346,12 +398,11 @@ export class SchoolDataService {
    */
   async updateStudent(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
     this.assertSchoolAuthority(user);
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
 
     const cur = await this.pool.query(
-      `SELECT * FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
-      [studentId, clientId],
+      `SELECT * FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      [studentId, allowed],
     );
     const row = cur.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
@@ -362,7 +413,7 @@ export class SchoolDataService {
     // Class assignment (reassign / unassign). The target class must belong to
     // the caller's OWN school — never a foreign class (empty-not-leak).
     let className: string | null = row.class_id
-      ? (await this._className(clientId, row.class_id)) ?? null
+      ? (await this._className(row.client_id, row.class_id)) ?? null
       : null;
     if (dto.classId !== undefined) {
       if (dto.classId === null || dto.classId === '') {
@@ -372,8 +423,8 @@ export class SchoolDataService {
         await this.assertTeacherClassScope(user, dto.classId);
         const cls = await this.pool.query(
           `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
-            WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
-          [dto.classId, clientId],
+            WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL LIMIT 1`,
+          [dto.classId, allowed],
         );
         if (!cls.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
         className = cls.rows[0].name;
@@ -395,10 +446,10 @@ export class SchoolDataService {
     sets.push(`profile = $${values.length + 1}`);
     values.push(JSON.stringify(profile));
 
-    values.push(studentId, clientId);
+    values.push(studentId, allowed);
     const r = await this.pool.query(
       `UPDATE students SET ${sets.join(', ')}, updated_at = now()
-        WHERE id = $${values.length - 1} AND client_id = $${values.length} AND deleted_at IS NULL
+        WHERE id = $${values.length - 1} AND client_id = ANY($${values.length}::uuid[]) AND deleted_at IS NULL
         RETURNING id, admission_no, full_name, roll_no, status`,
       values,
     );
@@ -419,12 +470,11 @@ export class SchoolDataService {
    */
   async deleteStudent(user: AuthedUser, studentId: string) {
     this.assertSchoolAuthority(user);
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
 
     const cur = await this.pool.query(
-      `SELECT id, admission_no, class_id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
-      [studentId, clientId],
+      `SELECT id, admission_no, class_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      [studentId, allowed],
     );
     const row = cur.rows[0];
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
@@ -433,13 +483,13 @@ export class SchoolDataService {
     await this.assertTeacherClassScope(user, row.class_id ?? null);
 
     await this.pool.query(
-      `UPDATE students SET deleted_at = now(), updated_at = now() WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
-      [studentId, clientId],
+      `UPDATE students SET deleted_at = now(), updated_at = now() WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      [studentId, allowed],
     );
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [user.sub, 'student.soft_deleted', `student:${studentId}`, String(clientId),
+      [user.sub, 'student.soft_deleted', `student:${studentId}`, String(row.client_id),
        JSON.stringify({ admission_no: row.admission_no, via: 'school_side' })],
     );
     return { data: { id: studentId, deleted: true } };
@@ -726,8 +776,7 @@ export class SchoolDataService {
    * User + role are atomic in one transaction. Duplicate email/phone → 409.
    */
   async createRoleUser(user: AuthedUser, roleKey: 'teacher' | 'staff', dto: CreateUserDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const clientId = await this.resolveWriteCampus(user, dto.campusId);
     if (!dto.fullName || !dto.email || !dto.phone || !dto.password) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'fullName, email, phone and password are required' });
     }
@@ -820,7 +869,8 @@ export class SchoolDataService {
    * "Classes <schoolCode>" for the caller's client (never a foreign project).
    */
   async createClass(user: AuthedUser, dto: CreateClassDto) {
-    const school = await this.schoolRow(user);
+    const campusId = await this.resolveWriteCampus(user, dto.campusId);
+    const school = await this.schoolRowById(campusId);
     if (!school) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!dto.name) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'name is required' });
@@ -854,12 +904,11 @@ export class SchoolDataService {
    * school. Only touches classes whose project belongs to the caller's client.
    */
   async updateClass(user: AuthedUser, classId: string, dto: CreateClassDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
       `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
-        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL LIMIT 1`,
-      [classId, clientId],
+        WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL LIMIT 1`,
+      [classId, allowed],
     );
     if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
     const r = await this.pool.query(
@@ -899,16 +948,15 @@ export class SchoolDataService {
    * transaction with a row lock so a concurrent assignment can't slip in.
    */
   async deleteClass(user: AuthedUser, classId: string) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
     try {
       await conn.query('BEGIN');
       const own = await conn.query(
-        `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
-          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL
+        `SELECT c.id, c.name, p.client_id FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL
           FOR UPDATE`,
-        [classId, clientId],
+        [classId, allowed],
       );
       if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
       const className = own.rows[0].name;
@@ -932,7 +980,7 @@ export class SchoolDataService {
       await conn.query(
         `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [user.sub, 'class.deleted', classId, String(clientId), JSON.stringify({ className, studentCount: 0 })],
+        [user.sub, 'class.deleted', classId, String(own.rows[0].client_id), JSON.stringify({ className, studentCount: 0 })],
       );
       await conn.query('COMMIT');
       return { data: { id: classId, deleted: true, className, studentCount: 0 } };
@@ -951,8 +999,7 @@ export class SchoolDataService {
    * CLASS_NOT_FOUND (no orphaned active assignments). Foreign ids are ignored.
    */
   async assignStudents(user: AuthedUser, dto: AssignStudentsDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const ids = Array.isArray(dto.studentIds) ? dto.studentIds.filter(Boolean) : [];
     if (!ids.length || !dto.classId) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'studentIds[] and classId are required' });
@@ -962,15 +1009,15 @@ export class SchoolDataService {
       await conn.query('BEGIN');
       const cls = await conn.query(
         `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
-          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL
+          WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL
           FOR UPDATE`,
-        [dto.classId, clientId],
+        [dto.classId, allowed],
       );
       if (!cls.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
       const r = await conn.query(
         `UPDATE students SET class_id = $1, updated_at = now()
-          WHERE id = ANY($2::uuid[]) AND client_id = $3 AND deleted_at IS NULL`,
-        [dto.classId, ids, clientId],
+          WHERE id = ANY($2::uuid[]) AND client_id = ANY($3::uuid[]) AND deleted_at IS NULL`,
+        [dto.classId, ids, allowed],
       );
       await conn.query('COMMIT');
       return { data: { classId: dto.classId, assigned: r.rowCount } };
@@ -990,27 +1037,26 @@ export class SchoolDataService {
    * rejected, never silently dropped). Audited.
    */
   async setTeacherClasses(user: AuthedUser, teacherId: string, dto: SetTeacherClassesDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     if (!Array.isArray(dto.classIds)) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'classIds[] is required' });
     }
     const ids = dto.classIds.filter((x): x is string => typeof x === 'string' && x.length > 0);
     // Teacher must be the caller's own school user with the teacher role.
     const t = await this.pool.query(
-      `SELECT DISTINCT u.id FROM users u
+      `SELECT DISTINCT u.id, u.client_id FROM users u
          JOIN user_roles ur ON ur.user_id = u.id
          JOIN roles ro ON ro.id = ur.role_id
-        WHERE u.id = $1 AND u.client_id = $2 AND u.deleted_at IS NULL AND ro.key = 'teacher'`,
-      [teacherId, clientId],
+        WHERE u.id = $1 AND u.client_id = ANY($2::uuid[]) AND u.deleted_at IS NULL AND ro.key = 'teacher'`,
+      [teacherId, allowed],
     );
     if (!t.rows.length) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
     // Validate every class id is the caller's own (tenant isolation).
     if (ids.length) {
       const own = await this.pool.query(
         `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
-          WHERE c.id = ANY($1::uuid[]) AND p.client_id = $2 AND c.deleted_at IS NULL`,
-        [ids, clientId],
+          WHERE c.id = ANY($1::uuid[]) AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL`,
+        [ids, allowed],
       );
       if (own.rows.length !== ids.length) {
         throw new NotFoundException({ code: 'CLASS_NOT_FOUND', message: 'One or more classes are not in your school' });
@@ -1029,7 +1075,7 @@ export class SchoolDataService {
       await conn.query(
         `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [user.sub, 'teacher.classes.set', teacherId, String(clientId), JSON.stringify({ classIds: ids })],
+        [user.sub, 'teacher.classes.set', teacherId, String(t.rows[0].client_id), JSON.stringify({ classIds: ids })],
       );
       await conn.query('COMMIT');
       return { data: { id: teacherId, classIds: ids } };
@@ -1048,23 +1094,22 @@ export class SchoolDataService {
    * school already has the same name (naming conflict). Audited.
    */
   async restoreClass(user: AuthedUser, classId: string) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
     try {
       await conn.query('BEGIN');
       const own = await conn.query(
-        `SELECT c.id, c.name FROM classes c JOIN projects p ON p.id = c.project_id
-          WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NOT NULL
+        `SELECT c.id, c.name, p.client_id FROM classes c JOIN projects p ON p.id = c.project_id
+          WHERE c.id = $1 AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NOT NULL
           FOR UPDATE`,
-        [classId, clientId],
+        [classId, allowed],
       );
       if (!own.rows.length) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
       const className = own.rows[0].name;
       const clash = await conn.query(
         `SELECT count(*)::int AS n FROM classes c JOIN projects p ON p.id = c.project_id
-          WHERE p.client_id = $1 AND c.name = $2 AND c.deleted_at IS NULL AND c.id <> $3`,
-        [clientId, className, classId],
+          WHERE p.client_id = ANY($1::uuid[]) AND c.name = $2 AND c.deleted_at IS NULL AND c.id <> $3`,
+        [allowed, className, classId],
       );
       if (clash.rows[0].n > 0) {
         await conn.query('ROLLBACK');
@@ -1081,7 +1126,7 @@ export class SchoolDataService {
       await conn.query(
         `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [user.sub, 'class.restored', classId, String(clientId), JSON.stringify({ className })],
+        [user.sub, 'class.restored', classId, String(own.rows[0].client_id), JSON.stringify({ className })],
       );
       await conn.query('COMMIT');
       return { data: { id: r.rows[0].id, name: r.rows[0].name, classScope: r.rows[0].class_scope } };
@@ -1189,8 +1234,7 @@ export class SchoolDataService {
 
   /** POST /school/notices — publish a notice to the caller's own school. */
   async createNotice(user: AuthedUser, dto: CreateNoticeDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const clientId = await this.resolveWriteCampus(user, dto.campusId);
     if (!dto.title) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'title is required' });
     }
@@ -1205,26 +1249,24 @@ export class SchoolDataService {
 
   /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
   async markAllNoticesRead(user: AuthedUser) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const r = await this.pool.query(
       `UPDATE notices SET read_at = now()
-        WHERE client_id = $1 AND read_at IS NULL
+        WHERE client_id = ANY($1::uuid[]) AND read_at IS NULL
         RETURNING id`,
-      [clientId],
+      [allowed],
     );
     return { data: { marked: r.rowCount } };
   }
 
   /** PATCH /school/notices/:id/read — mark ONE of the caller's own notices read (0028). */
   async markNoticeRead(user: AuthedUser, noticeId: string) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     const r = await this.pool.query(
       `UPDATE notices SET read_at = now()
-        WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL AND read_at IS NULL
+        WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL AND read_at IS NULL
         RETURNING id, read_at`,
-      [noticeId, clientId],
+      [noticeId, allowed],
     );
     const n = r.rows[0];
     if (!n) throw new NotFoundException({ code: 'NOTICE_NOT_FOUND' });
@@ -1259,16 +1301,15 @@ export class SchoolDataService {
    * 404. Status validated against the open/resolved/closed lifecycle.
    */
   async updateComplaintStatus(user: AuthedUser, complaintId: string, dto: UpdateComplaintDto) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     if (!dto.status || !(COMPLAINT_STATUSES as readonly string[]).includes(dto.status)) {
       throw new BadRequestException({ code: 'VALIDATION', message: `status must be one of ${COMPLAINT_STATUSES.join(', ')}` });
     }
     const r = await this.pool.query(
       `UPDATE complaints SET status = $1, updated_at = now()
-        WHERE id = $2 AND client_id = $3 AND deleted_at IS NULL
+        WHERE id = $2 AND client_id = ANY($3::uuid[]) AND deleted_at IS NULL
         RETURNING id, subject, detail, status, created_at`,
-      [dto.status, complaintId, clientId],
+      [dto.status, complaintId, allowed],
     );
     const c = r.rows[0];
     if (!c) throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
@@ -1282,27 +1323,26 @@ export class SchoolDataService {
    * defaults to 'not_sent'. Teacher is class-scoped (matrix §6).
    */
   async sendForPrinting(user: AuthedUser, studentId: string) {
-    const clientId = await this.resolveClient(user);
-    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const allowed = await this.resolveReadCampuses(user);
     if (!this.isSuperAdmin(user) && !(SEND_FOR_PRINTING_ROLES as readonly string[]).includes(user.role)) {
       throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'You are not permitted to send students for printing' });
     }
     const s = await this.pool.query(
-      `SELECT id, class_id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
-      [studentId, clientId],
+      `SELECT id, class_id, client_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
+      [studentId, allowed],
     );
     const student = s.rows[0];
     if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     await this.assertTeacherClassScope(user, student.class_id ?? null);
     await this.pool.query(
       `UPDATE students SET print_release_status='sent', sent_for_printing_by=$1, sent_for_printing_at=now()
-       WHERE id = $2 AND client_id = $3`,
-      [user.sub, studentId, clientId],
+       WHERE id = $2 AND client_id = ANY($3::uuid[])`,
+      [user.sub, studentId, allowed],
     );
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [user.sub, 'cards.sent_for_printing', `student:${studentId}`, String(clientId),
+      [user.sub, 'cards.sent_for_printing', `student:${studentId}`, String(student.client_id),
        JSON.stringify({ via: 'school_side' })],
     );
     return { data: { id: studentId, print_release_status: 'sent' } };
@@ -1419,6 +1459,7 @@ export interface CreateStudentDto {
   guardian?: string;
   bloodGroup?: string;
   classId?: string;
+  campusId?: string;
 }
 
 export interface UpdateStudentDto {
@@ -1436,11 +1477,13 @@ export interface CreateUserDto {
   email?: string;
   phone?: string;
   password?: string;
+  campusId?: string;
 }
 
 export interface CreateClassDto {
   name?: string;
   classScope?: string;
+  campusId?: string;
 }
 
 /** Bulk-assign a list of students to one class (Unassigned Students → class). */
@@ -1457,6 +1500,7 @@ export interface SetTeacherClassesDto {
 export interface CreateNoticeDto {
   title?: string;
   body?: string;
+  campusId?: string;
 }
 
 export interface UpdateComplaintDto {
