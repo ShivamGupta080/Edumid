@@ -40,12 +40,6 @@ const String kSocial =
     'no recognition or share route in the backend, so this screen is blocked '
     '(sample posts shown for structure only).';
 
-const String kAccess =
-    'User Access needs a school user-enumeration + RBAC/ABAC admin endpoint '
-    '(list users, change role, force sign-out). The only confirmed identity '
-    'read is GET /auth/contexts (the caller\u2019s own memberships), which '
-    'cannot list or administer other users, so this screen is blocked.';
-
 const String kPurchase =
     'No backend endpoint serves school-side purchase-order placement. Ordering '
     'a product from the school side has no POST route (the catalog is read-only '
@@ -2794,6 +2788,80 @@ class _OwnerActivityScreenState extends State<OwnerActivityScreen> {
           return _ListRow(icon: Icons.timeline_outlined,
               title: '${m['action'] ?? m['event'] ?? m['key'] ?? 'Event'}',
               sub: '${m['actor'] ?? m['actorId'] ?? ''} · ${m['ts'] ?? m['createdAt'] ?? ''}');
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// USER ACCESS (LIVE: /school/access — cross-campus read, P1-6 §20.12(6))
+// Owner decision #6: the Owner reads access states across ALL campuses; the
+// Super Principal across its OWN; every other role its single campus. This
+// screen is READ-ONLY — write governance (restrict/deactivate) stays with the
+// campus Principal and is not exposed here.
+// ============================================================================
+
+class OwnerAccessScreen extends StatefulWidget {
+  const OwnerAccessScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerAccessScreen> createState() => _OwnerAccessScreenState();
+}
+
+class _OwnerAccessScreenState extends State<OwnerAccessScreen> {
+  List<dynamic>? _rows;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolAccess();
+      if (!mounted) return;
+      setState(() { _rows = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load user access states.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _rows ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.admin_panel_settings_outlined,
+      emptyTitle: 'No users in scope',
+      emptySub: 'No access states are returned for your campus scope (C22).',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: PrBanner(icon: Icons.admin_panel_settings_outlined, child: Text(
+              'GET /school/access is cross-campus read (P1-6): the Owner sees '
+              'every campus, the Super Principal its own, every other role its '
+              'single campus. Restrict / deactivate are Principal-only (C66) '
+              'and are not exposed here.')),
+        ),
+        ...items.map((e) {
+          final m = e is Map ? e.cast<String, dynamic>() : <String, dynamic>{};
+          final name = (m['full_name'] ?? '') as String;
+          final role = (m['role_key'] ?? '') as String;
+          final status = (m['status'] ?? '') as String;
+          final sessions = m['active_sessions'];
+          return _ListRow(icon: Icons.person_outline,
+              title: name.isNotEmpty ? name : '\u2014',
+              sub: '$role \u00b7 $status \u00b7 active sessions: ${sessions ?? '\u2014'}');
         }),
       ]),
     );

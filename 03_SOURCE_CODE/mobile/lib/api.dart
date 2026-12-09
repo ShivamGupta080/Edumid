@@ -812,6 +812,12 @@ class Api {
   // The client-scoped reads return EMPTY for a platform token (no `client`
   // claim) — the app surfaces that empty/error state honestly, never fake data.
 
+  /// GET /school/access — access states across the caller's resolved campus set
+  /// (P1-6 §20.12(6)). Owner (super_admin) → all campuses; SP → its OWN
+  /// user_campuses; other roles → single token campus. Rows carry
+  /// user_id/full_name/email/role_key/status/active_sessions.
+  Future<List<dynamic>> schoolAccess() => _schoolList('/school/access');
+
   /// GET /audit — recent audit events. Platform scope only (`@RequireScope
   /// ('platform')` + `report.view_scoped`), which `super_admin` satisfies.
   /// Backs the Owner "App Activity" screen (C59 login & action audit).

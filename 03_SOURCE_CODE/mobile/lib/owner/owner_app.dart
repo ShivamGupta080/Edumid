@@ -231,6 +231,7 @@ class _OwnerAppState extends State<OwnerApp> {
         'newstaff' => OwnerNewPersonScreen(
             api: widget.api, kind: 'staff', onDone: _back),
         'activity' => OwnerActivityScreen(api: widget.api),
+        'access' => OwnerAccessScreen(api: widget.api),
 
         // ---- Honest-blocked routes (no confirmed endpoint / campus-scoped) ----
         'projects' => OwnerBlockedScreen(
@@ -248,9 +249,6 @@ class _OwnerAppState extends State<OwnerApp> {
         'social' => OwnerBlockedScreen(
             icon: Icons.share_outlined, title: 'Social & Recognition',
             sub: 'Share achievements', reason: kSocial, onBlocked: _blocked),
-        'access' => OwnerBlockedScreen(
-            icon: Icons.admin_panel_settings_outlined, title: 'User Access',
-            sub: 'Users · RBAC · ABAC · sign-out', reason: kAccess, onBlocked: _blocked),
         'purchase' => OwnerBlockedScreen(
             icon: Icons.receipt_long_outlined, title: 'Purchase Orders',
             sub: 'School-side product orders', reason: kPurchase, onBlocked: _blocked),
