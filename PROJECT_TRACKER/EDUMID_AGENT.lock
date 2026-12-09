@@ -1,4 +1,4 @@
-SESSION: directive run 14 (2026-12-09 06:38 IST) - STUDENT lane COMPLETE (07266ac + 44ccec6). RUN COMPLETE - releasing lock.
-START: 2026-12-09T01:08:00Z (06:38 IST 2026-12-09)
-HEARTBEAT: 2026-12-09T01:45:00Z
-NOTE: Lock recovered from run-13 (heartbeat 2026-12-08T22:58Z, ~3h40m stale). G-STU + G-STU2 DONE_VERIFIED: backend GET /student/attendance + /student/reprints (07266ac) + Home wired to /student/profile (44ccec6); student banners 3->0 (LANE COMPLETE); total 18->15; flutter test 255/255, backend jest 314/314, analyze 0 err, TDD att/reprint 4/4 + home 2/2. NEXT: vendor share/list/print-job GETs (16.4 social/share gate); driver 8 + accountant 3 banners = honest own-blocker/fallback (not defects); teacher lane in-flight (owner/sibling) - not touched.
+SESSION: directive run 15 (2026-12-09 11:39 IST) - P1-1 Super Principal exact-Principal-parity fix (proof.delegate).
+START: 2026-12-09T06:09:00Z (11:39 IST 2026-12-09)
+HEARTBEAT: 2026-12-09T06:11:00Z
+NOTE: Lock recovered from run-14 (heartbeat 2026-12-09T01:45Z, ~4h24m stale, "RUN COMPLETE"). Sibling ACTIVE on backend school-audit (P1-6) + has a STALE migrations_chain/0041_phase1_roles_p1_1.sql (grants SP attendance.override + VP coordination.view, BOTH already present in live DB = no-op) - NOT touched. G-STU + G-STU2 DONE_VERIFIED: backend GET /student/attendance + /student/reprints (07266ac) + Home wired to /student/profile (44ccec6); student banners 3->0 (LANE COMPLETE); total 18->15; flutter test 255/255, backend jest 314/314, analyze 0 err, TDD att/reprint 4/4 + home 2/2. NEXT: vendor share/list/print-job GETs (16.4 social/share gate); driver 8 + accountant 3 banners = honest own-blocker/fallback (not defects); teacher lane in-flight (owner/sibling) - not touched.
