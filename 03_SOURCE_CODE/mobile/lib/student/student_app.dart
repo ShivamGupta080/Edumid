@@ -136,7 +136,7 @@ class _StudentAppState extends State<StudentApp> {
         'vcard' => StudentVcardLiveScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'reprint' => StudentReprintScreen(
-            schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'more' => StudentMoreScreen(
             schoolName: stu.school,
             onBlocked: _blocked,
@@ -147,7 +147,7 @@ class _StudentAppState extends State<StudentApp> {
             )),
           ),
         'attendance' => StudentAttendanceScreen(
-            schoolName: stu.school, onBlocked: _blocked),
+            api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'notices' => StudentNoticesLiveScreen(api: widget.api, onBlocked: _blocked),
         'timetable' => StudentTimetableScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),

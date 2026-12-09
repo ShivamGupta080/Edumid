@@ -59,4 +59,18 @@ export class StudentController {
   async socialCards() {
     return this.student.socialCards();
   }
+
+  /** GET /api/student/attendance — the caller's OWN attendance marks (real rows). */
+  @Get('attendance')
+  @RequireScope('client')
+  async attendance(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.attendance(req.user, studentId);
+  }
+
+  /** GET /api/student/reprints — reprint requests for the caller's OWN ID record. */
+  @Get('reprints')
+  @RequireScope('client')
+  async reprints(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.reprints(req.user, studentId);
+  }
 }

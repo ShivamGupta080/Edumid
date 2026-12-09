@@ -1068,6 +1068,14 @@ class Api {
   /// GET /student/social-cards — honest-empty until a social-cards table exists.
   Future<Map<String, dynamic>> studentSocialCards() => _sectionMap('/student/social-cards');
 
+  /// GET /student/attendance — the caller's OWN attendance marks (real rows).
+  /// Honest-empty (`meta.reason = no-attendance-rows`) until marks are recorded.
+  Future<Map<String, dynamic>> studentAttendance() => _sectionMap('/student/attendance');
+
+  /// GET /student/reprints — reprint requests for the caller's OWN ID record.
+  /// Honest-empty (`meta.reason = no-reprint-rows`) when the student has none.
+  Future<Map<String, dynamic>> studentReprints() => _sectionMap('/student/reprints');
+
   // ─────────────────────────── Teacher console ───────────────────────────
 
   /// GET a teacher list endpoint → the `data` array. Real queues/rosters return

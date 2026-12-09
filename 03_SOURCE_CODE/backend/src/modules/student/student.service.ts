@@ -110,4 +110,81 @@ export class StudentService {
   async socialCards() {
     return { data: [], meta: { available: false, reason: 'no-social-cards-table' } };
   }
+
+  /**
+   * GET /api/student/attendance — the student's OWN attendance marks.
+   *
+   * Real `attendance` rows (migration 0017), tenant-scoped to the caller's own
+   * client and own-record isolated (a student resolves to user id = student id;
+   * a non-student may read a student in their school via ?student_id, a student
+   * never another student — resolveStudentId enforces both). An empty result
+   * (no marks recorded yet for this student) is honest-empty, never fabricated.
+   */
+  async attendance(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const r = await this.pool.query(
+      `SELECT id, att_date, period, status, previous_status, override_reason,
+              marked_at
+         FROM attendance
+        WHERE student_id = $1 AND client_id = $2 AND deleted_at IS NULL
+        ORDER BY att_date DESC, COALESCE(period, -1) ASC`,
+      [studentId, user.client],
+    );
+    const rows = r.rows.map((x) => ({
+      id: x.id,
+      attDate: x.att_date,
+      period: x.period,
+      status: x.status,
+      previousStatus: x.previous_status,
+      overrideReason: x.override_reason,
+      markedAt: x.marked_at,
+    }));
+    return {
+      data: rows,
+      meta: rows.length
+        ? { available: true, count: rows.length }
+        : { available: false, reason: 'no-attendance-rows' },
+    };
+  }
+
+  /**
+   * GET /api/student/reprints — reprint requests raised for the student's OWN
+   * ID record (original_student_id = the student, C31).
+   *
+   * Real `reprint_requests` rows (migration 0021) whose original_student_id is
+   * the caller's own student record, tenant-scoped to the caller's client. The
+   * student sees only the status/reason/quantity of their own reprint — never
+   * another student's, never the vendor/school cost fields (C38/C57 stay
+   * approver-side). Empty result is honest-empty.
+   */
+  async reprints(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const r = await this.pool.query(
+      `SELECT rr.id, rr.reason, rr.quantity, rr.status, rr.reject_reason,
+              rr.created_at, rr.billed_at
+         FROM reprint_requests rr
+        WHERE rr.original_student_id = $1
+          AND EXISTS (SELECT 1 FROM students s
+                       WHERE s.id = rr.original_student_id AND s.client_id = $2)
+        ORDER BY rr.created_at DESC`,
+      [studentId, user.client],
+    );
+    const rows = r.rows.map((x) => ({
+      id: x.id,
+      reason: x.reason,
+      quantity: x.quantity,
+      status: x.status,
+      rejectReason: x.reject_reason,
+      createdAt: x.created_at,
+      billedAt: x.billed_at,
+    }));
+    return {
+      data: rows,
+      meta: rows.length
+        ? { available: true, count: rows.length }
+        : { available: false, reason: 'no-reprint-rows' },
+    };
+  }
 }

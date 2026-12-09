@@ -761,84 +761,170 @@ class StudentVcardScreen extends StatelessWidget {
 // REPRINT
 // ---------------------------------------------------------------------------
 
-class StudentReprintScreen extends StatelessWidget {
-  const StudentReprintScreen({super.key, required this.schoolName,
-      this.onBlocked});
+class StudentReprintScreen extends StatefulWidget {
+  const StudentReprintScreen({super.key, required this.api,
+      required this.schoolName, this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
   /// action has no confirmed endpoint/permission. Null keeps the body view-only.
   final void Function(String title, String reason)? onBlocked;
 
+  @override
+  State<StudentReprintScreen> createState() => _StudentReprintScreenState();
+}
+
+class _StudentReprintScreenState extends State<StudentReprintScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentReprints();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _rows {
+    final d = _body?['data'];
+    if (d is! List) return const [];
+    return d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
   Color _statusColor(BuildContext context, String status) {
     final scheme = Theme.of(context).colorScheme;
     switch (status) {
-      case 'Approved':
+      case 'approved':
         return scheme.primary;
-      case 'In Review':
+      case 'hold':
+      case 'in_review':
         return scheme.tertiary;
-      case 'Rejected':
+      case 'rejected':
         return scheme.error;
+      case 'billed':
+        return scheme.secondary;
       default:
-        return scheme.outline;
+        return scheme.outline; // pending + anything else
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        Card(
+          color: scheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              Text('Could not load reprints: $_error'),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: _load, child: const Text('Retry')),
+            ]),
+          ),
+        ),
+      ]);
+    }
+    final empty = _meta['reason'] as String? ?? 'no-reprint-rows';
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
+        DemoBanner(
+            message: _rows.isNotEmpty
+                ? 'Live reprints (GET /student/reprints) — ${_rows.length} request(s)'
+                : 'No reprint requests for your ID yet ($empty)'),
         Row(
           children: [
             Expanded(
               child: Text('Reprint Requests', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, '${reprints.length} active'),
+            _pill(context, '${_rows.length} total'),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          'Class-scoped reprint flow: submitted here, endorsed by your teacher, '
-          'approved by the Principal.',
+          'Reprints raised for YOUR ID card record (C31). Approved by the '
+          'Principal, resolved by the vendor.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
-        for (final r in reprints)
+        if (_rows.isEmpty)
           Card(
-            margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(r.id, style: theme.textTheme.titleSmall),
-                      ),
-                      _pill(context, r.status,
-                          fg: _statusColor(context, r.status)),
+              child: Text(
+                  'No reprint requests are returned by GET /student/reprints '
+                  'yet ($empty). Requests appear here once one is raised for '
+                  'your ID record.'),
+            ),
+          )
+        else
+          for (final r in _rows)
+            Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('${r['reason']} · qty ${r['quantity'] ?? '\u2014'}',
+                              style: theme.textTheme.titleSmall),
+                        ),
+                        _pill(context, '${r['status']}',
+                            fg: _statusColor(context, '${r['status']}')),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('Raised: ${r['createdAt'] ?? '\u2014'}',
+                        style: theme.textTheme.bodySmall),
+                    if (r['rejectReason'] != null) ...[
+                      const SizedBox(height: 6),
+                      Text('Rejected: ${r['rejectReason']}',
+                          style: theme.textTheme.bodySmall),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text('${r.reason} · ${r.date}',
-                      style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 6),
-                  Text(r.note, style: theme.textTheme.bodySmall),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: () => onBlocked?.call('New reprint request',
+          onPressed: () => widget.onBlocked?.call('New reprint request',
               'The reprint workflow (POST /reprint) is a PRINT-ORDER QC flow '
               'scoped to Super Admin / vendor / school — it requires an '
               'order_id this student flow does not have, and a student caller '
-              'is not an approved requester. There is no confirmed '
-              'student-scoped reprint endpoint, so raising a request is '
+              'is not an approved requester. Raising a request is '
               'honest-blocked rather than faked (R-1/R-2).'),
           icon: const Icon(Icons.refresh),
           label: const Text('New reprint request'),
@@ -1054,9 +1140,10 @@ class StudentMoreScreen extends StatelessWidget {
 // ATTENDANCE
 // ---------------------------------------------------------------------------
 
-class StudentAttendanceScreen extends StatelessWidget {
-  const StudentAttendanceScreen({super.key, required this.schoolName,
-      this.onBlocked});
+class StudentAttendanceScreen extends StatefulWidget {
+  const StudentAttendanceScreen({super.key, required this.api,
+      required this.schoolName, this.onBlocked});
+  final Api api;
   final String schoolName;
 
   /// Optional honest-block callback: `onBlocked!(title, reason)` explains why an
@@ -1064,95 +1151,136 @@ class StudentAttendanceScreen extends StatelessWidget {
   final void Function(String title, String reason)? onBlocked;
 
   @override
+  State<StudentAttendanceScreen> createState() =>
+      _StudentAttendanceScreenState();
+}
+
+class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
+  Map<String, dynamic>? _body;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await widget.api.studentAttendance();
+      if (!mounted) return;
+      setState(() {
+        _body = b;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _rows {
+    final d = _body?['data'];
+    if (d is! List) return const [];
+    return d.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Map<String, dynamic> get _meta =>
+      (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  /// Live status counts derived from the fetched rows (never hardcoded).
+  int get _present => _rows.where((r) => r['status'] == 'present').length;
+  int get _absent => _rows.where((r) => r['status'] == 'absent').length;
+  int get _late => _rows
+      .where((r) => r['status'] == 'late' || r['status'] == 'leave')
+      .length;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    const months = ['Aug 2026', 'Sep 2026', 'Oct 2026', 'Nov 2026'];
+    final empty = _meta['reason'] as String? ?? 'no-attendance-rows';
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        Card(
+          color: scheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              Text('Could not load attendance: $_error'),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: _load, child: const Text('Retry')),
+            ]),
+          ),
+        ),
+      ]);
+    }
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        const DemoBanner(message: 'Sample data — design prototype; this screen renders design data (backend feature not wired)'),
+        DemoBanner(
+            message: _rows.isNotEmpty
+                ? 'Live attendance (GET /student/attendance) — ${_rows.length} marks'
+                : 'No attendance marks recorded yet ($empty)'),
         Row(
           children: [
             Expanded(
               child: Text('Attendance', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, stu.session),
           ],
         ),
         const SizedBox(height: 8),
-        Text('Monthly attendance from ${schoolName}. Contact your class '
+        Text('Your attendance from ${widget.schoolName}. Contact your class '
             'teacher for any discrepancy.',
             style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final m in months) Chip(label: Text(m)),
-          ],
-        ),
         const SizedBox(height: 14),
         Row(
           children: [
-            _stat(context, '${stu.present}', 'Present', scheme.primary),
-            _stat(context, '${stu.absent}', 'Absent', scheme.error),
-            _stat(context, '${stu.leave}', 'Leave', scheme.tertiary),
-            _stat(context, '${stu.late}', 'Late', scheme.secondary),
+            _stat(context, '$_present', 'Present', scheme.primary),
+            _stat(context, '$_absent', 'Absent', scheme.error),
+            _stat(context, '$_late', 'Late/Leave', scheme.secondary),
+            _stat(context, '${_rows.length}', 'Total', scheme.tertiary),
           ],
         ),
         const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Total working days: ${stu.workingDays}',
-                style: theme.textTheme.bodyMedium),
-            Text('Attendance ${stu.percent}%',
-                style: theme.textTheme.titleSmall),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                // November 2026 mini calendar (demo marks).
-                Row(
-                  children: [
-                    for (final d in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-                      Expanded(
-                        child: Center(
-                          child: Text(d, style: theme.textTheme.bodySmall),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                for (var row = 0; row < 5; row++)
-                  Row(
-                    children: [
-                      for (var col = 0; col < 7; col++)
-                        Expanded(child: _calCell(context, row, col)),
-                    ],
-                  ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 12,
-                  children: const [
-                    _Legend(color: null, label: 'Present'),
-                    _Legend(color: Colors.redAccent, label: 'Absent'),
-                    _Legend(color: Colors.amber, label: 'Leave/Late'),
-                  ],
-                ),
-              ],
+        if (_rows.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                  'No attendance marks are returned by GET /student/attendance '
+                  'yet ($empty). Marks appear here once your class teacher '
+                  'records them.'),
             ),
-          ),
-        ),
+          )
+        else
+          ..._rows.map((r) => Card(
+                child: ListTile(
+                  leading: _statusDot(context, '${r['status']}'),
+                  title: Text('Status: ${r['status']}'),
+                  subtitle: Text(
+                      'Date: ${r['attDate'] ?? '\u2014'}'
+                      '${r['period'] != null ? ' · Period ${r['period']}' : ' · Daily'}'
+                      '${r['overrideReason'] != null ? '\nOverride: ${r['overrideReason']}' : ''}'),
+                ),
+              )),
         const SizedBox(height: 14),
         FilledButton.icon(
           icon: const Icon(Icons.report),
           label: const Text('Request attendance correction'),
-          onPressed: () => onBlocked?.call('Request attendance correction',
+          onPressed: () => widget.onBlocked?.call(
+              'Request attendance correction',
               'Attendance corrections are an audited server-side override '
               '(PATCH /attendance/:id/override, C16) restricted to the '
               'Principal. A student caller gets 403 CLASS_NOT_ASSIGNED on the '
@@ -1163,36 +1291,23 @@ class StudentAttendanceScreen extends StatelessWidget {
     );
   }
 
-  Widget _calCell(BuildContext context, int row, int col) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    // Nov 2026 starts on a Sunday (col 0) — mirror the prototype's calendar.
-    final dayNum = row * 7 + col + 1;
-    if (dayNum > 30) return const SizedBox(height: 30);
-    final isWeekend = col == 0 || col == 6;
-    // Deterministic demo marks (mirror the prototype's Nov 2026 calendar).
-    Color bg;
-    if (dayNum == 19) {
-      bg = scheme.errorContainer; // absent
-    } else if (dayNum == 12) {
-      bg = scheme.tertiaryContainer; // leave
-    } else if (dayNum == 30) {
-      bg = scheme.secondaryContainer; // late
-    } else if (isWeekend) {
-      bg = scheme.surfaceContainerHighest;
-    } else {
-      bg = scheme.primaryContainer; // present
+  Widget _statusDot(BuildContext context, String status) {
+    final scheme = Theme.of(context).colorScheme;
+    Color c;
+    switch (status) {
+      case 'present':
+        c = scheme.primary;
+        break;
+      case 'absent':
+        c = scheme.error;
+        break;
+      default:
+        c = scheme.secondary;
     }
-    return Container(
-      height: 30,
-      margin: const EdgeInsets.all(1),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text('$dayNum', style: theme.textTheme.bodySmall),
-    );
+    return CircleAvatar(
+        radius: 12, backgroundColor: c,
+        child: Text(status.substring(0, 1).toUpperCase(),
+            style: const TextStyle(fontSize: 11, color: Colors.white)));
   }
 
   Widget _stat(BuildContext context, String v, String k, Color c) {

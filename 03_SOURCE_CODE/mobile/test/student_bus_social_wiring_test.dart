@@ -257,17 +257,19 @@ void main() {
         reason: 'Retry must reload the social cards');
   });
 
-  testWidgets('§4.17 EXCLUDED screens stay untouched: the attendance screen is '
-      'view-only (no api), its correction action is honest-blocked, and no new '
-      'live wiring was added to attendance/timetable/fees/homework/exams',
+  testWidgets('§4.17 bus/social stay un-wired: attendance reads its OWN live '
+      'endpoint, its correction action stays honest-blocked, and bus/social '
+      'wire only transport / social-cards (never attendance/fees/homework/exams)',
       (tester) async {
-    // The attendance screen has NO `api` parameter — it cannot call a live
-    // endpoint (it is a StatelessWidget over prototype sample data).
+    // The attendance screen NOW reads the live GET /student/attendance
+    // (student-scoped, own-record). The bus/social exclusion is still proven by
+    // the exact `calls` assertions below — attendance is not in their call set.
     var blockedTitle = '';
     var blockedReason = '';
     await pump(
       tester,
       StudentAttendanceScreen(
+        api: _StubApi(),
         schoolName: 'Green Valley',
         onBlocked: (t, r) {
           blockedTitle = t;
