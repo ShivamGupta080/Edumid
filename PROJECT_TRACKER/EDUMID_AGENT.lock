@@ -1,113 +1,24 @@
-SESSION: directive run 28 (2026-12-09 IST) - §11.3.3 SWEEP → 2 stale e2e specs repaired (f29cc7d)
-START: 2026-12-09T21:15 IST (claimed the then-current lock; run-26 heartbeat 20:15 stale >45min, no commit past 2508f0c)
-HEARTBEAT: 2026-12-09T21:55 IST
+SESSION: directive run 31 (2026-12-09 IST) - P1-5 Migration Approval Pack drafted (docs-only, NO SQL, no migration)
+START: 2026-12-09T22:50 IST (claimed run-30 lock, RUN COMPLETE/released, heartbeat 22:00 stale >45min)
+HEARTBEAT: 2026-12-09T22:52 IST
 STATUS: RUN COMPLETE
 lock: released
-note-run28 (NUMBERING: a PARALLEL sibling session recorded its principal-T5 mobile work as
-  "run 27" (20:35-20:55, commits a12da5a/269d546) while this run was in flight — I saw that entry
-  only when writing this lock. To avoid two "run 27"s, this backend-SWEEP run is numbered 28. No
-  work lost/overwritten: disjoint lanes (sibling = principal mobile; this run = backend specs).):
-  §17.1 SHA aa15ff31…438d2f UNCHANGED (re-verified start). Started from HEAD 2508f0c; committed
-  f29cc7d. backend/src + web CLEAN all run. Working tree dirty = owner teacher_app_prototype.html
-  (§17.2 respected) + sibling M8_PERFORMANCE_BENCHMARK.md + sibling principal mobile lane — ALL
-  respected, NOT staged; committed ONLY my 2 backend test files (verified git diff --cached).
-QUEUE: P1-1/2/3/7/8 DONE_VERIFIED, P1-6 IN_PROGRESS (access lane DONE_VERIFIED; projects/studio
-  = owner scope decision), P1-4/P1-5 BLOCKED_BY_OWNER_DECISION (§17.4 migration pack). No
-  unblocked non-gated Phase-1 build item → this run = §11.3.3 SWEEP.
-RESULT: SWEEP = FULL backend unit suite 374/374 (35 suites, exit 0) + ALL 40 e2e specs each in
-  its OWN isolated jest run vs live PG :5433. Found 2 genuinely RED (38/40):
-  (1) design-designer-role — 3x 404 (batch.create/release/list + change.list).
-  (2) reports-export — role WITHOUT report.view_scoped got 200 (expected 403).
-  BOTH root-caused STALE SPEC (NOT product defects — behavior correct + secure):
-  (1) commit 4d8e031 added C22 vendor-isolation to createBatch/raiseChange (proof reachable only
-     when its client belongs to the caller's vendor); the spec seeded the client under a DIFFERENT
-     vendor ('DSG-E-PV') than the designer's ('DSG-E') → isolation correctly 404 PROOF_NOT_FOUND.
-     Fix (spec-only): seedClient(code, ownerVendorId) — DSG-E/G/H now pass the designer's own
-     vendor. 8/8 GREEN.
-  (2) migration 0038 (authorized Phase-B RBAC repair) deliberately grants report.view_scoped to
-     teacher as BASELINE (rbac-repair spec asserts reports→report.view_scoped); the old test
-     assumed teacher lacks it, so the guard correctly returned 200. Fix (spec-only): revoke the
-     grant → prove guard 403s FORBIDDEN → RESTORE the 0038 baseline in a finally block. DB
-     baseline VERIFIED restored (teacher still 10 perms incl. report.view_scoped). 4/4 GREEN.
-  NO production code touched (backend/src + web clean). Full unit suite re-run 374/374 + tsc
-  --noEmit exit 0. Probe scripts removed. e2e suite now 40/40 GREEN.
-VC: unchanged 27/37 ≈ 73% (test-contract repair, not a frozen-denominator row; no §23.9 flip).
-  §17.7 satisfied (≥1 real build item = f29cc7d code+tests; a RED-default-suite fix is real repair).
-next: P1-4/P1-5 owner-gated (§17.4 migration pack); P1-6 residual = projects/studio (owner scope
-  decision). No unblocked non-gated build item remains → next run: SWEEP or await owner.
----
-SESSION: directive run 27 (2026-12-09 IST) - principal T5 per-student ID-card tracking detail wired + C28-honest (user follow-up: "iske baad t4 and t5 screen aani chahiye")
-START: 2026-12-09T20:35 IST (run-26 lock released → this run claimed)
-HEARTBEAT: 2026-12-09T20:55 IST
-STATUS: RUN COMPLETE
-lock: released
-note-run27: §17.1 SHA aa15ff31…438d2f UNCHANGED. HEAD beead41 → 269d546 on main (T5 fix).
-  Prototype T4/T5 = Classes screen ID-card workflow by class: T4 = class roster (wired a12da5a),
-  T5 = per-student connected detail (hero + 8-stage journey rail C25/C26 + record + C24 Edit).
-  ROOT CAUSE: app routed 'student' to StudentDetailScreen (C30/C31 record) ONLY; the journey-rail
-  port PrincipalStudentScreen (principal_roster.dart:195-304) was DEAD (0 call sites) and carried a
-  hardcoded 'done = i < 3' demo progress = C28 fabrication.
-  THE FIX (commit 269d546, 3 files +169/−114): merged the 8-stage journey into the ROUTED
-  StudentDetailScreen (principal_extras.dart) so 'student' IS the complete T5, C28-honest (pipeline
-  not exposed by any read endpoint — no cards table; reports() documents idcard empty → every stage
-  neutral + honest "not exposed" note, never a fabricated count); deleted dead PrincipalStudentScreen
-  + its unused m3_theme import.
-  TDD RED→GREEN: test/principal_t5_student_detail_test.dart 3/3 (journey renders; C28-honest no
-  checkmarks + 'not exposed' note; record + live Edit preserved). flutter analyze 0 errors.
-  Related suites 52/52 GREEN (principal home/access/reprint + role_router + school/staff live).
-  debug APK REBUILT (app-debug.apk, 20:50, 114,349,939 B, sha1 697d7626eb5ad6a3473bd997da9c2c7dd55b9f0d)
-  — includes T4 + T5. baseUrl = live Railway.
-  In-flight owner/sibling respected (NOT staged): teacher_app_prototype.html (owner), M8_PERFORMANCE_BENCHMARK.md
-  (sibling). Committed ONLY my 3 mobile files. Ledger SGR-044 added; SGR-042 noted as pre-existing overwrite.
-  Resume/next: per-class Card stats + per-student journey progress = C28 honest gaps (OWNER SCOPE DECISION);
-  P1-4/P1-5 owner-gated (§17.4). Next run: §11.3.3 SWEEP or await owner decisions.
----
-SESSION: directive run 26 (2026-12-09 IST) - principal Classes "Student List" dead button fix (user debug-APK feedback)
-START: 2026-12-09T20:05 IST (took over stale run-26 claim — lock mtime 19:32, heartbeat >45min old → crashed sibling, no live session)
-HEARTBEAT: 2026-12-09T20:25 IST
-STATUS: RUN COMPLETE
-lock: released
-note-run26: §17.1 SHA aa15ff31…438d2f UNCHANGED (verified start of run 25; unchanged). HEAD 2508f0c → a12da5a on main.
-  USER BUG REPORT: debug APK Classes screen — "three options not working". Vision + code root-cause:
-  (1) REAL defect — per-class "Student List" chip had NO onTap (principal_members.dart:524) while the
-  subtitle promised "tap Student List to open that class roster" (§5 dead-button violation). FIXED.
-  (2) Cards / In production / Pending stats = honest '—' (C28), NOT a defect — the backend exposes NO
-  per-class ID-card production pipeline (no cards table; school-data.service.ts reports() documents
-  "idcard — empty: production pipeline not exposed by any read endpoint yet"). Needs a cards data model
-  + endpoint = OWNER SCOPE DECISION (recorded, Decision Pack).
-  THE FIX (commit a12da5a, 4 files +197/−10): ClassesScreen gains onOpenStudents(classId, className);
-  principal_app routes 'classstudents' to a class-scoped IdCardTrackerScreen (new classFilter/className,
-  filters _filtered by m['classId'], scoped header); student tap drills to the existing Student record.
-  TDD RED→GREEN: test/principal_classes_wiring_test.dart 3/3 (RED: dead chip → gotId null; unfiltered
-  leak Bob→c1). flutter analyze 0 errors. Related suites 52/52 GREEN (principal home/fidelity/metrics/
-  access/reprint + role_router + school_live + staff_live). debug APK rebuilt (app-debug.apk, 20:16,
-  sha1 45330d8a…) — baseUrl = live Railway.
-  In-flight owner/sibling respected (NOT staged): teacher_app_prototype.html (owner, left staged as found),
-  M8_PERFORMANCE_BENCHMARK.md (sibling). Committed ONLY my 4 mobile files.
----
-PRIOR RUN 25 (released): P1-6 cross-campus access WRITE fixed + live-verified (commit e251fd4)
-START: 2026-12-09T19:00 IST (claimed run-24 lock, RUN COMPLETE released)
-HEARTBEAT: 2026-12-09T19:45 IST
-STATUS: RUN COMPLETE
-lock: released
-summary: RUN 25 — P1-6 cross-campus access WRITE fixed + live-verified (commit e251fd4).
-  Claimed run-24 lock (released). §17.1 SHA aa15ff31…438d2f UNCHANGED. HEAD was db6881d;
-  sibling LANDED 430388b (4 school-data specs) + 0e44db4 (run-24 tracker). backend/src clean
-  except my 2 files; 02_DESIGN dirty = ONLY owner teacher_app_prototype.html + sibling
-  M8_PERFORMANCE_BENCHMARK.md (09:33 benchmark) — respected, NOT staged.
-  ITEM: run-24's next = live-verify the P1-6 access read (E2→E3). DID IT: rebuilt dist
-  (stale 15:59 vs src 17:53), restarted :3000, login 3 demo roles 200. Owner /school/access =
-  2926 (all campuses), SP = 17, Principal = 12. DB proofs: principal's 12 all in db3e60e5
-  (no leak); SP has 4 user_campuses; SP's 17 users all within its 4 campuses (outside = 0).
-  Negatives teacher 403 / no-token 401. READ side live-verified GREEN.
-  THE WRITE-SIDE GAP: live probe — SP deactivate a teacher on its OWN other campus 28284c37
-  (in SP's user_campuses) → 403 NOT_IN_CAMPUS_SCOPE (WRONG per owner #6 §20.6: SP = Principal
-  perms, multi-campus). Root cause: assertGovernableTarget checked row.user_client !== user.client
-  (single token campus); SP token carries only its primary db3e60e5 while it governs 4.
-  FIX (e251fd4): resolve governable campus SET via resolveReadCampuses; SP → its user_campuses;
-  single-campus → [token campus]. Owner stays NOT_DELEGATOR (reads all, governs none, C66-safe);
-  cross-institution 403; CANNOT_RESTRICT_PRINCIPAL + NATIVE_AUTHORITIES unchanged.
-  TDD RED→GREEN: new (h) describe 5 tests → 24/24. tsc exit 0, build exit 0.
-  Live E2E: SP own-campus 200 (was 403); outside 403; principal 403; teacher 403. Test teacher
-  861c2aa5 restored to active (Q1 hygiene). School module suites 54/54 GREEN.
-  P1-6 access lane DONE_VERIFIED. VC unchanged 27/37.
+note-run31: §17.1 SHA aa15ff31…438d2f UNCHANGED. HEAD 718d66a. A PARALLEL sibling is ACTIVE on the
+  mobile lane (principal_app.dart / school_app.dart / sp_app.dart modified + UNTRACKED
+  principal_status_filter.dart + test) and owner teacher_app_prototype.html is dirty (+504/-15) —
+  BOTH respected, NOT staged, NOT touched (§17.2 + in-flight rule). This run = backend/docs lane.
+  backend/src + web + transport module all CLEAN (verified).
+DELIVERABLE: PROJECT_TRACKER/MIGRATION_APPROVAL_PACK_P1-5.md — P1-5 (Driver trip ops + GPS, D4 "b")
+  was QUEUED but its §17.4 Migration Approval Pack had NEVER been drafted (run-21 note). Drafted it
+  grounded in the REAL schema: 0026_transport_gps (driver_locations = single latest-fix UPSERT, no
+  trip boundary/consent/retention) + 0031_driver_linkage (user_id link + view_own/fix.report) +
+  transport.service.ts report() upserts a fix UNCONDITIONALLY. D4 safeguards mapped: consent=MISSING,
+  Start→End trip gate=MISSING, parent own-child-bus=PARTIAL (no student→route table), retention=MISSING.
+  Proposes ADDITIVE-ONLY 0045 = driver_consents + trips + trip_locations + student_transport_assignments
+  (0044 reserved for P1-4; driver_locations/transport_drivers untouched; rollback = DROP the 4 tables).
+  NO SQL applied, no trip/consent/parent-bus endpoint built, no build/test claimed. Live-GPS real
+  activation EXCLUDED (PRS C75 B3 legal/privacy). §17.4 pack = planning artifact (ONE owner approval),
+  NOT a migration run — consistent with no-migration guardrail.
+VC: unchanged 27/37 ≈ 73% (docs-only, no §23.9 flip).
+next: await owner approval of P1-4 pack (0044) + P1-5 pack (0045) + P1-6 projects/studio scope call.
+  On approval → apply + build TDD. Otherwise next run = §11.3.3 SWEEP re-verify. SGR-047 filed.
