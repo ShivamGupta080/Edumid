@@ -39,11 +39,11 @@ export class StudentController {
     return this.student.documents(req.user, studentId);
   }
 
-  /** GET /api/student/transport — honest empty (no student-route table). */
+  /** GET /api/student/transport — the student's OWN bus (safeguard 8 backend half). */
   @Get('transport')
   @RequireScope('client')
-  async transport() {
-    return this.student.transport();
+  async transport(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.transport(req.user, studentId);
   }
 
   /** GET /api/student/school-extras — honest empty (no table). */

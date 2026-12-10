@@ -187,9 +187,48 @@ export class StudentService {
     };
   }
 
-  /** GET /api/student/transport — no student-route table → honest empty. */
-  async transport() {
-    return { data: [], meta: { available: false, reason: 'no-student-route-table' } };
+  /**
+   * GET /api/student/transport — the student's OWN bus (safeguard 8 backend half).
+   * Real data from the ACTIVE student_transport_assignment: route + driver +
+   * trip status. Own-record isolated (a student cannot pass ?student_id — a
+   * non-student may read one in their school); C22 — never another school.
+   * NEVER the child's own GPS coordinates (no lat/lng/ts fields). A student
+   * with no assignment -> honest { data: null, meta.available:false }.
+   */
+  async transport(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const r = await this.pool.query(
+      `SELECT s.id AS student_id, s.full_name AS student_name,
+              sta.route, sta.driver_id,
+              d.name AS driver_name, d.vehicle,
+              EXISTS (SELECT 1 FROM trips t
+                       WHERE t.driver_id = sta.driver_id
+                         AND t.client_id = s.client_id
+                         AND t.status = 'active') AS trip_active
+         FROM students s
+         LEFT JOIN student_transport_assignments sta
+           ON sta.student_id = s.id AND sta.active = TRUE
+         LEFT JOIN transport_drivers d ON d.id = sta.driver_id
+        WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL`,
+      [studentId, user.client],
+    );
+    const row = r.rows[0];
+    if (!row || !row.route) {
+      return { data: null, meta: { available: false, reason: 'no-assignment' } };
+    }
+    return {
+      data: {
+        studentId: row.student_id,
+        studentName: row.student_name,
+        route: row.route,
+        driverId: row.driver_id ?? null,
+        driverName: row.driver_name ?? null,
+        vehicle: row.vehicle ?? null,
+        tripActive: !!row.trip_active,
+      },
+      meta: { available: true },
+    };
   }
 
   /** GET /api/student/school-extras — no school-extras table → honest empty. */
