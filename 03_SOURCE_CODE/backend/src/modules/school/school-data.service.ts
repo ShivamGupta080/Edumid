@@ -397,6 +397,13 @@ export class SchoolDataService {
    * events (data/photo/print), which is honest.
    */
   async studentTracking(user: AuthedUser, studentId: string) {
+    // UUID-format guard (empty-not-leak convention, mirrors complaints
+    // `loadOwn` commit 3c63a7f): a garbage / non-UUID :id must 404
+    // STUDENT_NOT_FOUND BEFORE any SQL — never hit pg and 500 with
+    // `invalid input syntax for type uuid`.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studentId)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    }
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
