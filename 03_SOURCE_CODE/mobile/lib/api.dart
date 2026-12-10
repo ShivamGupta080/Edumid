@@ -1151,7 +1151,10 @@ class Api {
   /// GET /student/documents — honest-empty until a student-documents table exists.
   Future<Map<String, dynamic>> studentDocuments() => _sectionMap('/student/documents');
 
-  /// GET /student/transport — honest-empty until a student-route table exists.
+  /// GET /student/transport — the student's OWN bus (safeguard 8, backend
+  /// b9cfb2d): `data` is a SINGLE OBJECT (route/driverName/vehicle/tripActive),
+  /// or `{data:null, meta.available:false, reason:'no-assignment'}`. Never the
+  /// child's own GPS coordinates, never ETA/speed/capacity (§20.4 D4 b).
   Future<Map<String, dynamic>> studentTransport() => _sectionMap('/student/transport');
 
   /// GET /student/school-extras — honest-empty until a school-extras table exists.
@@ -1325,7 +1328,10 @@ class Api {
   /// GET /parent/profile — the parent's own account (real `users`).
   Future<Map<String, dynamic>> parentProfile() => _sectionMap('/parent/profile');
 
-  /// GET /parent/transport — honest-empty until a student-route table exists.
+  /// GET /parent/transport — the parent's OWN children's bus (safeguard 3,
+  /// backend bd0a25d): `data` is a LIST of per-child objects
+  /// (studentName/route/driverName/vehicle/tripActive). Phone-bound wards only,
+  /// never another family's bus, never the child's own GPS coordinates.
   Future<Map<String, dynamic>> parentTransport() => _sectionMap('/parent/transport');
 
   /// GET /parent/proofs — the parent's wards' proofs (real, via class→project).

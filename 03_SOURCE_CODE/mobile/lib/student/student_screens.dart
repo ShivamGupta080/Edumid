@@ -2251,6 +2251,15 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
     return const [];
   }
 
+  /// The student's OWN bus (safeguard 8, backend b9cfb2d): `data` is a SINGLE
+  /// OBJECT — route + driver + vehicle + trip status. Never the child's own GPS
+  /// coordinates, never ETA/speed/capacity/stops (§20.4 D4 b).
+  Map<String, dynamic>? get _bus {
+    final d = _body?['data'];
+    if (d is Map) return Map<String, dynamic>.from(d);
+    return null;
+  }
+
   Map<String, dynamic> get _meta =>
       (_body?['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
 
@@ -2304,8 +2313,8 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
       );
     }
 
-    final routes = _routes;
-    if (routes.isEmpty) {
+    final bus = _bus;
+    if (bus == null || (bus['route'] ?? '').toString().trim().isEmpty) {
       return ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -2320,18 +2329,10 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
       );
     }
 
-    final r = routes.first;
-    final routeName = _f(r, ['route', 'route_name', 'name']);
-    final vehicle = _f(r, ['vehicle_no', 'vehicle', 'bus_no', 'reg_no']);
-    final stop = _f(r, ['stop', 'current_stop', 'next_stop']);
-    final driver = _f(r, ['driver', 'driver_name']);
-    final capacity = _f(r, ['capacity', 'seats', 'occupied']);
-    final status = _f(r, ['status']);
-    final pickup = _f(r, ['pickup_time', 'pickup']);
-    final drop = _f(r, ['drop_time', 'drop']);
-    final speed = _f(r, ['speed_kmh', 'speed']);
-    final eta = _f(r, ['eta_min', 'eta']);
-    final stops = r['stops'];
+    final routeName = _f(bus, ['route', 'route_name', 'name']);
+    final vehicle = _f(bus, ['vehicle', 'vehicle_no', 'bus_no', 'reg_no']);
+    final driver = _f(bus, ['driverName', 'driver', 'driver_name']);
+    final tripActive = bus['tripActive'] == true;
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -2341,7 +2342,7 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
             Expanded(
               child: Text('Live tracking', style: theme.textTheme.titleLarge),
             ),
-            _pill(context, status),
+            _pill(context, tripActive ? 'On trip' : 'Off trip'),
           ],
         ),
         const SizedBox(height: 8),
@@ -2350,7 +2351,9 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
           'GET /student/transport.',
           style: theme.textTheme.bodyMedium),
         const SizedBox(height: 12),
-        // Map placeholder (B3/C75: the client stays honest — no live tiles).
+        // Map placeholder (B3/C75 + §20.4 D4 b): the client stays honest — the
+        // backend returns no coordinates for the student's own bus, so there is
+        // NO live map, NO ETA/speed/capacity tiles, and NO stop list to invent.
         Container(
           height: 170,
           decoration: BoxDecoration(
@@ -2363,81 +2366,21 @@ class _StudentBusScreenState extends State<StudentBusScreen> {
               children: [
                 Icon(Icons.map, size: 48, color: scheme.primary),
                 const SizedBox(height: 8),
-                _pill(context, stop),
+                Text('Live position not shown',
+                    style: theme.textTheme.bodySmall),
               ],
             ),
           ),
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            _stat(context, eta, 'ETA', scheme.primary),
-            _stat(context, speed, 'Speed', scheme.onSurface),
-            _stat(context, capacity, 'Capacity', scheme.onSurface),
-          ],
+        _honestEmpty(
+          context,
+          'Route identity only',
+          'Reason: own-bus-identity',
+          'For privacy the student bus screen shows only the route, vehicle and '
+          'driver — never the child’s live location, ETA or speed.',
         ),
-        const SizedBox(height: 12),
-        Text('Pickup $pickup · drop $drop', style: theme.textTheme.bodySmall),
-        _sectionTitle(context, 'Route stops'),
-        if (stops is List && stops.isNotEmpty)
-          Card(
-            child: Column(
-              children: [
-                for (final s in stops)
-                  if (s is Map) _stopTile(context, Map<String, dynamic>.from(s)),
-              ],
-            ),
-          )
-        else
-          _honestEmpty(
-            context,
-            'No route stops',
-            'Reason: ${_m('reason')}',
-            'The backend returned no stop list for this route.',
-          ),
       ],
-    );
-  }
-
-  Widget _stopTile(BuildContext context, Map<String, dynamic> s) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final name = _f(s, ['name', 'stop', 'stop_name']);
-    final time = _f(s, ['time', 'eta', 'arrival_time']);
-    final state = _f(s, ['state']);
-    final icon = state == 'done'
-        ? Icons.check_circle
-        : state == 'next'
-            ? Icons.location_on
-            : Icons.circle_outlined;
-    final color = state == 'next'
-        ? scheme.primary
-        : state == 'done'
-            ? scheme.outline
-            : scheme.outlineVariant;
-    return ListTile(
-      leading: Icon(icon, color: color),
-      title: Text(name),
-      subtitle: state == 'next' ? const Text('Reaching soon') : null,
-      trailing: Text(time, style: theme.textTheme.bodySmall),
-    );
-  }
-
-  Widget _stat(BuildContext context, String v, String k, Color c) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            children: [
-              Text(v,
-                  style: TextStyle(
-                      color: c, fontWeight: FontWeight.bold)),
-              Text(k, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

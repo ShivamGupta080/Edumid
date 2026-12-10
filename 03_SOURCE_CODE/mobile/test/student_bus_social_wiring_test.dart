@@ -54,32 +54,27 @@ class _StubApi implements Api {
     calls.add('studentTransport');
     if (throwOnTransport) throw Exception('network down');
     if (emptyTransport) {
+      // Real no-assignment contract (b9cfb2d): data null + available:false.
       return {
-        'data': <dynamic>[],
-        'meta': {'available': false, 'reason': 'no-student-route-table'},
+        'data': null,
+        'meta': {'available': false, 'reason': 'no-assignment'},
       };
     }
+    // REAL safeguard-8 contract (backend b9cfb2d): `data` is a SINGLE OBJECT —
+    // route + driver + vehicle + trip status ONLY. Never the child's own GPS
+    // coordinates (no lat/lng/ts), never ETA/speed/capacity/stops (§20.4 D4 b:
+    // a parent/student sees only own-child bus identity, never live tiles).
     return {
-      'data': <dynamic>[
-        {
-          'route': 'Route 4 · Riverside',
-          'vehicle_no': 'MH-12-AB-3456',
-          'stop': 'Central Square (Stop 5)',
-          'driver': 'S. Kulkarni',
-          'capacity': '28 / 45',
-          'status': 'On route',
-          'pickup_time': '07:20 AM',
-          'drop_time': '02:50 PM',
-          'speed_kmh': '38',
-          'eta_min': '6',
-          'stops': <dynamic>[
-            {'name': 'Depot (Start)', 'time': '07:05', 'state': 'done'},
-            {'name': 'Central Square (Stop 5)', 'time': '07:20', 'state': 'next'},
-            {'name': 'City Center (Stop 2)', 'time': '07:30', 'state': 'todo'},
-          ],
-        },
-      ],
-      'meta': {'available': true, 'reason': 'ok'},
+      'data': <String, dynamic>{
+        'studentId': 'stu-uuid-1',
+        'studentName': 'A. Sharma',
+        'route': 'Route 4 · Riverside',
+        'driverId': 'drv-uuid-1',
+        'driverName': 'S. Kulkarni',
+        'vehicle': 'MH-12-AB-3456',
+        'tripActive': true,
+      },
+      'meta': {'available': true},
     };
   }
 
@@ -127,18 +122,25 @@ void main() {
         StudentBusScreen(api: api, schoolName: 'Green Valley', onBlocked: _noop));
 
     expect(api.calls, contains('studentTransport'));
-    // Real route values from the endpoint, not the prototype sample.
+    // Real route/driver/vehicle from the endpoint, not the prototype sample.
     expect(find.text('Live tracking'), findsOneWidget);
     expect(find.textContaining('Route 4 · Riverside'), findsOneWidget,
         reason: 'the real route name must be shown');
-    expect(find.text('On route'), findsOneWidget,
-        reason: 'the real status must be shown');
-    expect(find.text('28 / 45'), findsOneWidget,
-        reason: 'the real capacity must be shown');
-    expect(find.text('Pickup 07:20 AM · drop 02:50 PM'), findsOneWidget,
-        reason: 'the real pickup/drop times must be shown');
-    expect(find.text('Central Square (Stop 5)'), findsWidgets,
-        reason: 'the real stop must be shown (map pill + stop tile)');
+    expect(find.textContaining('S. Kulkarni'), findsOneWidget,
+        reason: 'the real driver name must be shown');
+    expect(find.textContaining('MH-12-AB-3456'), findsOneWidget,
+        reason: 'the real vehicle must be shown');
+    expect(find.textContaining('On trip'), findsOneWidget,
+        reason: 'the real trip status must be shown (tripActive=true)');
+    // Safeguard-8 honesty: NO live tiles the backend never returns (§20.4 D4 b).
+    expect(find.text('ETA'), findsNothing,
+        reason: 'no ETA — backend returns no eta field; never invented');
+    expect(find.text('Speed'), findsNothing,
+        reason: 'no Speed — never a fabricated live speed');
+    expect(find.text('Capacity'), findsNothing,
+        reason: 'no Capacity — backend returns no capacity');
+    expect(find.text('Central Square (Stop 5)'), findsNothing,
+        reason: 'no stops list — backend returns no stop list');
     // Prototype sample transport must be gone.
     expect(find.text('Route 3 · Green Valley'), findsNothing,
         reason: 'the prototype sample route must be gone');
@@ -158,7 +160,7 @@ void main() {
   });
 
   testWidgets('BUS shows the HONEST empty state naming the meta.reason when '
-      'the endpoint returns an empty list (no invented rows)', (tester) async {
+      'the student has no transport assignment (no invented rows)', (tester) async {
     final api = _StubApi(emptyTransport: true);
     await pump(tester,
         StudentBusScreen(api: api, schoolName: 'Green Valley', onBlocked: _noop));
@@ -166,7 +168,7 @@ void main() {
     expect(api.calls, contains('studentTransport'));
     expect(find.text('Transport not available yet'), findsOneWidget,
         reason: 'honest-empty endpoint must show the empty state');
-    expect(find.textContaining('no-student-route-table'), findsOneWidget,
+    expect(find.textContaining('no-assignment'), findsOneWidget,
         reason: 'the exact meta.reason must be named');
     expect(find.text('Route 3 · Green Valley'), findsNothing,
         reason: 'the prototype sample route must not be fabricated');
