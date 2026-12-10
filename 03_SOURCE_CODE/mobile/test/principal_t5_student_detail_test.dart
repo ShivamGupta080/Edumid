@@ -100,7 +100,7 @@ void main() {
         reason: 'the record must come before the Full Status Bar (prototype order)');
   });
 
-  testWidgets('T5 Full Status Bar renders the 8-stage rail + honest count',
+  testWidgets('T5 Full Status Bar renders the 8-stage rail + derived count',
       (tester) async {
     await pumpDetail(tester);
 
@@ -108,31 +108,40 @@ void main() {
       expect(find.text(s), findsOneWidget,
           reason: 'the 8-stage journey must render "$s" (prototype STAGES)');
     }
-    expect(find.text('— / 8 · —%'), findsOneWidget,
-        reason: 'stage count is honest "—/8", never a demo "3 of 8" (C28)');
+    // No cardStage flags on this roster row → derived stage 1, honest 13%.
+    expect(find.text('1 / 8 · 13%'), findsOneWidget,
+        reason: 'stage count derives from the real cardStage flags (C28), '
+            'never a demo "3 of 8"');
     expect(find.text('Current'), findsOneWidget);
+    expect(find.text('INCOMPLETE'), findsOneWidget,
+        reason: 'Current summary is the derived status, never a fabricated one');
     expect(find.text('Print Vendor'), findsOneWidget);
     expect(find.text('Received By'), findsOneWidget);
     expect(find.text('Not assigned'), findsOneWidget,
-        reason: 'Print Vendor summary is neutral-honest (no data yet)');
+        reason: 'Print Vendor summary is neutral-honest (no per-student source)');
     expect(find.text('Awaiting'), findsOneWidget,
-        reason: 'Received By summary is neutral-honest (no data yet)');
+        reason: 'Received By summary is neutral-honest (not yet received)');
+    expect(find.text('Journey timeline (G3)'), findsOneWidget,
+        reason: 'the G3 real tracking timeline section renders');
   });
 
-  testWidgets('T5 journey is C28-honest — no fabricated stage progress',
+  testWidgets('T5 journey is C28-honest — derived, no fabricated stage progress',
       (tester) async {
     await pumpDetail(tester);
 
+    // Stages 5/6 are per-batch (no per-student source) → honest N/A.
+    expect(find.text('Per-batch — no per-student source (C28)'), findsNWidgets(2),
+        reason: 'Printing & Dispatch must show N/A, never done/pending');
+    // Stage 1 (Data) proven → done; stage 2 is the next real step → current.
+    expect(find.text('✓'), findsOneWidget);
+    expect(find.text('…'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsNothing,
-        reason: 'no stage may show a done checkmark — the production pipeline '
-            'is not exposed by any read endpoint yet (C28)');
-    expect(find.text('Pending — pipeline not exposed'), findsNWidgets(8),
-        reason: 'every journey tile is pending-honest, never a demo "done"');
-    expect(find.textContaining('not exposed'), findsWidgets,
-        reason: 'the honest empty state must name the backend gap, not invent '
-            'a demo "3 of 8 done" journey');
+        reason: 'no stage may show a Material check icon — markers are the '
+            'derived journey, and stages 5/6 are never done (C28)');
     expect(find.textContaining('3 of 8'), findsNothing,
         reason: 'no fabricated stage count may appear');
+    expect(find.text('Delivery'), findsNothing,
+        reason: 'Delivered and Received stay DISTINCT (G2) — never merged');
   });
 
   testWidgets('T5 Profile Details masks C31 fields honestly', (tester) async {

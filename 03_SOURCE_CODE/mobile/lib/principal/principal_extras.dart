@@ -219,6 +219,99 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
   }
 }
 
+/// C28-honest derivation of the prototype's 8-stage ID-card journey from the
+/// real per-student `cardStage` flags returned by GET /school/students.
+///
+/// Stages 5 (Printing Started) and 6 (Dispatched by Vendor) have NO
+/// per-student source — production and dispatch are per-batch/per-order — so
+/// they are NEVER claimed. A student therefore jumps from stage 4 (Sent for
+/// Print) to stage 7 (Delivered) without a fabricated 5/6. Proof is a flag,
+/// not a stage (it precedes print release). Every number here derives from a
+/// real boolean; nothing is invented.
+class CardJourney {
+  final int stage; // 1..8, the highest PROVEN per-student stage
+  final String status; // INCOMPLETE|NOPHOTO|COMPLETE|PRINTING|DELIVERED|RECEIVED
+  final String kind; // incomplete|nophoto|complete|printing|delivered|received
+  final int missing; // real unmet fields (data + photo), never guessed
+  final bool proofApproved;
+  final String next; // next expected stage label, or 'Journey complete'
+  const CardJourney(this.stage, this.status, this.kind, this.missing,
+      this.proofApproved, this.next);
+}
+
+CardJourney cardJourney(Map<String, dynamic>? cardStage) {
+  final cs = cardStage?.cast<String, dynamic>() ?? const <String, dynamic>{};
+  bool b(String k) => cs[k] == true;
+  final dataDone = b('dataComplete');
+  final photoDone = b('photoUploaded');
+  final sentPrint = b('sentForPrinting');
+  final proof = b('proofApproved');
+  final delivered = b('deliveredToSchool');
+  final received = b('schoolReceiptConfirmed');
+
+  final int stage = received
+      ? 8
+      : delivered
+          ? 7
+          : sentPrint
+              ? 4
+              : photoDone
+                  ? 3
+                  : dataDone
+                      ? 2
+                      : 1;
+  final int missing = (dataDone ? 0 : 1) + (photoDone ? 0 : 1);
+  final (String status, String kind) = received
+      ? ('RECEIVED', 'received')
+      : delivered
+          ? ('DELIVERED', 'delivered')
+          : sentPrint
+              ? ('PRINTING', 'printing')
+              : (dataDone && photoDone)
+                  ? ('COMPLETE', 'complete')
+                  : dataDone
+                      ? ('NOPHOTO', 'nophoto')
+                      : ('INCOMPLETE', 'incomplete');
+  final String next = received
+      ? 'Journey complete'
+      : delivered
+          ? 'Received at School'
+          : sentPrint
+              ? 'Print / Dispatch (per-batch)'
+              : photoDone
+                  ? 'Sent for Print'
+                  : dataDone
+                      ? 'Photo Added'
+                      : 'Profile Edited';
+  return CardJourney(stage, status, kind, missing, proof, next);
+}
+
+/// Prototype palette for the journey status pill / stage dot (soft bg + text).
+const _journeyPill = <String, (Color, Color)>{
+  'received': (Color(0xFFD1FAE5), Color(0xFF065F46)),
+  'delivered': (Color(0xFFEDE9FE), Color(0xFF5B21B6)),
+  'printing': (Color(0xFFDBEAFE), Color(0xFF1E40AF)),
+  'complete': (Color(0xFFD1FAE5), Color(0xFF065F46)),
+  'nophoto': (Color(0xFFFEF3C7), Color(0xFF92400E)),
+  'incomplete': (Color(0xFFFEF3C7), Color(0xFF92400E)),
+};
+
+const _brand = Color(0xFF7E22CE);
+const _teal = Color(0xFF10B981);
+const _blue = Color(0xFF3B82F6);
+const _red = Color(0xFFEF4444);
+
+(Color, Color) journeyPillColors(String kind) =>
+    _journeyPill[kind] ?? (const Color(0xFFFEF3C7), const Color(0xFF92400E));
+
+Color stageDotColor(CardJourney j) {
+  if (j.stage == 8) return _teal;
+  if (j.kind == 'delivered') return _brand;
+  if (j.kind == 'printing') return _blue;
+  if (j.stage >= 3) return _teal; // photo added
+  return _red;
+}
+
 /// ID CARD TRACKER (data · T4/T5): the prototype embeds
 /// `idcard_tracking/tracker_mobile.html`; the native port shows the LIVE
 /// student roster (GET /school/students) with a search box, All/Active/Inactive
@@ -226,7 +319,7 @@ class _DataHomeScreenState extends State<DataHomeScreen> {
 /// portal-managed (C21-C29) — the roster here is the school's real student list.
 class IdCardTrackerScreen extends StatefulWidget {
   const IdCardTrackerScreen({super.key, required this.api, this.onOpenStudent,
-      this.classFilter, this.className});
+      this.classFilter, this.className, this.embedded = true, this.title = 'ID Card Tracker'});
   final Api api;
   final void Function(Map<String, dynamic> student)? onOpenStudent;
 
@@ -235,6 +328,14 @@ class IdCardTrackerScreen extends StatefulWidget {
 
   /// Display name for the scoped header (e.g. 'Grade 6 - A').
   final String? className;
+
+  /// When false the screen renders its own Scaffold + AppBar (pushed as a
+  /// route from the filter screen). When true it is embedded in a role app
+  /// shell that already provides the app bar (default).
+  final bool embedded;
+
+  /// AppBar title when `embedded == false`.
+  final String title;
 
   @override
   State<IdCardTrackerScreen> createState() => _IdCardTrackerScreenState();
@@ -246,6 +347,9 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   String? _error;
   String _query = '';
   String _filter = 'all';
+  String _sort = 'name';
+  String _view = 'compact'; // 'compact' | 'detail' (prototype view toggle)
+  String? _classFilter;
   final TextEditingController _q = TextEditingController();
 
   @override
@@ -259,7 +363,11 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     try {
       final r = await widget.api.schoolStudents();
       if (!mounted) return;
-      setState(() { _items = r; _loading = false; });
+      setState(() {
+        _items = r;
+        _classFilter = widget.classFilter;
+        _loading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load the student roster.'; _loading = false; });
@@ -268,13 +376,23 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
 
   List<dynamic> get _filtered {
     final q = _query.trim().toLowerCase();
-    return _items.where((raw) {
+    final list = _items.where((raw) {
       final m = (raw as Map).cast<String, dynamic>();
       String s(dynamic v) => (v == null) ? '' : v.toString();
       final st = s(m['status']).toLowerCase();
       if (_filter == 'active' && st != 'active') return false;
       if (_filter == 'inactive' && st == 'active') return false;
-      final cf = widget.classFilter;
+      // G4 (spec §5/prototype filters 8): stage filters map to REAL per-student
+      // cardStage keys only. Printing / Printing-Done / In-Transit are omitted —
+      // production & transit have no per-student source (C28, per-batch), so a
+      // per-student filter for them would be fabricated.
+      final csMap = (m['cardStage'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+      bool stageTrue(String k) => csMap[k] == true;
+      if (_filter == 'incomplete' && (stageTrue('dataComplete') && stageTrue('photoUploaded'))) return false;
+      if (_filter == 'notprinted' && stageTrue('sentForPrinting')) return false;
+      if (_filter == 'delivered' && !stageTrue('deliveredToSchool')) return false;
+      if (_filter == 'received' && !stageTrue('schoolReceiptConfirmed')) return false;
+      final cf = _classFilter ?? widget.classFilter;
       if (cf != null && cf.isNotEmpty && s(m['classId']) != cf) return false;
       if (q.isEmpty) return true;
       final name = s(m['fullName']).toLowerCase();
@@ -282,54 +400,153 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
       final roll = s(m['rollNo']).toLowerCase();
       return name.contains(q) || adm.contains(q) || roll.contains(q);
     }).toList();
+
+    String key(dynamic raw) {
+      final m = (raw as Map).cast<String, dynamic>();
+      String s(dynamic v) => (v == null) ? '' : v.toString();
+      switch (_sort) {
+        case 'admission':
+          return s(m['admissionNo']);
+        case 'roll':
+          return s(m['rollNo']);
+        case 'status':
+          return s(m['status']);
+        default:
+          return s(m['fullName']).toLowerCase();
+      }
+    }
+    list.sort((a, b) => key(a).compareTo(key(b)));
+    return list;
+  }
+
+  /// Distinct class options (id, display name) derived from the live roster,
+  /// used by the class filter dropdown when the view is school-wide.
+  List<(String, String)> get _classOptions {
+    final seen = <String, String>{};
+    for (final raw in _items) {
+      final m = (raw as Map).cast<String, dynamic>();
+      final id = (m['classId'] ?? '').toString();
+      if (id.isEmpty) continue;
+      final name = (m['className'] ?? id).toString();
+      seen[id] = name;
+    }
+    final list = seen.entries.map((e) => (e.key, e.value)).toList();
+    list.sort((a, b) => a.$2.compareTo(b.$2));
+    return list;
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final shown = _filtered;
-    return Column(
+    final content = Column(
       children: [
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              children: [
-                SectionHead(
-                    widget.classFilter != null && widget.classFilter!.isNotEmpty
-                        ? '${widget.className ?? 'Class'} · Students'
-                        : 'ID Card Tracker',
-                    trailing:
-                        StatusChip('${shown.length} students', dot: true)),
-                Text(
-                    widget.classFilter != null && widget.classFilter!.isNotEmpty
-                        ? 'Class roster · scoped to ${widget.className ?? 'this class'} (live).'
-                        : 'Student ID-card tracking (T4/T5) · live roster.',
-                    style: TextStyle(
-                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                const SizedBox(height: 12),
-                _search(context, cs),
-                const SizedBox(height: 8),
-                _chips(context, cs),
-                const SizedBox(height: 8),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: SectionHead(
+                            widget.classFilter != null &&
+                                    widget.classFilter!.isNotEmpty
+                                ? '${widget.className ?? 'Class'} · Students'
+                                : 'ID Card Tracker',
+                            trailing:
+                                StatusChip('${shown.length} students', dot: true)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Text(
+                            widget.classFilter != null &&
+                                    widget.classFilter!.isNotEmpty
+                                ? 'Class roster · scoped to ${widget.className ?? 'this class'} (live).'
+                                : 'Student ID-card tracking (T4/T5) · live roster.',
+                            style: TextStyle(
+                                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: _search(context, cs),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: _chips(context, cs),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: _toolbar(context, cs),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Stages derive from real per-student cardStage flags '
+                            '(Data/Photo/Print/Delivered/Received — C28 honest). '
+                            'Printing & Dispatch are per-batch (no per-student stage). '
+                            'Delivered ≠ Received (G2). Proof is a flag.',
+                            style:
+                                TextStyle(fontSize: 10.5, color: cs.onSurfaceVariant),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
                 if (_loading)
-                  const PrSkeletonList()
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: PrSkeletonList()))
                 else if (_error != null)
-                  PrError(message: _error!, onRetry: _load)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: PrError(message: _error!, onRetry: _load)))
                 else if (shown.isEmpty)
-                  PrError(message: 'No students match this filter.', onRetry: _load)
-                else ...[
-                  for (var i = 0; i < shown.length; i++) ...[
-                    _row(context, cs, shown[i]),
-                    const SizedBox(height: 10),
-                  ],
-                ],
+                  SliverToBoxAdapter(
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: PrError(
+                            message: 'No students match this filter.',
+                            onRetry: _load)))
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    sliver: SliverList.builder(
+                      itemCount: shown.length,
+                      itemBuilder: (context, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _row(context, cs, shown[i]),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
         ),
       ],
+    );
+    if (widget.embedded) return content;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        leading: BackButton(onPressed: () => Navigator.of(context).maybePop()),
+      ),
+      body: content,
     );
   }
 
@@ -348,77 +565,480 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   }
 
   Widget _chips(BuildContext context, ColorScheme cs) {
-    const filters = [('all', 'All'), ('active', 'Active'), ('inactive', 'Inactive')];
+    // G4 (spec §5/prototype filters 8): status + real-backed stage filters.
+    // Printing / Printing-Done / In-Transit omitted (no per-student source, C28).
+    const filters = [
+      ('all', 'All'),
+      ('active', 'Active'),
+      ('inactive', 'Inactive'),
+      ('incomplete', 'Incomplete'),
+      ('notprinted', 'Not Printed'),
+      ('delivered', 'Delivered'),
+      ('received', 'Received'),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final f in filters) ...[
+            ChoiceChip(
+              label: Text(f.$2),
+              selected: _filter == f.$1,
+              onSelected: (_) => setState(() => _filter = f.$1),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Sort control + class dropdown (school-wide view only), so the tracking
+  /// prototype can be re-ordered and scoped on top of the live roster.
+  Widget _toolbar(BuildContext context, ColorScheme cs) {
+    final schoolWide = widget.classFilter == null || widget.classFilter!.isEmpty;
     return Row(
       children: [
-        for (final f in filters) ...[
-          ChoiceChip(
-            label: Text(f.$2),
-            selected: _filter == f.$1,
-            onSelected: (_) => setState(() => _filter = f.$1),
+        if (schoolWide) ...[
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: _classFilter,
+                hint: const Text('All classes'),
+                icon: const Icon(Icons.filter_alt_outlined, size: 18),
+                style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface),
+                items: [
+                  const DropdownMenuItem<String>(value: null, child: Text('All classes')),
+                  for (final (id, name) in _classOptions)
+                    DropdownMenuItem<String>(value: id, child: Text(name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) => setState(() => _classFilter = v),
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
         ],
+        Expanded(
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: _sort,
+              icon: const Icon(Icons.sort, size: 18),
+              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface),
+              items: const [
+                DropdownMenuItem<String>(value: 'name', child: Text('Sort: Name A–Z')),
+                DropdownMenuItem<String>(value: 'admission', child: Text('Sort: Admission no')),
+                DropdownMenuItem<String>(value: 'roll', child: Text('Sort: Roll no')),
+                DropdownMenuItem<String>(value: 'status', child: Text('Sort: Status')),
+              ],
+              onChanged: (v) => setState(() => _sort = v ?? 'name'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        _viewToggle(context, cs),
       ],
     );
   }
 
-  Widget _row(BuildContext context, ColorScheme cs, dynamic raw) {
-    final m = (raw as Map).cast<String, dynamic>();
+  /// Compact single-line student row (prototype `.crow`): photo circle + stage
+  /// dot, name, ADM·class·missing sub-line, 8-segment mini progress and the
+  /// derived status pill + "N/8". Tap opens the student detail.
+  Widget _compactCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
+      CardJourney j) {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final adm = s(m['admissionNo']);
-    final roll = s(m['rollNo']);
-    final guardian = s(m['guardian']);
-    final status = s(m['status']);
-    final initials = name.isEmpty
-        ? '?'
-        : name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
+    final cls = s(m['className']);
+    final parts = <String>[
+      if (adm.isNotEmpty) adm,
+      if (cls.isNotEmpty) cls,
+    ];
+    final (_, missingTone) = journeyPillColors('incomplete');
     return GestureDetector(
       onTap: () => widget.onOpenStudent?.call(m),
-      child: SectionCard(
-        flat: false,
-        padding: const EdgeInsets.all(14),
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46, height: 46, alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: M3Vibrant.container(cs, 0),
-                  shape: BoxShape.circle),
-                child: Text(initials,
+      child: Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cs.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(.04),
+                blurRadius: 3,
+                offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Row(
+          children: [
+            _avatar(cs, name, 42, stageDotColor(j)),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: cs.onSurface)),
+                  const SizedBox(height: 1),
+                  Text(
+                    parts.join(' · ') +
+                        (j.missing > 0 ? ' · ${j.missing} missing' : ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: M3Type.listSub, fontWeight: FontWeight.w700,
-                        color: M3Vibrant.onContainer(cs, 0))),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color:
+                            j.missing > 0 ? missingTone : cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 6),
+                  _segBar(cs, j.stage, mini: true),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name,
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _statusPill(j),
+                const SizedBox(height: 5),
+                Text('${j.stage}/8',
+                    style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Detailed student card (prototype `.card`): photo-col + live profile
+  /// fields, derived 8-stage progress + next action, honest logistics note and
+  /// the derived STATUS pill. Masked (C31) and absent (C28) fields render
+  /// honest '—' / an honest note — never invented.
+  Widget _detailCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
+      CardJourney j) {
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(m['fullName']);
+    final adm = s(m['admissionNo']);
+    final cls = s(m['className']);
+    final guardian = s(m['guardian']);
+    final blood = s(m['bloodGroup']);
+    final (pb, pf) = journeyPillColors(j.kind);
+    Widget fieldRow(IconData icon, String v) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: Row(
+          children: [
+            Icon(icon, size: 14, color: cs.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(v.isEmpty ? '—' : v,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => widget.onOpenStudent?.call(m),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cs.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(.04),
+                blurRadius: 3,
+                offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (j.missing > 0)
+              Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                        color: pb, borderRadius: BorderRadius.circular(999)),
+                    child: Text('${j.missing} missing',
                         style: TextStyle(
-                            fontSize: M3Type.listTitle,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurface)),
-                    Text(
-                      [
-                        if (adm.isNotEmpty) 'ADM $adm',
-                        if (roll.isNotEmpty) 'Roll $roll',
-                        if (guardian.isNotEmpty) guardian,
-                      ].join(' · '),
-                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: pf)),
+                  ),
+                  // Call / More are intentionally absent: contact is C31-masked
+                  // and no per-student action menu exists in the school app.
+                ],
+              ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  children: [
+                    _avatar(cs, name, 56, stageDotColor(j)),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(999)),
+                      child: Text(adm.isEmpty ? 'ADM —' : 'ADM $adm',
+                          style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurfaceVariant)),
                     ),
                   ],
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: cs.onSurface)),
+                      const SizedBox(height: 8),
+                      fieldRow(Icons.school_outlined, cls),
+                      fieldRow(Icons.person_outline, guardian),
+                      fieldRow(Icons.bloodtype_outlined, blood),
+                      const SizedBox(height: 2),
+                      // C31: DOB / Father / Mother / Contact / Address are
+                      // masked from the school app — honest, not invented.
+                      Text(
+                          'DOB · Father · Mother · Contact · Address — masked '
+                          'from the school app (C31)',
+                          style: TextStyle(
+                              fontSize: 9, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text('${j.stage} OF 8 STAGES',
+                    style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .4,
+                        color: cs.onSurfaceVariant)),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                      j.stage == 8 ? '100% · Complete' : 'Next: ${j.next}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            _segBar(cs, j.stage, mini: false),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10)),
+              child: Row(
+                children: [
+                  Icon(Icons.local_shipping_outlined,
+                      size: 14, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      j.stage >= 7
+                          ? 'Delivered — shipment tracking is per-batch, not on '
+                              'this student record (C28).'
+                          : 'No shipment tracking on this student record yet (C28).',
+                      style: TextStyle(
+                          fontSize: 9.5, color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                ],
               ),
-              PrPill(status.isEmpty ? 'Pending' : status),
-            ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text('STATUS',
+                    style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .4,
+                        color: cs.onSurfaceVariant)),
+                const SizedBox(width: 8),
+                _statusPill(j),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Initials avatar with a stage dot (prototype photo circle).
+  Widget _avatar(ColorScheme cs, String name, double size, Color dot) {
+    final initials = name.isEmpty
+        ? '?'
+        : name
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w[0])
+            .join()
+            .toUpperCase();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: M3Vibrant.container(cs, 0),
+            shape: BoxShape.circle,
           ),
+          child: Text(initials,
+              style: TextStyle(
+                  fontSize: size * 0.3,
+                  fontWeight: FontWeight.w700,
+                  color: M3Vibrant.onContainer(cs, 0))),
+        ),
+        Positioned(
+          top: -1,
+          right: -1,
+          child: Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: dot,
+              shape: BoxShape.circle,
+              border: Border.all(color: cs.surface, width: 2),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 8-segment mini/detail progress bar. Segments 1..stage are filled; 5 & 6
+  /// stay empty because production/dispatch are per-batch (C28 honest).
+  Widget _segBar(ColorScheme cs, int stage, {required bool mini}) {
+    final h = mini ? 4.0 : 6.0;
+    return Row(
+      children: [
+        for (var i = 0; i < 8; i++)
+          Expanded(
+            child: Container(
+              height: h,
+              margin: EdgeInsets.only(right: i == 7 ? 0 : 2),
+              decoration: BoxDecoration(
+                color: i < stage ? _brand : cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Derived journey status pill (prototype `.status`).
+  Widget _statusPill(CardJourney j) {
+    final (bg, fg) = journeyPillColors(j.kind);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(j.status,
+          style: TextStyle(
+              fontSize: 9.5, fontWeight: FontWeight.w800, color: fg)),
+    );
+  }
+
+  /// Prototype detail⇄compact view toggle.
+  Widget _viewToggle(BuildContext context, ColorScheme cs) {
+    Widget seg(String view, IconData icon, String tip) {
+      final active = _view == view;
+      return Tooltip(
+        message: tip,
+        child: InkWell(
+          onTap: () => setState(() => _view = view),
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            width: 34,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? cs.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Icon(icon,
+                size: 17, color: active ? cs.onPrimary : cs.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          seg('compact', Icons.view_list_outlined, 'Compact list'),
+          seg('detail', Icons.grid_view_outlined, 'Detailed card'),
         ],
       ),
     );
+  }
+
+  /// Renders a student as a compact or detailed card depending on `_view`.
+  Widget _row(BuildContext context, ColorScheme cs, dynamic raw) {
+    final m = (raw as Map).cast<String, dynamic>();
+    final j =
+        cardJourney((m['cardStage'] as Map?)?.cast<String, dynamic>());
+    return _view == 'compact'
+        ? _compactCard(context, cs, m, j)
+        : _detailCard(context, cs, m, j);
   }
 }
 
@@ -439,6 +1059,32 @@ class StudentDetailScreen extends StatefulWidget {
 class _StudentDetailScreenState extends State<StudentDetailScreen> {
   late Map<String, dynamic> _s = Map.of(widget.student);
   bool _saving = false;
+  Map<String, dynamic>? _track;
+  bool _trackLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTrack();
+  }
+
+  /// G3: real per-student tracking summary + chronological audit timeline.
+  Future<void> _loadTrack() async {
+    final id = _str('id');
+    if (id.isEmpty) return;
+    setState(() => _trackLoading = true);
+    try {
+      final t = await widget.api.studentTracking(id);
+      if (!mounted) return;
+      setState(() {
+        _track = t;
+        _trackLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _trackLoading = false);
+    }
+  }
 
   String _str(String k) => (_s[k] ?? '').toString();
 
@@ -456,9 +1102,40 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     'Received at School',
   ];
 
-  /// Prototype journey tile: circle with the stage number (pending) + label +
-  /// subtext. No check/done marker (C28 — completion is not exposed).
-  Widget _stageTile(ColorScheme cs, int n, String label) {
+  /// Prototype journey tile: circle with stage number (done ✓ / current … /
+  /// pending) + label + subtext. Stages 5 & 6 are per-batch — they render
+  /// '—' and are never done/current (C28 honest, no per-student source).
+  Widget _stageTile(ColorScheme cs, int n, String label, String state) {
+    final (bg, fg, border, marker, sub) = switch (state) {
+      'done' => (
+          cs.primaryContainer,
+          cs.onPrimaryContainer,
+          cs.primaryContainer,
+          '✓',
+          'Done'
+        ),
+      'current' => (
+          cs.tertiaryContainer,
+          cs.onTertiaryContainer,
+          cs.tertiaryContainer,
+          '…',
+          'In progress'
+        ),
+      'na' => (
+          cs.surfaceContainerHighest,
+          cs.onSurfaceVariant,
+          cs.outlineVariant,
+          '—',
+          'Per-batch — no per-student source (C28)'
+        ),
+      _ => (
+          cs.surface,
+          cs.onSurfaceVariant,
+          cs.outlineVariant,
+          '$n',
+          'Pending'
+        ),
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -470,14 +1147,12 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: cs.surfaceContainerHighest,
-              border: Border.all(color: cs.outlineVariant),
+              color: bg,
+              border: Border.all(color: border),
             ),
-            child: Text('$n',
+            child: Text(marker,
                 style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurfaceVariant)),
+                    fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -489,7 +1164,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         fontSize: M3Type.listSub,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
-                Text('Pending — pipeline not exposed',
+                Text(sub,
                     style: TextStyle(
                         fontSize: M3Type.small, color: cs.onSurfaceVariant)),
               ],
@@ -498,6 +1173,26 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Per-student stage state from the honest journey (see CardJourney).
+  /// Stages 5/6 are per-batch → 'na'; a real stage is 'done' once passed,
+  /// 'current' when it is the next real step, else 'pending'.
+  String _stageState(CardJourney j, int n) {
+    if (n == 5 || n == 6) return 'na';
+    if (j.stage >= n) return 'done';
+    if (j.stage < 8 && _nextRealStage(j.stage) == n) return 'current';
+    return 'pending';
+  }
+
+  /// First real (non-batch) stage after `stage` — skips 5/6 (per-batch).
+  int _nextRealStage(int stage) {
+    if (stage < 2) return 2;
+    if (stage < 3) return 3;
+    if (stage < 4) return 4;
+    if (stage < 7) return 7;
+    if (stage < 8) return 8;
+    return 8;
   }
 
   /// Prototype summary card (Current / Print Vendor / Received By).
@@ -519,6 +1214,86 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: cs.onSurface)),
+        ],
+      ),
+    );
+  }
+
+  /// Real chronological tracking events (G3) — honest, from the endpoint.
+  List<dynamic> get _timeline =>
+      (_track?['timeline'] as List?) ?? const <dynamic>[];
+
+  static const Map<String, String> _tlLabels = {
+    'data_recorded': 'Data recorded',
+    'photo_uploaded': 'Photo uploaded',
+    'sent_for_print': 'Sent for print',
+    'proof_locked': 'Proof locked',
+    'printing_released': 'Printing released',
+    'dispatched': 'Dispatched by vendor',
+    'delivered': 'Delivered by vendor',
+    'confirm_full': 'Full receipt confirmed',
+    'confirm_partial': 'Partial receipt confirmed',
+    'distribute': 'Distributed to students',
+    'report_issue': 'Issue reported',
+    'reprint_requested': 'Reprint requested',
+    'reprint_approved': 'Reprint approved',
+    'reprint_cancelled': 'Reprint cancelled',
+    'reprint_completed': 'Reprint completed',
+  };
+
+  String _fmtTime(String? iso) {
+    if (iso == null || iso.isEmpty) return '';
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return '';
+    const months = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ];
+    String p2(int n) => n.toString().padLeft(2, '0');
+    return '${p2(dt.day)}-${months[dt.month - 1]}-${dt.year} '
+        '${p2(dt.hour)}:${p2(dt.minute)}';
+  }
+
+  Widget _timelineRow(ColorScheme cs, dynamic ev) {
+    final e = (ev as Map).cast<String, dynamic>();
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final type = s(e['type']);
+    final label = _tlLabels[type] ?? type.replaceAll('_', ' ');
+    final qty = e['qty'];
+    final extra = <String>[
+      if (qty != null) 'qty $qty',
+      if (s(e['note']).isNotEmpty) s(e['note']),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Icon(Icons.circle, size: 8, color: cs.primary),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: M3Type.listSub,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                if (extra.isNotEmpty)
+                  Text(extra,
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          color: cs.onSurfaceVariant)),
+                Text(_fmtTime(s(e['at'])),
+                    style: TextStyle(
+                        fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -594,6 +1369,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final cls = _str('className').isEmpty ? 'Unassigned' : _str('className');
+    // Honest per-student journey derived from the real cardStage flags (C28).
+    final j = cardJourney((_s['cardStage'] as Map?)?.cast<String, dynamic>());
     // Prototype "Profile Details" kv — C31 masks DOB/father/mother/contact/
     // address from the school app, so those render honest '—' (never invented).
     final profileFields = <MapEntry<String, String>>[
@@ -650,37 +1427,57 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                  value: 0,
+                  value: j.stage / 8,
                   minHeight: 8,
                   backgroundColor: cs.surfaceContainerHighest,
-                  color: cs.primary),
+                  color: _brand),
             ),
             const SizedBox(height: 8),
-            Text('— / 8 · —%',
+            Text('${j.stage} / 8 · ${(j.stage / 8 * 100).round()}%',
                 style: TextStyle(
                     fontSize: M3Type.small, color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             for (var i = 0; i < _stages.length; i++)
-              _stageTile(cs, i + 1, _stages[i]),
+              _stageTile(cs, i + 1, _stages[i], _stageState(j, i + 1)),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _summaryCard(cs, 'Current', '—')),
+              Expanded(child: _summaryCard(cs, 'Current', j.status)),
               const SizedBox(width: 8),
               Expanded(
                   child: _summaryCard(cs, 'Print Vendor', 'Not assigned')),
               const SizedBox(width: 8),
-              Expanded(child: _summaryCard(cs, 'Received By', 'Awaiting')),
+              Expanded(
+                  child: _summaryCard(
+                      cs, 'Received By', j.stage == 8 ? 'Confirmed' : 'Awaiting')),
             ]),
             const SizedBox(height: 12),
             PrBanner(
               icon: Icons.info_outline,
               child: const Text(
-                'C24: details are editable until Verify & Lock. The journey is the '
-                'live 8-stage production pipeline (C25 · C26), but the pipeline is '
-                'not exposed by any read endpoint yet — so stage progress is '
-                'unknown (—, C28), never a fabricated count.',
+                'Stages derive from the real per-student cardStage flags '
+                '(Data / Photo / Sent-for-Print / Delivered / Received — C28 '
+                'honest). Printing & Dispatch (5, 6) are per-batch, so they '
+                'show N/A — never a fabricated step. Delivered ≠ Received (G2).',
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionHead('Journey timeline (G3)'),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_trackLoading)
+              Text('Loading real tracking events…',
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else if (_timeline.isEmpty)
+              Text('No tracking events recorded for this student yet.',
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else
+              for (final ev in _timeline) _timelineRow(cs, ev),
           ],
         ),
         const SizedBox(height: 16),

@@ -254,6 +254,20 @@ class Api {
     throw Exception('schoolStudents ${r.statusCode}');
   }
 
+  /// One student's tracking summary + chronological audit timeline (G3).
+  /// GET /school/students/:id/tracking -> the `data` map
+  /// ({id, admissionNo, fullName, rollNo, status, className, projectName,
+  ///  printReleaseStatus, cardStage{...}, timeline[{type, at, actor, qty, note}]}).
+  Future<Map<String, dynamic>> studentTracking(String studentId) async {
+    final r = await _get('/school/students/$studentId/tracking');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('studentTracking ${r.statusCode}');
+  }
+
   /// Push offline-collected records (idempotent upsert, C43/C68).
   Future<List<dynamic>> syncStudents(String clientId, List<Map<String, dynamic>> records) async {
     final r = await _post('/sync/students', {'client_id': clientId, 'records': records});
