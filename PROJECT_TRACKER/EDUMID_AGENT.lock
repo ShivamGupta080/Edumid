@@ -1,3 +1,42 @@
+SESSION: directive run 46 (2026-12-10 IST) - §11.3.3 BOOKKEEPING of run-45's UN-BOOKKEEPED SWEEP (40/40 e2e GREEN) at HEAD d0132bb
+START: 2026-12-10T17:15 IST (claimed run-45 lock: heartbeat 16:39 stale >45min, its session
+      died ~16:54 after the SWEEP completed but BEFORE any checkpoint/status/ledger/commit
+      -> claimable). STATUS: RUNNING (bookkeeping this run).
+HEARTBEAT: 2026-12-10T17:15 IST (run-45 SWEEP already done GREEN; this run inherits+records it)
+HEAD: d0132bb (UNCHANGED since run-45's sweep window -> its result still authoritative).
+      backend tracked src since run-44's sweep = NONE (HEAD moved only by run-44 docs d0132bb).
+      backend/src dirty = ONLY sibling in-flight school-data.service.ts (+12/-1, adds honest
+      photo_uploaded_at + sent_for_printing_at to tracking query) -> respected NOT touched.
+Directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0045 (owner tracking 0044/0045 applied).
+Stack on arrival (verified UP, no restart): PG :5433 accepting SELECT 1=1 (stackcheck_run44.js),
+local :3000/api/v1/health = {"status":"ok","service":"edumid-m1"}, prod 200.
+RUN-45 SWEEP INHERITED + VERIFIED (sweep_run45_results.txt): tsc_exit=0 · FULL unit 382/382
+      (37 suites) unit_exit=0 · ALL 40 e2e specs EACH isolated vs live PG :5433 ->
+      SWEEP_TOTAL=40 PASS=40 FAIL=0, every spec rc=0 (11th consecutive clean sweep, ZERO
+      in-sweep failures, ZERO pollution). No prod code touched by run 45 or this run.
+Blockers unchanged: ODR-1 (P1-4 mig 0046) + ODR-2 (P1-5 mig 0047 + retention) + ODR-3 (P1-6
+projects/studio scope) still await ONE owner approval. ODR-4 RESOLVED (run-44). No unblocked
+non-gated build item remains -> this run = SWEEP bookkeeping only, no code.
+
+--- PRIOR RUN (45) ---
+SESSION: directive run 45 (2026-12-10 IST) - §11.3.3 SWEEP re-verify at HEAD d0132bb
+START: 2026-12-10T16:39 IST (claimed run-44 lock: RUN COMPLETE/released, heartbeat 16:0x, claimable)
+STATUS: RUNNING
+HEARTBEAT: 2026-12-10T16:39 IST (SWEEP launched bg pid 12616, sweep_run45.sh)
+HEAD: d0132bb (run-44 docs on bc49d1c). backend tracked src since run-43's sweep window =
+      ONLY ce6bb0a (D-08 UUID-guard fix, school-data.service.ts +7 + NEW tracking.spec.ts +60).
+      backend/src dirty = ONLY sibling in-flight school-data.service.ts (+12/-1) -> respected NOT touched.
+Directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0045 (owner tracking 0044/0045 applied).
+Stack on arrival (verified UP, no restart): PG :5433 accepting SELECT 1=1 (stackcheck_run44.js),
+local :3000 200, prod 200.
+Sweep running as BACKGROUND job (pid 12616) so the 600s foreground cap cannot truncate.
+Blockers unchanged: ODR-1 (P1-4 mig 0046) + ODR-2 (P1-5 mig 0047 + retention) + ODR-3 (P1-6
+projects/studio scope) still await ONE owner approval. ODR-4 RESOLVED by run-44 (packs
+renumbered 0046/0047, docs-only). No unblocked non-gated build item remains -> this run = SWEEP.
+
+--- PRIOR RUN (44) ---
 SESSION: directive run 44 (2026-12-10 IST) - completed run-43's UN-BOOKKEEPED SWEEP + resolved ODR-4 (migration-numbering), docs-only
 START: 2026-12-10T16:01 IST (claimed run-43 lock: heartbeat 14:48 stale >45min, its session
       died 15:00 after the SWEEP completed but BEFORE any bookkeeping -> claimable)
