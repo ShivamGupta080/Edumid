@@ -350,12 +350,42 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   String _sort = 'name';
   String _view = 'compact'; // 'compact' | 'detail' (prototype view toggle)
   String? _classFilter;
+  // Per-student "Send for Print" in-flight flags (student id -> true). The
+  // release is POST /school/students/:id/send-print (P1-3 §20.8 / D8) — the
+  // explicit school-side release the vendor card build gate requires.
+  final Set<String> _sendingPrint = <String>{};
+  // Mark-Received (per student) and Mark-Delivered (bulk) in-flight flags.
+  // Mark Received = POST /orders/shipments/:id/receipt (action 'distribute',
+  // level teacher) — the teacher/staff FINAL confirmation at class distribution.
+  // Mark Delivered (bulk) = same endpoint (action 'confirm_full', level
+  // principal) for each pending shipment — the vendor/shipment-company delivery.
+  final Set<String> _markingReceived = <String>{};
+  final Set<String> _markingShipments = <String>{};
+  // The school's own deliveries (GET /client/shipments) — the real shipment
+  // source that per-student deliveredToSchool / schoolReceiptConfirmed derive
+  // from. Used to resolve a student's shipment before marking received.
+  List<dynamic> _shipments = const [];
   final TextEditingController _q = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadShipments();
+  }
+
+  /// GET /client/shipments — the school's own deliveries (real shipment source
+  /// for deliveredToSchool / schoolReceiptConfirmed). Best-effort: a failure
+  /// only disables the delivery actions; the roster still loads.
+  Future<void> _loadShipments() async {
+    try {
+      final r = await widget.api.clientShipments();
+      if (!mounted) return;
+      setState(() => _shipments = r);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _shipments = const []);
+    }
   }
 
   Future<void> _load() async {
@@ -371,6 +401,178 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load the student roster.'; _loading = false; });
+    }
+  }
+
+  /// Wires the school-side "Send for Print" release to the REAL backend:
+  /// POST /school/students/:id/send-print (permission `student.card.send_print`,
+  /// scope 'client' — Principal + class-scoped Teacher, matrix §6). On success
+  /// the student's `sentForPrinting` cardStage flips server-side, so we reload
+  /// the roster to reflect the new stage. Honest feedback on any failure.
+  Future<void> _sendForPrinting(Map<String, dynamic> m) async {
+    final id = (m['id'] ?? '').toString();
+    if (id.isEmpty || _sendingPrint.contains(id)) return;
+    setState(() => _sendingPrint.add(id));
+    try {
+      await widget.api.sendForPrinting(id);
+      if (!mounted) return;
+      setState(() => _sendingPrint.remove(id));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                'Sent for print — released to vendor (${(m['fullName'] ?? 'Student')})'),
+            backgroundColor: Theme.of(context).colorScheme.primary));
+      }
+      await _load(); // refresh cardStage -> stage advances past "Sent for Print"
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sendingPrint.remove(id));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not send for print '
+              '(${e.toString().split(' ').first}). Check permission / connection.'),
+          backgroundColor: Theme.of(context).colorScheme.error));
+    }
+  }
+
+  /// Resolve a student's shipment from the school's delivery list. A
+  /// single-student shipment (G7, `student_id` set) wins; otherwise the batch
+  /// (class/project) shipment covering the student's project. null -> no
+  /// shipment yet (vendor hasn't dispatched) -> Mark Received is not possible.
+  Map<String, dynamic>? _shipmentForStudent(Map<String, dynamic> m) {
+    final sid = (m['id'] ?? '').toString();
+    final pid = (m['projectId'] ?? '').toString();
+    if (sid.isEmpty) return null;
+    for (final raw in _shipments) {
+      final s = (raw as Map).cast<String, dynamic>();
+      if ((s['studentId'] ?? '').toString() == sid) return s;
+    }
+    if (pid.isEmpty) return null;
+    for (final raw in _shipments) {
+      final s = (raw as Map).cast<String, dynamic>();
+      final shStudent = (s['studentId'] ?? '').toString();
+      if (shStudent.isEmpty && (s['projectId'] ?? '').toString() == pid) return s;
+    }
+    return null;
+  }
+
+  /// Mark Received (per student) — the teacher/staff FINAL confirmation at
+  /// class distribution. POST /orders/shipments/:id/receipt action='distribute'
+  /// level='teacher'. Needs the shipment to be delivered first (received_qty >
+  /// 0). Honest C28: a batch shipment distributes to the whole class together —
+  /// this is exactly the class-distribution moment, so one action marks the
+  /// class's students received (the per-student card then reflects it).
+  Future<void> _markReceived(Map<String, dynamic> m) async {
+    final sid = (m['id'] ?? '').toString();
+    if (sid.isEmpty || _markingReceived.contains(sid)) return;
+    final ship = _shipmentForStudent(m);
+    if (ship == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No shipment for this student yet — wait for vendor dispatch.'),
+          backgroundColor: Colors.orange));
+      return;
+    }
+    final shipmentId = (ship['id'] ?? '').toString();
+    if (shipmentId.isEmpty) return;
+    final receivedQty = (ship['receivedQty'] as num?)?.toInt() ?? 0;
+    final distributedQty = (ship['distributedQty'] as num?)?.toInt() ?? 0;
+    final remaining = receivedQty - distributedQty;
+    if (remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Already received / nothing left to distribute.'),
+          backgroundColor: Colors.orange));
+      return;
+    }
+    setState(() => _markingReceived.add(sid));
+    try {
+      await widget.api.confirmShipmentReceipt(shipmentId, {
+        'action': 'distribute',
+        'level': 'teacher',
+        'qty': remaining,
+        'recipient_name': m['fullName'],
+        'recipient_role': 'Class Teacher / Staff',
+        'note': 'Mark received — class distribution (${m['fullName']})',
+      });
+      if (!mounted) return;
+      setState(() => _markingReceived.remove(sid));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Marked received — ${m['fullName']} (class distribution)'),
+          backgroundColor: Theme.of(context).colorScheme.primary));
+      await _load();
+      await _loadShipments();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _markingReceived.remove(sid));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Could not mark received (${e.toString().split(' ').first}). Check permission / shipment state.'),
+          backgroundColor: Theme.of(context).colorScheme.error));
+    }
+  }
+
+  /// Mark Delivered (bulk) — the vendor / sub-vendor / shipment-company delivery
+  /// acknowledgement. POST /orders/shipments/:id/receipt action='confirm_full'
+  /// for EVERY pending shipment of the school (status != delivered/closed).
+  Future<void> _bulkMarkDelivered() async {
+    if (_markingShipments.isNotEmpty) return;
+    final targets = _shipments.where((raw) {
+      final s = (raw as Map).cast<String, dynamic>();
+      final st = (s['status'] ?? '').toString();
+      return st != 'delivered' && st != 'closed';
+    }).toList();
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No pending deliveries — all shipments delivered.'),
+          backgroundColor: Colors.orange));
+      return;
+    }
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: const Text('Mark Delivered (bulk)'),
+        content: Text(
+            'Confirm delivery of ${targets.length} pending shipment(s)? '
+            'This records the vendor/shipment-company delivery for all of them.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.of(dctx).pop(true),
+              child: const Text('Confirm')),
+        ],
+      ),
+    );
+    if (go != true) return;
+    for (final raw in targets) {
+      final s = (raw as Map).cast<String, dynamic>();
+      final shipmentId = (s['id'] ?? '').toString();
+      if (shipmentId.isNotEmpty) setState(() => _markingShipments.add(shipmentId));
+    }
+    var ok = 0, fail = 0;
+    for (final raw in targets) {
+      final s = (raw as Map).cast<String, dynamic>();
+      final shipmentId = (s['id'] ?? '').toString();
+      if (shipmentId.isEmpty) continue;
+      try {
+        await widget.api.confirmShipmentReceipt(shipmentId, {
+          'action': 'confirm_full',
+          'level': 'principal',
+          'recipient_name': 'School Staff',
+          'recipient_role': 'School Staff',
+          'note': 'Bulk mark delivered (shipment company)',
+        });
+        ok++;
+      } catch (_) {
+        fail++;
+      }
+      if (mounted) setState(() => _markingShipments.remove(shipmentId));
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Marked delivered: $ok · failed: $fail'),
+          backgroundColor: fail > 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary));
+      await _load();
+      await _loadShipments();
     }
   }
 
@@ -638,6 +840,25 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
         ),
         const SizedBox(width: 10),
         _viewToggle(context, cs),
+        const SizedBox(width: 8),
+        // Bulk Mark Delivered (REAL API): records the vendor / shipment-company
+        // delivery acknowledgement for every pending shipment via
+        // POST /orders/shipments/:id/receipt action='confirm_full'. Disabled
+        // while any bulk mark is in flight.
+        Tooltip(
+          message: 'Mark Delivered (bulk) — vendor / shipment-company delivery',
+          child: IconButton.filledTonal(
+            onPressed:
+                _markingShipments.isNotEmpty ? null : _bulkMarkDelivered,
+            icon: _markingShipments.isNotEmpty
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.local_shipping_outlined, size: 18),
+            tooltip: 'Mark Delivered (bulk)',
+          ),
+        ),
       ],
     );
   }
@@ -902,6 +1123,68 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                 const SizedBox(width: 8),
                 _statusPill(j),
               ],
+            ),
+            const SizedBox(height: 14),
+            // Send for Print (REAL API): POST /school/students/:id/send-print.
+            // This is the school's explicit release the vendor card-build gate
+            // (cards.buildCard) requires (P1-3 §20.8 / D8). Disabled once the
+            // card is already released (stage >= 4) or while in flight.
+            FilledButton.icon(
+              onPressed: (j.stage >= 4 ||
+                      _sendingPrint.contains((m['id'] ?? '').toString()))
+                  ? null
+                  : () => _sendForPrinting(m),
+              icon: _sendingPrint.contains((m['id'] ?? '').toString())
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(
+                      j.stage >= 4
+                          ? Icons.check_circle_outline
+                          : Icons.local_print_shop_outlined,
+                      size: 18),
+              label: Text(j.stage >= 4
+                  ? 'Sent for print'
+                  : (_sendingPrint.contains((m['id'] ?? '').toString())
+                      ? 'Sending…'
+                      : 'Send for Print')),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 42),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Mark Received (REAL API): POST /orders/shipments/:id/receipt
+            // action='distribute' level='teacher' — the teacher/staff FINAL
+            // confirmation at class distribution. Enabled only once the card
+            // is delivered (stage 7) and not yet received (stage < 8). Honest
+            // C28: the underlying shipment is class/batch-level, so this one
+            // action is the class-distribution moment (marks the class's
+            // students received together); a single-student G7 shipment marks
+            // just that student.
+            OutlinedButton.icon(
+              onPressed: (j.stage != 7 ||
+                      _markingReceived.contains((m['id'] ?? '').toString()))
+                  ? null
+                  : () => _markReceived(m),
+              icon: _markingReceived.contains((m['id'] ?? '').toString())
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(
+                      j.stage >= 8
+                          ? Icons.fact_check_outlined
+                          : Icons.inventory_2_outlined,
+                      size: 18),
+              label: Text(j.stage >= 8
+                  ? 'Received'
+                  : (j.stage == 7
+                      ? 'Mark Received'
+                      : 'Awaiting delivery')),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 42),
+              ),
             ),
           ],
         ),

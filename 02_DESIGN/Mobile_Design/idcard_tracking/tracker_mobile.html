@@ -140,12 +140,12 @@ svg{display:block}
 .miss-pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--amber-100);color:#92400E}
 .miss-pill svg{width:10px;height:10px}
 
-.card-grid{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;padding:12px}
+.card-grid{display:grid;grid-template-columns:112px 1fr 34px;gap:10px;padding:12px}
 .photo-col{display:flex;flex-direction:column;align-items:center;gap:7px}
-.photo{width:96px;height:96px;border-radius:50%;background:var(--border-soft);position:relative;overflow:hidden;border:2px solid var(--border);cursor:zoom-in;transition:border-color .2s var(--ease),transform .2s var(--ease)}
+.photo{width:112px;height:112px;border-radius:50%;background:var(--border-soft);position:relative;overflow:hidden;border:2px solid var(--border);cursor:zoom-in;transition:border-color .2s var(--ease),transform .2s var(--ease)}
 .photo:hover{border-color:var(--brand-200);transform:scale(1.03)}
 .photo.has{background:var(--brand-100)}
-.photo svg.av{position:absolute;inset:0;margin:auto;width:44px;height:44px;color:var(--text-soft)}
+.photo svg.av{position:absolute;inset:0;margin:auto;width:52px;height:52px;color:var(--text-soft)}
 .photo.has svg.av{color:var(--brand)}
 .photo .st-dot{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:3px solid var(--card)}
 .adm-pill{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--text-mid);background:var(--bg);border-radius:999px;padding:3px 8px;white-space:nowrap}
@@ -205,6 +205,13 @@ svg{display:block}
 .status-actions .received-stamp{border-radius:0;padding:11px 12px;border:none;background:var(--green-100)}
 .status-actions .btn-soft{background:transparent;border:none;color:var(--brand-600)}
 .status-actions .btn-soft:hover{background:var(--brand-100)}
+/* production timestamp — replaces Send Print once the card is in the print pipeline */
+.status-actions .prod-stamp{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--card);border:1px solid var(--border-soft);border-radius:8px;margin:6px 6px 6px 0;min-width:0;flex:1}
+.status-actions .prod-stamp svg{width:15px;height:15px;color:var(--brand-600);flex-shrink:0}
+.status-actions .prod-stamp .ps-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.status-actions .prod-stamp .ps-label{font-size:10px;font-weight:800;letter-spacing:.03em;color:var(--brand-600);text-transform:uppercase;white-space:nowrap}
+.status-actions .prod-stamp .ps-time{font-size:10.5px;color:var(--text-mid);white-space:nowrap}
+.status-actions .btn.sm{padding:9px 10px;font-size:10px;border-radius:8px;flex:0 0 auto}
 /* phone (<460px): stack the status row vertically so the action buttons
    NEVER overflow the card's right edge (EdumID M3 mobile pattern) */
 @container phone (max-width:460px){
@@ -233,6 +240,80 @@ svg{display:block}
 .ro-note svg{width:15px;height:15px;flex-shrink:0;color:#94a3b8}
 .empty{padding:48px 20px;text-align:center;color:var(--text-soft);font-size:13.5px;font-weight:600}
 .empty .btn{width:auto;margin:14px auto 0;padding:9px 18px}
+
+/* ============================================================
+   Flutter-match detail/compact cards (principal_extras.dart
+   _detailCard / _compactCard) — 100% pixel parity.
+   ============================================================ */
+/* --- detail card (article.card keeps bg/border/radius/shadow) --- */
+.dc-body{padding:14px}
+.dc-pill{display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.dc-main{display:flex;align-items:flex-start;gap:12px}
+.dc-left{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}
+.dc-av{width:56px;height:56px;border-radius:50%;background:var(--brand-100);display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:700;color:var(--brand);cursor:zoom-in}
+.dc-av .dc-dot{position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
+.dc-adm{display:inline-flex;align-items:center;font-size:9px;font-weight:700;color:var(--text-mid);background:var(--bg);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.dc-fields{flex:1;min-width:0}
+.dc-name{font-size:15px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.dc-field{display:flex;align-items:center;gap:6px;padding-bottom:5px;min-width:0}
+.dc-field svg{width:14px;height:14px;flex-shrink:0;color:var(--text-soft)}
+.dc-field span{flex:1;min-width:0;font-size:11.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-field.unset span{color:var(--orange);font-style:italic}
+.dc-stage{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.dc-stage-count{font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--text-soft);white-space:nowrap}
+.dc-stage-next{font-size:9px;color:var(--text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.dc-segbar{display:flex}
+.dc-seg{flex:1;height:6px;border-radius:999px;background:var(--border)}
+.dc-seg+.dc-seg{margin-left:2px}
+.dc-seg.on{background:#7E22CE}
+.dc-ship{display:flex;align-items:flex-start;gap:6px;width:100%;background:var(--bg);border-radius:10px;padding:9px 10px;margin:12px 0 10px;box-sizing:border-box}
+.dc-ship svg{width:14px;height:14px;flex-shrink:0;color:var(--text-soft);margin-top:1px}
+.dc-ship span{font-size:9.5px;color:var(--text-soft);line-height:1.4}
+.dc-status{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.dc-status-label{font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--text-soft)}
+.dc-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;border-radius:999px;font-size:14px;font-weight:600;padding:0 16px;box-sizing:border-box;cursor:pointer;transition:filter .15s,opacity .15s}
+.dc-btn svg{width:18px;height:18px;flex-shrink:0}
+.dc-btn-primary{background:var(--brand);color:#fff;border:none}
+.dc-btn-primary:hover{filter:brightness(.94)}
+.dc-btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.dc-btn-outline:hover{background:var(--bg)}
+.dc-btn[disabled]{opacity:.45;cursor:default;pointer-events:none}
+/* --- compact card (article.wcard keeps container) --- */
+.cc-body{display:flex;align-items:center;gap:11px;padding:9px}
+.cc-av{width:42px;height:42px;border-radius:50%;background:var(--brand-100);display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;font-size:13px;font-weight:700;color:var(--brand);cursor:zoom-in}
+.cc-av .dc-dot{position:absolute;top:-1px;right:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--card)}
+.cc-info{flex:1;min-width:0}
+.cc-name{font-size:12.5px;font-weight:800;color:var(--text);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-sub{font-size:10.5px;font-weight:600;color:var(--text-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0 6px}
+.cc-sub.warn{color:#92400E}
+.cc-segbar{display:flex}
+.cc-seg{flex:1;height:4px;border-radius:999px;background:var(--border)}
+.cc-seg+.cc-seg{margin-left:2px}
+.cc-seg.on{background:#7E22CE}
+.cc-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.cc-count{font-size:9px;font-weight:800;color:var(--text-soft)}
+/* --- tracker chrome (header) --- */
+.trk-title{font-size:20px;font-weight:800;color:var(--text);margin:0}
+.trk-count{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--brand-600);background:var(--brand-100);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.trk-count .ld{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.trk-sub{font-size:11px;color:var(--text-soft);margin:4px 2px 0}
+.trk-chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.trk-chips::-webkit-scrollbar{display:none}
+.trk-chip{flex-shrink:0;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--text-mid);background:var(--card);cursor:pointer;transition:all .15s}
+.trk-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.trk-toolbar{display:flex;align-items:center;gap:10px;margin-top:8px}
+.trk-select{flex:1;min-width:0;position:relative;border:1px solid var(--border);border-radius:14px;padding:9px 12px;background:var(--card);display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer}
+.trk-select svg{width:18px;height:18px;color:var(--text-soft);flex-shrink:0}
+.trk-toggle{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:999px;padding:3px;background:var(--card);flex-shrink:0}
+.trk-toggle button{width:34px;height:30px;border-radius:999px;border:none;background:transparent;color:var(--text-mid);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.trk-toggle button svg{width:17px;height:17px}
+.trk-toggle button.on{background:var(--brand);color:#fff}
+.trk-bulk{width:40px;height:40px;border-radius:999px;border:none;background:var(--brand-100);color:var(--brand-600);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.trk-bulk svg{width:18px;height:18px}
+.trk-bulk:hover{background:var(--brand-200)}
+.trk-banner{display:flex;align-items:flex-start;gap:7px;background:var(--bg);border-radius:10px;padding:9px 12px;margin-top:8px}
+.trk-banner svg{width:13px;height:13px;flex-shrink:0;color:var(--text-soft);margin-top:1px}
+.trk-banner span{font-size:10.5px;color:var(--text-soft);line-height:1.45}
 
 /* ---------- context menu (3-dot) ---------- */
 .ctx{position:fixed;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-pop);min-width:190px;z-index:80;padding:5px;animation:pop .16s var(--ease)}
@@ -596,6 +677,9 @@ var ICONS={
  check:'<polyline points="20 6 9 17 4 12"/>',
  checkCircle:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
  printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+ local_print:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+ fact_check:'<path d="M4 4h16v12H4z"/><polyline points="9 12 11 14 15 9"/><path d="M4 16v4h16v-4"/>',
+ inventory:'<rect x="3" y="4" width="18" height="18" rx="1"/><path d="M3 10h18M3 16h18M10 4v16"/>',
  truck:'<rect x="1" y="5" width="13" height="10" rx="1"/><path d="M14 8h4l3 3v4h-7z"/><circle cx="6" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><polyline points="3 8 12 13 21 8"/><line x1="12" y1="13" x2="12" y2="21"/>',
  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -607,6 +691,7 @@ var ICONS={
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+ bloodtype:'<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
  refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
  list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
  grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
@@ -654,12 +739,11 @@ var STATUS={
 /* ---------- filter stages (chips / jump menu) ---------- */
 var FILTERS=[
  {key:'all',        label:'All',           test:function(){return true;}},
+ {key:'active',     label:'Active',        test:function(s){return s.status!=='INACTIVE';}},
+ {key:'inactive',   label:'Inactive',      test:function(s){return s.status==='INACTIVE';}},
  {key:'incomplete', label:'Incomplete',    test:function(s){return s.status==='INCOMPLETE'||s.status==='NOPHOTO'||s.missing>0;}},
  {key:'notprinted', label:'Not Printed',   test:function(s){return s.stage<4;}},
- {key:'printing',   label:'Printing',      test:function(s){return s.status==='PRINTING';}},
- {key:'printdone',  label:'Printing Done', test:function(s){return s.status==='PRINTDONE';}},
- {key:'transit',    label:'In Transit',    test:function(s){return s.status==='TRANSIT'||s.status==='DELIVERED';}},
- {key:'notreceived',label:'Not Received',  test:function(s){return s.stage<8;}},
+ {key:'delivered',  label:'Delivered',     test:function(s){return s.stage===7;}},
  {key:'received',   label:'Received',      test:function(s){return s.stage===8;}}
 ];
 
@@ -689,7 +773,7 @@ var E=window.EdumID, ic=E.ic, esc=E.esc, STAGES=E.STAGES, STATUS=E.STATUS, FILTE
 /* ---------- state ---------- */
 var S={
  filter:(localStorage.getItem('edumid.stage')||'all'),
- sort:'priority',          // priority | name | adm | new | old | incomplete
+ sort:'name',            // name | admission | roll | status (Flutter) — priority fallback
  query:'',
  cfilter:'all',            // all | complete | incomplete (compact dashboard)
  cls:'All Classes',        // class filter (compact dashboard)
@@ -719,7 +803,9 @@ function parseStamp(str){
 function sortList(list){
  return list.slice().sort(function(a,b){
   if(S.sort==='name') return a.name.localeCompare(b.name);
-  if(S.sort==='adm') return a.id.localeCompare(b.id);
+  if(S.sort==='adm'||S.sort==='admission') return a.id.localeCompare(b.id);
+  if(S.sort==='roll') return a.id.localeCompare(b.id);   /* no rollNo in roster; fallback to admission id */
+  if(S.sort==='status') return String(a.status).localeCompare(String(b.status));
   if(S.sort==='new') return parseStamp(b.history&&b.history.data)-parseStamp(a.history&&a.history.data);
   if(S.sort==='old') return parseStamp(a.history&&a.history.data)-parseStamp(b.history&&b.history.data);
   if(S.sort==='incomplete'){
@@ -824,16 +910,41 @@ var _scopeM=/(?:^|[?&])scope=([^&]+)/.exec(location.search);
 if(_scopeM){ S.scope=decodeURIComponent(_scopeM[1]).split(',').map(function(x){return x.trim();}).filter(Boolean); }
 
 /* ---------- card action (primary button) per workflow ---------- */
+/* production timeline: once a card is in the print pipeline (stage>=4), Send Print
+   is replaced by a TIMESTAMP that advances with production & delivery. The teacher's
+   only decision is at DELIVERED: MARK RECEIVED or NOT RECEIVED (missing → back to printing). */
+function prodStamp(s){
+ var h=s.history||{};
+ if(s.status==='TRANSIT')   return {icon:'truck',   label:'In Transit',      t:h.dispatch||h.printing||h.sentprint};
+ if(s.status==='PRINTDONE') return {icon:'printer', label:'Printing Done',   t:h.printing||h.sentprint};
+ if(s.status==='PRINTING')  return {icon:'printer', label:'Printing Started',t:h.printing||h.sentprint};
+ if(s.status==='DELIVERED') return {icon:'box',     label:'Delivered',       t:h.delivered||h.dispatch};
+ return {icon:'send',       label:'Sent for Print', t:h.sentprint};
+}
+function nextProdAct(s){
+ if(s.status==='PRINTING')  return ['markdone','MARK DONE','printer','blue'];
+ if(s.status==='PRINTDONE') return ['sendtransit','SEND TRANSIT','truck','primary'];
+ if(s.status==='TRANSIT')   return ['markdelivered','MARK DELIVERED','box','emerald'];
+ return null;
+}
 function cardAction(s){
  if(s.stage===8) return '<div class="received-stamp">'+ic('checkCircle')+'<span>RECEIVED · '+esc((s.history||{}).received||'')+'</span></div>';
  var acts='';
  if(s.missing>0||s.status==='COMPLETE'){
   if(can('edit')) acts+='<button class="btn btn-soft" data-act="edit" data-id="'+s.id+'">'+ic('edit')+'Edit Profile</button>';
   if(can('sendprint')) acts+='<button class="btn btn-primary" data-act="sendprint" data-id="'+s.id+'">'+ic('send')+'Send Print</button>';
- } else {
-  var A={PRINTING:['MARK DONE','printer','blue','markdone'],PRINTDONE:['SEND TRANSIT','truck','primary','sendtransit'],TRANSIT:['MARK DELIVERED','box','emerald','markdelivered'],DELIVERED:['MARK RECEIVED','checkCircle','primary','markreceived']};
-  var a=A[s.status]||['MARK DONE','check','primary','markdone'];
-  if(can(a[3])) acts+='<button class="btn btn-'+a[2]+'" data-act="'+a[3]+'" data-id="'+s.id+'">'+ic(a[1])+a[0]+'</button>';
+ } else if(s.status==='DELIVERED'){
+  if(can('markreceived')){
+   acts+='<button class="btn btn-primary" data-act="markreceived" data-id="'+s.id+'">'+ic('checkCircle')+'MARK RECEIVED</button>';
+   acts+='<button class="btn btn-danger" data-act="notreceived" data-id="'+s.id+'">'+ic('refresh')+'NOT RECEIVED</button>';
+  } else {
+   var pd=prodStamp(s);
+   acts+='<div class="prod-stamp">'+ic(pd.icon)+'<div class="ps-txt"><div class="ps-label">'+esc(pd.label)+'</div><div class="ps-time">'+esc(pd.t||'')+'</div></div></div>';
+  }
+ } else if(s.stage>=4){
+  var ps=prodStamp(s), adv=nextProdAct(s);
+  acts+='<div class="prod-stamp">'+ic(ps.icon)+'<div class="ps-txt"><div class="ps-label">'+esc(ps.label)+'</div><div class="ps-time">'+esc(ps.t||'')+'</div></div></div>';
+  if(adv&&can(adv[0])) acts+='<button class="btn btn-soft sm" data-act="'+adv[0]+'" data-id="'+s.id+'">'+ic(adv[2])+adv[1]+'</button>';
  }
  if(!acts) return roNote();
  return '<div class="btn-row">'+acts+'</div>';
@@ -841,7 +952,7 @@ function cardAction(s){
 function statusNote(s){
  var h=s.history||{};
  if(s.stage===8) return 'Received at school on '+esc(h.received||'')+' by '+esc(s.receivedBy||'staff');
- if(s.status==='DELIVERED') return 'Delivered on '+esc(h.delivered||'')+' by '+esc(s.deliverBy||'vendor');
+ if(s.status==='DELIVERED') return 'Delivered on '+esc(h.delivered||'')+' by '+esc(s.deliverBy||'vendor')+' — mark received or not received';
  if(s.status==='TRANSIT') return 'Packed & sent on '+esc(h.dispatch||'')+' · '+esc(s.track||'');
  if(s.status==='PRINTDONE') return 'Printing completed on '+esc(h.printing||'');
  if(s.status==='PRINTING') return 'Printing in progress since '+esc(h.printing||'');
@@ -860,96 +971,105 @@ function handoverHTML(s){
   +'</div>';
 }
 
-/* ---------- detail card (original Readdy style: 3-col + status bar) ---------- */
+/* ---------- Flutter-match cards (principal_extras.dart _detailCard/_compactCard) ---------- */
+function initialsOf(n){
+ return (n||'').split(' ').filter(function(w){return w;}).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase()||'?';
+}
+function kindOf(s){
+ switch(s.status){
+  case 'RECEIVED': return 'received';
+  case 'DELIVERED': return 'delivered';
+  case 'PRINTING': case 'PRINTDONE': case 'TRANSIT': case 'SENT': return 'printing';
+  case 'NOPHOTO': return 'nophoto';
+  case 'COMPLETE': return 'complete';
+  default: return 'incomplete';
+ }
+}
+var JOURNEY_COLORS={
+ received:['#D1FAE5','#065F46'], complete:['#D1FAE5','#065F46'],
+ delivered:['#EDE9FE','#5B21B6'], printing:['#DBEAFE','#1E40AF'],
+ nophoto:['#FEF3C7','#92400E'], incomplete:['#FEF3C7','#92400E']
+};
+function segbarHTML(stage,mini){
+ var out='<div class="'+(mini?'cc-segbar':'dc-segbar')+'">';
+ for(var i=0;i<8;i++){ out+='<span class="'+(mini?'cc-seg':'dc-seg')+(i<stage?' on':'')+'"></span>'; }
+ return out+'</div>';
+}
+function dcBtn(act,disabled,icon,lbl,cls){
+ return '<button class="dc-btn '+cls+'"'+(disabled?' disabled':'')+(act?' data-act="'+act+'"':'')+'>'+ic(icon)+'<span>'+esc(lbl)+'</span></button>';
+}
+/* detail card — mirrors _detailCard exactly; all form-settings fields shown
+   (Class / Father / Blood / DOB / Mother / Contact / Address) per user ask. */
 function cardHTML(s){
- var miss=s.missing>0?'<span class="miss-pill">'+ic('alert')+s.missing+' missing</span>':'';
- var av=s.photo?'<svg class="av" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3.6-6 8-6s8 2 8 6v1z"/></svg>':ic('user','av');
- var dob=s.dob?'<div class="frow">'+ic('cal')+'<span>'+esc(s.dob)+'</span></div>'
-              :'<div class="frow unset">'+ic('cal')+'<span>D.O.B. not set</span></div>';
+ var kind=kindOf(s), jc=JOURNEY_COLORS[kind];
  var cfg=STATUS[s.status]||STATUS.COMPLETE;
+ function field(icon,v,unset){
+  return '<div class="dc-field'+(unset?' unset':'')+'">'+ic(icon)+'<span>'+esc(v||'—')+'</span></div>';
+ }
+ var shipTxt=(s.stage>=7)
+  ?'Delivered — shipment tracking is per-batch, not on this student record (C28).'
+  :'No shipment tracking on this student record yet (C28).';
+ var sendDis=(s.stage>=4), recDis=(s.stage!==7);
+ var sendLbl=(s.stage>=4?'Sent for print':'Send for Print');
+ var sendIx=(s.stage>=4?'checkCircle':'local_print');
+ var recLbl=(s.stage>=8?'Received':(s.stage===7?'Mark Received':'Awaiting delivery'));
+ var recIx=(s.stage>=8?'fact_check':'inventory');
  return '<article class="card" data-id="'+s.id+'" role="button" tabindex="0" aria-label="Open ID-card journey for '+esc(s.name)+'">'
-  +'<div class="card-grid">'
-  + '<div class="photo-col">'
-  +  '<div class="photo'+(s.photo?' has':'')+'" data-act="photo" title="Tap to enlarge">'+av+'<span class="st-dot" style="background:'+stageDot(s)+'"></span></div>'
-  +  '<span class="adm-pill">'+ic('cal')+esc(s.id)+'</span>'
-  +  miss
-  + '</div>'
-  + '<div class="fields">'
-  +  '<div class="name-row">'
-  +   '<div class="name-box">'+esc(s.name)+'</div>'
-  +   '<button class="ca-btn mute" data-act="menu" aria-label="More">'+ic('more')+'</button>'
+  +'<div class="dc-body">'
+  + (s.missing>0?'<div style="margin-bottom:10px"><span class="dc-pill" style="background:'+jc[0]+';color:'+jc[1]+'">'+s.missing+' missing</span></div>':'')
+  + '<div class="dc-main">'
+  +  '<div class="dc-left">'
+  +   '<div class="dc-av" data-act="photo" title="Tap to enlarge">'+esc(initialsOf(s.name))+'<span class="dc-dot" style="background:'+stageDot(s)+'"></span></div>'
+  +   '<span class="dc-adm">ADM '+esc(s.id)+'</span>'
   +  '</div>'
-  +  dob
-  +  '<div class="frow">'+ic('grad')+'<span>'+esc(s.cls)+'</span></div>'
-  +  '<div class="frow">'+ic('user')+'<span>'+esc(s.father)+'</span></div>'
-  +  '<div class="frow">'+ic('smile')+'<span>'+esc(s.mother)+'</span></div>'
-  +  '<div class="frow">'+ic('phone')+'<a class="tel-link" href="tel:'+String(s.ph||'').replace(/[^0-9+]/g,'')+'">'+esc(s.ph)+'</a></div>'
-  +  '<div class="frow addr">'+ic('pin')+'<span>'+esc(s.addr)+'</span></div>'
+  +  '<div class="dc-fields">'
+  +   '<div class="dc-name">'+esc(s.name)+'</div>'
+  +   field('grad',s.cls)
+  +   field('user',s.father)
+  +   field('bloodtype',s.blood)
+  +   field('cal',s.dob)
+  +   field('user',s.mother)
+  +   field('phone',s.ph)
+  +   field('pin',s.addr)
+  +  '</div>'
   + '</div>'
-  + '<div class="action-col">'
-  +  '<button class="ca-btn" data-act="call" aria-label="Call">'+ic('phone')+'</button>'
-  +  '<button class="ca-btn wa" data-act="whatsapp" aria-label="WhatsApp">'+ic('whatsapp')+'</button>'
-  +  '<button class="ca-btn msg" data-act="message" aria-label="Message">'+ic('message')+'</button>'
-  +  '<button class="ca-btn sh" data-act="share" aria-label="Share">'+ic('share')+'</button>'
+  + '<div class="dc-stage">'
+  +  '<span class="dc-stage-count">'+s.stage+' OF 8 STAGES</span>'
+  +  '<span class="dc-stage-next">'+(s.stage===8?'100% · Complete':'Next: '+esc(nextLabel(s)))+'</span>'
   + '</div>'
+  + '<div style="margin-bottom:6px">'+segbarHTML(s.stage,false)+'</div>'
+  + '<div class="dc-ship">'+ic('truck')+'<span>'+esc(shipTxt)+'</span></div>'
+  + '<div class="dc-status">'
+  +  '<span class="dc-status-label">STATUS</span>'
+  +  '<span class="dc-pill" style="background:'+jc[0]+';color:'+jc[1]+'">'+esc(cfg.label)+'</span>'
   + '</div>'
-  + progressHTML(s)+handoverHTML(s)
-  + '<div class="status">'
-  +  '<div class="status-block tone-'+cfg.tone+'">'+ic(cfg.tone==='orange'?'alert':(cfg.tone==='red'?'alert':(s.stage===8?'checkCircle':(s.status==='TRANSIT'?'truck':'printer'))))
-  +   '<div class="sb-txt"><div class="status-label">STATUS</div><div class="status-name">'+esc(cfg.label)+'</div></div></div>'
-  +  '<div class="status-note">'+statusNote(s)+'</div>'
-  +  '<div class="status-actions">'+cardAction(s)+'</div>'
+  + dcBtn('sendprint',sendDis,sendIx,sendLbl,'dc-btn-primary')
+  + '<div style="height:8px"></div>'
+  + dcBtn('markreceived',recDis,recIx,recLbl,'dc-btn-outline')
   + '</div></article>';
 }
 
-/* ---------- compact wireframe card (matches reference dashboard-3.png) ---------- */
+/* compact card — mirrors _compactCard exactly (avatar 42, uppercase name,
+   ADM · cls · N missing sub-line, mini 8-seg bar, status pill + N/8). */
 function compactCardHTML(s){
- var av=s.photo?'<svg class="wav-svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3.6-6 8-6s8 2 8 6v1z"/></svg>':ic('user','wav-svg');
+ var kind=kindOf(s), jc=JOURNEY_COLORS[kind];
  var cfg=STATUS[s.status]||STATUS.COMPLETE;
- var shortLabel={'PACKED AND IN TRANSIT':'IN TRANSIT'};
- var statusBox=(s.missing>0)
-  ?'<span class="wstatus-badge warn">'+ic('alert')+'Incomplete • '+s.missing+' missing</span>'
-  :'<span class="wstatus-badge ok">'+ic(cfg.tone==='orange'||cfg.tone==='red'?'alert':(s.stage===8?'checkCircle':(s.status==='TRANSIT'?'truck':'printer')))+esc(shortLabel[cfg.label]||cfg.label)+'</span>';
- function pb(act,ix,lbl){ return '<button class="wbtn send" data-act="'+act+'">'+ic(ix)+lbl+'</button>'; }
- var primaryBtn=(function(){
-  switch(s.status){
-   case 'PRINTING':  return can('markdone')?pb('markdone','check','Mark Done'):'';
-   case 'PRINTDONE': return can('sendtransit')?pb('sendtransit','send','Send Transit'):'';
-   case 'TRANSIT':   return can('markdelivered')?pb('markdelivered','truck','Mark Delivered'):'';
-   case 'DELIVERED': return can('markreceived')?pb('markreceived','check','Mark Received'):'';
-   case 'RECEIVED':  return (can('requestedit')?pb('requestedit','edit','Request Edit'):'')+(can('reprint')?pb('reprint','refresh','Lost & Reprint'):'');
-   default:          return can('sendprint')?pb('sendprint','send','Send Print'):'';
-  }
- })();
- var actions;
- if(s.status==='RECEIVED'){
-  actions='<div class="wbtn-col">'+(primaryBtn||roNote())+'</div>';
- } else {
-  var _eb=can('edit')?'<button class="wbtn edit" data-act="edit">'+ic('edit')+'Edit</button>':'';
-  var _db=can('delete')?'<button class="wbtn del" data-act="delete" title="Delete student">'+ic('trash')+'</button>':'';
-  var _body=_eb+_db+primaryBtn;
-  actions=_body?'<div class="wbtn-row">'+_body+'</div>':'<div class="wbtn-row">'+roNote()+'</div>';
- }
- return '<article class="wcard" data-id="'+s.id+'">'
-  +'<div class="wav" data-act="photo" title="Tap to enlarge">'+av+'</div>'
-  +'<div class="wcol-info">'
-  + '<div class="wname">'+esc(s.name)+'</div>'
-  + '<div class="wrow">'+ic('cal')+'<span>'+esc(s.id)+'</span><span class="wsep">|</span><span>Class '+esc(s.cls)+'</span></div>'
-  + '<div class="wrow">'+ic('user')+'<span>Father: '+esc(s.father)+'</span></div>'
-  + '<div class="wrow">'+ic('phone')+'<span>'+esc(s.ph)+'</span></div>'
-  + statusBox
-  +'</div>'
-  +'<div class="wcol-icons">'
-  +  '<button class="wav-icon call" data-act="call" aria-label="Call">'+ic('phone')+'</button>'
-  +  '<button class="wav-icon msg" data-act="message" aria-label="Message">'+ic('message')+'</button>'
-  +  '<button class="wav-icon wa" data-act="whatsapp" aria-label="WhatsApp">'+ic('whatsapp')+'</button>'
-  +  '<button class="wav-icon sh" data-act="share" aria-label="Share">'+ic('share')+'</button>'
-  +'</div>'
-  +'<div class="wcol-act">'
-  + '<div class="wprog-box">'+progressHTML(s)+'</div>'
-  + actions
-  +'</div>'
-  +'</article>';
+ var parts=[esc(s.id),esc(s.cls)];
+ if(s.missing>0) parts.push(s.missing+' missing');
+ var sub='<span class="cc-sub'+(s.missing>0?' warn':'')+'">'+parts.join(' · ')+'</span>';
+ return '<article class="wcard" data-id="'+s.id+'" role="button" tabindex="0" aria-label="Open ID-card journey for '+esc(s.name)+'">'
+  +'<div class="cc-body">'
+  + '<div class="cc-av" data-act="photo" title="Tap to enlarge">'+esc(initialsOf(s.name))+'<span class="dc-dot" style="background:'+stageDot(s)+'"></span></div>'
+  + '<div class="cc-info">'
+  +  '<div class="cc-name">'+esc(s.name)+'</div>'
+  +  sub
+  +  '<div>'+segbarHTML(s.stage,true)+'</div>'
+  + '</div>'
+  + '<div class="cc-right">'
+  +  '<span class="dc-pill" style="background:'+jc[0]+';color:'+jc[1]+'">'+esc(cfg.label)+'</span>'
+  +  '<span class="cc-count">'+s.stage+'/8</span>'
+  + '</div>'
+  + '</div></article>';
 }
 function totalStats(){
  var total=ROSTER.length, comp=0, inc=0;
@@ -970,17 +1090,28 @@ var app=document.getElementById('app');
 
 /* ============ HEADER ============ */
 function headerHTML(){
+ var n=ROSTER.length;
+ var chips=FILTERS.map(function(f){
+  return '<button class="trk-chip'+(S.filter===f.key?' on':'')+'" data-filter="'+f.key+'">'+esc(f.label)+'</button>';
+ }).join('');
+ var sortLbl={name:'Name A–Z',admission:'Admission ID',adm:'Admission ID',roll:'Roll no',status:'Status'}[S.sort]||'Name A–Z';
  return '<header class="hdr"><div class="hdr-in">'
-  +'<h1 class="hdr-title">Students</h1>'
-  +((window.EdumID_RBAC&&window.EdumID_RBAC.role)?'<span class="hdr-role">'+esc(window.EdumID_RBAC.label)+((V.S.scope&&V.S.scope.length)?' · '+esc(V.S.scope.join(', ')):'')+'</span>':'')
-  +'<div class="hdr-side" style="margin-left:auto">'
-  + '<button class="pill-btn" data-top="sortfilter">'+ic('sort')+'Sort &amp; Filter</button>'
-  + '<button class="icon-btn'+(S.detailView?'':' on')+'" data-top="view" aria-label="Toggle detail view" title="'+(S.detailView?'Hide':'Show')+' detail view">'+(S.detailView?ic('list'):ic('grid'))+'</button>'
-  +'</div></div>'
-  +'<div class="search-wrap open"><div class="search-in">'+ic('search')
-  + '<input id="q" type="search" placeholder="Search by name, admission ID or class…" value="'+esc(S.query)+'">'
-  +'</div></div>'
-  +'<div style="margin:8px 2px 0;font-size:11px;color:var(--text-soft)">Roster source: <code style="font-family:monospace">GET /api/teacher/students</code> · returns [] when unassigned (PRS §15.3)</div>'
+  +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+  + '<h1 class="trk-title">ID Card Tracker</h1>'
+  + '<span class="trk-count"><span class="ld"></span>'+n+' students</span>'
+  +'</div>'
+  +'<p class="trk-sub">Student ID-card tracking (T4/T5) · live roster.</p>'
+  +'<div class="search-wrap open"><div class="search-in">'+ic('search')+'<input id="q" type="search" placeholder="Search by name, admission ID or class…" value="'+esc(S.query)+'"></div></div>'
+  +'<div class="trk-chips" style="margin-top:8px">'+chips+'</div>'
+  +'<div class="trk-toolbar">'
+  + '<button class="trk-select" data-top="sortfilter">'+ic('sort')+'<span>'+esc(sortLbl)+'</span></button>'
+  + '<div class="trk-toggle">'
+  +  '<button class="'+(S.detailView?'':'on')+'" data-top="viewcompact" title="Compact list">'+ic('list')+'</button>'
+  +  '<button class="'+(S.detailView?'on':'')+'" data-top="viewdetail" title="Detailed card">'+ic('grid')+'</button>'
+  + '</div>'
+  + '<button class="trk-bulk" data-top="bulkdelivered" title="Mark Delivered (bulk)">'+ic('truck')+'</button>'
+  +'</div>'
+  +'<div class="trk-banner">'+ic('alert')+'<span>Stages derive from real per-student cardStage flags (Data/Photo/Print/Delivered/Received — C28 honest). Printing &amp; Dispatch are per-batch (no per-student stage). Delivered ≠ Received (G2). Proof is a flag.</span></div>'
   +'</header>';
 }
 
@@ -1097,11 +1228,17 @@ function setStage(s,n){ s.stage=Math.max(s.stage,n); }
 function openMenu(btn,id){
  var s=byId(id); if(!s) return;
  var printing=s.stage>=4;   /* once sent for print / in pipeline */
- var _map={edit:'edit',reqedit:'requestedit',lost:'reprint',delete:'delete'};
- var items = (printing
-  ? [['Request Edit','edit','reqedit'],['Lost & Reprint','refresh','lost']]
-  : [['Edit','edit','edit'],['Delete','trash','delete','danger']])
-  .filter(function(it){ return V.can(_map[it[2]]||it[2]); });
+ /* Every card's 3-dot menu: Edit + Delete + Share + WhatsApp + Call (role-gated);
+    printing-stage cards also carry the fault-classification items (school/student fault). */
+ var items=[
+  ['Edit','edit','edit'],
+  ['Delete','trash','delete','danger'],
+  ['Share','share','share'],
+  ['WhatsApp','whatsapp','whatsapp'],
+  ['Call','phone','call']
+ ];
+ if(printing) items.splice(2,0,['Request Edit','edit','requestedit'],['Lost & Reprint','refresh','reprint']);
+ items=items.filter(function(it){ return V.can(it[2]) && ((it[2]!=='whatsapp'&&it[2]!=='call')||s.ph); });
  if(!items.length) return;   /* no granted menu action → don't open an empty menu */
  var m=document.createElement('div'); m.className='ctx';
  m.innerHTML=items.map(function(it){ return '<button data-mact="'+it[2]+'" data-id="'+id+'"'+(it[3]?' class="danger"':'')+'>'+ic(it[1])+it[0]+'</button>'; }).join('');
@@ -1116,9 +1253,12 @@ function openMenu(btn,id){
   var b=e.target.closest('[data-mact]'); if(!b) return;
   m.remove(); var act=b.getAttribute('data-mact');
   if(act==='edit') openEdit(id);
-  else if(act==='reqedit'){ openEdit(id,'reqedit'); toast('Request Edit — tracked as SCHOOL fault'); }
-  else if(act==='lost'){ openEdit(id,'lost'); toast('Lost & Reprint — tracked as STUDENT fault'); }
+  else if(act==='requestedit'){ openEdit(id,'reqedit'); toast('Request Edit — tracked as SCHOOL fault'); }
+  else if(act==='reprint'){ openEdit(id,'lost'); toast('Lost & Reprint — tracked as STUDENT fault'); }
   else if(act==='delete'){ deleteStudent(id); }
+  else if(act==='share'){ window.EdumID_Over.runAction('share',id); }
+  else if(act==='whatsapp'){ toast('Opening WhatsApp — '+esc(s.ph)); }
+  else if(act==='call'){ toast('Calling '+esc(s.ph)); }
  });
 }
 
@@ -1311,6 +1451,7 @@ function runAction(act,id,after){
  if(act==='sendtransit'){ sendTransit(s,after); return; }
  if(act==='markdelivered'){ markDelivered(s,after); return; }
  if(act==='markreceived'){ markReceived(s,after); return; }
+ if(act==='notreceived'){ notReceived(s,after); return; }
  if(act==='photo'){ O.openPhoto(id); return; }
  if(act==='share'){ openShare(id); return; }
  if(act==='whatsapp'){ O.toast('Opening WhatsApp — '+esc(s.ph)); return; }
@@ -1394,6 +1535,24 @@ function markReceived(s,after){
  });
 }
 
+/* NOT RECEIVED — card missing at school → goes back to printing (reprint cycle) */
+function notReceived(s,after){
+ openDialog('<div class="dialog"><h3>Card Missing?</h3><p><b>'+esc(s.name)+'</b> not received at school? The card will go <b>back to printing</b> as a reprint.</p>'
+  +'<div class="quick">'+['Not delivered','Delivered to wrong person','Damaged in transit','Other'].map(function(x,i){return '<button class="mini-btn'+(i===0?' on':'')+'" data-reason="'+esc(x)+'">'+esc(x)+'</button>';}).join('')+'</div>'
+  +'<div class="btn-row"><button class="btn btn-soft" data-dlg="cancel">Cancel</button><button class="btn btn-danger" data-dlg="ok">Send Back to Printing</button></div></div>',function(){
+  var sc=O._sc;
+  var reason=sc.querySelector('.mini-btn.on').getAttribute('data-reason');
+  var h=s.history||(s.history={});
+  s.status='PRINTING'; s.stage=5; s.needAction=false;
+  delete h.dispatch; delete h.delivered; delete h.received; delete h.note;
+  s.track=null; s.deliverBy=null; s.dispatchBy=null; s.live=null;
+  s.reprint=(s.reprint||0)+1; h.reprint=s.reprint; h.reprintReason=reason;
+  set(h,'printing');
+  O.toast('Missing ('+reason+') — back to printing · reprint #'+s.reprint);
+  commit(s,after); return true;
+ });
+}
+
 /* small dialog helper; onOk returns false to keep open */
 var _sc=null;
 function openDialog(html,onOk){
@@ -1464,6 +1623,9 @@ document.addEventListener('click',function(e){
   else if(a==='menu'){ O.toast('Navigation menu (prototype)'); }
   else if(a==='sortfilter'){ openSortFilter(); }
   else if(a==='view'){ S.detailView=!S.detailView; A.render(); O.toast(S.detailView?'Detail card view':'Compact list view'); }
+  else if(a==='viewdetail'){ S.detailView=true; A.render(); }
+  else if(a==='viewcompact'){ S.detailView=false; A.render(); }
+  else if(a==='bulkdelivered'){ O.toast('Mark Delivered (bulk) — vendor / shipment-company delivery (prototype)'); }
   else if(a==='needonly'){ S.needOnly=!S.needOnly; A.render(); }
   else if(a==='jump'){ S.jumpOpen=!S.jumpOpen; A.render(); }
   else if(a==='scrollL'||a==='scrollR'){ scrollChips(a==='scrollR'?1:-1); }
@@ -1588,7 +1750,8 @@ A.render();
  }
  function t4Prog(s){ var p=Math.round((s.stage/8)*100); return '<span class="t4-prog"><span class="dot"></span>'+s.stage+'/8 · '+p+'%</span>'; }
  function t4Dot(cls){ return '<span class="dot3 '+cls+'"></span>'; }
- V.compactCardHTML=function(s){
+ /* legacy wireframe compact card — superseded by Flutter-match compactCardHTML (see L1054); kept dead to avoid clobbering V.compactCardHTML */
+function _legacyCompact(s){
   var chip=t4Chip(s);
   var ini=s.name.split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
   function pb(act,ix,lbl,cls){ return '<button class="t4-btn '+(cls||'filled')+'" data-act="'+act+'">'+ic(ix)+lbl+'</button>'; }
@@ -1626,8 +1789,8 @@ A.render();
    +'<span class="t4-chev">'+ic('chevron')+'</span>'
    +'</article>';
  };
- /* default the tracker to the T4 roster list (compact = T4) */
- if(V.S) V.S.detailView=false;
+ /* default the tracker to the FULL DETAIL card (detailed student card) */
+ if(V.S) V.S.detailView=true;
  if(window.EdumID_App&&window.EdumID_App.render) window.EdumID_App.render();
 
  /* ---------- Embed bridge: real-roster injection + deep-link + parent nav ----------

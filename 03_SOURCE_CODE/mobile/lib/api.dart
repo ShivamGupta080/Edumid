@@ -254,6 +254,21 @@ class Api {
     throw Exception('schoolStudents ${r.statusCode}');
   }
 
+  /// Release a student's card data for printing (P1-4). Sets
+  /// `print_release_status='sent'` and records `sent_for_printing_at=now()`.
+  /// POST /school/students/:id/send-print -> the `data` map
+  /// ({id, print_release_status}). Permission `student.card.send_print`.
+  Future<Map<String, dynamic>> sendForPrinting(String studentId) async {
+    final r = await _post('/school/students/$studentId/send-print', {});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('sendForPrinting ${r.statusCode}');
+  }
+
   /// One student's tracking summary + chronological audit timeline (G3).
   /// GET /school/students/:id/tracking -> the `data` map
   /// ({id, admissionNo, fullName, rollNo, status, className, projectName,
@@ -761,6 +776,27 @@ class Api {
 
   /// GET /client/shipments — the caller's OWN school deliveries.
   Future<List<dynamic>> clientShipments() => _schoolList('/client/shipments');
+
+  /// Confirm a shipment receipt / delivery acknowledgement (C26 · G1).
+  /// POST /orders/shipments/:shipmentId/receipt with a ReceiptDto body:
+  ///   action: 'confirm_full' | 'confirm_partial' | 'distribute' | 'report_issue'
+  ///   level:  'vendor' | 'principal' | 'teacher'   (default principal/teacher)
+  ///   qty:    required for 'distribute'; qty_received for 'confirm_partial'
+  /// Permission `distribution.confirm` (Principal school_admin + Teacher + Vendor).
+  /// Returns the `data` map ({shipment_id, action, ...}).
+  Future<Map<String, dynamic>> confirmShipmentReceipt(
+    String shipmentId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await _post('/orders/shipments/$shipmentId/receipt', body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('confirmShipmentReceipt ${r.statusCode} ${_errText(r)}');
+  }
 
   /// GET /forms — the caller's OWN school form definitions.
   Future<List<dynamic>> forms() => _schoolList('/forms');
