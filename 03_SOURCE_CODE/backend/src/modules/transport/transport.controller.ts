@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req } from '@nestjs/common';
-import { TransportService, ReportLocationDto, BindDriverDto } from './transport.service';
+import { TransportService, ReportLocationDto, BindDriverDto, ConsentDto, StartTripDto, EndTripDto } from './transport.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
@@ -61,5 +61,42 @@ export class TransportController {
   @RequireScope('client')
   async bind(@Req() req: any, @Param('id') id: string, @Body() dto: BindDriverDto) {
     return this.transport.bindDriver(req.user as AuthedUser, id, dto, req.dbClient);
+  }
+
+  /**
+   * POST /transport/consent — the driver's explicit in-app consent (safeguard 1).
+   * Driver role, own registry row. Withdrawal (given=false) blocks fixes and ends
+   * any active trip (consent_withdrawn).
+   */
+  @Post('consent')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('transport.driver.view_own')
+  @RequireScope('client')
+  async consent(@Req() req: any, @Body() dto: ConsentDto) {
+    return this.transport.recordConsent(req.user as AuthedUser, dto, req.dbClient);
+  }
+
+  /**
+   * POST /transport/trips/start — open the driver's ONE active trip (safeguard 2).
+   * Requires current consent; a second active trip -> 409.
+   */
+  @Post('trips/start')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('transport.driver.view_own')
+  @RequireScope('client')
+  async startTrip(@Req() req: any, @Body() dto: StartTripDto) {
+    return this.transport.startTrip(req.user as AuthedUser, dto, req.dbClient);
+  }
+
+  /**
+   * POST /transport/trips/:id/end — close the driver's OWN trip (safeguard 2).
+   * A driver may only end its own trip; an ended trip -> 409.
+   */
+  @Post('trips/:id/end')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('transport.driver.view_own')
+  @RequireScope('client')
+  async endTrip(@Req() req: any, @Param('id') id: string, @Body() dto: EndTripDto) {
+    return this.transport.endTrip(req.user as AuthedUser, id, dto, req.dbClient);
   }
 }

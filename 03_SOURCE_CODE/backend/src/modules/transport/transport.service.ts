@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -12,11 +12,31 @@ export interface ReportLocationDto {
   heading?: number | null;
 }
 
+/** DTO for POST /transport/consent — the driver's explicit in-app consent (safeguard 1). */
+export interface ConsentDto {
+  given: boolean;
+  noticeVersion?: string;
+}
+
+/** DTO for POST /transport/trips/start — open a trip (vehicle/route optional, defaults to registry). */
+export interface StartTripDto {
+  vehicle?: string | null;
+  route?: string | null;
+}
+
+/** DTO for POST /transport/trips/:id/end — close a trip. */
+export interface EndTripDto {
+  reason?: 'driver' | 'auto_app_close' | 'consent_withdrawn' | 'admin';
+}
+
 /** DTO for PATCH /transport/drivers/:id — a school admin binds route/vehicle. */
 export interface BindDriverDto {
   route?: string | null;
   vehicle?: string | null;
 }
+
+/** The current driver-consent notice version (safeguard 1: consent is version-scoped). */
+const CONSENT_NOTICE_VERSION = 'v1';
 
 /** A tenant-scoped query handle: the ScopeGuard's dedicated client (RLS GUCs set) or the pool. */
 type Db = Pool | PoolClient;
@@ -135,8 +155,14 @@ export class TransportService {
       if (bodyId && bodyId !== own) {
         throw new ForbiddenException({ code: 'DRIVER_SCOPE_MISMATCH', message: 'A driver may only report its own fix' });
       }
+      // Safeguard (2): location is shared ONLY between Start trip and End trip.
+      const active = await this.activeTrip(own, clientId, db);
+      if (!active) {
+        throw new ConflictException({ code: 'NO_ACTIVE_TRIP', message: 'No active trip — location is shared only during a trip' });
+      }
+      await this.appendTripFix(active, own, clientId, dto, db);
       const r = await this.upsertFix(own, clientId, dto, db);
-      await this.audit(user, 'transport.fix.report', `transport_drivers:${own}`, { lat, lng }, db);
+      await this.audit(user, 'transport.fix.report', `transport_drivers:${own}`, { lat, lng, trip_id: active.id }, db);
       return { data: r.rows[0] };
     }
 
@@ -152,8 +178,177 @@ export class TransportService {
     if (!own.rows[0]) {
       throw new NotFoundException({ code: 'DRIVER_NOT_FOUND', message: 'Driver not in your school' });
     }
+    // Safeguard (2) applies to the school-device path too: no fix without an active trip.
+    const active = await this.activeTrip(driverId, clientId, db);
+    if (!active) {
+      throw new ConflictException({ code: 'NO_ACTIVE_TRIP', message: 'No active trip — location is shared only during a trip' });
+    }
+    await this.appendTripFix(active, driverId, clientId, dto, db);
     const r = await this.upsertFix(driverId, clientId, dto, db);
     return { data: r.rows[0] };
+  }
+
+  /** The driver's ONE active trip (Start→End gate), or null. */
+  private async activeTrip(driverId: string, clientId: string, db: Db): Promise<{ id: string } | null> {
+    const r = await db.query(
+      `SELECT id FROM trips WHERE driver_id = $1 AND client_id = $2 AND status = 'active' LIMIT 1`,
+      [driverId, clientId],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  /** Append a raw point to the active trip + bump its points_count (safeguard 5 summary). */
+  private async appendTripFix(trip: { id: string }, driverId: string, clientId: string, dto: ReportLocationDto, db: Db) {
+    const speed = dto?.speed != null ? Number(dto.speed) : null;
+    const heading = dto?.heading != null ? Number(dto.heading) : null;
+    await db.query(
+      `INSERT INTO trip_locations (client_id, trip_id, driver_id, lat, lng, speed, heading, ts)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,now())`,
+      [clientId, trip.id, driverId, Number(dto.lat), Number(dto.lng), speed, heading],
+    );
+    await db.query(
+      `UPDATE trips SET points_count = points_count + 1, updated_at = now() WHERE id = $1`,
+      [trip.id],
+    );
+  }
+
+  /**
+   * POST /transport/consent — record the driver's explicit in-app consent
+   * (safeguard 1). Driver role, own registry row only. One row per (driver,
+   * notice_version) — a re-record UPDATES the latest row. Withdrawal
+   * (given=false) immediately ends any active trip (consent_withdrawn).
+   */
+  async recordConsent(user: AuthedUser, dto: ConsentDto, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (user.role !== 'driver') throw new ForbiddenException({ code: 'ROLE', message: 'Driver role required' });
+    const own = await this.resolveOwnDriver(user, clientId, db);
+    if (!own) {
+      throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
+    }
+    const given = Boolean(dto?.given);
+    const version = (dto?.noticeVersion ?? CONSENT_NOTICE_VERSION).toString();
+
+    const latest = await db.query(
+      `SELECT id FROM driver_consents
+        WHERE client_id = $1 AND driver_id = $2 AND notice_version = $3
+        ORDER BY recorded_at DESC LIMIT 1`,
+      [clientId, own, version],
+    );
+    let row: any;
+    if (latest.rows[0]) {
+      const up = await db.query(
+        `UPDATE driver_consents
+            SET consent_given = $1, withdrawn_at = CASE WHEN $1 THEN NULL ELSE now() END, recorded_at = now()
+          WHERE id = $2
+          RETURNING id, consent_given, notice_version, recorded_at, withdrawn_at`,
+        [given, latest.rows[0].id],
+      );
+      row = up.rows[0];
+    } else {
+      const ins = await db.query(
+        `INSERT INTO driver_consents (client_id, driver_id, consent_given, notice_version, withdrawn_at)
+         VALUES ($1,$2,$3,$4, CASE WHEN $3 THEN NULL ELSE now() END)
+         RETURNING id, consent_given, notice_version, recorded_at, withdrawn_at`,
+        [clientId, own, given, version],
+      );
+      row = ins.rows[0];
+    }
+
+    // Withdrawal blocks further fixes and, if a trip is active, ends it.
+    if (!given) {
+      await db.query(
+        `UPDATE trips SET status = 'ended', ended_at = now(), end_reason = 'consent_withdrawn', updated_at = now()
+          WHERE driver_id = $1 AND client_id = $2 AND status = 'active'`,
+        [own, clientId],
+      );
+    }
+
+    await this.audit(user, 'transport.consent', `transport_drivers:${own}`, { given, noticeVersion: version }, db);
+    return { data: { consentGiven: row.consent_given, noticeVersion: row.notice_version, recordedAt: row.recorded_at } };
+  }
+
+  /**
+   * POST /transport/trips/start — open the driver's ONE active trip (safeguard 2).
+   * Driver role, own registry row. Consent for the CURRENT notice version must be
+   * present and TRUE (else 403 CONSENT_REQUIRED). A second active trip -> 409
+   * ALREADY_ACTIVE. vehicle/route default to the registry row.
+   */
+  async startTrip(user: AuthedUser, dto: StartTripDto, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (user.role !== 'driver') throw new ForbiddenException({ code: 'ROLE', message: 'Driver role required' });
+    const own = await this.resolveOwnDriver(user, clientId, db);
+    if (!own) {
+      throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
+    }
+    const consent = await db.query(
+      `SELECT consent_given FROM driver_consents
+        WHERE client_id = $1 AND driver_id = $2 AND notice_version = $3
+        ORDER BY recorded_at DESC LIMIT 1`,
+      [clientId, own, CONSENT_NOTICE_VERSION],
+    );
+    if (!consent.rows[0]?.consent_given) {
+      throw new ForbiddenException({ code: 'CONSENT_REQUIRED', message: 'Driver consent required before starting a trip' });
+    }
+    const existing = await db.query(
+      `SELECT id FROM trips WHERE driver_id = $1 AND client_id = $2 AND status = 'active' LIMIT 1`,
+      [own, clientId],
+    );
+    if (existing.rows[0]) {
+      throw new ConflictException({ code: 'ALREADY_ACTIVE', message: 'Driver already has an active trip' });
+    }
+    const reg = await db.query(
+      `SELECT vehicle, route FROM transport_drivers WHERE id = $1 AND client_id = $2`,
+      [own, clientId],
+    );
+    const vehicle = dto?.vehicle != null ? String(dto.vehicle).trim() : (reg.rows[0]?.vehicle ?? null);
+    const route = dto?.route != null ? String(dto.route).trim() : (reg.rows[0]?.route ?? null);
+    const r = await db.query(
+      `INSERT INTO trips (client_id, driver_id, vehicle, route, status)
+       VALUES ($1,$2,$3,$4,'active')
+       RETURNING id, vehicle, route, started_at, status`,
+      [clientId, own, vehicle, route],
+    );
+    await this.audit(user, 'transport.trip.start', `trips:${r.rows[0].id}`, { vehicle, route }, db);
+    return { data: r.rows[0] };
+  }
+
+  /**
+   * POST /transport/trips/:id/end — close the driver's OWN trip (safeguard 2).
+   * A driver may only end its own trip (404 TRIP_NOT_FOUND otherwise); an
+   * already-ended trip -> 409 ALREADY_ENDED.
+   */
+  async endTrip(user: AuthedUser, tripId: string, dto: EndTripDto, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (user.role !== 'driver') throw new ForbiddenException({ code: 'ROLE', message: 'Driver role required' });
+    const own = await this.resolveOwnDriver(user, clientId, db);
+    if (!own) {
+      throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
+    }
+    const reason = dto?.reason ?? 'driver';
+    const found = await db.query(
+      `SELECT id, status FROM trips WHERE id = $1 AND driver_id = $2 AND client_id = $3`,
+      [tripId, own, clientId],
+    );
+    if (!found.rows[0]) {
+      throw new NotFoundException({ code: 'TRIP_NOT_FOUND', message: 'Trip not found (or not your trip)' });
+    }
+    if (found.rows[0].status !== 'active') {
+      throw new ConflictException({ code: 'ALREADY_ENDED', message: 'Trip already ended' });
+    }
+    const up = await db.query(
+      `UPDATE trips SET status = 'ended', ended_at = now(), end_reason = $1, updated_at = now()
+        WHERE id = $2 AND status = 'active'
+        RETURNING id, vehicle, route, started_at, ended_at, end_reason, status, points_count`,
+      [reason, tripId],
+    );
+    await this.audit(user, 'transport.trip.end', `trips:${tripId}`, { reason }, db);
+    return { data: up.rows[0] };
   }
 
   /**

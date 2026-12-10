@@ -82,12 +82,28 @@ describe('Transport driver linkage (e2e)', () => {
     return r.rows[0];
   }
 
+  /** Safeguard 1+2: record explicit consent (v1) and open the driver's ONE active trip. */
+  async function consentAndStart(token: string) {
+    const consent = await request(app.getHttpServer())
+      .post('/api/v1/transport/consent').set('Authorization', `Bearer ${token}`)
+      .send({ given: true, noticeVersion: 'v1' });
+    expect(consent.status).toBe(200);
+    const start = await request(app.getHttpServer())
+      .post('/api/v1/transport/trips/start').set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(start.status).toBe(200);
+    return start.body.data as { id: string; status: string };
+  }
+
   it('driver posts a fix for its OWN row (server-resolved, no body driverId needed)', async () => {
     const school = await seedSchool('TL-A');
     const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
     await seedDriver(school.clientId, 'tld1', 'Driver One');
     // link the driver login to the registry row (server resolves own driver via user_id)
     await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld1'`, [userId]);
+
+    // Safeguard 1+2: location is shared ONLY between Start and End — open a trip first.
+    const trip = await consentAndStart(token);
 
     const res = await request(app.getHttpServer())
       .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
@@ -96,6 +112,78 @@ describe('Transport driver linkage (e2e)', () => {
     expect(res.body.data.driver_id).toBe('tld1');
     const row = await driverRow('tld1');
     expect(row.user_id).toBe(userId);
+    // The raw point is appended to the ACTIVE trip (safeguard 5 summary) and counted.
+    const loc = await pool.query(`SELECT COUNT(*)::int AS n FROM trip_locations WHERE trip_id=$1 AND driver_id='tld1'`, [trip.id]);
+    expect(loc.rows[0].n).toBe(1);
+    const tr = await pool.query(`SELECT points_count FROM trips WHERE id=$1`, [trip.id]);
+    expect(tr.rows[0].points_count).toBe(1);
+  });
+
+  it('driver fix WITHOUT an active trip is rejected (409 NO_ACTIVE_TRIP, safeguard 2)', async () => {
+    const school = await seedSchool('TL-NOTRIP');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld9', 'Driver NoTrip');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld9'`, [userId]);
+    // Consent alone does NOT open a trip; a fix before Start must be refused.
+    await request(app.getHttpServer())
+      .post('/api/v1/transport/consent').set('Authorization', `Bearer ${token}`)
+      .send({ given: true, noticeVersion: 'v1' }).expect(200);
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5, lng: 77.4 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('NO_ACTIVE_TRIP');
+  });
+
+  it('location STOPS when the trip ends (fix after endTrip -> 409, safeguard 2)', async () => {
+    const school = await seedSchool('TL-END');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld10', 'Driver End');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld10'`, [userId]);
+    const trip = await consentAndStart(token);
+    await request(app.getHttpServer())
+      .post(`/api/v1/transport/trips/${trip.id}/end`).set('Authorization', `Bearer ${token}`)
+      .send({ reason: 'driver' }).expect(200);
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
+      .send({ lat: 28.5, lng: 77.4 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('NO_ACTIVE_TRIP');
+  });
+
+  it('startTrip REQUIRES current-version consent (never consented -> 403 CONSENT_REQUIRED)', async () => {
+    const school = await seedSchool('TL-NOC');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld11', 'Driver NoConsent');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld11'`, [userId]);
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/trips/start').set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('CONSENT_REQUIRED');
+  });
+
+  it('startTrip after consent WITHDRAWAL is refused (403 CONSENT_REQUIRED)', async () => {
+    const school = await seedSchool('TL-WD');
+    const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
+    await seedDriver(school.clientId, 'tld12', 'Driver Withdraw');
+    await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld12'`, [userId]);
+    const trip = await consentAndStart(token);
+    // Withdraw consent -> ends the active trip and blocks any new trip.
+    await request(app.getHttpServer())
+      .post('/api/v1/transport/consent').set('Authorization', `Bearer ${token}`)
+      .send({ given: false, noticeVersion: 'v1' }).expect(200);
+    const ended = await pool.query(`SELECT status FROM trips WHERE id=$1`, [trip.id]);
+    expect(ended.rows[0].status).toBe('ended');
+
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transport/trips/start').set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('CONSENT_REQUIRED');
   });
 
   it('driver CANNOT spoof another driver row (mismatched body driverId -> 403)', async () => {
@@ -159,6 +247,7 @@ describe('Transport driver linkage (e2e)', () => {
     const { token, userId } = await seedSchoolUser(school.clientId, 'driver');
     await seedDriver(school.clientId, 'tld6', 'Driver Six');
     await pool.query(`UPDATE transport_drivers SET user_id=$1 WHERE id='tld6'`, [userId]);
+    await consentAndStart(token); // a fix is only reachable inside an active trip
     await request(app.getHttpServer())
       .post('/api/v1/transport/locations').set('Authorization', `Bearer ${token}`)
       .send({ lat: 28.5, lng: 77.4 });
