@@ -1,3 +1,33 @@
+SESSION: directive run 61 (2026-12-11 IST) - §11.3.3 REDUNDANCY-GATED freshness re-verify + GOVERNANCE: surfaced ONE genuine unblocked-but-CONFLICTED owner item (S-STAFF = staff school-wide read keys, recorded 9-Dec but never built, contradicts committed C73 narrow design) + tracker bookkeeping. NO SQL/code/migration/RBAC by THIS run
+START: 2026-12-11T05:08 IST (claimed run-60's RELEASED lock: STATUS RUN COMPLETE, heartbeat 04:3x, ~33min -> claimable, same pattern as runs 59/60)
+STATUS: RUN COMPLETE (released) - §11.3.3 freshness re-verify GREEN + S-STAFF conflict surfaced to owner. NO SQL/code/migration/RBAC by THIS run; docs-only commit
+TRACKER COMMIT: (this run - CHECKPOINT + STATUS + QUEUE S-STAFF + DECISION_REGISTER S-STAFF + LEDGER SGR-074 + this LOCK; staged set verified = ONLY those 6)
+HEARTBEAT: 2026-12-11T05:1x IST (run complete, lock released)
+HEAD: 94f4dba (UNCHANGED - run-60's docs commit; NO code since the swept head b2554ec)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. NO migration applied by THIS run.
+WHY NOT A FULL SWEEP (prior-sweep-authoritative rule, runs 40/45/46/49/59/60): run-58 swept the CURRENT
+backend tree clean (sweep_run58_results.txt 03:11->03:21 = tsc 0 · unit 404/404 · e2e 42/42 isolated,
+ZERO in-sweep failures). Since that window `git log b2554ec..HEAD -- backend/src web mobile` = EMPTY and
+the in-flight backend commerce/school-data.service + mobile owner/principal/school/sp .dart are UNCHANGED
+(mtime 01:02:51, INSIDE run-58's swept window). A fresh 42-spec loop = BYTE-IDENTICAL source = quota burn.
+FRESHNESS RE-VERIFY (this run): tsc --noEmit exit 0 · local :3000/api/v1/health {"status":"ok"} · prod 200 ·
+stackcheck_run44.js PG_5433_ACCEPTING ok=1 · git status 04_DATABASE/migrations/ EMPTY (chain ends 0050) ·
+git log 4f75706..HEAD -- 02_DESIGN EMPTY (§17.2 clean). Stack UP on arrival, no restart.
+DELIVERABLE — S-STAFF (queue row + DECISION_REGISTER section): owner 9-Dec decision #3 "Staff ko school-wide
+read keys grant karo (deviates — NOT recommended)" verified NEVER implemented. Role `staff` holds ONLY
+production.stage_run+dispatch.record_courier (mig 0010); student.view/staff.view/report.view_scoped NEVER
+granted to it; register's cited vehicle mig 0040 = Super-Principal proof.delegate (MISATTRIBUTION, no staff
+keys). CONFLICT: committed staff console (C73 + api.ts staffApi docblock "deliberately NARROW", school-wide
+reads probed 403 + intentionally unwired) vs staff MOBILE app which DOES call schoolStudents/schoolClasses/
+schoolNotices (staff_screens.dart 531/534/537/965/1168/1518) -> 403 today. Per §1.8 (never weaken RBAC) +
+governance (never silently apply an owner decision conflicting with an approved clause) -> recorded as an
+OWNER-CONFIRMATION 3-option copy-paste block, NOT auto-granted.
+Blockers: ODR-3 (P1-6 projects/design-studio cross-campus) + S-STAFF (staff school-wide reads) = the TWO
+open owner items; ODR-1/2 covered by §20.3/§20.4 (retention PROVISIONAL 14-day); ODR-4 RESOLVED.
+VC unchanged 27/37 ~73%. Next: owner rulings on ODR-3 + S-STAFF; another sweep only if NEW backend/web
+tracked src lands. SGR-074 filed.
+
 SESSION: directive run 59 (2026-12-11 IST) - §11.3.3 REDUNDANCY-GATED freshness re-verify + tracker bookkeeping. NO new unblocked non-gated build item (all P1-1..P1-8 DONE_VERIFIED; only opens are owner-gated ODR-3 projects/design-studio scope + P1-5 retention owner-number). Verification-only: NO SQL/code/migration by THIS run
 START: 2026-12-11T03:57 IST (claimed run-58's RELEASED lock: STATUS RUN COMPLETE, heartbeat 03:24, ~33min -> claimable)
 STATUS: RUN COMPLETE (released) - §11.3.3 REDUNDANCY-GATED freshness re-verify + tracker bookkeeping done. NO new unblocked non-gated build item (all P1-1..P1-8 DONE_VERIFIED; only opens owner-gated ODR-3 + P1-5 retention). Freshness re-verify GREEN (tsc 0 · :3000 200 · prod 200 · PG :5433 accepting · migration chain ends 0050 · 02_DESIGN clean). NO SQL/code/migration by THIS run; docs-only commit
