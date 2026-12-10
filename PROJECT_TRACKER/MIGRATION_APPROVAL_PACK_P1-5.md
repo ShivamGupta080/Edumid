@@ -4,7 +4,9 @@
 **Directive basis:** §17.4 (Migration Approval Pack — draft all needed tables at once, one owner approval), §20.4 / D4 (owner chose "b": GPS only during a trip with the driver's consent, and the parent sees only their own child's bus), §20.12(5) build order.
 **Queue item:** `P1-5` in `PROJECT_TRACKER/EDUMID_TASK_QUEUE.md`.
 **Prepared:** 2026-12-09, directive run 31.
-**Sibling reservation:** migration `0044` is reserved for P1-4 (student timetable/documents). This pack proposes **`0045`** so the two never collide.
+**Renumbered reservation (2026-12-10, ODR-4):** migration `0046` is reserved for P1-4 (student timetable/documents) and `0047` for P1-5 — see the banner below.
+
+> **RENUMBERED 2026-12-10 (directive run 44) — `0045` → `0047` (ODR-4).** The owner landed the ID-card tracking migrations as committed+applied `0044_delivery_receipt_recipient.sql` + `0045_shipment_student_scope.sql` (commits `5855ce3`/`ab2fe45`, applied to `:5433`). `0044`/`0045` are therefore TAKEN; per the standing flag (runs 41/42) and directive §20.12 the P1-4 pack reserves **`0046`** and this P1-5 pack reserves **`0047`** (below, `0045` now reads `0047`). No SQL applied by this renumber — planning artifact only. Awaiting ONE owner approval (ODR-2) + the retention period before any SQL.
 
 ---
 
@@ -27,7 +29,7 @@ Per directive §17.4, new tables require ONE owner approval and a rollback plan 
 
 ---
 
-## Proposed migration `0045_phase1_p1_5_driver_trip_gps.sql` (ADDITIVE ONLY)
+## Proposed migration `0047_phase1_p1_5_driver_trip_gps.sql` (ADDITIVE ONLY)
 
 ### (a) `driver_consents` — safeguard (1), the explicit consent record
 
@@ -144,12 +146,12 @@ LOW–MEDIUM. Additive-only; new tables are unreferenced until the P1-5 trip/con
 
 ## Owner decision requested (answer once)
 
-- **Approve all four tables** (`driver_consents`, `trips`, `trip_locations`, `student_transport_assignments`) as specified → next run applies `0045` to `:5433`, then builds the trip lifecycle + consent gate + parent own-bus read (TDD, tenant + own-record isolated), and replaces the Student bus-screen demo values with real trip data.
+- **Approve all four tables** (`driver_consents`, `trips`, `trip_locations`, `student_transport_assignments`) as specified → next run applies `0047` to `:5433`, then builds the trip lifecycle + consent gate + parent own-bus read (TDD, tenant + own-record isolated), and replaces the Student bus-screen demo values with real trip data.
 - Or **approve a subset / amend columns** — name the change (e.g. drop `driver_consents` if consent is handled client-side only).
 - Or **set the retention period** for raw `trip_locations` (PROVISIONAL default above = 14 days) — this only gates the later purge job, not the tables.
 - Or **defer P1-5** — leave the driver trip/GPS safeguards unbuilt and the Student bus screen demo-labelled (it is honest "Phase 2 / demo" today, never fabricated live values).
 
-*Until approved, no `0045` SQL is applied and no trip/consent/parent-bus endpoint is built. The Student bus-tracking screen stays clearly labelled (demo / Phase-2-per-C75). This pack is not an approval.*
+*Until approved, no `0047` SQL is applied and no trip/consent/parent-bus endpoint is built. The Student bus-tracking screen stays clearly labelled (demo / Phase-2-per-C75). This pack is not an approval.*
 
 ## Open release gate (logged, not a build blocker)
 

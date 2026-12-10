@@ -75,6 +75,7 @@
 - N/A recorded: none yet for required rows; UI-restricted rows (I) not invoked (no UI edits made).
 
 ## Pending receipts (next items)
+- SGR-058 | 2026-12-10 | D (scope/drift) + checkpoint chain (S) | scope-creep-detector, edumid-progress-audit, superpowers:verification-before-completion | inherited run-43 sweep evidence sweep_run43_results.txt + stackcheck_run44.js (PG :5433 SELECT 1=1) + git diff --stat HEAD backend/src web | run-44: completed run-43's un-bookkeeped SWEEP (40/40 e2e isolated GREEN, unit 382/382, tsc 0 at HEAD bc49d1c) + resolved ODR-4 (P1-4 pack 0044→0046, P1-5 pack 0045→0047, docs-only, NO SQL/migration/code) | CHECKPOINT.md run-44/43 blocks, EDUMID_STATUS.md RUN 44, both Migration Approval Packs renumbered, EDUMID_TASK_QUEUE.md P1-4/P1-5 rows | USED
 - D-02 → edumid-m1-backend, edumid-backend-e2e, nestjs-patterns, production-audit
 - E-01 → production-audit, ponytail-audit, systematic-debugging
 - B-01 → edumid-governance, edumid-design-artifacts, edumid-m3-prototype, scope-creep-detector

@@ -1,3 +1,43 @@
+SESSION: directive run 44 (2026-12-10 IST) - completed run-43's UN-BOOKKEEPED SWEEP + resolved ODR-4 (migration-numbering), docs-only
+START: 2026-12-10T16:01 IST (claimed run-43 lock: heartbeat 14:48 stale >45min, its session
+      died 15:00 after the SWEEP completed but BEFORE any bookkeeping -> claimable)
+STATUS: RUN COMPLETE (released)
+HEARTBEAT: 2026-12-10T16:0x IST (run complete, lock released)
+HEAD: bc49d1c (no new backend/web code this run; docs/tracker-only commit follows)
+Directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0045 (owner tracking 0044/0045 applied).
+Stack on arrival (verified UP, no restart): PG :5433 accepting SELECT 1=1 (stackcheck_run44.js),
+local :3000 200, prod 200.
+RUN-43 SWEEP RESULT (inherited + verified, evidence sweep_run43_results.txt): tsc_exit=0 ·
+      FULL unit 382/382 (37 suites) exit 0 · ALL 40 e2e specs EACH isolated vs live PG :5433
+      -> SWEEP_TOTAL=40 PASS=40 FAIL=0, every spec rc=0 (10th consecutive clean sweep, ZERO
+      pollution). Recorded to CHECKPOINT (run-43 block) since run-43 died before writing it.
+THIS RUN'S DELIVERABLE (ODR-4, docs-only, NO SQL / no migration applied): owner's committed
+      +applied tracking migrations 0044/0045 doubly-booked the P1-4/P1-5 packs' reserved
+      numbers -> RENUMBERED P1-4 pack 0044->0046, P1-5 pack 0045->0047, dated RENUMBERED
+      banner on each pack + queue-row note; both packs still DRAFT awaiting ONE owner
+      approval (ODR-1 / ODR-2+retention). No schema/RBAC/02_DESIGN change.
+Respected NOT touched: sibling in-flight school-data.service.ts (+12/-1); mobile
+      owner/principal/school/sp .dart + UNTRACKED principal_missing_fields/status_filter + 2
+      tests + M8 bench; owner 02_DESIGN teacher_app_prototype.html +
+      idcard_tracking/tracker_mobile.html (section 17.2 clean).
+VC unchanged 27/37 ~73% (verification + docs, no section 23.9 flip). SGR-058 filed.
+Next: await owner approval of ODR-1/2/3; else next run = section 11.3.3 SWEEP.
+
+--- PRIOR RUN (43) ---
+SESSION: directive run 43 (2026-12-10 IST) - §11.3.3 SWEEP re-verify at HEAD bc49d1c
+START: 2026-12-10T14:48 IST (claimed run-42 lock: RUN COMPLETE/released, heartbeat 14:2x,
+      ~25min old, RUN COMPLETE -> claimable)
+STATUS: RUN COMPLETE (released) — bookkeeping COMPLETED by run 44 (run-43 died before
+      writing checkpoint/status/ledger/commit; run-44 inherited its SWEEP evidence)
+HEARTBEAT: 2026-12-10T14:48 IST (SWEEP launched bg pid 15372; completed 15:00:44)
+HEAD: bc49d1c (run-42 docs on ce6bb0a). backend/src + web CLEAN vs HEAD -> no new backend
+      code since run-42 sweep window; no unblocked build item -> this run = pending SWEEP.
+Stack on arrival: PG :5433 accepting (SELECT 1=1), local :3000 200, prod 200 -> no restart.
+Committed migration chain now ends 0045 (owner tracking 0044/0045) -> ODR-4 numbering
+      collision for P1-4/P1-5 packs (renumber to 0046/0047) still OPEN, owner-gated.
+
+--- PRIOR RUN (42) ---
 SESSION: directive run 42 (2026-12-10 IST) - §11.3.3 SWEEP of the NEWLY-COMMITTED tracking backend + D-08 UUID-guard defect fix
 START: 2026-12-10T13:53 IST (claimed run-41 lock: RUN COMPLETE/released, heartbeat 13:17,
       ~36min old, no live session -> claimable)

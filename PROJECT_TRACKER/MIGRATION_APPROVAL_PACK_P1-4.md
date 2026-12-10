@@ -5,6 +5,8 @@
 **Queue item:** `P1-4` in `PROJECT_TRACKER/EDUMID_TASK_QUEUE.md`.
 **Prepared:** 2026-12-09, directive run 20.
 
+> **RENUMBERED 2026-12-10 (directive run 44) — `0044` → `0046` (ODR-4).** The owner landed the ID-card tracking migrations as committed+applied `0044_delivery_receipt_recipient.sql` + `0045_shipment_student_scope.sql` (commits `5855ce3`/`ab2fe45`, applied to `:5433`). `0044`/`0045` are therefore TAKEN; per the standing flag (runs 41/42) and directive §20.12 the P1-4 pack reserves **`0046`**. No SQL applied by this renumber — planning artifact only. Awaiting ONE owner approval (ODR-1) before any SQL.
+
 ---
 
 ## Why this pack exists
@@ -21,7 +23,7 @@ Per directive §17.4, new tables require ONE owner approval and a rollback plan 
 
 ---
 
-## Proposed migration `0044_phase1_p1_4_student_module.sql` (ADDITIVE ONLY)
+## Proposed migration `0046_phase1_p1_4_student_module.sql` (ADDITIVE ONLY)
 
 ### (a) `class_timetable` — the student's own class/section timetable
 
@@ -93,7 +95,7 @@ LOW. Additive-only; new tables are unreferenced until the P1-4 service wiring is
 
 ## Owner decision requested (answer once)
 
-- **Approve both tables** (`class_timetable` + `student_documents`) as specified → next run applies 0044 to `:5433` and wires `timetable()` + `documents()` real, TDD, own-record isolated.
+- **Approve both tables** (`class_timetable` + `student_documents`) as specified → next run applies 0046 to `:5433` and wires `timetable()` + `documents()` real, TDD, own-record isolated.
 - Or **approve one / amend columns** — name the change.
 - Or **defer P1-4** — leave both screens honest-empty (they are honest today, never fabricated).
 
