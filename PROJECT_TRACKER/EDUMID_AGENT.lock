@@ -1,17 +1,20 @@
-SESSION: directive run 38 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend)
-START: 2026-12-10T10:26 IST (claimed run-37 lock: RUN COMPLETE/released, heartbeat 09:52,
-      ~33min old at claim, no live session -> claimable)
+SESSION: directive run 39 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend)
+START: 2026-12-10T11:16 IST (claimed run-38 lock: RUN COMPLETE/released, heartbeat 10:4x,
+      no live session -> claimable)
 STATUS: RUN COMPLETE (released)
-HEARTBEAT: 2026-12-10T10:4x IST (SWEEP COMPLETE: tsc 0 + unit 376/376 + e2e 40/40 in clean
-           isolated runs, rbac-abac-settings rc=1 in-sweep reproduced GREEN isolated 10/10 =
-           shared-DB pollution not regression; 0 genuine RED. Docs-only tracker commit follows;
-           lock released.)
+HEARTBEAT: 2026-12-10T11:29 IST (SWEEP COMPLETE: tsc exit 0 + FULL unit 376/376 (36 suites) +
+      ALL 40 e2e specs isolated -> SWEEP_TOTAL=40 PASS=40 FAIL=0, every spec rc=0, ZERO
+      in-sweep failures, 0 genuine RED, no isolated re-run needed. 6th consecutive clean sweep.
+      Docs-only tracker commit follows; lock released.)
 note: directive SHA aa15ff31…438d2f UNCHANGED (re-verified via sha256sum). STATUS RUNNING,
-      REAL_DATA_LOADED NO. HEAD b1218f6 (run-37 docs). Working tree = sibling/owner in-flight
-      lanes ONLY (backend school-data.service.ts + untracked card-stage spec; mobile owner/
-      principal/school/sp; owner teacher_app_prototype.html; M8 bench) -> respected, NOT touched.
-No unblocked non-gated build item: P1-1/2/3/6(access)/7/8 DONE_VERIFIED; P1-4 (0044) + P1-5 (0045)
-      owner-gated §17.4 (packs drafted, UNAPPLIED, no owner approval this session; no migrations run);
-      P1-6 residual projects/studio = owner scope decision. -> this run = pending §11.3.3 SWEEP.
-Sweep: background job so the 600s foreground cap cannot truncate (run-36 died at 30/40; run-37
-      proved background completes all 40). tsc + full unit + ALL 40 e2e specs EACH isolated vs PG :5433.
+      REAL_DATA_LOADED NO. HEAD ac3d669 (run-38 docs). Stack already UP (PG :5433 accepting,
+      local :3000 200, prod 200) -> no restart. Working tree = sibling/owner in-flight lanes
+      ONLY (backend deliveries.service + school-data.controller + school-data.service +217/-11
+      + untracked card-stage spec; UNTRACKED NEW migrations/0044_delivery_receipt_recipient.sql
+      = 0044 numbering-collision risk vs P1-4, flagged not touched; mobile owner/principal/
+      school/sp; owner teacher_app_prototype.html; M8 bench) -> respected, NOT touched.
+No unblocked non-gated build item: P1-1/2/3/6(access)/7/8 DONE_VERIFIED; P1-4 + P1-5 owner-gated
+      §17.4 (packs UNAPPLIED); P1-6 residual projects/studio = owner scope decision
+      -> this run = pending §11.3.3 SWEEP.
+Sweep: background job (pid 8068) so the 600s foreground cap cannot truncate (run-37/38
+      proved background completes all 40). tsc + full unit + ALL 40 e2e specs EACH isolated.
