@@ -28,6 +28,14 @@ describe('Transport driver linkage (e2e)', () => {
   beforeAll(async () => {
     app = await createApp(); await app.init();
     pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://edumid:***@localhost:5432/edumid' });
+    // TEST HYGIENE: fixed test-driver ids + the driver-scoped unique partial index
+    // idx_trips_one_active (ONE active trip per driver, client-agnostic) mean a prior run's
+    // left-over active trip would block startTrip (unique violation) on the next run. End any
+    // stale active trip on the fixed synthetic drivers so each run starts clean (idempotent).
+    await pool.query(
+      `UPDATE trips SET status='ended', ended_at=now(), end_reason='admin'
+        WHERE status='active' AND driver_id IN ('tld1','tld6','tld9','tld10','tld11','tld12')`,
+    );
   });
   afterAll(async () => { await app.close(); await pool.end(); });
 
