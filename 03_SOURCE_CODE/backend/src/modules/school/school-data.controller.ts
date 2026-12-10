@@ -81,6 +81,32 @@ export class SchoolDataController {
     return this.schoolData.students(req.user as AuthedUser, unassigned === '1');
   }
 
+  /**
+   * GET /school/students/:id/tracking — G3 (spec §5/§9#2): one student's
+   * tracking summary + chronological audit timeline, aggregated from REAL
+   * sources (proof lock, print send, production job, shipment events, delivery
+   * receipts, reprint audit). Client-scoped — a caller can never read another
+   * school's student. Read-only; requires student.view.
+   */
+  @Get('students/:id/tracking')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async studentTracking(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.studentTracking(req.user as AuthedUser, id);
+  }
+
+  /**
+   * GET /school/tracking/exceptions — G5 (spec §9#10): exception queue —
+   * reported issues (missing/damaged/misprinted) + open reprint requests for
+   * the caller's own school's projects. Client-scoped, read-only.
+   */
+  @Get('tracking/exceptions')
+  @RequireScope('client')
+  @RequirePermission('report.view_scoped')
+  async trackingExceptions(@Req() req: any) {
+    return this.schoolData.trackingExceptions(req.user as AuthedUser);
+  }
+
   /** POST /school/students/assign — bulk reassign students to one of the
    *  caller's OWN classes (Unassigned Students → class). */
   @Post('students/assign')

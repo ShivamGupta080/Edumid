@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdumID · Student ID Card Tracking</title>
+<style>
+  :root{
+    --bg:#F9FAFB;
+    --card:#FFFFFF;
+    --border:#E5E7EB;
+    --border-soft:#F3F4F6;
+    --text:#111827;
+    --text-mid:#6B7280;
+    --text-soft:#9CA3AF;
+    --brand:#7E22CE;
+    --brand-light:#D8B4FE;
+    --brand-tint:#F5F3FF;
+    --amber-bg:#FEF3C7; --amber-tx:#92400E;
+    --need-bg:#FFFBEB; --need-tx:#B45309; --need-dot:#F59E0B;
+    --gray-bg:#F3F4F6; --gray-tx:#6B7280;
+    --blue-bg:#DBEAFE; --blue-tx:#1E40AF;
+    --purple-bg:#EDE9FE; --purple-tx:#5B21B6;
+    --teal:#10B981;
+    --red:#EF4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;justify-content:center;
+    min-height:100vh;
+  }
+  .screen{width:100%;max-width:480px;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;position:relative}
+
+  /* ---- header ---- */
+  .hdr{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40}
+  .hdr-in{display:flex;align-items:center;padding:14px 16px;position:relative}
+  .hdr-title{font-size:20px;font-weight:800;letter-spacing:-0.01em;color:var(--brand);position:absolute;left:50%;transform:translateX(-50%)}
+  .hdr-actions{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .hdr-actions .icon-btn{color:var(--brand)}
+  .icon-btn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--text-mid);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+  .icon-btn:hover{background:var(--gray-bg)}
+  .icon-btn svg{width:20px;height:20px}
+  .badge-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid #fff}
+
+  /* ---- scroll body ---- */
+  .body{flex:1;overflow-y:auto;padding:12px 12px 28px}
+
+  .hint{font-size:11px;color:var(--text-soft);margin:0 4px 10px;font-weight:500}
+
+  /* ---- need-action + jump ---- */
+  .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .need-chip{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;border-radius:999px;background:var(--need-bg);color:var(--need-tx);font-size:12px;font-weight:700;border:none;cursor:pointer;position:relative}
+  .need-chip .ring{width:14px;height:14px;border-radius:50%;border:2px solid var(--need-dot);position:relative}
+  .need-chip .ring::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--need-dot)}
+  .jump{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-mid);font-weight:600;background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 10px;cursor:pointer}
+  .jump svg{width:14px;height:14px}
+
+  /* ---- filter chips ---- */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex-shrink:0;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-mid);cursor:pointer;white-space:nowrap}
+  .chip .cnt{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--gray-bg);color:var(--gray-tx)}
+  .chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip.active .cnt{background:rgba(255,255,255,0.25);color:#fff}
+
+  /* ---- card ---- */
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,0.04);cursor:pointer;transition:box-shadow .15s}
+  .card:active{box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+
+  .card-top{display:flex;align-items:center;justify-content:flex-end;gap:2px;padding:6px 8px;border-bottom:1px solid var(--border-soft)}
+  .adm{font-size:11px;font-weight:700;color:var(--text-mid);letter-spacing:0.03em}
+  .ca-btn{width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ca-btn:hover{background:var(--gray-bg)}
+  .ca-btn svg{width:16px;height:16px}
+  .ca-btn.mute{color:var(--text-soft)}
+  .miss{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+  .miss.warn{background:var(--amber-bg);color:var(--amber-tx)}
+  .miss.ok{background:#D1FAE5;color:#065F46}
+
+  .card-grid{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px}
+  .photo-col{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .photo{width:96px;height:96px;border-radius:50%;background:var(--gray-bg);overflow:hidden;position:relative;border:1px solid var(--border)}
+  .photo .ph-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-soft)}
+  .photo > .ph-inner svg{width:42px;height:42px}
+  .photo .st-dot{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+  .adm-pill{display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:var(--text-mid);background:var(--gray-bg);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .adm-pill svg{width:11px;height:11px;color:var(--text-soft)}
+  .fields{display:flex;flex-direction:column;gap:6px;min-width:0;justify-content:center}
+  .name-box{border:1px solid var(--border);border-radius:9px;padding:6px 9px;font-size:13px;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text);font-weight:600;min-width:0}
+  .frow > svg{width:14px;height:14px;flex-shrink:0;color:var(--text-soft)}
+  .frow > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .frow.unset{color:var(--text-soft);font-style:italic;font-weight:500}
+
+  /* ---- progress ---- */
+  .prog{padding:0 12px 12px}
+  .prog-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px}
+  .prog-count{font-size:12px;font-weight:800;color:var(--text)}
+  .prog-next{font-size:11px;color:var(--text-mid);font-weight:600}
+  .bar{display:flex;gap:3px}
+  .seg{flex:1;height:6px;border-radius:999px;background:var(--border);transition:background .3s}
+  .seg.done{background:var(--brand)}
+  .seg.cur{background:var(--brand-light)}
+
+  /* ---- logistics ---- */
+  .logi{background:var(--bg);border-top:1px solid var(--border-soft);padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .logi-row{display:flex;gap:7px;font-size:11px;color:var(--text-mid);line-height:1.45}
+  .logi-row svg{width:14px;height:14px;flex-shrink:0;margin-top:1px;color:var(--brand)}
+  .logi-row b{color:var(--text);font-weight:700}
+  .track{font-weight:800;color:var(--text)}
+
+  /* ---- status ---- */
+  .status{border-top:1px solid var(--border-soft);padding:11px 12px;display:flex;flex-direction:column;gap:10px}
+  .status-head{display:flex;align-items:center;justify-content:space-between}
+  .status-label{font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--text-soft)}
+  .status-pill{font-size:10px;font-weight:800;letter-spacing:0.04em;padding:3px 9px;border-radius:999px}
+  .status-note{font-size:11px;color:var(--text-mid);margin-top:-4px}
+  .st-incomplete{background:#F97316;color:#fff}          /* orange alert box */
+  .st-nophoto{background:var(--red);color:#fff}          /* red */
+  .st-complete{background:#22C55E;color:#fff}            /* green */
+  .st-printing{background:#22C55E;color:#fff}            /* green */
+  .st-printdone{background:#3B82F6;color:#fff}           /* blue */
+  .st-transit{background:#F59E0B;color:#fff}             /* amber */
+  .st-delivered{background:#22C55E;color:#fff}           /* green */
+  .st-received{background:var(--brand);color:#fff}       /* purple */
+  .st-done{background:var(--gray-bg);color:var(--gray-tx)}
+
+  .btn{border:none;border-radius:10px;padding:11px 14px;font-size:12.5px;font-weight:700;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;transition:filter .15s}
+  .btn:hover{filter:brightness(0.96)}
+  .btn svg{width:15px;height:15px}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-soft{background:var(--brand-tint);color:var(--brand);border:1px solid var(--brand-light)}
+  .btn-row{display:flex;gap:9px}
+  .btn-row .btn{flex:1}
+  .btn-done{background:var(--gray-bg);color:var(--gray-tx);cursor:default}
+  .btn-done:hover{filter:none}
+  .received-stamp{display:flex;align-items:center;gap:7px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px 12px;color:#065F46;font-size:11.5px;font-weight:700}
+  .received-stamp svg{width:16px;height:16px;color:var(--teal)}
+
+  .empty{padding:40px 20px;text-align:center;color:var(--text-soft);font-size:13px;font-weight:600}
+
+  /* ---- toolbar controls (V20) ---- */
+  .tool2{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+  .sortfilter{flex:1;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:12px;font-weight:700;color:var(--text);cursor:pointer;min-width:0}
+  .sortfilter svg{width:15px;height:15px;color:var(--brand);flex-shrink:0}
+  .sortfilter .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sortfilter .chev{margin-left:auto;color:var(--text-soft);transition:transform .2s}
+  .sortfilter.open .chev{transform:rotate(180deg)}
+  .viewtoggle{display:flex;background:#fff;border:1px solid var(--border);border-radius:999px;padding:3px;flex-shrink:0}
+  .viewtoggle button{width:32px;height:30px;border:none;border-radius:999px;background:transparent;color:var(--text-mid);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .viewtoggle button svg{width:16px;height:16px}
+  .viewtoggle button.active{background:var(--brand);color:#fff}
+
+  /* ---- compact card view ---- */
+  .crow{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.03)}
+  .crow:active{box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+  .crow-ph{width:42px;height:42px;border-radius:50%;background:var(--gray-bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-soft);position:relative;flex-shrink:0}
+  .crow-ph svg{width:22px;height:22px}
+  .crow-ph.tint{background:#EDE9FE;color:var(--brand)}
+  .crow-ph .st-dot{position:absolute;top:-1px;right:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #fff}
+  .crow-mid{flex:1;min-width:0}
+  .crow-name{font-size:12.5px;font-weight:800;text-transform:uppercase;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crow-sub{font-size:10.5px;color:var(--text-mid);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .crow-mbar{display:flex;gap:2px;margin-top:6px}
+  .crow-mbar span{flex:1;height:4px;border-radius:999px;background:var(--border)}
+  .crow-mbar span.done{background:var(--brand)}
+  .crow-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+  .crow-stage{font-size:9px;font-weight:800;color:var(--text-soft);letter-spacing:0.03em}
+
+  /* ---- sort & filter sheet ---- */
+  .sheet-scrim{position:fixed;inset:0;background:rgba(17,24,39,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+  .sheet{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:82vh;overflow-y:auto;padding:8px 0 22px;animation:rise .22s}
+  .sheet-grab{width:40px;height:4px;border-radius:999px;background:var(--border);margin:6px auto 12px}
+  .sheet-hd{display:flex;align-items:center;justify-content:space-between;padding:0 18px 12px;border-bottom:1px solid var(--border-soft)}
+  .sheet-title{font-size:16px;font-weight:800;color:var(--text)}
+  .sect-label{font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--text-soft);padding:14px 18px 8px}
+  .opt{display:flex;align-items:center;gap:11px;padding:11px 18px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text)}
+  .opt:hover{background:var(--brand-tint)}
+  .opt svg{width:17px;height:17px;color:var(--text-mid);flex-shrink:0}
+  .opt .on{margin-left:auto;color:var(--brand)}
+  .opt.on{color:var(--brand);font-weight:700;background:var(--brand-tint)}
+  .opt.on svg{color:var(--brand)}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px}
+  .fopt{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-mid);cursor:pointer;background:#fff}
+  .fopt .cnt{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--gray-bg);color:var(--gray-tx)}
+  .fopt.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .fopt.active .cnt{background:rgba(255,255,255,0.25);color:#fff}
+</style>
+</head>
+<body>
+<div class="screen" id="app"></div>
+<script>
+/* ============================================================
+   EdumID · Student ID Card production & delivery tracking
+   Reference: Readdy "Student ID Card App" (8-stage model)
+   Mock data only — no real student records.
+   ============================================================ */
+(function(){
+  'use strict';
+
+  /* ---------- icons (closed map) ---------- */
+  var ICONS = {
+    bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    menu:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    more:'<circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/>',
+    cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    grad:'<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
+    user2:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
+    pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    filter:'<line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/>',
+    chevron:'<polyline points="6 9 12 15 18 9"/>',
+    user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+    truck:'<rect x="1" y="5" width="13" height="10" rx="1"/><path d="M14 8h4l3 3v4h-7z"/><circle cx="6" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
+    box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><polyline points="3 8 12 13 21 8"/><line x1="12" y1="13" x2="12" y2="21"/>',
+    check:'<polyline points="20 6 9 17 4 12"/>',
+    checkCircle:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+    camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    sort:'<line x1="7" y1="4" x2="7" y2="20"/><polyline points="4 17 7 20 10 17"/><line x1="17" y1="20" x2="17" y2="4"/><polyline points="14 7 17 4 20 7"/>',
+    list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    arrowDown:'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'
+  };
+  function ic(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>'; }
+
+  /* ---------- 8-stage model ---------- */
+  var STAGES = [
+    'Data Received','Profile Edited','Photo Added','Sent for Print',
+    'Printing Started','Dispatched by Vendor','Delivered by Vendor','Received at School'
+  ];
+
+  /* ---------- status config ---------- */
+  var STATUS = {
+    INCOMPLETE:  {cls:'st-incomplete', label:'PROFILE INCOMPLETE'},
+    NOPHOTO:     {cls:'st-nophoto',    label:'WITHOUT PHOTO'},
+    COMPLETE:    {cls:'st-complete',   label:'PROFILE COMPLETE!'},
+    PRINTING:    {cls:'st-printing',   label:'IN PRINTING'},
+    PRINTDONE:   {cls:'st-printdone',  label:'PRINTING DONE'},
+    TRANSIT:     {cls:'st-transit',    label:'PACKED AND IN TRANSIT'},
+    DELIVERED:   {cls:'st-delivered',  label:'DELIVERED'},
+    RECEIVED:    {cls:'st-received',   label:'RECEIVED'}
+  };
+
+  /* ---------- mock roster (mirrors reference) ---------- */
+  var ROSTER = [
+    {id:'ADM10126', name:'Ananya Sharma',   dob:null,        cls:'3 - B', father:'Nilesh Sharma', mother:'Kavita Sharma', ph:'87654 32109', addr:'45, Shanti Nagar, Airport Road, Jaipur - 302018', stage:3, status:'INCOMPLETE', missing:1, note:'Please fill D.O.B.', photo:false, next:'Sent for Print'},
+    {id:'ADM10127', name:'Yash Sharma',     dob:null,        cls:'1 - C', father:'Suresh Sharma', mother:'Neha Sharma',  ph:'76543 21098', addr:'78, New Colony, Mansarovar, Jaipur - 302020',   stage:1, status:'NOPHOTO',   missing:2, note:'Please upload photo &amp; add D.O.B.', photo:false, next:'Profile Edited'},
+    {id:'ADM10129', name:'Arjun Mehta',     dob:'10-11-2013', cls:'6 - B', father:'Rohit Mehta',   mother:'Anita Mehta',  ph:'91234 56789', addr:'88, Lake View, Malviya Nagar, Jaipur - 302017',  stage:6, status:'TRANSIT',   missing:0, photo:true,  next:'Delivered by Vendor', track:'SPL-2025-08841', courier:'Shree Print Logistics', loc:'In transit — Jaipur hub', by:['Dispatched by Suresh Kumar (Delivery person)'], stamp:'Packed and sent on 30-AUG-2025 11:00 AM', action:'MARK DELIVERED'},
+    {id:'ADM10132', name:'Karan Singh',     dob:'09-05-2011', cls:'8 - A', father:'Balbir Singh',  mother:'Simran Kaur',  ph:'98123 45670', addr:'21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039', stage:7, status:'DELIVERED', missing:0, photo:true, needAction:true, next:'Received at School', track:'BD-77120945', courier:'Blue Dart Express', loc:'Delivered — signed at school gate', by:['Dispatched by Ramesh Yadav (Vendor staff)','Delivered by Mohan Lal (Delivery person)'], stamp:'Delivered on 22-SEP-2025 11:45 AM', action:'MARK RECEIVED'},
+    {id:'ADM10133', name:'Meera Nair',      dob:'27-02-2015', cls:'5 - B', father:'Suresh Nair',   mother:'Latha Nair',   ph:'97011 22334', addr:'7, Palm Grove, Vaishali Nagar, Jaipur - 302021', stage:8, status:'RECEIVED',  missing:0, photo:true,  next:'Journey complete', track:'BD-88231007', courier:'Blue Dart Express', loc:'Delivered — signed at school gate', by:['Dispatched by Blue Dart Express (Courier company)','Delivered by Ravi Shankar (Delivery person)','Received by Mrs. Anita Verma (Class Teacher)'], stamp:'Received at school on 17-SEP-2025 09:20 AM', receivedStamp:'17-SEP-2025 09:20 AM'},
+    {id:'ADM10130', name:'Priya Gupta',     dob:'05-01-2017', cls:'2 - A', father:'Amit Gupta',    mother:'Priya Gupta',  ph:'93456 78901', addr:'55, Silver Street, Jhotwara, Jaipur - 302012',   stage:3, status:'COMPLETE',  missing:0, photo:true,  next:'Sent for Print', note:'Please check and send print'},
+    {id:'ADM10128', name:'Riya Patel',      dob:'22-07-2014', cls:'4 - A', father:'Mahesh Patel',  mother:'Sunita Patel', ph:'99887 76655', addr:'12, Rose Garden, Civil Lines, Jaipur - 302006',  stage:5, status:'PRINTDONE', missing:0, photo:true,  next:'Dispatched by Vendor', stamp:'Printing completed on 29-AUG-2025 10:15 AM', action:'SEND TRANSIT'},
+    {id:'ADM10125', name:'Shivam Sharma',   dob:'15-03-2015', cls:'5 - A', father:'Rajesh Sharma', mother:'Pooja Sharma', ph:'98765 43210', addr:'123, Green Park, Sunrise Road, Jaipur - 302001', stage:5, status:'PRINTING',  missing:0, photo:true,  next:'Dispatched by Vendor', stamp:'Printing in progress since 01-JUN-2025 08:08 AM', action:'MARK DONE'},
+    {id:'ADM10131', name:'Vikrant Chauhan', dob:'18-09-2012', cls:'7 - C', father:'Dinesh Chauhan',mother:'Meera Chauhan',ph:'95678 90123', addr:'9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021', stage:5, status:'PRINTING', missing:0, photo:true,  next:'Dispatched by Vendor', stamp:'Printing in progress since 31-AUG-2025 09:45 AM', action:'MARK DONE'}
+  ];
+
+  /* ---------- filter chips ---------- */
+  var FILTERS = [
+    {key:'all',        label:'All',          test:function(){return true;}},
+    {key:'incomplete', label:'Incomplete',   test:function(s){return s.status==='INCOMPLETE'||s.status==='NOPHOTO';}},
+    {key:'notprinted', label:'Not Printed',  test:function(s){return s.stage<4;}},
+    {key:'printing',   label:'Printing',     test:function(s){return s.status==='PRINTING';}},
+    {key:'printdone',  label:'Printing Done',test:function(s){return s.status==='PRINTDONE';}},
+    {key:'transit',    label:'In Transit',   test:function(s){return s.status==='TRANSIT'||s.status==='DELIVERED';}},
+    {key:'notreceived',label:'Not Received', test:function(s){return s.stage<8;}},
+    {key:'received',   label:'Received',     test:function(s){return s.stage===8;}}
+  ];
+
+  var SORTS = [
+    {key:'priority',  label:'Priority (incomplete first)', icon:'sort'},
+    {key:'name',      label:'Name A–Z',                    icon:'list'},
+    {key:'nameDesc',  label:'Name Z–A',                    icon:'list'},
+    {key:'stage',     label:'Stage (low → high)',          icon:'arrowDown'},
+    {key:'stagedesc', label:'Stage (high → low)',          icon:'arrowDown'}
+  ];
+  function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  var state = {filter:lsGet('edumid.stage','all'), needOnly:false, sort:lsGet('edumid.sort','priority'), view:lsGet('edumid.view','detail'), sheetOpen:false};
+  function filterLabel(){ var f = FILTERS.filter(function(x){return x.key===state.filter;})[0]; return f ? f.label : 'All'; }
+
+  /* ---------- helpers ---------- */
+  function esc(s){ return String(s); }
+  function pct(stage){ return Math.round((stage/8)*100); }
+  function statusCfg(s){ return STATUS[s.status] || STATUS.INCOMPLETE; }
+  function stageDotColor(s){
+    if(s.stage===8) return 'var(--teal)';
+    if(s.status==='TRANSIT'||s.status==='DELIVERED') return 'var(--brand)';
+    if(s.status==='PRINTING'||s.status==='PRINTDONE') return '#3B82F6';
+    if(s.photo) return 'var(--teal)';
+    return 'var(--red)';
+  }
+
+  /* sorting modes — priority (default) keeps incomplete-first smart float */
+  function sorted(list, mode){
+    var cmp = {
+      priority:  function(a,b){ var ia=a.missing>0?1:0, ib=b.missing>0?1:0; if(ia!==ib) return ib-ia; if(ia===1&&a.missing!==b.missing) return a.missing-b.missing; return a.name.localeCompare(b.name); },
+      name:      function(a,b){ return a.name.localeCompare(b.name); },
+      nameDesc:  function(a,b){ return b.name.localeCompare(a.name); },
+      stage:     function(a,b){ return a.stage-b.stage || a.name.localeCompare(b.name); },
+      stagedesc: function(a,b){ return b.stage-a.stage || a.name.localeCompare(b.name); }
+    }[mode||'priority'];
+    return list.slice().sort(cmp);
+  }
+  function visible(){
+    var f = FILTERS.filter(function(x){return x.key===state.filter;})[0] || FILTERS[0];
+    var list = ROSTER.filter(function(s){
+      if(state.needOnly && !s.needAction) return false;
+      return f.test(s);
+    });
+    return sorted(list, state.sort);
+  }
+  function countFor(f){ return ROSTER.filter(f.test).length; }
+
+  /* ---------- render ---------- */
+  function fieldsHTML(s){
+    var dob = s.dob
+      ? '<div class="frow">'+ic('cal')+s.dob+'</div>'
+      : '<div class="frow unset">'+ic('cal')+'D.O.B. not set</div>';
+    return ''
+      + dob
+      + '<div class="frow">'+ic('grad')+esc(s.cls)+'</div>'
+      + '<div class="frow">'+ic('user2')+esc(s.father)+'</div>'
+      + '<div class="frow">'+ic('smile')+esc(s.mother)+'</div>'
+      + '<div class="frow">'+ic('phone')+esc(s.ph)+'</div>'
+      + '<div class="frow">'+ic('pin')+'<span style="overflow:hidden;text-overflow:ellipsis">'+esc(s.addr)+'</span></div>';
+  }
+
+  function logisticsHTML(s){
+    if(!s.track) return '';
+    var h = '<div class="logi">'
+      + '<div class="logi-row">'+ic('box')+'<div><span class="track">'+esc(s.track)+'</span> · '+esc(s.courier)+'</div></div>'
+      + '<div class="logi-row">'+ic('target')+'<div>'+esc(s.loc)+'</div></div>';
+    (s.by||[]).forEach(function(b){ h += '<div class="logi-row">'+ic('truck')+'<div>'+esc(b)+'</div>'; });
+    h += '</div>';
+    return h;
+  }
+
+  function progressHTML(s){
+    var p = pct(s.stage), segs='';
+    for(var i=0;i<8;i++){
+      var c = i < s.stage ? 'seg done' : (i===s.stage && s.stage<8 ? 'seg cur' : 'seg');
+      segs += '<div class="'+c+'"></div>';
+    }
+    var complete = s.stage===8;
+    return '<div class="prog">'
+      + '<div class="prog-top">'
+      +   '<span class="prog-count">'+s.stage+' OF 8 STAGES</span>'
+      +   '<span class="prog-next">'+(complete? p+'% · Complete' : 'Next: '+esc(s.next))+'</span>'
+      + '</div>'
+      + '<div class="bar">'+segs+'</div>'
+      + '</div>';
+  }
+
+  function actionHTML(s){
+    if(s.stage===8){
+      return '<div class="received-stamp">'+ic('checkCircle')+'<span>RECEIVED · '+esc(s.receivedStamp)+'</span></div>';
+    }
+    if(s.status==='INCOMPLETE' || s.status==='NOPHOTO' || s.status==='COMPLETE'){
+      return '<div class="btn-row">'
+        + '<button class="btn btn-soft" data-act="edit" data-id="'+s.id+'">'+ic('edit')+'Edit Profile</button>'
+        + '<button class="btn btn-primary" data-act="sendprint" data-id="'+s.id+'">'+ic('send')+'Send Print</button>'
+        + '</div>';
+    }
+    // single primary advance action
+    var ico = s.action==='SEND TRANSIT' ? 'truck' : (s.action==='MARK DELIVERED' ? 'box' : (s.action==='MARK RECEIVED' ? 'checkCircle' : 'check'));
+    return '<button class="btn btn-primary" data-act="advance" data-id="'+s.id+'">'+ic(ico)+esc(s.action)+'</button>';
+  }
+
+  function statusHTML(s){
+    var cfg = statusCfg(s);
+    var h = '<div class="status"><div class="status-head">'
+      + '<span class="status-label">STATUS</span>'
+      + '<span class="status-pill '+cfg.cls+'">'+cfg.label+'</span>'
+      + '</div>';
+    if(s.note) h += '<div class="status-note">'+s.note+'</div>';
+    if(s.stamp) h += '<div class="status-note">'+esc(s.stamp)+'</div>';
+    h += actionHTML(s);
+    h += '</div>';
+    return h;
+  }
+
+  function cardHTML(s){
+    var miss = s.missing>0
+      ? '<span class="miss warn">'+s.missing+' missing</span>'
+      : '';
+    var photoInner = s.photo
+      ? '<div class="ph-inner" style="background:#EDE9FE;color:var(--brand)">'+ic('user')+'</div>'
+      : '<div class="ph-inner">'+ic('user')+'</div>';
+    return '<div class="card" data-id="'+s.id+'">'
+      + '<div class="card-top">'
+      +   miss
+      +   '<button class="ca-btn mute" aria-label="Call">'+ic('phone')+'</button>'
+      +   '<button class="ca-btn mute" aria-label="More">'+ic('more')+'</button>'
+      + '</div>'
+      + '<div class="card-grid">'
+      +   '<div class="photo-col">'
+      +     '<div class="photo">'+photoInner+'<span class="st-dot" style="background:'+stageDotColor(s)+'"></span></div>'
+      +     '<span class="adm-pill">'+ic('cal')+esc(s.id)+'</span>'
+      +   '</div>'
+      +   '<div class="fields"><div class="name-box">'+esc(s.name)+'</div>'+fieldsHTML(s)+'</div>'
+      + '</div>'
+      + progressHTML(s)
+      + logisticsHTML(s)
+      + statusHTML(s)
+      + '</div>';
+  }
+
+  function chipsHTML(){
+    return FILTERS.map(function(f){
+      var act = state.filter===f.key ? ' active' : '';
+      return '<button class="chip'+act+'" data-filter="'+f.key+'">'+f.label+'<span class="cnt">'+countFor(f)+'</span></button>';
+    }).join('');
+  }
+
+  /* V20: compact single-line card (detail view hidden) */
+  function compactHTML(s){
+    var cfg = statusCfg(s);
+    var ph = s.photo ? 'crow-ph tint' : 'crow-ph';
+    var segs='';
+    for(var i=0;i<8;i++){ segs += '<span class="'+(i<s.stage?'done':'')+'"></span>'; }
+    return '<div class="crow" data-id="'+s.id+'">'
+      + '<div class="'+ph+'">'+ic('user')+'<span class="st-dot" style="background:'+stageDotColor(s)+'"></span></div>'
+      + '<div class="crow-mid">'
+      +   '<div class="crow-name">'+esc(s.name)+'</div>'
+      +   '<div class="crow-sub">'+esc(s.id)+' · '+esc(s.cls)+(s.missing?' · <span style="color:var(--need-tx)">'+s.missing+' missing</span>':'')+'</div>'
+      +   '<div class="crow-mbar">'+segs+'</div>'
+      + '</div>'
+      + '<div class="crow-right">'
+      +   '<span class="status-pill '+cfg.cls+'">'+cfg.label+'</span>'
+      +   '<span class="crow-stage">'+s.stage+'/8</span>'
+      + '</div>'
+      + '</div>';
+  }
+
+  /* V20: combined Sort & Filter sheet */
+  function sortFilterHTML(){
+    var curSort = SORTS.filter(function(x){return x.key===state.sort;})[0] || SORTS[0];
+    var sorts = SORTS.map(function(o){
+      var on = state.sort===o.key;
+      return '<div class="opt'+(on?' on':'')+'" data-sort="'+o.key+'">'+ic(o.icon)+'<span>'+o.label+'</span>'+(on?'<span class="on">'+ic('check')+'</span>':'')+'</div>';
+    }).join('');
+    var filters = FILTERS.map(function(f){
+      var act = state.filter===f.key ? ' active' : '';
+      return '<button class="fopt'+act+'" data-filter="'+f.key+'"><span>'+f.label+'</span><span class="cnt">'+countFor(f)+'</span></button>';
+    }).join('');
+    return '<div class="sheet-scrim">'
+      + '<div class="sheet" role="dialog" aria-label="Sort and filter">'
+      +   '<div class="sheet-grab"></div>'
+      +   '<div class="sheet-hd"><div class="sheet-title">Sort &amp; Filter</div><button class="icon-btn" data-act="closesheet">'+ic('x')+'</button></div>'
+      +   '<div class="sect-label">SORT BY</div>'+sorts
+      +   '<div class="sect-label">FILTER BY STAGE</div><div class="fgrid">'+filters+'</div>'
+      + '</div></div>';
+  }
+
+  function render(){
+    var list = visible();
+    var incomplete = ROSTER.filter(function(s){return s.missing>0;}).length;
+    var need = ROSTER.filter(function(s){return s.needAction;}).length;
+    var curSort = SORTS.filter(function(x){return x.key===state.sort;})[0] || SORTS[0];
+    var html = ''
+      + '<div class="hdr"><div class="hdr-in">'
+      +   '<button class="icon-btn" aria-label="Menu">'+ic('menu')+'</button>'
+      +   '<div class="hdr-title">Students</div>'
+      +   '<div class="hdr-actions">'
+      +     '<button class="icon-btn" aria-label="Search">'+ic('search')+'</button>'
+      +   '</div>'
+      + '</div></div>'
+      + '<div class="body">'
+      +   '<p class="hint">'+incomplete+' incomplete card'+(incomplete===1?'':'s')+' on top · fewest missing fields first, then A–Z</p>'
+      +   '<div class="toolbar">'
+      +     '<button class="need-chip'+(state.needOnly?' active':'')+'" data-act="needonly" style="'+(state.needOnly?'outline:2px solid var(--need-dot)':'')+'">'
+      +       '<span class="ring"></span>'+need+' need action</button>'
+      +     '<button class="jump" data-act="jump">Jump to stage'+ic('chevron')+'</button>'
+      +   '</div>'
+      +   '<div class="chips">'+chipsHTML()+'</div>'
+      +   '<div class="tool2">'
+      +     '<button class="sortfilter'+(state.sheetOpen?' open':'')+'" data-act="sheet">'+ic('sort')+'<span class="lbl">Sort: '+curSort.label+' · '+filterLabel()+'</span>'+ic('chevron')+'</button>'
+      +     '<div class="viewtoggle" role="group" aria-label="Card view">'
+      +       '<button data-act="view" data-v="compact" class="'+(state.view==='compact'?'active':'')+'" aria-label="Compact view">'+ic('list')+'</button>'
+      +       '<button data-act="view" data-v="detail" class="'+(state.view==='detail'?'active':'')+'" aria-label="Detail view">'+ic('grid')+'</button>'
+      +     '</div>'
+      +   '</div>';
+
+    if(list.length===0){
+      html += '<div class="empty">No cards match this filter.</div>';
+    } else if(state.view==='compact'){
+      list.forEach(function(s){ html += compactHTML(s); });
+    } else {
+      list.forEach(function(s){ html += cardHTML(s); });
+    }
+    html += '</div>';
+    if(state.sheetOpen) html += sortFilterHTML();
+    document.getElementById('app').innerHTML = html;
+  }
+
+  /* ---------- actions (prototype demo — advance stage) ---------- */
+  function advanceStage(id){
+    var s = ROSTER.filter(function(x){return x.id===id;})[0];
+    if(!s || s.stage>=8) return;
+    s.stage += 1;
+    s.missing = 0;
+    s.photo = true;
+    if(s.stage>=4 && s.status!=='RECEIVED'){
+      s.status = s.stage===8 ? 'RECEIVED' : (s.stage>=7 ? 'DELIVERED' : (s.stage>=6 ? 'TRANSIT' : 'PRINTING'));
+    }
+    if(s.stage===8){
+      s.status='RECEIVED'; s.next='Journey complete';
+      s.receivedStamp = 'Marked just now (demo)';
+      s.action=null; s.needAction=false;
+    }
+    render();
+  }
+  function sendPrint(id){
+    var s = ROSTER.filter(function(x){return x.id===id;})[0];
+    if(!s) return;
+    s.stage = Math.max(s.stage,4);
+    s.status='PRINTING'; s.missing=0; s.photo=true;
+    s.stamp='Printing started just now (demo)';
+    s.note=null; s.action='MARK DONE'; s.next='Dispatched by Vendor';
+    render();
+  }
+  function editProfile(id){
+    var s = ROSTER.filter(function(x){return x.id===id;})[0];
+    if(!s) return;
+    s.dob = s.dob || '01-01-2014';
+    s.photo = true;
+    s.missing = 0;
+    s.note = 'Profile edited (demo). Review and send print.';
+    s.status = 'COMPLETE';
+    render();
+  }
+
+  /* ---------- events ---------- */
+  document.getElementById('app').addEventListener('click', function(e){
+    var f = e.target.closest('[data-filter]');
+    if(f){ state.filter = f.getAttribute('data-filter'); lsSet('edumid.stage',state.filter); state.sheetOpen=false; render(); return; }
+    var so = e.target.closest('[data-sort]');
+    if(so){ state.sort = so.getAttribute('data-sort'); lsSet('edumid.sort',state.sort); state.sheetOpen=false; render(); return; }
+    /* scrim background click closes sheet (but not clicks on sheet content) */
+    var tgt = e.target;
+    if(state.sheetOpen && tgt.classList && tgt.classList.contains('sheet-scrim')){ state.sheetOpen=false; render(); return; }
+    var a = e.target.closest('[data-act]');
+    if(!a) return;
+    var act = a.getAttribute('data-act'), id = a.getAttribute('data-id');
+    if(act==='needonly'){ state.needOnly = !state.needOnly; render(); }
+    else if(act==='sheet'){ state.sheetOpen = !state.sheetOpen; render(); }
+    else if(act==='closesheet'){ state.sheetOpen = false; render(); }
+    else if(act==='view'){ state.view = a.getAttribute('data-v'); lsSet('edumid.view',state.view); render(); }
+    else if(act==='advance'){ advanceStage(id); }
+    else if(act==='sendprint'){ sendPrint(id); }
+    else if(act==='edit'){ editProfile(id); }
+    else if(act==='jump'){ state.filter='notreceived'; render(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape' && state.sheetOpen){ state.sheetOpen=false; render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

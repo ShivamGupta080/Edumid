@@ -311,9 +311,43 @@ export class SchoolDataService {
     const r = await this.pool.query(
       `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status,
               s.class_id, c.name AS class_name,
+              s.print_release_status,
               COALESCE(s.profile->>'gender', '')        AS gender,
               COALESCE(s.profile->>'guardian', '')      AS guardian,
-              COALESCE(s.profile->>'bloodGroup', '')    AS blood_group
+              COALESCE(s.profile->>'bloodGroup', '')    AS blood_group,
+              EXISTS(SELECT 1 FROM photo_assets pa
+                      WHERE pa.client_id = s.client_id
+                        AND pa.match_key = s.id::text
+                        AND pa.review_status = 'approved') AS photo_uploaded,
+              -- Phase 2 (C28 honest): proof & delivery are DERIVED from real
+              -- class→project sources (design proof revision + order shipment),
+              -- never fabricated. Class-level truth projected per student.
+              EXISTS(SELECT 1 FROM design_proof_revisions dpr
+                      JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+                     WHERE pdi.project_id = c.project_id
+                       AND dpr.status IN ('locked','printed')) AS proof_approved,
+              -- G2 (spec §2/§11): "Delivered to school" and "Receipt confirmed by
+              -- school" are DISTINCT states, derived from real shipment state.
+              -- G7: a batch/client shipment (student_id NULL) covers the whole
+              -- class; a single-student shipment covers only that student.
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.status IN ('delivered','closed')
+                            OR sh.distributed_qty > 0
+                            OR sh.received_qty > 0)) AS delivered_to_school,
+              -- Receipt confirmed = real acknowledgement: received_qty set by
+              -- confirm_full/confirm_partial, distributed_qty by distribute, OR a
+              -- delivery_receipt row exists. Never implied by delivery alone.
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.received_qty > 0 OR sh.distributed_qty > 0
+                            OR EXISTS(SELECT 1 FROM delivery_receipts dr
+                                       WHERE dr.shipment_id = sh.id
+                                         AND dr.action IN ('confirm_full','confirm_partial','distribute')))) AS school_receipt_confirmed
          FROM students s
          LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
         WHERE s.deleted_at IS NULL${cf.clause.replace('client_id =', 's.client_id =')}
@@ -334,7 +368,198 @@ export class SchoolDataService {
         status: s.status,
         classId: s.class_id,
         className: s.class_name ?? null,
+        // Per-student ID-card stage (C28 honest). data/photo/printing come from
+        // real per-student sources. proofApproved (Phase 2), deliveredToSchool
+        // and schoolReceiptConfirmed (G2) are DERIVED from real class→project
+        // sources — design proof revision, shipment state, and delivery_receipt
+        // acknowledgement — class-level truth projected per student, never
+        // fabricated. There is no per-student production source, so no
+        // productionCompleted key is emitted.
+        cardStage: {
+          dataComplete: !!(s.full_name && s.roll_no != null && s.admission_no),
+          photoUploaded: s.photo_uploaded === true,
+          sentForPrinting: s.print_release_status === 'sent',
+          proofApproved: s.proof_approved === true,
+          deliveredToSchool: s.delivered_to_school === true,
+          schoolReceiptConfirmed: s.school_receipt_confirmed === true,
+        },
       })),
+    };
+  }
+
+  /**
+   * G3 (spec §5/§9#2): one student's tracking summary + chronological audit
+   * timeline. Read-only, client-scoped (never another school's student).
+   * cardStage uses the same real derivations as students(); timeline is
+   * aggregated from REAL event sources only — proof lock, print send,
+   * production job release, shipment events, delivery receipts, reprint audit
+   * — never fabricated. A student with no class/project has only per-student
+   * events (data/photo/print), which is honest.
+   */
+  async studentTracking(user: AuthedUser, studentId: string) {
+    const campuses = await this.resolveReadCampuses(user);
+    const cf = this.campusFilter(campuses);
+    const r = await this.pool.query(
+      `SELECT s.id, s.admission_no, s.full_name, s.roll_no, s.status, s.class_id,
+              c.name AS class_name, c.project_id, p.name AS project_name,
+              s.print_release_status, s.sent_for_printing_at, s.created_at, s.verified_at,
+              EXISTS(SELECT 1 FROM photo_assets pa
+                      WHERE pa.client_id = s.client_id
+                        AND pa.match_key = s.id::text
+                        AND pa.review_status = 'approved') AS photo_uploaded,
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.status IN ('delivered','closed')
+                            OR sh.distributed_qty > 0
+                            OR sh.received_qty > 0)) AS delivered_to_school,
+              EXISTS(SELECT 1 FROM shipments sh
+                      JOIN print_orders po ON po.id = sh.print_order_id
+                     WHERE po.project_id = c.project_id
+                       AND (sh.student_id IS NULL OR sh.student_id = s.id)
+                       AND (sh.received_qty > 0 OR sh.distributed_qty > 0
+                            OR EXISTS(SELECT 1 FROM delivery_receipts dr
+                                       WHERE dr.shipment_id = sh.id
+                                         AND dr.action IN ('confirm_full','confirm_partial','distribute')))) AS school_receipt_confirmed
+         FROM students s
+         LEFT JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+         LEFT JOIN projects p ON p.id = c.project_id
+        WHERE s.id = $2 AND s.deleted_at IS NULL${cf.clause.replace('client_id =', 's.client_id =')}`,
+      [...cf.params, studentId],
+    );
+    const s = r.rows[0];
+    if (!s) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const proof = await this.pool.query(
+      `SELECT dpr.status, dpr.revision, dpr.locked_at FROM design_proof_revisions dpr
+        JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
+       WHERE pdi.project_id = $1 AND dpr.status IN ('locked','printed')
+       ORDER BY dpr.revision DESC LIMIT 1`,
+      [s.project_id],
+    );
+
+    const timeline: any[] = [];
+    timeline.push({ type: 'data_recorded', at: s.created_at });
+    if (s.photo_uploaded) timeline.push({ type: 'photo_uploaded', at: s.created_at });
+    if (s.print_release_status === 'sent' && s.sent_for_printing_at) {
+      timeline.push({ type: 'sent_for_print', at: s.sent_for_printing_at });
+    }
+    if (s.project_id) {
+      if (proof.rows[0]?.locked_at) {
+        timeline.push({ type: 'proof_locked', at: proof.rows[0].locked_at });
+      }
+      const jobs = await this.pool.query(
+        `SELECT pj.status, pj.released_at FROM production_jobs pj
+          JOIN print_orders po ON po.id = pj.print_order_id
+         WHERE po.project_id = $1 AND pj.released_at IS NOT NULL ORDER BY pj.released_at`,
+        [s.project_id],
+      );
+      for (const j of jobs.rows) timeline.push({ type: 'printing_released', at: j.released_at });
+      const sev = await this.pool.query(
+        `SELECT se.event, se.created_at, se.actor_id, se.qty, se.note FROM shipment_events se
+          JOIN shipments sh ON sh.id = se.shipment_id
+          JOIN print_orders po ON po.id = sh.print_order_id
+         WHERE po.project_id = $1 AND (sh.student_id IS NULL OR sh.student_id = $2)
+         ORDER BY se.created_at`,
+        [s.project_id, studentId],
+      );
+      for (const e of sev.rows) timeline.push({ type: e.event, at: e.created_at, actor: e.actor_id, qty: e.qty, note: e.note });
+      const rec = await this.pool.query(
+        `SELECT dr.action, dr.qty_received, dr.qty_distributed, dr.issue_type, dr.note, dr.actor_id, dr.created_at
+           FROM delivery_receipts dr
+           JOIN shipments sh ON sh.id = dr.shipment_id
+           JOIN print_orders po ON po.id = sh.print_order_id
+          WHERE po.project_id = $1 AND (sh.student_id IS NULL OR sh.student_id = $2)
+          ORDER BY dr.created_at`,
+        [s.project_id, studentId],
+      );
+      for (const e of rec.rows) {
+        timeline.push({ type: e.action, at: e.created_at, actor: e.actor_id, note: e.note, issueType: e.issue_type });
+      }
+    }
+    // Reprint events for THIS student (reprint_audit — real history).
+    const rr = await this.pool.query(
+      `SELECT ra.action, ra.actor_id, ra.from_status, ra.to_status, ra.detail, ra.created_at
+         FROM reprint_audit ra
+         JOIN reprint_requests re ON re.id = ra.reprint_id
+        WHERE re.original_student_id = $1 ORDER BY ra.created_at`,
+      [studentId],
+    );
+    for (const e of rr.rows) {
+      timeline.push({ type: `reprint_${e.action}`, at: e.created_at, actor: e.actor_id, note: e.detail, prev: e.from_status, next: e.to_status });
+    }
+
+    timeline.sort((a: any, b: any) => new Date(a.at || 0).getTime() - new Date(b.at || 0).getTime());
+
+    return {
+      data: {
+        id: s.id,
+        admissionNo: s.admission_no,
+        fullName: s.full_name,
+        rollNo: s.roll_no,
+        status: s.status,
+        classId: s.class_id,
+        className: s.class_name ?? null,
+        projectId: s.project_id,
+        projectName: s.project_name ?? null,
+        verifiedAt: s.verified_at,
+        printReleaseStatus: s.print_release_status,
+        cardStage: {
+          dataComplete: !!(s.full_name && s.roll_no != null && s.admission_no),
+          photoUploaded: s.photo_uploaded === true,
+          sentForPrinting: s.print_release_status === 'sent',
+          proofApproved: proof.rows.length > 0,
+          deliveredToSchool: s.delivered_to_school === true,
+          schoolReceiptConfirmed: s.school_receipt_confirmed === true,
+        },
+        timeline,
+      },
+    };
+  }
+
+  /**
+   * G5 (spec §9#10): exception queue — reported issues (missing/damaged/
+   * misprinted) + open reprint requests for the caller's own school's projects.
+   * Client-scoped, read-only. Never exposes another school's data.
+   */
+  async trackingExceptions(user: AuthedUser) {
+    const campuses = await this.resolveReadCampuses(user);
+    const issues = await this.pool.query(
+      `SELECT dr.id, dr.issue_type, dr.note, dr.actor_id, dr.created_at,
+              sh.id AS shipment_id, sh.tracking_no, sh.status AS shipment_status,
+              sh.student_id, stu.full_name AS student_name,
+              po.id AS order_id, po.order_no,
+              p.id AS project_id, p.name AS project_name,
+              c.id AS school_id, c.name AS school_name
+         FROM delivery_receipts dr
+         JOIN shipments sh ON sh.id = dr.shipment_id
+         JOIN print_orders po ON po.id = sh.print_order_id
+         JOIN projects p ON p.id = po.project_id
+         JOIN clients c ON c.id = p.client_id
+         LEFT JOIN students stu ON stu.id = sh.student_id AND stu.deleted_at IS NULL
+        WHERE dr.action = 'report_issue' AND p.client_id = ANY($1::uuid[])
+        ORDER BY dr.created_at DESC LIMIT 200`,
+      [campuses],
+    );
+    const reprints = await this.pool.query(
+      `SELECT r.id, r.reason, r.sub_reason, r.quantity, r.status, r.charge_responsibility,
+              r.total_charge, r.requester_id, r.approver_id, r.created_at, r.approved_at,
+              p.id AS project_id, p.name AS project_name,
+              c.id AS school_id, c.name AS school_name
+         FROM reprint_requests r
+         JOIN projects p ON p.id = r.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE r.status <> 'cancelled' AND p.client_id = ANY($1::uuid[])
+        ORDER BY r.created_at DESC LIMIT 200`,
+      [campuses],
+    );
+    return {
+      data: {
+        issues: issues.rows,
+        reprints: reprints.rows,
+        count: issues.rows.length + reprints.rows.length,
+      },
     };
   }
 
