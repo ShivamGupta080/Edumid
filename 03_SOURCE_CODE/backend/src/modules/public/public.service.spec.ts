@@ -270,8 +270,11 @@ describe('PublicService', () => {
       const res = await svc(pool, makeCatalog(), disabledPayments(), gateway).checkout(checkoutDto());
       const data = res.data as any;
 
-      // Placeholder exactly as before (C81, env-configurable base).
-      expect(data.payment_link).toBe('https://pay.edumid.com/checkout/PO100001?amount=3500.00');
+      // Placeholder exactly as before (C81, env-configurable base + amount).
+      // D-09: the order number now carries a random hex suffix (collision-proof),
+      // so pin the base, the base-sequence prefix and the amount — not a single
+      // exact now-suffixed number.
+      expect(data.payment_link).toMatch(/^https:\/\/pay\.edumid\.com\/checkout\/PO100001[0-9A-F]{6}\?amount=3500\.00$/);
       // No gateway_ref column on the intent — disabled means manual fallback.
       const payIns = calls.find((c) => c.sql.includes('INSERT INTO payments'));
       expect(payIns!.sql).not.toContain('gateway_ref');

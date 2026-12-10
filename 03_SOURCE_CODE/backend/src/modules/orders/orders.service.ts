@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
+import { nextOrderNoValue } from './order_no.util';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
 /**
@@ -137,9 +138,13 @@ export class OrdersService {
   }
 
   private async nextOrderNo(): Promise<string> {
-    // system-generated, increasing, never reused (like vendor_code, §2.2)
+    // D-09 collision-proof (shared util): the old `count(*)+1` raced — two
+    // concurrent orders read the same count and computed the SAME `PO1000XX`
+    // -> print_orders_order_no_key violation. nextOrderNoValue appends a random
+    // hex suffix so same-count generations are distinct. Long-term atomic
+    // `order_no_seq` is owner-gated (see order_no.util.ts).
     const res = await this.pool.query(`SELECT count(*)::int AS n FROM print_orders`);
-    return `PO${100000 + res.rows[0].n + 1}`;
+    return nextOrderNoValue(res.rows[0].n);
   }
 
   /**

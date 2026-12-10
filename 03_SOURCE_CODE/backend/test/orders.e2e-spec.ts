@@ -75,7 +75,10 @@ describe('M5 orders & production (e2e)', () => {
       .post(`/api/v1/projects/${projectId}/print-orders`).set('Authorization', `Bearer ${token}`)
       .send({ quote_id: quoteId });
     expect(order.body.data.status).toBe('confirmed');
-    expect(order.body.data.order_no).toMatch(/^PO\d+$/);
+    // D-09: order_no is now collision-proof — `PO<base-sequence><6 hex>` (the old
+    // `count(*)+1` raced to the SAME number under concurrent checkouts and 500'd on
+    // print_orders_order_no_key). Still system-generated, unique, never reused.
+    expect(order.body.data.order_no).toMatch(/^PO\d+[0-9A-F]{6}$/);
     const orderId = order.body.data.id;
 
     const released = await request(app.getHttpServer())
