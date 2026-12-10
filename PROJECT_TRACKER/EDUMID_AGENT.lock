@@ -1,23 +1,31 @@
-SESSION: directive run 48 (2026-12-10 IST) - §11.3.3 SWEEP re-verify at committed HEAD 0d667a4 (FIRST clean full isolated 40/40 pass at this HEAD)
-START: 2026-12-10T19:20 IST (claimed run-47 lock: RUN COMPLETE/released, heartbeat 18:2x, ~60min, claimable)
-STATUS: RUN COMPLETE (released) — §11.3.3 SWEEP clean 40/40 isolated, no defect, no prod code; tracker bookkeeping committed
-HEARTBEAT: 2026-12-10T19:4x IST (run complete, lock released)
-HEAD: 0d667a4 (run-47 tracker docs on top of D-09 fix 5fdef5d).
+SESSION: directive run 49 (2026-12-10 IST) - §11.3.3 redundancy-gated (no new src since run-48 clean sweep) + fixed misleading D-09 docstring (4-hex→6-hex); money path fresh-verified GREEN
+START: 2026-12-10T20:23 IST (claimed run-48 lock: RUN COMPLETE/released, heartbeat 19:50, ~33min, claimable)
+STATUS: RUN COMPLETE (released) — comment-only fix + tracker bookkeeping committed
+HEARTBEAT: 2026-12-10T20:4x IST (run complete, lock released)
+HEAD: a155967 (start) -> code-docstring commit + tracker commit (this run)
 Directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
 REAL_DATA_LOADED NO. Committed migration chain ends 0045. NO migration applied this run.
-Stack on arrival (verified UP, no restart): PG :5433 accepting SELECT 1=1, local
-:3000/api/v1/health 200, prod 200.
-backend tracked src since run-47's green window = ONLY 5fdef5d (the D-09 fix itself, already
-verified GREEN by run 47) -> no NEW unverified backend/web source. run-47 did NOT record a
-single clean full-isolated 40/40 e2e pass AT committed HEAD 0d667a4 (its sweep window ran
-pre-fix; post-fix it used targeted runs). THIS RUN = that first clean full isolated pass.
-backend/src dirty = ONLY sibling in-flight school-data.service.ts (+12/-1) -> respected NOT
-touched. mobile owner/principal/school/sp .dart + UNTRACKED principal_missing_fields/
-status_filter + 2 tests + M8 bench; owner 02_DESIGN teacher_app_prototype.html +
-idcard_tracking/*.html (§17.2 clean) — all respected NOT touched. sweep_run48.sh/.txt UNTRACKED.
+Stack on arrival (verified UP, no restart): PG :5433 accepting, local :3000/api/v1/health 200,
+prod 200.
+WHY NO 14th FULL SWEEP: only commit since run-48's clean full-isolated 40/40 sweep at 0d667a4
+is a155967 (docs-only) -> backend tracked src 0d667a4..HEAD EMPTY (byte-identical to swept
+state); sibling in-flight commerce/school-data.service mtimes 19:22-19:23 = BEFORE run-48's
+19:24:32 sweep start, already compiled+passed GREEN, unchanged since. Re-sweep = identical
+source = quota burn. Prior-sweep-authoritative rule (runs 40/45/46) applied.
+DELIVERABLE: order_no.util.ts nextOrderNoValue docstring said "4-hex" though suffix is 6-hex
+(ORDER_NO_RANDOM_HEX_LEN=6, the widening that killed the D-09 collision) -> corrected. A future
+reader could have reverted to 4-hex and re-introduced the money-path concurrent-checkout 500.
+Comment-only, zero behavior change. Fresh-verified post-edit: tsc 0 + order_no.util 4/4 +
+m8-bench e2e 5/5 + orders e2e 5/5 (isolated vs live PG :5433). Staged ONLY order_no.util.ts +
+4 tracker files.
+Respected NOT touched: sibling in-flight commerce.service.ts + school-data.service.ts; mobile
+owner/principal/school/sp .dart + UNTRACKED principal_missing_fields/status_filter + 2 tests +
+M8 bench; owner 02_DESIGN teacher_app_prototype.html + idcard_tracking/*.html +
+tracker_delivery_flow.png (§17.2 clean).
 Blockers unchanged: ODR-1 (P1-4 mig 0046) + ODR-2 (P1-5 mig 0047 + retention) + ODR-3 (P1-6
-projects/studio scope) still await ONE owner approval. ODR-4 RESOLVED (run-44). No unblocked
-non-gated build item remains -> this run = §11.3.3 SWEEP.
+projects/studio scope) still await ONE owner approval (0046/0047 re-confirmed UNAPPLIED). ODR-4
+RESOLVED (run-44). No unblocked non-gated build item remains. Next: full sweep ONLY if new
+backend/web tracked src lands; else await owner. VC unchanged 27/37 ~73%. SGR-062 filed.
 
 --- PRIOR RUN (47) ---
 SESSION: directive run 47 (2026-12-10 IST) - §11.3.3 SWEEP + DEFECT D-09 FIXED (concurrent public checkout 500, money path)

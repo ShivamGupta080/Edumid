@@ -33,7 +33,8 @@ export function orderNoBase(count: number): string {
 
 /**
  * Collision-proof order number from a count(*) read. Same count in, DISTINCT
- * values out (random 4-hex suffix). Never reused, `PO`-prefixed.
+ * values out (random 6-hex suffix, ORDER_NO_RANDOM_HEX_LEN). Never reused,
+ * `PO`-prefixed.
  */
 export function nextOrderNoValue(count: number, randomHex: () => string = defaultRandomHex): string {
   return `${orderNoBase(count)}${randomHex()}`;
