@@ -18,11 +18,11 @@ export class StudentController {
     return this.student.profile(req.user, studentId);
   }
 
-  /** GET /api/student/timetable — honest empty (no table). */
+  /** GET /api/student/timetable — the caller's OWN class timetable (real rows). */
   @Get('timetable')
   @RequireScope('client')
-  async timetable() {
-    return this.student.timetable();
+  async timetable(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.timetable(req.user, studentId);
   }
 
   /** GET /api/student/events — honest empty (no table). */
@@ -32,11 +32,11 @@ export class StudentController {
     return this.student.events();
   }
 
-  /** GET /api/student/documents — honest empty (no table). */
+  /** GET /api/student/documents — the caller's OWN school documents (real rows). */
   @Get('documents')
   @RequireScope('client')
-  async documents() {
-    return this.student.documents();
+  async documents(@Req() req: any, @Query('student_id') studentId?: string) {
+    return this.student.documents(req.user, studentId);
   }
 
   /** GET /api/student/transport — honest empty (no student-route table). */

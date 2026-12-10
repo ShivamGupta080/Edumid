@@ -2,6 +2,11 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { clientSettingEnabled } from '../settings/settings.service';
+
+/** P1-4 module switch (owner D3 "c"): the whole student module sits behind this
+ *  key, default ON, toggled by the Principal (existing `settings` table, P1-3 helpers). */
+const STUDENT_MODULE_KEY = 'student_module.enabled';
 
 /** UUID format guard — a garbage id must 404, never raise a PG invalid-uuid 500. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,9 +86,49 @@ export class StudentService {
     };
   }
 
-  /** GET /api/student/timetable — no timetable table yet → honest empty. */
-  async timetable() {
-    return { data: [], meta: { available: false, reason: 'no-timetable-table' } };
+  /**
+   * GET /api/student/timetable — the student's OWN class/section timetable.
+   *
+   * Real `class_timetable` rows (migration 0046), own-class isolated: the query
+   * joins the student's own class and filters `ct.client_id` to the caller's
+   * campus (empty-not-leak). The module switch (`student_module.enabled`,
+   * default ON) gates the whole section — OFF → `module-disabled`. An empty
+   * result is honest-empty, never fabricated.
+   */
+  async timetable(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    if (!(await clientSettingEnabled(this.pool, clientId, STUDENT_MODULE_KEY))) {
+      return { data: [], meta: { available: false, reason: 'module-disabled' } };
+    }
+    const r = await this.pool.query(
+      `SELECT ct.id, ct.day_of_week, ct.period, ct.start_time, ct.end_time,
+              ct.subject, ct.room, u.full_name AS teacher_name
+         FROM class_timetable ct
+         JOIN students s ON s.class_id = ct.class_id
+         LEFT JOIN users u ON u.id = ct.teacher_id
+        WHERE s.id = $1 AND ct.client_id = $2
+        ORDER BY ct.day_of_week, COALESCE(ct.period, -1)`,
+      [studentId, clientId],
+    );
+    const rows = r.rows.map((x) => ({
+      id: x.id,
+      dayOfWeek: x.day_of_week,
+      period: x.period,
+      startTime: x.start_time,
+      endTime: x.end_time,
+      subject: x.subject,
+      room: x.room,
+      teacherName: x.teacher_name,
+    }));
+    return {
+      data: rows,
+      meta: rows.length
+        ? { available: true, count: rows.length }
+        : { available: false, reason: 'no-timetable-rows' },
+    };
   }
 
   /** GET /api/student/events — no events table yet → honest empty. */
@@ -91,9 +136,55 @@ export class StudentService {
     return { data: [], meta: { available: false, reason: 'no-events-table' } };
   }
 
-  /** GET /api/student/documents — no student-documents table → honest empty. */
-  async documents() {
-    return { data: [], meta: { available: false, reason: 'no-student-documents-table' } };
+  /**
+   * GET /api/student/documents — the student's school-permissioned documents.
+   *
+   * Real `student_documents` rows (migration 0046), own-record isolated and
+   * tenant-scoped (empty-not-leak). Only `visibility='authorised'` rows are
+   * returned — Restricted (incl. Transfer Certificate, §14 K13) stays hidden
+   * from the student. The ID-card digital copy is ALWAYS surfaced first, as a
+   * reference to the existing card pipeline (`/api/v1/student/id-card` + pdf) —
+   * not a fabricated row. Module switch OFF → `module-disabled`.
+   */
+  async documents(user: AuthedUser, requestedStudentId?: string) {
+    const studentId = await this.resolveStudentId(user, requestedStudentId);
+    if (!studentId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const clientId = user.client;
+    if (!clientId) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    if (!(await clientSettingEnabled(this.pool, clientId, STUDENT_MODULE_KEY))) {
+      return { data: [], meta: { available: false, reason: 'module-disabled' } };
+    }
+    const r = await this.pool.query(
+      `SELECT id, doc_kind, title, visibility, file_url, created_at
+         FROM student_documents
+        WHERE client_id = $1 AND student_id = $2
+          AND visibility = 'authorised'
+          AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [clientId, studentId],
+    );
+    const docs = r.rows.map((x) => ({
+      id: x.id,
+      docKind: x.doc_kind,
+      title: x.title,
+      visibility: x.visibility,
+      url: x.file_url,
+      createdAt: x.created_at,
+    }));
+    // The ID-card digital copy (with QR) is served from the existing card
+    // projection/PDF pipeline — always surfaced, resolved by the endpoint.
+    const idCard = {
+      docKind: 'id_card',
+      title: 'School ID Card',
+      visibility: 'authorised',
+      url: `/api/v1/student/id-card?student_id=${studentId}`,
+      pdfUrl: `/api/v1/student/id-card/pdf?student_id=${studentId}`,
+    };
+    const data = [idCard, ...docs];
+    return {
+      data,
+      meta: { available: true, count: data.length },
+    };
   }
 
   /** GET /api/student/transport — no student-route table → honest empty. */
