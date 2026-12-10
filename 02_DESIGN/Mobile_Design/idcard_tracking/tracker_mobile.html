@@ -328,6 +328,20 @@ svg{display:block}
 .scrim{position:fixed;inset:0;background:rgba(20,18,30,.45);z-index:90;animation:fadeIn .18s var(--ease);display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:700px){.scrim{align-items:center;padding:24px}}
 .sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:rise .28s var(--ease)}
+/* form settings rows */
+.ff-head{display:flex;flex-direction:column;gap:4px;padding:18px 18px 6px}
+.ff-head strong{font-size:16px}
+.ff-sub{font-size:12.5px;color:var(--muted-foreground);line-height:1.4}
+.ff-list{display:flex;flex-direction:column;padding:6px 14px 4px;max-height:46vh;overflow-y:auto}
+.ff-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:11px 4px;cursor:pointer}
+.ff-row:last-child{border-bottom:0}
+.ff-ic{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--secondary);color:var(--brand-600)}
+.ff-ic svg{width:17px;height:17px}
+.ff-lbl{flex:1;font-size:14px;font-weight:600;color:var(--foreground)}
+.ff-toggle{width:42px;height:24px;flex:none;border-radius:13px;background:var(--border);position:relative;transition:background .18s}
+.ff-toggle .ff-dot{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.ff-toggle.on{background:var(--brand-600)}
+.ff-toggle.on .ff-dot{transform:translateX(18px)}
 @media(min-width:700px){.sheet{border-radius:20px;max-height:86vh}}
 @keyframes rise{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--border-soft)}
@@ -692,6 +706,8 @@ var ICONS={
  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
  bloodtype:'<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+ school:'<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>',
+ tune:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
  refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
  list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
  grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
@@ -749,15 +765,15 @@ var FILTERS=[
 
 /* ---------- mock roster (mirrors reference preview) ---------- */
 var ROSTER=[
- {id:'ADM10126',name:'Ananya Sharma',   dob:null,        cls:'3 - B',father:'Nilesh Sharma',mother:'Kavita Sharma',ph:'87654 32109',addr:'45, Shanti Nagar, Airport Road, Jaipur - 302018',stage:3,status:'INCOMPLETE',photo:false,needAction:false,history:{data:'28-JUL-2025 09:10 AM',edited:'30-JUL-2025 01:22 PM',photo:null,sentprint:null}},
- {id:'ADM10127',name:'Yash Sharma',     dob:null,        cls:'1 - C',father:'Suresh Sharma',mother:'Neha Sharma', ph:'76543 21098',addr:'78, New Colony, Mansarovar, Jaipur - 302020',  stage:1,status:'NOPHOTO',   photo:false,needAction:false,history:{data:'28-JUL-2025 09:15 AM',edited:null}},
- {id:'ADM10130',name:'Priya Gupta',     dob:'05-01-2017',cls:'2 - A',father:'Amit Gupta',   mother:'Priya Gupta', ph:'93456 78901',addr:'55, Silver Street, Jhotwara, Jaipur - 302012', stage:3,status:'COMPLETE',  photo:true, needAction:false,history:{data:'29-JUL-2025 10:00 AM',edited:'29-JUL-2025 04:10 PM',photo:'29-JUL-2025 04:12 PM'}},
- {id:'ADM10125',name:'Shivam Sharma',   dob:'15-03-2015',cls:'5 - A',father:'Rajesh Sharma',mother:'Pooja Sharma',ph:'98765 43210',addr:'123, Green Park, Sunrise Road, Jaipur - 302001',stage:5,status:'PRINTING',  photo:true, needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:30 AM',edited:'26-JUL-2025 11:00 AM',photo:'26-JUL-2025 11:05 AM',sentprint:'01-JUN-2025 08:00 AM',printing:'01-JUN-2025 08:08 AM'}},
- {id:'ADM10131',name:'Vikrant Chauhan', dob:'18-09-2012',cls:'7 - C',father:'Dinesh Chauhan',mother:'Meera Chauhan',ph:'95678 90123',addr:'9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021',stage:5,status:'PRINTING',photo:true,needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:40 AM',edited:'26-JUL-2025 12:00 PM',photo:'26-JUL-2025 12:03 PM',sentprint:'31-AUG-2025 09:40 AM',printing:'31-AUG-2025 09:45 AM'}},
- {id:'ADM10128',name:'Riya Patel',      dob:'22-07-2014',cls:'4 - A',father:'Mahesh Patel', mother:'Sunita Patel',ph:'99887 76655',addr:'12, Rose Garden, Civil Lines, Jaipur - 302006', stage:5,status:'PRINTDONE', photo:true, needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:50 AM',edited:'26-JUL-2025 01:00 PM',photo:'26-JUL-2025 01:04 PM',sentprint:'20-AUG-2025 09:00 AM',printing:'20-AUG-2025 09:05 AM'}},
- {id:'ADM10129',name:'Arjun Mehta',     dob:'10-11-2013',cls:'6 - B',father:'Rohit Mehta',  mother:'Anita Mehta', ph:'91234 56789',addr:'88, Lake View, Malviya Nagar, Jaipur - 302017', stage:6,status:'TRANSIT',   photo:true, needAction:false,vendor:'Shree Print Logistics',track:'SPL-2025-08841',live:'In transit — Jaipur hub',dispatchBy:'Suresh Kumar (Delivery person)',history:{data:'24-JUL-2025 08:00 AM',edited:'25-JUL-2025 10:00 AM',photo:'25-JUL-2025 10:03 AM',sentprint:'15-AUG-2025 10:00 AM',printing:'15-AUG-2025 10:05 AM',dispatch:'30-AUG-2025 11:00 AM'}},
- {id:'ADM10132',name:'Karan Singh',     dob:'09-05-2011',cls:'8 - A',father:'Balbir Singh', mother:'Simran Kaur', ph:'98123 45670',addr:'21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039',stage:7,status:'DELIVERED',photo:true,needAction:true,vendor:'Blue Dart Express',track:'BD-77120945',live:'Delivered — signed at school gate',dispatchBy:'Ramesh Yadav (Vendor staff)',deliverBy:'Mohan Lal (Delivery person)',history:{data:'22-JUL-2025 08:20 AM',edited:'23-JUL-2025 09:30 AM',photo:'23-JUL-2025 09:35 AM',sentprint:'10-AUG-2025 09:00 AM',printing:'10-AUG-2025 09:06 AM',dispatch:'18-SEP-2025 10:00 AM',delivered:'22-SEP-2025 11:45 AM'}},
- {id:'ADM10133',name:'Meera Nair',      dob:'27-02-2015',cls:'5 - B',father:'Suresh Nair',  mother:'Latha Nair',  ph:'97011 22334',addr:'7, Palm Grove, Vaishali Nagar, Jaipur - 302021',stage:8,status:'RECEIVED',  photo:true, needAction:false,vendor:'Blue Dart Express',track:'BD-88231007',live:'Delivered — signed at school gate',dispatchBy:'Blue Dart Express (Courier company)',deliverBy:'Ravi Shankar (Delivery person)',receivedBy:'Mrs. Anita Verma (Class Teacher)',history:{data:'20-JUL-2025 08:00 AM',edited:'21-JUL-2025 09:00 AM',photo:'21-JUL-2025 09:04 AM',sentprint:'05-AUG-2025 09:00 AM',printing:'05-AUG-2025 09:05 AM',dispatch:'12-SEP-2025 09:00 AM',delivered:'17-SEP-2025 09:00 AM',received:'17-SEP-2025 09:20 AM'}}
+ {id:'ADM10126',name:'Ananya Sharma',   dob:null,        cls:'3 - B',father:'Nilesh Sharma',mother:'Kavita Sharma',ph:'87654 32109',addr:'45, Shanti Nagar, Airport Road, Jaipur - 302018',house:'Shivalik',stage:3,status:'INCOMPLETE',photo:false,needAction:false,history:{data:'28-JUL-2025 09:10 AM',edited:'30-JUL-2025 01:22 PM',photo:null,sentprint:null}},
+ {id:'ADM10127',name:'Yash Sharma',     dob:null,        cls:'1 - C',father:'Suresh Sharma',mother:'Neha Sharma', ph:'76543 21098',addr:'78, New Colony, Mansarovar, Jaipur - 302020',  house:'Aravalli',stage:1,status:'NOPHOTO',   photo:false,needAction:false,history:{data:'28-JUL-2025 09:15 AM',edited:null}},
+ {id:'ADM10130',name:'Priya Gupta',     dob:'05-01-2017',cls:'2 - A',father:'Amit Gupta',   mother:'Priya Gupta', ph:'93456 78901',addr:'55, Silver Street, Jhotwara, Jaipur - 302012', house:'Vindhya',stage:3,status:'COMPLETE',  photo:true, needAction:false,history:{data:'29-JUL-2025 10:00 AM',edited:'29-JUL-2025 04:10 PM',photo:'29-JUL-2025 04:12 PM'}},
+ {id:'ADM10125',name:'Shivam Sharma',   dob:'15-03-2015',cls:'5 - A',father:'Rajesh Sharma',mother:'Pooja Sharma',ph:'98765 43210',addr:'123, Green Park, Sunrise Road, Jaipur - 302001',house:'Satpura',stage:5,status:'PRINTING',  photo:true, needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:30 AM',edited:'26-JUL-2025 11:00 AM',photo:'26-JUL-2025 11:05 AM',sentprint:'01-JUN-2025 08:00 AM',printing:'01-JUN-2025 08:08 AM'}},
+ {id:'ADM10131',name:'Vikrant Chauhan', dob:'18-09-2012',cls:'7 - C',father:'Dinesh Chauhan',mother:'Meera Chauhan',ph:'95678 90123',addr:'9, Hilltop Colony, Vaishali Nagar, Jaipur - 302021',house:'Nilgiri',stage:5,status:'PRINTING',photo:true,needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:40 AM',edited:'26-JUL-2025 12:00 PM',photo:'26-JUL-2025 12:03 PM',sentprint:'31-AUG-2025 09:40 AM',printing:'31-AUG-2025 09:45 AM'}},
+ {id:'ADM10128',name:'Riya Patel',      dob:'22-07-2014',cls:'4 - A',father:'Mahesh Patel', mother:'Sunita Patel',ph:'99887 76655',addr:'12, Rose Garden, Civil Lines, Jaipur - 302006', house:'Aravalli',stage:5,status:'PRINTDONE', photo:true, needAction:false,vendor:'Shree Print Solutions',history:{data:'25-JUL-2025 08:50 AM',edited:'26-JUL-2025 01:00 PM',photo:'26-JUL-2025 01:04 PM',sentprint:'20-AUG-2025 09:00 AM',printing:'20-AUG-2025 09:05 AM'}},
+ {id:'ADM10129',name:'Arjun Mehta',     dob:'10-11-2013',cls:'6 - B',father:'Rohit Mehta',  mother:'Anita Mehta', ph:'91234 56789',addr:'88, Lake View, Malviya Nagar, Jaipur - 302017', house:'Shivalik',stage:6,status:'TRANSIT',   photo:true, needAction:false,vendor:'Shree Print Logistics',track:'SPL-2025-08841',live:'In transit — Jaipur hub',dispatchBy:'Suresh Kumar (Delivery person)',history:{data:'24-JUL-2025 08:00 AM',edited:'25-JUL-2025 10:00 AM',photo:'25-JUL-2025 10:03 AM',sentprint:'15-AUG-2025 10:00 AM',printing:'15-AUG-2025 10:05 AM',dispatch:'30-AUG-2025 11:00 AM'}},
+ {id:'ADM10132',name:'Karan Singh',     dob:'09-05-2011',cls:'8 - A',father:'Balbir Singh', mother:'Simran Kaur', ph:'98123 45670',addr:'21, Sector 4, Vidhyadhar Nagar, Jaipur - 302039',house:'Vindhya',stage:7,status:'DELIVERED',photo:true,needAction:true,vendor:'Blue Dart Express',track:'BD-77120945',live:'Delivered — signed at school gate',dispatchBy:'Ramesh Yadav (Vendor staff)',deliverBy:'Mohan Lal (Delivery person)',history:{data:'22-JUL-2025 08:20 AM',edited:'23-JUL-2025 09:30 AM',photo:'23-JUL-2025 09:35 AM',sentprint:'10-AUG-2025 09:00 AM',printing:'10-AUG-2025 09:06 AM',dispatch:'18-SEP-2025 10:00 AM',delivered:'22-SEP-2025 11:45 AM'}},
+ {id:'ADM10133',name:'Meera Nair',      dob:'27-02-2015',cls:'5 - B',father:'Suresh Nair',  mother:'Latha Nair',  ph:'97011 22334',addr:'7, Palm Grove, Vaishali Nagar, Jaipur - 302021',house:'Satpura',stage:8,status:'RECEIVED',  photo:true, needAction:false,vendor:'Blue Dart Express',track:'BD-88231007',live:'Delivered — signed at school gate',dispatchBy:'Blue Dart Express (Courier company)',deliverBy:'Ravi Shankar (Delivery person)',receivedBy:'Mrs. Anita Verma (Class Teacher)',history:{data:'20-JUL-2025 08:00 AM',edited:'21-JUL-2025 09:00 AM',photo:'21-JUL-2025 09:04 AM',sentprint:'05-AUG-2025 09:00 AM',printing:'05-AUG-2025 09:05 AM',dispatch:'12-SEP-2025 09:00 AM',delivered:'17-SEP-2025 09:00 AM',received:'17-SEP-2025 09:20 AM'}}
 ];
 
 window.EdumID=window.EdumID||{};
@@ -782,6 +798,27 @@ var S={
  openMenu:null
 };
 if(!FILTERS.some(function(f){return f.key===S.filter;})) S.filter='all';
+
+/* ---------- form-settings: which fields show on the card ----------
+   Toggle a field in Form Settings -> S.formFields -> card renders ONLY enabled fields. */
+S.formFields=(function(){
+ var d={cls:true,father:true,blood:true,dob:true,mother:true,mobile:true,addr:true,house:false};
+ try{ var p=JSON.parse(localStorage.getItem('edumid.formFields')||'{}'); for(var k in d) if(typeof p[k]==='boolean') d[k]=p[k]; }catch(e){}
+ return d;
+})();
+/* the full toggleable field set, in display order (also drives the Form Settings panel) */
+var FORM_FIELDS=[
+ {key:'cls',   icon:'grad',      label:'Class / Section', get:function(s){return s.cls;}},
+ {key:'father',icon:'user',      label:'Father Name',     get:function(s){return s.father;}},
+ {key:'blood', icon:'bloodtype', label:'Blood Group',     get:function(s){return s.blood;}},
+ {key:'dob',   icon:'cal',       label:'Date of Birth',   get:function(s){return s.dob;}},
+ {key:'mother',icon:'user',      label:'Mother Name',     get:function(s){return s.mother;}},
+ {key:'mobile',icon:'phone',     label:'Mobile Number',   get:function(s){return s.ph;}},
+ {key:'addr',  icon:'pin',       label:'Student Address', get:function(s){return s.addr;}},
+ {key:'house', icon:'school',    label:'School House',    get:function(s){return s.house;}}
+];
+function ffEnabled(f){ return S.formFields[f.key]!==false; }
+function saveFormFields(){ localStorage.setItem('edumid.formFields', JSON.stringify(S.formFields)); }
 
 /* derived: missing count */
 ROSTER.forEach(function(s){ s.missing=missing(s).length; });
@@ -1024,13 +1061,7 @@ function cardHTML(s){
   +  '</div>'
   +  '<div class="dc-fields">'
   +   '<div class="dc-name">'+esc(s.name)+'</div>'
-  +   field('grad',s.cls)
-  +   field('user',s.father)
-  +   field('bloodtype',s.blood)
-  +   field('cal',s.dob)
-  +   field('user',s.mother)
-  +   field('phone',s.ph)
-  +   field('pin',s.addr)
+  +   FORM_FIELDS.filter(ffEnabled).map(function(f){ return field(f.icon, f.get(s)); }).join('')
   +  '</div>'
   + '</div>'
   + '<div class="dc-stage">'
@@ -1077,7 +1108,7 @@ function totalStats(){
  return {total:total, comp:comp, inc:inc};
 }
 
-window.EdumID_View={S:S,byId:byId,visible:visible,countFor:countFor,needActionCount:needActionCount,cardHTML:cardHTML,compactCardHTML:compactCardHTML,totalStats:totalStats,sortList:sortList,stageDot:stageDot,cardAction:cardAction,statusNote:statusNote,progressHTML:progressHTML,handoverHTML:handoverHTML,histFor:histFor,can:can,roNote:roNote};
+window.EdumID_View={S:S,byId:byId,visible:visible,countFor:countFor,needActionCount:needActionCount,cardHTML:cardHTML,compactCardHTML:compactCardHTML,totalStats:totalStats,sortList:sortList,stageDot:stageDot,cardAction:cardAction,statusNote:statusNote,progressHTML:progressHTML,handoverHTML:handoverHTML,histFor:histFor,can:can,roNote:roNote,FORM_FIELDS:FORM_FIELDS,ffEnabled:ffEnabled,saveFormFields:saveFormFields};
 })();
 </script>
 <script>/* EdumID Student ID Card — app shell, filter carousel, overlays */
@@ -1110,6 +1141,7 @@ function headerHTML(){
   +  '<button class="'+(S.detailView?'on':'')+'" data-top="viewdetail" title="Detailed card">'+ic('grid')+'</button>'
   + '</div>'
   + '<button class="trk-bulk" data-top="bulkdelivered" title="Mark Delivered (bulk)">'+ic('truck')+'</button>'
+  + '<button class="trk-bulk" data-top="formsettings" title="Form Settings — choose card fields">'+ic('tune')+'</button>'
   +'</div>'
   +'<div class="trk-banner">'+ic('alert')+'<span>Stages derive from real per-student cardStage flags (Data/Photo/Print/Delivered/Received — C28 honest). Printing &amp; Dispatch are per-batch (no per-student stage). Delivered ≠ Received (G2). Proof is a flag.</span></div>'
   +'</header>';
@@ -1622,6 +1654,7 @@ document.addEventListener('click',function(e){
   if(a==='search'){ S.searchOpen=!S.searchOpen; if(!S.searchOpen)S.query=''; A.render(); if(S.searchOpen){var q=document.getElementById('q'); if(q)q.focus();} }
   else if(a==='menu'){ O.toast('Navigation menu (prototype)'); }
   else if(a==='sortfilter'){ openSortFilter(); }
+  else if(a==='formsettings'){ openFormSettings(); }
   else if(a==='view'){ S.detailView=!S.detailView; A.render(); O.toast(S.detailView?'Detail card view':'Compact list view'); }
   else if(a==='viewdetail'){ S.detailView=true; A.render(); }
   else if(a==='viewcompact'){ S.detailView=false; A.render(); }
@@ -1705,6 +1738,50 @@ function scrollChips(dir){
 document.addEventListener('click',function(e){
  var c=document.getElementById('chips'); if(!c) return;
 },true);
+
+/* ============ FORM SETTINGS (which card fields show) ============ */
+function openFormSettings(){
+ var FF=V.FORM_FIELDS, on1=V.ffEnabled, save=V.saveFormFields, SS=V.S;
+ var rows=FF.map(function(f){
+  var on=on1(f);
+  return '<button class="ff-row" data-ffkey="'+f.key+'" type="button">'
+   + '<span class="ff-ic">'+ic(f.icon)+'</span>'
+   + '<span class="ff-lbl">'+esc(f.label)+'</span>'
+   + '<span class="ff-toggle'+(on?' on':'')+'"><span class="ff-dot"></span></span>'
+  + '</button>';
+ }).join('');
+ var html='<div class="sheet">'
+  + '<div class="ff-head"><strong>Form Settings</strong><span class="ff-sub">Card me sirf <b>ON</b> wale fields dikhenge — kisi field ko OFF karo to wo card se hat jayegi.</span></div>'
+  + '<div class="ff-list">'+rows+'</div>'
+  + '<div class="quick-grid" style="margin-top:14px">'
+  + '<button class="quick secondary" data-dlg="reset">Reset to defaults</button>'
+  + '<button class="quick" data-dlg="ok">Done</button>'
+  + '</div></div>';
+ openDialog(html, function(){ return true; });
+ // live toggle handling on the open scrim
+ setTimeout(function(){
+  var sc=O._sc; if(!sc) return;
+  sc.addEventListener('click',function(e){
+   var row=e.target.closest('[data-ffkey]');
+   if(row){
+    var k=row.getAttribute('data-ffkey');
+    SS.formFields[k]=!SS.formFields[k];
+    save();
+    var nowOn=on1({key:k});
+    var tog=row.querySelector('.ff-toggle');
+    if(tog) tog.classList.toggle('on', nowOn);
+    A.render();                    // live update the cards behind the sheet
+    var f=FF.filter(function(x){return x.key===k;})[0];
+    O.toast((nowOn?'ON — ':'OFF — ')+(f?f.label:k)+'  (card updated)');
+    return;
+   }
+   if(e.target.closest('[data-dlg="reset"]')){
+    SS.formFields={cls:true,father:true,blood:true,dob:true,mother:true,mobile:true,addr:true,house:false};
+    save(); A.render(); openFormSettings(); O.toast('Defaults restored');
+   }
+  });
+ },0);
+}
 
 /* ============ SORT & FILTER (single button) ============ */
 function openSortFilter(){
