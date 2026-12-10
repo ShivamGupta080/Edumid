@@ -1,7 +1,7 @@
 SESSION: directive run 46 (2026-12-10 IST) - §11.3.3 BOOKKEEPING of run-45's UN-BOOKKEEPED SWEEP (40/40 e2e GREEN) at HEAD d0132bb
 START: 2026-12-10T17:15 IST (claimed run-45 lock: heartbeat 16:39 stale >45min, its session
       died ~16:54 after the SWEEP completed but BEFORE any checkpoint/status/ledger/commit
-      -> claimable). STATUS: RUNNING (bookkeeping this run).
+      -> claimable). STATUS: RUN COMPLETE (released) — bookkeeping committed 033cc53.
 HEARTBEAT: 2026-12-10T17:15 IST (run-45 SWEEP already done GREEN; this run inherits+records it)
 HEAD: d0132bb (UNCHANGED since run-45's sweep window -> its result still authoritative).
       backend tracked src since run-44's sweep = NONE (HEAD moved only by run-44 docs d0132bb).
