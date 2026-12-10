@@ -1,3 +1,46 @@
+SESSION: directive run 53 (2026-12-10 IST) - §11.3.3 SWEEP COMPLETED: FIRST clean full isolated pass covering the COMMITTED P1-4 backend (31bc4a0/0046); 39/40 e2e GREEN isolated + unit 404/404; the 1 fail = sibling IN-FLIGHT P1-5 trip-gate making transport-driver-linkage spec STALE (NOT a product regression, NOT mine). Docs-only: NO SQL/code/migration
+START: 2026-12-10T22:57 IST (claimed run-52's released lock: RUN COMPLETE/released, heartbeat 22:24, ~33min, claimable)
+STATUS: RUN COMPLETE (released) - docs-only: sweep completed + in-flight stale-spec flag recorded. NO SQL/code/migration
+HEARTBEAT: 2026-12-10T23:2x IST (run complete, lock released)
+HEAD: 4f75706 (UNCHANGED - no code commit; sweep-only)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0046; 0047 untracked sibling P1-5.
+Stack UP on arrival (no restart): local :3000/api/v1/health 200, prod 200. Pre-flight
+tsc --noEmit exit 0 on WHOLE tree INCL sibling in-flight transport.*.
+WHY THE SWEEP COULD FINALLY RUN (runs 49-52 kept deferring): P1-5 transport lane IDLE ~78min
+(transport.service 21:29:41 / controller 21:30:16 / untracked p1-5.spec 21:40:04, checked 22:58)
+AND tsc exit 0 -> a sweep only READS+COMPILES, never modifies -> runs-49-52 interference/false-red
+gate cleared. Ran as BACKGROUND job (pid 1788, sweep_run53.sh, 23:00:12->23:12:45) so the 600s
+foreground cap could not truncate.
+SWEEP RESULT (sweep_run53_results.txt): tsc_exit=0 · FULL unit 404/404 (40 suites) unit_exit=0
+(incl. sibling UNTRACKED transport.p1-5.spec.ts which PASSES + P1-4 student.service.spec; up from
+run-48's 386/386/38) · 40 e2e EACH isolated vs live PG :5433 -> SWEEP_TOTAL=40 PASS=39 FAIL=1.
+THE 1 FAIL transport-driver-linkage rc=1: reproduced ISOLATED (1 failed/8 passed) = NOT shared-DB
+pollution. POST /api/v1/transport/locations returned 409 (spec expects 200). Root cause (read
+sibling UNCOMMITTED transport.service.ts report(), read-only): it now enforces §20.4 Safeguard(2)
+(location shared ONLY Start->End trip): if(!active) throw ConflictException NO_ACTIVE_TRIP -> 409.
+Committed spec test "driver posts a fix for its OWN row" asserts pre-safeguard unconditional-200
+-> STALE (§16.2 / run-24 / run-28 class). At committed HEAD 4f75706 (WITHOUT their +199-line diff)
+that spec is GREEN -> DEFAULT committed suite GREEN, red = mid-feature IN-FLIGHT churn, NOT a
+broken default (unlike run-24 where sibling code had LANDED). Per in-flight rule: sibling
+transport.* + untracked p1-5.spec NOT touched/staged/judged/fixed; committed spec deliberately
+NOT updated (coupling a committed spec to their HALF-DONE unfinalized contract would be wrong).
+FLAG for P1-5 landing: update transport-driver-linkage.e2e-spec to trip-gated contract
+(consent -> trips/start -> fix 200; fix-without-trip -> 409 NO_ACTIVE_TRIP) then re-sweep.
+NET: COMMITTED P1-4 backend e2e-verified in a clean isolated pass (all school-data/student/
+card-stage/p1-3 GREEN + all 39 non-transport e2e GREEN). m8-bench rc=0 re-confirms D-09 order_no
+fix HOLDS at this HEAD. rbac-abac-settings passed IN-sweep this pass. No new committed-code gap
+-> no queue item. VC unchanged 27/37 ~73% (verification-only SWEEP, no §23.9 flip).
+Respected NOT touched/staged: sibling in-flight transport.service/controller/untracked p1-5.spec
++ commerce.service + school-data.service + untracked 0047 migration; mobile owner/principal/school/
+sp .dart; owner 02_DESIGN teacher_app_prototype.html (+504/-15, §17.2 clean). Edited ONLY tracker
+docs (CHECKPOINT/STATUS/LEDGER/LOCK). sweep_run53.sh/.txt left UNTRACKED per runs-36..52 convention.
+Blockers unchanged: ODR-3 (P1-6 projects/studio cross-campus scope) = the ONE open owner item;
+ODR-1/ODR-2 covered by recorded §20.3/§20.4 (retention PROVISIONAL 14-day); ODR-4 resolved.
+SGR-066 filed. Next: once sibling LANDS P1-5, update stale transport-driver-linkage spec +
+re-sweep; on ODR-3 ruling -> build cross-campus projects/studio authority w/ negative tests.
+
+--- PRIOR RUN (52) ---
 SESSION: directive run 52 (2026-12-10 IST) - SWEEP to cover committed P1-4 backend (31bc4a0) never clean-swept at a clean HEAD
 START: 2026-12-10T22:18 IST (claimed run-51's released lock: RUN COMPLETE/released, heartbeat 21:45, ~33min, claimable)
 STATUS: RUN COMPLETE (released) - docs-only: sweep deferred (P1-5 transport lane still uncommitted) + migration-numbering integrity FLAG on 82d79c5 "0049" (no 0048/0049 file on disk). NO SQL/code/migration
