@@ -1,8 +1,49 @@
+SESSION: directive run 54 (2026-12-10 IST) - §11.3.3 SWEEP covering the LANDED P1-5 backend (b81ffb2/0047): 40/40 e2e GREEN isolated + unit 404/404 + tsc 0. Run-53's transport stale-spec flag RESOLVED (sibling updated the spec to the trip-gated contract on landing). P1-5 queue row -> DONE_VERIFIED. Docs-only bookkeeping: NO SQL/code/migration by THIS run
+START: 2026-12-10T23:49 IST (claimed run-53's released lock: RUN COMPLETE/released, heartbeat 23:2x, ~33min, claimable)
+STATUS: RUNNING - bookkeeping + independent re-verification of the sibling's landed P1-5 + sweep
+HEARTBEAT: 2026-12-10T23:55 IST
+HEAD: 68729c0 (advanced 4f75706 -> 68729c0 by a SIBLING session that landed P1-5 + swept it but did NOT do the tracker bookkeeping; lock/checkpoint/status still showed run-53 -> THIS run = that bookkeeping)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0048 (0046 P1-4, 0047 P1-5, 0048 student.view->
+school_admin); 0049_school_admin_school_wide_grants.sql UNTRACKED sibling (applied to :5433, flagged
+NOT judged - ODR-4 hygiene class). NO migration applied by THIS run.
+Stack UP on arrival (no restart): local :3000/api/v1/health 200, prod 200. 02_DESIGN committed
+4f75706..HEAD EMPTY (§17.2 clean); working-tree M teacher_app_prototype.html = owner in-flight, respected.
+SIBLING LANDED P1-5 (§20.12(5), owner §20.4 D4 "b"): b81ffb2 feat transport trip lifecycle + GPS
+safeguard gate (migration 0047 driver_consents/trips/trip_locations/student_transport_assignments;
+report() BOTH driver+school-device paths now require an ACTIVE trip -> 409 NO_ACTIVE_TRIP = §20.4
+Safeguard(2) Start->End gate, was unconditional upsert; startTrip 403 CONSENT_REQUIRED / 409
+ALREADY_ACTIVE; endTrip own-scoped 404) + 742e9d3 grant student.view->school_admin (0048, Principal
+roster was 403) + 68729c0 p1-5 e2e spec self-cleans stale active trips (test hygiene).
+SWEEP (evidence sweep_run54_results.txt, sibling bg sweep 23:34->23:50 at b81ffb2 + 68729c0 re-run):
+tsc 0 - FULL unit 404/404 (40 suites) - 40 e2e EACH isolated vs live PG :5433 -> first pass 39/40,
+ONE red transport-driver-linkage rc=1 = leftover ACTIVE trips on fixed driver ids (test-idempotency
+defect, NOT a product bug, fixed by 68729c0) -> re-run SWEEP_TOTAL=40 PASS=40 FAIL=0. THIS run
+independently re-verified transport-driver-linkage ISOLATED 13/13 GREEN rc=0 at 68729c0 -> the
+LANDED P1-5 backend is e2e-verified, FIRST clean sweep to cover it (runs 49-53 all deferred on the
+mid-edit lane). Run-53's stale-spec flag CLOSED by the sibling (spec now 13 trip-gated tests).
+No new committed-code gap -> no queue item. VC unchanged 27/37 ~73% (P1-5 is a §20.12 Phase-1 build
+item, not a frozen-denominator row; no §23.9 flip).
+Respected NOT touched/staged: sibling UNTRACKED 0049 + rbac_*.js/stackcheck_*/sweep_run* harness;
+in-flight commerce.service + school-data.service; mobile owner/principal/school/sp .dart; owner
+02_DESIGN teacher_app_prototype.html + idcard_tracking/* + tracker_delivery_flow.png. Edited ONLY
+tracker docs (CHECKPOINT/STATUS/LEDGER/LOCK + SGR-067) + queue P1-5 row.
+Blockers: ODR-3 (P1-6 projects/design-studio cross-campus scope) = the ONE open owner item;
+ODR-1/ODR-2 covered by recorded §20.3/§20.4 (retention PROVISIONAL 14-day); ODR-4 resolved.
+Next: ODR-3 is the only open owner item; another sweep only if new backend/web tracked src lands;
+0049 should be committed by the sibling to close the migration-chain gap.
+
+--- PRIOR RUN (53) ---
 SESSION: directive run 53 (2026-12-10 IST) - §11.3.3 SWEEP COMPLETED: FIRST clean full isolated pass covering the COMMITTED P1-4 backend (31bc4a0/0046); 39/40 e2e GREEN isolated + unit 404/404; the 1 fail = sibling IN-FLIGHT P1-5 trip-gate making transport-driver-linkage spec STALE (NOT a product regression, NOT mine). Docs-only: NO SQL/code/migration
 START: 2026-12-10T22:57 IST (claimed run-52's released lock: RUN COMPLETE/released, heartbeat 22:24, ~33min, claimable)
 STATUS: RUN COMPLETE (released) - docs-only: sweep completed + in-flight stale-spec flag recorded. NO SQL/code/migration
 HEARTBEAT: 2026-12-10T23:2x IST (run complete, lock released)
 HEAD: 4f75706 (UNCHANGED - no code commit; sweep-only)
+NOTE (run 54): run-53's transport-driver-linkage stale-spec FLAG is RESOLVED - the sibling, on LANDING
+P1-5 (b81ffb2), updated that committed spec to the trip-gated contract (13 tests) + fixed a
+test-idempotency defect (68729c0). Full sweep now covers P1-5 at 40/40 (see run-54 above).
+NOTE (run 54 on run-52's flag): "0049" now CHANGED - 0048 EXISTS+committed (742e9d3); a NEW UNTRACKED
+0049_school_admin_school_wide_grants.sql (sibling) is on disk + applied to :5433. Chain ends 0048.
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
 REAL_DATA_LOADED NO. Committed migration chain ends 0046; 0047 untracked sibling P1-5.
 Stack UP on arrival (no restart): local :3000/api/v1/health 200, prod 200. Pre-flight
