@@ -1,0 +1,85 @@
+# EDUMID — Owner Decision Request (consolidated, 2026-12-10)
+
+**Prepared:** directive run 40, 2026-12-10 12:1x IST. Docs-only — NO SQL applied, no migration run, no code change.
+**Why this file exists:** every remaining build item in the Phase-1 queue (`EDUMID_TASK_QUEUE.md`) is **owner-gated**. The engine has nothing left to build until these are answered. They are consolidated here in ONE copy-pasteable block so they can be ruled on in a single reply (Master Directive §18.4/§18.5, §7 freeze/handover convention).
+**Read-only companion docs:** `MIGRATION_APPROVAL_PACK_P1-4.md`, `MIGRATION_APPROVAL_PACK_P1-5.md` (full table DDL + rollback for ODR-1 and ODR-2).
+
+---
+
+## How to answer
+
+Copy this whole block, fill `MY ANSWER:` on each line, and send it back. Each item is independent — you can answer some and defer others. A deferred item stays honest-blocked (never fabricated) and does not block the others.
+
+```
+ODR-1 (P1-4 student attendance/timetable/documents module, migration 0046):
+  APPROVE both new tables (class_timetable + student_documents) as specified? (a) yes / (b) amend [name change] / (c) defer
+  MY ANSWER: ____
+
+ODR-2 (P1-5 driver trip ops + GPS safeguards, migration 0047):
+  APPROVE all four new tables (driver_consents + trips + trip_locations + student_transport_assignments)? (a) yes / (b) subset-amend [name] / (c) defer
+  Raw-location retention period (PROVISIONAL default 14 days, purge job built later): ____ days
+  MY ANSWER: ____
+
+ODR-3 (P1-6 residual: Owner app "Projects" + "Design Studio" screens):
+  Are cross-campus PROJECTS and DESIGN-STUDIO reads in scope for the platform Owner / Super Principal? (a) yes-build / (b) no-out-of-scope-keep-honest-blocked / (c) defer
+  MY ANSWER: ____
+
+ODR-4 (migration numbering collision — needs a ruling before ODR-1/ODR-2 SQL is applied):
+  Renumber the P1-4/P1-5 packs to 0046/0047 and leave the sibling's 0044/0045 in place? (a) yes / (b) renumber the sibling's files instead / (c) other
+  MY ANSWER: ____
+```
+
+---
+
+## ODR-1 — P1-4 Student attendance / timetable / documents (§20.12(4), owner D3 "c")
+
+- **Authorized already:** owner approved attendance + timetable + documents as a separate module with real data (§20.3). Attendance is **DONE** — `GET /student/attendance` reads the real `attendance` table (0017), own-record isolated (commit 07266ac).
+- **The gate:** `timetable` and `documents` have **no backing table**. Directive §17.4 requires ONE owner approval before any SQL. Full DDL + rollback in `MIGRATION_APPROVAL_PACK_P1-4.md`.
+- **Proposed (additive-only, idempotent):**
+  - `class_timetable` — the student's own class/section timetable; read-only for students; configured by Principal/Coordinator; tenant (`client_id`) + own-class (`class_id`) isolation.
+  - `student_documents` — school-permissioned documents (Authorised/Restricted) + the ID-card digital copy served from the existing card/PDF pipeline (no new row). Transfer Certificate stays Restricted.
+  - **No new table** for the module switch (reuses existing `settings`) or for attendance-correction requests (reuses `correction_requests`, routes to the class Teacher per §20.3).
+- **Rollback:** `DROP TABLE IF EXISTS student_documents; DROP TABLE IF EXISTS class_timetable;` — both new and unreferenced until the P1-4 wiring lands.
+- **Until approved:** both screens stay honest-empty (`available:false`), never fabricated.
+
+## ODR-2 — P1-5 Driver trip operations + GPS safeguards (§20.12(5), owner D4 "b")
+
+- **Authorized already:** owner approved GPS only during a trip with driver consent, parent sees only their own child's bus (§20.4). The 7 safeguards are mapped Have/Missing in `MIGRATION_APPROVAL_PACK_P1-5.md`: consent=MISSING, Start→End trip gate=MISSING, parent own-child-bus=PARTIAL (no student→route assignment), retention=MISSING.
+- **The gate:** all four safeguards need new tables. Full DDL + rollback in the pack.
+- **Proposed (additive-only, idempotent):** `driver_consents` (timestamp + notice version, refusal while unconsented), `trips` (the ONLY window location is accepted; at most one active trip per driver), `trip_locations` (append-only, trip-bounded, purgeable raw points; `driver_locations` 0026 left untouched), `student_transport_assignments` (parent resolves ONLY the linked child's ONE active route/driver — never another bus, never the child's own coordinates).
+- **Rollback:** drop the 4 new tables; `driver_locations`/`transport_drivers` untouched.
+- **EXCLUDED by scope guard:** live GPS is NOT activated for real use (PRS C75 / B3 legal-privacy gate); build+test on fake drivers only. No purge job in this migration (owner sets the period).
+- **Until approved:** no trip/consent/parent-bus endpoint built; the Student bus screen stays honestly demo-labelled.
+
+## ODR-3 — P1-6 residual: Owner "Projects" + "Design Studio" screens (§20.12(6))
+
+- **P1-6 is otherwise DONE_VERIFIED** — cross-campus READS across all `/school/*` endpoints, the cross-campus audit-log read, the Owner USER ACCESS screen, and the SP cross-campus WRITE fix are all landed and live-verified (commits ea0d49e → ba550be → d733d14 → 54e9e2e → e251fd4).
+- **The two residual Owner screens are honest-blocked, and the block reason is VERIFIED CORRECT (not a false "no endpoint"):**
+  - **Projects** — the prototype references `GET /api/client/projects`, but no such GET exists (only vendor `POST`/`PATCH` on projects).
+  - **Design Studio** — every `design.*` read is `@RequireScope('vendor')`/client-scoped; the platform Owner carries neither authority.
+- **So this is a genuine SCOPE question, not a missing endpoint to wire:** should the platform Owner / Super Principal get cross-campus read (or read+manage) authority over projects and design studio? That would be a NEW authority grant (new scope/permission keys + negative tests proving every other role is denied and cross-institution is denied for SP), not a bug fix.
+- **Until answered:** both screens stay honest-blocked (correct behaviour), and P1-6 cannot be closed 100%.
+
+## ODR-4 — Migration-numbering collision (blocks ODR-1/ODR-2 application only)
+
+- **Facts:** the committed migration chain ends at **0043**. The P1-4 pack reserved **0044** and the P1-5 pack reserved **0045** so the two never collide (runs 20/31).
+- A parallel sibling lane has since dropped **UNTRACKED** `04_DATABASE/migrations/0044_delivery_receipt_recipient.sql` (adds `delivery_receipts.recipient_name`/`recipient_role`) and **`0045_shipment_student_scope.sql`** (adds `shipments.student_id`) — both additive/idempotent, **NOT mine, NOT touched, NOT applied by me, NOT judged here**.
+- **Consequence:** `0044`/`0045` are now double-booked. Nothing is applied to any database by this run, so there is no live conflict yet — but the P1-4/P1-5 packs cannot be applied under their reserved numbers without a ruling.
+- **Recommended default (a):** renumber the P1-4 pack → **0046** and the P1-5 pack → **0047**, leaving the sibling's `0044`/`0045` files in place. This is the smallest change and touches no committed history.
+- **This run changed nothing** — flagging only, per §17.8 hygiene and the "never silently adopt a parallel-track file" rule.
+
+---
+
+## What is NOT blocked (no owner input needed)
+
+- P1-1 (roles: Super Principal + VP Coordinator-equivalent) — **DONE_VERIFIED** (fed0cef + ea0d49e).
+- P1-2 (reprint + correction modules + school billing) — **DONE_VERIFIED** (78f2262).
+- P1-3 (photo approval gate + parent/student settings) — **DONE_VERIFIED** (0043 + gate/settings routes).
+- P1-6 access lane (cross-campus reads + audit read + Owner USER ACCESS + SP write) — **DONE_VERIFIED**, live-verified.
+- P1-7 (Accountant mobile removal, web-only) — **DONE_VERIFIED** (4e0ecab).
+- P1-8 (vendor social/share limits, general-posts-only) — **DONE_VERIFIED** (716bb59).
+- Backend health re-verified every run (sweep, isolated): unit suite GREEN, `tsc` exit 0, all 40 e2e specs GREEN in clean isolated runs.
+
+## Standing note
+
+Nothing in this file is an approval. Owner decisions are recorded only in the owner's own words (§17.5). On approval of ODR-1/ODR-2 the next run applies the migration to `:5433` (REAL_DATA_LOADED: NO — safe, synthetic data only) and builds with TDD; on ODR-3 approval the next run builds the new authority with negative tests.
