@@ -93,6 +93,8 @@ class ParLiveController extends ChangeNotifier {
   List<Map<String, dynamic>> _notices = const [];
   List<Map<String, dynamic>> _corrections = const [];
   List<Map<String, dynamic>> _notifs = const [];
+  // Real own-child bus rows (P1-5 safeguard 3, GET /parent/transport).
+  List<Map<String, dynamic>> _transportRows = const [];
 
   // Honest-empty sections (endpoint returns {data:[], meta:{available:false}}).
   String? _transportReason;
@@ -124,7 +126,9 @@ class ParLiveController extends ChangeNotifier {
     final corrections = await _safeList(() => api.parentCorrections());
     final notifs = await _safeNotifs();
 
-    final transportReason = await _safeReason(() => api.parentTransport());
+    final transportData = await _safeBody(() => api.parentTransport());
+    _transportRows = _rowsFrom(transportData);
+    final transportReason = _reasonFrom(transportData);
     final socialReason = await _safeReason(() => api.parentSocialCards());
     final calendarReason = await _safeReason(() => api.parentCalendar());
     final feesReason = await _safeReason(() => api.parentFees());
@@ -157,6 +161,42 @@ class ParLiveController extends ChangeNotifier {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Fetches a `{data:...}` envelope, returning the raw decoded body, or an
+  /// empty map on failure (callers degrade to the honest-unavailable state).
+  Future<Map<String, dynamic>> _safeBody(
+      Future<Map<String, dynamic>> Function() fn) async {
+    try {
+      return await fn();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Rows from a `{data:[...]}` body — the parent's own-child bus rows.
+  List<Map<String, dynamic>> _rowsFrom(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  /// The honest-empty `meta.reason` for a section whose endpoint reports
+  /// `{data:[], meta:{available:false}}` (no backing table), else null.
+  String? _reasonFrom(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is List && data.isEmpty) {
+      final meta = body['meta'];
+      if (meta is Map && meta['available'] == false) {
+        return parTxt(meta['reason']);
+      }
+    }
+    return null;
   }
 
   /// Returns the honest-empty `meta.reason` when the endpoint is available
@@ -276,6 +316,16 @@ class ParLiveController extends ChangeNotifier {
   // ── honest-empty sections ────────────────────────────────────────────────
   bool get transportAvailable => _transportReason == null;
   String get transportReason => _transportReason ?? kParEmpty;
+
+  /// The real own-child bus row for a ward (matched by studentId), or null
+  /// when the ward has no active transport assignment (honest empty, C28).
+  Map<String, dynamic>? transportFor(String wardId) {
+    for (final r in _transportRows) {
+      if ('${r['studentId'] ?? ''}' == wardId) return r;
+    }
+    return null;
+  }
+
   bool get socialAvailable => _socialReason == null;
   String get socialReason => _socialReason ?? kParEmpty;
   bool get calendarAvailable => _calendarReason == null;
@@ -324,13 +374,39 @@ ParWard liveParWard(
       ),
   ];
 
-  // Transport is honest-empty (no student-route table) → no invented route.
-  const bus = ParBus(
-    route: kParEmpty, no: kParEmpty, stop: kParEmpty, time: kParEmpty,
-    speed: kParEmpty, eta: kParEmpty, nextStop: kParEmpty, status: kParEmpty,
-    driver: kParEmpty, driverPhone: kParEmpty, capacity: kParEmpty,
-    pickupTime: kParEmpty, dropTime: kParEmpty, liveStops: [],
-  );
+  // Transport: real own-child bus identity from GET /parent/transport
+  // (P1-5 safeguard 3) when the ward has an active assignment; absent fields
+  // stay honest-empty (C28). The backend returns route/driver/vehicle/trip
+  // status ONLY — never ETA, speed, next-stop, capacity, pickup/drop times,
+  // stops, or GPS coordinates (§20.4 D4 b) — so none of those are fabricated.
+  final busRow = c.transportFor(id);
+  final bus = busRow == null
+      ? const ParBus(
+          route: kParEmpty, no: kParEmpty, stop: kParEmpty, time: kParEmpty,
+          speed: kParEmpty, eta: kParEmpty, nextStop: kParEmpty, status: kParEmpty,
+          driver: kParEmpty, driverPhone: kParEmpty, capacity: kParEmpty,
+          pickupTime: kParEmpty, dropTime: kParEmpty, liveStops: [],
+        )
+      : ParBus(
+          route: parTxt(busRow['route']),
+          // `no` carries the vehicle (the only vehicle field the backend returns).
+          no: parTxt(busRow['vehicle']),
+          stop: kParEmpty,
+          time: kParEmpty,
+          speed: kParEmpty,
+          eta: kParEmpty,
+          nextStop: kParEmpty,
+          // Trip-status pill: the backend joins active-trip existence.
+          status: (busRow['tripActive'] is bool && busRow['tripActive'] as bool)
+              ? 'On trip'
+              : 'Off trip',
+          driver: parTxt(busRow['driverName']),
+          driverPhone: kParEmpty, // never returned (C28) — not fabricated
+          capacity: kParEmpty,
+          pickupTime: kParEmpty,
+          dropTime: kParEmpty,
+          liveStops: const [], // no per-stop data returned — not invented
+        );
 
   return ParWard(
     id: id.isEmpty ? kParEmpty : id,

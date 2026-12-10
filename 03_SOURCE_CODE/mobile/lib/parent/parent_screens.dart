@@ -270,6 +270,8 @@ class ParentHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final w = wards[selected];
+    // Real own-child bus row from GET /parent/transport (P1-5 safeguard 3).
+    final busRow = live.transportFor(w.id);
     Widget quick(String nav, IconData icon, String label, String sub) => Card(
           margin: EdgeInsets.zero,
           child: InkWell(
@@ -392,26 +394,38 @@ class ParentHomeScreen extends StatelessWidget {
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text('Transport', style: theme.textTheme.titleMedium),
       ),
-      // GET /parent/transport is honest-empty (no student-route table yet) —
-      // never an invented route or live fix.
+      // GET /parent/transport returns the parent's OWN child's bus identity
+      // (route/driver/vehicle/trip-status) — shown when the ward has an active
+      // assignment, else honest-empty (C28). Never an invented route/live fix.
       Card(
         child: ListTile(
           leading: Icon(Icons.directions_bus, color: theme.colorScheme.primary),
-          title: Text(w.bus.route),
-          subtitle: Text(
-              '${w.bus.no} · ${w.bus.stop} · pickup ${w.bus.time} · ETA ${w.bus.eta}'),
-          trailing: PrPill(w.bus.status, tone: PillTone.warn),
+          title: Text(busRow != null
+              ? '${parTxt(busRow['route'])} · ${parTxt(busRow['vehicle'])}'
+              : 'No bus assignment'),
+          subtitle: Text(busRow != null
+              ? 'Driver ${parTxt(busRow['driverName'])} · '
+                  '${(busRow['tripActive'] is bool && busRow['tripActive'] as bool) ? 'On trip' : 'Off trip'}'
+              : 'No active transport assignment for ${w.name} (C28).'),
+          trailing: PrPill(
+              busRow != null
+                  ? ((busRow['tripActive'] is bool && busRow['tripActive'] as bool)
+                      ? 'On trip'
+                      : 'Off trip')
+                  : kParEmpty,
+              tone: busRow != null ? PillTone.ok : PillTone.warn),
           onTap: () => actions.onNav('bus'),
         ),
       ),
       const SizedBox(height: 8),
-      PrBanner(
-        icon: Icons.info_outline,
-        child: Text(
-            'No live route yet — the transport endpoint returns honest empty '
-            '(${live.transportReason}). A live route needs a student-route '
-            'table server-side.'),
-      ),
+      if (busRow == null)
+        PrBanner(
+          icon: Icons.info_outline,
+          child: const Text(
+              'The server returns your own child\'s route, driver, vehicle and '
+              'trip status — no live ETA, speed, capacity, stops or GPS '
+              'coordinates are provided.'),
+        ),
       Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Row(
@@ -765,9 +779,14 @@ class ParentBusScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // GET /parent/transport is honest-empty (no student-route table yet) →
-    // honest unavailable state, never an invented route/live fix.
-    if (!live.transportAvailable) {
+    // GET /parent/transport returns the parent's OWN child's bus identity
+    // (route/driver/vehicle/trip-status) — never ETA/speed/stops/GPS. When the
+    // ward has no active assignment, show the honest-empty state, never an
+    // invented route or live fix.
+    final cs = theme.colorScheme;
+    final b = ward.bus;
+    final hasBus = live.transportAvailable && b.route != kParEmpty;
+    if (!hasBus) {
       return ListView(padding: const EdgeInsets.all(12), children: [
         Row(children: [
           Expanded(
@@ -777,23 +796,24 @@ class ParentBusScreen extends StatelessWidget {
         const SizedBox(height: 8),
         PrEmpty(
           icon: Icons.directions_bus_outlined,
-          title: 'No live bus route',
-          sub: 'No parent transport route is available yet — GET '
-              '/parent/transport returns honest empty '
-              '(${live.transportReason}). A live route needs a student-route '
-              'table server-side.',
+          title: 'No bus assignment',
+          sub: live.transportAvailable
+              ? 'No active transport assignment is recorded for '
+                  '${ward.name}. GET /parent/transport returned no bus row '
+                  'for this ward — shown honestly empty (C28).'
+              : 'Parent transport could not be loaded '
+                  '(${live.transportReason}).',
           action: PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
         ),
         PrBanner(
           icon: Icons.info_outline,
           child: const Text(
-              'Live GPS movement for a parent ward is a documented follow-up; '
-              'no parent→ward→bus linkage exists server-side.'),
+              'The server returns route, driver, vehicle and trip status for '
+              'your own child only — no live ETA, speed, capacity, stops or '
+              'GPS coordinates are provided.'),
         ),
       ]);
     }
-    final cs = theme.colorScheme;
-    final b = ward.bus;
     return ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [
         Expanded(child: Text('Live tracking', style: theme.textTheme.titleLarge)),
@@ -806,38 +826,33 @@ class ParentBusScreen extends StatelessWidget {
       Card(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
+          // Only the fields the backend actually returns — route/vehicle/
+          // driver/trip-status. No ETA, speed, capacity, pickup/drop or stops
+          // are fabricated (§20.4 D4 b, P1-5 safeguard 3).
           child: PrKvTable(rows: [
-            MapEntry('ETA', b.eta),
-            MapEntry('Speed', b.speed),
-            MapEntry('Next stop', b.nextStop),
-            MapEntry('Capacity', b.capacity),
-            MapEntry('Pickup / drop', '${b.pickupTime} · ${b.dropTime}'),
-            MapEntry('Driver', '${b.driver} · ${b.driverPhone}'),
+            MapEntry('Route', b.route),
+            MapEntry('Vehicle', b.no),
+            MapEntry('Driver', b.driver),
+            MapEntry('Trip', b.status),
           ]),
         ),
       ),
       const SizedBox(height: 12),
-      PrButton('Refresh live ETA', icon: Icons.gps_fixed, onTap: live.load),
+      PrButton('Refresh', icon: Icons.refresh, onTap: live.load),
       Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text('Route stops', style: theme.textTheme.titleMedium),
+        child: Text('Privacy', style: theme.textTheme.titleMedium),
       ),
       Card(
         child: Column(children: [
-          for (final s in b.liveStops)
-            ListTile(
-              leading: Icon(
-                s.state == 'done'
-                    ? Icons.check_circle
-                    : s.state == 'next'
-                        ? Icons.location_on
-                        : Icons.radio_button_unchecked,
-                color: s.state == 'next' ? cs.primary : cs.outline,
-              ),
-              title: Text(s.name),
-              subtitle: s.state == 'next' ? const Text('Reaching soon') : null,
-              trailing: Text(s.time),
-            ),
+          ListTile(
+            leading: Icon(Icons.shield_outlined, color: cs.primary),
+            title: const Text('Own-child only'),
+            subtitle: const Text(
+                'This bus view is scoped to your own ward. Route, driver and '
+                'vehicle identity are shown; live GPS movement is a '
+                'documented Phase-2 follow-up and is not activated.'),
+          ),
         ]),
       ),
     ]);

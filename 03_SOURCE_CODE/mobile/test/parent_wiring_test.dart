@@ -44,11 +44,13 @@ class _StubApi implements Api {
     this.throwOnProfile = false,
     this.hangOnProfile = false,
     this.emptyWards = false,
+    this.emptyTransport = false,
   });
 
   bool throwOnProfile;
   final bool hangOnProfile;
   final bool emptyWards;
+  final bool emptyTransport;
   final List<String> calls = [];
 
   @override
@@ -162,9 +164,22 @@ class _StubApi implements Api {
   @override
   Future<Map<String, dynamic>> parentTransport() async {
     calls.add('parentTransport');
+    if (emptyTransport) return {'data': []};
+    // Real contract (backend bd0a25d, P1-5 safeguard 3): the parent's OWN
+    // child's bus — route/driver/vehicle/trip-status identity ONLY. No ETA,
+    // speed, next-stop, capacity, pickup/drop times, stops, or GPS coords.
     return {
-      'data': [],
-      'meta': {'available': false, 'reason': 'no-student-route-table'},
+      'data': [
+        {
+          'studentId': 'ward-uuid-1',
+          'studentName': 'Aarav Sharma',
+          'route': 'Route 7 · North Campus',
+          'driverId': 'drv-1',
+          'driverName': 'Manoj Verma',
+          'vehicle': 'MH-12 AB 9021',
+          'tripActive': true,
+        },
+      ],
     };
   }
 
@@ -405,8 +420,8 @@ void main() {
         reason: 'the workflow timeline is honest empty');
   });
 
-  testWidgets('BUS shows the HONEST unavailable state (transport endpoint '
-      'returns {data:[], meta.available:false})', (tester) async {
+  testWidgets('BUS renders the REAL own-child bus (P1-5 safeguard 3) and '
+      'omits fabricated ETA/speed/capacity/stops', (tester) async {
     final api = _StubApi();
     await pumpLive(tester, api, (c) => ParentBusScreen(
           ward: wardOf(c),
@@ -415,10 +430,46 @@ void main() {
         ));
 
     expect(api.calls, contains('parentTransport'));
-    expect(find.text('No live bus route'), findsOneWidget,
-        reason: 'a missing route table must show the honest unavailable state');
-    expect(find.textContaining('no-student-route-table'), findsOneWidget);
-    expect(find.text('Route 3 · Green Valley'), findsNothing,
+    // Real route/driver/vehicle/trip-status from GET /parent/transport.
+    // Each may appear in more than one place (header line + KV table).
+    expect(find.textContaining('Route 7 · North Campus'), findsWidgets,
+        reason: 'the real assigned route must render, not a sample route');
+    expect(find.textContaining('Manoj Verma'), findsWidgets,
+        reason: 'the real driver name must render');
+    expect(find.textContaining('MH-12 AB 9021'), findsWidgets,
+        reason: 'the real vehicle must render');
+    expect(find.text('On trip'), findsWidgets,
+        reason: 'tripActive=true must surface an On-trip status pill');
+    // The honest-empty "no route table" banner is gone (the read is real now).
+    expect(find.textContaining('no-student-route-table'), findsNothing);
+    expect(find.text('No live bus route'), findsNothing);
+    // Safeguard 3 / D4 b: the backend returns NO ETA/speed/capacity/stops, so
+    // the screen must NOT fabricate them (was sample ParBus).
+    expect(find.textContaining('ETA'), findsNothing,
+        reason: 'no ETA field is returned — must not be invented');
+    expect(find.textContaining('Speed'), findsNothing,
+        reason: 'no speed field is returned — must not be invented');
+    expect(find.textContaining('Capacity'), findsNothing,
+        reason: 'no capacity field is returned — must not be invented');
+    expect(find.text('Route stops'), findsNothing,
+        reason: 'no per-stop data is returned — must not be invented');
+    expect(find.textContaining('Route 3 · Green Valley'), findsNothing,
+        reason: 'the prototype sample route must not be fabricated');
+  });
+
+  testWidgets('BUS shows the honest-empty state when the ward has no '
+      'transport assignment (empty data list)', (tester) async {
+    final api = _StubApi(emptyTransport: true);
+    await pumpLive(tester, api, (c) => ParentBusScreen(
+          ward: wardOf(c),
+          actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
+          live: c,
+        ));
+
+    expect(api.calls, contains('parentTransport'));
+    // No assignment -> honest empty, never a fabricated route.
+    expect(find.textContaining('Route 7 · North Campus'), findsNothing);
+    expect(find.textContaining('Route 3 · Green Valley'), findsNothing,
         reason: 'the prototype sample route must not be fabricated');
   });
 
