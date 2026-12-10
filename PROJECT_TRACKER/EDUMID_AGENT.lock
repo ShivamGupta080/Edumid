@@ -1,22 +1,35 @@
-SESSION: directive run 41 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend)
-START: 2026-12-10T12:59 IST (claimed run-40 lock: RUN COMPLETE/released, heartbeat 12:23,
+SESSION: directive run 42 (2026-12-10 IST) - §11.3.3 SWEEP of the NEWLY-COMMITTED tracking backend + D-08 UUID-guard defect fix
+START: 2026-12-10T13:53 IST (claimed run-41 lock: RUN COMPLETE/released, heartbeat 13:17,
       ~36min old, no live session -> claimable)
 STATUS: RUN COMPLETE (released)
-HEARTBEAT: 2026-12-10T13:17 IST (SWEEP COMPLETE — SWEEP_TOTAL=40 PASS=40 FAIL=0, tsc 0,
-      unit 377/377; lock released)
+HEARTBEAT: 2026-12-10T14:2x IST (SWEEP COMPLETE — SWEEP_TOTAL=40 PASS=40 FAIL=0, tsc 0,
+      unit 377/377 pre-fix / 382/382 post-fix; D-08 FIXED commit ce6bb0a; lock released)
 note: directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start).
-      STATUS RUNNING, REAL_DATA_LOADED NO. HEAD bb8f37e (run-40 docs).
-      Working tree = sibling/owner in-flight lanes ONLY (backend deliveries.service +
-      school-data.controller + school-data.service + card-stage spec; mobile
-      owner/principal/school/sp + principal_missing_fields/status_filter; owner
-      teacher_app_prototype.html; M8 bench) -> respected, NOT touched.
-FLAGS not touched: sibling UNTRACKED 04_DATABASE/migrations/0044_delivery_receipt_recipient.sql
-      AND 0045_shipment_student_scope.sql - numbering double-booked vs the P1-4/P1-5 packs
-      (ODR-4, owner to resolve). Committed chain ends at 0043. Nothing applied to any DB.
-Stack on arrival: PG :5433 accepting, prod 200, local :3000 was DOWN -> restarted via
-      committed-HEAD dist (node dist/src/main.js, no rebuild) -> :3000 200.
-Item selection: all non-gated §20.12 items DONE_VERIFIED (P1-1/2/3/6-access/7/8);
-      P1-4 + P1-5 owner-gated §17.4 (packs UNAPPLIED, no owner approval this fresh session);
-      P1-6 residual projects/studio = owner scope decision -> this run = the pending
-      §11.3.3 SWEEP. tsc + full unit + ALL 40 e2e specs EACH isolated (background pid 16080).
-SGR: verification-before-completion loaded (real skill_view call) for the SWEEP claim.
+      STATUS RUNNING, REAL_DATA_LOADED NO. HEAD started ab2fe45 -> committed ce6bb0a.
+WHY NOT A BARE RE-SWEEP: owner landed the previously in-flight tracking work as
+      5855ce3 (backend G1-G7 + 0044/0045) + ab2fe45 (mobile port) at 13:39-13:40, AFTER
+      run-41's sweep window (bb8f37e) -> this NEW backend code had NEVER been swept.
+      This run = SWEEP targeted at ab2fe45 + a defect the sweep surfaced.
+Stack on arrival: PG :5433 accepting, local :3000 200, prod 200 -> no restart.
+Migrations 0044/0045 VERIFIED APPLIED to :5433 (delivery_receipts.recipient_name/
+      recipient_role + shipments.student_id) - run-41 "nothing applied" note OBSOLETE.
+Working tree: backend/src + web CLEAN vs HEAD (tracking code committed, not in-flight).
+      Respected NOT touched: mobile owner/principal/school/sp .dart + principal_missing_
+      fields/status_filter + M8 bench + owner teacher_app_prototype.html (§17.2 clean).
+SWEEP (background pid 15024): tsc exit 0 + unit 377/377 (36 suites, incl. committed
+      card-stage spec GREEN) exit 0 + ALL 40 e2e specs EACH isolated vs live PG :5433
+      -> SWEEP_TOTAL=40 PASS=40 FAIL=0, ZERO in-sweep failures (9th consecutive clean
+      sweep). FIRST sweep to cover the committed tracking backend -> G1-G7 e2e-verified.
+D-08 FIXED (commit ce6bb0a, ONLY my 2 files): G3 studentTracking raw :id had NO UUID
+      guard -> garbage id -> pg 'invalid input syntax for type uuid' -> 500; root cause
+      reproduced on :5433; regex guard -> 404 STUDENT_NOT_FOUND before any SQL; TDD NEW
+      school-data.tracking.spec.ts RED->GREEN 5/5; full unit 382/382 (37 suites) + tsc 0
+      + delivery.e2e-spec isolated 5/5 post-fix. Additive early-return, no schema/API/
+      RBAC/02_DESIGN change, no migration. HONEST SCOPE NOTE: school module has NO UUID
+      guards on ANY :id route (systemic pre-existing, NOT a 5855ce3 regression) - only
+      the NEW tracking route brought to standard; module-wide = separate scope.
+ODR-4 UPDATED: 0044/0045 now TAKEN by tracking (committed+applied) -> P1-4/P1-5 packs
+      must renumber to 0046/0047. OWNER_DECISION_REQUEST (ODR-1..4) still the single
+      blocker to further BUILD. No new migration applied by this run.
+VC unchanged 27/37 ≈ 73% (D-08 robustness/test-contract repair, no §23.9 flip). SGR-057.
+Sweep harness+evidence (sweep_run42.sh/.txt) left UNTRACKED per runs-36..41 convention.
