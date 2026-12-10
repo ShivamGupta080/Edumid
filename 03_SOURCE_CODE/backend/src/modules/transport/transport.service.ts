@@ -35,6 +35,12 @@ export interface BindDriverDto {
   vehicle?: string | null;
 }
 
+/** DTO for POST /transport/students/:id/assign — school admin binds a student to a route/bus (safeguard 3 write side). */
+export interface AssignStudentDto {
+  route?: string | null;
+  driverId?: string | null;
+}
+
 /** The current driver-consent notice version (safeguard 1: consent is version-scoped). */
 const CONSENT_NOTICE_VERSION = 'v1';
 
@@ -379,6 +385,55 @@ export class TransportService {
     );
     await this.audit(user, 'transport.driver.bind', `transport_drivers:${driverId}`, { route, vehicle }, db);
     return { data: r.rows[0] };
+  }
+
+  /**
+   * POST /transport/students/:id/assign — a school admin (school_admin) assigns a
+   * student in its OWN school to a route/bus (+ optional driver). This is the WRITE
+   * side of safeguard 3 — it populates the parent's own-child-bus read.
+   * Role guard: school_admin only (a parent/teacher/student cannot assign). C22:
+   * another school's student or driver -> 404. Upserts the one active assignment
+   * per student (partial unique index idx_student_transport_one_active). Audited.
+   */
+  async assignStudent(user: AuthedUser, studentId: string, dto: AssignStudentDto, reqDb?: PoolClient) {
+    const db: Db = reqDb ?? this.pool;
+    const clientId = await this.resolveClient(user, db);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+
+    if (user.role !== 'school_admin') {
+      throw new ForbiddenException({ code: 'ROLE_NOT_ALLOWED', message: 'Only a school admin can assign students to a bus' });
+    }
+
+    const student = await db.query(
+      `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
+      [studentId, clientId],
+    );
+    if (!student.rows[0]) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND', message: 'Student not in your school' });
+    }
+
+    const route = dto?.route != null ? String(dto.route).trim() : null;
+    const driverId = dto?.driverId != null ? String(dto.driverId).trim() : null;
+    if (driverId) {
+      const drv = await db.query(
+        `SELECT id FROM transport_drivers WHERE id = $1 AND client_id = $2`,
+        [driverId, clientId],
+      );
+      if (!drv.rows[0]) {
+        throw new NotFoundException({ code: 'DRIVER_NOT_FOUND', message: 'Driver not in your school' });
+      }
+    }
+
+    const r = await db.query(
+      `INSERT INTO student_transport_assignments (client_id, student_id, route, driver_id, active)
+       VALUES ($1,$2,$3,$4,TRUE)
+       ON CONFLICT (student_id) WHERE active = TRUE
+         DO UPDATE SET route = EXCLUDED.route, driver_id = EXCLUDED.driver_id, updated_at = now()
+       RETURNING id, student_id, route, driver_id, active`,
+      [clientId, studentId, route, driverId],
+    );
+    await this.audit(user, 'transport.student.assign', `students:${studentId}`, { route, driverId }, db);
+    return { data: { studentId, route, driverId } };
   }
 
   /**

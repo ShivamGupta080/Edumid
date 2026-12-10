@@ -18,11 +18,11 @@ export class ParentController {
     return this.parent.profile(req.user);
   }
 
-  /** GET /api/parent/transport — honest empty (no student-route table). */
+  /** GET /api/parent/transport — the parent's OWN children's bus (safeguard 3). */
   @Get('transport')
   @RequireScope('client')
-  async transport() {
-    return this.parent.transport();
+  async transport(@Req() req: any) {
+    return this.parent.transport(req.user);
   }
 
   /** GET /api/parent/proofs — the parent's wards' proofs. */

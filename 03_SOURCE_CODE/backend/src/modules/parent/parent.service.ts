@@ -62,9 +62,42 @@ export class ParentService {
     };
   }
 
-  /** GET /api/parent/transport — no student-route table yet → honest empty. */
-  async transport() {
-    return { data: [], meta: { available: false, reason: 'no-student-route-table' } };
+  /**
+   * GET /api/parent/transport — the parent's OWN children's bus (safeguard 3).
+   * Resolves the caller's wards (phone-bound) and reads each child's ACTIVE
+   * student_transport_assignment (route + driver). Returns bus/route identity +
+   * driver + trip status — NEVER another family's bus, NEVER another school's
+   * data, and NEVER the child's own GPS coordinates (no lat/lng/ts fields).
+   * A ward with no assignment shows an honest null route (not fabricated).
+   */
+  async transport(user: AuthedUser) {
+    const wards = await this.wardIds(user);
+    if (!wards.length) return { data: [] };
+    const r = await this.pool.query(
+      `SELECT s.id AS student_id, s.full_name AS student_name,
+              sta.route, sta.driver_id,
+              d.name AS driver_name, d.vehicle,
+              EXISTS (SELECT 1 FROM trips t
+                       WHERE t.driver_id = sta.driver_id
+                         AND t.client_id = s.client_id
+                         AND t.status = 'active') AS trip_active
+         FROM students s
+         LEFT JOIN student_transport_assignments sta
+           ON sta.student_id = s.id AND sta.active = TRUE
+         LEFT JOIN transport_drivers d ON d.id = sta.driver_id
+        WHERE s.id = ANY($1::uuid[]) AND s.client_id = $2 AND s.deleted_at IS NULL
+        ORDER BY s.full_name`,
+      [wards, user.client],
+    );
+    return { data: r.rows.map((x) => ({
+      studentId: x.student_id,
+      studentName: x.student_name,
+      route: x.route ?? null,
+      driverId: x.driver_id ?? null,
+      driverName: x.driver_name ?? null,
+      vehicle: x.vehicle ?? null,
+      tripActive: !!x.trip_active,
+    })) };
   }
 
   /** GET /api/parent/proofs — the parent's wards' proofs (via class→project). */

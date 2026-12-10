@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req } from '@nestjs/common';
-import { TransportService, ReportLocationDto, BindDriverDto, ConsentDto, StartTripDto, EndTripDto } from './transport.service';
+import { TransportService, ReportLocationDto, BindDriverDto, ConsentDto, StartTripDto, EndTripDto, AssignStudentDto } from './transport.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
@@ -61,6 +61,18 @@ export class TransportController {
   @RequireScope('client')
   async bind(@Req() req: any, @Param('id') id: string, @Body() dto: BindDriverDto) {
     return this.transport.bindDriver(req.user as AuthedUser, id, dto, req.dbClient);
+  }
+
+  /**
+   * POST /transport/students/:id/assign — school admin assigns a student to a
+   * route/bus (safeguard 3 write side; populates the parent own-child-bus read).
+   * school_admin role guard; another school's student/driver -> 404 (C22).
+   */
+  @Post('students/:id/assign')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  async assignStudent(@Req() req: any, @Param('id') id: string, @Body() dto: AssignStudentDto) {
+    return this.transport.assignStudent(req.user as AuthedUser, id, dto, req.dbClient);
   }
 
   /**
