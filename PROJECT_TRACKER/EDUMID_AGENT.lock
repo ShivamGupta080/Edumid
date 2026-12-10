@@ -1,3 +1,30 @@
+SESSION: directive run 52 (2026-12-10 IST) - SWEEP to cover committed P1-4 backend (31bc4a0) never clean-swept at a clean HEAD
+START: 2026-12-10T22:18 IST (claimed run-51's released lock: RUN COMPLETE/released, heartbeat 21:45, ~33min, claimable)
+STATUS: RUN COMPLETE (released) - docs-only: sweep deferred (P1-5 transport lane still uncommitted) + migration-numbering integrity FLAG on 82d79c5 "0049" (no 0048/0049 file on disk). NO SQL/code/migration
+HEARTBEAT: 2026-12-10T22:24 IST (run complete, lock released)
+HEAD: 82d79c5 (start) — 82d79c5 is prototype/docs-only (ONLY 02_DESIGN tracker_mobile.html; its "0049" label has NO migration file on disk, 0048/0049 ABSENT)
+--- PRIOR RUN (51) ---
+SESSION: directive run 51 (2026-12-10 IST) - BOOKKEEPING RECONCILIATION: committed chain advanced to P1-4 DONE (0046) + P1-5 sibling IN-FLIGHT (0047 applied); reconciled stale ODR picture (only ODR-3 open)
+START: 2026-12-10T21:37 IST (claimed run-49's released lock: RUN COMPLETE/released, heartbeat 20:30, ~67min, claimable)
+STATUS: RUN COMPLETE (released) - docs-only tracker reconciliation, NO SQL/code/migration
+HEARTBEAT: 2026-12-10T21:45 IST (run complete, lock released)
+HEAD: 447bd4e (UNCHANGED this run - no commit; repo already advanced past run-50 checkpoint via sibling P1-4 31bc4a0)
+DB probe (read-only :5433): class_timetable+student_documents PRESENT (0046); driver_consents+trips+trip_locations+
+student_transport_assignments PRESENT (0047); class_timetable rows=0 (honest-empty). Stack UP on arrival, no restart
+(PG :5433 accepting, local :3000 200, prod 200). Committed migration chain ends 0046; 0047 untracked sibling P1-5.
+DELIVERABLE: OWNER_DECISION_REQUEST was STALE (ODR-1..4 all open while 0046/0047 already applied). Reconciled against
+the DIRECTIVE's RECORDED owner decisions (not the migration headers' self-claims): ODR-1 (P1-4) ALREADY AUTHORIZED by
+recorded 20.3 (D3 "c"); ODR-2 (P1-5) authorized at scope by recorded 20.4 (D4 "b"), retention stays PROVISIONAL 14-day;
+ODR-3 (P1-6 projects/design-studio cross-campus) = the ONE remaining open owner scope decision; ODR-4 resolved in practice.
+NO SWEEP this run: P1-5 lane MID-EDIT by ACTIVE sibling (transport.service/controller 21:29-21:30) - a sweep would
+compile/execute their in-flight transport.* + untracked spec (interference risk). Deferred to next run once P1-5 lands.
+Respected NOT touched/staged: sibling in-flight transport.* + 0047 + commerce.service + school-data.service; mobile
+owner/principal/school/sp .dart + UNTRACKED principal_missing_fields/status_filter + 2 tests + M8 bench; owner 02_DESIGN
+teacher_app_prototype.html + idcard_tracking/*.html + tracker_delivery_flow.png. Edited ONLY tracker docs (CHECKPOINT/
+STATUS/OWNER_DECISION_REQUEST/LEDGER/LOCK). Docs-only, no commit (run-46/50 convention). VC unchanged 27/37 ~73%.
+SGR-064 filed. Next: ODR-3 is the only open owner item; full isolated sweep once P1-5 lands.
+
+--- PRIOR RUN (49) ---
 SESSION: directive run 49 (2026-12-10 IST) - §11.3.3 redundancy-gated (no new src since run-48 clean sweep) + fixed misleading D-09 docstring (4-hex→6-hex); money path fresh-verified GREEN
 START: 2026-12-10T20:23 IST (claimed run-48 lock: RUN COMPLETE/released, heartbeat 19:50, ~33min, claimable)
 STATUS: RUN COMPLETE (released) — comment-only fix + tracker bookkeeping committed

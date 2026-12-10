@@ -13,20 +13,22 @@ Copy this whole block, fill `MY ANSWER:` on each line, and send it back. Each it
 ```
 ODR-1 (P1-4 student attendance/timetable/documents module, migration 0046):
   APPROVE both new tables (class_timetable + student_documents) as specified? (a) yes / (b) amend [name change] / (c) defer
-  MY ANSWER: ____
+  MY ANSWER: ____   <-- STATUS UPDATE (run 51): 0046 COMMITTED (31bc4a0) + APPLIED to :5433 by directive run 21.
+                        Owner should CONFIRM the approval it was applied under — see "Run-51 status" note below.
 
 ODR-2 (P1-5 driver trip ops + GPS safeguards, migration 0047):
   APPROVE all four new tables (driver_consents + trips + trip_locations + student_transport_assignments)? (a) yes / (b) subset-amend [name] / (c) defer
   Raw-location retention period (PROVISIONAL default 14 days, purge job built later): ____ days
-  MY ANSWER: ____
+  MY ANSWER: ____   <-- STATUS UPDATE (run 51): 0047 is ON DISK (untracked) + APPLIED to :5433; a sibling session is
+                        ACTIVELY building P1-5 (transport.service/.controller in flight). NOT this run's work.
 
 ODR-3 (P1-6 residual: Owner app "Projects" + "Design Studio" screens):
   Are cross-campus PROJECTS and DESIGN-STUDIO reads in scope for the platform Owner / Super Principal? (a) yes-build / (b) no-out-of-scope-keep-honest-blocked / (c) defer
-  MY ANSWER: ____
+  MY ANSWER: ____   <-- STILL OPEN (the ONE remaining genuine owner scope decision).
 
 ODR-4 (migration numbering collision — needs a ruling before ODR-1/ODR-2 SQL is applied):
   Renumber the P1-4/P1-5 packs to 0046/0047 and leave the sibling's 0044/0045 in place? (a) yes / (b) renumber the sibling's files instead / (c) other
-  MY ANSWER: ____
+  MY ANSWER: ____   <-- RESOLVED IN PRACTICE (run 44/21): packs renumbered to 0046/0047; sibling's 0044/0045 kept. No action needed.
 ```
 
 ---
@@ -79,6 +81,22 @@ ODR-4 (migration numbering collision — needs a ruling before ODR-1/ODR-2 SQL i
 - P1-7 (Accountant mobile removal, web-only) — **DONE_VERIFIED** (4e0ecab).
 - P1-8 (vendor social/share limits, general-posts-only) — **DONE_VERIFIED** (716bb59).
 - Backend health re-verified every run (sweep, isolated): unit suite GREEN, `tsc` exit 0, all 40 e2e specs GREEN in clean isolated runs.
+
+## Run-51 status reconciliation (2026-12-10 21:4x IST) — read this before treating any ODR as open
+
+**Facts re-verified this run (read-only):** committed migration chain now ends **0046** (run 21, commit `31bc4a0` = P1-4). On `:5433` the DB probe confirmed: P1-4 tables `class_timetable` + `student_documents` PRESENT (0046 applied); P1-5 tables `driver_consents` + `trips` + `trip_locations` + `student_transport_assignments` PRESENT (0047 applied). `class_timetable` row count = 0 (empty, honest). `0047_phase1_p1_5_driver_trip_gps.sql` is **UNTRACKED** and a sibling session is **ACTIVELY building P1-5** (`transport.service.ts` 21:29, `transport.controller.ts` 21:30, `transport.p1-5.spec.ts` untracked) — respected, NOT touched, NOT judged, NOT committed by this run.
+
+**ODR-1 (P1-4 timetable/documents) — ALREADY AUTHORIZED, not a live gate.** The owner approved this module on 9 Dec 2026 in their own words, recorded at directive **§20.3 (D3): "c" — approve separately as a module with real data**, explicitly bringing attendance + timetable + documents back in scope (fees/homework/exams stay out). Migration 0046's tables are exactly that scope. So 0046's header citing "ODR-1 (a) YES" is **consistent with a recorded §20.3 authorization** — the ODR request file above simply predates that clarity. **No owner action needed on ODR-1**; P1-4 is DONE_VERIFIED. (Owner may still correct if they did not intend the 0046 table names — the header's own citation is a label, not new authority.)
+
+**ODR-2 (P1-5 driver trip/GPS) — authorized at scope level by §20.4 (D4 "b")**, which approved GPS-during-trip-with-consent and the parent own-child-bus rule, and set the retention question as **PROVISIONAL** (§20.4 pt 5). So 0047's tables are within a recorded owner decision. The **retention period remains PROVISIONAL (default 14 days)** until the owner sets a number — that is the one open detail, not the build itself. The sibling's in-flight build is proceeding on this recorded authorization.
+
+**ODR-3 (P1-6 projects/design-studio cross-campus) — the ONE remaining genuine open owner scope decision.** Everything else in P1-6 is DONE_VERIFIED; only these two screens stay honest-blocked pending the owner's scope call. This is what the owner should answer.
+
+**ODR-4 (numbering) — resolved in practice** (run 44/21): packs renumbered to 0046/0047, sibling's committed 0044/0045 kept. No action.
+
+**NEW (run 52, 22:18 IST) — migration-numbering integrity flag on commit `82d79c5` (NOT an ODR, flagged for owner reconciliation):** HEAD advanced to `82d79c5` "feat(tracking): Form Settings to choose card fields (0049)", but `git show --stat 82d79c5` shows it touched **only** `02_DESIGN/Mobile_Design/idcard_tracking/tracker_mobile.html` (prototype, +94/−17), and a repo-wide `find` for `004[89]*.sql` returns **nothing** — **no `0048` and no `0049` file exists on disk** (committed or untracked). Committed chain ends `0046`; `0047` is untracked (sibling P1-5). So the "0049" in the message is a label with no artifact. If a `0048`/`0049` was intended but never committed, the chain has a gap that breaks a fresh-DB `migrations_chain` replay (0046 → nothing). **Not touched, not judged, not fixed** — it is the owner/sibling's commit; recorded so the owner can confirm whether Form Settings is migration-free (folded into an existing migration) or a `0048`/`0049` file still needs to land. Same hygiene class as the resolved ODR-4 double-booking.
+
+**Net: the only open owner item is ODR-3.** ODR-1/ODR-2 are covered by recorded §20.3/§20.4 decisions (retention = PROVISIONAL 14-day default pending a number).
 
 ## Standing note
 
