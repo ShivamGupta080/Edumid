@@ -1,10 +1,17 @@
-SESSION: directive run 37 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend); completed run-36's dead sweep
-START: 2026-12-10T09:19 IST (claimed run-36 lock: heartbeat 08:35 stale >45min, sweep pid 2380 DEAD,
-      only 30/40 e2e results captured, NO commit -> run-36 superseded/completed by run 37)
+SESSION: directive run 38 (2026-12-10 IST) - §11.3.3 SWEEP re-verify (backend)
+START: 2026-12-10T10:26 IST (claimed run-37 lock: RUN COMPLETE/released, heartbeat 09:52,
+      ~33min old at claim, no live session -> claimable)
 STATUS: RUN COMPLETE (released)
-HEARTBEAT: 2026-12-10T10:0x IST (SWEEP COMPLETE: tsc 0 + unit 376/376 + e2e 40/40 isolated, 0 FAIL;
-           run-36's dead sweep completed. Docs-only tracker commit follows; lock released.)
-note: directive SHA aa15ff31…438d2f UNCHANGED (re-verified). No unblocked non-gated build item
-      (P1-4/P1-5 owner-gated §17.4; P1-6 projects/studio = vendor-domain, NOT §20.6 campus-domain -> owner scope decision, verified
-      projects has no GET + all design reads @RequireScope('vendor')). This run = the pending SWEEP. Respecting sibling card-stage +
-      principal/owner/sp mobile lanes + owner prototype. NOT staged, NOT touched.
+HEARTBEAT: 2026-12-10T10:4x IST (SWEEP COMPLETE: tsc 0 + unit 376/376 + e2e 40/40 in clean
+           isolated runs, rbac-abac-settings rc=1 in-sweep reproduced GREEN isolated 10/10 =
+           shared-DB pollution not regression; 0 genuine RED. Docs-only tracker commit follows;
+           lock released.)
+note: directive SHA aa15ff31…438d2f UNCHANGED (re-verified via sha256sum). STATUS RUNNING,
+      REAL_DATA_LOADED NO. HEAD b1218f6 (run-37 docs). Working tree = sibling/owner in-flight
+      lanes ONLY (backend school-data.service.ts + untracked card-stage spec; mobile owner/
+      principal/school/sp; owner teacher_app_prototype.html; M8 bench) -> respected, NOT touched.
+No unblocked non-gated build item: P1-1/2/3/6(access)/7/8 DONE_VERIFIED; P1-4 (0044) + P1-5 (0045)
+      owner-gated §17.4 (packs drafted, UNAPPLIED, no owner approval this session; no migrations run);
+      P1-6 residual projects/studio = owner scope decision. -> this run = pending §11.3.3 SWEEP.
+Sweep: background job so the 600s foreground cap cannot truncate (run-36 died at 30/40; run-37
+      proved background completes all 40). tsc + full unit + ALL 40 e2e specs EACH isolated vs PG :5433.
