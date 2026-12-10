@@ -1,8 +1,8 @@
-SESSION: directive run 56 (2026-12-11 IST) - §11.3.3 bookkeeping + independent verification of SIBLING run-55's clean 42/42 sweep covering the NEWLY-LANDED P1-5 safeguards 3+8 (bd0a25d/b9cfb2d) + the now-COMPLETE committed migration chain (…0050). Docs-only: NO SQL/code/migration by THIS run
+SESSION: directive run 56 (2026-12-11 IST) - §11.3.3 bookkeeping + independent verification of SIBLING run-55's clean 42/42 sweep (P1-5 safeguards 3+8 backend bd0a25d/b9cfb2d + migrations …0050) AND a REAL BUILD ITEM: P1-5 safeguard-8 MOBILE (commit 8da1e95 — wired StudentBusScreen to the real own-bus read, removed fabricated ETA/speed/capacity/stops per §20.4 D4 b). NO SQL/migration by THIS run
 START: 2026-12-11T00:41 IST (claimed run-54's STALE lock: heartbeat 23:55, >45min at 00:41; run-55 swept at 00:28→00:38 then exited WITHOUT bookkeeping — tracker still showed run-54)
-STATUS: RUNNING - bookkeeping + independent re-verification of sibling run-55's sweep; queue P1-5 safeguard note update
-HEARTBEAT: 2026-12-11T00:41 IST
-HEAD: b9cfb2d (advanced 68729c0 -> deb261c -> bd0a25d -> b9cfb2d by SIBLING run-55: P1-5 safeguard 3 + 8 backend + migrations 0049/0050)
+STATUS: RUNNING - bookkeeping done (6e1bca7) + safeguard-8 mobile build landed (8da1e95, 7/7 GREEN); remaining P1-5 sub-item = parent own-child-bus screen wiring (separate lane)
+HEARTBEAT: 2026-12-11T01:05 IST
+HEAD: 8da1e95 (run-56 advanced b9cfb2d -> 8da1e95: docs bookkeeping 6e1bca7 + P1-5 safeguard-8 MOBILE build 8da1e95)
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
 REAL_DATA_LOADED NO. Committed migration chain now ends **0050** (0046 P1-4, 0047 P1-5, 0048
 student.view->school_admin, 0049 school_admin school-wide grants, 0050 permissions catalog fill);
