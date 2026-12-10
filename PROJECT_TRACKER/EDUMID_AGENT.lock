@@ -1,3 +1,43 @@
+SESSION: directive run 47 (2026-12-10 IST) - §11.3.3 SWEEP + DEFECT D-09 FIXED (concurrent public checkout 500, money path)
+START: 2026-12-10T17:52 IST (claimed run-46 lock: RUN COMPLETE/released, heartbeat 17:15, ~37min, claimable)
+STATUS: RUN COMPLETE (released) — code fix + tracker bookkeeping committed
+HEARTBEAT: 2026-12-10T18:2x IST (run complete, lock released)
+HEAD: f378f90 (start) -> code-fix commit + tracker commit (this run)
+Directive SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified at start). STATUS RUNNING,
+REAL_DATA_LOADED NO. Committed migration chain ends 0045. NO migration applied this run.
+Stack on arrival (verified UP, no restart): PG :5433 accepting SELECT 1=1 (stackcheck_run44.js),
+local :3000/api/v1/health = {"status":"ok","service":"edumid-m1"}, prod 200.
+DELIVERABLE — DEFECT D-09 FIXED (§17.7 real build item): run-47 SWEEP surfaced a GENUINE,
+consistently-reproducible 500 — m8-bench.e2e-spec POST /public/checkout, reproduced ISOLATED
+3/3 (NOT shared-DB pollution). Root cause (diagnostic spec + Nest stderr; generic handler
+masked it): `duplicate key value violates unique constraint "print_orders_order_no_key"` —
+BOTH public.service.nextOrderNo AND orders.service.nextOrderNo raced `SELECT count(*) FROM
+print_orders` -> SAME PO1000XX under concurrent/rapid checkouts -> 2nd INSERT violated the
+UNIQUE order_no (mig 0004). PUBLIC MONEY PATH = real concurrent-checkout 500, not a test artifact.
+FIX (migration-free, NO owner gate, NO schema change): NEW shared order_no.util.ts
+nextOrderNoValue(count) = PO<base-seq> + random 6-hex suffix (collision-proof; atomic
+order_no_seq = the clean long-term fix, OWNER-GATED, documented NOT applied); both call sites
+rewired. TDD NEW order_no.util.spec.ts RED(4-hex burst collided) -> GREEN 4/4 (6-hex); 2
+legitimate test-contract format-pin updates (public.service.spec payment-link regex;
+orders.e2e /^PO\d+$/ -> /^PO\d+[0-9A-F]{6}$/ = STRICTER, not weakened).
+VERIFIED FRESH (verification-before-completion): tsc --noEmit exit 0; affected unit 18/18;
+m8-bench e2e NOW 5/5 (was 500); FULL unit 386/386 (38 suites) exit 0; ALL 40 e2e specs GREEN
+isolated (bulk-sign-off + rbac-abac-settings failed only in-batch = documented shared-DB
+pollution class, GREEN isolated 5/5 + 10/10). Temporary diagnostic files removed.
+Code-review subagent (deleg_27fd08ca): "Ready to commit", NO downstream format dependency,
+no security/data concern; its one Minor (stale 4-hex comment) fixed.
+Respected NOT touched / NOT staged: sibling in-flight school-data.service.ts (+12/-1,
+uncommitted since run-41, their P1-4 card-status lane — verified still dirty, EXCLUDED from
+commit); mobile owner/principal/school/sp .dart + UNTRACKED principal_missing_fields/
+status_filter + 2 tests + M8 bench; owner 02_DESIGN teacher_app_prototype.html +
+idcard_tracking/tracker_mobile.html (§17.2 clean). Commit stages ONLY my 6 D-09 files.
+VC unchanged 27/37 ~73% (D-09 = correctness fix on an already-VC commerce journey, no §23.9
+flip). SGR-060 filed.
+Blockers unchanged: ODR-1 (P1-4 mig 0046) + ODR-2 (P1-5 mig 0047 + retention) + ODR-3 (P1-6
+projects/studio scope) still await ONE owner approval. ODR-4 RESOLVED (run-44). No unblocked
+non-gated build item remains. Next: await owner approval of ODR-1/2/3; else next run = SWEEP.
+
+--- PRIOR RUN (46) ---
 SESSION: directive run 46 (2026-12-10 IST) - §11.3.3 BOOKKEEPING of run-45's UN-BOOKKEEPED SWEEP (40/40 e2e GREEN) at HEAD d0132bb
 START: 2026-12-10T17:15 IST (claimed run-45 lock: heartbeat 16:39 stale >45min, its session
       died ~16:54 after the SWEEP completed but BEFORE any checkpoint/status/ledger/commit
