@@ -1349,6 +1349,8 @@ class VendorStudentsScreenView extends StatefulWidget {
     required this.deadline,
     required this.onOpenStudent,
     required this.onBlocked,
+    this.onOpenSync,
+    this.onOpenConflicts,
   });
   final Api api;
   final String clientId;
@@ -1359,6 +1361,8 @@ class VendorStudentsScreenView extends StatefulWidget {
   final String deadline;
   final void Function(Map<String, dynamic>) onOpenStudent;
   final void Function(String, String) onBlocked;
+  final VoidCallback? onOpenSync;
+  final VoidCallback? onOpenConflicts;
 
   @override
   State<VendorStudentsScreenView> createState() => _VendorStudentsScreenViewState();
@@ -1512,6 +1516,22 @@ class _VendorStudentsScreenViewState extends State<VendorStudentsScreenView> {
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                 trailing: const Icon(Icons.delete_outline, size: 18),
               ),
+              if (widget.onOpenSync != null)
+                ListTile(
+                  onTap: widget.onOpenSync,
+                  title: const Text('Offline sync status', style: TextStyle(fontSize: 14)),
+                  subtitle: Text('Pending, Syncing, Synced and Failed records; retry',
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  trailing: const Icon(Icons.chevron_right),
+                ),
+              if (widget.onOpenConflicts != null)
+                ListTile(
+                  onTap: widget.onOpenConflicts,
+                  title: const Text('Sync conflicts', style: TextStyle(fontSize: 14)),
+                  subtitle: Text('Server-flagged records for review (never overwritten)',
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  trailing: const Icon(Icons.chevron_right),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: PrButton('Sync offline records', icon: Icons.sync, outlined: true,

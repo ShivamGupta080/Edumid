@@ -6,6 +6,7 @@ import '../principal/principal_widgets.dart';
 import 'vendor_data.dart';
 import 'vendor_school_signups.dart';
 import 'vendor_screens.dart';
+import 'vendor_sync_screens.dart';
 
 /// EdumID Vendor / Field-Executive app — a faithful port of the prototype
 /// [vendor_fe_app_prototype.html] (`V_` namespace + `V_SCREENS` + `V_NAV`).
@@ -185,6 +186,20 @@ class _VendorAppState extends State<VendorApp> {
                 assigned: _metaFor(_client)['assigned'] as int,
                 deadline: '${_metaFor(_client)['deadline']}',
                 onOpenStudent: _openStudent,
+                onOpenSync: () => _go('sync'),
+                onOpenConflicts: () => _go('conflict'),
+                onBlocked: _blocked),
+        'sync' => _client == null
+            ? _pickSchool()
+            : VendorSyncScreen(
+                api: widget.api,
+                clientId: '${_client!['id']}',
+                onBlocked: _blocked),
+        'conflict' => _client == null
+            ? _pickSchool()
+            : VendorConflictScreen(
+                api: widget.api,
+                clientId: '${_client!['id']}',
                 onBlocked: _blocked),
         'collect' => _student == null
             ? _pickSchool()
@@ -255,6 +270,8 @@ class _VendorAppState extends State<VendorApp> {
       'schools' => ('Assigned schools', VendorData.vendorCode),
       'school' => ('${client?['name'] ?? meta['name']}', '${client?['school_code'] ?? meta['code']}'),
       'students' => ('Student collection', '${meta['project']}'),
+      'sync' => ('Sync status', '${meta['project']}'),
+      'conflict' => ('Sync conflicts', '${client?['school_code'] ?? meta['code']}'),
       'collect' => ('Collect', adm),
       'capture' => ('Photo capture', adm),
       'complete' => ('Collection complete', adm),
