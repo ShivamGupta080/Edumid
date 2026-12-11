@@ -96,7 +96,17 @@ ODR-4 (migration numbering collision — needs a ruling before ODR-1/ODR-2 SQL i
 
 **NEW (run 52, 22:18 IST) — migration-numbering integrity flag on commit `82d79c5` (NOT an ODR, flagged for owner reconciliation):** HEAD advanced to `82d79c5` "feat(tracking): Form Settings to choose card fields (0049)", but `git show --stat 82d79c5` shows it touched **only** `02_DESIGN/Mobile_Design/idcard_tracking/tracker_mobile.html` (prototype, +94/−17), and a repo-wide `find` for `004[89]*.sql` returns **nothing** — **no `0048` and no `0049` file exists on disk** (committed or untracked). Committed chain ends `0046`; `0047` is untracked (sibling P1-5). So the "0049" in the message is a label with no artifact. If a `0048`/`0049` was intended but never committed, the chain has a gap that breaks a fresh-DB `migrations_chain` replay (0046 → nothing). **Not touched, not judged, not fixed** — it is the owner/sibling's commit; recorded so the owner can confirm whether Form Settings is migration-free (folded into an existing migration) or a `0048`/`0049` file still needs to land. Same hygiene class as the resolved ODR-4 double-booking.
 
-**Net: the only open owner item is ODR-3.** ODR-1/ODR-2 are covered by recorded §20.3/§20.4 decisions (retention = PROVISIONAL 14-day default pending a number).
+**Net: there are now TWO open owner items — ODR-3 and S-STAFF.** ODR-1/ODR-2 are covered by recorded §20.3/§20.4 decisions (retention = PROVISIONAL 14-day default pending a number).
+
+## Run-62 update (2026-12-11 05:4x–06:0x IST) — a SECOND open owner item: S-STAFF
+
+Run 61 (05:08 IST) surfaced a second genuine open owner item that this request file had not listed: **S-STAFF — staff school-wide read keys.** The owner's recorded 9-Dec decision #3 (*"Staff ko school-wide read keys grant karo (deviates — NOT recommended)"*) was verified NEVER implemented, and it CONFLICTS with the committed C73-narrow staff console. Full grounding + a 3-option copy-paste ruling block are in `DECISION_REGISTER.md` → section **S-STAFF** (2026-12-11). Summary:
+
+- Role `staff` holds ONLY `production.stage_run` + `dispatch.record_courier` (mig 0010); `student.view`/`staff.view`/`report.view_scoped` are NEVER granted to it. The register's cited vehicle mig `0040` is a MISATTRIBUTION (= Super-Principal `proof.delegate`, P1-1) — **no migration vehicle exists.**
+- CONFLICT: the shipped web staff console is *"deliberately NARROW"* (C73, `api.ts staffApi` docblock; school-wide reads probed 403 + intentionally unwired) — the OPPOSITE of the 9-Dec decision — while the staff MOBILE app DOES call `schoolStudents()/schoolClasses()/schoolNotices()` → **403 today** (honest error, not faked).
+- Owner picks one: **(1) GRANT** school-wide READ keys (confirms 9-Dec decision, widens past C73) · **(2) KEEP C73 NARROW** + rescope staff mobile off school-wide reads · **(3) DEFER.** Not auto-built per §1.8 (never weaken RBAC to unblock).
+
+**The two items the owner should answer are therefore ODR-3 (below) and S-STAFF (DECISION_REGISTER.md).**
 
 ## Standing note
 
