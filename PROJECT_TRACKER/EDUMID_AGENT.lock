@@ -1,5 +1,5 @@
 SESSION: directive run 66 (2026-12-11 IST) - COMPLETE. Completed + verified P1-6/ODR-3 cross-campus design READ; re-verified S-STAFF + corrected its false migration vehicle.
-STATUS: RUNNING (heartbeat below; release on run end)
+STATUS: RELEASED (run COMPLETE 08:04 IST)
 HEARTBEAT: 2026-12-11T08:02 IST
 HEAD: cfed173 (run-66 ODR-3 commit: migration 0051 + design.controller/.service + design.crosscampus.spec + design.service.spec + grants.spec)
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED.
