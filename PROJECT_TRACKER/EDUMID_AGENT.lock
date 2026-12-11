@@ -1,6 +1,6 @@
 SESSION: run 85/85b/85c/85d continuation (Principal night run) — PHASE COMPLETE (achievable scope), NOT full COMPLETE.
 STATUS: RUNNING (achievable scope done; Principal sub-status NOT COMPLETE — items remain).
-HEARTBEAT: 2026-12-12T02:53:00 IST.
+HEARTBEAT: 2026-12-11T23:59:00 IST (STALE — run done, claimable by the next session per report §9).
 HEAD: 8600e89 (tracker 85d) -> ee06477 -> 2c03340/e3c772b + sibling 0c93d1e.
 STATE: Backend 500-class FULLY FIXED (reprint D1 owner + corrections D-10 + proofs D-11 this run). e2e journeys 20/20. Mobile committed-HEAD 303/303. Real-device build+install+run SUCCESS (UI drive blocked: keyguard locked).
 BLOCKERS: D-12 family (10 school-data routes) + new-request defect #2 -> sibling's UNCOMMITTED school-data.service.ts / principal_forms.dart. Device UI verify -> phone keyguard locked (owner unlock). P17 -> Razorpay keys. Phase B -> owner migration 0038 first.
