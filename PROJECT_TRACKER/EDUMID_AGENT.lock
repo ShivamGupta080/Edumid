@@ -1,9 +1,43 @@
-SESSION: directive run 62 (2026-12-11 IST) - §11.3.3 freshness re-verify + MOBILE re-baseline + reconcile OWNER_DECISION_REQUEST (add S-STAFF as 2nd open owner item). NO SQL/code/migration/RBAC by THIS run
-STATUS: RUN COMPLETE (released) - §11.3.3 freshness re-verify GREEN + MOBILE re-baseline (8 flutter fails = GENUINE RED on committed HEAD, sibling's lane respected NOT touched) + OWNER_DECISION_REQUEST reconciled (S-STAFF surfaced as 2nd open owner item). NO SQL/code/migration/RBAC by THIS run; docs-only commit
-TRACKER COMMIT: (this run - CHECKPOINT run-62 + STATUS RUN 62 + OWNER_DECISION_REQUEST Run-62 update + LEDGER SGR-075 + this LOCK; staged set verified = ONLY those 5)
-HEARTBEAT: 2026-12-11T06:0x IST (run complete, lock released)
-START: 2026-12-11T05:49 IST (claimed run-61's RELEASED lock: STATUS RUN COMPLETE, heartbeat 05:1x, ~40min -> claimable)
-HEAD: 2d0b66d (run-61 docs commit; NO code since the swept head b2554ec)
+SESSION: directive run 63 (2026-12-11 IST) - COMPLETE. Repaired the broken committed-test default suite.
+STATUS: RELEASED (run COMPLETE 06:45 IST)
+HEARTBEAT: 2026-12-11T06:45 IST
+HEAD: c22766d (run-63 test-repair commit: principal_classes_wiring_test.dart + principal_status_filter_test.dart)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 06:41).
+
+WHAT RUN-63 DID (systematic-debugging + verification-before-completion):
+Root-caused the runs-56/57/62 "8 genuine flutter REDs on committed HEAD" into TWO causes:
+  Cause A (4 fails, HEAD-INDEPENDENT) - FIXED + COMMITTED in c22766d:
+    principal_classes_wiring: compact card renders name UPPERCASE per prototype .cc-name text-transform:uppercase
+      -> assert UPPERCASE (was pinned pre-refactor mixed-case Alice Kumar/Bob Singh).
+    principal_status_filter: (a) KPI card AND filter row both render "Without Photo"/"Ready to Print"/"In Printing"
+      -> tap .last (filter row) not .first (KPI tile); (b) _fmtTime (line 776 t.toLocal()) renders UTC instants in
+      device local tz (IST+5:30) -> assert local-tz DD-MMM-YYYY HH:MM shape (probe confirmed 14:30 / 16:00).
+  Cause B (4 fails, SIBLING partially-landed refactor) - HONEST-DEFERRED, NOT mine:
+    school_live_wiring + sp_live_wiring tap 'Add teacher'/'Add staff' but HEAD TeachersScreen/StaffScreen have NO
+    addLabel param; the casing fix lives inside the sibling's UNCOMMITTED StatusFilterScreen conversion
+    (school_app/sp_app addLabel: lines + only, no -). Committing the lib fix would drag in their whole feature.
+
+VERIFIED NUMBERS (all FRESH this run):
+  Full working-tree flutter test = 285/285 GREEN (was 277 pass/8 fail).
+  4 changed test files together = 23/23.
+  HEAD-independence proof: stash lib -> 2 test files test-edits-only on committed HEAD = 7/7 -> stash pop.
+  flutter analyze 6 changed files = 0 errors / 0 warnings (2 info onPopInvoked deprecations, pre-existing).
+HONEST STATE: working tree = 285/285 GREEN; committed HEAD still has the 4 Cause-B REDs until the sibling lands
+StatusFilterScreen (their landing event). Once landed HEAD should go 285/285, else run-24-class P2.
+
+Respected NOT touched: sibling in-flight mobile owner_app/owner_screens/principal_app/principal_vorder/school_app/
+sp_app (all ` M`, StatusFilterScreen refactor); backend commerce.service.ts + school-data.service.ts; owner 02_DESIGN
+teacher proto. Edited: 2 test files (committed c22766d) + tracker docs (CHECKPOINT/STATUS/LEDGER/LOCK).
+Blockers: ODR-3 + S-STAFF = the TWO open owner items; P1-5 retention PROVISIONAL 14-day; ODR-1/2 covered §20.3/§20.4;
+ODR-4 resolved. VC unchanged 27/37 ~73% (test-repair only, no §23.9 flip). SGR-076 filed.
+Next run: owner rulings on ODR-3 + S-STAFF; re-check sibling StatusFilterScreen landing (committed HEAD -> 285/285?);
+another backend sweep ONLY if NEW backend/web tracked src lands past b2554ec.
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 06:41).
+LANE CHECK: principal_vorder.dart mtime 05:45:12 = 56min stale at 06:41 -> sibling mobile lane IDLE -> the 8 committed-test
+REDs are now fixable without collision risk (runs-56/57/62 deferred under the in-flight rule; that rule CLEARED).
+PLAN: systematic-debugging Phase 1 (reproduce the 4 failing files isolated, read exact errors, check the landed shell
+refactor) -> classify test-stale vs code-defect -> test-first repair -> verify -> review -> checkpoint.
+Blockers: ODR-3 + S-STAFF = TWO open owner items; P1-5 retention PROVISIONAL 14-day; ODR-1/2 covered §20.3/§20.4; ODR-4 resolved. VC 27/37 ~73%.
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified). STATUS RUNNING, REAL_DATA_LOADED NO.
 WHY NOT A FULL BACKEND SWEEP (prior-sweep-authoritative, runs 40/45/46/49/59/60/61): run-58 swept the CURRENT
 backend tree clean (tsc 0 · unit 404/404 · e2e 42/42 isolated, ZERO in-sweep failures). `git log b2554ec..HEAD --
