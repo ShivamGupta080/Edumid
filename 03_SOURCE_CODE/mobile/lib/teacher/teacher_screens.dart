@@ -41,6 +41,7 @@ class TeacherHomeScreen extends StatelessWidget {
     required this.verPending,
     required this.proofPending,
     this.live = false,
+    this.overview,
   });
 
   /// Route opener (navigates to attendance/students/verify/proof/...).
@@ -51,6 +52,29 @@ class TeacherHomeScreen extends StatelessWidget {
 
   /// True when the backend responded (overview live); false = sample fallback.
   final bool live;
+
+  /// Live `GET /school/overview` `data` map
+  /// ({schoolName, principalName, counts{...}, pendingProofs, ...}). Backs the
+  /// hero identity (directive §21.4 open item 7): the logged-in teacher's own
+  /// name + school, honest `—` for any field it does not carry (C28). Null
+  /// when the overview endpoint did not respond.
+  final Map<String, dynamic>? overview;
+
+  /// Live hero identity. `overview.principalName` is the CALLER's own
+  /// full_name (backend `overview()` resolves `users.full_name` for the token
+  /// subject) and `overview.schoolName` the caller's school — never the
+  /// [TData] sample ('Priya Verma' / 'Green Valley Public School'), which
+  /// every login previously saw. An absent/blank field renders the honest
+  /// em-dash (C28), never a sample value.
+  String get _liveName {
+    final n = overview?['principalName'];
+    return (n is String && n.trim().isNotEmpty) ? n : '\u2014';
+  }
+
+  String get _liveSchool {
+    final s = overview?['schoolName'];
+    return (s is String && s.trim().isNotEmpty) ? s : '\u2014';
+  }
 
   int get _todayCount => TData.assignedClasses.length;
   int get _inScope => TData.inScope.length;
@@ -177,7 +201,7 @@ class TeacherHomeScreen extends StatelessWidget {
               color: cs.onPrimaryContainer,
             ),
             child: Text(
-              m3Initials(TData.name),
+              m3Initials(_liveName),
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
@@ -199,7 +223,7 @@ class TeacherHomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  TData.name,
+                  _liveName,
                   style: TextStyle(
                     fontSize: M3Type.heroName,
                     fontWeight: FontWeight.w600,
@@ -208,7 +232,10 @@ class TeacherHomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${TData.designation} \u00b7 ${TData.employeeId}',
+                  // designation/employeeId are NOT carried by /school/overview;
+                  // render the honest em-dash rather than the TData sample
+                  // ('Senior Teacher · EMP-GVPS-0421') for every login (C28).
+                  '\u2014',
                   style: TextStyle(
                     fontSize: M3Type.heroSub,
                     color: cs.onPrimaryContainer.withOpacity(0.85),
@@ -229,7 +256,7 @@ class TeacherHomeScreen extends StatelessWidget {
                           size: 15, color: cs.primaryContainer),
                       const SizedBox(width: 5),
                       Text(
-                        TData.school,
+                        _liveSchool,
                         style: TextStyle(
                           fontSize: M3Type.chip,
                           fontWeight: FontWeight.w500,

@@ -316,6 +316,7 @@ class _HomeHostState extends State<_HomeHost> {
         verPending: _verPending,
         proofPending: _proofPending,
         live: _overview != null,
+        overview: _overview,
       ),
     );
   }
