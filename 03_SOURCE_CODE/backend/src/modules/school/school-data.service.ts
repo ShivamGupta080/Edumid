@@ -814,7 +814,12 @@ export class SchoolDataService {
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
-      `SELECT DISTINCT u.id, u.full_name, u.email, u.phone, u.status
+      `SELECT u.id, u.full_name, u.email, u.phone, u.status, u.profile,
+              COALESCE((
+                SELECT array_agg(c.name ORDER BY c.name)::text[]
+                  FROM user_classes uc JOIN classes c ON c.id = uc.class_id
+                 WHERE uc.user_id = u.id AND c.deleted_at IS NULL
+              ), '{}') AS assigned_classes
          FROM users u
          JOIN user_roles ur ON ur.user_id = u.id
          JOIN roles ro ON ro.id = ur.role_id
@@ -823,13 +828,24 @@ export class SchoolDataService {
       [...cf.params, roleKey],
     );
     return {
-      data: r.rows.map((u) => ({
-        id: u.id,
-        fullName: u.full_name,
-        email: u.email,
-        phone: u.phone,
-        status: u.status,
-      })),
+      data: r.rows.map((u) => {
+        const p = u.profile ?? {};
+        return {
+          id: u.id,
+          fullName: u.full_name,
+          email: u.email,
+          phone: u.phone,
+          status: u.status,
+          memberId: p.memberId, designation: p.designation, role: p.role,
+          department: p.department, qualification: p.qualification,
+          specialization: p.specialization, experience: p.experience,
+          dateOfJoining: p.dateOfJoining, bloodGroup: p.bloodGroup, address: p.address,
+          emergencyContactName: p.emergencyContactName,
+          emergencyContactPhone: p.emergencyContactPhone, subjects: p.subjects,
+          employmentType: p.employmentType, workLocation: p.workLocation, shift: p.shift,
+          assignedClasses: u.assigned_classes ?? [],
+        };
+      }),
     };
   }
 
@@ -1017,6 +1033,22 @@ export class SchoolDataService {
     if (!role.rows[0]) throw new NotFoundException({ code: 'ROLE_NOT_FOUND', message: `No role '${roleKey}'` });
 
     const passwordHash = await argon2.hash(dto.password);
+    // Profile fields (teacher/staff) → `users.profile` jsonb. Blank values are
+    // omitted entirely so the stored object stays clean (never empty strings).
+    const profile: Record<string, string | number> = {};
+    const profFields: (keyof CreateUserDto)[] = [
+      'memberId', 'designation', 'role', 'department', 'qualification',
+      'specialization', 'experience', 'dateOfJoining', 'bloodGroup', 'address',
+      'emergencyContactName', 'emergencyContactPhone', 'subjects',
+      'employmentType', 'workLocation', 'shift',
+    ];
+    for (const k of profFields) {
+      const v = dto[k];
+      if (typeof v === 'string' && v.trim().length > 0) profile[k] = v.trim();
+      else if (typeof v === 'number' && !Number.isNaN(v)) profile[k] = v;
+    }
+    const profileJson = Object.keys(profile).length ? profile : null;
+
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -1024,10 +1056,10 @@ export class SchoolDataService {
       try {
         inserted = await client.query(
           `INSERT INTO users (client_id, email, phone, password_hash, full_name, status,
-                              email_verified, phone_verified, created_by)
-           VALUES ($1,$2,$3,$4,$5,'active',TRUE,TRUE,$6)
-           RETURNING id, full_name, email, phone, status`,
-          [clientId, dto.email, dto.phone, passwordHash, dto.fullName, user.sub],
+                              email_verified, phone_verified, created_by, profile)
+           VALUES ($1,$2,$3,$4,$5,'active',TRUE,TRUE,$6,$7)
+           RETURNING id, full_name, email, phone, status, profile`,
+          [clientId, dto.email, dto.phone, passwordHash, dto.fullName, user.sub, profileJson],
         );
       } catch (err) {
         await client.query('ROLLBACK');
@@ -1041,9 +1073,42 @@ export class SchoolDataService {
         `INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
         [u.id, role.rows[0].id],
       );
+      // Teacher creation may carry an assigned-class set (prototype form).
+      // Validate every class is the caller's OWN school (tenant isolation),
+      // then insert user_classes in the same transaction.
+      const classIds = Array.isArray(dto.classIds)
+          ? dto.classIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
+          : [];
+      if (roleKey === 'teacher' && classIds.length) {
+        const own = await client.query(
+          `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
+            WHERE c.id = ANY($1::uuid[]) AND p.client_id = ANY($2::uuid[]) AND c.deleted_at IS NULL`,
+          [classIds, await this.resolveReadCampuses(user)],
+        );
+        if (own.rows.length !== classIds.length) {
+          await client.query('ROLLBACK');
+          throw new NotFoundException({ code: 'CLASS_NOT_FOUND', message: 'One or more classes are not in your school' });
+        }
+        for (const cid of classIds) {
+          await client.query(
+            `INSERT INTO user_classes (user_id, class_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+            [u.id, cid],
+          );
+        }
+      }
       await client.query('COMMIT');
+      const p = u.profile ?? {};
       return {
-        data: { id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, status: u.status },
+        data: {
+          id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, status: u.status,
+          memberId: p.memberId, designation: p.designation, role: p.role,
+          department: p.department, qualification: p.qualification,
+          specialization: p.specialization, experience: p.experience,
+          dateOfJoining: p.dateOfJoining, bloodGroup: p.bloodGroup, address: p.address,
+          emergencyContactName: p.emergencyContactName,
+          emergencyContactPhone: p.emergencyContactPhone, subjects: p.subjects,
+          employmentType: p.employmentType, workLocation: p.workLocation, shift: p.shift,
+        },
       };
     } catch (err) {
       try { await client.query('ROLLBACK'); } catch { /* already rolled back */ }
@@ -1710,6 +1775,29 @@ export interface CreateUserDto {
   phone?: string;
   password?: string;
   campusId?: string;
+  // Teacher / Staff profile fields — stored in `users.profile` jsonb (mirrors
+  // `students.profile`). All optional: a field left blank is omitted from the
+  // profile object, never stored as empty noise. `memberId` is the protected
+  // Employee ID / Staff ID (C24). Teacher-only: `subjects`, `designation`,
+  // `classIds`. Staff-only: `role`, `department`, `employmentType`,
+  // `workLocation`, `shift`.
+  memberId?: string;
+  designation?: string;
+  role?: string;
+  department?: string;
+  qualification?: string;
+  specialization?: string;
+  experience?: string;
+  dateOfJoining?: string;
+  bloodGroup?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  subjects?: string;
+  employmentType?: string;
+  workLocation?: string;
+  shift?: string;
+  classIds?: string[];
 }
 
 export interface CreateClassDto {

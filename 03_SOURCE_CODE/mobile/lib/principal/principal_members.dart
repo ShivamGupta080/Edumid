@@ -173,6 +173,13 @@ class _TeachersScreenState extends State<TeachersScreen> {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final status = s(m['status']).isEmpty ? 'Active' : s(m['status']);
+    final profileLine = [
+      if (s(m['designation']).isNotEmpty) s(m['designation']),
+      if (s(m['memberId']).isNotEmpty) s(m['memberId']),
+      if (s(m['email']).isNotEmpty) s(m['email']),
+      if (s(m['phone']).isNotEmpty) s(m['phone']),
+    ].join(' · ');
+    final assignedClasses = (m['assignedClasses'] as List?) ?? [];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
       child: Row(
@@ -202,11 +209,20 @@ class _TeachersScreenState extends State<TeachersScreen> {
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
                 Text(
-                  '${s(m['email'])} · ${s(m['phone'])}',
+                  profileLine.isEmpty ? '—' : profileLine,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: M3Type.rosterMeta, color: cs.onSurfaceVariant),
                 ),
+                if (assignedClasses.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    assignedClasses.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
@@ -310,6 +326,13 @@ class _StaffScreenState extends State<StaffScreen> {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final status = s(m['status']).isEmpty ? 'Active' : s(m['status']);
+    final profileLine = [
+      if (s(m['role']).isNotEmpty) s(m['role']),
+      if (s(m['department']).isNotEmpty) s(m['department']),
+      if (s(m['memberId']).isNotEmpty) s(m['memberId']),
+      if (s(m['email']).isNotEmpty) s(m['email']),
+      if (s(m['phone']).isNotEmpty) s(m['phone']),
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
       child: Row(
@@ -338,10 +361,12 @@ class _StaffScreenState extends State<StaffScreen> {
                         fontSize: M3Type.rosterName,
                         fontWeight: FontWeight.w600,
                         color: cs.onSurface)),
-                Text('${s(m['email'])} · ${s(m['phone'])}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: M3Type.rosterMeta, color: cs.onSurfaceVariant)),
+                Text(
+                  profileLine.isEmpty ? '—' : profileLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: M3Type.rosterMeta, color: cs.onSurfaceVariant),
+                ),
                 const SizedBox(height: 4),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   StatusChip(status, dot: true),
