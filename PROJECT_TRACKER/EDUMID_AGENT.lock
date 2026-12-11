@@ -1,8 +1,48 @@
-SESSION: directive run 71 (2026-12-11 IST) - COMPLETE.
-STATUS: RELEASED (run COMPLETE ~12:4x IST)
-HEARTBEAT: 2026-12-11T12:4x IST
-HEAD: 2e3327a (run-70 docs; code HEAD 95ead8a — NO code commit this run, tracker docs only)
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 12:22).
+SESSION: directive run 72 (2026-12-11 IST) - COMPLETE.
+STATUS: RELEASED (run COMPLETE ~13:1x IST)
+HEARTBEAT: 2026-12-11T13:1x IST
+HEAD: 56540e3 (run-71 docs; code HEAD 95ead8a — NO code commit this run, tracker docs only)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 13:05).
+
+RUN-72 RESULT: §11.3(3) freshness sweep, §17.9 quota-GATED (NO full re-run over byte-identical
+source). Verification + docs-only; NO code/SQL/migration/RBAC/02_DESIGN change authored.
+Claimed run-71's RELEASED lock (RUN COMPLETE ~12:4x, heartbeat 12:4x, ~25min -> claimable).
+
+FRESHNESS (all FRESH, no restart): local :3000/api/v1/health {"status":"ok","service":"edumid-m1"} ·
+prod Railway 200 · committed migration chain ends 0051 (04_DATABASE/migrations clean) ·
+git log 4f75706..HEAD -- 02_DESIGN EMPTY (§17.2 clean; working-tree M teacher proto + ??
+tracker_delivery_flow.png = owner in-flight, respected NOT touched).
+WHY NO FULL RE-RUN: git log 95ead8a..HEAD -- backend/src web mobile EMPTY -> no new tracked src
+since run-69's 42/42 e2e sweep (backend) + run-70's 285/285 mobile baseline -> byte-identical
+re-run = quota burn. Runs 69/70/71 verifications remain authoritative.
+Backend lane IDLE 3h23m (projects/commerce/abac mtime 09:42); mobile lane IDLE 6h04m (school_app/sp_app 07:01).
+
+ONE CHEAP RE-CHECK WORTH DOING: FRESH isolated `flutter test test/school_live_wiring_test.dart
+test/sp_live_wiring_test.dart` = 16/16 GREEN exit 0 = identical to run-71 -> the sibling's
+StatusFilterScreen switch-over lane UNCHANGED + still landing-ready (2 app files = the LAST
+uncommitted piece; NOT committed per the in-flight rule — committing them = landing the sibling's
+in-flight feature). The run-63/71 corrected root cause (app-file WIRING, label NOT absent on HEAD) STANDS.
+
+No new committed-code gap -> no queue item. VC unchanged 27/37 ~73% (verification-only, no §23.9 flip).
+Blockers: ONE open owner item = S-STAFF chain-truthfulness A/B drift pick (ODR-3 CLOSED) — a
+scheduled run cannot resolve an owner decision (§11.5), stays logged not decided. P1-5 retention
+PROVISIONAL 14-day; ODR-1/2 covered §20.3/§20.4; ODR-4 RESOLVED. Ledger SGR-083.
+
+Respected NOT touched/staged: sibling in-flight backend (abac/guards/projects/commerce/school-data)
++ mobile (owner/principal/school/sp .dart + api.dart) + owner 02_DESIGN teacher proto + png.
+Next run: owner ruling on S-STAFF (a/b); re-check whether the sibling COMMITTED the school_app/sp_app
+switch-over (once landed -> `flutter test` on committed HEAD to confirm the default suite goes whole);
+else re-check sibling backend landing -> e2e sweep ONLY if NEW tracked src past 95ead8a.
+
+WHAT RUN-71 DID (edumid-progress-audit + edumid-governance + memory-never-forget +
+superpowers:using-superpowers context-injected. Ledger SGR-082).
+Redundancy-gated freshness re-verify + CORRECTED DIAGNOSIS of the committed-HEAD mobile RED
+(run-63 Cause-B / run-70): the label is NOT absent on HEAD (committed principal_members.dart renders
+PrActionChip('Add teacher'):140 / PrButton('Add teacher'):154 / PrActionChip('Add staff'):277 /
+PrButton('Add staff'):291); TRUE cause = app-file WIRING (committed school_app/sp_app route
+'teachers'/'staff' through TeachersScreen/StaffScreen while the committed wiring tests exercise the
+StatusFilterScreen path, whose impl IS committed but the switch-over is the sibling's UNCOMMITTED diff).
+LANDING-READY confirmed (16/16 GREEN working tree). Verification + docs-only, NO code authored.
 
 RUN-71 RESULT: redundancy-gated freshness re-verify + CORRECTED DIAGNOSIS of the long-pending
 committed-HEAD mobile RED (run-63 Cause-B / run-70). Verification + docs-only; NO code/SQL/migration/
