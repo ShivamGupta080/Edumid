@@ -38,6 +38,16 @@ RUN-84 HEADLINE: DOCS-ONLY RECONCILIATION — the S-STAFF drift (run-66) was OPE
         an owner-scope question, not auto-built.
   CRON-MODE: node/psql inline probes blocked — used a probe .js run from backend/ (pg module) +
         curl health + sha256sum + git only.
+  §17.1 DIRECTIVE-CHANGE EVENT (observed post-commit, NOT authored by this run): at 00:41:49 IST
+        the owner/sibling appended a NEW `## 21` section (+61 lines, "STATE AFTER THE RBAC AUDIT AND
+        REPAIR … AND RULINGS FOR THE NEXT RUNS") to EdumID_Hermes_Master_Directive.md in the WORKING
+        TREE → directive SHA moved aa15ff31…438d2f → b731a56a…0861ac (HEAD blob still aa15ff31 =
+        canonical). This run did NOT edit/stage/commit the directive (owner in-flight edit; lands via
+        their own commit). The "aa15ff31 UNCHANGED (re-verified on arrival)" claims above were TRUE at
+        arrival 00:30. NEXT RUN: read §21 fully (esp §21.4 report-vs-owner-decision conflicts + §21.2
+        live-E2E unblock) and treat b731a56a… (or newer once owner commits) as canonical, NOT aa15ff31.
+        §21 self-states "no new owner decisions"; its §21.4 Staff row is ANSWERED by the owner's 9-Dec
+        decision #3 (grant) + run-64 ruling → does NOT reopen the S-STAFF closure (canonical = 0052).
 
 --- RUN 83 (superseded record preserved below) ---
 SESSION: directive run 83 (2026-12-11 IST, 23:4x–00:0x) — claimed run-82's RELEASED lock (STATUS RUN COMPLETE, heartbeat mtime 22:02:37, >45min stale at 23:45 → claimable)
