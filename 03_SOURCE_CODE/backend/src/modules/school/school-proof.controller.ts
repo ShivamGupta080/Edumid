@@ -19,7 +19,20 @@ import { GrantDelegationDto, DELEGABLE_AUTHORITIES } from './dto/grant-delegatio
 export class SchoolProofService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
+  /**
+   * UUID-format guard (empty-not-leak convention, D1/D-08 class). A garbage /
+   * non-UUID proof id must 404 (NotFoundException) BEFORE it reaches pg —
+   * otherwise `WHERE p.id = $1` throws `invalid input syntax for type uuid`
+   * → 500. Mirrors the reprint `assertUuidId` (D1 fix) + corrections guard.
+   */
+  private assertProofId(proofId: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(proofId)) {
+      throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    }
+  }
+
   async signOff(user: AuthedUser, proofId: string) {
+    this.assertProofId(proofId);
     const proof = await this.pool.query(
       `SELECT p.id, p.project_id, pr.client_id
          FROM proofs p JOIN projects pr ON pr.id = p.project_id
@@ -179,6 +192,11 @@ export class SchoolProofService {
     const skipped: Array<Record<string, string>> = [];
 
     for (const proofId of proofIds) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(proofId)) {
+        // Garbage id → per-proof rejection, never a whole-batch 500 (D1/D-08 class).
+        rejected.push({ proof_id: proofId, code: 'PROOF_NOT_FOUND' });
+        continue;
+      }
       const proof = await this.pool.query(
         `SELECT p.id, p.status, p.project_id, pr.client_id
            FROM proofs p JOIN projects pr ON pr.id = p.project_id

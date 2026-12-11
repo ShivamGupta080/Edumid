@@ -379,7 +379,21 @@ export class CorrectionsService {
   // ───────────────────────── helpers ─────────────────────────
 
   /** Load one correction scoped to the caller's school (empty-not-leak). */
+  /**
+   * UUID-format guard (empty-not-leak convention, D1/D-08 class). A garbage /
+   * non-UUID `:id` must 404 (NotFoundException) BEFORE it reaches pg — otherwise
+   * `WHERE cc.id = $N` throws `invalid input syntax for type uuid` → 500.
+   * Applied at the TOP of `loadScoped`, so every `:id` corrections mutation
+   * (sign-off, teacher-approve, update, reject) is guarded.
+   */
+  private assertCorrectionId(id: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'CORRECTION_NOT_FOUND' });
+    }
+  }
+
   private async loadScoped(user: AuthedUser, id: string) {
+    this.assertCorrectionId(id);
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const rr = await this.pool.query(
