@@ -1,7 +1,7 @@
-SESSION: run 86 continuation — directive §21.6 non-gated deliverables (docs/security)
-STATUS: RUNNING (two §21.6 deliverables done this run; build items remain gated on sibling/owner/device)
-HEARTBEAT: 2026-12-12T03:20:00 IST (RUNNING)
-HEAD: c9913ec on arrival (run-85d lock-release docs); no code commit this run — tracker/security docs only.
-STATE: §21.2(4) RBAC E2E report demo-pw REDACTED (guardrail 1.9; verify E2E_pw_hits=0). §21.3(3) Deployment Request PREPARED (PROJECT_TRACKER/DEPLOYMENT_REQUEST_2026-12-12.md; migrations-THEN-code order; 16 migrations 0038-0053 verified on disk). VC unchanged 27/37 ~73%. Backend run-85b + mobile run-85d (303/303) still authoritative (§17.9: no new committed src).
+SESSION: run 87 — directive §21.6(1) §21.2(2) live role E2E (synthetic data) + stack restore
+STATUS: RUN COMPLETE (run-87 achieved the §21.6(1) FIRST item §21.2(2) live role E2E: 42/42 suites, 232/232 tests, 0 FAIL; verification-only, stack restored non-destructively; remaining build items gated on sibling/owner/device)
+HEARTBEAT: 2026-12-12T04:33:00 IST (RUN COMPLETE — lock released)
+HEAD: 2b92bf3 on arrival (run-86 docs); branch main. Run-87 commit a6192e6 = ROLE_PERMISSION_E2E_TEST_REPORT.md live-run addendum + tracker docs (5 files) only; NO prod code commit.
+STATE: Restored the DOWN stack (PG :5433 ECONNREFUSED + local :3000 000 on arrival; prod 200) — PG `data` cluster via direct `postgres.exe` (pg_isready ACCEPTING, survives real conn) + backend from committed-HEAD dist (health 200, NO rebuild). §21.2(2) live role E2E at HEAD 2b92bf3: 42/42 suites · 232/232 tests · 0 FAIL · ZERO pollution (neg cross-tenant NEG-1..7, rbac-abac, tasks-tenant, own-record, all J1–J10 positive). LIVE RUN ADDENDUM appended to ROLE_PERMISSION_E2E_TEST_REPORT.md (original BLOCKED-0-PASS record PRESERVED). §17.9: backend 2c03340..HEAD EMPTY + mobile ee06477..HEAD EMPTY → run-85b + run-85d (303/303) authoritative, no re-run. VC unchanged 27/37 ~73%.
 BLOCKERS: D-12 family (10 school-data routes) + new-request defect #2 -> sibling's UNCOMMITTED school-data.service.ts / principal_forms.dart. Device UI verify -> phone keyguard locked (owner unlock). P17 -> Razorpay keys. Phase B -> owner migration 0038 first.
 HANDOFF: Next session resumes per PROJECT_TRACKER/PRINCIPAL_APP/OVERNIGHT_REPORT.md §9. Claim this lock after staleness (or owner releases). Do NOT touch the sibling's dirty school-data.service.ts / principal_*.dart / api.dart / local_db.dart / teacher_home_hero_live_test.dart.
