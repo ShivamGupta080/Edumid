@@ -1,6 +1,6 @@
 SESSION: directive run 78 (2026-12-11 IST)
-STATUS: RUN IN PROGRESS (claimed run-77's RELEASED lock — heartbeat 16:5x, ~40min at 17:32 -> claimable)
-HEARTBEAT: 2026-12-11T17:33 IST
+STATUS: RUN COMPLETE (RELEASED ~17:3x IST)
+HEARTBEAT: 2026-12-11T17:3x IST
 HEAD: 0e3c22c on arrival (run-77 docs commit); code HEAD unchanged (last code 0186626 backend / 0947c72 mobile test)
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 17:32).
 
