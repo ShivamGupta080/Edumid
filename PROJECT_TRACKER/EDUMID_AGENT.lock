@@ -1,3 +1,58 @@
+SESSION: directive run 85 (2026-12-12 IST, 01:18–01:5x) — claimed run-84's RELEASED lock (STATUS RUN COMPLETE, heartbeat mtime 00:45:46, >45min at 01:19 → claimable per §11.4; no active session)
+STATUS: RUN COMPLETE (RELEASED ~01:5x IST)
+HEARTBEAT: 2026-12-12T01:5x IST
+HEAD: 1733a41 on arrival (run-80..84 docs) → committed **bfa9a35** this run (fix(backend) D-10 reprint UUID guard)
+Directive §17.1 SHA b731a56a…0861ac (on-disk; owner appended §21 in working tree → canonical for this run; read §21 fully — NO new owner decisions).
+
+RUN-85 HEADLINE: REAL BUILD ITEM — FIXED the §21.6(3) Principal defect #1 (D-10, NEW queue row):
+  reprint `:id` mutations returned HTTP 500 on a garbage/non-UUID id. reprint.service.ts had NO
+  UUID-format guard on its 5 `:id` methods (schoolApprove/cancel/releaseProduction/resolve/bill) —
+  raw `id` flowed into `WHERE r.id = $N` → pg `22P02 invalid input syntax for type uuid` → HTTP 500,
+  violating the documented empty-not-leak convention (complaints loadOwn 3c63a7f; D-08 ce6bb0a;
+  edumid-backend-e2e skill MANDATES the guard). Backend code+tests; NO migration/schema/RBAC/02_DESIGN.
+
+  LOCK-NOTE RECONCILED (the 01:37 "RUN-85 INTENT" below was written by THIS session and its
+  "owner editing reprint 01:27–01:29 / stay OFF reprint lane" reading is CORRECTED): at run-85 claim
+  (01:19) `git status` showed reprint.service.ts + spec COMMITTED-CLEAN (only school-data.service.ts
+  was ` M`), so the reprint lane was SAFE to take. The "UUID guard at line 109 present" that the
+  01:37 note observed was THIS session's OWN `assertUuidId` helper landing (my guard sits at exactly
+  line 109) — not a separate owner edit. No other session touched the lane: my commit bfa9a35 is the
+  sole author and is verified GREEN (reprint spec 44/44 · full unit 412/412 rc=0 · tsc 0 · J3 e2e 3/3).
+
+  ROOT CAUSE (reproduced BEFORE any fix): throwaway `pg` probe vs live :5433 (script in backend dir,
+  run, rm'd — never committed): id="not-a-uuid" → `PG ERROR: 22P02 invalid input syntax for type uuid`;
+  valid UUID → `OK rows=0`.
+  FIX (migration-free, NO owner gate): NEW private `assertUuidId(id)` (regex ^[0-9a-f]{8}-…$/i)
+        throwing NotFoundException REPRINT_NOT_FOUND, at the TOP of ALL 5 `:id` methods BEFORE the
+        role checks → deterministic 404, ZERO pool.query on garbage.
+  TDD RED→GREEN: 2 NEW guard tests (garbage → NotFoundException + pool.query NOT called, all 5
+        methods); RED showed garbage reached pg (["client-1","not-a-uuid"]) + releaseProduction threw
+        Forbidden BEFORE the guard (proving guard-first order); spec's 58 non-UUID fixture ids
+        (rp-1/2/9) renamed to real UUIDs (test-only; assertions intact via params[0]/params[1]).
+  VERIFY FRESH: reprint spec 44/44 (42+2) · FULL unit 412/412 (41 suites) rc=0 (up from 410) ·
+        tsc --noEmit exit 0 · isolated J3 reprint-journey e2e 3/3 GREEN (valid-UUID path unaffected).
+  HONEST E3 (recorded, NOT glossed): PROD Railway (deployed, NO guard) garbage-id school-approve =
+        HTTP 500 (defect REAL + LIVE on prod); local :3000 (pre-fix dist) = 404 (env difference, prod
+        authoritative); valid-UUID-nonexistent = 404 on both. Local backend NOT rebuilt/restarted
+        (would compile sibling's in-flight school-data.service.ts into the shared process —
+        interference gate runs 79/62/53; local already 404s) → PROD STAYS EXPOSED to the 500 until the
+        owner DEPLOYS bfa9a35 (deploy out of scope for a scheduled run — FLAGGED, not self-deployed).
+  Blast radius reprint-only. git add = 6 files (2 code + 4 tracker docs: queue D-10, CHECKPOINT
+        run-85, STATUS run-85, LEDGER SGR-096) — never `-A`. Sibling in-flight lane + owner directive/
+        teacher proto left UNSTAGED/UNTOUCHED.
+  §17.9: NO mobile re-baseline / NO full e2e sweep (backend-only change, unit+targeted-e2e verified;
+        run-82 301/301 mobile + run-80 42/42 e2e stay authoritative). migrations/ clean ends 0053.
+        02_DESIGN committed drift EMPTY. Stack UP no restart (local :3000 ok · prod 200 · PG :5433 up).
+  VC unchanged 27/37 ≈73% (no §23.9 flip). Blockers ZERO open owner items. REAL_DATA_LOADED NO.
+  Ledger SGR-096 (systematic-debugging + TDD + verification-before-completion + edumid-backend-e2e,
+        all REAL skill_view calls).
+  NEXT RUN: (1) §21.6(3) defect #2 (Principal new-request fake success) is sibling-in-flight
+        (principal_forms.dart M) → re-check once landed, do NOT touch mid-edit. (2) §21.4 Teacher home
+        hero sample-data fallback (PROVISIONAL honest-empty) = open non-gated item. (3) Await owner
+        DEPLOY of bfa9a35 to clear the prod 500. (4) Else re-verify freshness per §17.9 (re-run a lane
+        ONLY if new committed src lands past its baseline) and await owner directive.
+
+--- RUN 84 (preserved below) ---
 SESSION: directive run 84 (2026-12-12 IST, 00:2x–00:4x) — claimed run-83's RELEASED lock (STATUS RUN COMPLETE, heartbeat mtime 23:56:00, ~34min at 00:29 → claimable per the run-81-claimed-run-80 released-lock precedent; no active session)
 STATUS: RUN COMPLETE (RELEASED ~00:4x IST) — docs-only reconciliation; NO code/SQL/migration/RBAC/02_DESIGN change
 HEARTBEAT: 2026-12-12T00:4x IST
