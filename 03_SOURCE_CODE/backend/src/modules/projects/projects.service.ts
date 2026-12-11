@@ -70,6 +70,49 @@ export class ProjectsService {
     return { data: r.rows[0] };
   }
 
+  /**
+   * GET /projects — cross-campus READ for the platform Owner (super_admin) and
+   * Super Principal (owner decision 2026-12-11, run 64; confirms 2026-12-09 #6).
+   *   Owner (super_admin)          → all projects (platform scope).
+   *   Super Principal (campus.read) → projects for ITS OWN campuses only
+   *                                    (AbacService.campusesFor — user_campuses);
+   *                                    never another institution (C22).
+   * Every other role is denied by @RequirePermission('campus.read'). Honest
+   * empty-not-leak: an SP with no campus assignment returns [] (never foreign rows).
+   */
+  async listProjects(user: AuthedUser) {
+    const campuses = await this.campusesFor(user);
+    const params: unknown[] = [];
+    let clientFilter = '';
+    if (campuses !== null) {
+      // SP: bound to its own campuses. Empty set → honest empty (ANY('{}') matches nothing).
+      params.push(campuses);
+      clientFilter = ` AND p.client_id = ANY($1::uuid[])`;
+    }
+    const r = await this.pool.query(
+      `SELECT p.id, p.client_id, c.name AS client_name, p.name, p.product_kind, p.status,
+              p.created_at, p.updated_at
+         FROM projects p
+         LEFT JOIN clients c ON c.id = p.client_id
+        WHERE p.deleted_at IS NULL${clientFilter}
+        ORDER BY p.created_at DESC`,
+      params,
+    );
+    return { data: r.rows };
+  }
+
+  /** SP readable campuses (user_campuses) — null = platform-wide (Owner). */
+  private async campusesFor(user: AuthedUser): Promise<string[] | null> {
+    if (user.role === 'super_admin') return null;
+    const res = await this.pool.query(
+      `SELECT client_id FROM user_campuses WHERE user_id = $1`,
+      [user.sub],
+    );
+    if (res.rows.length) return res.rows.map((r) => r.client_id);
+    if (user.client) return [user.client];
+    return [];
+  }
+
   private async assertClientAccess(user: AuthedUser, clientId: string): Promise<boolean> {
     const r = await this.pool.query(
       `SELECT 1 FROM clients WHERE id = $1 AND owner_vendor_id = $2 AND deleted_at IS NULL`,

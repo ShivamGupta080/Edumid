@@ -19,26 +19,25 @@ export class ScopeGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const kind = this.reflector.getAllAndOverride<'vendor' | 'client' | 'platform' | undefined>(
-      SCOPE_KEY, [ctx.getHandler(), ctx.getClass()],
-    );
-    if (!kind) return true; // no tenant scoping declared
+    const rawKind = this.reflector.getAllAndOverride<
+      'vendor' | 'client' | 'platform' | 'campus' | Array<'vendor' | 'client' | 'platform' | 'campus'> | undefined
+    >(SCOPE_KEY, [ctx.getHandler(), ctx.getClass()]);
+    if (!rawKind) return true; // no tenant scoping declared
+    const kinds = Array.isArray(rawKind) ? rawKind : [rawKind];
 
     const req = ctx.switchToHttp().getRequest();
     const user = req.user as AuthedUser | undefined;
     if (!user) throw new ForbiddenException({ code: 'NO_USER', message: 'Not authenticated' });
 
     const isPlatform = user.role === 'super_admin';
-    if (kind === 'platform') {
-      if (!isPlatform) throw new ForbiddenException({ code: 'SCOPE', message: 'Platform scope required' });
-      await this.setGucs(req, { isPlatform });
-      return true;
-    }
-
-    // vendor/client scope: caller must have that tenant on the verified token.
-    const tenantId = kind === 'vendor' ? user.vendor : user.client;
-    if (!isPlatform && !tenantId) {
-      // Empty-not-leak: caller has no tenant of this kind → deny (never another tenant's rows).
+    // ANY-of: pass if the caller satisfies at least one declared kind (or is the platform Owner).
+    const satisfied = kinds.some((kind) => {
+      if (kind === 'platform') return isPlatform;
+      if (isPlatform) return true;
+      const tenantId = kind === 'vendor' ? user.vendor : user.client;
+      return !!tenantId;
+    });
+    if (!satisfied) {
       throw new ForbiddenException({ code: 'SCOPE', message: 'No tenant scope' });
     }
     await this.setGucs(req, { vendorId: user.vendor, clientId: user.client, isPlatform });
