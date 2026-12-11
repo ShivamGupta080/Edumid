@@ -122,7 +122,18 @@
 - **D1 (BROKEN):** `POST /reprint/:id/school-approve` → **500** on a malformed (non-UUID) `id`; should be 404. Confirmed live. Otherwise live (404 REPRINT_NOT_FOUND on valid-UUID missing row; 403 RESOLVE_NOT_PERMITTED for the Principal on the vendor-side resolve). **RESOLVED run 85:** owner's `assertUuidId` UUID guard landed in reprint.service.ts (01:27); live re-probe 2026-12-12 → 404 REPRINT_NOT_FOUND (was 500). P-012 BROKEN cleared → UNVERIFIED (approve success-path mutation still not live-proven).
 - **D10 (RUN 85, FIXED):** `POST /corrections/:id/sign-off` → **500** on a malformed (non-UUID) `id` (same D1/D-08 class: `WHERE cc.id = $N` → pg `invalid input syntax for type uuid`). Fixed run 85: `assertCorrectionId` guard at the top of `CorrectionsService.loadScoped` (covers sign-off + teacher-approve + update + reject) → 404 CORRECTION_NOT_FOUND before pg. TDD RED→GREEN (corrections.service.spec +1 garbage-id test; fixture ids aligned to UUIDs, reprint convention). Live re-probe → 404 (was 500). Module regression 103/103, tsc 0.
 - **D11 (RUN 85, FIXED):** `POST /school/proofs/:id/sign-off` + `POST /school/proofs/bulk-sign-off` → **500** on malformed proof id / a garbage id in the batch. Fixed run 85: `assertProofId` guard in `SchoolProofService.signOff` (→ 404 PROOF_NOT_FOUND) + per-proof guard in `bulkSignOff` (garbage id → `rejected` entry, never a whole-batch 500). TDD RED→GREEN (NEW school-proof.spec.ts 3/3). Live re-probe: sign-off 404, bulk 200 with `rejected:[{PROOF_NOT_FOUND}]` (was 500).
-- **D12 (RUN 85, OPEN — blocked):** `POST /school/students/:id/send-print` → **500** on a malformed (non-UUID) `id` (same class). Fix NOT applied: the route lives in `school-data.service.ts`, which carries the sibling's UNCOMMITTED in-flight edits — the interference gate forbids touching/committing it. Requires the sibling's lane to land, then a one-line UUID guard + TDD.
+- **D-12 family (RUN 85b, OPEN — blocked, systemic):** the sibling's UNCOMMITTED `school-data.service.ts` (interference gate — not touched) carries the SAME malformed-id → 500 class on **TEN** `:id` routes (all verified live with `id="not-a-uuid"`, each returned HTTP 500 `Internal server error` — the raw `id` reaches `WHERE id = $N` → pg `22P02`):
+  1. `PATCH /school/complaints/:id`
+  2. `PATCH /school/notices/:id/read`
+  3. `PATCH /school/classes/:id`
+  4. `PATCH /school/students/:id`
+  5. `DELETE /school/classes/:id`
+  6. `DELETE /school/students/:id`
+  7. `POST /school/classes/:id/restore`
+  8. `POST /school/delegations/:id/revoke`
+  9. `GET /school/classes/:id/impact`
+  10. `POST /school/students/:id/send-print`
+  (send-print was the earlier D-12; the probe extended the finding to the whole family. All 10 handlers route through `school-data.service.ts` (sibling ` M`) → fix DEFERRED: needs the sibling's lane to land, then the same `assertUuidId`-style guard + TDD per route. Already-guarded siblings in the SAME file: `GET /school/students/:id/tracking` 404 (D-08), reprint + corrections + proofs guards (D-10/D-11, committed). The remaining `:id` routes (photo 403, teacher-approve/PUT/cancel/reject 400, reprint cancel/bill/resolve 400) are role-gated/body-validation 4xx — correct, no bug.)
 - **D2 (UI ONLY):** `NewRequestScreen` shows a fabricated "Request sent" success with **no API call** — not persisted.
 - **D3 (UI ONLY):** 11 Principal files call **zero** `widget.api.*` (activity, data, home, home_metrics, qrcode, quick, quick_flows, roster, social, studio, transport_flows); 8 route widgets are `const` (checkout, studio, pupdates, purchase, newrequest, qrcode, assignct, sharelink).
 - **D4 (gap):** Settings screen (P-019) has only the notification card live; theme/bio/language/delegation/formset/sign-out missing vs prototype.
