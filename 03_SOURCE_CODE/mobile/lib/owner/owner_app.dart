@@ -234,9 +234,11 @@ class _OwnerAppState extends State<OwnerApp> {
         'access' => OwnerAccessScreen(api: widget.api),
 
         // ---- Honest-blocked routes (no confirmed endpoint / campus-scoped) ----
-        'projects' => OwnerBlockedScreen(
-            icon: Icons.assignment_outlined, title: 'Projects', sub: 'Client projects',
-            reason: kProjects, onBlocked: _blocked),
+        // LIVE (ODR-3): cross-campus project READ via GET /projects. The Owner
+        // is the top-level super_admin — the ABAC gate (campus.read +
+        // RequireScopeAny) returns ALL campuses' projects. Previously honestly-
+        // blocked (the client-scope route is not what the Owner token carries).
+        'projects' => OwnerProjectsScreen(api: widget.api),
         'studio' => OwnerBlockedScreen(
             icon: Icons.palette_outlined, title: 'Design & Proof Studio',
             sub: 'Design · assign · approve', reason: kStudio, onBlocked: _blocked),

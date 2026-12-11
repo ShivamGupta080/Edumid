@@ -13,11 +13,11 @@ import 'owner_home_metrics.dart';
 // where no endpoint exists at all, or where the service hard-requires a campus
 // (`client`) scope the platform token does not carry (NO_CLIENT_SCOPE).
 
-const String kProjects =
-    'No confirmed backend endpoint serves a school-facing project list. The '
-    'prototype references GET /api/client/projects, but the commerce module '
-    'exposes only /client/orders, /client/quotes, /client/shipments and /forms. '
-    'Project production data lives vendor-side, so this screen is blocked.';
+// NOTE: kProjects (the Owner Projects honest-block reason) was REMOVED — the
+// Owner Projects tile is now LIVE via the cross-campus GET /projects route
+// (OwnerProjectsScreen, ODR-3). Design & Proof Studio remains honestly-blocked
+// (kStudio): no cross-campus design-batch/change-READ endpoint exists for the
+// platform Owner yet.
 
 const String kStudio =
     'Design & Proof Studio (design.*) endpoints DO exist and the Owner passes '
@@ -2884,6 +2884,130 @@ class OwnerBlockedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _BlockedScreen(
       icon: icon, title: title, sub: sub, reason: reason, onBlocked: onBlocked);
+}
+
+/// Cross-campus project READ for the Owner (ODR-3). The Owner is the top-level
+/// `super_admin`: the backend ABAC gate (campus.read + RequireScopeAny) returns
+/// ALL projects across every campus. Reads GET /projects (cross-campus), NOT the
+/// client-scoped GET /school/projects. This is the formerly honest-blocked Owner
+/// Projects tile, now LIVE — the prototype referenced a client-scope route that
+/// the Owner token cannot carry; the cross-campus route is the real one.
+/// Honest field rule (C28): a null/absent value renders '—', never a sample.
+class OwnerProjectsScreen extends StatefulWidget {
+  const OwnerProjectsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerProjectsScreen> createState() => _OwnerProjectsScreenState();
+}
+
+class _OwnerProjectsScreenState extends State<OwnerProjectsScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.api.listProjects();
+      if (!mounted) return;
+      setState(() {
+        _items = r;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load projects.';
+        _loading = false;
+      });
+    }
+  }
+
+  static String _fmt(Object? v) =>
+      (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final total = _items.length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Projects',
+              marginTop: 8,
+              trailing: StatusChip('$total project${total == 1 ? '' : 's'}',
+                  tone: total == 0 ? PillTone.ok : PillTone.neutral, dot: true)),
+          const SizedBox(height: 4),
+          Text(
+            'LIVE from GET /projects — ALL campuses consolidated (ODR-3). The '
+            'Owner is the top-level super_admin, so the ABAC gate returns every '
+            'project across all campuses; each card names its school.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.assignment_outlined,
+            emptyTitle: 'No projects yet',
+            emptySub: 'Cross-campus projects appear here as design work is created.',
+            builder: (context, items) => Column(
+              children: [
+                for (final raw in items) ...[
+                  _projectCard(context, Map<String, dynamic>.from(raw as Map)),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _projectCard(BuildContext context, Map<String, dynamic> p) {
+    final cs = Theme.of(context).colorScheme;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(_fmt(p['name']),
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            PrPill(_fmt(p['status'])),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text('${_fmt(p['product_kind'])} · school ${_fmt(p['client_name'])}',
+            style: TextStyle(
+                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text('updated ${_fmt(p['updated_at'])}',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
 }
 
 

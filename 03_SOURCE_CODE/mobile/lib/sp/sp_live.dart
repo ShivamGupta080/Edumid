@@ -808,13 +808,20 @@ class _SpLiveListState extends State<SpLiveList> {
 /// so a client-scoped school-authority caller like the Super Principal may read
 /// it). The endpoint returns the campus's design templates (master designs):
 /// {id, name, productKind, isGlobal, versionCount, latestVersion, updatedAt}.
+/// When [crossCampus] is true (ODR-3) it reads the cross-campus GET /projects
+/// (Owner / Super Principal see ALL their assigned campuses) instead of the
+/// client-scoped GET /school/projects.
 /// The prototype's client-project stage stats (Active / Delivered / Cards in
-/// scope / In production) are NOT exposed by this endpoint — they are omitted
+/// scope / In production) are NOT exposed by either endpoint — they are omitted
 /// and the honest source note names it (C28), never a fabricated count. An
 /// empty list renders the honest empty state, never a sample row.
 class SpProjectsScreen extends StatefulWidget {
-  const SpProjectsScreen({super.key, required this.api});
+  const SpProjectsScreen({super.key, required this.api, this.crossCampus = false});
   final Api api;
+
+  /// When true, read the cross-campus GET /projects (ODR-3 multi-campus
+  /// consolidation) instead of the client-scoped GET /school/projects.
+  final bool crossCampus;
 
   @override
   State<SpProjectsScreen> createState() => _SpProjectsScreenState();
@@ -837,7 +844,9 @@ class _SpProjectsScreenState extends State<SpProjectsScreen> {
       _error = null;
     });
     try {
-      final r = await widget.api.schoolProjects();
+      final r = widget.crossCampus
+          ? await widget.api.listProjects()
+          : await widget.api.schoolProjects();
       if (!mounted) return;
       setState(() {
         _items = r;

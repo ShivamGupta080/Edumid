@@ -468,6 +468,13 @@ class Api {
   /// global ones). Client-scoped. Feeds the Design Studio projects step.
   Future<List<dynamic>> schoolProjects() => _schoolList('/school/projects');
 
+  /// GET /projects — cross-campus project READ for Owner / Super Principal
+  /// (ODR-3: multi-campus consolidation). The backend ABAC gate
+  /// (campus.read + RequireScopeAny('platform','campus')) scopes the rows per
+  /// role: super_admin → ALL, super_principal → ALL their user_campuses,
+  /// everyone else → 403. Feeds the Owner/SP cross-campus Projects screen.
+  Future<List<dynamic>> listProjects() => _schoolList('/projects');
+
   /// GET /school/attendance-trend?days=14 — day-by-day present/absent/late for
   /// the school (client-scoped). Feeds the home attendance-trend chart.
   Future<List<dynamic>> schoolAttendanceTrend({int days = 14}) =>

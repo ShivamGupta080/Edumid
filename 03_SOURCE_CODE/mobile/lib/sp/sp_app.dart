@@ -434,7 +434,10 @@ class _SpShellState extends State<_SpShell> {
         // campus's design templates (master designs). The prototype's client-
         // project stage stats are not exposed by this endpoint and render as
         // the honest em-dash (C28), never a fabricated count.
-        return SpProjectsScreen(api: widget.api);
+        // Cross-campus (ODR-3): the SP is a multi-campus consolidation role —
+        // read ALL their assigned campuses' projects, not just the single
+        // client the old /school/projects endpoint was scoped to.
+        return SpProjectsScreen(api: widget.api, crossCampus: true);
       case 'access':
         // GET /school/access + POST /school/access/:userId/… — the backend
         // NATIVE campus-authority set includes super_principal, so the SP may
