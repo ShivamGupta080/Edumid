@@ -53,16 +53,18 @@ describe('ODR-3 cross-campus design reads (service scoping)', () => {
     expect(res.data.length).toBe(1);
   });
 
-  it('Platform Owner passes an EMPTY campus set + isPlatform=true (sees ALL)', async () => {
+  it('Platform Owner passes a NULL campus set + isPlatform=true (no filter — sees ALL)', async () => {
     const pool = mockPool({
       'FROM templates': (p) => ({ rows: [{ id: 't1' }, { id: 't2' }], params: p }),
     });
     const svc = new DesignService(pool);
     await svc.listDesigns(OWNER);
     const designsCall = pool.query.mock.calls.find((c: any[]) => c[0].includes('FROM templates'));
-    // $3 (isPlatform) true, $4 (campuses) empty — Owner is NOT bounded to a campus set
+    // $3 (isPlatform) true, $4 (campuses) null — campusesFor() short-circuits super_admin to
+    // null = "no campus filter" (design.service docblock + design.service.spec Owner case).
+    // A NULL $4 is what makes the SQL omit the campus WHERE, so the Owner sees ALL campuses.
     expect(designsCall[1][2]).toBe(true);
-    expect(designsCall[1][3]).toEqual([]);
+    expect(designsCall[1][3]).toBeNull();
     // Owner (super_admin, client null) never queries user_campuses
     expect(pool.query).not.toHaveBeenCalledWith(expect.stringContaining('FROM user_campuses'), expect.anything());
   });

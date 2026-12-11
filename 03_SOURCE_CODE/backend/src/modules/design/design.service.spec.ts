@@ -137,11 +137,15 @@ describe('DesignService (designer scope + tenant isolation)', () => {
     const pool = mockPool([designListHandler([])]);
     const svc = new DesignService(pool as any);
     await svc.listDesigns(schoolAdmin as any);
-    const call = pool.calls[0];
-    expect(call.params[1]).toBe('client-1'); // client scope stamped
-    expect(call.sql).toContain('t.client_id = $2'); // own client branch
+    // ODR-3: listDesigns resolves campusesFor(user) FIRST (a user_campuses pre-query for a
+    // non-super_admin), so pool.calls[0] is that pre-query, NOT the designs query. Anchor on
+    // the designs call's SQL (the same re-anchoring run-66 applied to the other 3 assertions).
+    const call = pool.calls.find((c: { sql: string }) => c.sql.includes('FROM templates'));
+    expect(call).toBeDefined();
+    expect(call!.params[1]).toBe('client-1'); // client scope stamped
+    expect(call!.sql).toContain('t.client_id = $2'); // own client branch
     // client present → the "all clients of vendor" branch is suppressed (never widens a school's view)
-    expect(call.sql).toContain('$2::uuid IS NULL AND $1::uuid IS NOT NULL');
+    expect(call!.sql).toContain('$2::uuid IS NULL AND $1::uuid IS NOT NULL');
   });
 
   it('listDesigns for PLATFORM (no vendor, no client) sees only the shared global library — honest', async () => {
