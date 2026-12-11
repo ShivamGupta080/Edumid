@@ -70,6 +70,16 @@ class _StubApi implements Api {
     return projects;
   }
 
+  // ODR-3: the SP shell routes Projects with crossCampus:true, so the screen
+  // reads the cross-campus GET /projects (listProjects), NOT the client-scoped
+  // GET /school/projects. The stub must record that call for the shell test.
+  @override
+  Future<List<dynamic>> listProjects() async {
+    calls.add('listProjects');
+    if (throwOnProjects) throw Exception('network down');
+    return projects;
+  }
+
   @override
   Future<List<dynamic>> listAccess() async {
     calls.add('listAccess');
@@ -252,7 +262,7 @@ void main() {
     });
   });
 
-  group('Shell wiring — Projects (GET /school/projects)', () {
+  group('Shell wiring — Projects (GET /projects, ODR-3 cross-campus)', () {
     testWidgets('More → Projects renders the LIVE template', (tester) async {
       final api = _StubApi()
         ..projects = [
@@ -269,8 +279,8 @@ void main() {
       await pumpSpShell(tester, api);
       await openMoreAndTap(tester, 'Projects');
 
-      expect(api.calls, contains('schoolProjects'),
-          reason: 'the projects screen must come from GET /school/projects');
+      expect(api.calls, contains('listProjects'),
+          reason: 'the SP shell reads Projects cross-campus via GET /projects (ODR-3)');
       expect(find.text('Campus Lanyard'), findsOneWidget,
           reason: 'the real template must render');
       expect(find.text('Global'), findsOneWidget,
