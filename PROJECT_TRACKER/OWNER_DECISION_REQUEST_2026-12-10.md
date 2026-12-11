@@ -130,6 +130,8 @@ This file was stale. Two things changed since the Run-62 section above was writt
 **Net: there is now ONE open owner item — the S-STAFF drift A/B pick.** ODR-3 CLOSED; ODR-1/ODR-2 covered by recorded
 §20.3/§20.4 (retention = PROVISIONAL 14-day default pending a number); ODR-4 resolved.
 
+**RESOLVED (run 84, 2026-12-12 00:3x IST) — option (a) PROMOTE was EXECUTED by the owner/sibling in commit `0186626`:** the draft was promoted into the canonical chain as **`04_DATABASE/migrations/0052_staff_school_wide_read_keys.sql`** (its header states: *"Promoted from migrations_chain_draft/0040_staff_school_wide_read_keys.sql (run 66 drift finding)"*). Run-84 FRESH live probe on :5433 → **STAFF_READ_KEYS = student.view, staff.view, report.view_scoped** (all 3 present); canonical 0052 grants exactly those 3 READ keys to `staff` additively/idempotently/READ-ONLY → **the chain is now truthful and reproduces the live grant on a fresh apply.** The S-STAFF drift A/B pick is therefore **CLOSED — no owner action owed.** The ruling block below is RETAINED VERBATIM for the record only (never-erase history); it is no longer actionable.
+
 ### COPY-PASTE RULING BLOCK — S-STAFF drift (chain truthfulness)
 
 The live DB carries a staff grant the canonical committed chain cannot reproduce on a fresh apply. Pick ONE:

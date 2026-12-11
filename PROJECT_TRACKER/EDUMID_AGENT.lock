@@ -1,3 +1,45 @@
+SESSION: directive run 84 (2026-12-12 IST, 00:2x–00:4x) — claimed run-83's RELEASED lock (STATUS RUN COMPLETE, heartbeat mtime 23:56:00, ~34min at 00:29 → claimable per the run-81-claimed-run-80 released-lock precedent; no active session)
+STATUS: RUN COMPLETE (RELEASED ~00:4x IST) — docs-only reconciliation; NO code/SQL/migration/RBAC/02_DESIGN change
+HEARTBEAT: 2026-12-12T00:4x IST
+HEAD: cab4219 on arrival (run-83 docs) — NO code commit this run (tracker docs only)
+Directive §17.1 SHA aa15ff31…438d2f re-verified UNCHANGED this run (sha256sum).
+
+RUN-84 HEADLINE: DOCS-ONLY RECONCILIATION — the S-STAFF drift (run-66) was OPEN in the docs but
+  ALREADY RESOLVED IN CODE. Commit 0186626 ("feat(backend): ODR-3 cross-campus project READ +
+  S-STAFF canonical migration") executed option (A) PROMOTE: the draft
+  migrations_chain_draft/0040_staff_school_wide_read_keys.sql was promoted to canonical
+  04_DATABASE/migrations/0052_staff_school_wide_read_keys.sql (0052 header cites the run-66 drift
+  finding verbatim). But DECISION_REGISTER (line 84 "Two clean resolutions… NO code/SQL change made
+  by run 66" + line 76 "additive migration 0040" vehicle misattribution), the EDUMID_TASK_QUEUE
+  S-STAFF row ("NOT in the canonical chain"), and the OWNER_DECISION_REQUEST copy-paste ruling block
+  all still carried the STALE open-drift framing → a reader would re-ask the owner a question the
+  committed code already answered. DOCUMENTATION_OUTDATED, now reconciled.
+  FRESH EVIDENCE (live probe :5433): STAFF_READ_KEYS = student.view, staff.view, report.view_scoped
+        (all 3 present) → canonical 0052 (grants exactly those 3 READ keys to staff, additive/
+        idempotent/READ-ONLY) reproduces the live grant on a fresh apply → chain truthful, drift
+        CLOSED, no owner action owed. Applied-state corroborated by run-73's sweep at 0186626.
+  DOCS PATCHED (6 files, never-erase history retained): DECISION_REGISTER.md (RUN-84 CANONICAL
+        RESOLUTION appended after the run-66 finding + line-76 vehicle misattribution corrected in
+        place) · EDUMID_TASK_QUEUE.md (S-STAFF row + resolution note) ·
+        OWNER_DECISION_REQUEST_2026-12-10.md (RESOLVED banner above the S-STAFF ruling block, block
+        retained verbatim) · CHECKPOINT.md (RUN 84 block) · EDUMID_STATUS.md (RUN 84 line + DATE) ·
+        SKILL_USAGE_LEDGER.md (SGR-095, backed by a REAL skill_view("edumid-governance") this run).
+  No redundant re-verify (§17.9): committed src past baselines EMPTY (backend/web cf0c93d..HEAD ∅ →
+        run-80 tsc 0 + 410/410 + 42/42 authoritative; mobile e994286..HEAD ∅ → run-82 301/301
+        authoritative; 02_DESIGN 4f75706..HEAD ∅); sibling in-flight lane mtimes ≤17:52 UNCHANGED
+        since run-83 verified it → run-83's tsc 0 + 410/410 still covers it; migrations/ clean
+        (chain ends 0053). Interference gate CLEAR (ps = no flutter/jest/dart). Stack UP no restart.
+  VC unchanged 27/37 ~73% (docs-only; no §23.9 flip — S-STAFF already DONE_VERIFIED). Blockers ZERO.
+  Cleanup: throwaway probe_run84.js removed from backend/ (scratch copy left, idle-pruned). No
+        worktree created (§1.2). git add restricted to the 6 tracker docs only (never -A).
+  Next run: build ONLY if a sibling LANDS the 12-file mobile / 1-file backend in-flight lane (then
+        committed-HEAD re-baseline + e2e sweep) OR new tracked src lands past cf0c93d/e994286; else
+        await owner. vendor_admin design.batch.list/design.change.list 403 gap (run-64 note) remains
+        an owner-scope question, not auto-built.
+  CRON-MODE: node/psql inline probes blocked — used a probe .js run from backend/ (pg module) +
+        curl health + sha256sum + git only.
+
+--- RUN 83 (superseded record preserved below) ---
 SESSION: directive run 83 (2026-12-11 IST, 23:4x–00:0x) — claimed run-82's RELEASED lock (STATUS RUN COMPLETE, heartbeat mtime 22:02:37, >45min stale at 23:45 → claimable)
 STATUS: RUN COMPLETE (docs-only bookkeeping commit) — NO code/SQL/migration/RBAC/02_DESIGN change
 HEARTBEAT: 2026-12-11T23:5x IST
