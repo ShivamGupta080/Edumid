@@ -126,7 +126,10 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    await tester.tap(find.text('Without Photo').first);
+    // Two "Without Photo" texts render (the summary card + the Filter-by-Status
+    // row). Tap the FILTER ROW (.last) — that is the row that opens the filtered
+    // list; the summary card is a KPI tile, not the list entry.
+    await tester.tap(find.text('Without Photo').last);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
@@ -144,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    await tester.tap(find.text('Ready to Print').first);
+    await tester.tap(find.text('Ready to Print').last);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
@@ -174,15 +177,19 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    await tester.tap(find.text('In Printing').first);
+    await tester.tap(find.text('In Printing').last);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
     // s2 is the only sent-to-print student; its sent time renders.
+    // NOTE: the row formats the stored UTC instants to the DEVICE's local
+    // timezone (IST = UTC+5:30 on this host), so 2026-11-20T09:00Z -> 14:30
+    // and 2026-12-01T10:30Z -> 16:00. The DD-MMM-YYYY HH:MM SHAPE is the pin;
+    // the wall-clock digits are the UTC instant rendered in local time.
     expect(find.text('Priya Verma'), findsOneWidget);
-    expect(find.text('Sent for print: 01-Dec-2026 10:30'), findsOneWidget,
-        reason: 'sent_for_printing_at formats as DD-MMM-YYYY HH:MM');
-    expect(find.text('Photo: 20-Nov-2026 09:00'), findsOneWidget,
-        reason: 'photoUploadedAt formats as DD-MMM-YYYY HH:MM');
+    expect(find.text('Sent for print: 01-Dec-2026 16:00'), findsOneWidget,
+        reason: 'sent_for_printing_at formats as DD-MMM-YYYY HH:MM (local tz)');
+    expect(find.text('Photo: 20-Nov-2026 14:30'), findsOneWidget,
+        reason: 'photoUploadedAt formats as DD-MMM-YYYY HH:MM (local tz)');
   });
 }

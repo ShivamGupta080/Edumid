@@ -117,8 +117,10 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    expect(find.text('Alice Kumar'), findsOneWidget,
-        reason: 'the c1 student must render in the scoped roster');
+    expect(find.text('ALICE KUMAR'), findsOneWidget,
+        reason: 'the c1 student must render in the scoped roster '
+            '(compact card renders the name UPPERCASE per prototype .cc-name '
+            'text-transform:uppercase)');
     expect(find.text('Bob Singh'), findsNothing,
         reason: 'a c2 student must NOT leak into the c1 roster');
     expect(find.textContaining('Grade 6 - A · Students'), findsOneWidget,
@@ -139,8 +141,9 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    expect(find.text('Alice Kumar'), findsOneWidget);
-    expect(find.text('Bob Singh'), findsOneWidget,
-        reason: 'unscoped roster must still show every student');
+    expect(find.text('ALICE KUMAR'), findsOneWidget);
+    expect(find.text('BOB SINGH'), findsOneWidget,
+        reason: 'unscoped roster must still show every student '
+            '(compact card name UPPERCASE per prototype .cc-name)');
   });
 }
