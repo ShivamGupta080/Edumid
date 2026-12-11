@@ -17,7 +17,10 @@ class EdumIdApp extends StatelessWidget {
     return MaterialApp(
       title: 'EdumID',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A237E)),
+        // EdumID-App-Prototype.html active seed (#4F5BFF) — the Material You
+        // scheme the client signed off on. ColorScheme.fromSeed reproduces the
+        // prototype's `--md-*` tokens 1:1 (same tonal-spot algorithm).
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4F5BFF)),
         useMaterial3: true,
       ),
       home: LoginScreen(api: Api()),

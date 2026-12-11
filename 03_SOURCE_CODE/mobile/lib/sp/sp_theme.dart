@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 class SpTheme {
   SpTheme._();
 
-  static const int seed = 0xFF4F46E5; // prototype `seed: '#4F46E5'`
+  static const int seed = 0xFF4F5BFF; // prototype `seed: '#4F5BFF'`
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
