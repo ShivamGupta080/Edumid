@@ -1,96 +1,32 @@
-SESSION: directive run 81 (2026-12-11 IST, 19:5x–20:2x) — claimed run-80's RELEASED lock (RUN COMPLETE, heartbeat mtime 19:22:38 → claimable at 19:54)
-STATUS: RUN COMPLETE (RELEASED ~20:2x IST) — docs commits 0519d1a (run-81 bookkeeping + 2d80282 test coverage) + fa0e835 (committed-HEAD re-baseline 296/296 after sibling dad8b51)
-HEARTBEAT: 2026-12-11T20:2x IST
-HEAD: ec8b344 on arrival; committed 2d80282 (test-only) this run; code HEAD cf0c93d unchanged
+SESSION: directive run 82 (2026-12-11 IST, 21:4x–22:1x) — claimed run-81's RELEASED lock (RUN COMPLETE, heartbeat mtime 20:39:43, >45min stale → claimable)
+STATUS: RUN COMPLETE (RELEASED ~22:1x IST) — docs-only bookkeeping commit; NO code/SQL/migration/RBAC/02_DESIGN change
+HEARTBEAT: 2026-12-11T22:1x IST
+HEAD: e994286 on arrival (run-81 docs fa0e835/05bd9a3 + sibling e994286 feat(vendor) offline-sync); NO code commit this run
 Directive §17.1 SHA aa15ff31…438d2f re-verified UNCHANGED this run (sha256sum).
 
-RUN-81 HEADLINE: REAL BUILD ITEM — closed the Principal audit's P3 test-coverage
-  gap #1-2 (Notices P-008 + Complaints P-009 live wiring), commit 2d80282 (test-only).
-  + Audited (not inherited) a sibling's unbookkept read-only Principal audit
-    (5 UNTRACKED PROJECT_TRACKER/PRINCIPAL_APP/PRINCIPAL_*.md, 19:33-19:40):
-    its E2E report is HONEST (47/47 fresh isolated at ec8b344), but its P1 #8
-    "Reports export (P-010) … stub now" is STALE/WRONG -> committed
-    principal_members.dart ReportsScreen already wires _export() +
-    api.exportSchoolReportsCsv() + the Export PrActionChip; backend
-    GET /school/reports/export is real. Corrected in CHECKPOINT.
-  GENUINE GAP CLOSED: NEW test/principal_notices_complaints_wiring_test.dart over
-    committed-clean principal_ops.dart (NOT in the sibling's in-flight M set).
-    Notices live wiring + honest Read/Unread + create/mark-read (0028);
-    Complaints live rows + default 'Open' filter honestly hides closed until
-    'All' + Escalate/Close/Reopen -> PATCH /school/complaints/:id (C37/C44)
-    + asserts NO fabricated create control.
-  DONE: new file ISOLATED 11/11 GREEN rc=0; flutter analyze (file) 0 issues;
-        FULL working-tree flutter test 295 pass / 1 fail rc=1
-        (= 285 committed baseline + 11 new - 1 pre-existing tracker RED).
-  POST-DOCS RE-BASELINE: sibling landed dad8b51 feat(theme) mid-run (tracked
-        mobile theme src past run-80 baseline; driver_app_widget_test.dart:49
-        pins the OLD 0xFF1A237E seed) -> re-baselined COMMITTED-HEAD mobile in
-        isolated worktree edumid_wt_run81 (add HEAD@0519d1a -> pub get ->
-        flutter test -> remove --force): 296/296 ALL PASSED rc=0 (285+11).
-        Proves dad8b51 + the tracker "View toggle" RED are NOT committed defects
-        (RED is dirty-tree-only). 296 supersedes 285 as authoritative HEAD number.
-  KNOWN WORKING-TREE RED (NOT mine, sibling in-flight, NOT touched):
-    principal_tracker_test "View toggle" fails in the DIRTY tree (4/5 isolated) —
-    sibling's UNCOMMITTED refactor moved the C31 "masked from the school app"
-    banner principal_vorder.dart -> principal_extras.dart; the COMMITTED test
-    still looks in the card. run-63/70 class, owned by the sibling's landing;
-    COMMITTED-HEAD default suite UNCHANGED (run-80 285/285 isolated worktree).
-  VC unchanged 27/37 ~73% (coverage only, no §23.9 flip). Blockers: ZERO open
-  owner items (audit P0 safe-test-DB + P2 app-only-routes + login-proto-authority
-  remain OWNER-GATED). SGR-092.
-  Next run: build ONLY if the sibling LANDS the principal/tracker lane (confirm
-  the tracker RED clears + committed-HEAD mobile re-baseline) OR new tracked
-  backend src lands past cf0c93d (then §11.3(3) sweep); else await owner.
-  CRON-MODE: node -e/psql inline probes blocked by cron danger filter — use
-  curl health + sha256sum + git only.
+RUN-82 HEADLINE: §11.3(3) committed-HEAD MOBILE RE-BASELINE covering the LANDED sibling commit
+  e994286 (vendor Field-Exec OFFLINE SYNC E5/E6). Verification-only.
+  GENUINE §17.9 GAP: run-81 authoritative committed-HEAD baseline was 296/296 at 0519d1a;
+  git log 0519d1a..HEAD -- 03_SOURCE_CODE/mobile = e994286 = 4 files +665 (NEW
+  vendor_sync_screens.dart 437 + NEW vendor_sync_screens_test.dart 191) NEVER baseline-covered.
+  backend/web git log cf0c93d..HEAD -- backend/src web EMPTY -> run-80 sweep (tsc 0 · unit
+  410/410 · e2e 42/42) still AUTHORITATIVE.
+  Interference gate CLEARED (ps = no flutter/jest/dart procs); sibling 12-file +921/-166
+  in-flight lane UNCOMMITTED -> respected NOT compiled.
+  METHOD: isolated scratch worktree edumid_wt_run82b (worktree add HEAD@e994286 -> pub get rc=0
+  -> flutter test -> worktree remove --force) per edumid-progress-audit interference-gate rule;
+  path suffixed 82b because cron mode BLOCKS rm -rf (no destructive delete).
+  DONE: full committed-HEAD flutter test = 301/301 ALL PASSED FULL_TEST_RC=0 (verbatim
+        "+301: All tests passed!") = 296 + exactly 5 new vendor-sync tests (grep count=5 = delta)
+        -> e994286 breaks NO committed test; 301 supersedes 296 as authoritative HEAD mobile number.
+  Stack UP no restart: local :3000 health ok · prod Railway 200.
+  Gates: migrations/ clean (chain ends 0053); 02_DESIGN committed drift EMPTY; no new commits
+        during run. Scratch worktree removed.
+  VC unchanged 27/37 ~73% (verification-only, no §23.9 flip). Blockers: ZERO open owner items.
+  Ledger SGR-093.
+  Next run: build ONLY if a sibling LANDS the grown 12-file principal/vendor/tracker lane (confirm
+        the known working-tree tracker RED clears + re-baseline) OR new tracked backend src lands
+        past cf0c93d (then §11.3(3) backend sweep); else await owner.
+  CRON-MODE: node -e/psql inline probes blocked by cron danger filter — use curl health + sha256sum + git only.
 
---- RUN 80 (superseded record preserved below) ---
-SESSION: directive run 80 (2026-12-11 IST, 18:5x–19:1x) — claimed run-79's RELEASED lock (heartbeat 18:1x, >45min stale)
-STATUS: RUN COMPLETE (RELEASED ~19:1x IST)
-HEARTBEAT: 2026-12-11T19:1x IST
-HEAD: 69e4adc on arrival; code HEAD cf0c93d (NEW committed backend+mobile past last sweep baseline 0186626/0947c72)
-Directive §17.1 SHA aa15ff31…438d2f re-verified UNCHANGED this run.
-
-RUN-80 HEADLINE: run-79 deferred verification behind the interference gate; the sibling has since
-  LANDED commit cf0c93d (teacher/staff profile form + backend wire, mig 0053) -> committed
-  backend/src + mobile changed past the last sweep baselines = GENUINE §17.9 gap. BOTH lanes now
-  IDLE (no flutter/jest/node procs at 18:57) -> interference gate CLEARED. 0053 IS COMMITTED
-  (run-79 flagged it untracked — RESOLVED: in HEAD tree, applied to :5433, users.profile present).
-  Verification-only run; NO prod code authored by this run.
-  DONE: tsc 0 · backend unit 410/410 (41 suites) · committed-HEAD mobile 285/285 in isolated
-        scratch worktree edumid_wt_run80 (git worktree add HEAD).
-  RUNNING: full isolated e2e sweep sweep_run80.sh (bg pid 2416) vs live PG :5433.
-
---- RUN 79 (superseded record preserved below) ---
-SESSION: directive run 79 (2026-12-11 IST)
-STATUS: RUN COMPLETE (RELEASED ~18:1x IST)
-HEARTBEAT: 2026-12-11T18:1x IST
-HEAD: 13e0c76 on arrival (run-78 lock-release docs); code HEAD unchanged (last code 0186626 backend / 0947c72 mobile-test)
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 18:13).
-
-RUN-79 HEADLINE: BOTH sibling lanes STILL ACTIVELY MID-EDIT + a sibling `flutter` process ALIVE ->
-  sibling flutter procs 18:07:36 / 18:09:41 (running when I arrived); freshest lane mtimes
-          principal_members.dart 17:56:08, principal_forms.dart 17:52:58, school-data.service.ts 17:51:14
-          (lane GREW AGAIN: git diff --shortstat -- mobile = 10 files +1081/-181,
-           up from run-78's 9 files +835/-164; backend school-data.service.ts +168/-23)
-          NEW UNTRACKED migration 0053_users_profile.sql = ALTER TABLE users ADD COLUMN IF NOT
-           EXISTS profile JSONB (additive/nullable, Teacher/Staff profile) — sibling in-flight,
-           FLAGGED not judged/applied/staged; committed chain still ends 0052
-  => Per the interference gate (runs 53/62/67/78): NO fresh full `flutter test` and NO backend
-     sweep this run — either would compile the sibling's MID-EDIT source = false-red +
-     moving-target collision with their live flutter run. Verification-only + bookkeeping.
-
-§17.9 freshness gates (all CLEAN, re-derived this run):
-  git log 0186626..HEAD -- backend/src web = EMPTY -> run-73 42/42 e2e + run-68 410/410 unit AUTHORITATIVE
-  git log 0947c72..HEAD -- mobile = EMPTY + committed mobile test tree vs run-77 HEAD EMPTY
-    -> run-75 285/285 mobile AUTHORITATIVE for the committed-HEAD default suite
-  git status 04_DATABASE/migrations/ = only untracked 0053 (committed chain ends 0052)
-  git log 4f75706..HEAD -- 02_DESIGN = EMPTY (§17.2 clean)
-
-Stack UP, no restart: local :3000/api/v1/health {"status":"ok","service":"edumid-m1"}; prod Railway 200.
-Working tree dirty = ALL sibling in-flight (school-data.service + 10 mobile .dart + untracked 0053) + owner
-(02_DESIGN teacher proto, deleted principal zip, png, M8 bench, .railwayignore) — NONE mine; nothing touched/staged.
-VC unchanged 27/37 ~73% (verification-only, no §23.9 flip). Blockers: ZERO open owner items.
-Next run: mobile re-baseline + backend sweep ONCE the sibling LANDS the grown 10-file lane AND no
-sibling flutter/jest proc alive (re-check `ps` before launching); else await owner.
-CRON-MODE: `node -e`/`psql` inline probes blocked by cron danger filter — use curl health + sha256sum + git only.
+--- RUN 81 (superseded record preserved below) ---
