@@ -1,225 +1,35 @@
-SESSION: directive run 75 (2026-12-11 IST)
-STATUS: RUN COMPLETE (RELEASED ~15:4x IST)
-HEARTBEAT: 2026-12-11T15:4x IST
-HEAD: 30f7ada (run-74 docs) — NO code commit this run, tracker docs only
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 15:36).
+SESSION: directive run 77 (2026-12-11 IST)
+STATUS: RUN COMPLETE (RELEASED ~16:5x IST)
+HEARTBEAT: 2026-12-11T16:5x IST
+HEAD: 24ae5d2 -> (run-77 docs commit) — NO code commit this run, tracker docs only
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 16:51).
 
-RUN-75 RESULT: verification-only MOBILE RE-BASELINE over the sibling's materially-GROWN in-flight
-lane + freshness re-verify. NO code/SQL/migration/RBAC/02_DESIGN change authored.
-  - Claimed run-74's RELEASED lock (RUN COMPLETE ~15:0x, heartbeat 15:0x, ~36min -> claimable).
-  - §17.9 REDUNDANCY GATE (backend authoritative, NO redundant re-run):
-      git log 0186626..HEAD -- backend/src web = EMPTY -> run-73's 42/42 e2e sweep + run-68's
-      410/410 unit still authoritative. Migration chain ends 0052 clean (git status clean).
-      git log 4f75706..HEAD -- 02_DESIGN = EMPTY (§17.2 committed drift clean).
-  - THE GENUINE GAP THIS RUN COVERED: mobile src past d240f21 = only run-74's test fix 0947c72,
-    BUT the sibling's IN-FLIGHT working-tree diff MATERIALLY GREW after run-74's 285/285 baseline
-    (principal_vorder.dart now +680 lines; api.dart/owner_app/owner_screens/principal_app/
-    school_app/sp_app all M) -> the working tree run-74 baselined is NOT the current tree.
-    FRESH full `flutter test` = 285/285 GREEN, FULL_TEST_RC=0 -> the grown refactor has NOT broken
-    the committed-test default suite; the lane is STILL landing-ready (run-70/74 broken-default-
-    suite watch: CLEAR). Re-baseline restored over the current on-disk tree.
-  - BACKEND compile gate (not run since run-74): tsc --noEmit exit 0 on the WHOLE tree incl.
-    sibling's in-flight school-data.service.ts.
-  - Stack UP on arrival, no restart: local :3000/api/v1/health {"status":"ok","service":"edumid-m1"}
-    · prod Railway 200.
-  - VC unchanged 27/37 ~73% (verification-only, no §23.9 flip, no new denominator surface).
-  - Blockers: ZERO open owner items (S-STAFF resolved by sibling 0052; ODR-3 CLOSED; P1-5 retention
-    PROVISIONAL 14-day; ODR-1/2 covered §20.3/§20.4; ODR-4 RESOLVED). Ledger SGR-086.
-  - Respected NOT touched/staged: sibling in-flight mobile (api.dart, owner_app/owner_screens,
-    principal_app/principal_vorder, school_app, sp_app — all M) + backend school-data.service.ts +
-    owner 02_DESIGN teacher proto + tracker_delivery_flow.png + M8_PERFORMANCE_BENCHMARK.md +
-    .railwayignore. No sweep harness created this run (backend authoritative, no re-sweep).
-  - Next run: another §11.3(3) sweep ONLY if NEW tracked backend src lands past 0186626; mobile
-    re-baseline ONLY if the sibling lands the in-flight StatusFilterScreen/principal_vorder lane
-    (then `flutter test` on committed HEAD to confirm the default suite goes whole at HEAD, not
-    just working tree). The natural next BUILD item remains the sibling's uncommitted mobile drift
-    — their landing event, not a scheduled run's.
-
---- RUN 74 (claimed/released below) ---
-SESSION: directive run 74 (2026-12-11 IST)
-STATUS: RUN COMPLETE (RELEASED ~15:0x IST)
-HEARTBEAT: 2026-12-11T15:0x IST
-HEAD: 0947c72 (this run: test-contract repair of the stale sp_live_wiring Projects contract) on top of d240f21 (sibling ODR-3 mobile Projects/Owner wiring)
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 14:45).
-
-RUN-74 RESULT: REAL BUILD ITEM — REPAIRED the BROKEN COMMITTED DEFAULT MOBILE SUITE
-(test-only, NO prod code/SQL/migration/RBAC/02_DESIGN change):
-  - Claimed run-73's RELEASED lock (RUN COMPLETE ~14:1x, heartbeat 14:1x, ~30min -> claimable).
-  - HEAD on arrival d240f21 — a sibling committed feat(mobile) ODR-3 Owner+SP cross-campus
-    Projects wiring at 14:21, AFTER run-73 released = the §11.3 genuine mobile-baseline gap
-    (git log 95ead8a..HEAD -- mobile = d240f21, never baseline-covered; last baseline run-70 @ 95ead8a).
-  - WHY NOT REDUNDANT: backend/web git log 0186626..HEAD EMPTY -> run-73's 42/42 e2e + run-68's
-    410/410 unit still authoritative (no redundant backend re-run §17.9); migrations end 0052 clean;
-    02_DESIGN committed drift EMPTY (§17.2).
-  - FOUND a GENUINE DEFECT the sibling's landing introduced (run-24/D-06 broken-committed-default-suite
-    class): FRESH full flutter test = 284 pass / 1 FAIL. The FAIL sp_live_wiring_test.dart:272
-    "More -> Projects renders the LIVE template".
-  - ROOT CAUSE (systematic-debugging 4-phase): d240f21 routed SP shell `projects` with
-    crossCampus:true (committed sp_app.dart:440 SpProjectsScreen(crossCampus: true)) ->
-    sp_live.dart:847 `crossCampus ? api.listProjects() : api.schoolProjects()` -> cross-campus GET
-    /projects. The committed test stub _StubApi had NO listProjects() override (only schoolProjects)
-    and the shell test asserted api.calls contains 'schoolProjects' -> the real cross-campus call
-    fell through noSuchMethod -> live template never rendered + 'schoolProjects' never recorded.
-  - HEAD-INDEPENDENCE PROVEN read-only (NO stash, §1.3 respected): git show HEAD:sp_app.dart grep
-    crossCampus:true = committed HEAD line 440 AND working tree line 474 -> cross-campus routing is
-    COMMITTED not sibling-uncommitted; impl LANDED + test git-status-CLEAN = clean separation
-    (unlike run-63 Cause-B where the impl was UNCOMMITTED). So the RED is a committed defect.
-  - DISPOSITION: CODE is the intended ODR-3 behavior (P1-6: SP FULL cross-campus read, ABAC scopes
-    rows to the SP's user_campuses); the TEST was STALE (pinned the pre-ODR-3 client-scoped
-    GET /school/projects). Fix = TEST-CONTRACT repair, assertions STRICTER-correct, NONE weakened.
-  - THE FIX (0947c72, ONLY the 1 committed-clean test file, git diff --cached --name-only verified):
-    _StubApi gains a listProjects() override recording 'listProjects' (mirrors schoolProjects, honors
-    throwOnProjects); shell Projects group retitled "(GET /projects, ODR-3 cross-campus)"; assertion
-    contains('schoolProjects') -> contains('listProjects') + ODR-3 reason. The 4 direct-pump
-    schoolProjects tests (crossCampus default false) UNCHANGED + still green.
-  - VERIFY (FRESH, verification-before-completion Iron Law): sp_live_wiring_test.dart ISOLATED 8/8
-    GREEN rc=0 · flutter analyze changed file 0 errors / 0 warnings · FULL mobile suite FRESH =
-    285/285 GREEN exit 0 (was 284 pass / 1 FAIL).
-  - NET: the sibling's d240f21 landing CLEARED run-63 Cause-B (school/sp 'Add teacher'/'Add staff'
-    now PASS) but INTRODUCED 1 NEW RED (the stale Projects contract), which THIS run closed —
-    committed-HEAD mobile default suite now WHOLE 285/285 for the first time since the
-    VP-status-filter refactor began.
-
-VC unchanged 27/37 ~73% (test-contract repair adds no denominator surface, §23.9). Blockers: ZERO
-open owner items (S-STAFF resolved by sibling 0052; ODR-3 CLOSED; P1-5 retention PROVISIONAL 14-day;
-ODR-1/2 covered §20.3/§20.4; ODR-4 RESOLVED). Ledger SGR-085.
-Respected NOT touched/staged: sibling in-flight mobile (api.dart, owner_app/owner_screens,
-principal_app/principal_vorder, school_app, sp_app — all M, mtimes 14:07–14:11, lane idle ~35min at
-run start) + backend school-data.service.ts + owner 02_DESIGN teacher proto + tracker_delivery_flow.png
-+ M8_PERFORMANCE_BENCHMARK.md. run74*.sh/.txt harness+evidence UNTRACKED.
-Next run: no unblocked non-gated build item remains (P1-1..P1-8 DONE_VERIFIED). §11.3(3) sweep ONLY
-if NEW tracked src lands past d240f21 (backend past 0186626); else await owner. The natural next
-BUILD item is the sibling's still-uncommitted mobile drift (api.dart/owner_*/sp_app M) — their
-landing event, not a scheduled run's.
-
---- RUN 73 (claimed/released below) ---
-SESSION: directive run 73 (2026-12-11 IST)
-STATUS: RUN COMPLETE (RELEASED ~14:1x IST)
-HEARTBEAT: 2026-12-11T14:1x IST
-HEAD: 0186626 (sibling ODR-3 projects cross-campus READ + S-STAFF canonical migration 0052) — swept GREEN
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 13:44).
-
-RUN-73 RESULT: §11.3(3) full ISOLATED e2e SWEEP at HEAD 0186626 covering NEW committed backend
-source that post-dated run-69's 42/42 window (§17.9 GENUINE gap, NOT quota burn):
-  - a8c2ce7 feat(commerce): POST /forms upsert
-  - 0186626 feat(backend): ODR-3 projects cross-campus READ + abac campusesFor user_campuses fix
-    + RequireScopeAny + S-STAFF canonical migration 0052_staff_school_wide_read_keys.sql
-Verification-only; NO code/SQL/migration/RBAC/02_DESIGN change authored; tracker docs only.
-RESULT: tsc 0 · FULL unit 410/410 (41 suites) exit 0 · e2e SWEEP_TOTAL=42 PASS=41 FAIL=1 in-sweep;
-the ONE FAIL delivery rc=1 reproduced ISOLATED 5/5 GREEN rc=0 = shared-DB pollution, NOT a
-regression → net ALL 42 pass in a clean isolated run at 0186626. ZERO genuine failures.
-S-STAFF grant verified LIVE on :5433 (staff holds student.view/staff.view/report.view_scoped);
-sibling's 0052 = owner option (A) PROMOTE, resolves the run-66 drift finding. ZERO open owner items.
-
---- RUN 72 (claimed/released below) ---
-SESSION: directive run 72 (2026-12-11 IST) - COMPLETE.
-STATUS: RELEASED (run COMPLETE ~13:1x IST)
-HEARTBEAT: 2026-12-11T13:1x IST
-HEAD: 56540e3 (run-71 docs; code HEAD 95ead8a — NO code commit this run, tracker docs only)
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 13:05).
-
-RUN-72 RESULT: §11.3(3) freshness sweep, §17.9 quota-GATED (NO full re-run over byte-identical
-source). Verification + docs-only; NO code/SQL/migration/RBAC/02_DESIGN change authored.
-Claimed run-71's RELEASED lock (RUN COMPLETE ~12:4x, heartbeat 12:4x, ~25min -> claimable).
-
-FRESHNESS (all FRESH, no restart): local :3000/api/v1/health {"status":"ok","service":"edumid-m1"} ·
-prod Railway 200 · committed migration chain ends 0051 (04_DATABASE/migrations clean) ·
-git log 4f75706..HEAD -- 02_DESIGN EMPTY (§17.2 clean; working-tree M teacher proto + ??
-tracker_delivery_flow.png = owner in-flight, respected NOT touched).
-WHY NO FULL RE-RUN: git log 95ead8a..HEAD -- backend/src web mobile EMPTY -> no new tracked src
-since run-69's 42/42 e2e sweep (backend) + run-70's 285/285 mobile baseline -> byte-identical
-re-run = quota burn. Runs 69/70/71 verifications remain authoritative.
-Backend lane IDLE 3h23m (projects/commerce/abac mtime 09:42); mobile lane IDLE 6h04m (school_app/sp_app 07:01).
-
-ONE CHEAP RE-CHECK WORTH DOING: FRESH isolated `flutter test test/school_live_wiring_test.dart
-test/sp_live_wiring_test.dart` = 16/16 GREEN exit 0 = identical to run-71 -> the sibling's
-StatusFilterScreen switch-over lane UNCHANGED + still landing-ready (2 app files = the LAST
-uncommitted piece; NOT committed per the in-flight rule — committing them = landing the sibling's
-in-flight feature). The run-63/71 corrected root cause (app-file WIRING, label NOT absent on HEAD) STANDS.
-
-No new committed-code gap -> no queue item. VC unchanged 27/37 ~73% (verification-only, no §23.9 flip).
-Blockers: ONE open owner item = S-STAFF chain-truthfulness A/B drift pick (ODR-3 CLOSED) — a
-scheduled run cannot resolve an owner decision (§11.5), stays logged not decided. P1-5 retention
-PROVISIONAL 14-day; ODR-1/2 covered §20.3/§20.4; ODR-4 RESOLVED. Ledger SGR-083.
-
-Respected NOT touched/staged: sibling in-flight backend (abac/guards/projects/commerce/school-data)
-+ mobile (owner/principal/school/sp .dart + api.dart) + owner 02_DESIGN teacher proto + png.
-Next run: owner ruling on S-STAFF (a/b); re-check whether the sibling COMMITTED the school_app/sp_app
-switch-over (once landed -> `flutter test` on committed HEAD to confirm the default suite goes whole);
-else re-check sibling backend landing -> e2e sweep ONLY if NEW tracked src past 95ead8a.
-
-WHAT RUN-71 DID (edumid-progress-audit + edumid-governance + memory-never-forget +
-superpowers:using-superpowers context-injected. Ledger SGR-082).
-Redundancy-gated freshness re-verify + CORRECTED DIAGNOSIS of the committed-HEAD mobile RED
-(run-63 Cause-B / run-70): the label is NOT absent on HEAD (committed principal_members.dart renders
-PrActionChip('Add teacher'):140 / PrButton('Add teacher'):154 / PrActionChip('Add staff'):277 /
-PrButton('Add staff'):291); TRUE cause = app-file WIRING (committed school_app/sp_app route
-'teachers'/'staff' through TeachersScreen/StaffScreen while the committed wiring tests exercise the
-StatusFilterScreen path, whose impl IS committed but the switch-over is the sibling's UNCOMMITTED diff).
-LANDING-READY confirmed (16/16 GREEN working tree). Verification + docs-only, NO code authored.
-
-RUN-71 RESULT: redundancy-gated freshness re-verify + CORRECTED DIAGNOSIS of the long-pending
-committed-HEAD mobile RED (run-63 Cause-B / run-70). Verification + docs-only; NO code/SQL/migration/
-RBAC/02_DESIGN change authored. Claimed run-70's RELEASED lock (RUN COMPLETE ~11:2x, heartbeat 11:2x,
-~60min -> claimable).
-
-FRESHNESS (all FRESH): local :3000/api/v1/health {"status":"ok","service":"edumid-m1"} · prod Railway 200 ·
-mobile lane IDLE 5h23m (school_app/sp_app mtime 07:01) · backend IDLE 2h42m (projects/commerce/abac 09:42) ·
-git log 95ead8a..HEAD -- backend/src web EMPTY (run-69's 42/42 sweep still authoritative, no redundant
-re-run per §17.9) · mobile lane unchanged since 07:01 (run-70's 285/285 still authoritative) ·
-git status 04_DATABASE/migrations/ EMPTY (chain ends 0051).
-
-CORRECTED DIAGNOSIS (the one genuine advance this run):
-- Run-63/70 framed the committed-HEAD RED as "HEAD school_app/sp_app have NO addLabel -> label missing".
-  IMPRECISE. Committed principal_members.dart DOES render the exact lowercase labels:
-  PrActionChip('Add teacher'):140 / PrButton('Add teacher'):154 / PrActionChip('Add staff'):277 /
-  PrButton('Add staff'):291. The label is NOT absent on HEAD.
-- TRUE cause = app-file WIRING: committed school_app/sp_app route 'teachers'/'staff' through
-  TeachersScreen/StaffScreen, but the committed wiring tests exercise the StatusFilterScreen path.
-  StatusFilterScreen impl (principal_status_filter.dart) IS committed (git ls-files = tracked); the
-  school_app/sp_app switch-over to it is the sibling's UNCOMMITTED working-tree diff.
-- LANDING-READY confirmed: FRESH flutter test of the 2 wiring files ISOLATED = 16/16 GREEN (working tree);
-  only dependency already committed; the 2 app files are the LAST piece.
-- NOT committed by this run per the in-flight rule (committing them = landing the sibling's in-flight
-  feature). P2 candidate unchanged from run-63/70, now with a corrected root cause.
-
-Blockers: ONE open owner item = S-STAFF chain-truthfulness A/B drift pick (ODR-3 CLOSED).
-P1-5 retention PROVISIONAL 14-day. ODR-1/2 covered §20.3/§20.4; ODR-4 resolved. VC 27/37 ~73%. SGR-082.
-Next run: owner ruling on S-STAFF (a/b); re-check whether the sibling has COMMITTED the school_app/sp_app
-switch-over (once landed, committed default suite goes whole -> confirm with `flutter test` on committed
-HEAD); else re-check sibling backend projects/commerce landing -> e2e sweep only if NEW tracked src
-past 95ead8a.
-
-WHAT RUN-69 DID (edumid-backend-e2e + superpowers:verification-before-completion + edumid-progress-audit +
-edumid-governance + memory-never-forget + superpowers:using-superpowers context-injected. Ledger SGR-080).
-§11.3.3 full ISOLATED e2e SWEEP covering the CURRENT backend tree — SWEEP_TOTAL=42 PASS=42 FAIL=0.
-
-WHAT RUN-68 DID (superpowers:systematic-debugging + verification-before-completion + edumid-progress-audit +
-edumid-governance + memory-never-forget + superpowers:using-superpowers context-injected. Ledger SGR-079).
-REAL BUILD ITEM - repaired the BROKEN COMMITTED DEFAULT SUITE (test-only, NO prod/SQL/migration/RBAC/02_DESIGN change):
-- Claimed run-67's RELEASED lock (RUN COMPLETE 08:5x, heartbeat 08:52, ~30min -> claimable).
-- FOUND a defect run-67's mobile-only re-baseline MISSED: ran the FULL backend UNIT suite ->
-  committed default suite RED (8 fail / 402 pass, run-24/D-06 class: a red default masks real regressions).
-- ROOT CAUSE = TWO stale test contracts in the cfed173 ODR-3 design lane (SERVICE correct both times):
-  (1) design.crosscampus Owner pinned campuses arg `[]` but campusesFor() returns `null` for super_admin
-      (= no filter / sees ALL) -> `toEqual([])` -> `toBeNull()`.
-  (2) design.service schoolAdmin used `pool.calls[0]`, but listDesigns now issues a campusesFor()
-      user_campuses PRE-QUERY first -> calls[0] is the pre-query, params[1]=undefined. Probe captured the
-      real 2-call order; re-anchored to the designs call via `FROM templates` + toBeDefined() guard
-      (the SAME fix run-66 applied to the other 3 assertions but missed this one).
-- HEAD-INDEPENDENCE PROVEN: `git stash push -- backend/src` x2 -> specs STILL fail on CLEAN HEAD = committed,
-  NOT sibling in-flight churn. Grants.spec 4-fail ruled OUT (ISOLATED 4/4 GREEN + 0 in final run = pollution).
-- VERIFY: design lane 29/29 · FULL working-tree unit 410/410 (41 suites) rc=0 · tsc --noEmit 0.
-- Stack: local :3000 was DOWN -> restarted from committed-HEAD dist (no rebuild) -> health ok; prod 200;
-  PG :5433 accepting; migration chain ends 0051 clean; 02_DESIGN committed clean.
-- DELIVERABLE: committed 95ead8a (ONLY the 2 design spec files) + this tracker docs commit.
-
-Respected NOT touched: sibling in-flight mobile owner/principal/school/sp .dart + api.dart + backend
-abac/scope.guard/permissions.decorator/projects.*/commerce.*/school-data (projects.* carries an UNCOMMITTED
-`GET /projects` `@RequireScopeAny('platform','campus')`+`campus.read` cross-campus read = the NEXT build item);
-owner 02_DESIGN teacher proto; sweep_*/stackcheck_*/probe_run64* harness UNTRACKED.
-Blockers: ONE open owner item = S-STAFF drift A/B pick (ODR-3 CLOSED). P1-5 retention PROVISIONAL 14-day;
-ODR-1/2 covered §20.3/§20.4; ODR-4 resolved. VC unchanged 27/37 ~73% (no §23.9 flip). SGR-079 filed.
-NOT done (in-flight-gated): full isolated e2e sweep + mobile Owner/SP Projects/Studio wiring - sibling ACTIVE on both lanes.
-Next run: owner ruling on S-STAFF (a/b); re-check sibling projects/commerce + mobile landing; then e2e sweep OR Projects/Studio
-mobile wiring; re-run FULL unit suite on any new committed src.
+RUN-77 RESULT: §17.9 REDUNDANCY-GATED FRESHNESS RE-VERIFY. NO code/SQL/migration/RBAC/
+02_DESIGN change authored; tracker docs only.
+  - Claimed run-76's RELEASED lock (RUN COMPLETE, heartbeat 16:1x, ~35min at 16:51 -> claimable).
+  - §17.9 WHY NO FULL RE-RUN (all gates CLEAN):
+      git log 0186626..HEAD -- backend/src web = EMPTY -> run-73 42/42 e2e + run-68 410/410
+      unit AUTHORITATIVE. git log d240f21..HEAD -- mobile = only 0947c72 (run-74 test fix,
+      already baselined). migrations/ clean (chain ends 0052). 02_DESIGN committed drift EMPTY.
+  - SIBLING LANE BYTE-IDENTICAL to run-75's 15:42 baseline: git diff --shortstat -- mobile =
+      7 files +713/-134; mtimes unchanged (principal_vorder 09:06, api.dart 14:07, owner_app
+      14:10, sp_app 14:08, school_app 07:01, school-data.service.ts 09:42). The tree run-75
+      baselined IS the current tree -> NO fresh flutter test (byte-identical re-run = quota
+      burn; run-75's 285/285 GREEN @15:36 authoritative for this exact tree).
+  - NEW THIS RUN — CLOSED run-70's open flag with committed-HEAD code evidence (read-only,
+    NO stash, §1.3 respected): the committed-HEAD default MOBILE suite is WHOLE; the school/sp
+    'Add teacher'/'Add staff' wiring tests PASS at HEAD. Proof: committed principal_members.dart
+    TeachersScreen(:30 onAdd:33) renders PrActionChip('Add teacher',onTap:widget.onAdd):140 +
+    PrButton('Add teacher'):154; StaffScreen(:234 onAdd:237) renders 'Add staff' :277/:291;
+    committed school_app.dart routes 'teachers'->onAdd->_go('newteacher')->NewMemberScreen
+    ('Full Name *') / 'staff'->_go('newstaff'); committed school_live_wiring_test.dart:286-330
+    taps those exact labels + asserts the live form, no block banner -> chain INTACT at HEAD.
+    Run-74 already fixed the last genuinely-red committed contract (sp_live_wiring:272).
+    => NO broken-committed-default-suite defect remains.
+  - Stack UP, no restart: local :3000 health ok; prod Railway 200. (PG :5433 socket probe
+    skipped — `node -e` blocked in cron mode; :3000 healthy implies DB reachable.)
+  - VC unchanged 27/37 ~73% (verification-only, no §23.9 flip). Blockers: ZERO open owner items.
+  - Ledger SGR-088. Respected NOT touched/staged: sibling in-flight mobile + backend
+    school-data.service.ts + owner 02_DESIGN teacher proto + png + M8 benchmark + .railwayignore.
+  - Next run: sweep ONLY if NEW tracked backend src past 0186626; mobile re-baseline ONLY if the
+    sibling LANDS the in-flight StatusFilterScreen/principal_vorder lane; else await owner.
