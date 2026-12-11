@@ -108,6 +108,43 @@ Run 61 (05:08 IST) surfaced a second genuine open owner item that this request f
 
 **The two items the owner should answer are therefore ODR-3 (below) and S-STAFF (DECISION_REGISTER.md).**
 
+## Run-67 update (2026-12-11 08:4x IST) — RECONCILED: ODR-3 CLOSED, S-STAFF is the ONE open owner item (now an A/B drift pick)
+
+This file was stale. Two things changed since the Run-62 section above was written:
+
+- **ODR-3 (P1-6 projects/design-studio cross-campus) is CLOSED** — the owner ruled it (decision register 2026-12-11:
+  *"owner ya super principal multiple campus ka data dekh sakta hai"* → Owner super_admin + Super Principal ONLY).
+  Built + verified at commit **cfed173** (migration **0051** grants `campus.read` + `design.list`/`design.batch.list`/
+  `design.change.list` to super_admin + super_principal; the 3 design READ routes widened `RequireScope('vendor')` →
+  `RequireScopeAny('vendor','campus')`; design.service resolves `campusesFor` + `c.id = ANY($N)`; vendor path
+  byte-identical; NO RBAC weakened). Verify: FULL unit **410/410 (41 suites)** · tsc 0 · negative-cross-tenant e2e
+  **7/7** (C22 intact). The Owner/SP Projects/Studio **mobile** screens remain honest-blocked pending their own
+  mobile-lane wiring to the now-live routes (separate Flutter lane, not an owner decision).
+- **S-STAFF is no longer a 3-option GRANT/KEEP/DEFER question** — the owner's 9-Dec GRANT decision is **already live**
+  (staff DOES hold `student.view`/`staff.view`/`report.view_scoped` on the live DB). Run-66 re-verified the register's
+  "migration 0012 grants" citation FALSE and identified the TRUE vehicle = DRAFT
+  `03_SOURCE_CODE/backend/migrations_chain_draft/0040_staff_school_wide_read_keys.sql` (git b49b0c0), applied to the
+  live :5433 DB by hand and **NOT in the canonical committed chain**. The one thing the owner owes is a
+  **chain-truthfulness A/B pick** (below) — NOT a re-grant.
+
+**Net: there is now ONE open owner item — the S-STAFF drift A/B pick.** ODR-3 CLOSED; ODR-1/ODR-2 covered by recorded
+§20.3/§20.4 (retention = PROVISIONAL 14-day default pending a number); ODR-4 resolved.
+
+### COPY-PASTE RULING BLOCK — S-STAFF drift (chain truthfulness)
+
+The live DB carries a staff grant the canonical committed chain cannot reproduce on a fresh apply. Pick ONE:
+
+```
+S-STAFF DRIFT — MY ANSWER: ____
+(a) PROMOTE draft 0040 into canonical 04_DATABASE/migrations/ as the next number
+    (re-number, keep additive/idempotent/READ-ONLY) so a fresh DB reproduces the live staff grant.
+    [RECOMMENDED — your 9-Dec grant decision stands and is already live; this just makes the chain truthful.]
+(b) REVERT the live staff grant + keep the C73-narrow staff console
+    (this reverses your 9-Dec decision #3 — staff mobile school-wide reads go back to honest-403).
+```
+
+No code/SQL change is made until the owner answers. NOT auto-implemented per §1.8 (never weaken RBAC to unblock).
+
 ## Standing note
 
 Nothing in this file is an approval. Owner decisions are recorded only in the owner's own words (§17.5). On approval of ODR-1/ODR-2 the next run applies the migration to `:5433` (REAL_DATA_LOADED: NO — safe, synthetic data only) and builds with TDD; on ODR-3 approval the next run builds the new authority with negative tests.
