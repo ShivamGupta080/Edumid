@@ -22,6 +22,13 @@ RUN-81 HEADLINE: REAL BUILD ITEM — closed the Principal audit's P3 test-covera
   DONE: new file ISOLATED 11/11 GREEN rc=0; flutter analyze (file) 0 issues;
         FULL working-tree flutter test 295 pass / 1 fail rc=1
         (= 285 committed baseline + 11 new - 1 pre-existing tracker RED).
+  POST-DOCS RE-BASELINE: sibling landed dad8b51 feat(theme) mid-run (tracked
+        mobile theme src past run-80 baseline; driver_app_widget_test.dart:49
+        pins the OLD 0xFF1A237E seed) -> re-baselined COMMITTED-HEAD mobile in
+        isolated worktree edumid_wt_run81 (add HEAD@0519d1a -> pub get ->
+        flutter test -> remove --force): 296/296 ALL PASSED rc=0 (285+11).
+        Proves dad8b51 + the tracker "View toggle" RED are NOT committed defects
+        (RED is dirty-tree-only). 296 supersedes 285 as authoritative HEAD number.
   KNOWN WORKING-TREE RED (NOT mine, sibling in-flight, NOT touched):
     principal_tracker_test "View toggle" fails in the DIRTY tree (4/5 isolated) —
     sibling's UNCOMMITTED refactor moved the C31 "masked from the school app"
