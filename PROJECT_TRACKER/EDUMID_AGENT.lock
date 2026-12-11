@@ -1,3 +1,22 @@
+SESSION: directive run 73 (2026-12-11 IST)
+STATUS: RUN COMPLETE (RELEASED ~14:1x IST)
+HEARTBEAT: 2026-12-11T14:1x IST
+HEAD: 0186626 (sibling ODR-3 projects cross-campus READ + S-STAFF canonical migration 0052) — swept GREEN
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 13:44).
+
+RUN-73 RESULT: §11.3(3) full ISOLATED e2e SWEEP at HEAD 0186626 covering NEW committed backend
+source that post-dated run-69's 42/42 window (§17.9 GENUINE gap, NOT quota burn):
+  - a8c2ce7 feat(commerce): POST /forms upsert
+  - 0186626 feat(backend): ODR-3 projects cross-campus READ + abac campusesFor user_campuses fix
+    + RequireScopeAny + S-STAFF canonical migration 0052_staff_school_wide_read_keys.sql
+Verification-only; NO code/SQL/migration/RBAC/02_DESIGN change authored; tracker docs only.
+RESULT: tsc 0 · FULL unit 410/410 (41 suites) exit 0 · e2e SWEEP_TOTAL=42 PASS=41 FAIL=1 in-sweep;
+the ONE FAIL delivery rc=1 reproduced ISOLATED 5/5 GREEN rc=0 = shared-DB pollution, NOT a
+regression → net ALL 42 pass in a clean isolated run at 0186626. ZERO genuine failures.
+S-STAFF grant verified LIVE on :5433 (staff holds student.view/staff.view/report.view_scoped);
+sibling's 0052 = owner option (A) PROMOTE, resolves the run-66 drift finding. ZERO open owner items.
+
+--- RUN 72 (claimed/released below) ---
 SESSION: directive run 72 (2026-12-11 IST) - COMPLETE.
 STATUS: RELEASED (run COMPLETE ~13:1x IST)
 HEARTBEAT: 2026-12-11T13:1x IST
