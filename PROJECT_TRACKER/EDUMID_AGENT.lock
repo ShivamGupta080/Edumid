@@ -1,22 +1,40 @@
-SESSION: directive run 70 (2026-12-11 IST) - COMPLETE.
-STATUS: RELEASED (run COMPLETE ~11:2x IST)
-HEARTBEAT: 2026-12-11T11:2x IST
-HEAD: a041493 (unchanged; code HEAD 95ead8a — NO code commit this run, tracker docs only)
-Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 11:08).
+SESSION: directive run 71 (2026-12-11 IST) - COMPLETE.
+STATUS: RELEASED (run COMPLETE ~12:4x IST)
+HEARTBEAT: 2026-12-11T12:4x IST
+HEAD: 2e3327a (run-70 docs; code HEAD 95ead8a — NO code commit this run, tracker docs only)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 12:22).
 
-RUN-70 RESULT: freshness re-verify + MOBILE lane re-baseline (last mobile baseline = run-67 08:41; runs 68/69
-covered only the BACKEND). FRESH `flutter test` = 285/285 GREEN exit 0 (whole tree); run-63's 4 deferred
-sibling-in-flight REDs (school_live_wiring + sp_live_wiring) CLEARED IN THE WORKING TREE (2 files isolated =
-16/16 GREEN) — the sibling's `addLabel` refactor has landed in the working tree (grep 2/2; HEAD 0/0 =
-uncommitted). HONEST FINDING: the COMMITTED-HEAD default suite is STILL RED on those tests (tests committed
-& tap lowercase 'Add teacher'/'Add staff'; HEAD school_app/sp_app have NO addLabel) = run-24/D-06 class,
-owned by the sibling's unlanded StatusFilterScreen lane — NOT fixed per the in-flight rule. §17.2 02_DESIGN
-committed drift EMPTY (working-tree M = only owner's teacher proto, respected). Migration chain ends 0051,
-migrations/ clean. NO backend sweep (run-69's 42/42 authoritative — no new committed backend/web src).
-Blockers: ONE open owner item = S-STAFF chain-truthfulness A/B drift pick (ODR-3 CLOSED). VC 27/37 ~73%. SGR-081.
-Next run: owner ruling on S-STAFF (a/b); re-check whether sibling has COMMITTED the addLabel/StatusFilterScreen
-lane (once landed, committed default suite goes whole → confirm with `flutter test` on committed HEAD);
-else re-check sibling projects/commerce backend landing → e2e sweep.
+RUN-71 RESULT: redundancy-gated freshness re-verify + CORRECTED DIAGNOSIS of the long-pending
+committed-HEAD mobile RED (run-63 Cause-B / run-70). Verification + docs-only; NO code/SQL/migration/
+RBAC/02_DESIGN change authored. Claimed run-70's RELEASED lock (RUN COMPLETE ~11:2x, heartbeat 11:2x,
+~60min -> claimable).
+
+FRESHNESS (all FRESH): local :3000/api/v1/health {"status":"ok","service":"edumid-m1"} · prod Railway 200 ·
+mobile lane IDLE 5h23m (school_app/sp_app mtime 07:01) · backend IDLE 2h42m (projects/commerce/abac 09:42) ·
+git log 95ead8a..HEAD -- backend/src web EMPTY (run-69's 42/42 sweep still authoritative, no redundant
+re-run per §17.9) · mobile lane unchanged since 07:01 (run-70's 285/285 still authoritative) ·
+git status 04_DATABASE/migrations/ EMPTY (chain ends 0051).
+
+CORRECTED DIAGNOSIS (the one genuine advance this run):
+- Run-63/70 framed the committed-HEAD RED as "HEAD school_app/sp_app have NO addLabel -> label missing".
+  IMPRECISE. Committed principal_members.dart DOES render the exact lowercase labels:
+  PrActionChip('Add teacher'):140 / PrButton('Add teacher'):154 / PrActionChip('Add staff'):277 /
+  PrButton('Add staff'):291. The label is NOT absent on HEAD.
+- TRUE cause = app-file WIRING: committed school_app/sp_app route 'teachers'/'staff' through
+  TeachersScreen/StaffScreen, but the committed wiring tests exercise the StatusFilterScreen path.
+  StatusFilterScreen impl (principal_status_filter.dart) IS committed (git ls-files = tracked); the
+  school_app/sp_app switch-over to it is the sibling's UNCOMMITTED working-tree diff.
+- LANDING-READY confirmed: FRESH flutter test of the 2 wiring files ISOLATED = 16/16 GREEN (working tree);
+  only dependency already committed; the 2 app files are the LAST piece.
+- NOT committed by this run per the in-flight rule (committing them = landing the sibling's in-flight
+  feature). P2 candidate unchanged from run-63/70, now with a corrected root cause.
+
+Blockers: ONE open owner item = S-STAFF chain-truthfulness A/B drift pick (ODR-3 CLOSED).
+P1-5 retention PROVISIONAL 14-day. ODR-1/2 covered §20.3/§20.4; ODR-4 resolved. VC 27/37 ~73%. SGR-082.
+Next run: owner ruling on S-STAFF (a/b); re-check whether the sibling has COMMITTED the school_app/sp_app
+switch-over (once landed, committed default suite goes whole -> confirm with `flutter test` on committed
+HEAD); else re-check sibling backend projects/commerce landing -> e2e sweep only if NEW tracked src
+past 95ead8a.
 
 WHAT RUN-69 DID (edumid-backend-e2e + superpowers:verification-before-completion + edumid-progress-audit +
 edumid-governance + memory-never-forget + superpowers:using-superpowers context-injected. Ledger SGR-080).
