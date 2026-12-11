@@ -112,7 +112,10 @@ describe('DesignService (designer scope + tenant isolation)', () => {
     const res = await svc.listDesigns(designer as any);
     expect(res.data).toHaveLength(1);
     expect(res.data[0].id).toBe('tpl-1');
-    const call = pool.calls[0];
+    // ODR-3: listDesigns now resolves campusesFor(user) FIRST (a user_campuses query
+    // for a client-null caller), so the designs query is no longer calls[0] — anchor
+    // on the SQL fragment, never a positional index.
+    const call = pool.calls.find((c) => c.sql.includes('FROM templates t') && c.sql.includes('JOIN LATERAL'))!;
     // vendor branch present (owner OR servicing) + scoped by vendor param
     expect(call.sql).toMatch(VENDOR_FILTER);
     expect(call.params[0]).toBe('vendor-1');
@@ -160,9 +163,9 @@ describe('DesignService (designer scope + tenant isolation)', () => {
     const svc = new DesignService(pool as any);
     const res = await svc.listBatches(designer as any);
     expect(res.data).toHaveLength(1);
-    const call = pool.calls[0];
+    // ODR-3: campusesFor(user) issues a user_campuses query first — anchor on SQL, not index.
+    const call = pool.calls.find((c) => c.sql.includes('FROM print_batches pb'))!;
     // joins through the school/vendor chain + vendor filter (never cross-campus)
-    expect(call.sql).toContain('FROM print_batches pb');
     expect(call.sql).toContain('JOIN design_proof_revisions dpr');
     expect(call.sql).toContain('JOIN project_design_instances pdi');
     expect(call.sql).toContain('JOIN projects p ON p.id = pdi.project_id');
@@ -185,8 +188,8 @@ describe('DesignService (designer scope + tenant isolation)', () => {
     const svc = new DesignService(pool as any);
     const res = await svc.listChangeRequests(designer as any);
     expect(res.data).toHaveLength(1);
-    const call = pool.calls[0];
-    expect(call.sql).toContain('FROM change_requests cr');
+    // ODR-3: campusesFor(user) issues a user_campuses query first — anchor on SQL, not index.
+    const call = pool.calls.find((c) => c.sql.includes('FROM change_requests cr'))!;
     expect(call.sql).toContain('JOIN clients c ON c.id = p.client_id');
     expect(call.sql).toMatch(VENDOR_FILTER);
     expect(call.params).toContain('vendor-1');

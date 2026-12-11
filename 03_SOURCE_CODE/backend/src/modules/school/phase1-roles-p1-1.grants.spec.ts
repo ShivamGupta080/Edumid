@@ -85,10 +85,15 @@ describe('Phase 1 P1-1 — role/permission parity (live local DB)', () => {
     const spSet = new Set(sp);
     const saOnly = sa.filter((k) => !spSet.has(k));
     expect(saOnly).toEqual([]); // Principal holds NOTHING the SP lacks
-    // The ONLY key SP has that a Principal does not is the multi-campus report key.
+    // The keys SP has that a Principal does not: the multi-campus report key
+    // (§20.6) PLUS the three design-read keys migration 0051 grants SP for the
+    // ODR-3 cross-campus Projects/Design-Studio read (owner decision 2026-12-11
+    // run 64: "owner ya super principal multiple campus ka data dekh sakta hai" —
+    // Owner + Super Principal ONLY, so school_admin deliberately does NOT hold
+    // these). SP stays bounded to its OWN institution at the service layer.
     const saSet = new Set(sa);
     const spOnly = sp.filter((k) => !saSet.has(k));
-    expect(spOnly).toEqual(['campus.report.view']);
+    expect(spOnly).toEqual(['campus.read', 'campus.report.view', 'design.batch.list', 'design.change.list', 'design.list']);
   });
 
   it('(ii) vice_principal holds coordination.view (Coordinator-equivalent)', async () => {

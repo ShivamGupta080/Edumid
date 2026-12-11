@@ -97,8 +97,11 @@ export class DesignService {
   /** GET /api/designs — list tenant-scoped master designs + latest published revision.
    *  Vendor-scoped callers (vendor_admin / designer) see the shared global library
    *  plus designs for THEIR vendor's clients; client-scoped callers see the shared
-   *  global library plus THEIR OWN client's designs — never another school's (C22). */
+   *  global library plus THEIR OWN client's designs — never another school's (C22).
+   *  Platform Owner (super_admin) sees ALL; Super Principal sees its OWN campuses
+   *  only (owner decision 2026-12-11 run 64). */
   async listDesigns(user: AuthedUser) {
+    const campuses = await this.campusesFor(user);
     const rows = await this.pool.query(
       `SELECT t.id, t.name, t.product_kind, t.client_id,
               tv.version, tv.design_json, tv.approved_at
@@ -108,12 +111,14 @@ export class DesignService {
          WHERE template_id = t.id ORDER BY version DESC LIMIT 1
        ) tv ON true
        WHERE (t.client_id IS NULL
+              OR $3::boolean
               OR ($2::uuid IS NOT NULL AND t.client_id = $2)
+              OR t.client_id = ANY($4::uuid[])
               OR ($2::uuid IS NULL AND $1::uuid IS NOT NULL AND t.client_id IN (
                     SELECT id FROM clients
                     WHERE owner_vendor_id = $1 OR servicing_vendor_id = $1)))
        ORDER BY t.created_at DESC`,
-      [user.vendor, user.client],
+      [user.vendor, user.client, this.isPlatform(user), campuses],
     );
     return { data: rows.rows.map((r) => ({ id: r.id, name: r.name, product_kind: r.product_kind, version: r.version, design: r.design_json })) };
   }
@@ -338,8 +343,10 @@ export class DesignService {
 
   /** GET /api/batches — the caller's vendor production queue (print batches).
    *  Vendor-isolated: only batches whose proof belongs to the caller's vendor's school
-   *  (or platform) — never another campus's queue (C22). Honest empty when none. */
+   *  (or platform) — never another campus's queue (C22). Honest empty when none.
+   *  Platform Owner sees ALL; Super Principal sees its OWN campuses (run 64). */
   async listBatches(user: AuthedUser) {
+    const campuses = await this.campusesFor(user);
     const rows = await this.pool.query(
       `SELECT pb.id, pb.batch_no, pb.proof_id, pb.sheet_count, pb.card_count, pb.status, pb.created_at, pb.released_at
        FROM print_batches pb
@@ -347,16 +354,18 @@ export class DesignService {
        JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
        JOIN projects p ON p.id = pdi.project_id
        JOIN clients c ON c.id = p.client_id
-       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2 OR c.id = ANY($3::uuid[]))
        ORDER BY pb.created_at DESC LIMIT 100`,
-      [this.isPlatform(user), user.vendor],
+      [this.isPlatform(user), user.vendor, campuses],
     );
     return { data: rows.rows };
   }
 
   /** GET /api/change-requests — post-lock change control list for the caller's vendor.
-   *  Vendor-isolated via the proof → instance → school → vendor chain (C22). Honest empty. */
+   *  Vendor-isolated via the proof → instance → school → vendor chain (C22). Honest empty.
+   *  Platform Owner sees ALL; Super Principal sees its OWN campuses (run 64). */
   async listChangeRequests(user: AuthedUser) {
+    const campuses = await this.campusesFor(user);
     const rows = await this.pool.query(
       `SELECT cr.id, cr.proof_id, cr.raised_by, cr.reason, cr.scope, cr.status, cr.decision_by, cr.decision_at, cr.new_proof_rev
        FROM change_requests cr
@@ -364,11 +373,23 @@ export class DesignService {
        JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
        JOIN projects p ON p.id = pdi.project_id
        JOIN clients c ON c.id = p.client_id
-       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+       WHERE ($1::boolean OR c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2 OR c.id = ANY($3::uuid[]))
        ORDER BY cr.id DESC LIMIT 100`,
-      [this.isPlatform(user), user.vendor],
+      [this.isPlatform(user), user.vendor, campuses],
     );
     return { data: rows.rows };
+  }
+
+  /** Super Principal readable campuses (user_campuses); null = platform Owner (no filter). */
+  private async campusesFor(user: AuthedUser): Promise<string[] | null> {
+    if (user.role === 'super_admin') return null;
+    const res = await this.pool.query(
+      `SELECT client_id FROM user_campuses WHERE user_id = $1`,
+      [user.sub],
+    );
+    if (res.rows.length) return res.rows.map((r) => r.client_id);
+    if (user.client) return [user.client];
+    return [];
   }
 
   // ---------------- Background workers ----------------
