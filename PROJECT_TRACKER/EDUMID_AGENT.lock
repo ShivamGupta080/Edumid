@@ -1,7 +1,46 @@
-SESSION: directive run 63 (2026-12-11 IST) - COMPLETE. Repaired the broken committed-test default suite.
-STATUS: RELEASED (run COMPLETE 06:45 IST)
-HEARTBEAT: 2026-12-11T06:45 IST
-HEAD: c22766d (run-63 test-repair commit: principal_classes_wiring_test.dart + principal_status_filter_test.dart)
+SESSION: directive run 66 (2026-12-11 IST) - COMPLETE. Completed + verified P1-6/ODR-3 cross-campus design READ; re-verified S-STAFF + corrected its false migration vehicle.
+STATUS: RUNNING (heartbeat below; release on run end)
+HEARTBEAT: 2026-12-11T08:02 IST
+HEAD: cfed173 (run-66 ODR-3 commit: migration 0051 + design.controller/.service + design.crosscampus.spec + design.service.spec + grants.spec)
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED.
+
+NOTE: the on-disk lock still read run-63 RELEASED on arrival (runs 64/65 exited WITHOUT bookkeeping the lock) — claimed per §6 stale-lock rule.
+
+WHAT RUN-66 DID (edumid-m1-backend + change-impact; edumid-progress-audit + edumid-governance + memory-never-forget + superpowers:using-superpowers context-injected. Ledger SGR-077):
+HEADLINE 1 — P1-6 / ODR-3 cross-campus design READ COMPLETED + VERIFIED (commit cfed173):
+  A sibling session ("run 64") recorded the owner's ODR-3 ruling + authored migration 0051 + wired design.controller
+  (RequireScopeAny('vendor','campus')) + design.service (campusesFor + c.id = ANY($N::uuid[])) but exited
+  UNCOMMITTED / UNVERIFIED / UNBOOKKEPT. This run verified the wiring correct-and-complete, TDD'd the missing
+  cross-campus coverage, repaired 2 stale test contracts, committed ONLY the 6 ODR-3 files.
+  FRESH VERIFY: NEW design.crosscampus.spec 6/6 (SP own user_campuses / Owner empty-set+isPlatform / SP cross-institution
+    guard / vendor unchanged) · design.service.spec 23/23 (3 stale positional-index asserts reanchored to SQL fragment,
+    campusesFor now queries user_campuses first; NO assertion weakened) · grants.spec SP-parity -> the 4 ODR-3 SP-only
+    keys (campus.read + design.list/batch.list/change.list) · FULL unit 410/410 (41 suites) exit 0 · tsc --noEmit 0 ·
+    design-permissions 3/3 · design-designer-role 8/8 · negative-cross-tenant 7/7 e2e GREEN (C22 isolation intact).
+  Blast radius: 3 design READ routes' tenant FILTER widened for Owner/SP only; vendor path byte-identical; NO RBAC
+    weakened (permission keys still gate; campus set service-resolved, SP cross-institution guarded); no 02_DESIGN change.
+  Mobile Owner/SP Projects/Studio screens still honest-blocked pending their own mobile-lane wiring to the now-live routes.
+HEADLINE 2 — S-STAFF independently re-verified + FALSE vehicle corrected (docs-only):
+  The run-64 closure credited MIGRATION 0012 as the vehicle granting staff student.view/staff.view/report.view_scoped.
+  Re-verified live (:5433) + read-only migration grep: 0012 does NOT grant these to staff (targets
+  coordinator/admin/teacher); canonical 04_DATABASE/migrations grants staff ONLY courier keys (0010); NO committed
+  migration grants staff the read keys. TRUE vehicle = migrations_chain_draft/0040_staff_school_wide_read_keys.sql
+  (git-committed b49b0c0, run 15) - a DRAFT granting exactly the 3 READ keys to staff (additive/idempotent/READ-ONLY per
+  the owner's 9-Dec decision), applied to the live DB by hand, NOT in the canonical chain. Live role_permissions probe
+  confirms staff DOES hold the 3 keys -> the owner's grant decision STANDS + is LIVE. Corrected the register
+  (never-erase) + SURFACED A DRIFT FINDING (§1.8): the live DB carries a staff grant the canonical committed chain
+  cannot reproduce on a fresh apply. Owner picks: (A) PROMOTE draft 0040 into canonical migrations [RECOMMENDED] or
+  (B) REVERT the live grant + keep C73-narrow. NO SQL/code change by run 66 (docs-only correction + finding).
+  pgmigrations ledger table EMPTY (= plain-SQL apply chain, no ledger).
+
+Respected NOT touched: sibling in-flight mobile owner_app/owner_screens/commerce.service/school-data.service (all ` M`);
+02_DESIGN. Edited: 6 ODR-3 backend files (committed cfed173) + tracker docs (QUEUE P1-6+S-STAFF / REGISTER S-STAFF /
+CHECKPOINT run-66 / STATUS RUN 66 / LEDGER SGR-077 / this LOCK).
+Blockers: ONE open owner item = S-STAFF drift A/B pick (ODR-3 CLOSED). P1-5 retention PROVISIONAL 14-day;
+ODR-1/2 covered §20.3/§20.4; ODR-4 resolved. VC unchanged 27/37 ~73% (no §23.9 flip). SGR-077 filed.
+Next run: owner ruling on S-STAFF drift (A/B); re-check sibling StatusFilterScreen landing; mobile-lane wiring of
+Owner/SP Projects/Studio screens to the live ODR-3 routes; another backend sweep ONLY if NEW tracked src lands.
+Directive §17.1 SHA aa15ff31…438d2f UNCHANGED. STATUS RUNNING, REAL_DATA_LOADED NO.
 Directive §17.1 SHA aa15ff31…438d2f UNCHANGED (sha256sum re-verified 06:41).
 
 WHAT RUN-63 DID (systematic-debugging + verification-before-completion):
