@@ -20,7 +20,7 @@ None (this is a verification report; the repair itself is Reports 2-4).
 | Backend :3000 probe | **BLOCKED** — HTTP 000, no listener (backend not running this session) |
 | Prod Railway health | **PASS** — HTTP 200 (read-only health, no writes) |
 | Safe test DB | **BLOCKED** — no safe test DB exists (§17.3 client-only mode; local :5433 holds demo data — treat as possibly real per §17.3.1, never write) |
-| Role-account logins | VERIFIED previously (11 demo `@demo.edumid` users, pw EdumidDemo@123; DEMO100/DEMOV1) — but no live workflow run this session |
+| Role-account logins | VERIFIED previously (11 demo `@demo.edumid` users; DEMO100/DEMOV1) — but no live workflow run this session. Credentials are NOT recorded here (guardrail 1.9: no credentials in artifacts) — they are seeded by `03_SOURCE_CODE/backend/seed-mc-demo.js` + `03_SOURCE_CODE/backend/scripts/seed-demo-*.js`, which are the single source of truth for the demo logins. |
 
 **E2E workflows: BLOCKED 0 PASS / N NOT RUN.** Not a code failure — a prerequisite blocker (backend start + safe test DB).
 

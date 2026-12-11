@@ -1,7 +1,7 @@
-SESSION: run 85/85b/85c/85d continuation (Principal night run) — PHASE COMPLETE (achievable scope), NOT full COMPLETE.
-STATUS: RUNNING (achievable scope done; Principal sub-status NOT COMPLETE — items remain).
-HEARTBEAT: 2026-12-11T23:59:00 IST (STALE — run done, claimable by the next session per report §9).
-HEAD: 8600e89 (tracker 85d) -> ee06477 -> 2c03340/e3c772b + sibling 0c93d1e.
-STATE: Backend 500-class FULLY FIXED (reprint D1 owner + corrections D-10 + proofs D-11 this run). e2e journeys 20/20. Mobile committed-HEAD 303/303. Real-device build+install+run SUCCESS (UI drive blocked: keyguard locked).
+SESSION: run 86 continuation — directive §21.6 non-gated deliverables (docs/security)
+STATUS: RUNNING (two §21.6 deliverables done this run; build items remain gated on sibling/owner/device)
+HEARTBEAT: 2026-12-12T03:20:00 IST (RUNNING)
+HEAD: c9913ec on arrival (run-85d lock-release docs); no code commit this run — tracker/security docs only.
+STATE: §21.2(4) RBAC E2E report demo-pw REDACTED (guardrail 1.9; verify E2E_pw_hits=0). §21.3(3) Deployment Request PREPARED (PROJECT_TRACKER/DEPLOYMENT_REQUEST_2026-12-12.md; migrations-THEN-code order; 16 migrations 0038-0053 verified on disk). VC unchanged 27/37 ~73%. Backend run-85b + mobile run-85d (303/303) still authoritative (§17.9: no new committed src).
 BLOCKERS: D-12 family (10 school-data routes) + new-request defect #2 -> sibling's UNCOMMITTED school-data.service.ts / principal_forms.dart. Device UI verify -> phone keyguard locked (owner unlock). P17 -> Razorpay keys. Phase B -> owner migration 0038 first.
 HANDOFF: Next session resumes per PROJECT_TRACKER/PRINCIPAL_APP/OVERNIGHT_REPORT.md §9. Claim this lock after staleness (or owner releases). Do NOT touch the sibling's dirty school-data.service.ts / principal_*.dart / api.dart / local_db.dart / teacher_home_hero_live_test.dart.
