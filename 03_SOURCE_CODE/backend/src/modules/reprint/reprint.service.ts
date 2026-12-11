@@ -105,6 +105,20 @@ export class ReprintService {
 
   // ───────────────────────── actor helpers ─────────────────────────
 
+  /**
+   * UUID-format guard (empty-not-leak convention). A garbage / non-UUID `:id`
+   * path param must 404 (NotFoundException) BEFORE it reaches pg — otherwise the
+   * `WHERE r.id = $N` predicate throws `invalid input syntax for type uuid` and
+   * the route returns 500. Applied at the TOP of every `:id` mutation, before
+   * the role checks, so the 404 is deterministic for every caller. Mirrors the
+   * complaints `loadOwn` guard (3c63a7f) and school-data tracking guard (ce6bb0a).
+   */
+  private assertUuidId(id: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    }
+  }
+
   private isSuperAdmin(user: AuthedUser): boolean {
     return user?.role === 'super_admin';
   }
@@ -478,6 +492,7 @@ export class ReprintService {
    * reprint has no school step.
    */
   async schoolApprove(user: AuthedUser, id: string, dto: SchoolApproveReprintDto = {}) {
+    this.assertUuidId(id);
     if (!this.isClient(user) && !this.isSuperAdmin(user)) {
       throw new ForbiddenException({
         code: 'SCHOOL_APPROVE_NOT_PERMITTED',
@@ -525,6 +540,7 @@ export class ReprintService {
    * reprint already approved/billed/rejected/cancelled cannot be cancelled.
    */
   async cancel(user: AuthedUser, id: string, dto: CancelReprintDto) {
+    this.assertUuidId(id);
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const rr = await this.pool.query(
@@ -569,6 +585,7 @@ export class ReprintService {
    * assigned vendor's own print manager; admin_print → the Admin/Platform Print Manager).
    */
   async releaseProduction(user: AuthedUser, id: string) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'RELEASE_NOT_PERMITTED',
@@ -687,6 +704,7 @@ export class ReprintService {
    * Re-resolving an already-decided reprint is an ADJUSTMENT and is audited (C31).
    */
   async resolve(user: AuthedUser, id: string, dto: ResolveReprintDto) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'RESOLVE_NOT_PERMITTED',
@@ -881,6 +899,7 @@ export class ReprintService {
    * reprint raises no invoice — nothing is charged to the school (C38).
    */
   async bill(user: AuthedUser, id: string, dto: BillReprintDto) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'BILL_NOT_PERMITTED',
