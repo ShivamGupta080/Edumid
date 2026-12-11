@@ -1,5 +1,5 @@
 SESSION: directive run 81 (2026-12-11 IST, 19:5x–20:2x) — claimed run-80's RELEASED lock (RUN COMPLETE, heartbeat mtime 19:22:38 → claimable at 19:54)
-STATUS: RUN COMPLETE (RELEASED ~20:2x IST)
+STATUS: RUN COMPLETE (RELEASED ~20:2x IST) — docs commits 0519d1a (run-81 bookkeeping + 2d80282 test coverage) + fa0e835 (committed-HEAD re-baseline 296/296 after sibling dad8b51)
 HEARTBEAT: 2026-12-11T20:2x IST
 HEAD: ec8b344 on arrival; committed 2d80282 (test-only) this run; code HEAD cf0c93d unchanged
 Directive §17.1 SHA aa15ff31…438d2f re-verified UNCHANGED this run (sha256sum).
