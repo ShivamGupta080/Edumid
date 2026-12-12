@@ -44,6 +44,11 @@ dependencies:
   latlong2: ^0.9.1
   # Share the exported report CSV via the Android share sheet (real file, C28).
   share_plus: ^10.1.4
+  # Persist the session across app restart / browser refresh (D-021 auth fix).
+  # Works on Android/iOS (native prefs) and web (localStorage). The refresh
+  # token is rotated server-side; we store it locally so a refresh restores the
+  # session instead of forcing a re-login.
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   flutter_test:
