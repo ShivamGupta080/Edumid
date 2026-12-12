@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { FinanceService, InitiatePaymentDto } from './finance.service';
 
 /**
@@ -10,9 +10,13 @@ import { FinanceService, InitiatePaymentDto } from './finance.service';
 describe('FinanceService — Razorpay outbound intent', () => {
   type Handler = (sql: string, params: any[]) => { rows?: any[]; rowCount?: number } | undefined;
 
-  const vendor = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
+  /** Valid UUIDs — the initiatePayment :invoiceId path is UUID-guarded (garbage → 404), so fixtures must be real UUIDs. */
+  const VENDOR_UUID = '5f0c2e7a-1b3d-4e8f-9a20-6c1d2e3f4a5b';
+  const INV_UUID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+
+  const vendor = { sub: 'user-v1', role: 'vendor_admin', vendor: VENDOR_UUID, client: null };
   const INV = {
-    id: 'inv-1',
+    id: INV_UUID,
     invoice_no: 'INV100001',
     status: 'issued',
     amount: '3500',
@@ -77,7 +81,7 @@ describe('FinanceService — Razorpay outbound intent', () => {
     const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
 
     const dto: InitiatePaymentDto = { amount: 3500, currency: 'INR', gateway: 'razorpay', gateway_ref: 'rzp_custom_ref' };
-    const res = await svc.initiatePayment(vendor, 'inv-1', dto);
+    const res = await svc.initiatePayment(vendor, INV_UUID, dto);
 
     const ins = pool.calls.find((c) => c.sql.includes('INTO payments'))!;
     expect(ins.params[3]).toBe('rzp_custom_ref'); // client-supplied, unchanged
@@ -89,7 +93,7 @@ describe('FinanceService — Razorpay outbound intent', () => {
     const pool = mockPool(intentHandlers());
     const { gateway } = fakeGateway();
     const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
-    await expect(svc.initiatePayment(vendor, 'inv-1', { amount: 3500 } as any)).rejects.toThrow(BadRequestException);
+    await expect(svc.initiatePayment(vendor, INV_UUID, { amount: 3500 } as any)).rejects.toThrow(BadRequestException);
     expect(gateway.createPaymentLink).not.toHaveBeenCalled();
     expect(pool.calls.some((c) => c.sql.includes('INTO payments'))).toBe(false);
   });
@@ -100,7 +104,7 @@ describe('FinanceService — Razorpay outbound intent', () => {
     const svc = new FinanceService(pool as any, enabledPayments as any, gateway as any);
 
     // No client gateway_ref — the server generates it (outbound).
-    const res = await svc.initiatePayment(vendor, 'inv-1', { amount: 3500, currency: 'INR' });
+    const res = await svc.initiatePayment(vendor, INV_UUID, { amount: 3500, currency: 'INR' });
 
     expect(gateway.createPaymentLink).toHaveBeenCalledTimes(1);
     const args = gateway.createPaymentLink.mock.calls[0][0];
@@ -108,7 +112,7 @@ describe('FinanceService — Razorpay outbound intent', () => {
     expect(args.currency).toBe('INR');
     expect(args.customer).toEqual({ name: 'Sunrise Public School' });
     expect(args.orderRef).toBe('INV100001'); // invoice number correlation ref
-    expect(args.callbackUrl).toMatch(/^https:\/\/www\.edumid\.com\/payment\/inv-1$/);
+    expect(args.callbackUrl).toBe(`https://www.edumid.com/payment/${INV_UUID}`);
 
     const ins = pool.calls.find((c) => c.sql.includes('INTO payments'))!;
     expect(ins.params[3]).toBe('plink_test'); // gateway_ref = the link id
@@ -119,9 +123,72 @@ describe('FinanceService — Razorpay outbound intent', () => {
     const pool = mockPool(intentHandlers({ status: 'paid' }));
     const { gateway } = fakeGateway();
     const svc = new FinanceService(pool as any, enabledPayments as any, gateway as any);
-    await expect(svc.initiatePayment(vendor, 'inv-1', { amount: 3500 } as any)).rejects.toThrow(BadRequestException);
+    await expect(svc.initiatePayment(vendor, INV_UUID, { amount: 3500 } as any)).rejects.toThrow(BadRequestException);
     expect(gateway.createPaymentLink).not.toHaveBeenCalled();
     expect(pool.calls.some((c) => c.sql.includes('INTO payments'))).toBe(false);
+  });
+
+  // --- D-21 malformed-id guards (garbage :invoiceId → 404, never pg 22P02 → 500) ---
+
+  it('GUARD → garbage :invoiceId → 404 INVOICE_NOT_FOUND, pool.query NEVER reached', async () => {
+    const pool = mockPool(intentHandlers());
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    await expect(svc.initiatePayment(vendor, 'not-a-uuid', { amount: 3500 } as any))
+      .rejects.toThrow(NotFoundException);
+    // The scoped invoice SELECT must NEVER run on a garbage id (empty-not-leak: no pg 22P02 → 500).
+    expect(pool.query).not.toHaveBeenCalled();
+    expect(pool.calls.some((c) => c.sql.includes('FROM invoices'))).toBe(false);
+  });
+
+  it('GUARD → truncated / zzz invoiceId variants → 404, query never reached', async () => {
+    for (const bad of ['zzz', 'a1b2c3d4-e5f6-4a7b-8c9d', '']) {
+      const pool = mockPool(intentHandlers());
+      const { gateway } = fakeGateway();
+      const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+      await expect(svc.initiatePayment(vendor, bad, { amount: 3500 } as any))
+        .rejects.toThrow(NotFoundException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+  });
+
+  it('GUARD → valid-format-nonexistent invoiceId DOES reach pg (no over-block) → 404 INVOICE_NOT_FOUND', async () => {
+    const pool = mockPool([]); // no handlers → every query returns empty rows
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    await expect(svc.initiatePayment(vendor, INV_UUID, { amount: 3500 } as any))
+      .rejects.toThrow(NotFoundException);
+    expect(pool.calls.some((c) => c.sql.includes('FROM invoices'))).toBe(true); // reached the scoped SELECT
+  });
+
+  it('GUARD → non-vendor caller is denied by ROLE (403) before the id guard (no id-oracle)', async () => {
+    const pool = mockPool(intentHandlers());
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    const noVendor = { sub: 'u', role: 'school_admin', vendor: null, client: 'client-1' };
+    await expect(svc.initiatePayment(noVendor as any, 'not-a-uuid', { amount: 3500 } as any))
+      .rejects.toThrow(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled(); // role 403 outranks the guard → never reached the id check
+  });
+
+  it('GUARD (client path) → garbage dto.invoice_id → 404, pool.query NEVER reached', async () => {
+    const pool = mockPool([]);
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    const clientUser = { sub: 'u', role: 'school_admin', vendor: null, client: 'client-1' };
+    await expect(svc.initiatePaymentForClient(clientUser as any, { invoice_id: 'not-a-uuid', amount: 3500 } as any))
+      .rejects.toThrow(NotFoundException);
+    expect(pool.query).not.toHaveBeenCalled(); // guard short-circuits before the tenant SELECT
+  });
+
+  it('GUARD (client path) → missing invoice_id still → 400 VALIDATION (presence check precedes the guard)', async () => {
+    const pool = mockPool([]);
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    const clientUser = { sub: 'u', role: 'school_admin', vendor: null, client: 'client-1' };
+    await expect(svc.initiatePaymentForClient(clientUser as any, { amount: 3500 } as any))
+      .rejects.toThrow(BadRequestException);
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });
 
