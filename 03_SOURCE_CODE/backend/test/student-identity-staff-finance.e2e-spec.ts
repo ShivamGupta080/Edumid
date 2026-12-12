@@ -656,4 +656,51 @@ describe('Student identity + staff + principal finance (e2e)', () => {
       .get('/api/v1/parent/wards').set('Authorization', `Bearer ${student.token}`);
     expect(res.status).toBe(403);
   });
+
+  // --- 3f1124e: GET /api/identity/my-vcard (digital V-card for every role) ---
+
+  it('a linked student gets their own digital V-card via /identity/my-vcard', async () => {
+    const { clientId } = await seedSchool('mv1');
+    const studentId = await seedStudent(clientId, 'MV-1001');
+    const { token } = await seedSchoolUser(clientId, 'student', studentId); // user.id = student.id
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/identity/my-vcard').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.kind).toBe('student');
+    expect(res.body.data.person.name).toBe('Ada Lovelace');
+    expect(res.body.data.person.role).toBe('student');
+    expect(typeof res.body.data.token).toBe('string');
+    expect(res.body.data.token).toContain('.');
+    expect(res.body.data.url).toContain(`/api/identity/vcard/${res.body.data.token}`);
+    expect(res.body.data.school).toBeTruthy();
+    // NOTE: the minted token's PUBLIC card resolves only when the school has a
+    // card design (getCardBundle). A fresh seed school has none → the public
+    // vcard honestly 404s there; the demo school (with a design) round-trips 200
+    // — proven live (E3 run 111). This test covers the NEW endpoint's contract.
+  });
+
+  it('a school_admin gets their own staff V-card via /identity/my-vcard', async () => {
+    const { clientId } = await seedSchool('mv2');
+    const { token } = await seedSchoolUser(clientId, 'school_admin');
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/identity/my-vcard').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.kind).toBe('staff');
+    expect(res.body.data.person.role).toBe('school_admin');
+    expect(typeof res.body.data.token).toBe('string');
+  });
+
+  it('a student account with NO linked students row gets 404 STUDENT_NOT_FOUND', async () => {
+    // The demo-data gap contract: a floating student account (no matching
+    // students.id) must 404, never 500 — the honest empty-not-leak shape.
+    const { clientId } = await seedSchool('mv3');
+    const { token } = await seedSchoolUser(clientId, 'student'); // random id, no students row
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/identity/my-vcard').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('STUDENT_NOT_FOUND');
+  });
 });
