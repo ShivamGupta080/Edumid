@@ -4,7 +4,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { CardsService } from '../cards/cards.service';
 import { buildIdCardPdf, buildIdCardBatchPdf, buildIdCardClassesPdf, IdCardBatchCard } from './id-card.pdf';
-import { mintCardToken, tokenHash, verifyCardToken } from './card-token';
+import { CardTokenKind, mintCardToken, mintIdentityToken, tokenHash, verifyCardToken } from './card-token';
 
 /** UUID format guard — a garbage id must 404, never raise a PG invalid-uuid 500. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -364,7 +364,7 @@ export class StudentIdentityService {
     if (await this.isTokenRevoked(token)) return null;
     const kind = payload.kind ?? 'student';
     return kind === 'staff'
-      ? this.getStaffVcard(payload.sid, payload.cid)
+      ? this.getStaffVcard(payload.sid, payload.cid, token)
       : this.getStudentVcard(payload.sid, payload.cid, token);
   }
 
@@ -430,7 +430,7 @@ export class StudentIdentityService {
   }
 
   /** Staff/teacher V-card: identification projection (role/designation + photo). */
-  private async getStaffVcard(userId: string, clientId: string): Promise<Record<string, unknown> | null> {
+  private async getStaffVcard(userId: string, clientId: string, token: string): Promise<Record<string, unknown> | null> {
     const u = await this.pool.query(
       `SELECT u.id, u.full_name, u.email, u.status,
               (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -458,6 +458,70 @@ export class StudentIdentityService {
           { key: 'staff_id', text: row.id },
         ],
         school: await this.schoolBranding(clientId),
+        verification_url: `/api/identity/vcard/${token}`,
+      },
+    };
+  }
+
+  /**
+   * GET /api/identity/my-vcard — the CALLER's own digital V-card (student OR
+   * staff). Mints a fresh card token for the caller and returns the person's
+   * LIVE data + school branding (the school's selected design from
+   * `vcard_profile`) + the encrypted share URL. Any authenticated role can call
+   * it: a student resolves to their own record (user.sub = student id), every
+   * other role (teacher/principal/staff/…) resolves as kind='staff'.
+   */
+  async getMyVcard(user: AuthedUser): Promise<Record<string, unknown>> {
+    const cid = user.client;
+    if (!cid) throw new NotFoundException({ code: 'NO_SCOPE', message: 'No tenant scope' });
+    const kind: CardTokenKind = user.role === 'student' ? 'student' : 'staff';
+    const token = mintIdentityToken(user.sub, cid, kind);
+    let person: Record<string, unknown>;
+    if (kind === 'student') {
+      const r = await this.pool.query(
+        `SELECT id, full_name, admission_no, roll_no, profile
+           FROM students
+          WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL AND status = 'active'`,
+        [user.sub, cid],
+      );
+      if (!r.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      const st = r.rows[0];
+      const prof = (st.profile ?? {}) as Record<string, unknown>;
+      person = {
+        id: st.id,
+        name: st.full_name ?? '',
+        admission_no: st.admission_no ?? '',
+        roll_no: st.roll_no ?? 0,
+        role: 'student',
+        photo_url: (prof.photo_url as string) ?? null,
+      };
+    } else {
+      const u = await this.pool.query(
+        `SELECT u.id, u.full_name, u.email,
+                (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id LIMIT 1) AS role_key
+           FROM users u
+          WHERE u.id = $1 AND u.client_id = $2 AND u.status = 'active'`,
+        [user.sub, cid],
+      );
+      if (!u.rows.length) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+      const row = u.rows[0];
+      person = {
+        id: row.id,
+        name: row.full_name ?? '',
+        role: row.role_key ?? user.role,
+        staff_id: row.id,
+        email: row.email ?? null,
+        photo_url: null,
+      };
+    }
+    return {
+      data: {
+        kind,
+        token,
+        url: `/api/identity/vcard/${token}`,
+        person,
+        school: await this.schoolBranding(cid),
       },
     };
   }

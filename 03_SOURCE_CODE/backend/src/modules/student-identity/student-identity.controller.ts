@@ -141,6 +141,17 @@ export class StudentIdentityController {
   }
 
   /**
+   * GET /api/identity/my-vcard — the CALLER's own digital V-card. Client-scoped:
+   * mints a fresh card token for the logged-in user (student OR staff), returns
+   * the person's live data + the school's selected design + the encrypted URL.
+   */
+  @Get('identity/my-vcard')
+  @RequireScope('client')
+  async myVcard(@Req() req: any) {
+    return this.identity.getMyVcard(req.user);
+  }
+
+  /**
    * POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR link.
    * Client-scoped: the caller may only revoke tokens belonging to their own
    * school. A revoked link returns 401 on the public verify/vcard endpoints.
