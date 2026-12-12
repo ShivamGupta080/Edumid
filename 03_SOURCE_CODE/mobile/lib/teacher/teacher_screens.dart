@@ -2694,16 +2694,85 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Data Home (school data landing — assigned-classes scope)
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherDataHomeScreen extends StatelessWidget {
-  const TeacherDataHomeScreen({super.key, required this.onOpen});
+class TeacherDataHomeScreen extends StatefulWidget {
+  const TeacherDataHomeScreen({super.key, required this.onOpen, this.api});
   final void Function(String route) onOpen;
+  final Api? api;
+
+  @override
+  State<TeacherDataHomeScreen> createState() => _TeacherDataHomeScreenState();
+}
+
+class _TeacherDataHomeScreenState extends State<TeacherDataHomeScreen> {
+  Map<String, dynamic>? _overview;
+  List<dynamic> _classes = const [];
+  List<dynamic> _students = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// LIVE data home: GET /school/overview (school name) + GET /teacher/classes
+  /// (assigned classes) + GET /teacher/students (roster in those classes). Any
+  /// endpoint that fails resolves to its honest empty — the hero then renders
+  /// the em-dash (C28), never the [TData] sample.
+  Future<void> _load() async {
+    final api = widget.api;
+    Map<String, dynamic>? ov;
+    List<dynamic> cl = const [];
+    List<dynamic> st = const [];
+    if (api != null) {
+      try {
+        ov = await api.schoolOverview();
+      } catch (_) {
+        ov = null;
+      }
+      try {
+        cl = await api.teacherClasses();
+      } catch (_) {
+        cl = const [];
+      }
+      try {
+        st = await api.teacherStudents();
+      } catch (_) {
+        st = const [];
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _overview = ov;
+      _classes = cl;
+      _students = st;
+      _loading = false;
+    });
+  }
+
+  String get _schoolName {
+    final s = _overview?['schoolName'];
+    return (s is String && s.trim().isNotEmpty) ? s : '\u2014';
+  }
+
+  List<String> get _classNames => [
+        for (final c in _classes)
+          if (c is Map && '${c['name'] ?? c['classScope'] ?? ''}'.isNotEmpty)
+            '${c['name'] ?? c['classScope']}',
+      ];
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final nStudents = TData.inScope.length;
-    final nClasses = TData.assignedClasses.length;
-    return ListView(
+    final nStudents = _students.length;
+    final nClasses = _classes.length;
+    if (_loading) {
+      return const Padding(
+          padding: EdgeInsets.all(16), child: PrSkeletonList());
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionCard(
@@ -2728,17 +2797,21 @@ class TeacherDataHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(TData.school,
+                      Text(_schoolName,
                           style: TextStyle(
                               fontSize: M3Type.listTitle,
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
                       Text(
-                          '${TData.campus} \u00b7 ${TData.classes.join(', ')}',
-                          style: TextStyle(
-                              fontSize: M3Type.listSub,
-                              color: cs.onSurfaceVariant)),
-                    ],
+                        _classNames.isEmpty
+                            ? 'No assigned classes'
+                            : _classNames.join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: M3Type.listSub,
+                            color: cs.onSurfaceVariant)),
+                      ],
                   ),
                 ),
               ],
@@ -2748,7 +2821,7 @@ class TeacherDataHomeScreen extends StatelessWidget {
               children: [
                 _stat(context, '$nStudents', 'Students'),
                 _stat(context, '$nClasses', 'Classes'),
-                _stat(context, '${TData.classes.length}', 'My Classes'),
+                _stat(context, '$nClasses', 'My Classes'),
               ],
             ),
           ],
@@ -2756,16 +2829,17 @@ class TeacherDataHomeScreen extends StatelessWidget {
         SectionHead('Data Sections', marginTop: 18),
         const SizedBox(height: 6),
         _card(context, 'classes', Icons.school_outlined, 'Classes', '$nClasses',
-            () => onOpen('classes')),
+            () => widget.onOpen('classes')),
         const SizedBox(height: 10),
         _card(context, 'students', Icons.groups_outlined, 'Students',
-            '$nStudents', () => onOpen('students')),
+            '$nStudents', () => widget.onOpen('students')),
         Text(
             'Assigned-classes scope only (C24 \u00b7 BR-047) \u00b7 students of your '
             'classes \u00b7 C28 privacy fields hidden.',
             style: TextStyle(
                 fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
+      ),
     );
   }
 

@@ -117,7 +117,7 @@ class _TeacherAppState extends State<TeacherApp> {
             classes: _liveClasses,
             live: _liveFetched && _liveClasses.isNotEmpty,
             api: widget.api),
-        'datahome' => TeacherDataHomeScreen(onOpen: _go),
+        'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
@@ -262,6 +262,7 @@ class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _proofs = const [];
   List<dynamic> _classes = const [];
+  List<dynamic> _verify = const [];
 
   @override
   void initState() {
@@ -274,6 +275,7 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> st = const [];
     List<dynamic> pf = const [];
     List<dynamic> cl = const [];
+    List<dynamic> vf = const [];
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
@@ -294,18 +296,25 @@ class _HomeHostState extends State<_HomeHost> {
     } catch (_) {
       // classes: best-effort; fall back to TData.
     }
+    try {
+      vf = await widget.api.teacherVerifyQueue();
+    } catch (_) {
+      // verify: best-effort; fall back to TData.
+    }
     if (!mounted) return;
     widget.onLive(st, pf, cl);
     setState(() {
       _overview = ov;
       _proofs = pf;
       _classes = cl;
+      _verify = vf;
     });
   }
 
   int get _attPending =>
       _classes.isEmpty ? TData.assignedClasses.length : _classes.length;
-  int get _verPending => TData.verifyQueue.length;
+  int get _verPending =>
+      _verify.isEmpty ? TData.verifyQueue.length : _verify.length;
   int get _proofPending =>
       _proofs.isEmpty ? TData.proofQueue.length : _proofs.length;
 
