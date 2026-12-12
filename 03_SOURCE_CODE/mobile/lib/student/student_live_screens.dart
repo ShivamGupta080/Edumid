@@ -1,10 +1,11 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../principal/principal_widgets.dart';
+import 'pdf_download.dart' as dl;
 import 'student_data.dart';
 
 /// LIVE student screens — wired to the endpoints whose guard provably permits
@@ -94,13 +95,13 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
     try {
       final bytes = await widget.api.studentIdCardPdf();
       final name = 'id-card-${_student['admission_no'] ?? 'student'}.pdf';
-      final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
-      await f.writeAsBytes(bytes, flush: true);
+      final saved = await dl.downloadBytes(
+          bytes, name, 'application/pdf'); // web: Blob download; mobile: temp file
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-              'Watermarked Digital Copy saved (${bytes.length} bytes) → ${f.path}')));
+              'Watermarked Digital Copy ready (${bytes.length} bytes) → $saved')));
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -419,12 +420,17 @@ class _StudentVcardLiveScreenState extends State<StudentVcardLiveScreen> {
           'save.');
       return;
     }
-    final name = '${(stu.name).replaceAll(' ', '_')}.vcf';
-    final f = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
-    await f.writeAsString(vcf, flush: true);
+    // Prefer the real name from the server's FN field; fall back to a neutral
+    // filename (the prototype mock `stu.name` is design-only per §2).
+    final fn = RegExp(r'^FN:(.+)$', multiLine: true).firstMatch(vcf);
+    final person =
+        (fn?.group(1)?.trim().isNotEmpty ?? false) ? fn!.group(1)!.trim() : 'contact_card';
+    final name = '${person.replaceAll(RegExp(r'\s+'), '_')}.vcf';
+    final saved = await dl.downloadBytes(
+        utf8.encode(vcf), name, 'text/vcard'); // web: Blob; mobile: temp file
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Contact card saved → ${f.path}')));
+        SnackBar(content: Text('Contact card ready → $saved')));
   }
 
   @override
