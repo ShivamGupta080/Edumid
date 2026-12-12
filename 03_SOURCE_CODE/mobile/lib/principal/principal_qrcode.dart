@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import '../api.dart';
 
 /// School-branded QR generator — a faithful port of the prototype's
 /// `QA_qrSvg()` quick action (route `qr`): a deterministic 21×21 module grid
@@ -13,7 +14,8 @@ import '../m3/m3_theme.dart';
 /// re-tinted by a selectable brand colour. Exports to PNG (canvas render) or
 /// SVG (string) into the app temp directory.
 class QrCodeScreen extends StatefulWidget {
-  const QrCodeScreen({super.key});
+  const QrCodeScreen({super.key, required this.api});
+  final Api api;
 
   /// 21×21 deterministic QR module grid (port of prototype `QA_qrSvg`).
   /// [seed] varies the data modules — default 7 (QR screen); the social story
@@ -61,6 +63,51 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
   Color _brand = _brands.first;
   final GlobalKey _qrKey = GlobalKey();
   bool _busy = false;
+  String _schoolName = 'Green Valley Public School';
+  String _shareUrl = 'app.edumid.com/s/green-valley';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBranding();
+  }
+
+  /// Fetch the school's real branding (name + brandColor from the V-Card
+  /// profile) and the real share link, so the QR carries school identity.
+  Future<void> _loadBranding() async {
+    try {
+      final profile = await widget.api.schoolVcardProfile();
+      final name = profile['name'];
+      if (name is String && name.trim().isNotEmpty) {
+        _schoolName = name.trim();
+      }
+      final bc = profile['brandColor'];
+      if (bc is String && bc.isNotEmpty) {
+        final c = _hexColor(bc);
+        if (c != null) {
+          if (!_brands.contains(c)) _brand = c;
+          _brand = c;
+        }
+      }
+      final share = await widget.api.schoolShareLink();
+      final url = share['url'];
+      if (url is String && url.isNotEmpty) {
+        _shareUrl = url.replaceFirst(RegExp(r'^https?://'), '');
+      }
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Branding is a nicety — fall back to defaults on any failure.
+    }
+  }
+
+  static Color? _hexColor(String hex) {
+    var h = hex.trim().replaceFirst('#', '');
+    if (h.length == 6) h = 'ff$h';
+    if (h.length != 8) return null;
+    final v = int.tryParse(h, radix: 16);
+    if (v == null) return null;
+    return Color(v);
+  }
 
   String get _hex {
     String h(int v) => v.toRadixString(16).padLeft(2, '0');
@@ -173,15 +220,16 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
         Center(
           child: Column(
             children: [
-              const Text(
-                'Green Valley Public School',
+              Text(
+                _schoolName,
                 style: TextStyle(
                   fontSize: M3Type.listTitle,
                   fontWeight: FontWeight.w600,
+                  color: cs.onSurface,
                 ),
               ),
               Text(
-                'app.edumid.com/s/green-valley',
+                _shareUrl,
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
               ),
             ],

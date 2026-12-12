@@ -236,15 +236,76 @@ class _AssignClassTeacherState extends State<AssignClassTeacherScreen> {
 /// Share Web App Link quick action — port of the prototype's `share` sheet:
 /// copyable public link, share targets, and an optional link-expiry switch.
 class ShareWebAppLinkScreen extends StatefulWidget {
-  const ShareWebAppLinkScreen({super.key});
+  const ShareWebAppLinkScreen({super.key, required this.api});
+  final Api api;
 
   @override
   State<ShareWebAppLinkScreen> createState() => _ShareWebAppLinkState();
 }
 
 class _ShareWebAppLinkState extends State<ShareWebAppLinkScreen> {
-  static const String _url = 'https://app.edumid.com/s/sunrise-public';
+  String _url = 'Loading…';
+  bool _loading = true;
+  String? _error;
   bool _expiry = false;
+  int _expiryDays = 7;
+  String? _expiresAt;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await widget.api.schoolShareLink();
+      if (!mounted) return;
+      setState(() {
+        _url = d['url'] as String? ?? '…';
+        _expiry = d['expiryEnabled'] == true;
+        _expiryDays = (d['expiryDays'] as num?)?.toInt() ?? 7;
+        _expiresAt = d['expiresAt'] as String?;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Link load failed — retry';
+      });
+    }
+  }
+
+  Future<void> _saveExpiry(bool enabled) async {
+    setState(() {
+      _saving = true;
+      _expiry = enabled;
+    });
+    try {
+      final d = await widget.api
+          .updateSchoolShareLink({'expiryEnabled': enabled, 'expiryDays': _expiryDays});
+      if (!mounted) return;
+      setState(() {
+        _expiresAt = d['expiresAt'] as String?;
+        _expiryDays = (d['expiryDays'] as num?)?.toInt() ?? _expiryDays;
+        _saving = false;
+      });
+      _toast(enabled ? 'Link expiry enabled' : 'Link expiry disabled');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _expiry = !enabled;
+        _saving = false;
+      });
+      _toast('Expiry update failed');
+    }
+  }
 
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -254,8 +315,20 @@ class _ShareWebAppLinkState extends State<ShareWebAppLinkScreen> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(const ClipboardData(text: _url));
+    await Clipboard.setData(ClipboardData(text: _url));
     _toast('Link copied');
+  }
+
+  String get _expirySub {
+    if (!_expiry) return 'Disable access after $_expiryDays days';
+    if (_expiresAt != null) {
+      final t = DateTime.tryParse(_expiresAt!);
+      if (t != null) {
+        final d = '${t.day}/${t.month}/${t.year}';
+        return 'Link expires $d';
+      }
+    }
+    return 'Disable access after $_expiryDays days';
   }
 
   @override
@@ -273,22 +346,44 @@ class _ShareWebAppLinkState extends State<ShareWebAppLinkScreen> {
         SectionCard(
           flat: true,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    _url,
-                    style: TextStyle(fontSize: M3Type.listSub, color: cs.primary),
+            if (_loading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary),
                   ),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: _copy,
-                  icon: const Icon(Icons.copy_outlined, size: 18),
-                  label: const Text('Copy'),
-                ),
-              ],
-            ),
+              )
+            else if (_error != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(_error!,
+                        style: TextStyle(fontSize: M3Type.small, color: cs.error)),
+                  ),
+                  TextButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      _url,
+                      style: TextStyle(fontSize: M3Type.listSub, color: cs.primary),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: _copy,
+                    icon: const Icon(Icons.copy_outlined, size: 18),
+                    label: const Text('Copy'),
+                  ),
+                ],
+              ),
           ],
         ),
         const SizedBox(height: 16),
@@ -315,14 +410,24 @@ class _ShareWebAppLinkState extends State<ShareWebAppLinkScreen> {
                           style: TextStyle(
                               fontSize: M3Type.listTitle,
                               fontWeight: FontWeight.w600)),
-                      Text('Disable access after 7 days',
+                      Text(_expirySub,
                           style: TextStyle(
                               fontSize: M3Type.small,
                               color: cs.onSurfaceVariant)),
                     ],
                   ),
                 ),
-                Switch(value: _expiry, onChanged: (v) => setState(() => _expiry = v)),
+                if (_saving)
+                  const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  Switch(value: _expiry, onChanged: _saveExpiry),
               ],
             ),
           ],

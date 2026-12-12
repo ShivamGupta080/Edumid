@@ -56,4 +56,29 @@ export class SchoolVcardController {
   async designs() {
     return { data: this.vcard.getDesigns() };
   }
+
+  @Get('share-link')
+  @RequireScope('client')
+  async getShareLink(@Req() req: any) {
+    const user = req.user as AuthedUser;
+    if (!user.client) throw new UnauthorizedException({ code: 'NO_CLIENT', message: 'No campus scope' });
+    return { data: await this.vcard.getShareLink(user.client) };
+  }
+
+  @Put('share-link')
+  @RequireScope('client')
+  @RequirePermission('settings.manage')
+  async saveShareLink(@Req() req: any, @Body() body: Record<string, unknown>) {
+    const user = req.user as AuthedUser;
+    if (!user.client) throw new UnauthorizedException({ code: 'NO_CLIENT', message: 'No campus scope' });
+    try {
+      return { data: await this.vcard.saveShareLink(user.client, body ?? {}, user.sub) };
+    } catch (err) {
+      const code = (err as Error)?.message;
+      if (code === 'SHARE_EXPIRY_INVALID') {
+        throw new BadRequestException({ code, message: 'Expiry must be 1–365 days' });
+      }
+      throw err;
+    }
+  }
 }

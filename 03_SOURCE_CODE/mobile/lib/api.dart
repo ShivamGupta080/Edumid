@@ -959,6 +959,30 @@ class Api {
     throw Exception('school/vcard-designs ${r.statusCode} ${_errText(r)}');
   }
 
+  /// GET /school/share-link — the school's public share link (real web-app URL
+  /// + persisted expiry). `{url, expiryDays, expiryEnabled, expiresAt}`.
+  Future<Map<String, dynamic>> schoolShareLink() async {
+    final r = await _get('/school/share-link');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/share-link ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PUT /school/share-link — persist the expiry settings.
+  Future<Map<String, dynamic>> updateSchoolShareLink(
+      Map<String, dynamic> body) async {
+    final r = await _put('/school/share-link', body);
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/share-link ${r.statusCode} ${_errText(r)}');
+  }
+
   // ─── Commerce reads (C70 · C73 · C76 · C82 · C88 · C95) ────────────────────
 
   /// GET /client/orders — the caller's OWN school print orders.

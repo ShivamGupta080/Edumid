@@ -126,4 +126,60 @@ export class SchoolVcardService {
 
     return { ...profile, name };
   }
+
+  // ─── Share Web App Link (the Quick Action `share`) ────────────────────────
+  private static readonly SHARE_KEY = 'share_link';
+
+  /** The live public web-app base the share link points to. */
+  private webBase(): string {
+    return (process.env.WEB_APP_URL ||
+      'https://edumid-flutter-web-production.up.railway.app').replace(/\/$/, '');
+  }
+
+  /**
+   * GET /school/share-link — the school's public share link. Defaults to the
+   * live web app + this campus id; expiry is persisted in `share_link`.
+   * `expiresAt` is computed from `mintedAt + expiryDays` when expiry is on.
+   */
+  async getShareLink(clientId: string): Promise<Record<string, unknown>> {
+    const saved = await this.readSetting(clientId, SchoolVcardService.SHARE_KEY);
+    const s = (saved ?? {}) as Record<string, unknown>;
+    const url = String(s.url || `${this.webBase()}/?s=${clientId}`);
+    const expiryDays = Number(s.expiryDays || 7);
+    const expiryEnabled = Boolean(s.expiryEnabled);
+    let expiresAt: string | null = null;
+    if (expiryEnabled) {
+      const minted = s.mintedAt ? new Date(String(s.mintedAt)) : new Date();
+      expiresAt = new Date(minted.getTime() + expiryDays * 86400000).toISOString();
+    }
+    return { url, expiryDays, expiryEnabled, expiresAt };
+  }
+
+  /**
+   * PUT /school/share-link — persist the share-link settings (expiry). The
+   * URL itself is minted once and kept stable so the link stays valid.
+   */
+  async saveShareLink(
+    clientId: string,
+    body: Record<string, unknown>,
+    updatedBy: string,
+  ) {
+    const expiryEnabled = Boolean(body.expiryEnabled);
+    let expiryDays = Number(body.expiryDays || 7);
+    if (!Number.isFinite(expiryDays) || expiryDays < 1 || expiryDays > 365) {
+      throw new Error('SHARE_EXPIRY_INVALID');
+    }
+    expiryDays = Math.round(expiryDays);
+    const saved = await this.readSetting(clientId, SchoolVcardService.SHARE_KEY);
+    const s = (saved ?? {}) as Record<string, unknown>;
+    const mintedAt = s.mintedAt || new Date().toISOString();
+    const url = String(s.url || `${this.webBase()}/?s=${clientId}`);
+    await this.upsertSetting(
+      clientId,
+      SchoolVcardService.SHARE_KEY,
+      { url, expiryDays, expiryEnabled, mintedAt },
+      updatedBy,
+    );
+    return this.getShareLink(clientId);
+  }
 }

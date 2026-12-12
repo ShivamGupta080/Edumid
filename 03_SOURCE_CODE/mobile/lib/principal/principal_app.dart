@@ -181,9 +181,9 @@ class _PrincipalAppState extends State<PrincipalApp> {
             }),
         'addclass' => AddClassScreen(api: widget.api),
         'attalerts' => AttendanceAlertsScreen(api: widget.api),
-        'qrcode' => const QrCodeScreen(),
+        'qrcode' => QrCodeScreen(api: widget.api),
         'assignct' => AssignClassTeacherScreen(api: widget.api),
-        'sharelink' => const ShareWebAppLinkScreen(),
+        'sharelink' => ShareWebAppLinkScreen(api: widget.api),
         'student' => StudentDetailScreen(
             api: widget.api,
             onBack: _back,
