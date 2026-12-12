@@ -368,6 +368,90 @@ export class StudentIdentityService {
       : this.getStudentVcard(payload.sid, payload.cid, token);
   }
 
+  /** GET /api/identity/vcard/:token (Accept: text/html) — a self-contained
+   *  visual page that renders the digital V-card for a browser. The card is
+   *  built server-side from the SAME live data as the JSON endpoint, styled
+   *  with the school's selected V-card design (vcard_profile). No external
+   *  assets/fonts — offline-safe. */
+  async publicVcardPage(token: string): Promise<string> {
+    const result = await this.getPublicVcard(token);
+    if (!result) {
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V-Card · Invalid link</title></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:420px;width:100%;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:40px 28px;text-align:center">
+<div style="font-size:44px">🔗</div>
+<h1 style="font-size:20px;margin:12px 0 8px;color:#111827">Link invalid or expired</h1>
+<p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0">This digital V-card link is no longer valid. Ask the school for a fresh link, or scan the card's QR again.</p>
+</div></body></html>`;
+    }
+    const d = (result as any)?.data ?? result;
+    const person = (d.person ?? {}) as Record<string, unknown>;
+    const school = (d.school ?? {}) as Record<string, unknown>;
+    const fields = (d.fields ?? []) as Array<{ key: string; text: string }>;
+    const kind = (d.kind as string) ?? 'student';
+    const verificationUrl = (d.verification_url as string) ?? '';
+    const name = String(person.name ?? '');
+    const role = String(person.role ?? (kind === 'student' ? 'Student' : 'Staff'));
+    const sub = kind === 'student'
+      ? String(person.admission_no ?? '') || `Roll ${String(person.roll_no ?? '')}`
+      : String(person.staff_id ?? '') || String(person.email ?? '');
+    const logo = String(school.logo_url ?? '');
+    const schoolName = String(school.name ?? 'Institution');
+    const photo = String(person.photo_url ?? '');
+
+    // Design theme (school's vcard_profile) — defensively extracted.
+    let profile: Record<string, unknown> = {};
+    try {
+      const p = (school as any)?.profile;
+      profile = typeof p === 'string' ? JSON.parse(p) : (p ?? {});
+    } catch { profile = {}; }
+    const theme = (profile.theme ?? profile) as Record<string, unknown>;
+    const primary = String(theme?.primary ?? school.primary_color ?? '#4F5BFF');
+    const accent = /^#?[0-9a-fA-F]{6}$/.test(primary.trim())
+      ? `#${primary.trim().replace(/^#/, '')}` : '#4F5BFF';
+    const hero = String(profile.hero ?? '');
+    const tagline = String(profile.tagline ?? '');
+    const about = String(profile.about ?? '');
+
+    const fieldRows = fields
+      .filter((f) => f?.text)
+      .map((f) => `<tr><td style="padding:6px 0;color:#6b7280;font-size:12px;text-transform:uppercase;letter-spacing:.04em">${this.esc(f.key.replace(/_/g, ' '))}</td><td style="padding:6px 0 6px 16px;font-size:15px;font-weight:600;color:#111827">${this.esc(f.text)}</td></tr>`)
+      .join('');
+
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.esc(schoolName)} · Digital V-Card</title></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
+<div style="max-width:520px;width:100%;background:#fff;border-radius:24px;box-shadow:0 16px 50px rgba(0,0,0,.10);overflow:hidden">
+  <div style="background:linear-gradient(135deg,${accent},${accent}cc);padding:28px 24px;color:#fff">
+    <div style="display:flex;align-items:center;gap:14px">
+      ${logo ? `<img src="${this.esc(logo)}" alt="" style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.2);object-fit:cover;padding:4px">` : `<div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:24px">🏫</div>`}
+      <div>
+        <div style="font-size:13px;opacity:.85">${this.esc(schoolName)}</div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-.01em">${this.esc(name || '—')}</div>
+      </div>
+    </div>
+    ${hero ? `<div style="margin-top:16px;font-size:14px;opacity:.92;line-height:1.5">${this.esc(hero)}</div>` : ''}
+    <div style="margin-top:14px;display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase">${this.esc(role)}</div>
+    ${sub ? `<div style="margin-top:8px;font-size:13px;opacity:.92">${this.esc(sub)}</div>` : ''}
+  </div>
+  <div style="padding:22px 24px 24px">
+    ${photo ? `<div style="text-align:center;margin-bottom:14px"><img src="${this.esc(photo)}" alt="photo" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid ${accent}22"></div>` : ''}
+    ${tagline ? `<div style="font-size:14px;color:#4b5563;text-align:center;margin-bottom:12px">${this.esc(tagline)}</div>` : ''}
+    ${about ? `<p style="font-size:14px;color:#6b7280;line-height:1.7;margin:0 0 12px">${this.esc(about)}</p>` : ''}
+    ${fieldRows ? `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>` : ''}
+    ${verificationUrl ? `<a href="${this.esc(verificationUrl)}" style="display:block;text-align:center;margin-top:18px;background:${accent};color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;font-size:14px">Verify this card · Scan QR</a>` : ''}
+    <div style="margin-top:14px;text-align:center;font-size:12px;color:#9ca3af">Signed digital identity · link is expiring & time-limited</div>
+  </div>
+</div>
+</body></html>`;
+  }
+
+  /** HTML-escape a value for safe interpolation into a public page. */
+  private esc(v: string): string {
+    return String(v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   /** POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR token.
    *  The caller must belong to the token's client (school) so a school can only
    *  revoke its own cards. Idempotent: revoking an already-revoked token is a no-op.
