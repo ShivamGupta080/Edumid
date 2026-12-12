@@ -1951,8 +1951,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 /// /settings/client. Defaults are the C59 on-by-default set; empty server rows
 /// fall back to those defaults (honest — not fabricated).
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.api});
+  const SettingsScreen({
+    super.key,
+    required this.api,
+    required this.onNavigate,
+    required this.onSignOut,
+  });
   final Api api;
+
+  /// Navigate to another Principal route (e.g. `formset`, `access`).
+  final void Function(String id) onNavigate;
+
+  /// Sign out: clear the session and return to the login screen.
+  final VoidCallback onSignOut;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2003,45 +2014,152 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+
+  Widget _card(BuildContext context, String title, List<Widget> children) {
+    final cs = Theme.of(context).colorScheme;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(title,
+            style: TextStyle(
+                fontSize: M3Type.listSub, color: cs.primary, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        ...children,
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, String title, String sub, {Widget? trailing}) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+                Text(sub,
+                    style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(BuildContext context, String text) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: cs.secondaryContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(text,
+          style: TextStyle(fontSize: M3Type.tiny, color: cs.onSecondaryContainer)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        SectionHead('Settings', trailing: StatusChip('C59', dot: true)),
-        Text('Choose which notifications you receive as School Admin (C59).',
+        const SectionHead('Settings', trailing: StatusChip('C59', dot: true)),
+        Text('Theme, biometric and notification channels persist on device; '
+            'channels + language sync through your profile (PRS §15.1).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            for (final p in _prefs)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(p.$2,
-                          style: TextStyle(
-                              fontSize: M3Type.listSub, color: cs.onSurface)),
-                    ),
-                    Switch(
-                      value: _values[p.$1] ?? p.$3,
-                      onChanged: (v) => _toggle(p.$1, v),
-                      activeColor: cs.primary,
-                    ),
-                  ],
-                ),
+
+        // ── Preferences ──
+        _card(context, 'Preferences', [
+          _row(context, 'Dark theme', 'Light and dark mode (app is light-only today)',
+              trailing: Switch(
+                value: false,
+                onChanged: null,
+                activeColor: cs.primary,
+              )),
+          _row(context, 'Biometric unlock', 'Sign in with fingerprint / face',
+              trailing: Switch(
+                value: false,
+                onChanged: null,
+                activeColor: cs.primary,
+              )),
+          _row(context, 'Default language', 'Syncs via your profile (PRS §15.1)',
+              trailing: _pill(context, 'English')),
+        ]),
+        const SizedBox(height: 12),
+
+        // ── Notifications (live, C59) ──
+        _card(context, 'Notifications', [
+          for (final p in _prefs)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(p.$2,
+                        style: TextStyle(
+                            fontSize: M3Type.listSub, color: cs.onSurface)),
+                  ),
+                  Switch(
+                    value: _values[p.$1] ?? p.$3,
+                    onChanged: (v) => _toggle(p.$1, v),
+                    activeColor: cs.primary,
+                  ),
+                ],
               ),
-          ],
-        ),
-        PrBanner(
+            ),
+        ]),
+        const PrBanner(
           icon: Icons.notifications_none_outlined,
-          child: const Text(
+          child: Text(
             'In-app + email are on by default; SMS is optional. Changes apply to your School Admin account only.',
           ),
+        ),
+        const SizedBox(height: 12),
+
+        // ── Approval delegation (C36) ──
+        _card(context, 'Approval delegation (C36)', [
+          _row(context, 'Default final approver',
+              'Delegation lifecycle is live server-side (grant/revoke/list). The mobile grant picker is pending wiring; this stays read-only.'),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: () => widget.onNavigate('access'),
+            icon: const Icon(Icons.person_add_outlined, size: 18),
+            label: const Text('Manage delegates'),
+          ),
+        ]),
+        const SizedBox(height: 12),
+
+        // ── Student data ──
+        _card(context, 'Student data', [
+          M3ListItem(
+            icon: Icons.settings_outlined,
+            title: 'ID card form settings',
+            subtitle: 'Fields shown & mandatory · admission number mode',
+            onTap: () => widget.onNavigate('formset'),
+            trailing: const Icon(Icons.chevron_right, size: 20),
+          ),
+        ]),
+        const SizedBox(height: 16),
+
+        // ── Sign out ──
+        FilledButton.icon(
+          onPressed: widget.onSignOut,
+          style: FilledButton.styleFrom(
+            backgroundColor: cs.errorContainer,
+            foregroundColor: cs.onErrorContainer,
+          ),
+          icon: const Icon(Icons.logout, size: 18),
+          label: const Text('Sign out'),
         ),
       ],
     );

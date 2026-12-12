@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_scaffold.dart';
 import '../m3/m3_theme.dart';
@@ -105,6 +106,18 @@ class _PrincipalAppState extends State<PrincipalApp> {
     });
   }
 
+  /// Sign out: clear the in-memory session (api.logout) and return to the
+  /// login screen, replacing the whole route stack (the role app was pushed
+  /// with pushReplacement, so LoginScreen is no longer on the stack).
+  Future<void> _signOut() async {
+    await widget.api.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
+      (route) => false,
+    );
+  }
+
   /// Quick Actions sheet selection: navigate to the built screen, or show the
   /// prototype's "quick workflow coming soon" toast for not-yet-built actions.
   void _onQuickAction(String route) {
@@ -179,7 +192,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'reprints' => ReprintsScreen(api: widget.api),
         'complaints' => ComplaintsScreen(api: widget.api),
         'notices' => NoticesScreen(api: widget.api),
-        'settings' => SettingsScreen(api: widget.api),
+        'settings' => SettingsScreen(api: widget.api, onNavigate: _go, onSignOut: _signOut),
         'formset' => FormsetScreen(api: widget.api),
         'profile' => ProfileScreen(api: widget.api),
         'teachers' =>
