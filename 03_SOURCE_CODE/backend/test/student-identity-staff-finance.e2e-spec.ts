@@ -323,7 +323,9 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(keys).toContain('name');
     expect(keys).toContain('admission_no');
     expect(res.body.data.school.name).toBe(clientName);
-    expect(res.body.data.verification_url).toContain('/api/verify-card/');
+    // 08027c6: the share URL carries the /api/v1 global prefix (the route mounts
+    // at /api/v1/verify-card/:token — a bare /api/verify-card/ would 404).
+    expect(res.body.data.verification_url).toContain('/api/v1/verify-card/');
     // C28: the public V-card never leaks DOB / parent contact / address.
     expect(JSON.stringify(res.body)).not.toContain('1999-01-01');
     expect(JSON.stringify(res.body)).not.toContain(PARENT_PHONE);
@@ -672,7 +674,9 @@ describe('Student identity + staff + principal finance (e2e)', () => {
     expect(res.body.data.person.role).toBe('student');
     expect(typeof res.body.data.token).toBe('string');
     expect(res.body.data.token).toContain('.');
-    expect(res.body.data.url).toContain(`/api/identity/vcard/${res.body.data.token}`);
+    // 08027c6: the share URL carries the /api/v1 global prefix (the route mounts
+    // at /api/v1/identity/vcard/:token — a bare /api/identity/vcard/ would 404).
+    expect(res.body.data.url).toContain(`/api/v1/identity/vcard/${res.body.data.token}`);
     expect(res.body.data.school).toBeTruthy();
     // NOTE: the minted token's PUBLIC card resolves only when the school has a
     // card design (getCardBundle). A fresh seed school has none → the public
