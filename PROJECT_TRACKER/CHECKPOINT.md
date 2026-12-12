@@ -1257,3 +1257,8 @@ SGR-001..012 in `SKILL_USAGE_LEDGER.md`. This run added SGR-009 (H-01 J3/J4 + re
 
 ## Resume command
 `cd /d/EDUMID && git status` then claim H-01: run the critical E2E journeys (reprint/correction/order/production) with real login + real endpoint + persistence, record evidence, regression-test each, file skill receipts (SGR-008+), update queue/ledger/status, commit, checkpoint.
+
+## DEPLOY (2026-12-12, 21:05 IST) — accumulated malformed-id guards + login-flow + school-vcard shipped to prod
+- Deploy **`819933b8`** SUCCESS (clean-worktree at main HEAD `8086608`, sibling uncommitted WIP excluded).
+- Live-verified: D-29 design garbage-id → 404 (was 500); login `/login` returns clientId; `/school/vcard-designs` + `/school/vcard-profile` → 200 (principal/school_admin), 403 (vendor — scope correct); prod health 200.
+- Ships: D-27 (c4b35e2) + D-29 (f639860) malformed-id guards, login-flow (166e134), school-vcard feature (0639bb8), express dep (9520c59), school getProfile fix (9ee3e7d).
