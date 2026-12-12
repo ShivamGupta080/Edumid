@@ -784,6 +784,37 @@ class Api {
   /// GET /client/shipments — the caller's OWN school deliveries.
   Future<List<dynamic>> clientShipments() => _schoolList('/client/shipments');
 
+  /// POST /client/requests — send a request to a vendor by school_code (D2 fix:
+  /// the app previously showed a fabricated "Request sent" with no API call).
+  /// Success is returned ONLY on a real 2xx; any other status throws with the
+  /// server's own message so the UI never shows a false success.
+  /// NOTE: the /client/requests endpoint does not exist yet — this method makes
+  /// a real round-trip and surfaces the server's honest response (404) until an
+  /// owner-approved endpoint is implemented.
+  Future<Map<String, dynamic>> sendVendorRequest({
+    required String product,
+    required String qty,
+    String note = '',
+  }) async {
+    final r = await _post('/client/requests', {
+      'product': product,
+      'qty': qty,
+      'note': note,
+    });
+    final body = jsonDecode(r.body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    // Surface the server's own error, never a fabricated success.
+    final msg = body is Map
+        ? (body['message'] ?? body['code'] ?? body['error'])
+        : null;
+    throw Exception(
+        msg != null ? '$msg (HTTP ${r.statusCode})' : 'sendVendorRequest HTTP ${r.statusCode}');
+  }
+
   /// Confirm a shipment receipt / delivery acknowledgement (C26 · G1).
   /// POST /orders/shipments/:shipmentId/receipt with a ReceiptDto body:
   ///   action: 'confirm_full' | 'confirm_partial' | 'distribute' | 'report_issue'

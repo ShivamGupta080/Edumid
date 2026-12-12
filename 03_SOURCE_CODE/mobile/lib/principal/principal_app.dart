@@ -219,7 +219,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
           }),
         'invoice' => InvoiceScreen(invoiceNo: _invoiceNo, onBack: _back),
         'requests' => RequestsScreen(onNew: () => _go('newrequest')),
-        'newrequest' => const NewRequestScreen(),
+        'newrequest' => NewRequestScreen(api: widget.api),
         'newstudent' => NewStudentScreen(api: widget.api, onDone: _back),
         'newteacher' =>
             NewMemberScreen(api: widget.api, kind: 'teacher', onDone: _back),
