@@ -20,6 +20,7 @@ import 'principal_addclass.dart';
 import 'principal_studio.dart';
 import 'principal_social.dart';
 import 'principal_vorder.dart';
+import 'principal_vcard.dart';
 
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
 /// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
@@ -47,7 +48,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
     'attendance', 'attdetail', 'proofs', 'orders', 'delivery', 'reprints',
     'complaints', 'notices', 'settings', 'formset', 'profile', 'teachers',
     'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
-    'social', 'access', 'activity', 'purchase', 'invoices', 'invoice',
+    'social', 'vcard', 'access', 'activity', 'purchase', 'invoices', 'invoice',
     'requests', 'newrequest', 'newstudent', 'newteacher', 'newstaff',
     'checkout', 'quotes', 'quote',
   ];
@@ -81,6 +82,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
     M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
     M3Destination('pupdates', 'Product Updates', Icons.lightbulb_outlined),
     M3Destination('social', 'Social & Recognition', Icons.share_outlined),
+    M3Destination('vcard', 'School Profile & V-Card', Icons.card_membership_outlined),
     M3Destination('access', 'User Access', Icons.admin_panel_settings_outlined),
     M3Destination('activity', 'App Activity', Icons.timeline_outlined),
     M3Destination('purchase', 'Purchase Orders', Icons.receipt_long_outlined),
@@ -210,6 +212,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onBack: _back),
         'pupdates' => const PupdatesScreen(),
         'social' => SocialScreen(onBack: _back),
+        'vcard' => PrincipalVcardScreen(api: widget.api),
         'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
         'purchase' => const PurchaseScreen(),
@@ -267,6 +270,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'product' => ('Product', ''),
         'pupdates' => ('Production updates', 'Vendor progress'),
         'social' => ('Social', 'Growth posts'),
+        'vcard' => ('School Profile & V-Card', 'Digital V-Card config'),
         'access' => ('Access', 'Roles & permissions'),
         'activity' => ('Activity', 'Campus usage'),
         'purchase' => ('Purchase orders', 'Order history'),

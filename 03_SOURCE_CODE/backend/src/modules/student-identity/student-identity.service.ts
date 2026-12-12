@@ -482,6 +482,21 @@ export class StudentIdentityService {
           AND key = 'vcard_extras'`,
       [clientId],
     );
-    return { ...base, extras: extras.rows[0]?.value ?? null };
+    // Full School Profile & V-Card config (name/tagline/contact/hero/about/
+    // theme/design) saved by the school admin via PUT /school/vcard-profile.
+    // The public student V-card page renders from `profile` when present.
+    const profile = await this.pool.query(
+      `SELECT value FROM settings
+        WHERE scope = 'client'
+          AND scope_id IS NOT DISTINCT FROM $1::uuid
+          AND role_key IS NULL
+          AND key = 'vcard_profile'`,
+      [clientId],
+    );
+    return {
+      ...base,
+      extras: extras.rows[0]?.value ?? null,
+      profile: profile.rows[0]?.value ?? null,
+    };
   }
 }

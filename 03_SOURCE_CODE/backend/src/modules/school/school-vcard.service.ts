@@ -1,0 +1,132 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { VCARD_DESIGNS } from './vcard-designs';
+
+/**
+ * School digital V-Card (PRS §15.3 / School Profile & V-Card builder).
+ *
+ * The school admin (Principal / Vice Principal / Super Principal / School
+ * Owner) configures ONE school-level digital V-Card profile — branding
+ * (name/tagline/contact), hero (logo/video), about (facilities), the
+ * fee/payment extras, theme colour and the chosen template design. The
+ * config is persisted as a client-scoped `vcard_profile` setting so the
+ * PUBLIC student V-card page and the student app render from the school's
+ * configured profile + design.
+ *
+ * Fee/payment fields are ALSO mirrored into the legacy `vcard_extras`
+ * setting (the shape the existing public V-card page already reads), so
+ * nothing downstream breaks.
+ */
+const PROFILE_KEY = 'vcard_profile';
+const EXTRAS_KEY = 'vcard_extras';
+
+@Injectable()
+export class SchoolVcardService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** All selectable V-Card template designs (id/name/layout/shape/emoji/pal/pat1). */
+  getDesigns(): Record<string, unknown>[] {
+    return VCARD_DESIGNS as unknown as Record<string, unknown>[];
+  }
+
+  /** True when `tpl` is a known design id. */
+  isValidDesign(tpl: unknown): boolean {
+    if (typeof tpl !== 'string' || !tpl) return false;
+    return VCARD_DESIGNS.some((d) => d.id === tpl);
+  }
+
+  private async readSetting(clientId: string, key: string): Promise<Record<string, unknown> | null> {
+    const r = await this.pool.query(
+      `SELECT value FROM settings
+        WHERE scope = 'client'
+          AND scope_id IS NOT DISTINCT FROM $1::uuid
+          AND role_key IS NULL
+          AND key = $2
+        LIMIT 1`,
+      [clientId, key],
+    );
+    const v = r.rows[0]?.value;
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
+  }
+
+  private async upsertSetting(clientId: string, key: string, value: unknown, updatedBy: string) {
+    await this.pool.query(
+      `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+       VALUES ('client', $1, NULL, $2, $3::jsonb, $4)
+       ON CONFLICT (scope, COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid),
+                    COALESCE(role_key,''), key)
+       DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [clientId, key, JSON.stringify(value), updatedBy],
+    );
+  }
+
+  /**
+   * GET /school/vcard-profile — the school's current V-Card config. When the
+   * school has not saved one yet, build a sensible default skeleton from the
+   * `clients` row (name/logo/theme) + the legacy `vcard_extras` (fee fields).
+   */
+  async getProfile(clientId: string): Promise<Record<string, unknown>> {
+    const saved = await this.readSetting(clientId, PROFILE_KEY);
+    if (saved) return saved;
+
+    const c = await this.pool.query(
+      `SELECT name, logo_url, logo, primary_color, theme_color FROM clients WHERE id = $1`,
+      [clientId],
+    );
+    const row = c.rows[0] ?? {};
+    const extras = await this.readSetting(clientId, EXTRAS_KEY);
+    const e = (extras ?? {}) as Record<string, unknown>;
+    return {
+      name: row.name ?? 'Institution',
+      logoData: row.logo_url ?? row.logo ?? '',
+      brandColor: row.primary_color ?? row.theme_color ?? '#00696e',
+      upiId: e.upiId ?? '',
+      feeAmount: e.feeAmount ?? '',
+      feeQr: e.feeQr ?? '',
+      paymentLink: e.paymentLink ?? '',
+      youtube: e.youtube ?? '',
+      heroVideo: e.heroVideo ?? '',
+      tpl: '',
+      vcardLocked: false,
+      social: [['yt', 'YouTube', ''], ['ig', 'Instagram', ''], ['fb', 'Facebook', ''], ['wa', 'WhatsApp', ''], ['web', 'Website', '']],
+      hours: [['Monday', ''], ['Tuesday', ''], ['Wednesday', ''], ['Thursday', ''], ['Friday', ''], ['Saturday', ''], ['Sunday', '']],
+      facilities: [],
+      gallery: [],
+    };
+  }
+
+  /**
+   * PUT /school/vcard-profile — validate + save the full config and mirror the
+   * fee/payment fields into `vcard_extras`. `vcardLocked` is set by the admin
+   * on Save & Lock (unlock requires owner confirmation, enforced client-side).
+   */
+  async saveProfile(clientId: string, profile: Record<string, unknown>, updatedBy: string) {
+    const name = String(profile.name ?? '').trim();
+    if (!name) throw new Error('VCARD_NAME_REQUIRED');
+
+    const tpl = profile.tpl ?? '';
+    if (tpl && !this.isValidDesign(tpl)) throw new Error('VCARD_DESIGN_INVALID');
+
+    await this.upsertSetting(clientId, PROFILE_KEY, profile, updatedBy);
+
+    // Back-compat: keep the legacy vcard_extras (fee QR / UPI / amount / link /
+    // hero video / YouTube) in sync so the existing public V-card page keeps
+    // reading its current shape.
+    await this.upsertSetting(
+      clientId,
+      EXTRAS_KEY,
+      {
+        upiId: profile.upiId ?? '',
+        feeAmount: profile.feeAmount ?? '',
+        feeQr: profile.feeQr ?? '',
+        paymentLink: profile.paymentLink ?? '',
+        youtube: profile.youtube ?? '',
+        heroVideo: profile.heroVideo ?? '',
+      },
+      updatedBy,
+    );
+
+    return { ...profile, name };
+  }
+}
