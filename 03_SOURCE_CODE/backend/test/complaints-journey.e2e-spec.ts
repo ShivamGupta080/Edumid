@@ -139,6 +139,18 @@ describe('J8 complaint journey: open → assign → resolve → confirm-close (e
     expect(evCount.rows[0].n).toBeGreaterThanOrEqual(5);
   });
 
+  // detail() reads `WHERE c.id = $1` on its own inline path, so a garbage /
+  // non-UUID id must be rejected by the UUID-format guard BEFORE pg sees it —
+  // otherwise pg raises 22P02 `invalid input syntax for type uuid` and the
+  // route 500s. Live proof of the empty-not-leak convention (404, never 500).
+  it('detail returns 404 (never 500) for a garbage / non-UUID complaint id', async () => {
+    const vendor = await seedVendor('J8G');
+    const principal = await seedSchoolUser(vendor.clientId, 'school_admin');
+    const garbage = await request(app.getHttpServer())
+      .get('/api/v1/complaints/not-a-uuid').set('Authorization', `Bearer ${principal.token}`);
+    expect(garbage.status).toBe(404);
+  });
+
   it('is tenant-isolated: another school cannot see or close the complaint (empty-not-leak)', async () => {
     const vendorA = await seedVendor('J8B');
     const principalA = await seedSchoolUser(vendorA.clientId, 'school_admin');

@@ -161,6 +161,12 @@ export class ComplaintsService {
    * C56 reopen history). Tenant-scoped: a foreign id → 404.
    */
   async detail(user: AuthedUser, complaintId: string) {
+    // UUID-format guard (empty-not-leak convention, same as loadOwn below):
+    // a garbage / non-UUID id must 404 BEFORE it reaches `WHERE c.id = $1`,
+    // otherwise pg raises 22P02 `invalid input syntax for type uuid` -> 500.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(complaintId)) {
+      throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
+    }
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 

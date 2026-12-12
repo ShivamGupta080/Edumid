@@ -84,6 +84,21 @@ describe('ComplaintsService', () => {
     await expect(svc.detail(schoolUser as any, CID_OTHER)).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  // detail() reads `WHERE c.id = $1` on its OWN inline path (it does NOT go
+  // through loadOwn()), so it must apply the SAME UUID-format guard loadOwn()
+  // has: a garbage / non-UUID id must 404 BEFORE pg sees it — otherwise pg
+  // raises 22P02 `invalid input syntax for type uuid` and the route 500s.
+  it('detail rejects a garbage / non-UUID id with 404 BEFORE any pg query (empty-not-leak, same guard as loadOwn)', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
+      (sql) => (sql.includes('FROM complaints c') ? [] : undefined),
+    ]);
+    const svc = new ComplaintsService(pool);
+    await expect(svc.detail(schoolUser as any, 'not-a-uuid')).rejects.toBeInstanceOf(NotFoundException);
+    // The guard must fire BEFORE pg is handed the garbage id (guard-first order).
+    expect(pool.query.mock.calls.some((c: any[]) => c[0].includes('FROM complaints c'))).toBe(false);
+  });
+
   it('resolve sets status=resolved without auto-closing (C37)', async () => {
     const pool = mockPool([
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
