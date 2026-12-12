@@ -3,48 +3,137 @@ import 'package:flutter/services.dart';
 
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import '../api.dart';
 
 /// Assign Class Teacher quick action — a faithful port of the prototype's
 /// `assign` sheet: pick a class, then pick the class teacher from faculty.
 /// One class teacher per class; reassigning replaces the current map.
 class AssignClassTeacherScreen extends StatefulWidget {
-  const AssignClassTeacherScreen({super.key});
+  const AssignClassTeacherScreen({super.key, required this.api});
+  final Api api;
 
   @override
   State<AssignClassTeacherScreen> createState() => _AssignClassTeacherState();
 }
 
 class _AssignClassTeacherState extends State<AssignClassTeacherScreen> {
-  static const List<String> _classes = [
-    'Class 10A', 'Class 9B', 'Class 8A', 'Class 8B', 'Class 7A', 'Class 6A',
-  ];
-  static const List<({String name, String subject})> _teachers = [
-    (name: 'Meera Verma', subject: 'Mathematics'),
-    (name: 'Rakesh Kumar', subject: 'Science'),
-    (name: 'Sunita Rao', subject: 'English'),
-    (name: 'Anil Dubey', subject: 'Social Science'),
-  ];
+  List<Map<String, dynamic>> _classes = [];
+  List<Map<String, dynamic>> _teachers = [];
+  String? _classId;
+  String? _teacherId;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
 
-  String _classId = 'Class 8A';
-  int _selected = 2; // Sunita Rao (prototype default)
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
-  String get _initials => _teachers[_selected].name
-      .split(' ')
-      .map((w) => w.isEmpty ? '' : w[0])
-      .join()
-      .toUpperCase();
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final c = await widget.api.schoolClasses();
+      final t = await widget.api.schoolTeachers();
+      if (!mounted) return;
+      setState(() {
+        _classes = [
+          for (final m in c)
+            if (m is Map) Map<String, dynamic>.from(m),
+        ];
+        _teachers = [
+          for (final m in t)
+            if (m is Map) Map<String, dynamic>.from(m),
+        ];
+        if (_classes.isNotEmpty) _classId ??= '${_classes.first['id']}';
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load classes/teachers. Check connection and retry.';
+      });
+    }
+  }
 
-  void _save() {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(
-          'Class teacher assigned · $_classId → ${_teachers[_selected].name}'),
-      duration: const Duration(seconds: 3),
-    ));
+  String? get _selectedTeacherName {
+    for (final t in _teachers) {
+      if ('${t['id']}' == _teacherId) {
+        return '${t['fullName'] ?? t['name'] ?? 'Teacher'}';
+      }
+    }
+    return null;
+  }
+
+  String? get _selectedClassName {
+    for (final c in _classes) {
+      if ('${c['id']}' == _classId) return '${c['name'] ?? 'Class'}';
+    }
+    return null;
+  }
+
+  String get _initials {
+    final n = _selectedTeacherName ?? 'T';
+    return n
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0])
+        .join()
+        .toUpperCase();
+  }
+
+  Future<void> _save() async {
+    if (_classId == null || _teacherId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Select a class and a teacher')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await widget.api.assignTeacherClasses(_teacherId!, [_classId!]);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            'Class teacher assigned · $_selectedClassName → $_selectedTeacherName'),
+        duration: const Duration(seconds: 3),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not assign — try again.')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          const SectionHead('Assign class teacher'),
+          Text(_error!,
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+          ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -54,39 +143,53 @@ class _AssignClassTeacherState extends State<AssignClassTeacherScreen> {
           style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: 14),
-        DropdownButtonFormField<String>(
-          value: _classId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Class',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.school_outlined),
+        if (_classes.isEmpty)
+          Text('No classes found.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+        else
+          DropdownButtonFormField<String>(
+            value: _classId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Class',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.school_outlined),
+            ),
+            items: [
+              for (final c in _classes)
+                DropdownMenuItem<String>(
+                    value: '${c['id']}', child: Text('${c['name']}')),
+            ],
+            onChanged: (v) => setState(() => _classId = v ?? _classId),
           ),
-          items: [
-            for (final c in _classes)
-              DropdownMenuItem<String>(value: c, child: Text(c)),
-          ],
-          onChanged: (v) => setState(() => _classId = v ?? _classId),
-        ),
         const SizedBox(height: 16),
         const SectionHead('Assign teacher'),
-        SectionCard(
-          flat: true,
-          children: [
-            for (var i = 0; i < _teachers.length; i++)
-              M3ListItem(
-                icon: Icons.person_outline,
-                title: _teachers[i].name,
-                subtitle: _teachers[i].subject,
-                tone: i + 1,
-                trailing: ChoiceChip(
-                  label: Text(_selected == i ? 'Selected' : 'Select'),
-                  selected: _selected == i,
-                  onSelected: (_) => setState(() => _selected = i),
+        if (_teachers.isEmpty)
+          Text('No teachers found.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+        else
+          SectionCard(
+            flat: true,
+            children: [
+              for (var i = 0; i < _teachers.length; i++)
+                M3ListItem(
+                  icon: Icons.person_outline,
+                  title: '${_teachers[i]['fullName'] ?? _teachers[i]['name']}',
+                  subtitle: ((_teachers[i]['assignedClasses'] as List?) ?? const [])
+                      .isEmpty
+                      ? 'No class yet'
+                      : (_teachers[i]['assignedClasses'] as List).join(', '),
+                  tone: i + 1,
+                  trailing: ChoiceChip(
+                    label: Text(
+                        _teacherId == '${_teachers[i]['id']}' ? 'Selected' : 'Select'),
+                    selected: _teacherId == '${_teachers[i]['id']}',
+                    onSelected: (_) =>
+                        setState(() => _teacherId = '${_teachers[i]['id']}'),
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -105,7 +208,7 @@ class _AssignClassTeacherState extends State<AssignClassTeacherScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '$_classId → ${_teachers[_selected].name}',
+                '${_selectedClassName ?? 'Class'} → ${_selectedTeacherName ?? 'Teacher'}',
                 style: TextStyle(
                   fontSize: M3Type.listSub,
                   color: cs.onSurfaceVariant,
@@ -116,9 +219,14 @@ class _AssignClassTeacherState extends State<AssignClassTeacherScreen> {
         ),
         const SizedBox(height: 18),
         FilledButton.icon(
-          onPressed: _save,
-          icon: const Icon(Icons.check),
-          label: const Text('Assign class teacher'),
+          onPressed: _saving ? null : _save,
+          icon: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.check),
+          label: Text(_saving ? 'Assigning…' : 'Assign class teacher'),
         ),
       ],
     );

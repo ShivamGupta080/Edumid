@@ -180,7 +180,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'addclass' => AddClassScreen(api: widget.api),
         'attalerts' => AttendanceAlertsScreen(api: widget.api),
         'qrcode' => const QrCodeScreen(),
-        'assignct' => const AssignClassTeacherScreen(),
+        'assignct' => AssignClassTeacherScreen(api: widget.api),
         'sharelink' => const ShareWebAppLinkScreen(),
         'student' => StudentDetailScreen(
             api: widget.api,
@@ -215,7 +215,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'vcard' => PrincipalVcardScreen(api: widget.api),
         'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
-        'purchase' => const PurchaseScreen(),
+        'purchase' => PurchaseScreen(api: widget.api),
         'invoices' => InvoicesScreen(api: widget.api, onOpen: (no) {
             _invoiceNo = no;
             _go('invoice');

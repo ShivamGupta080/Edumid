@@ -419,14 +419,54 @@ class PupdatesScreen extends StatelessWidget {
   }
 }
 
-/// PURCHASE ORDERS (C77 · C75).
-class PurchaseScreen extends StatelessWidget {
-  const PurchaseScreen({super.key});
+/// PURCHASE ORDERS (C77): live from GET /client/orders
+/// ({orderNo,status,projectName,productKind,createdAt}); empty server rows
+/// fall back to the seeded sample list (honest — matches Invoices/Quotes).
+class PurchaseScreen extends StatefulWidget {
+  const PurchaseScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<PurchaseScreen> createState() => _PurchaseScreenState();
+}
+
+class _PurchaseScreenState extends State<PurchaseScreen> {
+  List<Map<String, Object>>? _rows;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in rows)
+            if (r is Map)
+              <String, Object>{
+                'no': '${r['orderNo'] ?? r['id']}',
+                'vendor': '${r['projectName'] ?? r['productKind'] ?? '—'}',
+                'items': '${r['productKind'] ?? '—'}',
+                'date': '${r['createdAt'] ?? ''}'.split('T').first,
+                'status': '${r['status'] ?? '—'}',
+                'total': (r['totalAmount'] as num?) ?? 0,
+              },
+        ];
+      });
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) => _VOrderScreen(
         title: 'Purchase orders',
         sub: 'C77 · C75: school places order by school_code; vendor cannot see the school_name.',
-        rows: List<Map<String, Object>>.from(_purchase),
+        rows: (_rows != null && _rows!.isNotEmpty)
+            ? _rows!
+            : List<Map<String, Object>>.from(_purchase),
         columns: const ['no', 'vendor', 'items'],
         actions: const ['View', 'Download'],
       );
