@@ -37,6 +37,16 @@ export class DesignService {
     if (!cond) throw new ForbiddenException({ code, message: message ?? code });
   }
 
+  /** Guard-FIRST malformed-id gate (D-29): a garbage/non-UUID id must 404 with the
+   *  caller's OWN code BEFORE any pg query — pg `22P02` → 500 otherwise (empty-not-leak
+   *  convention; byte-identical regex to the photos/docs-wallet/commission guards).
+   *  The decorator-level scope/role 403 outranks this guard (no id-oracle). */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   /** Platform (super_admin) callers bypass tenant filters — they are already
    *  subject to the ScopeGuard('platform')/isPlatform check. Mirrors the pattern
    *  used by the other vendor-scoped services. */
@@ -77,6 +87,7 @@ export class DesignService {
    *  shared global library, or platform) may publish — never another vendor's school
    *  design (C22). */
   async publishRevision(user: AuthedUser, id: string, dto: PublishRevisionDto) {
+    this.assertUuidId(id, 'DESIGN_NOT_FOUND');
     const tpl = await this.pool.query(
       `SELECT t.id FROM templates t
        LEFT JOIN clients c ON c.id = t.client_id
@@ -128,6 +139,8 @@ export class DesignService {
   /** POST /api/projects/:pid/instances — use a design in a project (snapshot revision). */
   async createInstance(user: AuthedUser, projectId: string, dto: CreateInstanceDto) {
     if (!dto?.template_design_id) throw new BadRequestException({ code: 'VALIDATION', message: 'template_design_id required' });
+    this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
+    this.assertUuidId(dto.template_design_id, 'TEMPLATE_NOT_FOUND');
     const tpl = await this.pool.query(
       `SELECT id, version FROM template_versions WHERE template_id = $1 ORDER BY version DESC LIMIT 1`,
       [dto.template_design_id],
@@ -146,6 +159,7 @@ export class DesignService {
 
   /** PUT /api/instances/:id/mappings — stable field-ID mapping (upsert). */
   async updateMappings(user: AuthedUser, instanceId: string, dto: UpdateMappingsDto) {
+    this.assertUuidId(instanceId, 'INSTANCE_NOT_FOUND');
     const inst = await this.pool.query(`SELECT id FROM project_design_instances WHERE id = $1`, [instanceId]);
     if (!inst.rows.length) throw new NotFoundException({ code: 'INSTANCE_NOT_FOUND' });
     const maps = Array.isArray(dto?.mappings) ? dto.mappings : [];
@@ -163,6 +177,7 @@ export class DesignService {
 
   /** POST /api/instances/:id/proofs — generate a proof revision (render core DV1) + async render job. */
   async generateProof(user: AuthedUser, instanceId: string, dto: GenerateProofDto) {
+    this.assertUuidId(instanceId, 'INSTANCE_NOT_FOUND');
     const inst = await this.pool.query(
       `SELECT pdi.id, pdi.status, pdi.template_version_id, tv.design_json, tv.version AS source_revision
        FROM project_design_instances pdi
@@ -202,6 +217,7 @@ export class DesignService {
 
   /** POST /api/proofs/:id/lock — lock proof (RDL-013 gate: exactly-one, no conflict). */
   async lockProof(user: AuthedUser, proofId: string) {
+    this.assertUuidId(proofId, 'PROOF_NOT_FOUND');
     const proof = await this.pool.query(
       `SELECT dpr.id, dpr.instance_id, dpr.status FROM design_proof_revisions dpr WHERE dpr.id = $1`,
       [proofId],
@@ -228,6 +244,7 @@ export class DesignService {
    *  Vendor-isolated: the proof must belong to the caller's vendor's school (C22). */
   async createBatch(user: AuthedUser, dto: CreateBatchDto) {
     if (!dto?.proof_id) throw new BadRequestException({ code: 'VALIDATION', message: 'proof_id required' });
+    this.assertUuidId(dto.proof_id, 'PROOF_NOT_FOUND');
     const proof = await this.pool.query(
       `SELECT dpr.id, dpr.status FROM design_proof_revisions dpr
        JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
@@ -250,6 +267,7 @@ export class DesignService {
   /** POST /api/batches/:id/release — release to production (after QC).
    *  Vendor-isolated: the batch must belong to the caller's vendor's school (C22). */
   async releaseBatch(user: AuthedUser, batchId: string) {
+    this.assertUuidId(batchId, 'BATCH_NOT_FOUND');
     const batch = await this.pool.query(
       `SELECT pb.id FROM print_batches pb
        JOIN design_proof_revisions dpr ON dpr.id = pb.proof_id
@@ -274,6 +292,7 @@ export class DesignService {
    *  vendor — never a CR against another vendor's school proof (C22). */
   async raiseChange(user: AuthedUser, designId: string, dto: RaiseChangeDto) {
     if (!dto?.reason) throw new BadRequestException({ code: 'VALIDATION', message: 'reason required' });
+    this.assertUuidId(designId, 'DESIGN_NOT_FOUND');
     const proof = await this.pool.query(
       `SELECT dpr.id FROM design_proof_revisions dpr
        JOIN project_design_instances pdi ON pdi.id = dpr.instance_id
@@ -299,6 +318,7 @@ export class DesignService {
    *  Vendor-isolated: the CR must belong to the caller's vendor's school (C22); a foreign
    *  id is a 404 (empty-not-leak, never reveals existence). */
   async decideChange(user: AuthedUser, changeId: string, dto: DecideChangeDto) {
+    this.assertUuidId(changeId, 'CHANGE_NOT_FOUND');
     const cr = await this.pool.query(
       `SELECT cr.id, cr.proof_id, cr.status FROM change_requests cr
        JOIN design_proof_revisions dpr ON dpr.id = cr.proof_id

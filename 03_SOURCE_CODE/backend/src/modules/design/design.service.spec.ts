@@ -45,6 +45,19 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   const schoolAdmin = { sub: 'user-sa', role: 'school_admin', vendor: 'vendor-1', client: 'client-1' };
   const platform = { sub: 'user-pa', role: 'super_admin', vendor: null, client: null };
 
+  // Valid-UUID id consts for the guard-bearing service-call args (D-29 realignment).
+  // The guards reject NON-UUID ids, so every path/body id the tests pass must be a
+  // real UUID shape; the mock handlers match on SQL fragments, not id values, so the
+  // mock-RETURNED row ids below ('tpl-1' etc.) are untouched (they are not guard inputs).
+  const TPL_UUID = '11111111-1111-1111-1111-111111111111';
+  const TPL_FOREIGN_UUID = '22222222-2222-2222-2222-222222222222';
+  const CR_UUID = '33333333-3333-3333-3333-333333333333';
+  const CR_FOREIGN_UUID = '44444444-4444-4444-4444-444444444444';
+  const PROOF_UUID = '55555555-5555-5555-5555-555555555555';
+  const PROOF_FOREIGN_UUID = '66666666-6666-6666-6666-666666666666';
+  const BATCH_UUID = '77777777-7777-7777-7777-777777777777';
+  const BATCH_FOREIGN_UUID = '88888888-8888-8888-8888-888888888888';
+
   const VENDOR_FILTER = /owner_vendor_id = \$\d+ OR [\w.]*servicing_vendor_id = \$\d+/;
 
   // ---- handlers ----
@@ -217,7 +230,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
           : undefined,
     ]);
     const svc = new DesignService(pool as any);
-    const res = await svc.raiseChange(designer as any, 'tpl-1', { reason: 'Name typo on card' });
+    const res = await svc.raiseChange(designer as any, TPL_UUID, { reason: 'Name typo on card' });
     expect(res.data.status).toBe('raised');
     expect(res.data.change_id).toBe('cr-1');
     const lookup = pool.calls.find((c) => c.sql.includes('template_id = $1'))!;
@@ -230,13 +243,13 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('raiseChange is HONEST 404 (empty-not-leak) for a design of ANOTHER vendor', async () => {
     const pool = mockPool([proofForRaiseHandler({ found: false })]);
     const svc = new DesignService(pool as any);
-    await expect(svc.raiseChange(otherVendorDesigner as any, 'tpl-foreign', { reason: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(svc.raiseChange(otherVendorDesigner as any, TPL_FOREIGN_UUID, { reason: 'x' })).rejects.toThrow(NotFoundException);
   });
 
   it('raiseChange requires a reason (400)', async () => {
     const pool = mockPool([]);
     const svc = new DesignService(pool as any);
-    await expect(svc.raiseChange(designer as any, 'tpl-1', {} as any)).rejects.toThrow(BadRequestException);
+    await expect(svc.raiseChange(designer as any, TPL_UUID, {} as any)).rejects.toThrow(BadRequestException);
   });
 
   // ── decideChange ──
@@ -252,7 +265,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
       (sql, params) => (sql.includes('UPDATE change_requests SET status') ? { rows: [], rowCount: 1, ...(params[1] === 'approved' ? {} : {}) } : undefined),
     ]);
     const svc = new DesignService(pool as any);
-    const res = await svc.decideChange(designer as any, 'cr-1', { decision: 'approve' });
+    const res = await svc.decideChange(designer as any, CR_UUID, { decision: 'approve' });
     expect(res.data.status).toBe('approved');
     expect(res.data.new_proof_rev).toBe(4);
     const lookup = pool.calls.find((c) => c.sql.includes('FROM change_requests cr'))!;
@@ -266,7 +279,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
       (sql, params) => (sql.includes('UPDATE change_requests SET status') && params[1] === 'rejected' ? { rows: [], rowCount: 1 } : undefined),
     ]);
     const svc = new DesignService(pool as any);
-    const res = await svc.decideChange(designer as any, 'cr-1', { decision: 'reject' });
+    const res = await svc.decideChange(designer as any, CR_UUID, { decision: 'reject' });
     expect(res.data.status).toBe('rejected');
     expect(res.data.new_proof_rev).toBeNull();
   });
@@ -274,13 +287,13 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('decideChange is HONEST 404 (empty-not-leak) for a change request of ANOTHER vendor', async () => {
     const pool = mockPool([changeForDecideHandler({ found: false })]);
     const svc = new DesignService(pool as any);
-    await expect(svc.decideChange(otherVendorDesigner as any, 'cr-foreign', { decision: 'approve' })).rejects.toThrow(NotFoundException);
+    await expect(svc.decideChange(otherVendorDesigner as any, CR_FOREIGN_UUID, { decision: 'approve' })).rejects.toThrow(NotFoundException);
   });
 
   it('decideChange rejects an invalid decision (400)', async () => {
     const pool = mockPool([changeForDecideHandler()]);
     const svc = new DesignService(pool as any);
-    await expect(svc.decideChange(designer as any, 'cr-1', { decision: 'maybe' as any })).rejects.toThrow(BadRequestException);
+    await expect(svc.decideChange(designer as any, CR_UUID, { decision: 'maybe' as any })).rejects.toThrow(BadRequestException);
   });
 
   // ── publishRevision ──
@@ -288,8 +301,8 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('publishRevision is vendor-isolated: publishes to a global library design (its own scope)', async () => {
     const pool = mockPool([templateHandler({ id: 'tpl-1' }), ...revisionHandlers()]);
     const svc = new DesignService(pool as any);
-    const res = await svc.publishRevision(designer as any, 'tpl-1', { design_json: { ok: 1 } });
-    expect(res.data.template_id).toBe('tpl-1');
+    const res = await svc.publishRevision(designer as any, TPL_UUID, { design_json: { ok: 1 } });
+    expect(res.data.template_id).toBe(TPL_UUID);
     const lookup = pool.calls.find((c) => c.sql.includes('FROM templates t') && c.sql.includes('LEFT JOIN clients c'))!;
     expect(lookup.sql).toMatch(VENDOR_FILTER);
     expect(lookup.params).toContain('vendor-1');
@@ -299,7 +312,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('publishRevision is HONEST 404 for a template of ANOTHER vendor', async () => {
     const pool = mockPool([() => ({ rows: [] })]);
     const svc = new DesignService(pool as any);
-    await expect(svc.publishRevision(otherVendorDesigner as any, 'tpl-foreign', {})).rejects.toThrow(NotFoundException);
+    await expect(svc.publishRevision(otherVendorDesigner as any, TPL_FOREIGN_UUID, {})).rejects.toThrow(NotFoundException);
   });
 
   // ── createBatch ──
@@ -313,7 +326,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
           : undefined,
     ]);
     const svc = new DesignService(pool as any);
-    const res = await svc.createBatch(designer as any, { proof_id: 'proof-1' });
+    const res = await svc.createBatch(designer as any, { proof_id: PROOF_UUID });
     expect(res.data.batch_id).toBe('batch-1');
     const lookup = pool.calls.find((c) => c.sql.includes('dpr.id = $1'))!;
     expect(lookup.sql).toMatch(VENDOR_FILTER); // proof must be the vendor's school's proof
@@ -323,13 +336,13 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('createBatch blocks an UNLOCKED proof (403) — print gate', async () => {
     const pool = mockPool([proofForBatchHandler('generated')]);
     const svc = new DesignService(pool as any);
-    await expect(svc.createBatch(designer as any, { proof_id: 'proof-1' })).rejects.toThrow(ForbiddenException);
+    await expect(svc.createBatch(designer as any, { proof_id: PROOF_UUID })).rejects.toThrow(ForbiddenException);
   });
 
   it('createBatch is HONEST 404 for a proof of ANOTHER vendor', async () => {
     const pool = mockPool([() => ({ rows: [] })]);
     const svc = new DesignService(pool as any);
-    await expect(svc.createBatch(otherVendorDesigner as any, { proof_id: 'proof-foreign' })).rejects.toThrow(NotFoundException);
+    await expect(svc.createBatch(otherVendorDesigner as any, { proof_id: PROOF_FOREIGN_UUID })).rejects.toThrow(NotFoundException);
   });
 
   it('createBatch requires proof_id (400)', async () => {
@@ -343,7 +356,7 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('releaseBatch is vendor-scoped and releases a real batch', async () => {
     const pool = mockPool([batchForReleaseHandler(), () => ({ rows: [], rowCount: 1 })]);
     const svc = new DesignService(pool as any);
-    const res = await svc.releaseBatch(designer as any, 'batch-1');
+    const res = await svc.releaseBatch(designer as any, BATCH_UUID);
     expect(res.data.status).toBe('released');
     const lookup = pool.calls.find((c) => c.sql.includes('WHERE pb.id ='))!;
     expect(lookup.sql).toMatch(VENDOR_FILTER);
@@ -353,6 +366,6 @@ describe('DesignService (designer scope + tenant isolation)', () => {
   it('releaseBatch is HONEST 404 for a batch of ANOTHER vendor', async () => {
     const pool = mockPool([batchForReleaseHandler({ found: false })]);
     const svc = new DesignService(pool as any);
-    await expect(svc.releaseBatch(otherVendorDesigner as any, 'batch-foreign')).rejects.toThrow(NotFoundException);
+    await expect(svc.releaseBatch(otherVendorDesigner as any, BATCH_FOREIGN_UUID)).rejects.toThrow(NotFoundException);
   });
 });
