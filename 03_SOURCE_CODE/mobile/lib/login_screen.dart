@@ -24,6 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
   final _otpCode = TextEditingController();
+  final _schoolCode = TextEditingController();
+  final _admissionNo = TextEditingController();
   bool _obscure = true;
   String? _error;
   bool _busy = false;
@@ -31,6 +33,11 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Selected user type — a HINT that adapts field labels/helpers. The
   /// backend still resolves the role from the identifier; nothing here is sent.
   String _role = 'Principal';
+
+  /// School-scoped roles are authenticated with the campus school code; vendor
+  /// and platform (owner) accounts are not school-scoped, so they don't show it.
+  static const Set<String> _platformRoles = {'Vendor', 'Owner'};
+  bool get _schoolScoped => !_platformRoles.contains(_role);
 
   /// false = password method, true = OTP method.
   bool _useOtp = false;
@@ -60,6 +67,21 @@ class _LoginScreenState extends State<LoginScreen> {
       idLabel: 'Registered mobile or school email',
       idHint: '98XXXXXXXX · you@school.edu.in',
       passHint: 'Password issued by admin / vendor chain.',
+    ),
+    'Super Principal': (
+      idLabel: 'Registered mobile or school email',
+      idHint: '98XXXXXXXX · you@school.edu.in',
+      passHint: 'Password issued by the school owner / admin chain.',
+    ),
+    'Vice Principal': (
+      idLabel: 'Registered mobile or school email',
+      idHint: '98XXXXXXXX · you@school.edu.in',
+      passHint: 'Password issued by the Principal / admin chain.',
+    ),
+    'School Coordinator': (
+      idLabel: 'Registered mobile or school email',
+      idHint: '98XXXXXXXX · you@school.edu.in',
+      passHint: 'Password issued by the Principal / admin chain.',
     ),
     'Staff': (
       idLabel: 'Registered mobile or school email',
@@ -99,15 +121,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     setState(() { _busy = true; _error = null; });
-    final result =
-        await widget.api.loginIdentifier(_identifier.text.trim(), _password.text);
+    final result = await widget.api.loginIdentifier(
+      _identifier.text.trim(),
+      _password.text,
+      schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
+      admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+    );
     if (!mounted) return;
     if (result != null) {
       _go(result['role'] as String?);
     } else {
       setState(() {
         _busy = false;
-        _error = 'Login failed — check your identifier and password.';
+        _error = 'Login failed — check your identifier, password'
+            '${_schoolScoped ? ', and school code' : ''}.';
       });
     }
   }
@@ -121,7 +148,11 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     setState(() { _busy = true; _error = null; _otpSent = false; });
-    final result = await widget.api.loginOtpRequest(id);
+    final result = await widget.api.loginOtpRequest(
+      id,
+      schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
+      admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+    );
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -139,7 +170,12 @@ class _LoginScreenState extends State<LoginScreen> {
     final id = _identifier.text.trim();
     final code = _otpCode.text.trim();
     setState(() { _busy = true; _error = null; });
-    final result = await widget.api.loginOtpVerify(id, code);
+    final result = await widget.api.loginOtpVerify(
+      id,
+      code,
+      schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
+      admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+    );
     if (!mounted) return;
     if (result != null) {
       _go(result['role'] as String?);
@@ -308,6 +344,45 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (_schoolScoped) ...[
+                // Campus authenticator (D-021): school-scoped accounts must
+                // present the school code; the server matches it
+                // case-insensitively. Vendor/platform accounts skip this.
+                TextField(
+                  controller: _schoolCode,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction:
+                      _useOtp ? TextInputAction.done : TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'School code',
+                    hintText: 'Campus code (e.g. GVPS-DEL-01)',
+                    helperText: 'Issued by the school owner / vendor chain — '
+                        'required for school accounts.',
+                    prefixIcon: const Icon(Icons.apartment),
+                    border: _inputBorder(cs),
+                    enabledBorder: _inputBorder(cs),
+                    focusedBorder: _focusedBorder(cs),
+                  ),
+                ),
+              ],
+              if (_role == 'Student') ...[
+                const SizedBox(height: 12),
+                // Admission number — OPTIONAL, verified against the account's
+                // own campus only (an un-imported roster row never blocks).
+                TextField(
+                  controller: _admissionNo,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Admission number (optional)',
+                    hintText: 'e.g. GVPS-2026-0142',
+                    helperText: 'Verified against your own campus only.',
+                    prefixIcon: const Icon(Icons.badge_outlined),
+                    border: _inputBorder(cs),
+                    enabledBorder: _inputBorder(cs),
+                    focusedBorder: _focusedBorder(cs),
+                  ),
+                ),
+              ],
               if (!_useOtp) ...[
                 // Password field with show/hide
                 TextField(

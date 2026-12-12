@@ -1,21 +1,112 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// EdumID mobile API client (M7). Talks to the NestJS backend /api/v1.
 /// Security: role/authorization is decided server-side; the app never trusts
 /// client-supplied role. The access token is held in memory; refresh token is
 /// kept in secure storage in production.
+///
+/// Session persistence (D-021): tokens are mirrored to [SharedPreferences]
+/// (localStorage on web, native prefs on Android/iOS) so an app restart or a
+/// browser refresh does NOT log the user out. On startup call [restoreSession]
+/// then [refreshSession] to re-validate server-side; if the refresh token is
+/// revoked/expired the session clears and the user lands on login again.
 class Api {
+  static const _kAccess = 'session.accessToken';
+  static const _kRefresh = 'session.refreshToken';
+  static const _kRole = 'session.role';
+  static const _kUserId = 'session.userId';
+  static const _kClientId = 'session.clientId';
+
   Api({this.baseUrl = 'https://edumid-production.up.railway.app/api/v1'});
   final String baseUrl;
   String? _accessToken;
   String? _refreshToken;
+  String? _cachedRole;
+  String? _clientId;
+
+  /// The tenant/campus id carried by the session, if the backend returned one.
+  String? get clientId => _clientId;
+
 
   void setToken(String token) => _accessToken = token;
   Map<String, String> get _auth => {
         'Content-Type': 'application/json',
         if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
       };
+
+  /// Mirror a successful login/refresh response to local storage.
+  Future<void> _persistSession(Map<String, dynamic> body) async {
+    final p = await SharedPreferences.getInstance();
+    _cachedRole = body['role'] as String?;
+    _clientId = body['clientId'] as String?;
+    await p.setString(_kAccess, (body['accessToken'] as String?) ?? '');
+    await p.setString(_kRefresh, (body['refreshToken'] as String?) ?? '');
+    await p.setString(_kRole, _cachedRole ?? '');
+    await p.setString(_kUserId, (body['userId'] as String?) ?? '');
+    await p.setString(_kClientId, _clientId ?? '');
+  }
+
+  Future<void> _clearSession() async {
+    _accessToken = null;
+    _refreshToken = null;
+    _cachedRole = null;
+    _clientId = null;
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_kAccess);
+    await p.remove(_kRefresh);
+    await p.remove(_kRole);
+    await p.remove(_kUserId);
+    await p.remove(_kClientId);
+  }
+
+  /// Load a persisted session into memory (no server call). Returns the role
+  /// string if a session was found, or null if there is nothing to restore.
+  Future<String?> restoreSession() async {
+    final p = await SharedPreferences.getInstance();
+    _accessToken = p.getString(_kAccess);
+    _refreshToken = p.getString(_kRefresh);
+    _cachedRole = p.getString(_kRole);
+    _clientId = p.getString(_kClientId);
+    if ((_accessToken == null || _accessToken!.isEmpty) &&
+        (_refreshToken == null || _refreshToken!.isEmpty)) {
+      return null;
+    }
+    return _cachedRole;
+  }
+
+  /// Re-validate a restored session against the server (POST /auth/refresh,
+  /// which rotates the refresh token). Returns the fresh role on success; on a
+  /// hard failure (revoked/expired) the session clears and null is returned; on
+  /// a network failure the cached session is kept (offline tolerance) and the
+  /// cached role is returned.
+  Future<String?> refreshSession() async {
+    final rt = _refreshToken;
+    if (rt == null || rt.isEmpty) return null;
+    try {
+      final r = await http.post(
+        Uri.parse('$baseUrl/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': rt}),
+      );
+      if (r.statusCode == 200) {
+        final body = jsonDecode(r.body);
+        if (body is Map) {
+          _accessToken = body['accessToken'] as String?;
+          _refreshToken = body['refreshToken'] as String?;
+          await _persistSession(Map<String, dynamic>.from(body));
+          return _cachedRole;
+        }
+      }
+    } catch (_) {
+      // Network error — keep the cached session (works offline).
+      return _cachedRole;
+    }
+    // Server rejected the refresh token (revoked/expired) — session is dead.
+    await _clearSession();
+    return null;
+  }
 
   Future<http.Response> _post(String path, Map<String, dynamic> body) =>
       http.post(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
@@ -37,6 +128,7 @@ class Api {
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(Map<String, dynamic>.from(body));
         return Map<String, dynamic>.from(body);
       }
     }
@@ -45,14 +137,31 @@ class Api {
 
   /// Login by identifier (mobile / email / user_id) — the backend resolves
   /// email vs mobile server-side, so a single field covers both (design: D-021).
-  /// Same response shape as [login]. Returns null on failure.
-  Future<Map<String, dynamic>?> loginIdentifier(String identifier, String password) async {
-    final r = await _post('/auth/login', {'identifier': identifier, 'password': password});
+  /// [schoolCode] is the campus authenticator for school-scoped accounts
+  /// (matched case-insensitively server-side); [admissionNo] is optional and
+  /// only validated for the `student` role on the account's own campus. Both
+  /// are ignored for vendor/platform accounts. Same response shape as [login].
+  /// Returns null on failure.
+  Future<Map<String, dynamic>?> loginIdentifier(
+    String identifier,
+    String password, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
+    final r = await _post('/auth/login', {
+      'identifier': identifier,
+      'password': password,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
+    });
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(Map<String, dynamic>.from(body));
         return Map<String, dynamic>.from(body);
       }
     }
@@ -140,6 +249,7 @@ class Api {
     final rt = _refreshToken;
     _accessToken = null;
     _refreshToken = null;
+    await _clearSession();
     if (rt == null) return;
     try {
       await http.post(Uri.parse('$baseUrl/auth/logout'),
@@ -606,10 +716,21 @@ class Api {
 
   // ─── §6.5 OTP login ──────────────────────────────────────────────────────
 
-  /// POST /auth/otp/login/request {identifier} — neutral on unknown identifier.
-  /// Returns the parsed body (e.g. {sent, expiresIn}) or null on failure.
-  Future<Map<String, dynamic>?> loginOtpRequest(String identifier) async {
-    final r = await _post('/auth/otp/login/request', {'identifier': identifier});
+  /// POST /auth/otp/login/request {identifier[, schoolCode, admissionNo]} —
+  /// neutral on unknown identifier. Returns the parsed body (e.g. {sent,
+  /// expiresIn, devCode}) or null on failure.
+  Future<Map<String, dynamic>?> loginOtpRequest(
+    String identifier, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
+    final r = await _post('/auth/otp/login/request', {
+      'identifier': identifier,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
+    });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
       if (b is Map) return Map<String, dynamic>.from(b);
@@ -617,20 +738,32 @@ class Api {
     return null;
   }
 
-  /// POST /auth/otp/login/verify {identifier, otp} — same backend checks as
-  /// password login. On success stores the access token and returns the body
+  /// POST /auth/otp/login/verify {identifier, otp[, schoolCode, admissionNo]}
+  /// — same backend checks as password login. On success stores the access +
+  /// refresh tokens, persists the session (D-021) and returns the body
   /// ({accessToken, refreshToken, role, userId}).
   Future<Map<String, dynamic>?> loginOtpVerify(
-      String identifier, String otp) async {
+    String identifier,
+    String otp, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
     final r = await _post('/auth/otp/login/verify', {
       'identifier': identifier,
       'otp': otp,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
     });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
       if (b is Map) {
-        _accessToken = b['accessToken'] as String?;
-        return Map<String, dynamic>.from(b);
+        final body = Map<String, dynamic>.from(b);
+        _accessToken = body['accessToken'] as String?;
+        _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(body);
+        return body;
       }
     }
     return null;
@@ -771,6 +904,44 @@ class Api {
       if (parsed is Map) return Map<String, dynamic>.from(parsed);
     }
     throw Exception('settings/$scope ${r.statusCode} ${_errText(r)}');
+  }
+
+  // ─── School Profile & V-Card (School admin digital V-Card config) ────────
+
+  /// GET /school/vcard-profile — the school's current digital V-Card config.
+  /// Returns the saved config, or a default skeleton the wizard pre-fills.
+  Future<Map<String, dynamic>> schoolVcardProfile() async {
+    final r = await _get('/school/vcard-profile');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/vcard-profile ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PUT /school/vcard-profile — validate + save the school V-Card config.
+  Future<Map<String, dynamic>> saveSchoolVcardProfile(
+      Map<String, dynamic> profile) async {
+    final r = await _put('/school/vcard-profile', profile);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('school/vcard-profile ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/vcard-designs — the selectable V-Card template catalog.
+  Future<List<dynamic>> schoolVcardDesigns() async {
+    final r = await _get('/school/vcard-designs');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is List) return data;
+    }
+    throw Exception('school/vcard-designs ${r.statusCode} ${_errText(r)}');
   }
 
   // ─── Commerce reads (C70 · C73 · C76 · C82 · C88 · C95) ────────────────────

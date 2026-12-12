@@ -460,7 +460,7 @@ export class AuthService {
     );
 
     const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id };
+    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
   }
 
   /** Create a session row with a hashed refresh token; returns plaintext refresh. */
@@ -511,7 +511,7 @@ export class AuthService {
       { expiresIn: accessTtl },
     );
     const refreshToken = await this.createSession(match.user_id, meta);
-    return { accessToken, refreshToken, role: roleKey };
+    return { accessToken, refreshToken, role: roleKey, clientId: match.client_id };
   }
 
   /** Logout: revoke the refresh token immediately (C61). O(1) prefix lookup. */

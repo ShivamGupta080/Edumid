@@ -16,12 +16,26 @@ export class IdentifierLoginDto {
 
   @IsString() @MinLength(1) @MaxLength(128)
   password!: string;
+
+  /** §D-021: School Code campus authenticator (optional; validated if supplied). */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  schoolCode?: string;
+
+  /** §D-021: Student admission number (optional; validated if supplied). */
+  @IsOptional() @IsString() @MaxLength(40)
+  admissionNo?: string;
 }
 
 /** §6.5 OTP login — request a code. */
 export class OtpLoginRequestDto {
   @IsString() @IsNotEmpty() @MaxLength(120)
   identifier!: string;
+
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  schoolCode?: string;
+
+  @IsOptional() @IsString() @MaxLength(40)
+  admissionNo?: string;
 }
 
 /** §6.5 OTP login — verify a code. */
@@ -31,6 +45,12 @@ export class OtpLoginVerifyDto {
 
   @IsString() @Matches(/^[0-9]{6}$/, { message: 'Enter the 6-digit code.' })
   otp!: string;
+
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  schoolCode?: string;
+
+  @IsOptional() @IsString() @MaxLength(40)
+  admissionNo?: string;
 }
 
 /** §10.2 forgot password — request a recovery code (neutral response). */

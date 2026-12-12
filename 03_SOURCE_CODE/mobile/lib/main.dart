@@ -2,19 +2,75 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'login_screen.dart';
+import 'role_router.dart';
 
 void main() {
   runApp(const EdumIdApp());
 }
 
 /// EdumID root. The API base points at the host backend from the Android
-/// emulator (10.0.2.2). The token lives only in the Api instance (memory).
-/// The committed default is the production Railway backend (as-shipped);
-/// `--dart-define=API_BASE_URL=...` overrides it for local/device testing
-/// (e.g. `flutter run --dart-define=API_BASE_URL=http://192.168.29.233:3000/api/v1`
+/// emulator (10.0.2.2). The committed default is the production Railway
+/// backend (as-shipped); `--dart-define=API_BASE_URL=...` overrides it for
+/// local/device testing (e.g.
+/// `flutter run --dart-define=API_BASE_URL=http://192.168.29.233:3000/api/v1`
 /// to test against the local backend per §21.3(2)).
-class EdumIdApp extends StatelessWidget {
+///
+/// Session persistence (D-021): on startup we try to restore a persisted
+/// session, re-validate it server-side via the refresh token, and land on the
+/// role home (NOT the login screen) when it is valid — so a browser refresh or
+/// an app close no longer logs the user out. A dead/expired session clears and
+/// falls back to [LoginScreen].
+class EdumIdApp extends StatefulWidget {
   const EdumIdApp({super.key});
+
+  @override
+  State<EdumIdApp> createState() => _EdumIdAppState();
+}
+
+class _EdumIdAppState extends State<EdumIdApp> {
+  late final Api _api;
+  bool _restoring = true;
+  Widget? _home;
+
+  @override
+  void initState() {
+    super.initState();
+    _api = Api(
+      baseUrl: const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'https://edumid-production.up.railway.app/api/v1',
+      ),
+    );
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    Widget home;
+    try {
+      final role = await _api.restoreSession();
+      if (role == null) {
+        // No persisted session — go to login.
+        home = LoginScreen(api: _api);
+      } else {
+        // Session found — re-validate against the server. If the refresh token
+        // is still good we get a fresh role; otherwise the session clears and we
+        // fall back to login.
+        final freshRole = await _api.refreshSession();
+        home = freshRole != null
+            ? RoleRouter.homeFor(freshRole, api: _api, clientId: _api.clientId ?? '')
+            : LoginScreen(api: _api);
+      }
+    } catch (_) {
+      // Any storage/network failure during restore must never crash the app —
+      // fall back to a clean login.
+      home = LoginScreen(api: _api);
+    }
+    if (!mounted) return;
+    setState(() {
+      _home = home;
+      _restoring = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,12 +83,29 @@ class EdumIdApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4F5BFF)),
         useMaterial3: true,
       ),
-      home: LoginScreen(
-        api: Api(
-          baseUrl: const String.fromEnvironment(
-            'API_BASE_URL',
-            defaultValue: 'https://edumid-production.up.railway.app/api/v1',
-          ),
+      home: _restoring ? const _Splash() : (_home ?? LoginScreen(api: _api)),
+    );
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.school, size: 56, color: cs.primary),
+            const SizedBox(height: 16),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text('Restoring session…',
+                style: Theme.of(context).textTheme.bodyMedium),
+          ],
         ),
       ),
     );

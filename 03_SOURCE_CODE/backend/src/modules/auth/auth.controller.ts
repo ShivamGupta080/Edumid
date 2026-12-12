@@ -87,7 +87,13 @@ export class AuthController {
     // otherwise fall back to the legacy email-only path. Type stays `LoginDto` so the
     // global ValidationPipe metatype is preserved (client-supplied `role` is rejected).
     if (dto.identifier) {
-      return this.flows.loginWithIdentifier(dto.identifier, dto.password, meta);
+      return this.flows.loginWithIdentifier(
+        dto.identifier,
+        dto.password,
+        meta,
+        dto.schoolCode,
+        dto.admissionNo,
+      );
     }
     return this.auth.login(dto, meta);
   }

@@ -19,6 +19,23 @@ export class LoginDto {
   @IsOptional() @IsBoolean()
   persistentLogin?: boolean;
 
+  /**
+   * §D-021: School Code — the campus authenticator for school-scoped roles.
+   * When supplied and the resolved account is school-scoped (has client_id), the
+   * code MUST match the account's campus `clients.school_code`; a mismatch is a
+   * generic invalid-credential (no school-code oracle, D-021-A §8.2).
+   */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  schoolCode?: string;
+
+  /**
+   * §D-021: Student admission number — accepted as an additional student
+   * authenticator. Validated only when the resolved role is a student; a
+   * non-student supplying it is ignored (it is not a credential for them).
+   */
+  @IsOptional() @IsString() @MaxLength(40)
+  admissionNo?: string;
+
   // NOTE: no `role` field — the backend resolves the role (security invariant).
 }
 
