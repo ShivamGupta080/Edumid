@@ -146,6 +146,14 @@ export class DocsWalletService {
     user: AuthedUser,
     clientId: string,
   ): Promise<{ id: string; owner_vendor_id: string; servicing_vendor_id: string | null; name: string }> {
+    // D-26: a garbage / non-UUID clientId must 404 CLIENT_NOT_FOUND BEFORE it
+    // reaches `WHERE c.id = $1` — a raw id raises pg `22P02 invalid input syntax
+    // for type uuid` → 500. resolveClient is the shared chokepoint for the
+    // wallet-ledger GET, wallet-check POST and every other client_id method, so
+    // this ONE guard covers them all. No preceding 403 gate before the query →
+    // guard-first (mirrors getDocument). A valid-format nonexistent id still
+    // reaches pg (no over-block).
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT c.id, c.name, c.owner_vendor_id, c.servicing_vendor_id
          FROM clients c
