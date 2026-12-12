@@ -1353,6 +1353,53 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// POST /corrections — raise a data correction as the SIGNED-IN student
+  /// (Type-2 reprint source; §20.8, owner ruling D6=A). Faithful port of the
+  /// prototype `stu-idc-correction`/`submit-correction` flow. GOTCHA:
+  /// `raised_by_role` MUST be `'student'` — the server default is `'parent'`,
+  /// which routes the D8 on/off gate through the PARENT channel instead of the
+  /// student one. `field` is the on-record field that is wrong (e.g.
+  /// `full_name`, `blood_group`, `class_section`, `date_of_birth`,
+  /// `guardian_name`, `attendance`). `oldValue` = the on-record value shown
+  /// today; `newValue` = the corrected value. Returns the created correction
+  /// row (status `pending`); throws with the server message on non-2xx
+  /// (403 CORRECTION_DISABLED when the school turned this role's channel off).
+  Future<Map<String, dynamic>> raiseCorrection({
+    required String studentId,
+    required String field,
+    String? oldValue,
+    String? newValue,
+    String? note,
+  }) async {
+    final r = await _post('/corrections', {
+      'student_id': studentId,
+      'field': field,
+      if (oldValue != null) 'old_value': oldValue,
+      if (newValue != null) 'new_value': newValue,
+      if (note != null) 'note': note,
+      'raised_by_role': 'student',
+    });
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('corrections ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /corrections?student_id= — the signed-in student's own correction
+  /// requests (pending/approved/rejected), newest first. Empty list when the
+  /// student has raised none.
+  Future<List<dynamic>> studentCorrections(String studentId) async {
+    final r = await _get('/corrections?student_id=$studentId');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+    }
+    throw Exception('corrections ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /student/profile — the caller's own student profile (real `students`
   /// table: fullName, admissionNo, rollNo, className, profile, customFields).
   Future<Map<String, dynamic>> studentProfile() => _schoolMap('/student/profile');

@@ -44,6 +44,11 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
   bool _loading = true;
   bool _busy = false;
 
+  /// The signed-in student's own correction requests (Type-2 reprint source).
+  List<dynamic> _corrections = [];
+  String? _correctionError;
+  bool _correctionBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +68,7 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
         _loading = false;
       });
       widget.onCard?.call(c);
+      _loadCorrections();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -124,6 +130,220 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
         const SnackBar(content: Text('Signed verification link copied')));
   }
 
+  /// The prototype's `stu-idc-correction` dropdown choices: which on-record
+  /// field the student says is wrong. `field` value is the DB/API field key.
+  static const _correctableFields = <MapEntry<String, String>>[
+    MapEntry('full_name', 'Name'),
+    MapEntry('blood_group', 'Blood group'),
+    MapEntry('class_section', 'Class / section'),
+    MapEntry('date_of_birth', 'Date of birth'),
+    MapEntry('guardian_name', 'Guardian name'),
+  ];
+
+  String _labelFor(String key) {
+    for (final f in _correctableFields) {
+      if (f.key == key) return f.value;
+    }
+    return key;
+  }
+
+  /// The value currently shown on the card for `key` ('' when not on the card).
+  String _currentValue(String key) {
+    for (final f in _fields) {
+      if (f.key.toLowerCase() == key.toLowerCase()) return f.value;
+    }
+    return '';
+  }
+
+  Future<void> _loadCorrections() async {
+    final sid = '${_student['id'] ?? ''}';
+    if (sid.isEmpty) return;
+    try {
+      final list = await widget.api.studentCorrections(sid);
+      if (!mounted) return;
+      setState(() {
+        _corrections = list;
+        _correctionError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _correctionError = '$e');
+    }
+  }
+
+  /// POST /corrections (raised_by_role='student') via the form dialog — the
+  /// faithful port of the prototype `stu-idc-correction` -> `submit-correction`
+  /// flow. The request is filed for the school to review; nothing is edited
+  /// automatically (R-2: the student never mutates their own record).
+  Future<void> _reportCorrection() async {
+    final sid = '${_student['id'] ?? ''}';
+    if (sid.isEmpty) {
+      widget.onBlocked('Report a correction',
+          'Your student record id is missing from GET /api/student/id-card, so '
+          'a correction request cannot be filed against it. Nothing fabricated.');
+      return;
+    }
+    var selKey = 'full_name';
+    final correctCtrl = TextEditingController(text: _currentValue('full_name'));
+    final noteCtrl = TextEditingController();
+    String? formError;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Report a correction'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'The school reviews this and fixes the on-record value. '
+                    'Nothing is edited automatically.',
+                    style: Theme.of(ctx).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selKey,
+                  decoration: const InputDecoration(labelText: 'Detail to correct'),
+                  items: [
+                    for (final f in _correctableFields)
+                      DropdownMenuItem(value: f.key, child: Text(f.value)),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setLocal(() => selKey = v);
+                    correctCtrl.text = _currentValue(v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: correctCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Correct value',
+                    helperText:
+                        'Currently on record: ${_currentValue(selKey).isEmpty ? '—' : _currentValue(selKey)}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Note (optional)',
+                      helperText: 'What exactly is wrong?'),
+                  maxLines: 2,
+                ),
+                if (formError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(formError!,
+                        style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: _correctionBusy
+                  ? null
+                  : () async {
+                      final newVal = correctCtrl.text.trim();
+                      if (newVal.isEmpty) {
+                        setLocal(() => formError = 'Enter the corrected value.');
+                        return;
+                      }
+                      setLocal(() => formError = null);
+                      setState(() => _correctionBusy = true);
+                      try {
+                        await widget.api.raiseCorrection(
+                          studentId: sid,
+                          field: selKey,
+                          oldValue: _currentValue(selKey).isEmpty
+                              ? null
+                              : _currentValue(selKey),
+                          newValue: newVal,
+                          note: noteCtrl.text.trim().isEmpty
+                              ? null
+                              : noteCtrl.text.trim(),
+                        );
+                        if (!mounted) return;
+                        Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (!mounted) return;
+                        setState(() => _correctionBusy = false);
+                        setLocal(() => formError = '$e');
+                      }
+                    },
+              child: _correctionBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      setState(() => _correctionBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Correction request submitted — the school will review it.')));
+      await _loadCorrections();
+    }
+  }
+
+  Widget _correctionHistoryBlock(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_correctionError != null) {
+      return PrBanner(
+        icon: Icons.error_outline,
+        child: Text(
+            'Could not load your correction requests ($_correctionError)'),
+      );
+    }
+    if (_corrections.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Correction requests', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        for (final c in _corrections.reversed)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text(
+                        _labelFor('${c['field'] ?? ''}'),
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    PrPill('${c['status'] ?? 'Pending'}'),
+                  ]),
+                  const SizedBox(height: 6),
+                  if ('${c['old_value'] ?? ''}'.isNotEmpty)
+                    Text('On record: ${c['old_value']}',
+                        style: theme.textTheme.bodySmall),
+                  if ('${c['new_value'] ?? ''}'.isNotEmpty)
+                    Text('Corrected to: ${c['new_value']}',
+                        style: theme.textTheme.bodySmall),
+                  if ('${c['note'] ?? ''}'.isNotEmpty)
+                    Text('Note: ${c['note']}', style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -177,6 +397,13 @@ class _StudentIdCardLiveScreenState extends State<StudentIdCardLiveScreen> {
           child: PrButton('Copy link', icon: Icons.link, onTap: _copyLink),
         ),
       ]),
+      const SizedBox(height: 14),
+      PrButton('Report a correction',
+          icon: Icons.edit_note_outlined,
+          outlined: true,
+          onTap: _correctionBusy ? null : _reportCorrection),
+      const SizedBox(height: 16),
+      _correctionHistoryBlock(context),
       const SizedBox(height: 16),
       PrBanner(
         icon: Icons.shield_outlined,
