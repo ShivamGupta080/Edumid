@@ -102,7 +102,21 @@ export class TemplatesService {
     return { data: { proof_id: proofId, status: newStatus } };
   }
 
+  /**
+   * A garbage / non-UUID `:id` must 404 BEFORE it reaches `WHERE id = $1`; a
+   * raw id raises pg `22P02 invalid input syntax for type uuid` → HTTP 500.
+   * Mirrors the photos.service (D-27) / docs-wallet / commission `assertUuidId`
+   * (guard-first). Throws the caller's OWN not-found code. Scope/role (the
+   * vendor 403) outranks this 404 — no id-oracle. Tenant scoping untouched.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   private async assertClient(user: AuthedUser, clientId: string) {
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
       [clientId, user.vendor],
@@ -110,6 +124,7 @@ export class TemplatesService {
     return res.rowCount === 1;
   }
   private async assertTemplateAccess(user: AuthedUser, templateId: string) {
+    this.assertUuidId(templateId, 'TEMPLATE_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT 1 FROM templates WHERE id = $1 AND client_id IN
          (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
@@ -118,6 +133,7 @@ export class TemplatesService {
     return res.rowCount === 1;
   }
   private async assertProjectAccess(user: AuthedUser, projectId: string) {
+    this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT 1 FROM projects WHERE id = $1 AND client_id IN
          (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
@@ -126,6 +142,7 @@ export class TemplatesService {
     return res.rowCount === 1;
   }
   private async getScopedProof(user: AuthedUser, proofId: string) {
+    this.assertUuidId(proofId, 'PROOF_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT p.id FROM proofs p JOIN projects pr ON pr.id = p.project_id
        WHERE p.id = $1 AND pr.client_id IN

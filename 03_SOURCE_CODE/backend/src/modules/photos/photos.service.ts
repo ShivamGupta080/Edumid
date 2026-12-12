@@ -143,6 +143,7 @@ export class PhotosService {
     const photo = await this.getScoped(user, photoId);
     if (!photo) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
     // student must belong to this client
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const st = await this.pool.query(
       `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
@@ -194,6 +195,7 @@ export class PhotosService {
   async bulkStatus(user: AuthedUser, clientId: string, batchId: string) {
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    this.assertUuidId(batchId, 'BATCH_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT
          count(*)::int                                                AS total,
@@ -257,7 +259,22 @@ export class PhotosService {
     return { data: { id: photoId, ai_status: 'queued' } };
   }
 
+  /**
+   * A garbage / non-UUID `:id` must 404 BEFORE it reaches `WHERE id = $1` /
+   * `WHERE client_id = $1`; a raw id raises pg `22P02 invalid input syntax for
+   * type uuid` → HTTP 500. Mirrors the docs-wallet/tasks/reprint/commission
+   * `assertUuidId` (guard-first). Throws the caller's OWN not-found code.
+   * Scope/role (the vendor 403) outranks this 404 — no id-oracle. Tenant
+   * scoping + scope are untouched — this only rejects malformed ids.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   private async getScoped(user: AuthedUser, photoId: string) {
+    this.assertUuidId(photoId, 'PHOTO_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT pa.id FROM photo_assets pa
        WHERE pa.id = $2 AND pa.client_id IN
@@ -268,6 +285,7 @@ export class PhotosService {
   }
 
   private async assertClient(user: AuthedUser, clientId: string) {
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
       [clientId, user.vendor],
