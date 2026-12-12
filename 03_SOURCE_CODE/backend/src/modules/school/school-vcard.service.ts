@@ -70,10 +70,7 @@ export class SchoolVcardService {
     const saved = await this.readSetting(clientId, PROFILE_KEY);
     if (saved) return saved;
 
-    const c = await this.pool.query(
-      `SELECT name, logo_url, logo, primary_color, theme_color FROM clients WHERE id = $1`,
-      [clientId],
-    );
+    const c = await this.pool.query(`SELECT * FROM clients WHERE id = $1`, [clientId]);
     const row = c.rows[0] ?? {};
     const extras = await this.readSetting(clientId, EXTRAS_KEY);
     const e = (extras ?? {}) as Record<string, unknown>;
