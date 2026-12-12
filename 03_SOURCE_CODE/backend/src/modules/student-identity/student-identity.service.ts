@@ -406,12 +406,61 @@ export class StudentIdentityService {
       profile = typeof p === 'string' ? JSON.parse(p) : (p ?? {});
     } catch { profile = {}; }
     const theme = (profile.theme ?? profile) as Record<string, unknown>;
-    const primary = String(theme?.primary ?? school.primary_color ?? '#4F5BFF');
+    const primary = String(theme?.primary ?? profile.brandColor ?? school.primary_color ?? '#4F5BFF');
     const accent = /^#?[0-9a-fA-F]{6}$/.test(primary.trim())
       ? `#${primary.trim().replace(/^#/, '')}` : '#4F5BFF';
     const hero = String(profile.hero ?? '');
     const tagline = String(profile.tagline ?? '');
     const about = String(profile.about ?? '');
+    // Full-form V-card fields (logoData/principalSign/social/gallery/fee/…) the
+    // school admin filled in the V-Card setup — rendered so the public card page
+    // shows exactly what the school configured.
+    const logoData = String(profile.logoData ?? '');
+    const sign = String(profile.principalSign ?? '');
+    const socialArr = Array.isArray(profile.social) ? profile.social : [];
+    const galleryArr = Array.isArray(profile.gallery) ? profile.gallery : [];
+    const youtubeUrl = String(profile.youtube ?? '');
+    const heroVideo = String(profile.heroVideo ?? '');
+    const feeQr = String(profile.feeQr ?? '');
+    const upiId = String(profile.upiId ?? '');
+    const feeAmount = String(profile.feeAmount ?? '');
+    const paymentLink = String(profile.paymentLink ?? '');
+
+    const socialHtml = socialArr
+      .map((s: unknown) => {
+        const row = Array.isArray(s) ? s : [];
+        const label = String(row[1] ?? '');
+        const href = String(row[2] ?? '');
+        if (!href) return '';
+        const icon = String(row[0] ?? '');
+        const glyph = icon === 'yt' ? '▶' : icon === 'ig' ? '◉' : icon === 'fb' ? 'f' : icon === 'wa' ? '✆' : icon === 'web' ? '🌐' : '↗';
+        return `<a href="${this.esc(href)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:${accent}14;color:${accent};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none">${glyph} ${this.esc(label || icon)}</a>`;
+      })
+      .join('');
+
+    const mediaHtml = (youtubeUrl || heroVideo)
+      ? `<div style="margin:14px 0;padding:12px;border:1px dashed ${accent}44;border-radius:12px;font-size:13px;color:#4b5563">${heroVideo ? `🎬 Hero video: <a href="${this.esc(heroVideo)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">watch</a>` : ''}${heroVideo && youtubeUrl ? ' · ' : ''}${youtubeUrl ? `📺 YouTube: <a href="${this.esc(youtubeUrl)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">channel</a>` : ''}</div>`
+      : '';
+
+    const galleryHtml = galleryArr.length
+      ? `<div style="margin:6px 0 2px"><div style="font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">School gallery</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${galleryArr
+          .map((g: unknown) => {
+            const row = Array.isArray(g) ? g : [];
+            const icon = String(row[0] ?? '');
+            const title = String(row[1] ?? '');
+            const desc = String(row[2] ?? '');
+            return `<div style="background:#f9fafb;border-radius:12px;padding:10px"><div style="font-size:22px">${icon || '🏫'}</div><div style="font-size:13px;font-weight:700;color:#111827;margin-top:4px">${this.esc(title)}</div>${desc ? `<div style="font-size:11px;color:#6b7280">${this.esc(desc)}</div>` : ''}</div>`;
+          })
+          .join('')}</div></div>`
+      : '';
+
+    const feeHtml = (feeQr || upiId || feeAmount || paymentLink)
+      ? `<div style="margin:14px 0;padding:14px;background:${accent}0d;border:1px solid ${accent}22;border-radius:14px"><div style="font-size:12px;color:${accent};font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Fee info</div><div style="display:flex;gap:14px;align-items:center">${feeQr ? `<img src="${this.esc(feeQr)}" alt="fee QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;border:1px solid #e5e7eb">` : ''}<div style="font-size:13px;color:#374151;line-height:1.7">${upiId ? `<div>UPI: <b>${this.esc(upiId)}</b></div>` : ''}${feeAmount ? `<div>Fee: <b>₹${this.esc(feeAmount)}</b></div>` : ''}${paymentLink ? `<a href="${this.esc(paymentLink)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700;text-decoration:none">Pay online →</a>` : ''}</div></div></div>`
+      : '';
+
+    const signHtml = sign
+      ? `<div style="margin-top:16px;text-align:right"><img src="${this.esc(sign)}" alt="signature" style="height:56px;opacity:.85"><div style="font-size:11px;color:#9ca3af;margin-top:2px">Principal signature</div></div>`
+      : '';
 
     const fieldRows = fields
       .filter((f) => f?.text)
@@ -423,7 +472,7 @@ export class StudentIdentityService {
 <div style="max-width:520px;width:100%;background:#fff;border-radius:24px;box-shadow:0 16px 50px rgba(0,0,0,.10);overflow:hidden">
   <div style="background:linear-gradient(135deg,${accent},${accent}cc);padding:28px 24px;color:#fff">
     <div style="display:flex;align-items:center;gap:14px">
-      ${logo ? `<img src="${this.esc(logo)}" alt="" style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.2);object-fit:cover;padding:4px">` : `<div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:24px">🏫</div>`}
+      ${(logo || logoData) ? `<img src="${this.esc(logo || logoData)}" alt="" style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.2);object-fit:cover;padding:4px">` : `<div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:24px">🏫</div>`}
       <div>
         <div style="font-size:13px;opacity:.85">${this.esc(schoolName)}</div>
         <div style="font-size:22px;font-weight:800;letter-spacing:-.01em">${this.esc(name || '—')}</div>
@@ -437,8 +486,13 @@ export class StudentIdentityService {
     ${photo ? `<div style="text-align:center;margin-bottom:14px"><img src="${this.esc(photo)}" alt="photo" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid ${accent}22"></div>` : ''}
     ${tagline ? `<div style="font-size:14px;color:#4b5563;text-align:center;margin-bottom:12px">${this.esc(tagline)}</div>` : ''}
     ${about ? `<p style="font-size:14px;color:#6b7280;line-height:1.7;margin:0 0 12px">${this.esc(about)}</p>` : ''}
+    ${socialHtml ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">${socialHtml}</div>` : ''}
+    ${mediaHtml}
     ${fieldRows ? `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>` : ''}
+    ${galleryHtml}
+    ${feeHtml}
     ${verificationUrl ? `<a href="${this.esc(verificationUrl)}" style="display:block;text-align:center;margin-top:18px;background:${accent};color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;font-size:14px">Verify this card · Scan QR</a>` : ''}
+    ${signHtml}
     <div style="margin-top:14px;text-align:center;font-size:12px;color:#9ca3af">Signed digital identity · link is expiring & time-limited</div>
   </div>
 </div>
