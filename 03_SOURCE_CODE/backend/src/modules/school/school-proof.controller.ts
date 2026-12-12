@@ -135,6 +135,10 @@ export class SchoolProofService {
    * denied (R-2 condition #7: revocation immediately invalidates). Audited.
    */
   async revokeDelegation(user: AuthedUser, id: string) {
+    // D-12 malformed-:id guard: non-UUID id → 404 (not pg 22P02 → 500).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'DELEGATION_NOT_FOUND' });
+    }
     const row = await this.pool.query(`SELECT * FROM delegations WHERE id = $1`, [id]);
     const d = row.rows[0];
     if (!d) throw new NotFoundException({ code: 'DELEGATION_NOT_FOUND' });

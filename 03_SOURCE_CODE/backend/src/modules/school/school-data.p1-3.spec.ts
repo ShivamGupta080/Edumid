@@ -36,7 +36,7 @@ describe('SchoolDataService — sendForPrinting (P1-3)', () => {
   });
 
   it('releases a student for printing (Principal)', async () => {
-    const r = await service.sendForPrinting(principal, 's1');
+    const r = await service.sendForPrinting(principal, '11111111-1111-4111-8111-111111111111');
     expect(r.data.print_release_status).toBe('sent');
     expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining("UPDATE students SET print_release_status='sent'"),
@@ -45,21 +45,21 @@ describe('SchoolDataService — sendForPrinting (P1-3)', () => {
   });
 
   it('records an audit event naming the student + school', async () => {
-    await service.sendForPrinting(principal, 's1');
+    await service.sendForPrinting(principal, '11111111-1111-4111-8111-111111111111');
     const auditCall = pool.query.mock.calls.find((c: any[]) => c[0].includes('INSERT INTO audit_events'));
     expect(auditCall).toBeDefined();
-    expect(auditCall[1]).toEqual(['u-p', 'cards.sent_for_printing', 'student:s1', 'c1', expect.any(String)]);
+    expect(auditCall[1]).toEqual(['u-p', 'cards.sent_for_printing', 'student:11111111-1111-4111-8111-111111111111', 'c1', expect.any(String)]);
   });
 
   it('DENIES a parent (not a school-side role)', async () => {
-    await expect(service.sendForPrinting(parent, 's1')).rejects.toMatchObject({
+    await expect(service.sendForPrinting(parent, '11111111-1111-4111-8111-111111111111')).rejects.toMatchObject({
       response: { code: 'NOT_PERMITTED' },
     });
   });
 
   it('404s an unknown student (empty-not-leak, no scope leak)', async () => {
     pool.query.mockImplementationOnce(() => Promise.resolve({ rows: [] }));
-    await expect(service.sendForPrinting(principal, 'nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.sendForPrinting(principal, '88888888-8888-4888-8888-888888888888')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

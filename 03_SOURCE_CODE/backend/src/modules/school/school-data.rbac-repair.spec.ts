@@ -39,6 +39,8 @@ const driver = { sub: 'd1', role: 'driver', vendor: null, client: 'c1' } as any;
 const staff = { sub: 'sf1', role: 'staff', vendor: null, client: 'c1' } as any;
 const vendor = { sub: 'v1', role: 'main_vendor', vendor: 'vnd1', client: null } as any;
 
+// D-12 guards require UUID-format :id — real UUID for the authority-role edit/delete fixtures.
+const SID = '11111111-1111-4111-8111-111111111111';
 describe('SchoolDataService — school-authority gate on student create/edit (§3.2)', () => {
   let svc: SchoolDataService;
 
@@ -103,7 +105,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    await expect(s.updateStudent(teacher as any, 's1', { fullName: 'Y' } as any))
+    await expect(s.updateStudent(teacher as any, '11111111-1111-4111-8111-111111111111', { fullName: 'Y' } as any))
       .rejects.toMatchObject({ status: 403, response: { code: 'CLASS_SCOPE' } });
   });
 
@@ -116,7 +118,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    const r = await s.updateStudent(teacher as any, 's1', { fullName: 'Y' } as any);
+    const r = await s.updateStudent(teacher as any, '11111111-1111-4111-8111-111111111111', { fullName: 'Y' } as any);
     expect(r.data.fullName).toBe('Y');
   });
 
@@ -126,7 +128,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    await expect(s.updateStudent(teacher as any, 's1', { fullName: 'Y' } as any))
+    await expect(s.updateStudent(teacher as any, '11111111-1111-4111-8111-111111111111', { fullName: 'Y' } as any))
       .rejects.toMatchObject({ status: 403, response: { code: 'CLASS_SCOPE' } });
   });
 });
@@ -172,7 +174,7 @@ describe('SchoolDataService — client-scoped student soft-delete (§3.2)', () =
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    const r = await s.deleteStudent(principal as any, 's1');
+    const r = await s.deleteStudent(principal as any, '11111111-1111-4111-8111-111111111111');
     expect(r.data.deleted).toBe(true);
     expect(captures.find((c) => c.sql.includes('UPDATE students SET deleted_at'))).toBeDefined();
     const audit = captures.find((c) => c.sql.includes('INSERT INTO audit_events'));
@@ -187,7 +189,7 @@ describe('SchoolDataService — client-scoped student soft-delete (§3.2)', () =
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    await expect(s.deleteStudent(teacher as any, 's1'))
+    await expect(s.deleteStudent(teacher as any, '11111111-1111-4111-8111-111111111111'))
       .rejects.toMatchObject({ status: 403, response: { code: 'CLASS_SCOPE' } });
   });
 });

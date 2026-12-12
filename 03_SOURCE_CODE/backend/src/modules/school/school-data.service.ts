@@ -206,6 +206,20 @@ export class SchoolDataService {
   }
 
   /**
+   * Malformed-:id guard (D-12 family). Rejects non-UUID :id BEFORE it reaches a
+   * raw query (`WHERE ... = $1`) — a non-uuid input makes Postgres raise 22P02
+   * (invalid text representation for uuid) and bubble up as a 500. The guard
+   * turns it into the route's 404 NotFound code instead. Mirrors the sibling
+   * guards (docs-wallet / docs-notice / projects / projects-tasks / reprint /
+   * complaints / deliveries / wallet-tx / school-proof `assertUuidId`).
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
+  /**
    * GET /school/overview — dashboard summary for the caller's own school.
    */
   async overview(user: AuthedUser) {
@@ -630,6 +644,7 @@ export class SchoolDataService {
    */
   async updateStudent(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
     this.assertSchoolAuthority(user);
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
 
     const cur = await this.pool.query(
@@ -702,6 +717,7 @@ export class SchoolDataService {
    */
   async deleteStudent(user: AuthedUser, studentId: string) {
     this.assertSchoolAuthority(user);
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
 
     const cur = await this.pool.query(
@@ -1201,6 +1217,7 @@ export class SchoolDataService {
    * school. Only touches classes whose project belongs to the caller's client.
    */
   async updateClass(user: AuthedUser, classId: string, dto: CreateClassDto) {
+    this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
       `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
@@ -1222,6 +1239,7 @@ export class SchoolDataService {
    * of class deletion — this number is what the confirmation dialog reports).
    */
   async classImpact(user: AuthedUser, classId: string) {
+    this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const campuses = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
       `SELECT c.id FROM classes c JOIN projects p ON p.id = c.project_id
@@ -1245,6 +1263,7 @@ export class SchoolDataService {
    * transaction with a row lock so a concurrent assignment can't slip in.
    */
   async deleteClass(user: AuthedUser, classId: string) {
+    this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
     try {
@@ -1391,6 +1410,7 @@ export class SchoolDataService {
    * school already has the same name (naming conflict). Audited.
    */
   async restoreClass(user: AuthedUser, classId: string) {
+    this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
     try {
@@ -1558,6 +1578,7 @@ export class SchoolDataService {
 
   /** PATCH /school/notices/:id/read — mark ONE of the caller's own notices read (0028). */
   async markNoticeRead(user: AuthedUser, noticeId: string) {
+    this.assertUuidId(noticeId, 'NOTICE_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const r = await this.pool.query(
       `UPDATE notices SET read_at = now()
@@ -1598,6 +1619,7 @@ export class SchoolDataService {
    * 404. Status validated against the open/resolved/closed lifecycle.
    */
   async updateComplaintStatus(user: AuthedUser, complaintId: string, dto: UpdateComplaintDto) {
+    this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     if (!dto.status || !(COMPLAINT_STATUSES as readonly string[]).includes(dto.status)) {
       throw new BadRequestException({ code: 'VALIDATION', message: `status must be one of ${COMPLAINT_STATUSES.join(', ')}` });
@@ -1624,6 +1646,7 @@ export class SchoolDataService {
     if (!this.isSuperAdmin(user) && !(SEND_FOR_PRINTING_ROLES as readonly string[]).includes(user.role)) {
       throw new ForbiddenException({ code: 'NOT_PERMITTED', message: 'You are not permitted to send students for printing' });
     }
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const s = await this.pool.query(
       `SELECT id, class_id, client_id FROM students WHERE id = $1 AND client_id = ANY($2::uuid[]) AND deleted_at IS NULL`,
       [studentId, allowed],

@@ -14,6 +14,7 @@ describe('SchoolDataService — complaints status validation (P-111)', () => {
   let pool: { query: jest.Mock };
 
   const user = { id: 'u1', role: 'school_admin', clientId: 'c1' } as any;
+  const CID = '22222222-2222-4222-8222-222222222222'; // D-12 UUID-format :id
 
   beforeEach(() => {
     pool = {
@@ -28,7 +29,7 @@ describe('SchoolDataService — complaints status validation (P-111)', () => {
   });
 
   it('accepts escalated (SLA) — no VALIDATION throw (was 400 before P-111)', async () => {
-    const r = await service.updateComplaintStatus(user, 'x', { status: 'escalated' } as any);
+    const r = await service.updateComplaintStatus(user, CID, { status: 'escalated' } as any);
     expect(r.data.status).toBe('escalated');
     // P1-6 cross-campus: the complaint is scoped to the caller's allowed campus
     // SET (client_id = ANY($3::uuid[])); a single-campus caller resolves to ['c1'].
@@ -37,26 +38,26 @@ describe('SchoolDataService — complaints status validation (P-111)', () => {
     // P1-6 cross-campus: the complaint is scoped to the caller's allowed campus
     // SET (client_id = ANY($3::uuid[])); a single-campus caller resolves to ['c1'].
     expect(call[0]).toContain('client_id = ANY($3::uuid[])');
-    expect(call[1]).toEqual(['escalated', 'x', ['c1']]);
+    expect(call[1]).toEqual(['escalated', CID, ['c1']]);
   });
 
   it('accepts open, resolved and closed', async () => {
     for (const s of ['open', 'resolved', 'closed']) {
-      await service.updateComplaintStatus(user, 'x', { status: s } as any);
+      await service.updateComplaintStatus(user, CID, { status: s } as any);
     }
     expect(pool.query).toHaveBeenCalledTimes(3);
   });
 
   it('rejects an unknown status with VALIDATION before any query', async () => {
     await expect(
-      service.updateComplaintStatus(user, 'x', { status: 'bogus' } as any),
+      service.updateComplaintStatus(user, CID, { status: 'bogus' } as any),
     ).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
     expect(pool.query).not.toHaveBeenCalled();
   });
 
   it('rejects a missing status with BadRequestException', async () => {
     await expect(
-      service.updateComplaintStatus(user, 'x', {} as any),
+      service.updateComplaintStatus(user, CID, {} as any),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(pool.query).not.toHaveBeenCalled();
   });
@@ -72,6 +73,7 @@ describe('SchoolDataService — overview class count (not hardcoded 0)', () => {
   let pool: { query: jest.Mock };
 
   const user = { id: 'u1', role: 'school_admin', clientId: 'c1' } as any;
+  const CID = '22222222-2222-4222-8222-222222222222'; // D-12 UUID-format :id
 
   beforeEach(() => {
     pool = { query: jest.fn() };
