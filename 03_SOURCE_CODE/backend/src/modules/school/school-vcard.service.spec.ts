@@ -105,4 +105,47 @@ describe('SchoolVcardService — school digital V-Card config', () => {
     expect(service.isValidDesign('t1')).toBe(true);
     expect(service.isValidDesign('nope')).toBe(false);
   });
+
+  // ─── Share Web App Link (saveShareLink / getShareLink) — D-44 ─────────────
+  describe('share link expiry (D-44)', () => {
+    it('rejects expiryDays 0 — must NOT be coerced to the 7-day default', async () => {
+      await expect(
+        service.saveShareLink(CID, { expiryDays: 0, expiryEnabled: true } as any, 'u1'),
+      ).rejects.toThrow('SHARE_EXPIRY_INVALID');
+    });
+
+    it('rejects expiryDays above 365', async () => {
+      await expect(
+        service.saveShareLink(CID, { expiryDays: 400 } as any, 'u1'),
+      ).rejects.toThrow('SHARE_EXPIRY_INVALID');
+    });
+
+    it('rejects a non-numeric expiryDays', async () => {
+      await expect(
+        service.saveShareLink(CID, { expiryDays: 'abc' } as any, 'u1'),
+      ).rejects.toThrow('SHARE_EXPIRY_INVALID');
+    });
+
+    it('persists the provided expiryDays (and mints a stable URL)', async () => {
+      await service.saveShareLink(CID, { expiryDays: 14, expiryEnabled: true } as any, 'u1');
+      const insert = pool.query.mock.calls.find(
+        (c: any[]) => c[0].includes('INSERT INTO settings') && c[1][1] === 'share_link',
+      );
+      expect(insert).toBeDefined();
+      const value = JSON.parse(insert![1][2]);
+      expect(value.expiryDays).toBe(14);
+      expect(value.expiryEnabled).toBe(true);
+      expect(value.url).toContain('/?s=');
+    });
+
+    it('defaults expiryDays to 7 when not provided', async () => {
+      await service.saveShareLink(CID, {} as any, 'u1');
+      const insert = pool.query.mock.calls.find(
+        (c: any[]) => c[0].includes('INSERT INTO settings') && c[1][1] === 'share_link',
+      );
+      expect(insert).toBeDefined();
+      const value = JSON.parse(insert![1][2]);
+      expect(value.expiryDays).toBe(7);
+    });
+  });
 });

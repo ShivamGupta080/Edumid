@@ -165,7 +165,10 @@ export class SchoolVcardService {
     updatedBy: string,
   ) {
     const expiryEnabled = Boolean(body.expiryEnabled);
-    let expiryDays = Number(body.expiryDays || 7);
+    // `body.expiryDays == null` — strict: only absent/null/undefined falls back
+    // to 7; a literal 0 must reach the 1–365 validation and be rejected
+    // (0 is not a valid expiry, it must not be coerced to the 7-day default).
+    let expiryDays = body.expiryDays == null ? 7 : Number(body.expiryDays);
     if (!Number.isFinite(expiryDays) || expiryDays < 1 || expiryDays > 365) {
       throw new Error('SHARE_EXPIRY_INVALID');
     }
