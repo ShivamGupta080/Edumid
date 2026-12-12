@@ -8,6 +8,19 @@ import { DocsWalletService } from './docs-wallet.service';
  * synthetic.
  */
 describe('DocsWalletService', () => {
+  // Valid-UUID fixture ids. The 3 id routes (getDocument / approveRefund /
+  // processRefund) UUID-guard the raw `:id` path param, so these must be real
+  // UUIDs to still reach the scoped SELECT / UPDATE (test-only realignment —
+  // every assertion is unchanged and still exercises the real C70/C81 paths).
+  const DOC_UUID = '10000000-0000-4000-8000-000000000001';
+  const RR1 = '20000000-0000-4000-8000-000000000001';
+  const RR2 = '20000000-0000-4000-8000-000000000002';
+  const RR3 = '20000000-0000-4000-8000-000000000003';
+  const RR4 = '20000000-0000-4000-8000-000000000004';
+  const RR5 = '20000000-0000-4000-8000-000000000005';
+  const RR6 = '20000000-0000-4000-8000-000000000006';
+  const RR7 = '20000000-0000-4000-8000-000000000007';
+
   type Handler = (sql: string, params: any[]) => { rows?: any[]; rowCount?: number } | undefined;
 
   /** A pool mock whose responses are driven by per-test SQL handlers. */
@@ -272,15 +285,15 @@ describe('DocsWalletService', () => {
     const handlers: Handler[] = [
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-1', client_id: 'client-1', invoice_id: 'inv-1', amount: '2000', reason: 'overpayment', status: 'pending', prepared_by: null, owner_vendor_id: 'vendor-1' }] }
+          ? { rows: [{ id: RR1, client_id: 'client-1', invoice_id: 'inv-1', amount: '2000', reason: 'overpayment', status: 'pending', prepared_by: null, owner_vendor_id: 'vendor-1' }] }
           : undefined,
       (sql: string) =>
         sql.includes('UPDATE refund_requests') && sql.includes("SET status = 'approved'")
-          ? { rows: [{ id: 'rr-1', client_id: 'client-1', invoice_id: 'inv-1', amount: '2000', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '2000' }] }
+          ? { rows: [{ id: RR1, client_id: 'client-1', invoice_id: 'inv-1', amount: '2000', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '2000' }] }
           : undefined,
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
-    const res = await svc.approveRefund(superAdmin, 'rr-1', { approved_amount: 2000 });
+    const res = await svc.approveRefund(superAdmin, RR1, { approved_amount: 2000 });
     expect(res.data.status).toBe('approved');
     expect(res.data.approved_by).toBe('user-sa');
   });
@@ -290,7 +303,7 @@ describe('DocsWalletService', () => {
       // refund is owned by vendor-1 (the caller's direct client)
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-2', client_id: 'client-1', invoice_id: 'inv-1', amount: '1500', reason: 'overpayment', status: 'pending', prepared_by: null, owner_vendor_id: 'vendor-1' }] }
+          ? { rows: [{ id: RR2, client_id: 'client-1', invoice_id: 'inv-1', amount: '1500', reason: 'overpayment', status: 'pending', prepared_by: null, owner_vendor_id: 'vendor-1' }] }
           : undefined,
       // platform refund cap (C70) = 1000
       (sql: string) =>
@@ -300,21 +313,21 @@ describe('DocsWalletService', () => {
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
     // Above the Super Admin limit → forbidden (C70).
-    await expect(svc.approveRefund(mainVendor, 'rr-2', { approved_amount: 1500 })).rejects.toThrow(ForbiddenException);
+    await expect(svc.approveRefund(mainVendor, RR2, { approved_amount: 1500 })).rejects.toThrow(ForbiddenException);
   });
 
   it('blocks an Accountant from approving a refund they prepared (C70)', async () => {
     const handlers: Handler[] = [
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-3', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'duplicate_payment', status: 'pending', prepared_by: 'user-acct', owner_vendor_id: 'vendor-1' }] }
+          ? { rows: [{ id: RR3, client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'duplicate_payment', status: 'pending', prepared_by: 'user-acct', owner_vendor_id: 'vendor-1' }] }
           : undefined,
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
     // A Main Vendor calling approve on a request an Accountant prepared — the
     // preparer must never be the approver of the same request (C70).
     const acctMain = { sub: 'user-acct', role: 'vendor_admin', vendor: 'vendor-1', client: null };
-    await expect(svc.approveRefund(acctMain, 'rr-3', {})).rejects.toThrow(ForbiddenException);
+    await expect(svc.approveRefund(acctMain, RR3, {})).rejects.toThrow(ForbiddenException);
   });
 
   it('routes a Sub Vendor refund request to its Main Vendor (C70)', async () => {
@@ -346,7 +359,7 @@ describe('DocsWalletService', () => {
     const handlers: Handler[] = [
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-5', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: false, transaction_reference: 'RZP-ONLINE-1', owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
+          ? { rows: [{ id: RR5, client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: false, transaction_reference: 'RZP-ONLINE-1', owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
           : undefined,
       (sql: string) =>
         sql.includes('FROM invoices') && sql.includes('WHERE i.id = $1')
@@ -355,7 +368,7 @@ describe('DocsWalletService', () => {
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
     // Online (has a gateway/transaction reference) but NOT gateway-verified → blocked.
-    await expect(svc.processRefund(accountant, 'rr-5', {})).rejects.toThrow(BadRequestException);
+    await expect(svc.processRefund(accountant, RR5, {})).rejects.toThrow(BadRequestException);
   });
 
   it('processes a gateway-verified ONLINE refund and creates a credit_note referencing the invoice (C70/C81)', async () => {
@@ -363,7 +376,7 @@ describe('DocsWalletService', () => {
     const handlers: Handler[] = [
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-6', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: false, transaction_reference: 'RZP-ONLINE-1', owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
+          ? { rows: [{ id: RR6, client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: false, transaction_reference: 'RZP-ONLINE-1', owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
           : undefined,
       (sql: string) =>
         sql.includes('FROM invoices') && sql.includes('WHERE i.id = $1')
@@ -380,11 +393,11 @@ describe('DocsWalletService', () => {
           : undefined,
       (sql: string) =>
         sql.includes('UPDATE refund_requests') && sql.includes("SET status = 'processed'")
-          ? { rows: [{ id: 'rr-6', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'processed', approved_by: 'user-sa', prepared_by: 'user-acct', gateway_verified: true, document_id: 'doc-1' }] }
+          ? { rows: [{ id: RR6, client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'processed', approved_by: 'user-sa', prepared_by: 'user-acct', gateway_verified: true, document_id: 'doc-1' }] }
           : undefined,
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
-    const res = await svc.processRefund(accountant, 'rr-6', { gateway_verified: true, gateway_ref: 'RZP-REF-123' });
+    const res = await svc.processRefund(accountant, RR6, { gateway_verified: true, gateway_ref: 'RZP-REF-123' });
     expect(res.data.status).toBe('processed');
     // The refund created a credit_note document referencing the original invoice (C70/C81).
     const cn = inserted.find((r) => r.type === 'credit_note')!;
@@ -401,17 +414,75 @@ describe('DocsWalletService', () => {
     const handlers: Handler[] = [
       (sql: string) =>
         sql.includes('FROM refund_requests r') && sql.includes('JOIN clients c')
-          ? { rows: [{ id: 'rr-7', client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: true, transaction_reference: null, owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
+          ? { rows: [{ id: RR7, client_id: 'client-1', invoice_id: 'inv-1', amount: '500', reason: 'overpayment', status: 'approved', approved_by: 'user-sa', approved_amount: '500', gateway_ref: null, gateway_verified: true, transaction_reference: null, owner_vendor_id: 'vendor-1', client_name: 'Sunrise School' }] }
           : undefined,
     ] as Handler[];
     const svc = new DocsWalletService(mockPool(handlers) as any);
-    await expect(svc.processRefund(clientScopedAccountant, 'rr-7', { gateway_verified: true }))
+    await expect(svc.processRefund(clientScopedAccountant, RR7, { gateway_verified: true }))
       .rejects.toThrow(ForbiddenException);
     // A school-side user carrying the actual school role is rejected too (not a
     // refund-processor role at all).
     const schoolAccountant = { sub: 'user-cl2', role: 'school_accountant', vendor: null, client: 'client-1' };
-    await expect(svc.processRefund(schoolAccountant, 'rr-7', { gateway_verified: true }))
+    await expect(svc.processRefund(schoolAccountant, RR7, { gateway_verified: true }))
       .rejects.toThrow(ForbiddenException);
+  });
+
+  // ── C81/C70 malformed-id guard (guard-first, mirrors tasks/reprint/complaints/
+  // deliveries/projects/commission). A garbage / non-UUID `:id` must 404 BEFORE
+  // it reaches `WHERE d.id = $N` / `WHERE r.id = $N` — a raw id raises pg `22P02
+  // invalid input syntax for type uuid` → 500. Scope/role (the 403) outranks the
+  // 404 → an unauthorized caller is denied regardless of id shape (no oracle leak).
+  it('rejects a garbage / non-UUID :id on all 3 id routes with 404 and NEVER queries pg', async () => {
+    // getDocument — no preceding 403 (client-scoped via scopePredicate), so the
+    // guard is the FIRST statement → garbage id 404 DOCUMENT_NOT_FOUND, pg never hit.
+    {
+      const pool = mockPool([]);
+      const svc = new DocsWalletService(pool as any);
+      await expect(svc.getDocument(mainVendor, 'not-a-uuid')).rejects.toThrow(NotFoundException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+    // approveRefund — authorized (super_admin) + garbage id → 404 REFUND_NOT_FOUND.
+    {
+      const pool = mockPool([]);
+      const svc = new DocsWalletService(pool as any);
+      await expect(svc.approveRefund(superAdmin, 'zzz', { approved_amount: 1 }))
+        .rejects.toThrow(NotFoundException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+    // processRefund — authorized (accountant) + garbage id → 404 REFUND_NOT_FOUND.
+    {
+      const pool = mockPool([]);
+      const svc = new DocsWalletService(pool as any);
+      await expect(svc.processRefund(accountant, 'not-a-uuid', { gateway_verified: true }))
+        .rejects.toThrow(NotFoundException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+    // A VALID-format (but nonexistent) id DOES reach pg → clean 404 via the real
+    // scoped SELECT (proves the guard does not over-block legitimate lookups).
+    {
+      const svc = new DocsWalletService(mockPool([]) as any);
+      await expect(svc.getDocument(mainVendor, DOC_UUID)).rejects.toThrow(NotFoundException);
+    }
+  });
+
+  it('keeps scope/role AHEAD of the id guard — unauthorized caller is 403, never a 404 id-oracle (authz-priority)', async () => {
+    // approveRefund: an Accountant is NOT an approver → 403 even with a garbage id.
+    {
+      const pool = mockPool([]);
+      const svc = new DocsWalletService(pool as any);
+      await expect(svc.approveRefund(accountant, 'not-a-uuid', {})).rejects.toThrow(ForbiddenException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+    // processRefund: a client-scoped actor is denied by the C70 client guard → 403
+    // even with a garbage id (guard must not run first and leak a 404).
+    {
+      const pool = mockPool([]);
+      const svc = new DocsWalletService(pool as any);
+      const clientScopedAccountant = { sub: 'user-cl', role: 'accountant', vendor: null, client: 'client-1' };
+      await expect(svc.processRefund(clientScopedAccountant, 'not-a-uuid', { gateway_verified: true }))
+        .rejects.toThrow(ForbiddenException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
   });
 
   // ── C76: wallet ledger + production gate ──
