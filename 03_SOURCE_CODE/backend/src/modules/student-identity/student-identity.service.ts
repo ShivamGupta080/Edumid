@@ -508,7 +508,7 @@ export class StudentIdentityService {
         },
         template: bundle.template,
         school: await this.schoolBranding(clientId),
-        verification_url: `/api/verify-card/${token}`,
+        verification_url: `/api/v1/verify-card/${token}`,
       },
     };
   }
@@ -542,7 +542,7 @@ export class StudentIdentityService {
           { key: 'staff_id', text: row.id },
         ],
         school: await this.schoolBranding(clientId),
-        verification_url: `/api/identity/vcard/${token}`,
+        verification_url: `/api/v1/identity/vcard/${token}`,
       },
     };
   }
@@ -603,7 +603,7 @@ export class StudentIdentityService {
       data: {
         kind,
         token,
-        url: `/api/identity/vcard/${token}`,
+        url: `/api/v1/identity/vcard/${token}`,
         person,
         school: await this.schoolBranding(cid),
       },

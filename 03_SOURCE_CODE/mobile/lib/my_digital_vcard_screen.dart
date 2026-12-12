@@ -55,14 +55,16 @@ class _MyDigitalVcardScreenState extends State<MyDigitalVcardScreen> {
 
   String _kind() => (_v?['kind'] as String?) ?? '';
 
-  /// The full public URL (the backend returns a relative `/api/identity/...`
-  /// path; the public page lives on the same host as the API).
+  /// The full public URL (the backend returns an API-relative path such as
+  /// `/api/v1/identity/vcard/<token>`; the public page lives on the same host
+  /// as the API — derive the origin from [Api.baseUrl]).
   String _fullUrl() {
     final url = (_v?['url'] as String?) ?? '';
     if (url.startsWith('http')) return url;
     final base = widget.api.baseUrl;
-    final slash = base.endsWith('/') ? '' : '/';
-    return '$base$slash${url.replaceFirst(RegExp(r'^/+'), '')}';
+    final m = RegExp(r'^(https?://[^/]+)').firstMatch(base);
+    final origin = m?.group(1) ?? base;
+    return '$origin${url.startsWith('/') ? '' : '/'}$url';
   }
 
   /// Brand accent: the school's selected design color, else the theme color,
