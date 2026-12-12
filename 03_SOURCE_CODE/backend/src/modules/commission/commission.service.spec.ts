@@ -26,6 +26,8 @@ describe('CommissionService', () => {
   const superAdmin = { sub: 'user-sa', role: 'super_admin', vendor: null, client: null };
   const mainVendor = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
   const otherVendor = { sub: 'user-v2', role: 'vendor_admin', vendor: 'vendor-2', client: null };
+  // valid UUID (D-18 guard-first: a non-UUID orderId now 404s at the guard)
+  const ORDER_UUID = '33333333-3333-4333-8333-333333333333';
 
   /** Common compute wiring: attributed order + vendor's own Sales Person. */
   function computeHandlers(opts: { delivered?: boolean; paid?: boolean; refunded?: number; attributed?: boolean } = {}) {
@@ -38,7 +40,7 @@ describe('CommissionService', () => {
         sql.includes('WHERE oc.order_id = $1')
           ? {
               rows: attributed
-                ? [{ id: 'oc-1', order_id: 'order-1', sales_person_id: 'sp-1', status: 'pending', sp_vendor_id: 'vendor-1' }]
+                ? [{ id: 'oc-1', order_id: ORDER_UUID, sales_person_id: 'sp-1', status: 'pending', sp_vendor_id: 'vendor-1' }]
                 : [],
             }
           : undefined,
@@ -73,7 +75,7 @@ describe('CommissionService', () => {
         sql.includes('UPDATE order_commissions') && sql.includes('computed_at = now()')
           ? {
               rows: [{
-                id: 'oc-1', order_id: 'order-1', sales_person_id: 'sp-1',
+                id: 'oc-1', order_id: ORDER_UUID, sales_person_id: 'sp-1',
                 amount_excl_gst: String(params[1]), commission_amount: String(params[2]),
                 status: params[3],
               }],
@@ -212,11 +214,11 @@ describe('CommissionService', () => {
       (sql: string) => (sql.includes('FROM order_commissions') ? { rows: [] } : undefined),
       (sql: string) =>
         sql.includes('INTO order_commissions')
-          ? { rows: [{ id: 'oc-1', order_id: 'order-1', sales_person_id: 'sp-1', status: 'pending', commission_amount: '0' }] }
+          ? { rows: [{ id: 'oc-1', order_id: ORDER_UUID, sales_person_id: 'sp-1', status: 'pending', commission_amount: '0' }] }
           : undefined,
     ] as Handler[]);
     const svc = new CommissionService(pool as any);
-    const res = await svc.attributeOrder(mainVendor, 'order-1', { sales_person_id: 'sp-1' });
+    const res = await svc.attributeOrder(mainVendor, ORDER_UUID, { sales_person_id: 'sp-1' });
     const ins = pool.calls.find((c) => c.sql.includes('INTO order_commissions'))!;
     expect(ins.params).toContain('sp-1');
     expect(ins.params).toContain('user-v1'); // attributed_by
@@ -229,7 +231,7 @@ describe('CommissionService', () => {
     ] as Handler[]);
     const svc = new CommissionService(pool as any);
     await expect(
-      svc.attributeOrder(mainVendor, 'order-1', { sales_person_id: 'sp-9' }),
+      svc.attributeOrder(mainVendor, ORDER_UUID, { sales_person_id: 'sp-9' }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -242,7 +244,7 @@ describe('CommissionService', () => {
     const noReason = mockPool(base);
     const svc = new CommissionService(noReason as any);
     await expect(
-      svc.attributeOrder(mainVendor, 'order-1', { sales_person_id: 'sp-2' }),
+      svc.attributeOrder(mainVendor, ORDER_UUID, { sales_person_id: 'sp-2' }),
     ).rejects.toThrow(BadRequestException);
     expect(noReason.calls.some((c) => c.sql.includes('UPDATE order_commissions'))).toBe(false);
 
@@ -251,10 +253,10 @@ describe('CommissionService', () => {
       ...base,
       (sql: string) =>
         sql.includes('UPDATE order_commissions')
-          ? { rows: [{ id: 'oc-1', order_id: 'order-1', sales_person_id: 'sp-2', attribution_reason: 'approved transfer', attributed_by: 'user-v1', attribution_changed_at: 'now' }] }
+          ? { rows: [{ id: 'oc-1', order_id: ORDER_UUID, sales_person_id: 'sp-2', attribution_reason: 'approved transfer', attributed_by: 'user-v1', attribution_changed_at: 'now' }] }
           : undefined,
     ] as Handler[]);
-    const res = await new CommissionService(withReason as any).attributeOrder(mainVendor, 'order-1', {
+    const res = await new CommissionService(withReason as any).attributeOrder(mainVendor, ORDER_UUID, {
       sales_person_id: 'sp-2',
       change_reason: 'approved transfer',
     });
@@ -271,14 +273,14 @@ describe('CommissionService', () => {
   it('an UNATTRIBUTED order earns no commission (C72 → 404, no computation)', async () => {
     const pool = mockPool(computeHandlers({ attributed: false }));
     const svc = new CommissionService(pool as any);
-    await expect(svc.computeOrderCommission(mainVendor, 'order-1', {})).rejects.toThrow(NotFoundException);
+    await expect(svc.computeOrderCommission(mainVendor, ORDER_UUID, {})).rejects.toThrow(NotFoundException);
     expect(pool.calls.some((c) => c.sql.includes('UPDATE order_commissions'))).toBe(false);
   });
 
   it('excludes GST and refunded amounts from the commission base (C71)', async () => {
     const pool = mockPool(computeHandlers({ refunded: 100 }));
     const svc = new CommissionService(pool as any);
-    const res = await svc.computeOrderCommission(mainVendor, 'order-1', {});
+    const res = await svc.computeOrderCommission(mainVendor, ORDER_UUID, {});
 
     const amt = pool.calls.find((c) => c.sql.includes('amount_excl_gst - c.refunded'))!;
     expect(amt.sql).toContain('i.amount - COALESCE(i.gst_amount, 0)'); // GST excluded from the base
@@ -295,7 +297,7 @@ describe('CommissionService', () => {
   it('applies the percent rate to the GST-exclusive base; fixed uses the amount as-is (C71)', async () => {
     const pool = mockPool(computeHandlers({ refunded: 0 }));
     const svc = new CommissionService(pool as any);
-    const res = await svc.computeOrderCommission(mainVendor, 'order-1', {});
+    const res = await svc.computeOrderCommission(mainVendor, ORDER_UUID, {});
     // base 1000 (excl. GST) x 10% = 100
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE order_commissions'))!;
     expect(upd.params[1]).toBe(1000); // amount_excl_gst
@@ -304,7 +306,7 @@ describe('CommissionService', () => {
     expect(res.data.rate).toBe(10);
 
     const fixed = mockPool(computeHandlers({ refunded: 0 }));
-    const resFixed = await new CommissionService(fixed as any).computeOrderCommission(mainVendor, 'order-1', {
+    const resFixed = await new CommissionService(fixed as any).computeOrderCommission(mainVendor, ORDER_UUID, {
       type: 'fixed', rate: 250,
     });
     const updFixed = fixed.calls.find((c) => c.sql.includes('UPDATE order_commissions'))!;
@@ -315,7 +317,7 @@ describe('CommissionService', () => {
   it('holds commission PENDING until the order is BOTH delivered and payment-verified (C71)', async () => {
     // Not delivered + not paid → pending.
     const p1 = mockPool(computeHandlers({ delivered: false, paid: false }));
-    const r1 = await new CommissionService(p1 as any).computeOrderCommission(mainVendor, 'order-1', {});
+    const r1 = await new CommissionService(p1 as any).computeOrderCommission(mainVendor, ORDER_UUID, {});
     expect(r1.data.status).toBe('pending');
     expect(r1.data.delivered).toBe(false);
     expect(r1.data.payment_verified).toBe(false);
@@ -326,12 +328,12 @@ describe('CommissionService', () => {
       (sql: string) => (sql.includes('payment_verified') ? { rows: [{ delivered: true, payment_verified: false }] } : undefined),
       ...computeHandlers({}).slice(4),
     ] as Handler[]);
-    const r2 = await new CommissionService(p2 as any).computeOrderCommission(mainVendor, 'order-1', {});
+    const r2 = await new CommissionService(p2 as any).computeOrderCommission(mainVendor, ORDER_UUID, {});
     expect(r2.data.status).toBe('pending');
 
     // Delivered AND verified → payable.
     const p3 = mockPool(computeHandlers({ delivered: true, paid: true }));
-    const r3 = await new CommissionService(p3 as any).computeOrderCommission(mainVendor, 'order-1', {});
+    const r3 = await new CommissionService(p3 as any).computeOrderCommission(mainVendor, ORDER_UUID, {});
     expect(r3.data.status).toBe('payable');
     const gate = p3.calls.find((c) => c.sql.includes('payment_verified'))!;
     expect(gate.sql).toContain("s.status IN ('delivered','closed')"); // delivered from shipments
@@ -341,7 +343,7 @@ describe('CommissionService', () => {
   it('reverses commission when the order was refunded (C71)', async () => {
     const pool = mockPool(computeHandlers({ refunded: 500 }));
     const svc = new CommissionService(pool as any);
-    const res = await svc.computeOrderCommission(mainVendor, 'order-1', {});
+    const res = await svc.computeOrderCommission(mainVendor, ORDER_UUID, {});
     expect(res.data.status).toBe('reversed');
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE order_commissions'))!;
     expect(upd.params[2]).toBe(0); // commission reversed to 0
@@ -378,5 +380,32 @@ describe('CommissionService', () => {
     const svc = new CommissionService(pool as any);
     await expect(svc.report({ sub: 'u', role: 'teacher', vendor: null, client: 'client-1' } as any, {}))
       .rejects.toThrow(ForbiddenException);
+  });
+  // ── D-18 malformed-id guards (garbage :orderId → 404, never 500) ──
+
+  it('attributeOrder rejects a non-UUID :orderId with 404 and never queries the DB (D-18)', async () => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM sales_persons') ? { rows: [{ id: 'sp-1', vendor_id: 'vendor-1', status: 'active' }] } : undefined),
+    ] as Handler[]);
+    const svc = new CommissionService(pool as any);
+    await expect(svc.attributeOrder(mainVendor, 'not-a-uuid', { sales_person_id: 'sp-1' }))
+      .rejects.toMatchObject({ status: 404, response: { code: 'ORDER_NOT_FOUND' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('computeOrderCommission rejects a non-UUID :orderId with 404 and never queries the DB (D-18)', async () => {
+    const pool = mockPool(computeHandlers({ attributed: true }));
+    const svc = new CommissionService(pool as any);
+    await expect(svc.computeOrderCommission(mainVendor, 'not-a-uuid', {}))
+      .rejects.toMatchObject({ status: 404, response: { code: 'ORDER_NOT_FOUND' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('a non-vendor caller is still 403 (scope outranks the malformed-id guard — no oracle leak)', async () => {
+    const pool = mockPool();
+    const svc = new CommissionService(pool as any);
+    await expect(svc.attributeOrder({ sub: 'u', role: 'teacher', vendor: null, client: 'client-1' } as any, 'not-a-uuid', { sales_person_id: 'sp-1' }))
+      .rejects.toThrow(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });

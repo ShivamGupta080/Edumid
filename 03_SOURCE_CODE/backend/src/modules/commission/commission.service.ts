@@ -265,6 +265,12 @@ export class CommissionService {
         message: 'Only a vendor or a Super Admin may attribute an order (C72)',
       });
     }
+    // A garbage / non-UUID `:orderId` must 404 BEFORE it reaches
+    // `WHERE order_id = $1` / `WHERE po.id = $1`; a raw id raises pg `22P02
+    // invalid input syntax for type uuid` → 500. Mirrors the tasks/reprint/
+    // complaints/deliveries/projects `assertUuidId` (guard-first). Throws the
+    // caller's OWN code. Scope (the 403 above) outranks the 404 — no oracle leak.
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const sp = await this.pool.query(
       `SELECT id, vendor_id, status FROM sales_persons
         WHERE id = $1 AND deleted_at IS NULL`,
@@ -358,6 +364,10 @@ export class CommissionService {
         message: 'Only a vendor or a Super Admin may compute commission (C71)',
       });
     }
+    // D-18: a garbage / non-UUID `:orderId` must 404 BEFORE it reaches
+    // `WHERE oc.order_id = $1` / `WHERE po.id = $1`; a raw id raises pg `22P02`
+    // → 500. Mirrors the guard-first convention; scope (403 above) outranks 404.
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
 
     // C72: attribution first — no attribution row → nothing to compute → 404.
     const oc = await this.pool.query(
@@ -515,6 +525,20 @@ export class CommissionService {
    * commission figures (amount_excl_gst), and pending payouts exclude anything
    * already paid (only verified, eligible funds, C71).
    */
+  /**
+   * UUID-format guard (empty-not-leak convention — D-18). A garbage /
+   * non-UUID `:orderId` must 404 BEFORE it reaches `WHERE … id = $N`; a raw id
+   * raises pg `22P02 invalid input syntax for type uuid` → HTTP 500. Mirrors
+   * the tasks/reprint/complaints/deliveries/projects `assertUuidId`
+   * (guard-first). Throws the caller's NOT_FOUND code. Tenant scoping + scope
+   * are untouched — this only rejects malformed ids, never widens access.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   async report(user: AuthedUser, query: { date_from?: string; date_to?: string; sales_person_id?: string }) {
     if (!this.isVendor(user) && !this.isSuperAdmin(user)) {
       throw new ForbiddenException({
