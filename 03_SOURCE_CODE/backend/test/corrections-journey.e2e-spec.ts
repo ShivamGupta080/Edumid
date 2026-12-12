@@ -145,6 +145,91 @@ describe('J4 correction journey: raise → teacher-approve → sign-off (e2e)', 
     expect(actions).toEqual(['create', 'sign_off', 'teacher.approve']);
   }, 60000);
 
+  it('J4 PARENT raise (§21.4 "Build both"): parent submits → class teacher approves → principal signs off (persisted + audited)', async () => {
+    const { clientId } = await seedSchool('jcE');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const { classId, studentId } = await seedClassAndStudent(clientId, principal.userId);
+    const teacher = await seedSchoolUser(clientId, 'teacher');
+    await pool.query(`INSERT INTO user_classes (user_id, class_id, assigned_by) VALUES ($1,$2,$3)`, [teacher.userId, classId, principal.userId]);
+    // The parent is a client-scoped caller (own child's school) — the empty-not-leak
+    // scope check in raise() keys off users.client_id == student.client_id.
+    const parent = await seedSchoolUser(clientId, 'parent');
+
+    // 1. Parent raises a correction on the child's on-record full_name. The
+    //    VERIFIED token role is 'parent' → raiserRole defaults to 'parent' and the
+    //    D8 parents.correction gate (default ON) is enforced server-side.
+    const raised = await request(app.getHttpServer())
+      .post('/api/v1/corrections').set('Authorization', `Bearer ${parent.token}`)
+      .send({ student_id: studentId, field: 'full_name', new_value: 'Ada Lovelace King' });
+    expect(raised.status).toBe(201);
+    const correctionId = raised.body.data.id;
+    expect(raised.body.data.raised_by_role).toBe('parent'); // VERIFIED token default, not a client-supplied field
+    expect(raised.body.data.old_value).toBe('Ada Lovelace'); // re-read server-side
+    expect(raised.body.data.class_id).toBe(classId);
+    expect(raised.body.data.status).toBe('pending');
+
+    // 2. Sign-off BEFORE teacher approval is blocked (same gate as the teacher path).
+    const earlySignOff = await request(app.getHttpServer())
+      .post(`/api/v1/corrections/${correctionId}/sign-off`).set('Authorization', `Bearer ${principal.token}`)
+      .send({});
+    expect(earlySignOff.status).toBe(400);
+    expect(earlySignOff.body.code).toBe('TEACHER_APPROVAL_REQUIRED');
+
+    // 3. C24 class-scoped teacher review + approve of the PARENT-submitted correction.
+    const tApproved = await request(app.getHttpServer())
+      .post(`/api/v1/corrections/${correctionId}/teacher-approve`).set('Authorization', `Bearer ${teacher.token}`)
+      .send({ note: 'parent-submitted; verified against admission register' });
+    expect(tApproved.status).toBe(200);
+    expect(tApproved.body.data.status).toBe('teacher_approved');
+
+    // 4. Final sign-off by the Principal.
+    const signedOff = await request(app.getHttpServer())
+      .post(`/api/v1/corrections/${correctionId}/sign-off`).set('Authorization', `Bearer ${principal.token}`)
+      .send({});
+    expect(signedOff.status).toBe(200);
+    expect(signedOff.body.data.status).toBe('signed_off');
+
+    // PERSISTENCE: raised_by is the PARENT, raised_by_role='parent', teacher + sign-off recorded.
+    const row = (await pool.query('SELECT * FROM correction_requests WHERE id = $1', [correctionId])).rows[0];
+    expect(row.status).toBe('signed_off');
+    expect(row.raised_by).toBe(parent.userId);
+    expect(row.raised_by_role).toBe('parent');
+    expect(row.teacher_id).toBe(teacher.userId);
+    expect(row.signed_off_by).toBe(principal.userId);
+    expect(row.new_value).toBe('Ada Lovelace King');
+
+    // AUDIT: create (raised_by_role=parent) → teacher.approve → sign_off.
+    const audits = await pool.query('SELECT action FROM correction_audit WHERE correction_id = $1 ORDER BY created_at, action', [correctionId]);
+    const actions = audits.rows.map((r) => r.action).sort();
+    expect(actions).toEqual(['create', 'sign_off', 'teacher.approve']);
+  }, 60000);
+
+  it('J4 PARENT gate (D8): parent raise is DENIED with CORRECTION_DISABLED when the Principal turns parents.correction OFF', async () => {
+    const { clientId } = await seedSchool('jcF');
+    const principal = await seedSchoolUser(clientId, 'school_admin');
+    const { classId, studentId } = await seedClassAndStudent(clientId, principal.userId);
+    const parent = await seedSchoolUser(clientId, 'parent');
+
+    // Principal turns the PARENT correction channel OFF for this school (client scope, role_key NULL).
+    await pool.query(
+      `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+       VALUES ('client', $1, NULL, 'parents.correction', '{"enabled":false}'::jsonb, $2)
+       ON CONFLICT (scope, COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid), COALESCE(role_key,''), key)
+       DO UPDATE SET value = EXCLUDED.value`,
+      [clientId, principal.userId],
+    );
+
+    const denied = await request(app.getHttpServer())
+      .post('/api/v1/corrections').set('Authorization', `Bearer ${parent.token}`)
+      .send({ student_id: studentId, field: 'full_name', new_value: 'Should Not Persist' });
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe('CORRECTION_DISABLED');
+
+    // nothing persisted — the gate fires before the INSERT.
+    const rows = await pool.query('SELECT id FROM correction_requests WHERE student_id = $1', [studentId]);
+    expect(rows.rows.length).toBe(0);
+  }, 60000);
+
   it('J4 class scope (C24): a teacher NOT assigned to the class cannot approve (403)', async () => {
     const { clientId } = await seedSchool('jcB');
     const principal = await seedSchoolUser(clientId, 'school_admin');
