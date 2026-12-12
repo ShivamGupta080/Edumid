@@ -260,3 +260,90 @@ describe('FinanceService — listForClient (client-scoped school read)', () => {
     expect(res).toEqual({ data: [], meta: { reason: 'no_invoices' } });
   });
 });
+
+/**
+ * D-22 malformed-id guards on the VENDOR-scoped `:clientId` invoice routes
+ * (`POST`/`GET /clients/:clientId/invoices`). `issueInvoice` + `list` passed the
+ * raw `:clientId` into `assertClient` (`SELECT 1 FROM clients WHERE id=$1 …`)
+ * with NO UUID-format guard → garbage id → pg 22P02 → 500. The guard throws 404
+ * CLIENT_NOT_FOUND BEFORE any pg query (empty-not-leak), placed AFTER the
+ * vendor-scope check (no id-oracle) — same assertUuidId pattern as D-21.
+ */
+describe('FinanceService — D-22 vendor-scoped :clientId invoice guards', () => {
+  type Handler = (sql: string, params: any[]) => { rows?: any[]; rowCount?: number } | undefined;
+
+  const VENDOR_UUID = '5f0c2e7a-1b3d-4e8f-9a20-6c1d2e3f4a5b';
+  const CLIENT_UUID = 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f';
+
+  const vendor = { sub: 'user-v1', role: 'vendor_admin', vendor: VENDOR_UUID, client: null };
+
+  function mockPool(handlers: Handler[] = []) {
+    const calls: { sql: string; params: any[] }[] = [];
+    const query = jest.fn(async (sql: string, params: any[] = []) => {
+      calls.push({ sql, params });
+      for (const h of handlers) {
+        const r = h(sql, params);
+        if (r) return { rows: r.rows ?? [], rowCount: r.rowCount ?? (r.rows ? r.rows.length : 0) };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    return { query, calls };
+  }
+
+  const noOutbound = { hasRazorpayOutbound: () => false };
+  const gateway = { createPaymentLink: jest.fn(), createOrder: jest.fn() } as any;
+
+  it('GUARD (issueInvoice) → garbage :clientId → 404 CLIENT_NOT_FOUND, pool.query NEVER reached', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+    await expect(svc.issueInvoice(vendor, 'not-a-uuid', { amount: 100 } as any))
+      .rejects.toThrow(NotFoundException);
+    // assertClient's `SELECT 1 FROM clients WHERE id=$1` must NEVER run on a garbage id.
+    expect(pool.query).not.toHaveBeenCalled();
+    expect(pool.calls.some((c) => c.sql.includes('FROM clients'))).toBe(false);
+  });
+
+  it('GUARD (issueInvoice) → truncated / zzz clientId variants → 404, query never reached', async () => {
+    for (const bad of ['zzz', 'a1b2c3d4-e5f6-4a7b-8c9d', '']) {
+      const pool = mockPool();
+      const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+      await expect(svc.issueInvoice(vendor, bad, { amount: 100 } as any))
+        .rejects.toThrow(NotFoundException);
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+  });
+
+  it('GUARD (issueInvoice) → valid-format-nonexistent clientId DOES reach pg (no over-block) → 404 CLIENT_NOT_FOUND', async () => {
+    const pool = mockPool(); // no handlers → assertClient returns rowCount 0 → false
+    const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+    await expect(svc.issueInvoice(vendor, CLIENT_UUID, { amount: 100 } as any))
+      .rejects.toThrow(NotFoundException);
+    expect(pool.calls.some((c) => c.sql.includes('FROM clients'))).toBe(true); // reached assertClient
+  });
+
+  it('GUARD (list) → garbage :clientId → 404 CLIENT_NOT_FOUND, pool.query NEVER reached', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+    await expect(svc.list(vendor, 'not-a-uuid')).rejects.toThrow(NotFoundException);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('GUARD (list) → valid-format-nonexistent clientId → honest empty (reaches pg, no over-block)', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+    const res = await svc.list(vendor, CLIENT_UUID);
+    expect(res).toEqual({ data: [] });
+    expect(pool.calls.some((c) => c.sql.includes('FROM clients'))).toBe(true);
+  });
+
+  it('GUARD (list) → non-vendor caller is denied by scope before the id guard (no id-oracle)', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, gateway);
+    const noVendor = { sub: 'u', role: 'school_admin', vendor: null, client: 'client-1' };
+    // list's scope check returns honest-empty for a non-vendor (belt-and-suspenders
+    // under the controller's @RequireScope('vendor')) — the id guard runs AFTER it.
+    const res = await svc.list(noVendor as any, 'not-a-uuid');
+    expect(res).toEqual({ data: [] });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+});

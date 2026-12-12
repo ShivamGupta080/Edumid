@@ -36,6 +36,11 @@ export class FinanceService {
   /** Create + issue an invoice (draft → issued; immutable once issued, C81). */
   async issueInvoice(user: AuthedUser, clientId: string, dto: IssueInvoiceDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    // D-22 UUID-format guard: a garbage/non-UUID :clientId must 404 BEFORE it
+    // reaches `assertClient` (`WHERE id = $1 …`) — otherwise pg raises 22P02
+    // → 500. Placed AFTER the vendor-scope 403 so an unauthorized caller is
+    // denied by ROLE, not id (no id-validity oracle) — same ordering as D-21.
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     if (!dto.amount || dto.amount <= 0) throw new BadRequestException({ code: 'VALIDATION', message: 'amount > 0 required' });
     const invoiceNo = await this.nextInvoiceNo();
@@ -319,6 +324,10 @@ export class FinanceService {
   /** List invoices for a client. */
   async list(user: AuthedUser, clientId: string) {
     if (!user?.vendor) return { data: [] };
+    // D-22 UUID-format guard (same as issueInvoice): a garbage :clientId must
+    // 404 BEFORE `assertClient` — never pg 22P02 → 500. After the vendor-scope
+    // check so a non-vendor gets the honest-empty (no id-validity oracle).
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const res = await this.pool.query(
       `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at
