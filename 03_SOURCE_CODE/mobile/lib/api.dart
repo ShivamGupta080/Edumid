@@ -64,7 +64,7 @@ class Api {
   /// Load a persisted session into memory (no server call). Returns the role
   /// string if a session was found, or null if there is nothing to restore.
   Future<String?> restoreSession() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await SharedPreferences.getInstance().timeout(const Duration(seconds: 6));
     _accessToken = p.getString(_kAccess);
     _refreshToken = p.getString(_kRefresh);
     _cachedRole = p.getString(_kRole);
@@ -89,7 +89,7 @@ class Api {
         Uri.parse('$baseUrl/auth/refresh'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'refreshToken': rt}),
-      );
+      ).timeout(const Duration(seconds: 10));
       if (r.statusCode == 200) {
         final body = jsonDecode(r.body);
         if (body is Map) {
