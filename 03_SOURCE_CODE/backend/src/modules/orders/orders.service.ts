@@ -184,7 +184,20 @@ export class OrdersService {
     );
     void req;
   }
+  /**
+   * UUID-format guard (empty-not-leak convention — D-16). A garbage / non-UUID
+   * `:id` must 404 BEFORE it reaches `WHERE id = $N`; a raw id raises Postgres
+   * `22P02 invalid input syntax for type uuid` → 500. Mirrors tasks/reprint/
+   * complaints `assertUuidId` (guard-first). Throws the caller's NOT_FOUND code.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   private async assertProject(user: AuthedUser, projectId: string) {
+    this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT 1 FROM projects WHERE id = $1 AND client_id IN
          (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)`,
@@ -193,6 +206,7 @@ export class OrdersService {
     return res.rowCount === 1;
   }
   private async getScopedQuote(user: AuthedUser, quoteId: string) {
+    this.assertUuidId(quoteId, 'QUOTE_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT q.* FROM quotes q JOIN projects p ON p.id = q.project_id
        WHERE q.id = $1 AND p.client_id IN
@@ -203,6 +217,7 @@ export class OrdersService {
   }
   /** Principal scope: the quote's project must belong to the caller's school. */
   private async getClientQuote(clientId: string, quoteId: string) {
+    this.assertUuidId(quoteId, 'QUOTE_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT q.* FROM quotes q JOIN projects p ON p.id = q.project_id
        WHERE q.id = $1 AND p.client_id = $2`,
@@ -211,6 +226,7 @@ export class OrdersService {
     return res.rows[0] ?? null;
   }
   private async getScopedOrder(user: AuthedUser, orderId: string) {
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT o.* FROM print_orders o JOIN projects p ON p.id = o.project_id
        WHERE o.id = $1 AND p.client_id IN
@@ -220,6 +236,7 @@ export class OrdersService {
     return res.rows[0] ?? null;
   }
   private async getScopedJob(user: AuthedUser, jobId: string) {
+    this.assertUuidId(jobId, 'JOB_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT j.*, o.project_id FROM production_jobs j JOIN print_orders o ON o.id = j.print_order_id
        WHERE j.id = $1 AND o.project_id IN

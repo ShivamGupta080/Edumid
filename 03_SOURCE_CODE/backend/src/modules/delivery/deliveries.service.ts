@@ -340,6 +340,7 @@ export class DeliveriesService {
   }
 
   private async getScopedOrder(user: AuthedUser, orderId: string) {
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT o.*, p.id AS project_id, p.client_id FROM print_orders o
        JOIN projects p ON p.id = o.project_id
@@ -351,6 +352,7 @@ export class DeliveriesService {
   }
 
   private async getScopedShipment(user: AuthedUser, shipmentId: string) {
+    this.assertUuidId(shipmentId, 'SHIPMENT_NOT_FOUND');
     // Vendor side (dispatch/PM): shipment's order belongs to the caller's vendor.
     // Client side (Principal/Teacher receipt): shipment's order project client
     // is the caller's client.
@@ -365,6 +367,18 @@ export class DeliveriesService {
       [shipmentId, user.vendor ?? '00000000-0000-0000-0000-000000000000', user.client ?? '00000000-0000-0000-0000-000000000000'],
     );
     return res.rows[0] ?? null;
+  }
+
+  /**
+   * UUID-format guard (empty-not-leak convention — D-16). A garbage / non-UUID
+   * `:id` must 404 BEFORE it reaches `WHERE id = $N`; a raw id raises Postgres
+   * `22P02 invalid input syntax for type uuid` → 500. Mirrors tasks/reprint/
+   * complaints `assertUuidId` (guard-first). Throws the caller's NOT_FOUND code.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
   }
 
   private async logEvent(shipmentId: string, user: AuthedUser, event: string, qty: number | null, note: string | null, meta: Record<string, unknown>) {
