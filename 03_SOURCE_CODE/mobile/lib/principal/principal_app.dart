@@ -21,6 +21,7 @@ import 'principal_studio.dart';
 import 'principal_social.dart';
 import 'principal_vorder.dart';
 import 'principal_vcard.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
 /// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
@@ -50,7 +51,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
     'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
     'social', 'vcard', 'access', 'activity', 'purchase', 'invoices', 'invoice',
     'requests', 'newrequest', 'newstudent', 'newteacher', 'newstaff',
-    'checkout', 'quotes', 'quote',
+    'checkout', 'quotes', 'quote', 'myvcard',
   ];
 
   static const List<M3Destination> _nav = [
@@ -68,6 +69,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
   /// (19 items, prototype order). Every route exists in [_body]; none are dead.
   static const List<M3Destination> _moreSheet = [
     M3Destination('profile', 'My Profile', Icons.badge_outlined),
+    M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
     M3Destination('teachers', 'Teachers', Icons.person_outline),
     M3Destination('staff', 'School Staff', Icons.groups_outlined),
     M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
@@ -213,6 +215,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'pupdates' => const PupdatesScreen(),
         'social' => SocialScreen(onBack: _back),
         'vcard' => PrincipalVcardScreen(api: widget.api),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
         'purchase' => PurchaseScreen(api: widget.api),

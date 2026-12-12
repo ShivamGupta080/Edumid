@@ -7,6 +7,7 @@ import 'student_data.dart';
 import 'student_live_screens.dart';
 import 'student_notices_screen.dart';
 import 'student_screens.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// EdumID Student app — a faithful port of the prototype
 /// `02_DESIGN/Mobile_Design/student_app_prototype.html` (`SCREENS` + `NAV` +
@@ -136,6 +137,7 @@ class _StudentAppState extends State<StudentApp> {
         'qrverify' => StudentQrVerifyLiveScreen(card: _idCard, onBlocked: _blocked),
         'vcard' => StudentVcardLiveScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'reprint' => StudentReprintScreen(
             api: widget.api, schoolName: stu.school, onBlocked: _blocked),
         'more' => StudentMoreScreen(
@@ -172,6 +174,7 @@ class _StudentAppState extends State<StudentApp> {
         'idcard' => ('Digital ID', 'Watermarked PDF · QR'),
         'qrverify' => ('QR Verify', 'Public signed link'),
         'vcard' => ('vCard', 'Contact card'),
+        'myvcard' => ('My Digital V-Card', 'Live data · encrypted link'),
         'reprint' => ('Reprint', 'Class-scoped requests'),
         'more' => ('More', 'Settings & account'),
         'attendance' => ('Attendance', stu.session),

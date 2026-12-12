@@ -8,6 +8,7 @@ import 'gate_scan_screen.dart';
 import 'staff_data.dart';
 import 'staff_ops.dart';
 import 'staff_screens.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Staff app — a faithful port of the EdumID
 /// `staff_app_prototype.html` (A–E, 22 routes) using the shared M3 toolkit.
@@ -40,7 +41,7 @@ class _StaffAppState extends State<StaffApp> {
     'home', 'datahome', 'tasks', 'students', 'student', 'invoices', 'invoice',
     'routes', 'route', 'manifest', 'gate', 'corrections', 'notices',
     'schedule', 'staffid', 'notifications', 'profile', 'more', 'gallery',
-    'products', 'product', 'social',
+    'products', 'product', 'social', 'myvcard',
   ];
 
   String _route = 'home';
@@ -169,6 +170,7 @@ class _StaffAppState extends State<StaffApp> {
         'notifications' =>
           StaffNotificationsScreen(api: widget.api, onBlocked: _blocked),
         'profile' => StaffProfileScreen(api: widget.api, onBlocked: _blocked),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'more' => StaffMoreScreen(onOpen: _go, onSignOut: _signOut),
         'gallery' => StaffGalleryScreen(
             onOpenProduct: (id) {

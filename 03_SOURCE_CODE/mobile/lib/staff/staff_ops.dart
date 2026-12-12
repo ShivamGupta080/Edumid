@@ -1236,6 +1236,8 @@ class StaffMoreScreen extends StatelessWidget {
                 'Personal & employment details'),
             _row(context, 'staffid', Icons.badge_outlined, 'Staff ID',
                 'Digital identity with QR'),
+            _row(context, 'myvcard', Icons.credit_card, 'My Digital V-Card',
+                'Live data · encrypted link'),
             _row(context, 'schedule', Icons.schedule_outlined, 'Schedule',
                 'Today & this week'),
             _row(context, 'notifications', Icons.notifications_none_outlined,

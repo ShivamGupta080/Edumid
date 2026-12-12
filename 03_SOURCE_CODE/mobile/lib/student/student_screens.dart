@@ -1102,6 +1102,12 @@ class StudentMoreScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => onNav?.call('vcard')),
               ListTile(
+                  leading: const Icon(Icons.credit_card),
+                  title: const Text('My Digital V-Card'),
+                  subtitle: const Text('Live data in the school design · encrypted link'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => onNav?.call('myvcard')),
+              ListTile(
                   leading: const Icon(Icons.refresh),
                   title: const Text('Reprint request'),
                   subtitle: const Text('Request a replacement card'),

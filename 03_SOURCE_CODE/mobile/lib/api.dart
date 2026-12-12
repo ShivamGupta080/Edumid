@@ -327,6 +327,21 @@ class Api {
     throw Exception('schoolOverview ${r.statusCode}');
   }
 
+  /// The caller's OWN digital V-card (student OR staff). Client-scoped —
+  /// the backend mints a fresh card token for the logged-in user and returns
+  /// the person's live data + the school's selected design + the encrypted
+  /// share URL. GET /identity/my-vcard -> `data`
+  /// ({kind, token, url, person:{id,name,role,...}, school:{name,profile,...}}).
+  Future<Map<String, dynamic>> myVcard() async {
+    final r = await _get('/identity/my-vcard');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('myVcard ${r.statusCode}');
+  }
+
   /// Report-group breakdowns for the report drill (K). Client-scoped.
   /// GET /school/reports -> `data.groups`
   /// {student:[{classId,className,count}], teacher:[{id,name,roleName,classes}],

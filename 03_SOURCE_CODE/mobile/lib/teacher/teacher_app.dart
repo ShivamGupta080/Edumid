@@ -5,6 +5,7 @@ import '../m3/m3_scaffold.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
 import 'teacher_screens.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Teacher app — a faithful port of the EdumID
 /// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
@@ -35,7 +36,7 @@ class _TeacherAppState extends State<TeacherApp> {
     'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
     'corrdetail', 'timetable', 'reports', 'support', 'notifications',
     'profile', 'more', 'products', 'product', 'social', 'addstudent',
-    'smssend', 'qrscan', 'noticenew',
+    'smssend', 'qrscan', 'noticenew', 'myvcard',
   ];
 
   /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
@@ -63,6 +64,7 @@ class _TeacherAppState extends State<TeacherApp> {
     M3Destination('support', 'Support', Icons.support_agent_outlined),
     M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
     M3Destination('profile', 'Profile', Icons.person_outline),
+    M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
   ];
 
   String _route = 'home';
@@ -153,6 +155,7 @@ class _TeacherAppState extends State<TeacherApp> {
         'support' => TeacherSupportScreen(api: widget.api),
         'notifications' => TeacherNotificationsScreen(api: widget.api),
         'profile' => TeacherProfileScreen(api: widget.api),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'products' => TeacherProductsScreen(onOpenProduct: (id) {
             _productId = id;
             _go('product');
