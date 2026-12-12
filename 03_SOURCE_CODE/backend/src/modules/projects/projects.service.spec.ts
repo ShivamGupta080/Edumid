@@ -27,6 +27,9 @@ function mockPool(handlers: Array<(sql: string, params: any[]) => Row[] | undefi
 const vendor = { sub: 'v1', role: 'main_vendor', vendor: 'vnd-1', client: null } as any;
 const vendorAdmin = { sub: 'va1', role: 'vendor_admin', vendor: 'vnd-1', client: null } as any;
 const clientUser = { sub: 'c1', role: 'school_admin', vendor: null, client: 'cl1' } as any;
+// valid UUIDs (guard-first: a non-UUID id now 404s at the guard before ownership)
+const OWN_UUID = '11111111-1111-4111-8111-111111111111';
+const FOREIGN_UUID = '22222222-2222-4222-8222-222222222222';
 
 describe('ProjectsService — vendor project create (POST /projects)', () => {
   it('rejects a caller with NO vendor scope (403)', async () => {
@@ -81,8 +84,22 @@ describe('ProjectsService — vendor project update (PATCH /projects/:id)', () =
       (sql) => (sql.includes('FROM projects p') ? [] : undefined),
     ]);
     const svc = new ProjectsService(pool as unknown as Pool);
-    await expect(svc.update(vendor as any, 'pr-foreign', { name: 'X' } as any))
+    await expect(svc.update(vendor as any, FOREIGN_UUID, { name: 'X' } as any))
       .rejects.toMatchObject({ status: 404, response: { code: 'PROJECT_NOT_FOUND' } });
+  });
+
+  // D-17: a garbage / non-UUID `:id` must 404 BEFORE it reaches `WHERE p.id = $1`
+  // (a raw id raises pg `22P02 invalid input syntax for type uuid` → 500).
+  // pool.query is NEVER reached — the guard throws first (avoids a permissive
+  // mock masking the real 500).
+  it('rejects a non-UUID :id with 404 PROJECT_NOT_FOUND and never queries the DB', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM projects p') ? [{ id: 'pr1' }] : undefined),
+    ]);
+    const svc = new ProjectsService(pool as unknown as Pool);
+    await expect(svc.update(vendor as any, 'not-a-uuid', { name: 'X' } as any))
+      .rejects.toMatchObject({ status: 404, response: { code: 'PROJECT_NOT_FOUND' } });
+    expect(pool.query).not.toHaveBeenCalled();
   });
 
   it('updates an OWNED project (name/status) with the owner_vendor_id guard in the UPDATE', async () => {
@@ -98,10 +115,10 @@ describe('ProjectsService — vendor project update (PATCH /projects/:id)', () =
       },
     ]);
     const svc = new ProjectsService(pool as unknown as Pool);
-    const r = await svc.update(vendor as any, 'pr1', { name: 'Renamed', status: 'active' } as any);
+    const r = await svc.update(vendor as any, OWN_UUID, { name: 'Renamed', status: 'active' } as any);
     expect(r.data.name).toBe('Renamed');
     expect(captured!.sql).toContain('owner_vendor_id = $');
-    expect(captured!.params).toEqual(['Renamed', 'active', 'pr1', 'vnd-1']);
+    expect(captured!.params).toEqual(['Renamed', 'active', OWN_UUID, 'vnd-1']);
   });
 
   it('a sub-vendor (vendor_admin) may only touch projects of ITS OWN clients', async () => {
@@ -109,7 +126,7 @@ describe('ProjectsService — vendor project update (PATCH /projects/:id)', () =
       (sql) => (sql.includes('FROM projects p') ? [] : undefined),
     ]);
     const svc = new ProjectsService(pool as unknown as Pool);
-    await expect(svc.update(vendorAdmin as any, 'pr-other', { name: 'X' } as any))
+    await expect(svc.update(vendorAdmin as any, FOREIGN_UUID, { name: 'X' } as any))
       .rejects.toMatchObject({ status: 404, response: { code: 'PROJECT_NOT_FOUND' } });
   });
 });

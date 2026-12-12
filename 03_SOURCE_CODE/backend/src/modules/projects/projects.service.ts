@@ -43,6 +43,11 @@ export class ProjectsService {
     if (!user?.vendor) {
       throw new ForbiddenException({ code: 'NO_VENDOR_SCOPE', message: 'Vendor scope required to edit a project' });
     }
+    // A garbage / non-UUID `:id` must 404 BEFORE it reaches `WHERE p.id = $1`;
+    // a raw id raises pg `22P02 invalid input syntax for type uuid` → 500.
+    // Mirrors tasks/reprint/complaints/deliveries `assertUuidId` (guard-first).
+    // Tenant scoping + scope untouched — this only rejects malformed ids.
+    this.assertUuidId(projectId, 'PROJECT_NOT_FOUND');
     const own = await this.pool.query(
       `SELECT p.id FROM projects p
          JOIN clients c ON c.id = p.client_id
@@ -99,6 +104,20 @@ export class ProjectsService {
       params,
     );
     return { data: r.rows };
+  }
+
+  /**
+   * UUID-format guard (empty-not-leak convention — D-17). A garbage /
+   * non-UUID `:id` must 404 BEFORE it reaches `WHERE p.id = $N`; a raw id
+   * raises pg `22P02 invalid input syntax for type uuid` → HTTP 500.
+   * Mirrors tasks/reprint/complaints/deliveries `assertUuidId` (guard-first).
+   * Throws the caller's NOT_FOUND code. Tenant scoping + scope are untouched —
+   * this only rejects malformed ids, never widens what a caller sees.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
   }
 
   /** SP readable campuses (user_campuses) — null = platform-wide (Owner). */
