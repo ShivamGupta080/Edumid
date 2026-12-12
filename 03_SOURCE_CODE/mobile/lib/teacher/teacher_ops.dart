@@ -1459,12 +1459,37 @@ class TeacherSupportScreen extends StatefulWidget {
 }
 
 class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
-  /// The teacher's tickets. Seeded from [TData.tickets] (sample) and appended
-  /// with each REAL ticket the teacher raises via POST /complaints — so the
-  /// newly created record is visible without a refetch. Sample rows are clearly
-  /// the fallback; the raised ticket is the real backend response.
+  /// The teacher's tickets. Seeded from [TData.tickets] (sample) so the screen
+  /// renders before the API answers; replaced by the REAL list from
+  /// GET /teacher/tickets when that fetch succeeds. A ticket raised via POST
+  /// /complaints is inserted at the top so it is visible without a refetch.
+  /// Sample rows are clearly the fallback; the raised ticket is the real
+  /// backend response.
   final List<Map<String, dynamic>> _tickets = List<Map<String, dynamic>>.from(
       TData.tickets);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTickets();
+  }
+
+  Future<void> _loadTickets() async {
+    final api = widget.api;
+    if (api == null) return; // no API → sample fallback stays
+    try {
+      final rows = await api.teacherTickets();
+      if (!mounted) return;
+      setState(() {
+        _tickets
+          ..clear()
+          ..addAll(
+              rows.map((r) => Map<String, dynamic>.from(r as Map)).toList());
+      });
+    } catch (_) {
+      // honest fallback: keep the sample seed; the raise flow still works.
+    }
+  }
 
   Future<void> _raiseTicket() async {
     final api = widget.api;
@@ -1507,7 +1532,16 @@ class _TeacherSupportScreenState extends State<TeacherSupportScreen> {
         SectionHead('My tickets', marginTop: 16),
         SectionCard(
           children: [
-            for (final t in _tickets) _ticketRow(context, t),
+            if (_tickets.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text('No tickets raised yet.',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.outline,
+                        fontSize: 14)),
+              )
+            else
+              for (final t in _tickets) _ticketRow(context, t),
           ],
         ),
       ],
@@ -1920,27 +1954,105 @@ class TeacherProductScreen extends StatelessWidget {
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Social / recognition
 /// ─────────────────────────────────────────────────────────────────────────────
-class TeacherSocialScreen extends StatelessWidget {
-  const TeacherSocialScreen({super.key});
+class TeacherSocialScreen extends StatefulWidget {
+  const TeacherSocialScreen({super.key, this.api});
+  final Api? api;
+  @override
+  State<TeacherSocialScreen> createState() => _TeacherSocialScreenState();
+}
+
+class _TeacherSocialScreenState extends State<TeacherSocialScreen> {
+  /// Live recognition cards. null = still loading / never loaded; empty list
+  /// = loaded but HONEST-EMPTY (no social-cards table); non-empty = real cards.
+  List<Map<String, dynamic>>? _cards;
+  String? _reason;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = widget.api;
+    if (api == null) {
+      setState(() => _reason = 'no-api-connection');
+      return;
+    }
+    try {
+      final body = await api.teacherSocialCards();
+      if (!mounted) return;
+      setState(() {
+        final data = body['data'];
+        if (data is List && data.isNotEmpty) {
+          _cards =
+              data.map((c) => Map<String, dynamic>.from(c as Map)).toList();
+          _reason = null;
+        } else {
+          _cards = [];
+          final meta = body['meta'];
+          _reason = meta is Map ? '${meta['reason'] ?? 'unavailable'}' : 'unavailable';
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _reason = 'load-failed');
+    }
+  }
+
+  String get _emptyReason {
+    switch (_reason) {
+      case 'no-social-cards-table':
+        return 'Recognition cards need a social-cards table, which isn\u2019t '
+            'available yet \u2014 so no cards can be shown. This is an honest '
+            'empty state, not a missing feature.';
+      case 'no-api-connection':
+        return 'No API connection for this screen; recognition cards can\u2019t '
+            'be loaded.';
+      case 'load-failed':
+        return 'Couldn\u2019t load recognition cards. Try again.';
+      default:
+        return 'Recognition cards are unavailable right now.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final cards = _cards;
+    final count = cards?.length ?? 0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Recognition',
-            trailing: StatusChip('${TData.socialCards.length} cards', dot: true)),
+            trailing: StatusChip('$count cards', dot: true)),
         Text('Share achievements and recognition with your class.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (var i = 0; i < TData.socialCards.length; i++)
-              _card(context, TData.socialCards[i], i),
-          ],
-        ),
+        if (cards == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          )
+        else if (cards.isEmpty)
+          SectionCard(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(_emptyReason,
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          )
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (var i = 0; i < cards.length; i++) _card(context, cards[i], i),
+            ],
+          ),
       ],
     );
   }

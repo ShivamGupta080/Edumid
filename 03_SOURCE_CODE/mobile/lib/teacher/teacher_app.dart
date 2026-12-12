@@ -161,7 +161,7 @@ class _TeacherAppState extends State<TeacherApp> {
             _go('product');
           }),
         'product' => TeacherProductScreen(productId: _productId),
-        'social' => const TeacherSocialScreen(),
+        'social' => TeacherSocialScreen(api: widget.api),
         'addstudent' => TeacherAddStudentScreen(api: widget.api),
         'smssend' => TeacherSmsSendScreen(api: widget.api),
         'qrscan' => TeacherQrScanScreen(api: widget.api),
@@ -280,12 +280,12 @@ class _HomeHostState extends State<_HomeHost> {
       ov = null;
     }
     try {
-      st = await widget.api.schoolStudents();
+      st = await widget.api.teacherStudents();
     } catch (_) {
       // students: best-effort; fall back to TData.
     }
     try {
-      pf = await widget.api.schoolProofs();
+      pf = await widget.api.teacherProofQueue();
     } catch (_) {
       // proofs: best-effort; fall back to TData.
     }
