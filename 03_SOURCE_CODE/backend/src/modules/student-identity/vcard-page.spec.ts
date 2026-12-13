@@ -86,6 +86,16 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).toContain('Principal signature');    // signature
     expect(html).toContain('Verify this card');       // verify CTA
     expect(html).toContain('YouTube');                // social chip
+    // Mandatory "Powered by EdumID" footer + brand links (YT/IG/FB/Web/Play Store).
+    expect(html).toContain('Powered by EdumID');
+    expect(html).toContain('youtube.com/@EdumID');
+    expect(html).toContain('instagram.com/edumid');
+    expect(html).toContain('facebook.com/edumid');
+    expect(html).toContain('edumid.in');
+    expect(html).toContain('play.google.com/store/apps/details?id=com.edumid.edumid_app');
+    expect(html).toContain('Tamper-proof ID');
+    // Design enhancement: the brand band carries the prototype's dot-grid texture.
+    expect(html).toContain('radial-gradient(rgba(255,255,255,.10) 1px');
   });
 
   it('honest-empty: sections hide when the school config has no value', () => {
@@ -107,6 +117,11 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).not.toContain('Business Hours');
     expect(html).not.toContain('Fee info');
     expect(html).not.toContain('Contact</div>');
+    // The "Powered by EdumID" footer is MANDATORY branding — it must render
+    // even when the school configured nothing (school brand owns the page,
+    // EdumID owns the signature).
+    expect(html).toContain('Powered by EdumID');
+    expect(html).toContain('play.google.com/store/apps/details?id=com.edumid.edumid_app');
   });
 
   it('escapes untrusted values (no raw <script> from a name)', () => {

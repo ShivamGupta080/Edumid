@@ -88,6 +88,48 @@ ${body}
 </div>`;
 }
 
+/** EdumID brand social links for the mandatory "Powered by EdumID" footer. */
+const EDUMID_SOCIAL: Array<[string, string, string]> = [
+  ['yt', 'YouTube', 'https://youtube.com/@EdumID'],
+  ['ig', 'Instagram', 'https://instagram.com/edumid'],
+  ['fb', 'Facebook', 'https://facebook.com/edumid'],
+  ['web', 'Website', 'https://edumid.in'],
+  ['app', 'Play Store', 'https://play.google.com/store/apps/details?id=com.edumid.edumid_app'],
+];
+
+/** 24×24 social icon paths (the prototype's SP set + Play Store). */
+const SP: Record<string, string> = {
+  fb: 'M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z',
+  ig: 'M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.3 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.3 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.3-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.3-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 3.2a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zm0 10.9a4.3 4.3 0 1 1 0-8.6 4.3 4.3 0 0 1 0 8.6zm8.4-11.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z',
+  yt: 'M23 12s0-3.3-.4-4.8c-.2-.8-.9-1.5-1.7-1.7C19.4 5 12 5 12 5s-7.4 0-8.9.5c-.8.2-1.5.9-1.7 1.7C1 8.7 1 12 1 12s0 3.3.4 4.8c.2.8.9 1.5 1.7 1.7C4.6 19 12 19 12 19s7.4 0 8.9-.5c.8-.2 1.5-.9 1.7-1.7.4-1.5.4-4.8.4-4.8zM9.8 15.3V8.7L15.8 12l-6 3.3z',
+  web: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15 15 0 0 0-1.4-3.5A8 8 0 0 1 18.9 8zM12 4.1c.8 1.1 1.4 2.4 1.8 3.9h-3.6c.4-1.5 1-2.8 1.8-3.9zM4.3 14a8 8 0 0 1 0-4h3.3a17 17 0 0 0 0 4H4.3zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.5A8 8 0 0 1 5.1 16zm2.9-8H5.1a8 8 0 0 1 4.3-3.5C8.8 5.5 8.3 6.7 8 8zm4 11.9c-.8-1.1-1.4-2.4-1.8-3.9h3.6c-.4 1.5-1 2.8-1.8 3.9zm2.2-5.9H9.8a15 15 0 0 1 0-4h4.4a15 15 0 0 1 0 4zm.6 5.5c.6-1 1-2.2 1.4-3.5h2.9a8 8 0 0 1-4.3 3.5zm1.7-5.5a17 17 0 0 0 0-4h3.3a8 8 0 0 1 0 4h-3.3z',
+  app: 'M3 20.5V3.5C3 2.91 3.34 2.39 3.84 2.15L13.69 12 3.84 21.85C3.34 21.6 3 21.09 3 20.5M16.81 15.12L6.05 21.34 14.54 12.85 16.81 15.12M20.16 10.81C20.5 11.08 20.75 11.5 20.75 12C20.75 12.5 20.5 12.92 20.16 13.19L17.92 14.5 15.38 12 17.92 9.5 20.16 10.81M6.05 2.66L16.81 8.88 14.54 11.15 6.05 2.66Z',
+};
+
+function ensureHttp(u: string): string {
+  const s = String(u ?? '').trim();
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+}
+
+/** Mandatory "Powered by EdumID" signature footer (brand links + trust tags). */
+function poweredByFooter(verifyText: string): string {
+  const soc = EDUMID_SOCIAL
+    .map(([key, label, url]) =>
+      `<a href="${esc(ensureHttp(url))}" target="_blank" rel="noopener" title="EdumID ${esc(label)}" style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:rgba(156,241,246,.13);color:#9cf1f6;text-decoration:none"><svg viewBox="0 0 24 24" width="20" height="20" style="fill:currentColor"><path d="${SP[key] || SP.web}"/></svg></a>`)
+    .join('');
+  const tags = ['🔐 Tamper-proof ID', '🏫 School Verified', '📡 QR + NFC', '⚡ PWA']
+    .map((t) => `<span style="font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(156,241,246,.13);color:#9cf1f6">${t}</span>`)
+    .join('');
+  return `<div style="margin-top:24px;padding:24px 18px;border-radius:20px;background:radial-gradient(circle at 85% 15%,rgba(156,241,246,.16),transparent 45%),linear-gradient(135deg,#0c2a2b,#00383b);color:#dff3f4;text-align:center;position:relative;overflow:hidden">
+<div style="display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:800;position:relative;z-index:1"><span style="width:34px;height:34px;border-radius:11px;background:#9cf1f6;color:#002022;display:inline-flex;align-items:center;justify-content:center;font-size:18px">🐴</span> Powered by EdumID</div>
+<div style="font-size:12.5px;opacity:.85;margin-top:9px;position:relative;z-index:1">Digital Student Identity · Verified School Network</div>
+<div style="display:flex;justify-content:center;gap:10px;margin-top:14px;position:relative;z-index:1">${soc}</div>
+<div style="font-size:11px;opacity:.72;margin-top:7px;position:relative;z-index:1">Follow EdumID · @EdumID on YouTube &amp; Instagram</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;position:relative;z-index:1">${tags}</div>
+<div style="margin-top:12px;font-size:11px;opacity:.78;position:relative;z-index:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">${esc(verifyText)}</div>
+</div>`;
+}
+
 /**
  * Render the full public V-Card page from the resolved bundle. Honest-empty:
  * every school-configurable section hides when its value is unset.
@@ -153,7 +195,7 @@ export function buildVcardPage(result: VcardPageData): string {
     ? `<img src="${esc(logo || logoData)}" alt="school logo" style="width:96px;height:96px;border-radius:24px;object-fit:cover;background:rgba(255,255,255,.16);padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)">`
     : `<div style="width:96px;height:96px;border-radius:24px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:0 8px 24px rgba(0,0,0,.18)">🏫</div>`;
   const brandBand = `
-<div style="background:linear-gradient(160deg,${accent} 0%,${accentDark} 100%);padding:30px 24px 34px;text-align:center;color:#fff;position:relative;overflow:hidden">
+<div style="background:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,${accent} 0%,${accentDark} 100%);padding:30px 24px 34px;text-align:center;color:#fff;position:relative;overflow:hidden">
   <div style="position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.10)"></div>
   <div style="position:absolute;bottom:-60px;left:-30px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)"></div>
   <div style="position:relative">${logoImg}</div>
@@ -281,7 +323,8 @@ export function buildVcardPage(result: VcardPageData): string {
     ${feeHtml}
     ${signHtml}
     ${verifyHtml}
-    <div style="margin-top:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #f3f3f5;padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
+    <div style="margin-top:22px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #f3f3f5;padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
+    ${poweredByFooter(`${schoolName} · Digital V-Card · ${kind}`)}
   </div>
 </div>
 </body></html>`;
