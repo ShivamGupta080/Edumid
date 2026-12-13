@@ -209,6 +209,14 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       setState(() => _error = 'Date of birth is required (student login password).');
       return;
     }
+    for (final c in fs.customStudent) {
+      if (c.on && c.req) {
+        if ((_c['c_${c.id}']?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${c.label} is required.');
+          return;
+        }
+      }
+    }
     setState(() {
       _submitting = true;
       _error = null;
@@ -355,6 +363,8 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         group('Mandatory Details', Icons.badge_outlined,
             ['admno', 'name', 'cls', 'pphone']),
         const SizedBox(height: 12),
+        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
+        const SizedBox(height: 12),
         group('Personal Details', Icons.person_outline,
             ['gender', 'dob', 'blood', 'religion', 'caste', 'subcaste']),
         const SizedBox(height: 12),
@@ -471,6 +481,14 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       if (f.on && f.req && !f.lock && f.k != 'classes' && f.k != 'empid' && f.k != 'staffid') {
         if ((_c[f.k]?.text.trim() ?? '').isEmpty) {
           setState(() => _error = '${f.label} is required.');
+          return;
+        }
+      }
+    }
+    for (final c in (_isTeacher ? fs.customTeacher : fs.customStaff)) {
+      if (c.on && c.req) {
+        if ((_c['c_${c.id}']?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${c.label} is required.');
           return;
         }
       }

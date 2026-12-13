@@ -1242,37 +1242,206 @@ class _FormsetScreenState extends State<FormsetScreen> {
 
   Future<void> _addCustom() async {
     final labelC = TextEditingController();
+    final optC = TextEditingController();
     String type = 'Text';
+    bool req = true, vis = true;
+    final opts = <String>[];
+
+    bool isChoice(String t) =>
+        const ['Dropdown', 'Checkbox', 'Radio', 'Multi-select'].contains(t);
+
+    late final BuildContext ctx_;
+
+    Widget previewInput() {
+      switch (type) {
+        case 'Number':
+          return fsText(ctx_, TextEditingController(), hint: 'Enter a number', digits: 12);
+        case 'Email':
+          return fsText(ctx_, TextEditingController(), hint: 'name@yourdomain.com', icon: Icons.mail_outline);
+        case 'Phone':
+          return fsText(ctx_, TextEditingController(), hint: '10-digit number', phone: true, icon: Icons.phone_outlined);
+        case 'Date':
+          return fsText(ctx_, TextEditingController(), hint: 'dd/mm/yyyy');
+        case 'Text area':
+          return fsText(ctx_, TextEditingController(), hint: 'Multi-line text', maxLines: 3);
+        case 'Image':
+          return FsPhotoPicker(ctrl: TextEditingController());
+        case 'Dropdown':
+        case 'Radio':
+          return opts.isEmpty
+              ? fsText(ctx_, TextEditingController(), hint: 'Add options first', icon: Icons.info_outline)
+              : fsDropdown(ctx_, List.of(opts), TextEditingController(),
+                  hint: 'Select ${labelC.text.trim().isEmpty ? 'option' : labelC.text.trim()}');
+        case 'Checkbox':
+        case 'Multi-select':
+          return opts.isEmpty
+              ? fsText(ctx_, TextEditingController(), hint: 'Add options first', icon: Icons.info_outline)
+              : fsMultiSelect(ctx_, List.of(opts), TextEditingController());
+        default:
+          return fsText(ctx_, TextEditingController(), hint: 'Text');
+      }
+    }
+
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Add custom field'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                  controller: labelC,
-                  decoration: const InputDecoration(labelText: 'Field label')),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: type,
-                items: [
-                  for (final t in kCustomTypes)
-                    DropdownMenuItem<String>(value: t, child: Text(t)),
+      builder: (ctx) {
+        ctx_ = ctx;
+        return StatefulBuilder(
+          builder: (ctx, setD) => AlertDialog(
+            title: const Text('Add custom field'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: labelC,
+                    decoration: const InputDecoration(
+                      labelText: 'Field label *',
+                      hintText: 'e.g. Section, Roll number',
+                    ),
+                    onChanged: (_) => setD(() {}),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Field type', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final t in kCustomTypes)
+                        ChoiceChip(
+                          label: Text(t, style: const TextStyle(fontSize: 12)),
+                          selected: type == t,
+                          onSelected: (_) => setD(() => type = t),
+                        ),
+                    ],
+                  ),
+                  if (isChoice(type)) ...[
+                    const SizedBox(height: 12),
+                    const Text('Options', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: optC,
+                            decoration: const InputDecoration(hintText: 'Type an option and press +', isDense: true),
+                            onSubmitted: (_) => setD(() {
+                              final v = optC.text.trim();
+                              if (v.isNotEmpty) opts.add(v);
+                              optC.clear();
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: () => setD(() {
+                            final v = optC.text.trim();
+                            if (v.isNotEmpty) opts.add(v);
+                            optC.clear();
+                          }),
+                          child: const Text('+'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final o in opts)
+                          Chip(
+                            label: Text(o, style: const TextStyle(fontSize: 12)),
+                            onDeleted: () => setD(() => opts.remove(o)),
+                            deleteIcon: const Icon(Icons.close, size: 14),
+                          ),
+                      ],
+                    ),
+                    if (opts.isEmpty)
+                      Text(
+                        'Add the choices users will pick from.',
+                        style: TextStyle(fontSize: 11, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                      ),
+                  ],
+                  const SizedBox(height: 14),
+                  const Text('Field preview', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Theme.of(ctx).colorScheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${labelC.text.trim().isEmpty ? 'Field label' : labelC.text.trim()}${req ? ' *' : ''}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        previewInput(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('Required field', style: TextStyle(fontSize: 13)),
+                    subtitle: Text(
+                      'User must fill this field',
+                      style: TextStyle(fontSize: 11, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                    ),
+                    value: req,
+                    onChanged: (v) => setD(() => req = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('Visible in form', style: TextStyle(fontSize: 13)),
+                    subtitle: Text(
+                      'Shown to users filling the form',
+                      style: TextStyle(fontSize: 11, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                    ),
+                    value: vis,
+                    onChanged: (v) => setD(() => vis = v),
+                  ),
                 ],
-                onChanged: (v) => setD(() => type = v ?? 'Text'),
-                decoration: const InputDecoration(labelText: 'Type'),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  if (labelC.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Field label is required.')),
+                    );
+                    return;
+                  }
+                  if (isChoice(type) && opts.isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Add at least one option.')),
+                    );
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
+                child: const Text('Add field'),
               ),
             ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
-          ],
-        ),
-      ),
+        );
+      },
     );
+
     if (ok == true && labelC.text.trim().isNotEmpty) {
       _setCustoms([
         ..._customs,
@@ -1280,6 +1449,9 @@ class _FormsetScreenState extends State<FormsetScreen> {
           id: 'cf_${DateTime.now().millisecondsSinceEpoch}',
           label: labelC.text.trim(),
           type: type,
+          options: opts,
+          req: req,
+          on: vis,
         ),
       ]);
     }

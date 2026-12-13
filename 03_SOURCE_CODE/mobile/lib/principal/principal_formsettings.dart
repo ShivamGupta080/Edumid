@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Form Settings — mirrors the prototype's `edumid.formsettings.v1` (localStorage)
@@ -201,7 +203,7 @@ List<FsField> _defaultStudent() => [
       FsField(k: 'mother_wa', label: 'Mother WhatsApp'),
       FsField(k: 'email', label: 'Email'),
       FsField(k: 'address', label: 'Address'),
-      FsField(k: 'photo', label: 'Photo'),
+      FsField(k: 'photo', label: 'Photo', req: true),
       FsField(k: 'aadhaar', label: 'Aadhaar'),
       FsField(k: 'session', label: 'Academic session'),
       FsField(k: 'rfid', label: 'RFID'),
@@ -220,7 +222,7 @@ List<FsField> _defaultTeacher() => [
       FsField(k: 'subjects', label: 'Subjects', on: false),
       FsField(k: 'phone', label: 'Mobile number', req: true),
       FsField(k: 'email', label: 'Email', on: false),
-      FsField(k: 'photo', label: 'Photo', on: false),
+      FsField(k: 'photo', label: 'Photo', req: true),
       FsField(k: 'designation', label: 'Designation'),
       FsField(k: 'qualification', label: 'Qualification'),
       FsField(k: 'specialization', label: 'Specialization'),
@@ -238,7 +240,7 @@ List<FsField> _defaultStaff() => [
       FsField(k: 'name', label: 'Full name', req: true),
       FsField(k: 'dept', label: 'Department / duty', req: true),
       FsField(k: 'phone', label: 'Mobile number', req: true),
-      FsField(k: 'photo', label: 'Photo', on: false),
+      FsField(k: 'photo', label: 'Photo', req: true),
       FsField(k: 'qualification', label: 'Qualification'),
       FsField(k: 'role', label: 'Role / designation'),
       FsField(k: 'employmentType', label: 'Employment type'),
@@ -481,6 +483,8 @@ Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl
       return fsText(context, ctrl, hint: 'e.g. 5', digits: 2, icon: Icons.timeline_outlined);
     case 'password':
       return fsText(context, ctrl, hint: 'Leave blank for default', obscure: true);
+    case 'photo':
+      return FsPhotoPicker(ctrl: ctrl);
     default:
       return fsText(context, ctrl, hint: hint, title: true);
   }
@@ -529,17 +533,108 @@ Widget fsCustomWidget(BuildContext context, FsCustom c, TextEditingController ct
       return fsText(context, ctrl, hint: 'dd/mm/yyyy');
     case 'Dropdown':
     case 'Radio':
-      return fsDropdown(context, c.options.isEmpty ? const ['Option 1'] : c.options, ctrl,
-          hint: 'Select ${c.label}');
+      return c.options.isEmpty
+          ? fsText(context, ctrl, hint: 'No options configured', icon: Icons.warning_amber_outlined)
+          : fsDropdown(context, c.options, ctrl, hint: 'Select ${c.label}');
     case 'Text area':
       return fsText(context, ctrl, hint: c.label, maxLines: 3);
     case 'Image':
-      return fsText(context, ctrl, hint: c.label, icon: Icons.image_outlined);
+      return FsPhotoPicker(ctrl: ctrl);
     case 'Checkbox':
     case 'Multi-select':
-      return fsMultiSelect(context, c.options.isEmpty ? const ['Option 1'] : c.options, ctrl,
+      return fsMultiSelect(context, c.options.isEmpty ? const <String>[] : c.options, ctrl,
           onChanged: onChanged);
     default:
       return fsText(context, ctrl, hint: c.label, title: true);
+  }
+}
+
+/// Photo picker for the built-in `photo` field and Image-type custom fields.
+/// Lets the user capture with the camera or pick from the gallery; the picked
+/// image is stored as base64 in the controller (so the field reads as "filled"
+/// for required validation and the bytes are available on submit).
+class FsPhotoPicker extends StatefulWidget {
+  const FsPhotoPicker({super.key, required this.ctrl, this.required = false});
+
+  final TextEditingController ctrl;
+  final bool required;
+
+  @override
+  State<FsPhotoPicker> createState() => _FsPhotoPickerState();
+}
+
+class _FsPhotoPickerState extends State<FsPhotoPicker> {
+  Uint8List? _bytes;
+
+  Future<void> _pick(ImageSource src) async {
+    try {
+      final f = await ImagePicker().pickImage(
+        source: src,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (f == null) return;
+      final b = await f.readAsBytes();
+      if (!mounted) return;
+      setState(() => _bytes = b);
+      widget.ctrl.text = base64Encode(b);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not pick the image.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 104,
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: _bytes == null
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_a_photo_outlined, color: cs.outline),
+                    const SizedBox(height: 4),
+                    Text('Tap Camera or Gallery',
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  ],
+                )
+              : Image.memory(_bytes!, fit: BoxFit.cover, width: double.infinity),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: const Text('Camera'),
+                onPressed: () => _pick(ImageSource.camera),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: const Text('Gallery'),
+                onPressed: () => _pick(ImageSource.gallery),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
