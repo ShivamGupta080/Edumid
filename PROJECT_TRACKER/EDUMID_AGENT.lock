@@ -1,11 +1,11 @@
-SESSION: run 119 (cron, 2026-12-13, ~06:2x-06:4x IST) — STATE-REFRESH NO-OP: no unblocked build item. No code authored. Queue fully processed except D-36 (owner demo-data). VC unchanged 27/37 ≈73%. Claimed run-118's RELEASED lock (STATUS RUN COMPLETE, mtime 05:49:55).
-STATUS: RUN COMPLETE (run 119 — state-refresh no-op; no unblocked build item; queue fully processed except D-36 owner-blocked; VC unchanged 27/37 ≈73%)
-HEARTBEAT: 2026-12-13T06:4x IST
+SESSION: run 120 (cron, 2026-12-13, ~07:0x-07:1x IST) — STATE-REFRESH NO-OP: no unblocked build item. No code authored. Queue fully processed except D-36 (owner demo-data). VC unchanged 27/37 ≈73%. Claimed run-119's RELEASED lock (STATUS RUN COMPLETE).
+STATUS: RUN COMPLETE (run 120 — state-refresh no-op; no unblocked build item; queue fully processed except D-36 owner-blocked; VC unchanged 27/37 ≈73%)
+HEARTBEAT: 2026-12-13T07:1x IST
 TARGET: NONE (no unblocked item; D-36 owner demo-data is the only non-DONE row)
 DEPLOY: prod deploy 819933b8 (2026-12-12) still live; verified commits (incl. ccff162) pending owner deploy.
-HEAD: a44a65b (run-118 bookkeeping) on main. NEXT QUEUED: D-36 (owner demo-data decision) — otherwise the frozen 37-item Phase B queue fully processed. Remaining owner-gated: P17 Razorpay live keys; phone keyguard; Phase-B deploy → owner.
+HEAD: 11ec44c (run-119 bookkeeping) on main. NEXT QUEUED: D-36 (owner demo-data decision) — otherwise the frozen 37-item Phase B queue fully processed. Remaining owner-gated: P17 Razorpay live keys; phone keyguard; Phase-B deploy → owner.
 STATE: local :3000 DOWN (clean, port free); PG :5433 UP (LISTENING PID 3352, data cluster); prod health 200. REAL_DATA_LOADED NO.
 VERIFY: no verification run this pass — no new source since ccff162 (no §17.9 gap); run-116's 494/494 + run-118's 321/321 + run-109's e2e 243/243 authoritative.
-§17.9: HEAD a44a65b; 02_DESIGN committed drift EMPTY; migrations/ clean; directive SHA 56807190562966144acd275cc77116ca0f325be0c75325623ee0f5ae0ed191fb UNCHANGED. VC unchanged 27/37 ≈73% (no §23.9 flip).
+§17.9: HEAD 11ec44c; 02_DESIGN committed drift EMPTY; migrations/ clean; directive SHA 56807190562966144acd275cc77116ca0f325be0c75325623ee0f5ae0ed191fb UNCHANGED. VC unchanged 27/37 ≈73% (no §23.9 flip).
 REVIEW: N/A (no code authored this run).
 BLOCKERS: D-36 (owner demo-data provisioning — demo student@demo.edumid has no matching students row → my-vcard + /student/profile both 404); device UI → phone keyguard; P17 → Razorpay keys; Phase-B deploy → owner.
