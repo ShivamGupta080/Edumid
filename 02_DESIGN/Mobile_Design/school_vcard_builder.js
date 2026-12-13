@@ -52,6 +52,30 @@
     return '<label style="display:block;margin-bottom:9px;font:500 12px/1.3 system-ui;color:var(--md-on-surface-variant,#47464f)">' + label +
       '<textarea data-svb-key="' + key + '" rows="' + (rows || 3) + '" placeholder="' + esc(ph || '') + '" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--md-outline-variant,#d9d9e0);background:var(--md-surface,#fff);color:var(--md-on-surface,#1c1b1f);font:14px/1.5 system-ui;box-sizing:border-box;resize:vertical">' + esc(val(draft, key)) + '</textarea></label>';
   }
+  // File-upload field (logo / signature) — reads the image into a data-URI so
+  // the profile stays self-contained (works offline, no external host needed).
+  // A URL/paste input is kept so both paths work.
+  function uploadField(label, key, hint) {
+    var v = val(draft, key);
+    var thumb = v
+      ? '<img src="' + esc(v) + '" onerror="this.style.display=&apos;none&apos;" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid var(--md-outline-variant,#d9d9e0);background:#fff;padding:3px">'
+      : '<span style="font-size:11px;color:#999">No image</span>';
+    return '<div style="margin-bottom:10px">' +
+      '<div style="font:500 12px/1.3 system-ui;color:var(--md-on-surface-variant,#47464f);margin-bottom:4px">' + esc(label) + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' + thumb +
+        '<button data-svb-pick="' + key + '" style="padding:8px 12px;border:none;border-radius:9px;background:var(--md-primary,' + (draft.brandColor || BRAND) + ');color:#fff;font:600 12.5px system-ui;cursor:pointer">📤 Upload image</button>' +
+        (draft[key] ? '<button data-svb-clear="' + key + '" style="padding:8px 10px;border:1px solid var(--md-outline,#787680);border-radius:9px;background:var(--md-surface,#fff);color:var(--md-on-surface-variant,#47464f);font:600 12.5px system-ui;cursor:pointer">✕ Clear</button>' : '') +
+      '</div>' +
+      '<input type="file" accept="image/*" data-svb-file="' + key + '" style="display:none">' +
+      '<input data-svb-key="' + key + '" value="' + esc(v) + '" placeholder="ya image URL paste karo" style="display:block;width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--md-outline-variant,#d9d9e0);background:var(--md-surface,#fff);color:var(--md-on-surface,#1c1b1f);font:12.5px system-ui;box-sizing:border-box">' +
+    '</div>';
+  }
+  // Boolean toggle (defaults to ON when unset).
+  function toggle(label, key) {
+    var on = draft[key] !== false;
+    return '<label style="display:flex;align-items:center;gap:8px;margin:2px 0 9px;font:500 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f)">' +
+      '<input data-svb-key="' + key + '" type="checkbox" ' + (on ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:' + (draft.brandColor || BRAND) + '">' + esc(label) + '</label>';
+  }
   function listEditor(name, cols, rows) {
     // cols: [ {k:'icon',label:'Icon'}, {k:'title',label:'Title'} ... ] ; rows = array of arrays
     var r = '<div style="margin-bottom:4px"><div style="font:600 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f);margin:2px 0 6px">' + esc(cols[0].listLabel || name) + '</div>';
@@ -68,8 +92,8 @@
   function collect() {
     if (!root) return;
     var keys = root.querySelectorAll('[data-svb-key]');
-    for (var i = 0; i < keys.length; i++) { var k = keys[i].getAttribute('data-svb-key'); draft[k] = keys[i].value; }
-    ['facilities', 'social', 'hours', 'gallery'].forEach(function (name) {
+    for (var i = 0; i < keys.length; i++) { var inp = keys[i]; var k = inp.getAttribute('data-svb-key'); draft[k] = inp.type === 'checkbox' ? !!inp.checked : inp.value; }
+    ['facilities', 'social', 'hours', 'gallery', 'testimonials'].forEach(function (name) {
       var rowsEls = root.querySelectorAll('[data-svb-list="' + name + '"]');
       if (!rowsEls.length) return;
       var map = {};
@@ -205,16 +229,18 @@
           '<div style="display:flex;gap:8px">' + field('Years', 'stYears', '38', 'number') + field('Pass %', 'stPass', '98', 'number') + field('Pass suffix', 'stPassSuf', '%') + '</div>';
       } else if (step === 1) {
         body = '<div style="font:600 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f);margin:2px 0 8px">Header / Hero</div>' +
-          field('Logo image URL', 'logoData', 'https://…/logo.png') + field('Hero video (mp4)', 'heroVideo', 'https://cdn/hero.mp4') + field('Tagline', 'tagline', 'A joyful start to a lifelong journey') +
+          uploadField('School logo', 'logoData', 'https://…/logo.png') + uploadField('Principal signature', 'principalSign', 'signature ka image') + field('Hero video (mp4)', 'heroVideo', 'https://cdn/hero.mp4') + field('Tagline', 'tagline', 'A joyful start to a lifelong journey') +
           '<div style="font:12px/1.5 system-ui;color:var(--md-on-surface-variant,#47464f);background:var(--md-surface-container-low,#f6f2f7);border-radius:10px;padding:10px">Ye header school ke public V-card ke sabse upar dikhta hai — logo, tagline aur hero video (agar diya ho).</div>';
       } else if (step === 2) {
         body = area('About the school', 'about', 'School ka description…', 5) + field('Awards (one line)', 'awards', 'Best School 2024 · 98% Result') +
-          listEditor('facilities', [{ k: 'icon', label: 'Icon (emoji)', listLabel: 'Facilities' }, { k: 'title', label: 'Title' }, { k: 'desc', label: 'Description' }], draft.facilities || []);
+          listEditor('facilities', [{ k: 'icon', label: 'Icon (emoji)', listLabel: 'Facilities' }, { k: 'title', label: 'Title' }, { k: 'desc', label: 'Description' }], draft.facilities || []) +
+          listEditor('testimonials', [{ k: 'name', label: 'Name', listLabel: 'Testimonials' }, { k: 'role', label: 'Role' }, { k: 'text', label: 'Quote' }], draft.testimonials || []);
       } else if (step === 3) {
         body = '<div style="font:600 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f);margin:2px 0 8px">Digital V-Card — Fee & Payment</div>' +
           '<div style="display:flex;gap:8px">' + field('UPI ID', 'upiId', 'school@upi') + field('Fee amount (₹)', 'feeAmount', '1500', 'number') + '</div>' +
           field('Fee QR image link (agar UPI ID nahi)', 'feeQr', 'https://…/qr.png') + field('Payment link (Pay Online)', 'paymentLink', 'https://razorpay.me/school') +
           field('YouTube channel URL', 'youtube', 'https://youtube.com/@school') +
+          toggle('Public card par scan-to-verify QR dikhao', 'qr') +
           '<div style="font:600 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f);margin:12px 0 6px">Social links</div>' +
           listEditor('social', [{ k: 'key', label: 'Key' }, { k: 'label', label: 'Label' }, { k: 'url', label: 'URL' }], draft.social || []) +
           '<div style="font:600 12.5px/1.3 system-ui;color:var(--md-on-surface,#1c1b1f);margin:12px 0 6px">School hours</div>' +
@@ -279,6 +305,8 @@
     if (!s.brandColor) s.brandColor = BRAND;
     if (!Array.isArray(s.social)) s.social = [['yt', 'YouTube', s.youtube || ''], ['ig', 'Instagram', ''], ['fb', 'Facebook', ''], ['wa', 'WhatsApp', ''], ['web', 'Website', s.website || '']];
     if (!Array.isArray(s.hours)) s.hours = [['Monday', ''], ['Tuesday', ''], ['Wednesday', ''], ['Thursday', ''], ['Friday', ''], ['Saturday', ''], ['Sunday', '']];
+    if (!Array.isArray(s.testimonials)) s.testimonials = [];
+    if (s.qr === undefined) s.qr = true;
     if (!s.tpl && window.VCARD_DESIGNS && window.VCARD_DESIGNS.length) s.tpl = window.VCARD_DESIGNS[0].id;
     draft = clone(s); locked = !!draft.vcardLocked; step = 0;
     if (!root) { root = document.createElement('div'); root.setAttribute('data-svb-root', '1'); document.body.appendChild(root); }
@@ -306,10 +334,14 @@
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target;
+    var pick = t.closest ? t.closest('[data-svb-pick]') : null;
+    if (pick) { e.preventDefault(); var pk = pick.getAttribute('data-svb-pick'); var fi = root.querySelector('[data-svb-file="' + pk + '"]'); if (fi) fi.click(); return; }
+    var clr = t.closest ? t.closest('[data-svb-clear]') : null;
+    if (clr) { e.preventDefault(); var ck = clr.getAttribute('data-svb-clear'); collect(); var uin = root.querySelector('[data-svb-key="' + ck + '"]'); if (uin) uin.value = ''; draft[ck] = ''; save(draft); render(); return; }
     var rm = t.closest ? t.closest('[data-svb-rm]') : null;
     if (rm) { e.preventDefault(); collect(); var name = rm.getAttribute('data-svb-rm'), row = +rm.getAttribute('data-svb-row'); (draft[name] || []).splice(row, 1); render(); return; }
     var add = t.closest ? t.closest('[data-svb-add]') : null;
-    if (add) { e.preventDefault(); collect(); var nm = add.getAttribute('data-svb-add'); var ncol = { facilities: 3, social: 3, hours: 2, gallery: 3 }[nm] || 2; var arr = []; for (var i = 0; i < ncol; i++) arr.push(''); if (!draft[nm]) draft[nm] = []; draft[nm].push(arr); render(); return; }
+    if (add) { e.preventDefault(); collect(); var nm = add.getAttribute('data-svb-add');        var ncol = { facilities: 3, social: 3, hours: 2, gallery: 3, testimonials: 3 }[nm] || 2; var arr = []; for (var i = 0; i < ncol; i++) arr.push(''); if (!draft[nm]) draft[nm] = []; draft[nm].push(arr); render(); return; }
     var col = t.closest ? t.closest('[data-svb-color]') : null;
     if (col) { e.preventDefault(); collect(); draft.brandColor = col.getAttribute('data-svb-color'); render(); return; }
     var tpl = t.closest ? t.closest('[data-svb-tpl]') : null;
@@ -330,6 +362,20 @@
       return;
     }
     if (t.closest('[data-svb-close]')) { e.preventDefault(); collect(); close(); return; }
+  });
+
+  // File-upload (logo / signature): read the chosen image into a data-URI.
+  document.addEventListener('change', function (e) {
+    var inp = e.target;
+    var k = inp.getAttribute && inp.getAttribute('data-svb-file');
+    if (!k || !inp.files || !inp.files[0]) return;
+    var f = inp.files[0];
+    if (!/^image\//.test(f.type)) { toast('Sirf image file upload karo (PNG/JPG)'); inp.value = ''; return; }
+    if (f.size > 1500 * 1024) { toast('File 1.5MB se choti rakho'); inp.value = ''; return; }
+    var rd = new FileReader();
+    rd.onload = function () { collect(); var urlInp = root.querySelector('[data-svb-key="' + k + '"]'); if (urlInp) urlInp.value = String(rd.result); draft[k] = String(rd.result); save(draft); render(); toast('Upload ho gaya ✅'); };
+    rd.onerror = function () { toast('Upload failed — dobara try karo'); };
+    rd.readAsDataURL(f);
   });
 
   window.SVB = { open: open, close: close };
