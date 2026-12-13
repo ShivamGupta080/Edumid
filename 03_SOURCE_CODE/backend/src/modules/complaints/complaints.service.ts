@@ -28,6 +28,16 @@ const COMPLAINT_ACTIONS = [
 const REOPEN_WINDOW_DAYS = 7;
 
 /**
+ * TASK-1 complaint-handling role gate (owner permission spec, 2026-12-14).
+ * Complaint HANDLING (assign / progress / resolve / confirm-close / reopen) is
+ * a Principal / Super Principal / Owner / Vice Principal / Coordinator power.
+ * A Student / Parent / Staff / Teacher caller is 403 (previously only
+ * @RequireScope('client') + tenant isolation gated these — any client-scoped
+ * role could handle a complaint). `super_admin` bypasses via isSuperAdmin().
+ */
+const COMPLAINT_MANAGE_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator'] as const;
+
+/**
  * Complaints + SLA (C37 lifecycle, C44 SLA, C56 reopen).
  *
  * Every method is tenant-scoped to the caller's OWN school via resolveClient()
@@ -54,6 +64,22 @@ export class ComplaintsService {
       [user.client],
     );
     return r.rows[0]?.id ?? null;
+  }
+
+  /**
+   * TASK-1 complaint-handling gate (owner permission spec, 2026-12-14): only a
+   * school management / coordinator role may assign, progress, resolve,
+   * confirm-close or reopen a complaint. Student/Parent/Staff/Teacher → 403
+   * (they may RAISE and VIEW their own, never handle others').
+   */
+  private assertComplaintManager(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (!user || !(COMPLAINT_MANAGE_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal, Owner, Vice Principal or Coordinator may handle complaints (TASK-1)',
+      });
+    }
   }
 
   /** Append-only audit row (C37). Never updated or deleted → C56 history intact. */
@@ -223,6 +249,7 @@ export class ComplaintsService {
    * or an operational staff user (C37). Records an 'assigned' event.
    */
   async assign(user: AuthedUser, complaintId: string, dto: AssignComplaintDto) {
+    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
     if (!dto.vendorId && !dto.userId) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'vendorId or userId is required' });
@@ -248,6 +275,7 @@ export class ComplaintsService {
    * (C37: assigned staff update progress). Records a 'progress' event.
    */
   async progress(user: AuthedUser, complaintId: string, dto: ProgressComplaintDto) {
+    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
     if (!dto.note || !dto.note.trim()) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'note is required' });
@@ -264,6 +292,7 @@ export class ComplaintsService {
    * (C37). Records a 'resolved' event.
    */
   async resolve(user: AuthedUser, complaintId: string, dto: ResolveComplaintDto) {
+    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
     if (row.status === 'closed') {
       throw new BadRequestException({ code: 'ALREADY_CLOSED', message: 'A closed complaint cannot be resolved' });
@@ -287,6 +316,7 @@ export class ComplaintsService {
    * complaint can be confirmed-closed.
    */
   async confirmClose(user: AuthedUser, complaintId: string, dto: ConfirmCloseDto) {
+    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
     if (row.status !== 'resolved') {
       throw new BadRequestException({
@@ -322,6 +352,7 @@ export class ComplaintsService {
    * increment reopen_count and stamp reopened_at / reopened_by / reopen_reason.
    */
   async reopen(user: AuthedUser, complaintId: string, dto: ReopenComplaintDto) {
+    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
     if (!dto.reason || !dto.reason.trim()) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'reason is required to reopen (C56)' });

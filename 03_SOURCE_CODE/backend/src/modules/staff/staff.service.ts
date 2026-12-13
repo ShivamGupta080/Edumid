@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
@@ -111,6 +111,18 @@ export class StaffService {
 
   /** POST /api/staff/gate-scan — validate + audit an entry/exit scan. */
   async gateScan(user: AuthedUser, dto: GateScanDto, req?: any) {
+    // TASK-1 role gate (owner permission spec, 2026-12-14): a gate scan is a
+    // STAFF / school-authority operation. A Student / Parent / Teacher /
+    // Coordinator / Driver caller is 403 (previously only @RequireScope('client')
+    // + assertClient gated it — any client-scoped role could scan).
+    if (!user || !['staff', 'school_admin', 'super_principal', 'admin'].includes(user.role)) {
+      if (user?.role !== 'super_admin') {
+        throw new ForbiddenException({
+          code: 'NOT_AUTHORISED',
+          message: 'Only staff or a school authority may perform a gate scan (TASK-1)',
+        });
+      }
+    }
     const clientId = await this.assertClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!dto.student_id && !dto.qr_token) {
