@@ -204,6 +204,11 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         }
       }
     }
+    // §D-021: DOB is mandatory for students — it derives the login password.
+    if ((_c['dob']?.text.trim() ?? '').isEmpty) {
+      setState(() => _error = 'Date of birth is required (student login password).');
+      return;
+    }
     setState(() {
       _submitting = true;
       _error = null;
@@ -221,6 +226,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
             : 'Male',
         'guardian': guardian,
         'bloodGroup': _c['blood']?.text.trim() ?? '',
+        // §D-021: DOB derives the login password (DDMMYYYY); parentMobile is the login identifier.
+        'dob': _c['dob']!.text.trim(),
+        'parentMobile': phoneDigits(_c['pphone']?.text.trim() ?? ''),
         if (_classId != null) 'classId': _classId,
       });
       if (!mounted) return;
