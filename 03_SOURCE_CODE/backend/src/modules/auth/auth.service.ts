@@ -9,7 +9,7 @@ import { MfaConfig } from '../../config/mfa.config';
 import { generateTotpSecret, verifyTotp } from './totp';
 import { validatePassword, passwordMessage } from './identifier';
 import { AuditService } from '../audit/audit.service';
-import { VendorSignUpDto } from './dto/signup.dto';
+import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 
 /** Postgres unique-violation → 409 (email/phone/vendor-code). */
@@ -124,6 +124,154 @@ export class AuthService {
     return { vendorId: v.id as string, routeType: 'code' };
   }
 
+  /**
+   * In-app school signup (owner ruling 2026-12-05) — Principal / Super
+   * Principal / Vice Principal. ROUTING: a vendor code maps the request to
+   * THAT vendor (sub_vendor code → its active Main parent); no code (direct
+   * portal) → the default Main Vendor. Creates a PENDING request in the
+   * resolved vendor's queue. NO account is created here; the vendor's approval
+   * provisions the school + school-side account.
+   */
+  async signUpSchool(dto: SchoolSignUpDto): Promise<{ requestId: string; status: string }> {
+    const client = await this.pool.connect();
+    try {
+      const dup = await client.query(
+        `SELECT id, status FROM school_signup_requests WHERE LOWER(email) = LOWER($1)`,
+        [dto.email],
+      );
+      if (dup.rowCount && dup.rowCount > 0) {
+        throw new ConflictException({
+          code: 'EMAIL_TAKEN',
+          message: 'A signup request already exists for this email',
+        });
+      }
+      const passwordHash = await argon2.hash(dto.password);
+      // §5.4/C2: code → that vendor; no code → default Main Vendor.
+      const linked = await this.resolveLinkedVendor(client, dto.vendorCode);
+      const role = dto.intendedRole ?? 'school_admin';
+      const code = dto.schoolCode.trim().toUpperCase();
+      const res = await client.query(
+        `INSERT INTO school_signup_requests
+           (school_name, school_code, admin_name, email, phone, password_hash,
+            intended_role, vendor_code, owner_vendor_id, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending') RETURNING id`,
+        [
+          dto.schoolName,
+          code,
+          dto.adminName ?? null,
+          dto.email,
+          dto.phone ?? null,
+          passwordHash,
+          role,
+          dto.vendorCode ?? null,
+          linked.vendorId,
+        ],
+      );
+      return { requestId: res.rows[0].id, status: 'pending' };
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Main Vendor queue: pending school signup requests for THIS vendor only. */
+  async listSchoolSignupRequests(vendorId: string) {
+    const res = await this.pool.query(
+      `SELECT id, school_name, school_code, admin_name, email, phone, intended_role,
+              status, created_at
+         FROM school_signup_requests
+        WHERE owner_vendor_id = $1 AND status = 'pending'
+        ORDER BY created_at DESC`,
+      [vendorId],
+    );
+    return res.rows;
+  }
+
+  /**
+   * Vendor approves a school signup request → provisions the school (clients)
+   * + the school-side account (intended_role) + user_roles. Idempotent-safe:
+   * only a 'pending' request owned by THIS vendor can be approved. `userId` is
+   * the APPROVING vendor user (recorded in approved_by → users FK).
+   */
+  async approveSchoolSignupRequest(userId: string, vendorId: string, requestId: string) {
+    const client = await this.pool.connect();
+    try {
+      const req = await client.query(
+        `SELECT * FROM school_signup_requests
+          WHERE id = $1 AND owner_vendor_id = $2 AND status = 'pending'
+          FOR UPDATE`,
+        [requestId, vendorId],
+      );
+      if (!req.rowCount) {
+        throw new NotFoundException({
+          code: 'NOT_FOUND',
+          message: 'No pending school signup request for this vendor',
+        });
+      }
+      const r = req.rows[0];
+      const school = await client.query(
+        `INSERT INTO clients (school_code, name, owner_vendor_id, status, created_by)
+         VALUES ($1,$2,$3,'active',$4) RETURNING id`,
+        [r.school_code, r.school_name, r.owner_vendor_id, vendorId],
+      );
+      const roleRes = await client.query('SELECT id FROM roles WHERE key = $1', [r.intended_role]);
+      const roleId = roleRes.rows[0]?.id;
+      if (!roleId) {
+        throw new BadRequestException({
+          code: 'INVALID_ROLE',
+          message: `Unknown role key: ${r.intended_role}`,
+        });
+      }
+      const user = await client.query(
+        `INSERT INTO users (email, phone, password_hash, full_name, status, owner_vendor_id, client_id, email_verified, phone_verified)
+         VALUES ($1,$2,$3,$4,'active',$5,$6,TRUE,TRUE) RETURNING id`,
+        [
+          r.email,
+          r.phone,
+          r.password_hash,
+          r.admin_name || r.school_name,
+          r.owner_vendor_id,
+          school.rows[0].id,
+        ],
+      );
+      await client.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2)', [
+        user.rows[0].id,
+        roleId,
+      ]);
+      await client.query(
+        `UPDATE school_signup_requests
+            SET status = 'approved', approved_at = now(), approved_by = $1
+          WHERE id = $2`,
+        [userId, requestId],
+      );
+      return {
+        requestId,
+        status: 'approved',
+        schoolId: school.rows[0].id,
+        userId: user.rows[0].id,
+      };
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Vendor rejects a pending school signup request (reason optional). */
+  async rejectSchoolSignupRequest(vendorId: string, requestId: string, reason?: string) {
+    const res = await this.pool.query(
+      `UPDATE school_signup_requests
+          SET status = 'rejected', reject_reason = $3
+        WHERE id = $1 AND owner_vendor_id = $2 AND status = 'pending'
+        RETURNING id`,
+      [requestId, vendorId, reason ?? null],
+    );
+    if (!res.rowCount) {
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: 'No pending school signup request for this vendor',
+      });
+    }
+    return { requestId, status: 'rejected' };
+  }
+
   /** Issue a restricted token for a pending account (MR-3). No data-scoped claims. */
   async issueRestrictedToken(userId: string): Promise<string> {
     return this.jwt.signAsync(
@@ -136,6 +284,15 @@ export class AuthService {
   decodeRestricted(token: string): { sub?: string; scope?: string } | null {
     try {
       return this.jwt.verify(token) as { sub?: string; scope?: string };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Decode (verify) a normal ACCESS token; returns its payload or null. */
+  decodeAccess(token: string): { sub?: string; role?: string; client?: string } | null {
+    try {
+      return this.jwt.verify(token) as { sub?: string; role?: string; client?: string };
     } catch {
       return null;
     }
@@ -303,7 +460,7 @@ export class AuthService {
     );
 
     const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id };
+    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
   }
 
   /** Create a session row with a hashed refresh token; returns plaintext refresh. */
@@ -354,7 +511,7 @@ export class AuthService {
       { expiresIn: accessTtl },
     );
     const refreshToken = await this.createSession(match.user_id, meta);
-    return { accessToken, refreshToken, role: roleKey };
+    return { accessToken, refreshToken, role: roleKey, clientId: match.client_id };
   }
 
   /** Logout: revoke the refresh token immediately (C61). O(1) prefix lookup. */

@@ -12,6 +12,20 @@ import { RequireScope } from '../../common/guards/permissions.decorator';
 export class StaffController {
   constructor(private readonly staff: StaffService) {}
 
+  /** GET /api/staff/me — the signed-in staff member's own profile (real `users`). */
+  @Get('me')
+  @RequireScope('client')
+  async me(@Req() req: any) {
+    return this.staff.me(req.user);
+  }
+
+  /** GET /api/staff/wallet — the school's prepaid wallet balance (real `wallets`). */
+  @Get('wallet')
+  @RequireScope('client')
+  async wallet(@Req() req: any) {
+    return this.staff.wallet(req.user);
+  }
+
   /** POST /api/staff/gate-scan — record + audit an entry/exit scan. */
   @Post('gate-scan')
   @HttpCode(HttpStatus.CREATED)

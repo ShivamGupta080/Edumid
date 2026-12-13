@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AppController } from './app.controller';
 import { SessionConfigModule } from './config/session-config.module';
 import { MfaConfigModule } from './config/mfa-config.module';
 import { PaymentsConfigModule } from './config/payments-config.module';
@@ -8,6 +9,7 @@ import { HealthModule } from './modules/health/health.module';
 import { DbModule } from './modules/db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ClientsModule } from './modules/clients/clients.module';
+import { ProjectsModule } from './modules/projects/projects.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { GuardsModule } from './common/guards/guards.module';
 import { DataModule } from './modules/data/data.module';
@@ -21,7 +23,12 @@ import { SettingsModule } from './modules/settings/settings.module';
 import { SchoolModule } from './modules/school/school.module';
 import { CommerceModule } from './modules/commerce/commerce.module';
 import { StudentIdentityModule } from './modules/student-identity/student-identity.module';
+import { StudentModule } from './modules/student/student.module';
+import { TeacherModule } from './modules/teacher/teacher.module';
+import { ParentModule } from './modules/parent/parent.module';
+import { DriverModule } from './modules/driver/driver.module';
 import { StaffModule } from './modules/staff/staff.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { DesignModule } from './modules/design/design.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
@@ -36,6 +43,7 @@ import { PublicModule } from './modules/public/public.module';
 import { OpsModule } from './modules/ops/ops.module';
 import { DocsWalletModule } from './modules/docs-wallet/docs-wallet.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { VendorModule } from './modules/vendor/vendor.module';
 
 // Maps flat env vars into the `session.*` namespace SessionConfig reads.
 // All values remain configurable (ADR-003/D-014) — no hard-coded lifetimes.
@@ -93,6 +101,7 @@ const sessionConfig = () => ({
         DbModule,
         AuthModule,
         ClientsModule,
+        ProjectsModule,
         AuditModule,
         GuardsModule,
         DataModule,
@@ -106,7 +115,12 @@ const sessionConfig = () => ({
         SchoolModule,
         CommerceModule,
         StudentIdentityModule,
+        StudentModule,
+        TeacherModule,
+        ParentModule,
+        DriverModule,
         StaffModule,
+        AdminModule,
         DesignModule,
         QueueModule,
         ComplaintsModule,
@@ -121,6 +135,8 @@ const sessionConfig = () => ({
         OpsModule,
         DocsWalletModule,
         NotificationsModule,
+        VendorModule,
       ],
+  controllers: [AppController],
 })
 export class AppModule {}

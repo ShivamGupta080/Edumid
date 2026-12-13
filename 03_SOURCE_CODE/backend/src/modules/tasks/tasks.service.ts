@@ -233,6 +233,7 @@ export class TasksService {
    * (never another tenant's row, empty-not-leak).
    */
   async detail(user: AuthedUser, id: string) {
+    this.assertUuidId(id);
     const scope = await this.resolveReadScope(user);
     const r = await this.pool.query(
       `SELECT t.* FROM tasks t WHERE t.id = $1 AND ${scope.where}`,
@@ -253,6 +254,7 @@ export class TasksService {
    * sets only.
    */
   async update(user: AuthedUser, id: string, dto: UpdateTaskDto) {
+    this.assertUuidId(id);
     if (dto.status !== undefined && !(TASK_STATUSES as readonly string[]).includes(dto.status)) {
       throw new BadRequestException({ code: 'VALIDATION', message: `status must be one of ${TASK_STATUSES.join(', ')}` });
     }
@@ -337,5 +339,19 @@ export class TasksService {
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
+  }
+
+  /**
+   * UUID-format guard (empty-not-leak convention — run-92). A garbage /
+   * non-UUID `:id` must 404 BEFORE it reaches `WHERE id = $N`; a raw id raises
+   * pg `22P02 invalid input syntax for type uuid` → HTTP 500 (reproduced on the
+   * dev cluster). Mirrors reprint.service `assertUuidId` and the complaints
+   * `detail`/`loadOwn` guards (3c63a7f / run-91). Tenant scoping + scope are
+   * untouched — this only rejects malformed ids, never widens what a caller sees.
+   */
+  private assertUuidId(id: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND' });
+    }
   }
 }

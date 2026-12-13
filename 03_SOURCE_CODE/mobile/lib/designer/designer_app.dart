@@ -64,47 +64,65 @@ class _DesignerAppState extends State<DesignerApp> {
   @override
   void initState() {
     super.initState();
-    _loadDesigns();
-    _loadChangeRequests();
-    _loadBatches();
+    _load(DsSource.designs);
+    _load(DsSource.changeRequests);
+    _load(DsSource.batches);
   }
 
-  Future<void> _loadDesigns() async {
-    try {
-      final d = await widget.api.listDesigns();
+  /// Load ONE designer-scoped READ endpoint and drive its async state
+  /// (loading -> rows / honest-empty / error+Retry). Mirrors the vendor READ
+  /// wiring: an empty list (or `{data:null}`) is honest-empty, a non-2xx is an
+  /// error the screen surfaces with Retry — never fabricated rows (C28).
+  Future<void> _load(DsSource source) async {
+    Future<List<dynamic>> call() => switch (source) {
+          DsSource.designs => widget.api.listDesigns(),
+          DsSource.changeRequests => widget.api.listChangeRequests(),
+          DsSource.batches => widget.api.listBatches(),
+        };
+    void set(void Function() fn) {
       if (!mounted) return;
-      setState(() {
-        _designs = d;
-        _state.liveDesigns = d.whereType<Map<String, dynamic>>().toList();
-      });
-    } catch (_) {
-      // Leave _designs empty — committing actions then honest-block.
+      setState(fn);
     }
-  }
 
-  Future<void> _loadChangeRequests() async {
+    set(() {
+      _state
+          .src(source)
+          ..loading = true
+          ..failed = false
+          ..error = null;
+    });
     try {
-      final c = await widget.api.listChangeRequests();
-      if (!mounted) return;
-      setState(() {
-        _changeRequests = c;
-        _state.liveChangeRequests =
-            c.whereType<Map<String, dynamic>>().toList();
+      final rows = await call();
+      set(() {
+        _state
+            .src(source)
+            ..loading = false
+            ..failed = false
+            ..error = null
+            ..onRetry = () => _load(source);
+        switch (source) {
+          case DsSource.designs:
+            _designs = rows;
+            _state.liveDesigns =
+                rows.whereType<Map<String, dynamic>>().toList();
+          case DsSource.changeRequests:
+            _changeRequests = rows;
+            _state.liveChangeRequests =
+                rows.whereType<Map<String, dynamic>>().toList();
+          case DsSource.batches:
+            _state.liveBatches =
+                rows.whereType<Map<String, dynamic>>().toList();
+        }
       });
-    } catch (_) {
-      // Leave _changeRequests empty — resolve then honest-blocks.
-    }
-  }
-
-  Future<void> _loadBatches() async {
-    try {
-      final b = await widget.api.listBatches();
-      if (!mounted) return;
-      setState(() {
-        _state.liveBatches = b.whereType<Map<String, dynamic>>().toList();
+    } catch (e) {
+      set(() {
+        _state
+            .src(source)
+            ..loading = false
+            ..failed = true
+            ..error = e.toString()
+            ..onRetry = () => _load(source);
       });
-    } catch (_) {
-      // Leave _state.liveBatches empty — queue shows sample projects.
     }
   }
 
@@ -141,7 +159,7 @@ class _DesignerAppState extends State<DesignerApp> {
       if (!mounted) return;
       final v = rev['version'];
       _toast('$label · revision ${v ?? 'saved'} (design.revision.publish)');
-      await _loadDesigns();
+      await _load(DsSource.designs);
     } catch (e) {
       _toast('$label failed: $e');
     }
@@ -183,7 +201,7 @@ class _DesignerAppState extends State<DesignerApp> {
       if (!mounted) return;
       final s = res['status'];
       _toast('Correction resolved · change request $s (design.change.decide)');
-      await _loadChangeRequests();
+      await _load(DsSource.changeRequests);
     } catch (e) {
       _toast('Mark resolved failed: $e');
     }

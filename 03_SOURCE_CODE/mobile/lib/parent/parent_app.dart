@@ -4,6 +4,7 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'parent_data.dart';
+import 'parent_live.dart';
 import 'parent_live_screens.dart';
 import 'parent_screens.dart';
 
@@ -44,8 +45,11 @@ import 'parent_screens.dart';
 ///   • Verification      — no parent verify route; `POST /school/proofs/:id/
 ///                         sign-off` is Principal-only (`proof.approve`).
 ///                         → HONEST-BLOCK.
-///   • Correction        — no `corrections` module / endpoint exists at all.
-///                         → HONEST-BLOCK.
+///   • Correction        — `GET /parent/corrections` EXISTS (parent.controller.ts)
+///                         and is wired live to the correction screen; the list
+///                         is real. SUBMIT has NO backend POST — the submit
+///                         button honest-blocks with the exact reason
+///                         'no POST /parent/corrections submit endpoint'.
 ///   • LIVE (confirmed)  — `GET /notifications` + `POST /notifications/:id/read`
 ///                         (no @RequireScope / permission key → any authenticated
 ///                         role, user-scoped) and `POST /auth/logout`. These are
@@ -90,25 +94,28 @@ class _ParentAppState extends State<ParentApp> {
 
   /// The prototype's social header counters (`state.socShares` / `socReach`).
   static const int _socShares = 0;
-  static const int _socReach = 18200;
+  // Social & Recognition is honest-empty (no social-cards table) — 0 reach,
+  // never the prototype's invented 18,200.
+  static const int _socReach = 0;
 
   String _route = 'home';
   final List<String> _stack = [];
   int _wardIdx = 0; // the active ward (`setWard`) — default w1.
-  int _unread = 0;
-  List<dynamic> _liveWards = const []; // real wards from GET /parent/wards
+  late final ParLiveController _live;
 
-  List<ParWard> get _wards => parWards;
+  /// The live wards, adapted to the prototype model ([liveParWard]) so the
+  /// screens keep their approved visuals but render REAL data. Honest empty
+  /// list when the school has no phone-matched ward for this parent.
+  List<ParWard> get _wards => [
+        for (final w in _live.wards) liveParWard(_live, w),
+      ];
+
   ParWard get _ward => _wards[_wardIdx.clamp(0, _wards.length - 1)];
 
   /// The real student id for the active ward (phone-matched via the backend),
   /// so the ward ID-card PDF download hits a real record. Empty when the
   /// school has no phone-matched student for this parent (design preview).
-  String get _liveWardId {
-    if (_liveWards.isEmpty) return '';
-    final w = _liveWards[_wardIdx.clamp(0, _liveWards.length - 1)];
-    return w is Map ? '${w['id'] ?? ''}' : '';
-  }
+  String get _liveWardId => _live.wardLiveId(_wardIdx);
 
   int get _screenNumber => ParentApp.screens.indexOf(_route) + 1;
   bool get _isNavTab => _navIds.contains(_route);
@@ -117,17 +124,20 @@ class _ParentAppState extends State<ParentApp> {
   @override
   void initState() {
     super.initState();
-    _refreshBell();
-    _loadLiveWards();
+    _live = ParLiveController(widget.api)..addListener(_onLive);
+    _live.load();
   }
 
-  /// GET /parent/wards — real, phone-matched wards (real student ids). A
-  /// failure leaves the mock preview (honest — never a fabricated ward).
-  void _loadLiveWards() {
-    widget.api.parentWards().then((w) {
-      if (!mounted) return;
-      setState(() => _liveWards = w);
-    }).catchError((_) {});
+  void _onLive() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _live.removeListener(_onLive);
+    _live.dispose();
+    super.dispose();
   }
 
   void _go(String id) {
@@ -153,16 +163,6 @@ class _ParentAppState extends State<ParentApp> {
   ParentActions get _actions =>
       ParentActions(onNav: _go, onBlocked: _blocked);
 
-  /// Prime the bell badge from the LIVE user-scoped GET /notifications.
-  /// Failures leave the count at 0 (honest — never a fabricated count).
-  void _refreshBell() {
-    widget.api.notifications().then((n) {
-      final raw = n['unread'];
-      if (!mounted) return;
-      setState(() => _unread = raw is int ? raw : 0);
-    }).catchError((_) {});
-  }
-
   Future<void> _signOut() async {
     try {
       await widget.api.logout();
@@ -177,6 +177,22 @@ class _ParentAppState extends State<ParentApp> {
   }
 
   Widget _body() {
+    // Loading: honest skeleton while the parent console reads are in flight.
+    if (_live.loading) return const PrSkeletonList();
+    // Hard identity failure: honest error + retry.
+    if (_live.error != null) {
+      return PrError(message: _live.error!, onRetry: _live.load);
+    }
+    // No phone-matched ward: honest empty state — never a fabricated ward.
+    if (_wards.isEmpty) {
+      return PrEmpty(
+        icon: Icons.group_off_outlined,
+        title: 'No wards linked',
+        sub: 'No student in your school has your mobile as the parent contact. '
+            'Ask the school to link your ward on the student record.',
+        action: PrButton('Refresh', icon: Icons.refresh, onTap: _live.load),
+      );
+    }
     final w = _ward;
     return switch (_route) {
       'home' => ParentHomeScreen(
@@ -184,58 +200,86 @@ class _ParentAppState extends State<ParentApp> {
           selected: _wardIdx,
           actions: _actions,
           onSelectWard: _selectWard,
+          live: _live,
         ),
       'idcard' => ParentIdCardScreen(
-          ward: w, actions: _actions, api: widget.api, liveWardId: _liveWardId),
-      'verify' => ParentVerifyScreen(ward: w, actions: _actions),
-      'bus' => ParentBusScreen(ward: w, actions: _actions),
+          ward: w,
+          actions: _actions,
+          api: widget.api,
+          liveWardId: _liveWardId,
+          live: _live,
+        ),
+      'verify' => ParentVerifyScreen(ward: w, actions: _actions, live: _live),
+      'bus' => ParentBusScreen(ward: w, actions: _actions, live: _live),
       'notifications' => ParentNotificationsLiveScreen(
           api: widget.api, onBlocked: _blocked),
-      'correction' => ParentCorrectionScreen(ward: w, actions: _actions),
-      'attendance' => ParentAttendanceScreen(ward: w, actions: _actions),
-      'notices' => ParentNoticesScreen(ward: w, actions: _actions),
+      'correction' => ParentCorrectionScreen(
+          ward: w, actions: _actions, live: _live, api: widget.api),
+      'attendance' => ParentAttendanceScreen(
+          ward: w,
+          wards: _wards,
+          selected: _wardIdx,
+          onSelectWard: _selectWard,
+          actions: _actions,
+          live: _live,
+        ),
+      'notices' => ParentNoticesScreen(ward: w, actions: _actions, live: _live),
       'wards' => ParentWardsScreen(
           wards: _wards,
           selected: _wardIdx,
           actions: _actions,
           onSelectWard: _selectWard,
+          live: _live,
         ),
       'ward-dash' => ParentWardDashScreen(
           wards: _wards,
           selected: _wardIdx,
           actions: _actions,
           onSelectWard: _selectWard,
+          live: _live,
         ),
-      'social' => ParentSocialScreen(ward: w, actions: _actions),
+      'social' => ParentSocialScreen(ward: w, actions: _actions, live: _live),
       'more' => ParentMoreScreen(
-          api: widget.api, ward: w, actions: _actions, onSignOut: _signOut),
+          api: widget.api,
+          ward: w,
+          actions: _actions,
+          onSignOut: _signOut,
+          live: _live),
       _ => ParentHomeScreen(
           wards: _wards,
           selected: _wardIdx,
           actions: _actions,
           onSelectWard: _selectWard,
+          live: _live,
         ),
     };
   }
 
-  /// Title/subtitle reproduced exactly from the prototype's `appbarFor` map.
+  /// Title/subtitle reproduced from the prototype's `appbarFor` map, but with
+  /// the REAL parent/ward identity (honest empty `—` when not returned).
   (String, String) _titleFor(String id) {
-    final w = _ward;
+    final w = _wards.isEmpty ? null : _ward;
+    final parentName = _live.fullName == kParEmpty ? 'Parent' : _live.fullName;
+    // Null-safe ward accessor: honest `—` when no ward is loaded yet.
+    String wf(String Function(ParWard) f) => w == null ? kParEmpty : f(w);
     return switch (id) {
-      'home' => ('EdumID Parent', parParent.name),
+      'home' => ('EdumID Parent', parentName),
       'idcard' => ('Student ID Card', 'Watermarked PDF · QR'),
       'verify' => ('Proof Verification', 'Review & confirm'),
-      'bus' => ('Live Bus Tracking', w.bus.route),
+      'bus' => ('Live Bus Tracking', wf((x) => x.bus.route)),
       'notifications' => ('Notifications', 'ID card & bus'),
       'correction' => ('Correction Request', 'Student record'),
-      'attendance' => ('Ward Attendance', '${w.firstName} · ${w.session}'),
-      'notices' => ('Ward Notices', '${w.firstName} · ${w.school}'),
+      'attendance' => ('Ward Attendance',
+          '${wf((x) => x.firstName)} · ${wf((x) => x.session)}'),
+      'notices' => ('Ward Notices',
+          '${wf((x) => x.firstName)} · ${wf((x) => x.school)}'),
       'wards' => ('My Wards', '${_wards.length} linked to this parent'),
-      'ward-dash' => ('Ward Dashboard', '${w.className} · ${w.school}'),
+      'ward-dash' => ('Ward Dashboard',
+          '${wf((x) => x.className)} · ${wf((x) => x.school)}'),
       'social' => ('Social & Recognition',
           '$_socShares shares · $_socReach reach'),
       'more' => ('More', 'Settings & account'),
-      _ => ('EdumID Parent', parParent.name),
+      _ => ('EdumID Parent', parentName),
     };
   }
 
@@ -256,7 +300,7 @@ class _ParentAppState extends State<ParentApp> {
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,
-        unreadCount: _unread,
+        unreadCount: _live.unreadCount,
         onNotifications: () => _go('notifications'),
         // The prototype's `appbarFor` renders a back arrow on the drill-down
         // screens only.

@@ -19,8 +19,13 @@ import 'driver_screens.dart';
 /// confirms the driver role:
 ///   • GET  /notifications            — auth-only, user-scoped (OWN rows);
 ///   • POST /notifications/:id/read   — auth-only, owner of the notification;
+///   • GET  /transport/driver/me      — the driver's OWN registry row
+///                                     (`transport.driver.view_own`, migration
+///                                     0031) → home/route/vehicle/profile;
+///   • GET  /driver/incidents         — honest-empty (no incidents table);
+///   • GET  /driver/recognition-cards — honest-empty (no cards table);
 ///   • POST /auth/logout              — sign-out (C61).
-/// Every transport/GPS route (GET/POST /transport/locations, GET
+/// Every other transport/GPS route (GET/POST /transport/locations, GET
 /// /transport/drivers) and the staff bus-manifest are `@RequireScope('client')`
 /// — a tenant-claim guard whose DRIVER linkage is a documented NOT-built
 /// follow-up (migration 0026) — so they are honest-blocked, never assumed
@@ -279,12 +284,16 @@ class _DriverAppState extends State<DriverApp> {
             onBlocked: _blocked,
           ),
         'incident' => DriverIncidentScreen(
+            api: widget.api,
             students: _students,
             emergencyFlag: _emergencyFlag,
             onToggleFlag: () => setState(() => _emergencyFlag = !_emergencyFlag),
             onBlocked: _blocked,
           ),
-        'vehicle' => DriverVehicleScreen(onBlocked: _blocked),
+        'vehicle' => DriverVehicleScreen(
+            onBlocked: _blocked,
+            driver: _driver,
+            driverLoaded: _driverLoaded),
         'notifications' => DriverNotificationsScreen(
             api: widget.api,
             onChanged: _refreshBell,
@@ -298,6 +307,8 @@ class _DriverAppState extends State<DriverApp> {
             ),
             onLock: () => setState(() => _profileLocked = true),
             onBlocked: _blocked,
+            driver: _driver,
+            driverLoaded: _driverLoaded,
           ),
         'more' => DriverMoreScreen(
             notifPref: _notifPref,
@@ -314,6 +325,7 @@ class _DriverAppState extends State<DriverApp> {
             )),
           ),
         'social' => DriverSocialScreen(
+            api: widget.api,
             consent: _socConsent,
             onConsent: () => setState(() {
               _socConsent = !_socConsent;

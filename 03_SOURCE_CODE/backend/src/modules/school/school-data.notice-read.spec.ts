@@ -10,27 +10,36 @@ describe('SchoolDataService — notices read state (P-114)', () => {
   let service: SchoolDataService;
   let pool: { query: jest.Mock };
   const user = { sub: 'u1', role: 'school_admin', clientId: 'c1' } as any;
+  // D-12 guards require UUID-format :id — use real UUIDs for notice fixtures.
+  const NID = '11111111-1111-4111-8111-111111111111';
+  const NX  = '99999999-9999-4999-8999-999999999999';
 
   beforeEach(() => {
     pool = {
-      query: jest.fn().mockResolvedValue({ rows: [{ id: 'n1', read_at: new Date() }], rowCount: 1 }),
+      query: jest.fn().mockResolvedValue({ rows: [{ id: NID, read_at: new Date() }], rowCount: 1 }),
     } as any;
     service = new SchoolDataService(pool as unknown as Pool);
     (service as any).resolveClient = jest.fn().mockResolvedValue('c1');
   });
 
-  it('marks one notice read, tenant-scoped', async () => {
-    const r = await service.markNoticeRead(user, 'n1');
-    expect(r.data.id).toBe('n1');
-    expect(pool.query).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE notices'),
-      ['n1', 'c1'],
-    );
+  it('marks one notice read, tenant-scoped (campus-set)', async () => {
+    const r = await service.markNoticeRead(user, NID);
+    expect(r.data.id).toBe(NID);
+    // P1-6 cross-campus: the notice is scoped to the caller's allowed campus SET
+    // (client_id = ANY($2::uuid[])), not a single client_id literal. A single-campus
+    // caller resolves to ['c1'] — same isolation, now a campus SET.
+    const call = pool.query.mock.calls.find((c: any[]) => c[0].includes('UPDATE notices'));
+    expect(call).toBeDefined();
+    // P1-6 cross-campus: the notice is scoped to the caller's allowed campus SET
+    // (client_id = ANY($2::uuid[])), not a single client_id literal. A single-campus
+    // caller resolves to ['c1'] — same isolation, now a campus SET.
+    expect(call[0]).toContain('client_id = ANY($2::uuid[])');
+    expect(call[1]).toEqual([NID, ['c1']]);
   });
 
   it('rejects when the notice is not found / not owned', async () => {
     pool.query.mockResolvedValue({ rows: [], rowCount: 0 });
-    await expect(service.markNoticeRead(user, 'nX')).rejects.toMatchObject({
+    await expect(service.markNoticeRead(user, NX)).rejects.toMatchObject({
       response: { code: 'NOTICE_NOT_FOUND' },
     });
   });
@@ -38,7 +47,7 @@ describe('SchoolDataService — notices read state (P-114)', () => {
   it('projects readAt in the notices list (null when unread)', async () => {
     pool.query.mockResolvedValue({
       rows: [
-        { id: 'n1', title: 't', body: 'b', created_at: new Date(), read_at: new Date() },
+        { id: NID, title: 't', body: 'b', created_at: new Date(), read_at: new Date() },
         { id: 'n2', title: 't2', body: 'b2', created_at: new Date(), read_at: null },
       ],
     });

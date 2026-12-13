@@ -57,7 +57,7 @@ class _CoordinatorAppState extends State<CoordinatorApp> {
     M3Destination('principal', 'Home', Icons.home_outlined),
     M3Destination('datahome', 'Data', Icons.groups_outlined),
     M3Destination('attendance', 'Attendance', Icons.calendar_month_outlined),
-    M3Destination('proofs', 'Corrections', Icons.fact_check_outlined),
+    M3Destination('proofs', 'Correction requests', Icons.fact_check_outlined),
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
@@ -136,9 +136,9 @@ class _CoordinatorAppState extends State<CoordinatorApp> {
             onBack: _back,
             onBlocked: _blocked),
         'classes' => CoordClassesScreen(api: widget.api, onBlocked: _blocked),
-        'attendance' => CoordAttendanceScreen(onBlocked: _blocked),
+        'attendance' => CoordAttendanceScreen(api: widget.api, onBlocked: _blocked),
         'proofs' => CoordProofsScreen(api: widget.api, onBlocked: _blocked),
-        'orders' => CoordOrdersScreen(onBlocked: _blocked),
+        'orders' => CoordOrdersScreen(api: widget.api, onBlocked: _blocked),
         'delivery' => CoordDeliveryScreen(api: widget.api, onBlocked: _blocked),
         'reprints' => CoordReprintsScreen(api: widget.api, onBlocked: _blocked),
         'complaints' => CoordComplaintsScreen(api: widget.api, onBlocked: _blocked),

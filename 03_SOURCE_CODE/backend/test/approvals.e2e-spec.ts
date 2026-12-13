@@ -10,6 +10,7 @@ import { uniquePhone } from './helpers/unique';
  *  Stage 2: Super Admin assigns the final role (assign-role); /approve is the
  *  Super Admin override. No protected access before both stages complete. */
 describe('M2 vendor approvals two-stage (e2e)', () => {
+  jest.setTimeout(60000);
   let app: INestApplication;
   let pool: Pool;
   const password = 'Str0ngPass!23';

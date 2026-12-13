@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, adminApi } from '@/lib/api';
 import { getRole, getToken } from '@/lib/session';
+import Icon from '@/components/Icon';
 
 /**
  * Super-admin overview (Wave 3). Aggregates only what the backend actually
@@ -65,57 +66,58 @@ export default function AdminOverviewPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Overview</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Platform-wide summary from the real backend.
-      </p>
+      <div className="vn-view-head">
+        <h1 className="vn-view-title">Platform overview</h1>
+        <p className="vn-view-sub">
+          Platform-wide summary from the real backend. Vendor/PM/finance aggregate
+          endpoints are still pending — shown honestly as “—”.
+        </p>
+      </div>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div className="vn-alert danger">{error}</div>
       )}
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Link href="/admin/applications" className="block">
-          <StatCard label="Pending applications" value={loading ? '…' : String(pendingApps ?? '—')} />
-        </Link>
-        <Link href="/admin/audit" className="block">
-          <StatCard label="Recent audit events" value={loading ? '…' : String(auditCount ?? '—')} />
-        </Link>
-        <Link href="/admin/settings" className="block">
-          <StatCard label="Platform settings" value={loading ? '…' : String(settingsCount ?? '—')} />
-        </Link>
-      </section>
+      {/* M3 KPI grid — markup from super_admin_console prototype (.sa-kpis/.kpi). */}
+      <div className="sa-kpis">
+        <a href="/admin/applications" className="kpi kpi-click">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="clipboard" size={18} /></span>
+            Pending applications
+          </div>
+          <div className="kpi-value num">{loading ? '…' : String(pendingApps ?? '—')}</div>
+        </a>
+        <a href="/admin/audit" className="kpi kpi-click">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="history" size={18} /></span>
+            Recent audit events
+          </div>
+          <div className="kpi-value num">{loading ? '…' : String(auditCount ?? '—')}</div>
+        </a>
+        <a href="/admin/settings" className="kpi kpi-click">
+          <div className="kpi-top">
+            <span className="kpi-icon"><Icon name="settings" size={18} /></span>
+            Platform settings
+          </div>
+          <div className="kpi-value num">{loading ? '…' : String(settingsCount ?? '—')}</div>
+        </a>
+      </div>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Quick links</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <h2 className="vn-section-title">Quick links</h2>
+        <div className="vn-list">
           {[
             { href: '/admin/applications', label: 'Approve vendors', desc: 'Print-partner applications' },
             { href: '/admin/audit', label: 'Audit trail', desc: 'Append-only event log' },
             { href: '/admin/settings', label: 'Platform settings', desc: 'Scoped key/value settings' },
           ].map((q) => (
-            <Link
-              key={q.href}
-              href={q.href}
-              className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]"
-            >
-              <p className="font-medium text-slate-900">{q.label}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{q.desc}</p>
-            </Link>
+            <a key={q.href} href={q.href} className="vn-list-row vn-link">
+              <span className="vn-link">{q.label}</span>
+              <span className="cell-sub">{q.desc}</span>
+            </a>
           ))}
         </div>
       </section>
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
     </div>
   );
 }

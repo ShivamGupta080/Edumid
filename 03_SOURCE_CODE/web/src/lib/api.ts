@@ -654,3 +654,285 @@ export function normalizeLogin(res: LoginResponse): LoginResult {
     status: d.status,
   };
 }
+
+/* ============================================================================
+ * Internal Admin console — the Admin role's own scope (AD1). Unlike the Super
+ * Admin surface above, the admin's authority is OWN-SCOPE (BR-004): tickets,
+ * vendor applications, verifications, staff/Ps/clients, finance settlement and
+ * the audit trail all re-check scope/permission server-side and the current
+ * backend does not expose admin-scoped list endpoints for them, so those views
+ * honestly render empty. What IS reachable today: the shared EDUM_CATALOG
+ * (public/commerce source of truth) and platform settings read via
+ * /settings/:scope. Everything else stays honest-empty — never mocked.
+ * ========================================================================== */
+export const internalAdminApi = {
+  /** GET /public/catalog — EDUM_CATALOG, the shared product catalogue. */
+  catalogue: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        sku: string;
+        name: string;
+        category: string;
+        slug?: string;
+        line?: string;
+        status?: string;
+        desc?: string;
+        unit?: string;
+        moq?: number;
+        rate?: number;
+        channel_rates?: Record<string, number>;
+      }[];
+      total?: number;
+    }>('/public/catalog', { headers: auth(token) }),
+
+  /** GET /settings/:scope — platform settings key/values (read-only here). */
+  listSettings: (token: string, scope: string) =>
+    request<{ data: { key: string; value: string; role?: string | null }[] }>(
+      `/settings/${scope}`,
+      { headers: auth(token) },
+    ),
+
+  /** GET /admin/aggregates — platform-wide KPI counts (D-04, real DB data). */
+  aggregates: (token: string) =>
+    request<{
+      data: {
+        activeClients: number;
+        totalStudents: number;
+        totalVendors: number;
+        ordersInProduction: number;
+        openTickets: number;
+        pendingVerifications: number;
+        slaBreaches: number;
+        totalRevenue: number;
+      };
+    }>('/admin/aggregates', { headers: auth(token) }),
+};
+
+/* ============================================================================
+ * Staff role-switcher console (/staff) — consolidated vendor-staff seats
+ * (designer / accountant / dataclerk / operator, PRS §14.13).
+ *
+ * The staff role is deliberately NARROW (C73 — each persona sees only its own
+ * screens). Probed against the live backend with a staff token:
+ *   GET /public/catalog ....... 200 (shared EDUM_CATALOG — the one live source)
+ *   /settings/platform ........ 403 (Missing permission: settings.view)
+ *   /reprint, /corrections .... 403 (no reprint / correction scope)
+ *   /students, /invoices, /refunds, /imports, /templates, /projects, /stages,
+ *   /tickets, /orders, ... .... 404 (no staff-scoped list endpoint exists yet)
+ * So the persona dashboards render the shared catalogue where it is genuinely
+ * relevant (designer artwork / accountant billable items) and honest "—" /
+ * empty states everywhere else. NOTHING is mocked — when the backend exposes
+ * staff-scoped lists these hooks are the only place to wire them.
+ * ========================================================================== */
+export const staffApi = {
+  /** GET /public/catalog — EDUM_CATALOG, the shared product catalogue. */
+  catalogue: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        sku: string;
+        name: string;
+        category: string;
+        status?: string;
+        unit?: string;
+        rate?: number;
+      }[];
+      total?: number;
+    }>('/public/catalog', { headers: auth(token) }),
+};
+
+/* ============================================================================
+ * Operations (operator, C45) — modules/ops/ops.controller.ts.
+ * The operator's REAL surface is ONE endpoint: POST /ops/stages/:assignmentId/
+ * progress (assigned-operator only, validated in OpsService.recordStageProgress).
+ * There is NO GET that lists an operator's assigned stages — so the console
+ * honest-blocks the "my assignments" list (no endpoint) and wires only progress.
+ * ========================================================================== */
+export const opsApi = {
+  recordStageProgress: (
+    token: string,
+    assignmentId: string,
+    body: Record<string, unknown>,
+  ) =>
+    request<{ id?: string; status?: string; stage?: string }>(
+      `/ops/stages/${assignmentId}/progress`,
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+};
+
+/* ============================================================================
+ * Reprint & corrections — modules/reprint/reprint.controller.ts.
+ * GET /reprint: school → own; vendor → own (+view-only subs); SA → all.
+ * POST /reprint/:id/school-approve requires permission 'reprint.school_approve'.
+ * POST /reprint/:id/resolve (approver: C38 liability + C57 price),
+ * :id/bill, :id/cancel, :id/release-production, evidence, rates.
+ * ========================================================================== */
+export const reprintApi = {
+  listReprints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint', {
+      headers: auth(token),
+    }),
+  /** C38 report — GET /reprint/report (free replacements vs billing liability). */
+  report: (token: string) =>
+    request<Record<string, unknown>>('/reprint/report', {
+      headers: auth(token),
+    }),
+  /** Student-data corrections ledger — GET /corrections (corrections.controller). */
+  listCorrections: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/corrections', {
+      headers: auth(token),
+    }),
+  /** Raise a reprint request — POST /reprint (C31, references a QC failure). */
+  raiseReprint: (token: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>('/reprint', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  /** Raise a data-correction request — POST /corrections (D6=A). */
+  raiseCorrection: (token: string, body: Record<string, unknown>) =>
+    request<{ id?: string; status?: string }>('/corrections', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  /** Teacher approval on a correction — POST /corrections/:id/teacher-approve (C24). */
+  correctionsTeacherApprove: (token: string, id: string) =>
+    request<{ status?: string }>(`/corrections/${id}/teacher-approve`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  /** Reject a correction with reason — POST /corrections/:id/reject. */
+  correctionsReject: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/corrections/${id}/reject`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  rates: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint/rates', {
+      headers: auth(token),
+    }),
+  schoolApprove: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/school-approve`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  resolve: (token: string, id: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>(`/reprint/${id}/resolve`, {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+  bill: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/bill`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  cancel: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/cancel`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  releaseProduction: (token: string, id: string) =>
+    request<{ status?: string }>(`/reprint/${id}/release-production`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  submitEvidence: (token: string, body: Record<string, unknown>) =>
+    request<{ status?: string }>('/reprint/evidence', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+};
+
+/* ============================================================================
+ * Principal (school_admin) console (/principal) — the school's own scope.
+ * Ported from the approved mobile prototype principal_app_prototype.html.
+ * Every method re-checks scope server-side (the rail is a VIEW control only —
+ * it never grants authority). Live-probed against the demo principal:
+ *   /school/overview .. 200 { schoolName, schoolCode, principalName,
+ *                             academicYear, counts{students,staff,classes},
+ *                             attendanceToday, pendingProofs }
+ *   /school/students .. 200 (roster)   /school/classes .. 200
+ *   /school/teachers .. 200            /school/staff .... 200
+ *   /school/proofs .... 200 (often []) /school/complaints .. 200 (often [])
+ *   /school/notices ... 200            /reprint .......... 200 (school scope)
+ *   /corrections ...... 200 (school scope)
+ * There is NO orders, delivery, attendance-series or transport endpoint for the
+ * school_admin role yet — those screens render honest-empty (never mocked).
+ * ========================================================================== */
+export const principalApi = {
+  /** GET /school/overview — the signed-in principal's own school snapshot. */
+  overview: (token: string) =>
+    request<{
+      data: {
+        schoolName?: string;
+        schoolCode?: string;
+        principalName?: string;
+        academicYear?: string;
+        counts?: { students?: number; staff?: number; classes?: number };
+        attendanceToday?: { present?: number; total?: number; pct?: number } | null;
+        pendingProofs?: number;
+      };
+    }>('/school/overview', { headers: auth(token) }),
+
+  /** GET /school/students — school roster (real counts derive from this). */
+  students: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        admissionNo?: string;
+        fullName?: string;
+        rollNo?: number | string | null;
+        gender?: string;
+        guardian?: string;
+        bloodGroup?: string;
+        status?: string;
+        classId?: string | null;
+        className?: string | null;
+      }[];
+    }>('/school/students', { headers: auth(token) }),
+
+  /** GET /school/classes. */
+  classes: (token: string) =>
+    request<{
+      data: { id: string; name: string; classScope?: string; studentCount?: number }[];
+    }>('/school/classes', { headers: auth(token) }),
+
+  /** GET /school/teachers. */
+  teachers: (token: string) =>
+    request<{
+      data: { id: string; fullName?: string; email?: string; phone?: string; status?: string }[];
+    }>('/school/teachers', { headers: auth(token) }),
+
+  /** GET /school/staff. */
+  staff: (token: string) =>
+    request<{
+      data: { id: string; fullName?: string; email?: string; phone?: string; status?: string }[];
+    }>('/school/staff', { headers: auth(token) }),
+
+  /** GET /school/proofs — design-proof sign-off queue (C36). */
+  proofs: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/proofs', { headers: auth(token) }),
+
+  /** GET /school/complaints — SLA-aware complaint register (C37). */
+  complaints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/school/complaints', { headers: auth(token) }),
+
+  /** GET /school/notices — school announcements. */
+  notices: (token: string) =>
+    request<{
+      data: { id: string; title?: string; body?: string; createdAt?: string; readAt?: string | null }[];
+    }>('/school/notices', { headers: auth(token) }),
+
+  /** GET /reprint — reprint requests scoped to the caller's school (C25). */
+  reprints: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/reprint', { headers: auth(token) }),
+
+  /** GET /corrections — student-data correction ledger scoped to the school (D6=A). */
+  corrections: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/corrections', { headers: auth(token) }),
+};

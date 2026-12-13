@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../m3/m3_components.dart';
@@ -12,11 +13,11 @@ import 'owner_home_metrics.dart';
 // where no endpoint exists at all, or where the service hard-requires a campus
 // (`client`) scope the platform token does not carry (NO_CLIENT_SCOPE).
 
-const String kProjects =
-    'No confirmed backend endpoint serves a school-facing project list. The '
-    'prototype references GET /api/client/projects, but the commerce module '
-    'exposes only /client/orders, /client/quotes, /client/shipments and /forms. '
-    'Project production data lives vendor-side, so this screen is blocked.';
+// NOTE: kProjects (the Owner Projects honest-block reason) was REMOVED — the
+// Owner Projects tile is now LIVE via the cross-campus GET /projects route
+// (OwnerProjectsScreen, ODR-3). Design & Proof Studio remains honestly-blocked
+// (kStudio): no cross-campus design-batch/change-READ endpoint exists for the
+// platform Owner yet.
 
 const String kStudio =
     'Design & Proof Studio (design.*) endpoints DO exist and the Owner passes '
@@ -38,12 +39,6 @@ const String kSocial =
     'No backend endpoint serves Social & Recognition (share / reach). There is '
     'no recognition or share route in the backend, so this screen is blocked '
     '(sample posts shown for structure only).';
-
-const String kAccess =
-    'User Access needs a school user-enumeration + RBAC/ABAC admin endpoint '
-    '(list users, change role, force sign-out). The only confirmed identity '
-    'read is GET /auth/contexts (the caller\u2019s own memberships), which '
-    'cannot list or administer other users, so this screen is blocked.';
 
 const String kPurchase =
     'No backend endpoint serves school-side purchase-order placement. Ordering '
@@ -898,6 +893,8 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
   bool _loading = true;
   String? _error;
   final Set<String> _busy = {};
+  final Set<String> _selectedProofIds = {};
+  bool _bulkBusy = false;
 
   @override
   void initState() {
@@ -932,6 +929,46 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
     }
   }
 
+  void _toggleSelect(String id) {
+    setState(() {
+      if (!_selectedProofIds.add(id)) _selectedProofIds.remove(id);
+    });
+  }
+
+  void _selectAllVisible(List<dynamic> items) {
+    setState(() {
+      for (final p in items) {
+        final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+        final id = '${m['id'] ?? m['proofId'] ?? ''}';
+        if (id.isNotEmpty) _selectedProofIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _bulkApprove() async {
+    if (_selectedProofIds.isEmpty || _bulkBusy) return;
+    final ids = _selectedProofIds.toList();
+    setState(() => _bulkBusy = true);
+    try {
+      final r = await widget.api.bulkSignOffProof(ids);
+      if (!mounted) return;
+      int n(Map<String, dynamic> m, String k) => (m[k] as List?)?.length ?? 0;
+      final approved = n(r, 'approved');
+      final skipped = n(r, 'skipped');
+      final rejected = n(r, 'rejected');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Bulk sign-off: $approved approved, $skipped skipped, $rejected rejected')));
+      _selectedProofIds.clear();
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      widget.onBlocked('Bulk sign-off failed', '$e');
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _proofs ?? const [];
@@ -943,32 +980,87 @@ class _OwnerProofsScreenState extends State<OwnerProofsScreen> {
       emptyIcon: Icons.fact_check_outlined,
       emptyTitle: 'No correction requests',
       emptySub: 'No ID-card proofs are pending for this school.',
-      builder: (context, items) => Column(children: [
-        ...items.map((p) {
-          final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
-          final id = '${m['id'] ?? m['proofId'] ?? ''}';
-          final status = '${m['status'] ?? 'Pending'}';
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: ListTile(
-              title: Text('$id', style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
-              subtitle: Text('${m['remarks'] ?? ''}', style: TextStyle(fontSize: M3Type.listSub)),
-              trailing: PrPill(status),
+      builder: (context, items) {
+        return SingleChildScrollView(
+          child: Column(children: [
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Selected: ${_selectedProofIds.length}',
+                        style: const TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      TextButton(
+                          onPressed: () => _selectAllVisible(items),
+                          child: const Text('Select all (visible)')),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                          onPressed: _selectedProofIds.isEmpty
+                              ? null
+                              : () => setState(() => _selectedProofIds.clear()),
+                          child: const Text('Clear')),
+                    ]),
+                    if (_selectedProofIds.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      FilledButton.icon(
+                        key: const ValueKey('bulk-approve'),
+                        onPressed: _bulkBusy ? null : _bulkApprove,
+                        icon: _bulkBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2))
+                            : const Icon(Icons.verified_outlined),
+                        label: Text(
+                            'Approve selected (${_selectedProofIds.length})'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          );
-          // sign-off is exposed on the detail affordance below for pending items.
-        }),
-        const SizedBox(height: 8),
-        ...items.where((p) => '${(p as Map)['status'] ?? ''}'.toLowerCase() == 'pending').map((p) {
-          final m = (p as Map).cast<String, dynamic>();
-          final id = '${m['id'] ?? m['proofId'] ?? ''}';
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: PrButton('Sign off $id', icon: Icons.verified_outlined,
-                small: true, onTap: _busy.contains(id) ? null : () => _signOff(id)),
-          );
-        }),
-      ]),
+            ...items.map((p) {
+              final m = p is Map ? p.cast<String, dynamic>() : <String, dynamic>{};
+              final id = '${m['id'] ?? m['proofId'] ?? ''}';
+              final status = '${m['status'] ?? 'Pending'}';
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: ListTile(
+                  // Row body drills into the correction request so the Owner can
+                  // review it before sign-off. The leading Checkbox keeps its own
+                  // onChanged, so bulk selection is unaffected.
+                  onTap: () => _showOwnerDetail(context, 'proof', m),
+                  leading: Checkbox(
+                    value: _selectedProofIds.contains(id),
+                    onChanged: _bulkBusy ? null : (_) => _toggleSelect(id),
+                  ),
+                  title: Text(id, style: const TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600)),
+                  subtitle: Text(m['remarks'] ?? '', style: const TextStyle(fontSize: M3Type.listSub)),
+                  trailing: PrPill(status),
+                ),
+              );
+            }),
+            const SizedBox(height: 8),
+            ...items.where((p) => '${(p as Map)['status'] ?? ''}'.toLowerCase() == 'pending').map((p) {
+              final m = (p as Map).cast<String, dynamic>();
+              final id = '${m['id'] ?? m['proofId'] ?? ''}';
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: PrButton('Sign off $id', icon: Icons.verified_outlined,
+                    small: true, onTap: _busy.contains(id) ? null : () => _signOff(id)),
+              );
+            }),
+            const SizedBox(height: 12),
+          ]),
+        );
+      },
     );
   }
 }
@@ -1402,12 +1494,36 @@ class OwnerReportsScreen extends StatefulWidget {
 class _OwnerReportsScreenState extends State<OwnerReportsScreen> {
   Map<String, dynamic>? _reports;
   bool _loading = true;
+  bool _exporting = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// REAL report export (C28): GET /school/reports/export?format=csv via
+  /// [Api.exportSchoolReportsCsv]. The server's own CSV is handed to the user
+  /// (mirrored to the clipboard, best-effort) and its real length reported —
+  /// the same export contract the Teacher reports screen uses. The CSV is
+  /// never fabricated; a non-200 surfaces as 'Export failed: ...'.
+  Future<void> _export() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    String msg;
+    try {
+      final csv = await widget.api.exportSchoolReportsCsv();
+      try {
+        await Clipboard.setData(ClipboardData(text: csv));
+      } catch (_) {}
+      msg = 'Report exported (${csv.length} chars)';
+    } catch (e) {
+      msg = 'Export failed: $e';
+    }
+    if (!mounted) return;
+    setState(() => _exporting = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _load() async {
@@ -1435,7 +1551,9 @@ class _OwnerReportsScreenState extends State<OwnerReportsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        _Head('School Reports', top: 4),
+        _Head('School Reports', top: 4,
+            actionLabel: _exporting ? 'Exporting…' : 'Export',
+            onAction: _exporting ? null : _export),
         ...groups.map((g) {
           final rows = (g.value as List?) ?? const [];
           return ExpansionTile(
@@ -1849,6 +1967,160 @@ class OwnerQuoteScreen extends StatelessWidget {
   }
 }
 
+/// ---------------------------------------------------------------------------
+/// OWNER DETAIL DRILL-IN (R-1/R-2: a real, data-driven detail — never a fake)
+///
+/// The teacher / staff / proof lists are LIVE, so each row opens a detail
+/// dialog built from the fields ALREADY loaded on that row's map. A field the
+/// endpoint does not return renders the honest em-dash placeholder (`—`), never
+/// a fabricated value. The proof dialog lets the Owner review a correction
+/// request before the existing single / bulk sign-off.
+/// ---------------------------------------------------------------------------
+
+/// One labelled value line inside [_OwnerDetailDialog].
+class _DetailField {
+  const _DetailField(this.label, this.value);
+  final String label;
+  final String value;
+}
+
+/// First non-empty string among [keys] in the row map, else null.
+String? _detailStr(Map<String, dynamic> m, List<String> keys) {
+  for (final k in keys) {
+    final v = m[k];
+    if (v == null) continue;
+    final s = '$v'.trim();
+    if (s.isNotEmpty) return s;
+  }
+  return null;
+}
+
+/// `camelCase` / `snake_case` -> `Camel Case` label for dynamically-shown keys.
+String _detailLabel(String key) {
+  var s = key.replaceAll(RegExp(r'[_\-\s]+'), ' ');
+  s = s.replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}');
+  s = s.replaceAllMapped(RegExp(r'([A-Z]+)([A-Z][a-z])'), (m) => '${m[1]} ${m[2]}');
+  s = s.trim();
+  if (s.isEmpty) return key;
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+/// Every other REAL field the row map carries (present-only, nested maps
+/// skipped, lists joined) so nothing the endpoint returned is hidden.
+List<_DetailField> _detailExtraFields(
+    Map<String, dynamic> m, Set<String> skip) {
+  final out = <_DetailField>[];
+  m.forEach((k, v) {
+    if (skip.contains(k) || v == null) return;
+    final String s;
+    if (v is List) {
+      s = v.map((e) => '$e').join(', ').trim();
+    } else if (v is Map) {
+      return; // nested object — not a reviewable scalar line
+    } else {
+      s = '$v'.trim();
+    }
+    if (s.isEmpty) return;
+    out.add(_DetailField(_detailLabel(k), s));
+  });
+  return out;
+}
+
+/// Opens the data-driven detail dialog for a teacher / staff / proof row map.
+Future<void> _showOwnerDetail(
+    BuildContext context, String kind, Map<String, dynamic> m) async {
+  final List<_DetailField> fields;
+  final String title;
+  if (kind == 'proof') {
+    title = 'Correction request';
+    fields = [
+      _DetailField('ID', _detailStr(m, ['id', 'proofId']) ?? '—'),
+      _DetailField('Status', _detailStr(m, ['status']) ?? '—'),
+      // Every other real field schoolProofs() returned, present-only.
+      ..._detailExtraFields(m, const {'id', 'proofId', 'status'}),
+    ];
+  } else {
+    final isTeacher = kind == 'teacher';
+    final name = _detailStr(m, ['fullName', 'name']);
+    title = name ?? (isTeacher ? 'Teacher' : 'Staff');
+    final curated = <_DetailField>[
+      _DetailField('Name', name ?? '—'),
+      if (isTeacher) ...[
+        _DetailField('Email', _detailStr(m, ['email']) ?? '—'),
+        _DetailField('Phone', _detailStr(m, ['phone']) ?? '—'),
+        _DetailField(
+            'Role', _detailStr(m, ['role', 'designation', 'subject']) ?? '—'),
+      ] else ...[
+        _DetailField('Role', _detailStr(m, ['role', 'designation']) ?? '—'),
+        _DetailField('Phone', _detailStr(m, ['phone']) ?? '—'),
+        _DetailField('Email', _detailStr(m, ['email']) ?? '—'),
+      ],
+      _DetailField('Status', _detailStr(m, ['status']) ?? '—'),
+    ];
+    fields = [
+      ...curated,
+      ..._detailExtraFields(m, const {
+        'id', 'proofId', 'fullName', 'name', 'email', 'phone',
+        'role', 'designation', 'subject', 'status',
+      }),
+    ];
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _OwnerDetailDialog(title: title, fields: fields),
+  );
+}
+
+/// The Owner's detail drill-in dialog: a labelled field list built from real
+/// loaded row data (R-1/R-2 anti-fake). No static placeholder content.
+class _OwnerDetailDialog extends StatelessWidget {
+  const _OwnerDetailDialog({required this.title, required this.fields});
+  final String title;
+  final List<_DetailField> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final f in fields)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 120,
+                      child: Text(f.label,
+                          style: TextStyle(
+                              fontSize: M3Type.listSub,
+                              color: cs.onSurfaceVariant)),
+                    ),
+                    Expanded(
+                      child: Text(f.value,
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle, color: cs.onSurface)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close')),
+      ],
+    );
+  }
+}
+
 // ============================================================================
 // TEACHERS (LIVE: /school/teachers) + STAFF (LIVE: /school/staff)
 // ============================================================================
@@ -1912,7 +2184,7 @@ class _OwnerTeachersScreenState extends State<OwnerTeachersScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Teacher'}',
               sub: '${m['email'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: null); // no teacher-detail screen in this app; not a fake drill-in
+              onTap: () => _showOwnerDetail(context, 'teacher', m)); // real data-driven detail (R-1/R-2)
         }),
       ]),
     );
@@ -1978,7 +2250,7 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
               title: '${m['fullName'] ?? m['name'] ?? 'Staff'}',
               sub: '${m['role'] ?? m['designation'] ?? ''} · ${m['phone'] ?? ''}',
               trailing: status,
-              onTap: null); // no staff-detail screen in this app; not a fake drill-in
+              onTap: () => _showOwnerDetail(context, 'staff', m)); // real data-driven detail (R-1/R-2)
         }),
       ]),
     );
@@ -2104,6 +2376,21 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
     _load();
   }
 
+  /// Self-service password change (POST /auth/change-password, C61/§13.5).
+  /// The dialog verifies the current password server-side and pops with `''`
+  /// on success (-> confirmation SnackBar) or stays open with the server's
+  /// error on failure — never a fabricated success.
+  Future<void> _changePassword() async {
+    final changed = await showDialog<String>(
+      context: context,
+      builder: (_) => _ChangePasswordDialog(api: widget.api),
+    );
+    if (changed != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Password updated')));
+    }
+  }
+
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
@@ -2135,6 +2422,17 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
         _Head('Profile', top: 4),
         PrKvTable(rows: rows),
         const SizedBox(height: 14),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: M3ListItem(
+            title: 'Change password',
+            subtitle: 'Verify current, set a new one',
+            icon: Icons.lock_reset_outlined,
+            onTap: _changePassword,
+          ),
+        ),
+        const SizedBox(height: 14),
         PrSectionLabel('Employment'),
         PrKvTable(rows: [
           MapEntry('Designation', 'School Owner · Proprietor'),
@@ -2151,6 +2449,148 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                 PrPill(e[1] == 'allow' ? 'Approved' : 'Restricted'),
               ]),
             )),
+      ],
+    );
+  }
+}
+
+/// Change-password dialog (prototype D-021 `OWNER_openChangePassword`):
+/// verify the current password server-side, then set a new one (min 10
+/// characters). On success it pops with `''` (the screen shows the
+/// confirmation SnackBar); on failure it stays open and shows the server's
+/// error message — never a fabricated success.
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog({required this.api});
+  final Api api;
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _curCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confCtrl = TextEditingController();
+  String? _curErr;
+  String? _newErr;
+  String? _confErr;
+  String? _apiErr;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _curCtrl.dispose();
+    _newCtrl.dispose();
+    _confCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final cur = _curCtrl.text;
+    final nw = _newCtrl.text;
+    final cf = _confCtrl.text;
+    setState(() {
+      _curErr = cur.isEmpty ? 'Enter your current password' : null;
+      _newErr =
+          nw.length < 10 ? 'New password must be at least 10 characters' : null;
+      _confErr = cf != nw ? 'Passwords do not match' : null;
+      _apiErr = null;
+    });
+    if (_curErr != null || _newErr != null || _confErr != null) return;
+    setState(() => _busy = true);
+    final err = await widget.api.changePassword(cur, nw);
+    if (!mounted) return;
+    if (err == null) {
+      Navigator.of(context).pop('');
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _apiErr = err;
+    });
+  }
+
+  InputDecoration _dec(String label, String hint) => InputDecoration(
+        labelText: label,
+        hintText: hint,
+        border: const OutlineInputBorder(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change password'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Verify your current password, then set a new one (min 10 characters).',
+              style: TextStyle(fontSize: M3Type.small),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _curCtrl,
+              obscureText: true,
+              decoration: _dec('Current password', '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'),
+            ),
+            if (_curErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_curErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _newCtrl,
+              obscureText: true,
+              decoration: _dec('New password', 'Min 10 characters'),
+            ),
+            if (_newErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_newErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confCtrl,
+              obscureText: true,
+              decoration: _dec('Confirm new password', 'Re-enter new password'),
+            ),
+            if (_confErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_confErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+            if (_apiErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_apiErr!,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        color: Theme.of(context).colorScheme.error)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: const Text('Update password'),
+        ),
       ],
     );
   }
@@ -2355,6 +2795,80 @@ class _OwnerActivityScreenState extends State<OwnerActivityScreen> {
 }
 
 // ============================================================================
+// USER ACCESS (LIVE: /school/access — cross-campus read, P1-6 §20.12(6))
+// Owner decision #6: the Owner reads access states across ALL campuses; the
+// Super Principal across its OWN; every other role its single campus. This
+// screen is READ-ONLY — write governance (restrict/deactivate) stays with the
+// campus Principal and is not exposed here.
+// ============================================================================
+
+class OwnerAccessScreen extends StatefulWidget {
+  const OwnerAccessScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerAccessScreen> createState() => _OwnerAccessScreenState();
+}
+
+class _OwnerAccessScreenState extends State<OwnerAccessScreen> {
+  List<dynamic>? _rows;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final r = await widget.api.schoolAccess();
+      if (!mounted) return;
+      setState(() { _rows = r; _loading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _error = 'Could not load user access states.'; _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _rows ?? const [];
+    return PrAsync(
+      loading: _loading,
+      error: _error,
+      items: list,
+      onRetry: _load,
+      emptyIcon: Icons.admin_panel_settings_outlined,
+      emptyTitle: 'No users in scope',
+      emptySub: 'No access states are returned for your campus scope (C22).',
+      builder: (context, items) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: PrBanner(icon: Icons.admin_panel_settings_outlined, child: Text(
+              'GET /school/access is cross-campus read (P1-6): the Owner sees '
+              'every campus, the Super Principal its own, every other role its '
+              'single campus. Restrict / deactivate are Principal-only (C66) '
+              'and are not exposed here.')),
+        ),
+        ...items.map((e) {
+          final m = e is Map ? e.cast<String, dynamic>() : <String, dynamic>{};
+          final name = (m['full_name'] ?? '') as String;
+          final role = (m['role_key'] ?? '') as String;
+          final status = (m['status'] ?? '') as String;
+          final sessions = m['active_sessions'];
+          return _ListRow(icon: Icons.person_outline,
+              title: name.isNotEmpty ? name : '\u2014',
+              sub: '$role \u00b7 $status \u00b7 active sessions: ${sessions ?? '\u2014'}');
+        }),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
 // HONEST-BLOCKED screens (no confirmed endpoint / campus-scoped service)
 // ============================================================================
 
@@ -2370,6 +2884,130 @@ class OwnerBlockedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _BlockedScreen(
       icon: icon, title: title, sub: sub, reason: reason, onBlocked: onBlocked);
+}
+
+/// Cross-campus project READ for the Owner (ODR-3). The Owner is the top-level
+/// `super_admin`: the backend ABAC gate (campus.read + RequireScopeAny) returns
+/// ALL projects across every campus. Reads GET /projects (cross-campus), NOT the
+/// client-scoped GET /school/projects. This is the formerly honest-blocked Owner
+/// Projects tile, now LIVE — the prototype referenced a client-scope route that
+/// the Owner token cannot carry; the cross-campus route is the real one.
+/// Honest field rule (C28): a null/absent value renders '—', never a sample.
+class OwnerProjectsScreen extends StatefulWidget {
+  const OwnerProjectsScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<OwnerProjectsScreen> createState() => _OwnerProjectsScreenState();
+}
+
+class _OwnerProjectsScreenState extends State<OwnerProjectsScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.api.listProjects();
+      if (!mounted) return;
+      setState(() {
+        _items = r;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load projects.';
+        _loading = false;
+      });
+    }
+  }
+
+  static String _fmt(Object? v) =>
+      (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final total = _items.length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Projects',
+              marginTop: 8,
+              trailing: StatusChip('$total project${total == 1 ? '' : 's'}',
+                  tone: total == 0 ? PillTone.ok : PillTone.neutral, dot: true)),
+          const SizedBox(height: 4),
+          Text(
+            'LIVE from GET /projects — ALL campuses consolidated (ODR-3). The '
+            'Owner is the top-level super_admin, so the ABAC gate returns every '
+            'project across all campuses; each card names its school.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.assignment_outlined,
+            emptyTitle: 'No projects yet',
+            emptySub: 'Cross-campus projects appear here as design work is created.',
+            builder: (context, items) => Column(
+              children: [
+                for (final raw in items) ...[
+                  _projectCard(context, Map<String, dynamic>.from(raw as Map)),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _projectCard(BuildContext context, Map<String, dynamic> p) {
+    final cs = Theme.of(context).colorScheme;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(_fmt(p['name']),
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            PrPill(_fmt(p['status'])),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text('${_fmt(p['product_kind'])} · school ${_fmt(p['client_name'])}',
+            style: TextStyle(
+                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text('updated ${_fmt(p['updated_at'])}',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
 }
 
 

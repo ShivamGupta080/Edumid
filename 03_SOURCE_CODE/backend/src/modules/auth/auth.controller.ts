@@ -1,7 +1,7 @@
 import { Body, Controller, Post, HttpCode, HttpStatus, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
-import { VendorSignUpDto } from './dto/signup.dto';
+import { VendorSignUpDto, SchoolSignUpDto } from './dto/signup.dto';
 import { VerifyOtpDto, VerifyEmailDto } from './dto/verify.dto';
 import { LoginDto, RefreshDto } from './dto/login.dto';
 import { MfaVerifyDto } from './dto/mfa.dto';
@@ -38,6 +38,23 @@ export class AuthController {
     };
   }
 
+  /**
+   * School admin sign-up (PRS §13.2, owner ruling 2026-12-05) — Principal /
+   * Super Principal / Vice Principal in-app signup. ROUTING: vendor code → that
+   * vendor's queue; no code → default Main Vendor. Returns 201 with a pending
+   * request id. NO account exists until the vendor approves it.
+   */
+  @Post('signup/school')
+  @HttpCode(HttpStatus.CREATED)
+  async signUpSchool(@Body() dto: SchoolSignUpDto) {
+    const result = await this.auth.signUpSchool(dto);
+    return {
+      requestId: result.requestId,
+      status: result.status,
+      nextStep: 'await_vendor_approval',
+    };
+  }
+
   /** Verify mobile OTP (BR-021/030). Authenticated via the restricted token. */
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
@@ -70,7 +87,13 @@ export class AuthController {
     // otherwise fall back to the legacy email-only path. Type stays `LoginDto` so the
     // global ValidationPipe metatype is preserved (client-supplied `role` is rejected).
     if (dto.identifier) {
-      return this.flows.loginWithIdentifier(dto.identifier, dto.password, meta);
+      return this.flows.loginWithIdentifier(
+        dto.identifier,
+        dto.password,
+        meta,
+        dto.schoolCode,
+        dto.admissionNo,
+      );
     }
     return this.auth.login(dto, meta);
   }

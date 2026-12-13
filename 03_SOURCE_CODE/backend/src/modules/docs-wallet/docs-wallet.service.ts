@@ -146,6 +146,14 @@ export class DocsWalletService {
     user: AuthedUser,
     clientId: string,
   ): Promise<{ id: string; owner_vendor_id: string; servicing_vendor_id: string | null; name: string }> {
+    // D-26: a garbage / non-UUID clientId must 404 CLIENT_NOT_FOUND BEFORE it
+    // reaches `WHERE c.id = $1` — a raw id raises pg `22P02 invalid input syntax
+    // for type uuid` → 500. resolveClient is the shared chokepoint for the
+    // wallet-ledger GET, wallet-check POST and every other client_id method, so
+    // this ONE guard covers them all. No preceding 403 gate before the query →
+    // guard-first (mirrors getDocument). A valid-format nonexistent id still
+    // reaches pg (no over-block).
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT c.id, c.name, c.owner_vendor_id, c.servicing_vendor_id
          FROM clients c
@@ -335,8 +343,26 @@ export class DocsWalletService {
     return { data: r.rows.map((row) => this.projectDocument(row)) };
   }
 
+  /**
+   * A garbage / non-UUID `:id` must 404 BEFORE it reaches `WHERE d.id = $N` /
+   * `WHERE r.id = $N`; a raw id raises pg `22P02 invalid input syntax for type
+   * uuid` → HTTP 500. Mirrors the tasks/reprint/complaints/deliveries/projects/
+   * commission `assertUuidId` (guard-first). Throws the caller's OWN not-found
+   * code. Scope/role checks (the 403) outrank this 404 — no oracle leak. Tenant
+   * scoping + scope are untouched — this only rejects malformed ids, never
+   * widens access.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   /** GET /finance/docs/:id — detail + event history (C81 history is preserved). */
   async getDocument(user: AuthedUser, id: string) {
+    // Guard-first: the doc detail route has no preceding 403 (client-scoped via
+    // scopePredicate below), so a malformed id must 404 before any SQL.
+    this.assertUuidId(id, 'DOCUMENT_NOT_FOUND');
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const r = await this.pool.query(
@@ -435,6 +461,9 @@ export class DocsWalletService {
         message: 'Only a Super Admin or a Main Vendor approves refunds (C70)',
       });
     }
+    // Guard-first (scope/role 403 above outranks this 404 — no oracle leak):
+    // a garbage `:id` must 404 before `WHERE r.id = $1`.
+    this.assertUuidId(id, 'REFUND_NOT_FOUND');
     // An Accountant must never approve a request they prepared (C70).
     const rr = await this.pool.query(
       `SELECT r.*, c.owner_vendor_id, c.servicing_vendor_id
@@ -544,6 +573,9 @@ export class DocsWalletService {
         message: 'A client (school-side) user may not process a refund (C70)',
       });
     }
+    // Guard-first (role + client 403s above outrank this 404 — no oracle leak):
+    // a garbage `:id` must 404 before `WHERE r.id = $1`.
+    this.assertUuidId(id, 'REFUND_NOT_FOUND');
     const rr = await this.pool.query(
       `SELECT r.*, c.name AS client_name, c.owner_vendor_id FROM refund_requests r
          JOIN clients c ON c.id = r.client_id

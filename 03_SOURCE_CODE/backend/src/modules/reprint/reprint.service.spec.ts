@@ -65,7 +65,7 @@ describe('ReprintService', () => {
           ? {
               rows: [
                 {
-                  id: 'rp-1', order_id: 'order-1', project_id: 'project-1',
+                  id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', order_id: 'order-1', project_id: 'project-1',
                   original_student_id: 'student-1', reason: opts.reason ?? 'school_data_error',
                   quantity: qty, charge_responsibility: opts.responsibility ?? null,
                   billable: opts.billable ?? false, total_charge: opts.total_charge ?? null,
@@ -99,7 +99,7 @@ describe('ReprintService', () => {
           ? {
               rows: [
                 {
-                  id: 'rp-1', reason: opts.reason, quantity: params[5],
+                  id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', reason: opts.reason, quantity: params[5],
                   charge_responsibility: params[0], rate_source: params[1],
                   unit_price: params[2] === null ? null : String(params[2]),
                   total_charge: params[3] === null ? null : String(params[3]),
@@ -179,7 +179,7 @@ describe('ReprintService', () => {
         rateScope: 'mainvendor',
       }),
     );
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true });
     expect(res.data.rate_source).toBe('mainvendor'); // Sub Vendor uses its Main Vendor's rate
     expect(res.data.unit_price).toBe(12);
     // The first rate lookup targeted the Main Vendor's 'mainvendor' rate.
@@ -208,7 +208,7 @@ describe('ReprintService', () => {
 
   it('production_defect → the operational party and NOT charged to the school (C38, free replacement)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'production_defect', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(upd.params[0]).toBe('vendor'); // internal cost on the producer
     expect(upd.params[4]).toBe(false); // billable=false → free replacement for the school
@@ -225,7 +225,7 @@ describe('ReprintService', () => {
       ['subvendor_mistake', 'subvendor'],
     ] as const) {
       const pool = mockPool(resolveHandlers({ reason, rateUnitPrice: '10' }));
-      const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+      const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
       expect(res.data.charge_responsibility).toBe(resp);
       expect(res.data.billable).toBe(false);
     }
@@ -233,26 +233,26 @@ describe('ReprintService', () => {
 
   it('courier damage/loss → logistics (never the school); approver may override to edumid only (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     expect(res.data.charge_responsibility).toBe('logistics');
     expect(res.data.billable).toBe(false);
 
     // C38 tie: the approver may assign it to EdumID instead — but not to the school.
     const poolEdumid = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
-    const resEdumid = await new ReprintService(poolEdumid as any).resolve(superAdmin, 'rp-1', {
+    const resEdumid = await new ReprintService(poolEdumid as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {
       charge_responsibility: 'edumid',
     });
     expect(resEdumid.data.charge_responsibility).toBe('edumid');
 
     const poolSchool = mockPool(resolveHandlers({ reason: 'courier_loss', rateUnitPrice: '10' }));
     await expect(
-      new ReprintService(poolSchool as any).resolve(superAdmin, 'rp-1', { charge_responsibility: 'school' }),
+      new ReprintService(poolSchool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_responsibility: 'school' }),
     ).rejects.toThrow(BadRequestException);
   });
 
   it('unclear responsibility ("other") → held + status hold, charges NOT finalised (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'other', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(upd.params[0]).toBe('held');
     expect(upd.params[2]).toBe(null); // unit_price NOT finalised
@@ -269,7 +269,7 @@ describe('ReprintService', () => {
 
   it('delivery_discrepancy (marked delivered but not received) → vendor, FREE to the school (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'delivery_discrepancy', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     expect(res.data.charge_responsibility).toBe('vendor');
     expect(res.data.billable).toBe(false);
   });
@@ -306,20 +306,20 @@ describe('ReprintService', () => {
     const pool = mockPool([
       (sql: string) =>
         sql.includes('charge_responsibility = $') && sql.includes('FROM reprint_requests r')
-          ? { rows: [{ id: 'rp-1', charge_responsibility: 'vendor' }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', charge_responsibility: 'vendor' }] }
           : undefined,
     ]);
     const res = await new ReprintService(pool as any).list(superAdmin, { responsibility: 'vendor' } as any);
     const q = pool.calls.find((c) => c.sql.includes('charge_responsibility = $'))!;
     expect(q.params).toContain('vendor');
-    expect(res.data[0].id).toBe('rp-1');
+    expect(res.data[0].id).toBe('7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');
   });
 
   // ── Owner routing ruling: Type-1 manufacturer (self-print) vs Type-2 service provider (admin print) ──
 
   it('Type-1 manufacturer (own hardware) → routing_target=vendor_self_print; its own print manager prints', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10', canPrintSelf: true }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true });
     expect(res.data.routing_target).toBe('vendor_self_print');
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(upd.params).toContain('vendor_self_print');
@@ -327,13 +327,13 @@ describe('ReprintService', () => {
 
   it('Type-2 service provider (no hardware) → routing_target=admin_print; Admin Print Manager prints', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10', canPrintSelf: false }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true });
     expect(res.data.routing_target).toBe('admin_print');
   });
 
   it('a held reprint has no routing target (route decided only on approve)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'other', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {});
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     expect(res.data.routing_target).toBe(null);
   });
 
@@ -345,27 +345,27 @@ describe('ReprintService', () => {
         sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
           ? {
               rows: [{
-                id: 'rp-1', order_id: 'order-1', project_id: 'project-1', status: 'approved',
+                id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', order_id: 'order-1', project_id: 'project-1', status: 'approved',
                 charge_responsibility: 'vendor', billable: false, routing_target: 'vendor_self_print',
               }],
             }
           : undefined,
       (sql: string) =>
         sql.includes('INTO production_jobs')
-          ? { rows: [{ id: 'job-1', print_order_id: 'order-1', status: 'released', reprint_id: 'rp-1' }] }
+          ? { rows: [{ id: 'job-1', print_order_id: 'order-1', status: 'released', reprint_id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012' }] }
           : undefined,
       (sql: string) =>
         sql.includes("SET status = 'in_production'")
-          ? { rows: [{ id: 'rp-1', status: 'in_production', linked_order_id: 'order-1', linked_subbatch_id: 'job-1' }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'in_production', linked_order_id: 'order-1', linked_subbatch_id: 'job-1' }] }
           : undefined,
     ]);
-    const res = await new ReprintService(pool as any).releaseProduction(mainVendor, 'rp-1');
+    const res = await new ReprintService(pool as any).releaseProduction(mainVendor, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');
     expect(res.data.subbatch_id).toBe('job-1');
     expect(res.data.status).toBe('in_production');
     expect(res.data.routing_target).toBe('vendor_self_print');
     const jobIns = pool.calls.find((c) => c.sql.includes('INTO production_jobs'))!;
     expect(jobIns.params[0]).toBe('order-1'); // print_order_id = original order
-    expect(jobIns.params).toContain('rp-1');  // reprint_id tags the sub-batch
+    expect(jobIns.params).toContain('7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');  // reprint_id tags the sub-batch
     const upd = pool.calls.find((c) => c.sql.includes("SET status = 'in_production'"))!;
     expect(upd.params).toContain('order-1');  // linked_order_id
     expect(upd.params).toContain('job-1');    // linked_subbatch_id
@@ -375,22 +375,22 @@ describe('ReprintService', () => {
     const pool = mockPool([
       (sql: string) =>
         sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
-          ? { rows: [{ id: 'rp-1', order_id: 'order-1', status: 'pending' }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', order_id: 'order-1', status: 'pending' }] }
           : undefined,
     ]);
     const svc = new ReprintService(pool as any);
-    await expect(svc.releaseProduction(mainVendor, 'rp-1')).rejects.toThrow(BadRequestException);
+    await expect(svc.releaseProduction(mainVendor, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(BadRequestException);
   });
 
   it('only a vendor-side approver or Super Admin may release to production', async () => {
     const pool = mockPool();
     const svc = new ReprintService(pool as any);
-    await expect(svc.releaseProduction(principal, 'rp-1')).rejects.toThrow(ForbiddenException);
+    await expect(svc.releaseProduction(principal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(ForbiddenException);
   });
 
   it('an explicit decision="hold" is held for investigation without finalising charges (C38)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
-    const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { decision: 'hold' });
+    const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { decision: 'hold' });
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(upd.params[0]).toBe('held');
     expect(upd.params[7]).toBe('hold');
@@ -400,7 +400,7 @@ describe('ReprintService', () => {
   it('school_data_error → school; billable ONLY once the school was told charge+reason (C57)', async () => {
     // Told → billable, priced from the rate source, total = unit_price x quantity.
     const told = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
-    const resTold = await new ReprintService(told as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+    const resTold = await new ReprintService(told as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true });
     const updTold = told.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(updTold.params[0]).toBe('school');
     expect(updTold.params[4]).toBe(true); // billable
@@ -410,7 +410,7 @@ describe('ReprintService', () => {
 
     // NOT told → resolved but billable=false (school must still be told, C57).
     const notTold = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: '10' }));
-    const resNotTold = await new ReprintService(notTold as any).resolve(superAdmin, 'rp-1', {});
+    const resNotTold = await new ReprintService(notTold as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {});
     const updNotTold = notTold.calls.find((c) => c.sql.includes('UPDATE reprint_requests'))!;
     expect(updNotTold.params[0]).toBe('school');
     expect(updNotTold.params[4]).toBe(false); // NOT billable yet
@@ -420,7 +420,7 @@ describe('ReprintService', () => {
   it('lost_damaged / changed_photo / duplicate_request are the school’s responsibility (C38)', async () => {
     for (const reason of ['lost_damaged', 'changed_photo', 'duplicate_request'] as const) {
       const pool = mockPool(resolveHandlers({ reason, rateUnitPrice: '10' }));
-      const res = await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true });
+      const res = await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true });
       expect(res.data.charge_responsibility).toBe('school');
       expect(res.data.billable).toBe(true);
     }
@@ -428,7 +428,7 @@ describe('ReprintService', () => {
 
   it('a school-responsible reprint cannot be resolved with no rate configured (C57)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', rateUnitPrice: null }));
-    await expect(new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { charge_communicated: true }))
+    await expect(new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true }))
       .rejects.toThrow(BadRequestException);
   });
 
@@ -436,13 +436,13 @@ describe('ReprintService', () => {
 
   it('bills a school reprint only after the school confirms the charge + reason (C57)', async () => {
     const billableRow = {
-      id: 'rp-1', status: 'approved', billable: true, total_charge: '30', quantity: 3,
+      id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'approved', billable: true, total_charge: '30', quantity: 3,
     };
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
       (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...billableRow, status: 'billed', billed_at: 'now' }] } : undefined),
     ]);
-    const res = await new ReprintService(pool as any).bill(superAdmin, 'rp-1', { school_confirmed: true });
+    const res = await new ReprintService(pool as any).bill(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { school_confirmed: true });
     expect(res.data.status).toBe('billed');
     expect(pool.calls.some((c) => c.sql.includes('INTO reprint_audit') && c.params[1] === 'bill')).toBe(true);
 
@@ -450,16 +450,60 @@ describe('ReprintService', () => {
     const noConfirm = mockPool([
       (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
     ]);
-    await expect(new ReprintService(noConfirm as any).bill(superAdmin, 'rp-1', { school_confirmed: false }))
+    await expect(new ReprintService(noConfirm as any).bill(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { school_confirmed: false }))
       .rejects.toThrow(BadRequestException);
 
     // A non-billable (free) reprint is never billed to the school.
-    const freeRow = { id: 'rp-2', status: 'approved', billable: false, total_charge: null, quantity: 2 };
+    const freeRow = { id: '8d0f77b2-2c3e-4f4a-0b5c-6d7e8f901234', status: 'approved', billable: false, total_charge: null, quantity: 2 };
     const freePool = mockPool([
       (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [freeRow] } : undefined),
     ]);
-    await expect(new ReprintService(freePool as any).bill(superAdmin, 'rp-2', { school_confirmed: true }))
+    await expect(new ReprintService(freePool as any).bill(superAdmin, '8d0f77b2-2c3e-4f4a-0b5c-6d7e8f901234', { school_confirmed: true }))
       .rejects.toThrow(BadRequestException);
+  });
+
+  // ── D1 §20.1 cost: the school reprint charge is EXPOSED to Accountant + vendor finance ──
+
+  it('billing a school reprint creates a client INVOICE so the charge is visible to the Accountant and vendor finance (D1)', async () => {
+    const billableRow = {
+      id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', order_id: 'order-1', project_id: 'project-1', client_id: 'client-1',
+      status: 'approved', billable: true, total_charge: '30', quantity: 3,
+    };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [billableRow] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...billableRow, status: 'billed', billed_at: 'now' }] } : undefined),
+      (sql: string) => (sql.includes('nextval') ? { rows: [{ n: 100123 }] } : undefined),
+      (sql: string, params: any[]) =>
+        sql.includes('INTO invoices')
+          ? { rows: [{ id: 'inv-1', invoice_no: params[2], amount: params[4] }] }
+          : undefined,
+    ]);
+    const res = await new ReprintService(pool as any).bill(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { school_confirmed: true });
+    expect(res.data.status).toBe('billed');
+    const inv = pool.calls.find((c) => c.sql.includes('INTO invoices'));
+    expect(inv).toBeDefined();
+    // The charge uses the reprint's OWN computed total (no invented price), for the reprint's school.
+    expect(inv!.params).toContain('client-1');           // client_id → the school
+    expect(inv!.params).toContain('project-1');           // project_id
+    expect(inv!.params).toContain('INV100123');           // system invoice_no
+    expect(inv!.params).toContain(30);                    // amount = reprint total_charge
+    expect(inv!.sql).toContain("'reprint'");              // invoice kind marks it as a reprint charge
+    expect(inv!.sql).toContain("'issued'");               // issued → surfaces to Accountant + vendor finance
+  });
+
+  it('a free (non-billable) reprint creates NO invoice — nothing is charged to the school (C38)', async () => {
+    const freeRow = {
+      id: '8d0f77b2-2c3e-4f4a-0b5c-6d7e8f901234', order_id: 'order-1', project_id: 'project-1', client_id: 'client-1',
+      status: 'approved', billable: false, total_charge: null, quantity: 2,
+    };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') ? { rows: [freeRow] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ ...freeRow, status: 'billed' }] } : undefined),
+    ]);
+    // bill() rejects a non-billable reprint outright, so no invoice can be raised.
+    await expect(new ReprintService(pool as any).bill(superAdmin, '8d0f77b2-2c3e-4f4a-0b5c-6d7e8f901234', { school_confirmed: true }))
+      .rejects.toThrow(BadRequestException);
+    expect(pool.calls.some((c) => c.sql.includes('INTO invoices'))).toBe(false);
   });
 
   // ── audit on adjustment (C31/C57) ──
@@ -468,7 +512,7 @@ describe('ReprintService', () => {
     const pool = mockPool(
       resolveHandlers({ reason: 'school_data_error', status: 'approved', quantity: 3, rateUnitPrice: '10', responsibility: 'school' }),
     );
-    await new ReprintService(pool as any).resolve(superAdmin, 'rp-1', { quantity: 5, charge_communicated: true });
+    await new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { quantity: 5, charge_communicated: true });
     const audit = pool.calls.find((c) => c.sql.includes('INTO reprint_audit'))!;
     expect(audit.params[1]).toBe('adjustment'); // not 'approve' — it is a re-decision
     const detail = JSON.parse(audit.params[5]);
@@ -483,15 +527,15 @@ describe('ReprintService', () => {
   it('rejecting a reprint requires a reason and is audited (C38)', async () => {
     const base = resolveHandlers({ reason: 'school_data_error' });
     const noReason = mockPool(base);
-    await expect(new ReprintService(noReason as any).resolve(superAdmin, 'rp-1', { decision: 'rejected' }))
+    await expect(new ReprintService(noReason as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { decision: 'rejected' }))
       .rejects.toThrow(BadRequestException);
     expect(noReason.calls.some((c) => c.sql.includes('UPDATE reprint_requests'))).toBe(false);
 
     const withReason = mockPool([
       ...base,
-      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ id: 'rp-1', status: 'rejected', reject_reason: 'not eligible' }] } : undefined),
+      (sql: string) => (sql.includes('UPDATE reprint_requests') ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'rejected', reject_reason: 'not eligible' }] } : undefined),
     ]);
-    const res = await new ReprintService(withReason as any).resolve(superAdmin, 'rp-1', {
+    const res = await new ReprintService(withReason as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {
       decision: 'rejected',
       reject_reason: 'not eligible',
     });
@@ -502,13 +546,13 @@ describe('ReprintService', () => {
   it('a school-side caller cannot resolve or set rates (server-side authz)', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error' }));
     const svc = new ReprintService(pool as any);
-    await expect(svc.resolve(principal, 'rp-1', { charge_communicated: true })).rejects.toThrow(ForbiddenException);
+    await expect(svc.resolve(principal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { charge_communicated: true })).rejects.toThrow(ForbiddenException);
     await expect(svc.setRate(principal, { unit_price: 10 })).rejects.toThrow(ForbiddenException);
   });
 
   it('a billed reprint cannot be re-resolved', async () => {
     const pool = mockPool(resolveHandlers({ reason: 'school_data_error', status: 'billed' }));
-    await expect(new ReprintService(pool as any).resolve(superAdmin, 'rp-1', {})).rejects.toThrow(BadRequestException);
+    await expect(new ReprintService(pool as any).resolve(superAdmin, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', {})).rejects.toThrow(BadRequestException);
   });
 
   // ── create + tenant scoping ──
@@ -521,7 +565,7 @@ describe('ReprintService', () => {
           : undefined,
       (sql: string) =>
         sql.includes('INTO reprint_requests')
-          ? { rows: [{ id: 'rp-9', order_id: 'order-1', project_id: 'project-1', original_student_id: 'student-1', reason: 'school_data_error', quantity: 2, requester_id: 'user-p', status: 'pending' }] }
+          ? { rows: [{ id: '9e1a88c3-3d4f-4a5b-1c6d-7e8f90123456', order_id: 'order-1', project_id: 'project-1', original_student_id: 'student-1', reason: 'school_data_error', quantity: 2, requester_id: 'user-p', status: 'pending' }] }
           : undefined,
     ]);
     const res = await new ReprintService(pool as any).create(principal, {
@@ -557,7 +601,7 @@ describe('ReprintService', () => {
   it('list is scoped — a school sees only its own reprints', async () => {
     const pool = mockPool([
       (sql: string) =>
-        sql.includes('FROM reprint_requests r') ? { rows: [{ id: 'rp-1', status: 'approved' }] } : undefined,
+        sql.includes('FROM reprint_requests r') ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'approved' }] } : undefined,
     ]);
     const res = await new ReprintService(pool as any).list(principal, {});
     expect(res.data.length).toBe(1);
@@ -632,16 +676,16 @@ describe('ReprintService', () => {
         // load the reprint scoped to the caller's client
         (sql: string) =>
           sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =') && sql.includes('c.id =')
-            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: null, school_approved_at: null, requester_id: 'user-s1' }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'pending', school_approved_by: null, school_approved_at: null, requester_id: 'user-s1' }] }
             : undefined,
         // the UPDATE echo — capture params to assert
         (sql: string, params: any[]) =>
           sql.includes('UPDATE reprint_requests') && sql.includes('school_approved_by')
-            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: params[0], school_approved_at: new Date(), requester_id: 'user-s1' }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'pending', school_approved_by: params[0], school_approved_at: new Date(), requester_id: 'user-s1' }] }
             : undefined,
       ]);
       const svc = new ReprintService(pool as any);
-      const res = await svc.schoolApprove(schoolPrincipal, 'rp-1');
+      const res = await svc.schoolApprove(schoolPrincipal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');
       const upd = pool.calls.find((c) => c.sql.includes('UPDATE reprint_requests') && c.sql.includes('school_approved_by'))!;
       expect(upd.params[0]).toBe('user-p'); // approver = VERIFIED token, never a body field
       expect(res.data.status).toBe('pending'); // two-stage: resolve stays vendor/SA
@@ -653,7 +697,7 @@ describe('ReprintService', () => {
     it('a caller outside the reprint client is denied (scoped, empty-not-leak)', async () => {
       const pool = mockPool();
       const svc = new ReprintService(pool as any);
-      await expect(svc.schoolApprove({ sub: 'u-x', role: 'school_admin', vendor: null, client: 'client-OTHER' } as any, 'rp-1'))
+      await expect(svc.schoolApprove({ sub: 'u-x', role: 'school_admin', vendor: null, client: 'client-OTHER' } as any, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012'))
         .rejects.toThrow(NotFoundException);
     });
 
@@ -661,11 +705,11 @@ describe('ReprintService', () => {
       const pool = mockPool([
         (sql: string) =>
           sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
-            ? { rows: [{ id: 'rp-1', status: 'pending', school_approved_by: 'user-p2', school_approved_at: new Date(), requester_id: 'user-s1' }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'pending', school_approved_by: 'user-p2', school_approved_at: new Date(), requester_id: 'user-s1' }] }
             : undefined,
       ]);
       const svc = new ReprintService(pool as any);
-      await expect(svc.schoolApprove(schoolPrincipal, 'rp-1')).rejects.toThrow(BadRequestException);
+      await expect(svc.schoolApprove(schoolPrincipal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -678,15 +722,15 @@ describe('ReprintService', () => {
       const pool = mockPool([
         (sql: string) =>
           sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
-            ? { rows: [{ id: 'rp-1', status: 'pending', requester_id: 'user-s1', cancelled_at: null }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'pending', requester_id: 'user-s1', cancelled_at: null }] }
             : undefined,
         (sql: string, params: any[]) =>
           sql.includes('UPDATE reprint_requests') && sql.includes("status = 'cancelled'")
-            ? { rows: [{ id: 'rp-1', status: 'cancelled', cancelled_at: new Date(), cancel_reason: params[0], requester_id: 'user-s1' }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'cancelled', cancelled_at: new Date(), cancel_reason: params[0], requester_id: 'user-s1' }] }
             : undefined,
       ]);
       const svc = new ReprintService(pool as any);
-      const res = await svc.cancel(requester, 'rp-1', { cancel_reason: 'card found' });
+      const res = await svc.cancel(requester, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { cancel_reason: 'card found' });
       expect(res.data.status).toBe('cancelled');
       const upd = pool.calls.find((c) => c.sql.includes("status = 'cancelled'"))!;
       expect(upd.params[0]).toBe('card found');
@@ -698,11 +742,11 @@ describe('ReprintService', () => {
       const pool = mockPool([
         (sql: string) =>
           sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
-            ? { rows: [{ id: 'rp-1', status: 'pending', requester_id: 'user-OTHER', cancelled_at: null }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'pending', requester_id: 'user-OTHER', cancelled_at: null }] }
             : undefined,
       ]);
       const svc = new ReprintService(pool as any);
-      await expect(svc.cancel(requester, 'rp-1', { cancel_reason: 'x' })).rejects.toThrow(ForbiddenException);
+      await expect(svc.cancel(requester, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { cancel_reason: 'x' })).rejects.toThrow(ForbiddenException);
     });
 
     it('a non-cancellable status (approved/billed/rejected/cancelled) is refused', async () => {
@@ -710,11 +754,11 @@ describe('ReprintService', () => {
         const pool = mockPool([
           (sql: string) =>
             sql.includes('FROM reprint_requests r') && sql.includes('WHERE r.id =')
-              ? { rows: [{ id: 'rp-1', status, requester_id: 'user-s1', cancelled_at: null }] }
+              ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status, requester_id: 'user-s1', cancelled_at: null }] }
               : undefined,
         ]);
         const svc = new ReprintService(pool as any);
-        await expect(svc.cancel(requester, 'rp-1', { cancel_reason: 'x' })).rejects.toThrow(BadRequestException);
+        await expect(svc.cancel(requester, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { cancel_reason: 'x' })).rejects.toThrow(BadRequestException);
       }
     });
   });
@@ -767,5 +811,28 @@ describe('ReprintService', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     });
+  });
+
+  // ── UUID-format guard on every :id mutation (empty-not-leak convention) ──
+  // A garbage / non-UUID id must 404 (NotFoundException) BEFORE any SQL is
+  // issued — never reach pg and 500 with `invalid input syntax for type uuid`.
+  // Same contract as complaints loadOwn (3c63a7f) + school-data tracking (ce6bb0a).
+  const schoolApprover = { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' };
+
+  it('404s a garbage id on school-approve with ZERO pool.query (never reaches pg)', async () => {
+    const pool = mockPool();
+    const svc = new ReprintService(pool as any);
+    await expect(svc.schoolApprove(schoolApprover, 'not-a-uuid')).rejects.toThrow(NotFoundException);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('404s a garbage id on cancel / release / resolve / bill with ZERO pool.query', async () => {
+    const pool = mockPool();
+    const svc = new ReprintService(pool as any);
+    await expect(svc.cancel(schoolApprover, 'not-a-uuid', { cancel_reason: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(svc.releaseProduction(schoolApprover, 'not-a-uuid')).rejects.toThrow(NotFoundException);
+    await expect(svc.resolve(schoolApprover, 'not-a-uuid', {})).rejects.toThrow(NotFoundException);
+    await expect(svc.bill(schoolApprover, 'not-a-uuid', { school_confirmed: true })).rejects.toThrow(NotFoundException);
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });

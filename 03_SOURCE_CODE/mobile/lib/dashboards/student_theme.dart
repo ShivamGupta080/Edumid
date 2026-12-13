@@ -22,7 +22,7 @@ class StudentTheme {
   StudentTheme._();
 
   /// Dynamic colour seed shared with the prototype controls.
-  static const Color seed = Color(0xFF4F46E5);
+  static const Color seed = Color(0xFF4F5BFF);
 
   // ---- Expressive shape tokens (px) ----
   static const double rCard = 28;

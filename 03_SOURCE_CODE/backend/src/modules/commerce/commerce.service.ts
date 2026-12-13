@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -87,8 +87,9 @@ export class CommerceService {
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
       `SELECT s.id, s.channel_code, s.carrier_name, s.tracking_no, s.status,
-              s.dispatched_qty, s.received_qty, s.dispatch_date, s.delivered_at,
-              s.created_at, po.order_no, p.name AS project_name
+              s.dispatched_qty, s.received_qty, s.distributed_qty, s.student_id,
+              s.dispatch_date, s.delivered_at,
+              s.created_at, po.order_no, po.project_id, p.name AS project_name
          FROM shipments s
          JOIN print_orders po ON po.id = s.print_order_id
          JOIN projects p ON p.id = po.project_id
@@ -100,13 +101,16 @@ export class CommerceService {
       data: r.rows.map((s) => ({
         id: s.id,
         orderNo: s.order_no,
+        projectId: s.project_id,
         projectName: s.project_name,
+        studentId: s.student_id ?? null,
         channelCode: s.channel_code,
         carrierName: s.carrier_name,
         trackingNo: s.tracking_no,
         status: s.status,
         dispatchedQty: s.dispatched_qty,
         receivedQty: s.received_qty,
+        distributedQty: s.distributed_qty,
         dispatchDate: s.dispatch_date,
         deliveredAt: s.delivered_at,
         createdAt: s.created_at,
@@ -131,6 +135,31 @@ export class CommerceService {
         settings: f.settings,
         updatedAt: f.updated_at,
       })),
+    };
+  }
+
+  /**
+   * POST /forms — upsert the caller's OWN school form settings (PRS 14.3).
+   * The Principal owns the ID-card form definitions; saving is a one-row
+   * per-client upsert into form_settings (unique client_id).
+   */
+  async saveForms(user: AuthedUser, settings: unknown) {
+    const clientId = await this.resolveClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+      throw new BadRequestException({ code: 'INVALID_SETTINGS' });
+    }
+    const r = await this.pool.query(
+      `INSERT INTO form_settings (client_id, settings, updated_at)
+       VALUES ($1, $2, now())
+       ON CONFLICT (client_id) DO UPDATE
+         SET settings = EXCLUDED.settings, updated_at = now()
+       RETURNING id, settings, updated_at`,
+      [clientId, JSON.stringify(settings)],
+    );
+    const f = r.rows[0];
+    return {
+      data: { id: f.id, settings: f.settings, updatedAt: f.updated_at },
     };
   }
 }

@@ -75,7 +75,10 @@ describe('M5 orders & production (e2e)', () => {
       .post(`/api/v1/projects/${projectId}/print-orders`).set('Authorization', `Bearer ${token}`)
       .send({ quote_id: quoteId });
     expect(order.body.data.status).toBe('confirmed');
-    expect(order.body.data.order_no).toMatch(/^PO\d+$/);
+    // D-09: order_no is now collision-proof — `PO<base-sequence><6 hex>` (the old
+    // `count(*)+1` raced to the SAME number under concurrent checkouts and 500'd on
+    // print_orders_order_no_key). Still system-generated, unique, never reused.
+    expect(order.body.data.order_no).toMatch(/^PO\d+[0-9A-F]{6}$/);
     const orderId = order.body.data.id;
 
     const released = await request(app.getHttpServer())
@@ -128,10 +131,15 @@ describe('M5 orders & production (e2e)', () => {
     expect(blocked.body.code).toBe('ADVANCE_NOT_VERIFIED');
 
     // initiate + server-verify a 50% advance via signed webhook
+    // unique-per-run identifiers — a fixed gateway_ref/event_id on a shared dev DB
+    // makes the webhook an idempotent duplicate no-op on re-runs (never credits the
+    // fresh invoice → release 402). Same hygiene as unique school_code (skill pitfall).
+    const gatewayRef = `pay_rel_${Date.now()}`;
+    const evtId = `evt_rel_${Date.now()}`;
     await request(app.getHttpServer())
       .post(`/api/v1/invoices/${invoiceId}/initiate-payment`).set('Authorization', `Bearer ${token}`)
-      .send({ amount: 50000, gateway_ref: 'pay_rel_1' });
-    const raw = JSON.stringify(capturedEvent('evt_rel_1', 'pay_rel_1', 5000000));
+      .send({ amount: 50000, gateway_ref: gatewayRef });
+    const raw = JSON.stringify(capturedEvent(evtId, gatewayRef, 5000000));
     await request(app.getHttpServer())
       .post('/api/v1/finance/webhooks/razorpay')
       .set('Content-Type', 'application/json')

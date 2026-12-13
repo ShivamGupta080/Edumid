@@ -8,6 +8,7 @@ import {
 import * as crypto from 'crypto';
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
+import { nextOrderNoValue } from '../orders/order_no.util';
 import {
   CATALOG_DATA,
   CatalogData,
@@ -328,10 +329,14 @@ export class PublicService {
   }
 
   private async nextOrderNo(client: PoolClient): Promise<string> {
-    // Mirrors orders.service (system-generated, never reused). The count(*)+1
-    // race is pre-existing in orders.service — not changed here (same shape).
+    // D-09 collision-proof: the old `count(*)+1` raced — two concurrent public
+    // checkouts read the same count and computed the SAME `PO1000XX`, so the
+    // second INSERT violated print_orders_order_no_key -> 500 on the money path
+    // (surfaced by m8-bench). nextOrderNoValue appends a random hex suffix so
+    // same-count generations are distinct. Long-term atomic `order_no_seq` is
+    // owner-gated (see order_no.util.ts).
     const res = await client.query(`SELECT count(*)::int AS n FROM print_orders`);
-    return `PO${100000 + res.rows[0].n + 1}`;
+    return nextOrderNoValue(res.rows[0].n);
   }
 
   private async nextInvoiceNo(client: PoolClient): Promise<string> {

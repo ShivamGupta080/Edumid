@@ -51,7 +51,7 @@ class _OperatorAppState extends State<OperatorApp> {
 
   String _route = 'today';
   final List<String> _stack = [];
-  late List<OpJob> _jobs = OperatorData.freshJobs();
+  OpJobsState _jobsState = const OpJobsState(loading: true);
   late List<OpIssue> _issues = OperatorData.freshIssues();
   String _selJobId = 'OP-2071'; // O_state.selJob
   String _issueType = 'Machine'; // O_state.issueType
@@ -60,12 +60,55 @@ class _OperatorAppState extends State<OperatorApp> {
   bool _loggedIn = true; // O_state.loggedIn (prototype boots signed-in)
   bool _qtyBusy = false;
 
-  OpJob get _active =>
-      _jobs.firstWhere((j) => j.id == _selJobId, orElse: () => _jobs.first);
+  /// The live job list — the single source for every operator screen.
+  List<OpJob> get _jobs => _jobsState.jobs;
+
+  /// The selected job (O_state.selJob), or null when there is no live job yet.
+  OpJob? get _active {
+    final jobs = _jobsState.jobs;
+    if (jobs.isEmpty) return null;
+    return jobs.firstWhere((j) => j.id == _selJobId, orElse: () => jobs.first);
+  }
 
   int get _screenNumber => OperatorApp.screens.indexOf(_route) + 1;
 
   bool get _isNavTab => _navIds.contains(_route);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadJobs();
+  }
+
+  /// LIVE: read the ASSIGNED operator's job list (GET /ops/jobs, C45). On
+  /// `{data:null}` the honest-empty state names the endpoint's exact
+  /// `meta.reason` (no_operator_scope / no_assigned_jobs) — never invented
+  /// rows. On a non-2xx the error string is kept for the error + Retry state.
+  Future<void> _loadJobs() async {
+    setState(() => _jobsState = const OpJobsState(loading: true));
+    try {
+      final env = await widget.api.opsJobs();
+      if (!mounted) return;
+      final data = env['data'];
+      final meta = env['meta'];
+      final rows = (data is List)
+          ? data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          : <Map<String, dynamic>>[];
+      if (rows.isEmpty) {
+        final reason = (meta is Map) ? '${meta['reason'] ?? ''}' : '';
+        setState(() => _jobsState = OpJobsState(
+            reason: reason.isEmpty ? 'no_assigned_jobs' : reason));
+        return;
+      }
+      setState(() =>
+          _jobsState = OpJobsState(jobs: rows.map(OpJob.fromOps).toList()));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _jobsState = OpJobsState(error: '$e'));
+    }
+  }
+
+  void _retryJobs() => _loadJobs();
 
   void _go(String id) {
     if (id == _route) return;
@@ -100,14 +143,20 @@ class _OperatorAppState extends State<OperatorApp> {
   }
 
   void _cycleJob() {
-    final i = _jobs.indexWhere((j) => j.id == _selJobId);
-    final n = _jobs[(i + 1) % _jobs.length];
+    final jobs = _jobs;
+    if (jobs.isEmpty) return;
+    final i = jobs.indexWhere((j) => j.id == _selJobId);
+    final n = jobs[(i + 1) % jobs.length];
     setState(() => _selJobId = n.id);
     _toast('Viewing ${n.id}');
   }
 
   void _tick(String group, String id) {
     final j = _active;
+    if (j == null) {
+      _toast('No active job — assign a task first.');
+      return;
+    }
     if (j.status == 'done') {
       _toast('Task already completed.');
       return;
@@ -128,6 +177,10 @@ class _OperatorAppState extends State<OperatorApp> {
   /// failure the local quantity is NOT changed — never a fake success.
   Future<void> _logQty() async {
     final j = _active;
+    if (j == null) {
+      _toast('No active job — assign a task first.');
+      return;
+    }
     if (j.status == 'done') {
       _toast('Task completed — quantity locked.');
       return;
@@ -240,7 +293,7 @@ class _OperatorAppState extends State<OperatorApp> {
     return switch (id) {
       'today' => ('EdumID Operator', me.machine),
       'tasks' => ('My Tasks', 'Assigned to me'),
-      'job' => ('Task', j.id),
+      'job' => ('Task', j?.id ?? '—'),
       'exec' => ('Execution', 'Setup · quantity · run'),
       'issues' => ('Issues', 'Report & register'),
       'activity' => ('Activity', 'My history'),
@@ -248,6 +301,14 @@ class _OperatorAppState extends State<OperatorApp> {
       _ => ('EdumID Operator', me.machine),
     };
   }
+
+  /// Honest loading/error/empty state for the job detail / execution routes
+  /// when there is no live job yet (never a crash on an empty list).
+  Widget _jobsFallback() => OpJobsStateView(
+        state: _jobsState,
+        onRetry: _retryJobs,
+        rowsBuilder: (context, _) => const SizedBox.shrink(),
+      );
 
   Widget _body() {
     if (!_loggedIn) {
@@ -281,29 +342,39 @@ class _OperatorAppState extends State<OperatorApp> {
     return switch (_route) {
       'today' => OpHomeScreen(
           jobs: _jobs,
+          jobsState: _jobsState,
+          onRetry: _retryJobs,
           issues: _issues,
           onNav: _go,
           onBlocked: _blocked),
-      'tasks' => OpTasksScreen(jobs: _jobs, onOpenJob: _openJob),
-      'job' => OpJobScreen(
-          job: _active,
-          onOpenExec: () => _openExec(_active),
-          onBack: _back,
-          onBlocked: _blocked),
-      'exec' => OpExecScreen(
-          job: _active,
-          paused: _paused,
-          queueLen: _queueLen,
-          onCycle: _cycleJob,
-          onTick: _tick,
-          onLogQty: _logQty,
-          onAdjust: _adjust,
-          onBegin: _begin,
-          onPause: _pause,
-          onResume: _resume,
-          onComplete: _complete,
-          onReport: _report,
-          onBlocked: _blocked),
+      'tasks' => OpTasksScreen(
+          jobs: _jobs,
+          jobsState: _jobsState,
+          onRetry: _retryJobs,
+          onOpenJob: _openJob),
+      'job' => _active == null
+          ? _jobsFallback()
+          : OpJobScreen(
+              job: _active!,
+              onOpenExec: () => _openExec(_active!),
+              onBack: _back,
+              onBlocked: _blocked),
+      'exec' => _active == null
+          ? _jobsFallback()
+          : OpExecScreen(
+              job: _active!,
+              paused: _paused,
+              queueLen: _queueLen,
+              onCycle: _cycleJob,
+              onTick: _tick,
+              onLogQty: _logQty,
+              onAdjust: _adjust,
+              onBegin: _begin,
+              onPause: _pause,
+              onResume: _resume,
+              onComplete: _complete,
+              onReport: _report,
+              onBlocked: _blocked),
       'issues' => OpIssuesScreen(
           issues: _issues,
           issueType: _issueType,
@@ -311,11 +382,20 @@ class _OperatorAppState extends State<OperatorApp> {
           onAttach: _attachPhoto,
           onSubmit: _submitIssue,
           onBlocked: _blocked),
-      'activity' => OpActivityScreen(jobs: _jobs, queueLen: _queueLen),
+      'activity' => OpActivityScreen(
+          jobs: _jobs,
+          jobsState: _jobsState,
+          onRetry: _retryJobs,
+          queueLen: _queueLen),
       'profile' => OpProfileScreen(
           onEditProfile: _editProfile, onChangePwd: _changePwd, onSignOut: _signOut),
       _ => OpHomeScreen(
-          jobs: _jobs, issues: _issues, onNav: _go, onBlocked: _blocked),
+          jobs: _jobs,
+          jobsState: _jobsState,
+          onRetry: _retryJobs,
+          issues: _issues,
+          onNav: _go,
+          onBlocked: _blocked),
     };
   }
 

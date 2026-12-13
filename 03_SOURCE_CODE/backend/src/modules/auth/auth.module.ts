@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthMfaController } from './auth-mfa.controller';
 import { AuthFlowsController } from './auth-flows.controller';
+import { SchoolSignupController } from './school-signup.controller';
 import { AuthService } from './auth.service';
 import { FlowsService } from './flows.service';
 import { OtpService } from './otp.service';
@@ -19,7 +20,7 @@ import { jwtAccessSecret } from '../../common/config/app-secrets';
       }),
     }),
   ],
-  controllers: [AuthController, AuthFlowsController, AuthMfaController],
+  controllers: [AuthController, AuthFlowsController, AuthMfaController, SchoolSignupController],
   providers: [AuthService, FlowsService, OtpService, GeoService],
   exports: [AuthService, FlowsService, OtpService, GeoService],
 })

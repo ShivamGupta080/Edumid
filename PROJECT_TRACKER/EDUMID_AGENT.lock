@@ -1,0 +1,11 @@
+SESSION: run 125 (cron, 2026-12-13, ~10:1x IST) — state-refresh no-op (no unblocked build item; D-36 owner-blocked, re-confirmed still blocked via a live read-only DB probe). TAKEOVER from run 124 (RELEASED, RUN COMPLETE).
+STATUS: RUN COMPLETE (run 125 — state-refresh no-op: no unblocked build item; queue fully processed except D-36 owner-blocked; no new source since 5002793 (no §17.9 gap); D-36 demo-data gap RE-CONFIRMED via live probe (0/18 demo students match users.id); VC unchanged 27/37 ≈73%)
+HEARTBEAT: 2026-12-13T10:1x IST
+TARGET: NONE (no unblocked item; D-36 owner demo-data is the only non-DONE row)
+DEPLOY: prod deploy 819933b8 (2026-12-12) still live; flutter-web deploy e8c193c7 (run 121) live-verified; verified commits (incl. ccff162 + 367b54f) pending owner Phase-B deploy.
+HEAD: f5c86ac (run-124 tracker docs) on main. NEXT QUEUED: D-36 (owner demo-data decision) — otherwise the frozen 37-item Phase B queue fully processed. Remaining owner-gated: P17 Razorpay live keys; phone keyguard; Phase-B deploy → owner.
+STATE: local :3000 DOWN (clean, port free); PG :5433 UP (LISTENING PID 3352, data cluster); prod backend 200; flutter-web live 200; web live 200. REAL_DATA_LOADED NO.
+VERIFY: state-refresh no-op — no §17.9 gap (`git log 5002793..HEAD -- source` = EMPTY); run-122's 321/321 fresh mobile suite + run-116's 494/494 backend remain authoritative. D-36 re-confirmed blocked (live probe: demo school 18 students rows, 0 match users.id==students.id).
+§17.9: HEAD f5c86ac; 02_DESIGN committed drift EMPTY; migrations/ clean; directive SHA 56807190562966144acd275cc77116ca0f325be0c75325623ee0f5ae0ed191fb UNCHANGED. VC unchanged 27/37 ≈73% (no §23.9 flip).
+REVIEW: N/A (no code authored this run; verification-only state-refresh).
+BLOCKERS: D-36 (owner demo-data provisioning); device UI → phone keyguard; P17 → Razorpay keys; Phase-B deploy → owner.

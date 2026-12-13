@@ -1,0 +1,315 @@
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Pool } from 'pg';
+import { DB_POOL } from '../db/db.module';
+import { AuthedUser } from '../../common/guards/auth.guard';
+
+/**
+ * Vendor-scoped READ endpoints (GET only) that back the vendor mobile screens.
+ * Directive §12.3/§16.3 — vendor first. These replace three "sample data"
+ * banners on the vendor app with the caller's REAL data, scoped to the
+ * verified token's `vendor` claim.
+ *
+ * TENANCY: app-layer scoping is PRIMARY (C59/C-1). Every query joins
+ * clients.owner_vendor_id OR servicing_vendor_id (C53) to the caller's vendor,
+ * so a vendor can never read another tenant's rows even if it guesses IDs.
+ * The global ScopeGuard (@RequireScope('vendor')) + RLS GUCs are the second line.
+ *
+ * NOTE ON SCOPE: these routes use @RequireScope('vendor') — NOT 'client' —
+ * mirroring the EXISTING vendor endpoints (clients.controller.ts, students.controller.ts).
+ * Vendor tokens carry `client: null` (see commission.controller.ts), so
+ * @RequireScope('client') would 403 every vendor call and make these useless.
+ *
+ * HONESTY: a field the schema does not have is returned as an explicit `null`
+ * with a `meta.reason` explaining the gap — never fabricated. No matching row
+ * → `{ data: null, meta: { reason } }`, not invented rows.
+ */
+@Injectable()
+export class VendorService {
+  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /** A vendor sees clients it owns OR services (C53 visibility, not ownership). */
+  private scopedClientFilter(user: AuthedUser): { sql: string; values: unknown[] } {
+    return {
+      sql: `client_id IN (SELECT id FROM clients WHERE owner_vendor_id = $1 OR servicing_vendor_id = $1)`,
+      values: [user.vendor ?? '00000000-0000-0000-0000-000000000000'],
+    };
+  }
+
+  /**
+   * GET /vendor/profile — the signed-in vendor staff member's own profile plus
+   * their vendor organisation. Real fields: user identity (full_name/email/phone/
+   * status) and the vendor org (code/name/kind/status). Fields the schema does
+   * not store (personal-info detail, emergency contact, principal's signature,
+   * a single "school") are returned as explicit nulls with a meta.reason.
+   */
+  async profile(user: AuthedUser) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const sql = `SELECT u.id AS user_id, u.full_name, u.email, u.phone,
+                        u.status AS account_status,
+                        v.id AS vendor_id, v.vendor_code, v.name AS vendor_name,
+                        v.kind AS vendor_kind, v.status AS vendor_status
+                 FROM users u
+                 JOIN vendors v ON v.id = u.owner_vendor_id AND v.deleted_at IS NULL
+                 WHERE u.id = $1 AND u.owner_vendor_id = $2 AND u.deleted_at IS NULL`;
+    const res = await this.pool.query(sql, [user.sub, user.vendor]);
+    const row = res.rows[0];
+    if (!row) return { data: null, meta: { reason: 'vendor_profile_not_found' } };
+    return {
+      data: {
+        user: {
+          id: row.user_id,
+          full_name: row.full_name ?? null,
+          email: row.email ?? null,
+          phone: row.phone ?? null,
+          status: row.account_status ?? null,
+        },
+        vendor: {
+          id: row.vendor_id,
+          code: row.vendor_code ?? null,
+          name: row.vendor_name ?? null,
+          kind: row.vendor_kind ?? null,
+          status: row.vendor_status ?? null,
+        },
+        school: null,
+        personal_info: null,
+        emergency_contact: null,
+        signature: null,
+      },
+      meta: {
+        reason:
+          'Only identity + vendor-org fields exist in the schema. personal_info, ' +
+          'emergency_contact, signature and a single school are not stored for a ' +
+          'vendor (org-scoped, not client-scoped) — returned as null, not invented.',
+      },
+    };
+  }
+
+  /**
+   * GET /vendor/clients/:clientId/project — the vendor's REAL project/session/
+   * progress metadata for ONE assigned client. Real: project name/status/
+   * product_kind/created_at/updated_at, roster counts and collection progress
+   * (students with a captured photo). Not in schema (academic session, address,
+   * contact person/mobile, assigned date, deadline) → explicit nulls + meta.reason.
+   * A foreign clientId yields 404 (never another tenant's project).
+   */
+  async clientProject(user: AuthedUser, clientId: string) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    if (!(await this.assertClientAccess(user, clientId))) {
+      throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    }
+    const scope = this.scopedClientFilter(user);
+    const projRes = await this.pool.query(
+      `SELECT p.id, p.name, p.status, p.product_kind, p.created_at, p.updated_at
+       FROM projects p
+       JOIN clients c ON c.id = p.client_id
+       WHERE p.client_id = $1 AND p.deleted_at IS NULL
+         AND (c.owner_vendor_id = $2 OR c.servicing_vendor_id = $2)
+       ORDER BY p.created_at DESC
+       LIMIT 1`,
+      [clientId, scope.values[0]],
+    );
+    const project = projRes.rows[0];
+    if (!project) return { data: null, meta: { reason: 'no_project_for_client' } };
+
+    const counts = await this.pool.query(
+      `SELECT COUNT(*)::int AS assigned,
+              COUNT(*) FILTER (WHERE photo_asset_id IS NOT NULL)::int AS photos_captured,
+              COUNT(*) FILTER (WHERE status = 'active')::int AS status_active,
+              COUNT(*) FILTER (WHERE status = 'graduated')::int AS status_graduated,
+              COUNT(*) FILTER (WHERE status = 'left')::int AS status_left
+       FROM students s
+       WHERE s.client_id = $1 AND s.deleted_at IS NULL`,
+      [clientId],
+    );
+    const c = counts.rows[0] ?? { assigned: 0, photos_captured: 0, status_active: 0, status_graduated: 0, status_left: 0 };
+    const assigned = Number(c.assigned) || 0;
+    const photos = Number(c.photos_captured) || 0;
+    const progressPct = assigned > 0 ? Math.round((photos / assigned) * 100) : null;
+
+    return {
+      data: {
+        project: {
+          id: project.id,
+          name: project.name ?? null,
+          status: project.status ?? null,
+          product_kind: project.product_kind ?? null,
+          created_at: project.created_at ?? null,
+          updated_at: project.updated_at ?? null,
+        },
+        counts: {
+          assigned,
+          photos_captured: photos,
+          progress_pct: progressPct,
+          status_active: Number(c.status_active) || 0,
+          status_graduated: Number(c.status_graduated) || 0,
+          status_left: Number(c.status_left) || 0,
+        },
+        session: null,
+        address: null,
+        contact_person: null,
+        contact_mobile: null,
+        assigned_date: null,
+        deadline: null,
+      },
+      meta: {
+        reason:
+          'project.name/status/product_kind/created_at/updated_at, roster counts and ' +
+          'photo-based collection progress are REAL. session, address, contact_person, ' +
+          'contact_mobile, assigned_date and deadline are not columns on clients/projects ' +
+          '— returned as null, not invented.',
+      },
+    };
+  }
+
+  /**
+   * GET /vendor/students/:studentId/collection-workflow — the vendor's REAL
+   * collection-workflow state for ONE student. Real: student status, verified_at,
+   * photo presence, and the linked print order state (print_orders via the
+   * student's project). Not in schema (per-step Data/Submission/Sync status,
+   * data-completion %, collected_by) → explicit nulls + meta.reason.
+   * A foreign studentId yields 404 (never another tenant's student).
+   */
+  async studentCollectionWorkflow(user: AuthedUser, studentId: string) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const scope = this.scopedClientFilter(user);
+    const stuRes = await this.pool.query(
+      `SELECT s.id, s.client_id, s.admission_no, s.full_name, s.status,
+              s.verified_at, s.updated_at,
+              (s.photo_asset_id IS NOT NULL) AS photo_captured
+       FROM students s
+       WHERE s.id = $1 AND s.deleted_at IS NULL AND ${scope.sql.replace('client_id', 's.client_id')}`,
+      [scope.values[0], studentId],
+    );
+    const student = stuRes.rows[0];
+    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+
+    const orderRes = await this.pool.query(
+      `SELECT po.id, po.order_no, po.status, po.confirmed_at, po.released_at
+       FROM print_orders po
+       JOIN projects p ON p.id = po.project_id
+       WHERE p.client_id = $1 AND p.deleted_at IS NULL
+       ORDER BY po.created_at DESC
+       LIMIT 1`,
+      [student.client_id],
+    );
+    const po = orderRes.rows[0];
+
+    return {
+      data: {
+        student: {
+          id: student.id,
+          admission_no: student.admission_no ?? null,
+          full_name: student.full_name ?? null,
+          status: student.status ?? null,
+          verified_at: student.verified_at ?? null,
+          photo_captured: !!student.photo_captured,
+          updated_at: student.updated_at ?? null,
+        },
+        print_order: po
+          ? {
+              id: po.id,
+              order_no: po.order_no ?? null,
+              status: po.status ?? null,
+              confirmed_at: po.confirmed_at ?? null,
+              released_at: po.released_at ?? null,
+            }
+          : null,
+        identity_recorded: true,
+        data_status: null,
+        submission_status: null,
+        sync_status: null,
+        data_completion_pct: null,
+        collected_by: null,
+      },
+      meta: {
+        reason:
+          'Real: student status, verified_at, photo presence, linked print-order state ' +
+          'and identity_recorded (row exists). Per-step Data/Submission/Sync status, ' +
+          'data_completion_pct and collected_by are not stored in the schema — null, not invented.',
+      },
+    };
+  }
+
+  /**
+   * GET /vendor/social-cards — the vendor's recognition cards + share/reach
+   * metrics (owner decision §16.4.3 in-scope). HONEST-EMPTY: no social_cards /
+   * recognition table exists in the schema (verified — parent/student/teacher
+   * social-cards are honest-empty for the same reason, `no-social-cards-table`),
+   * so this answers `{data:null, meta:{available:false, reason}}` — never a
+   * fabricated card. Share/reach is a C28 privacy-gated design stub (name +
+   * role + achievement only); no table means nothing is invented. Mirrors the
+   * sibling role endpoints exactly.
+   */
+  async socialCards(user: AuthedUser) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    return {
+      data: null,
+      meta: {
+        available: false,
+        reason:
+          'no-social-cards-table',
+      },
+    };
+  }
+
+  /**
+   * GET /vendor/print-jobs — the vendor's REAL print production orders
+   * (owner decision §16.4.3 in-scope). Order-level rows from print_orders,
+   * scoped to the caller's vendor (owner OR servicing — C53 visibility, the
+   * same tenant filter the other vendor reads use). The prototype's per-student
+   * print-job identity (name/admission/class) is NOT a column on print_orders
+   * — the production model is order/job level, so per-student identity is
+   * returned as null and the screen renders the honest marker `—` (C28), never
+   * an invented row. No matching row → `{data:null, meta:{reason}}`, not []. A
+   * non-vendor caller gets 403 at the ScopeGuard.
+   */
+  async printJobs(user: AuthedUser) {
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT po.id AS order_id, po.order_no, po.status,
+              po.confirmed_at, po.released_at, po.created_at,
+              p.id AS project_id, p.name AS project_name, p.product_kind,
+              c.id AS client_id, c.name AS client_name,
+              (SELECT COUNT(*)::int FROM production_jobs pj
+                WHERE pj.print_order_id = po.id) AS job_count
+       FROM print_orders po
+       JOIN projects p ON p.id = po.project_id
+       JOIN clients c ON c.id = p.client_id
+       WHERE p.deleted_at IS NULL
+         AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+       ORDER BY po.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_print_jobs' } };
+    return {
+      data: res.rows.map((r) => ({
+        order_id: r.order_id,
+        order_no: r.order_no ?? null,
+        status: r.status ?? null,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        product_kind: r.product_kind ?? null,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        confirmed_at: r.confirmed_at ?? null,
+        released_at: r.released_at ?? null,
+        created_at: r.created_at ?? null,
+        job_count: Number(r.job_count) || 0,
+      })),
+      meta: {
+        reason:
+          'Real: order identity, status, project/client, confirmed/released dates and ' +
+          'production-job count from print_orders, scoped to your vendor (owner OR ' +
+          'servicing). Per-student identity (name/admission/class) is not a column on ' +
+          'print_orders — returned as null, not invented.',
+      },
+    };
+  }
+
+  /** Returns true iff the client is owned or serviced by the caller's vendor. */
+  private async assertClientAccess(user: AuthedUser, clientId: string) {
+    const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;
+    const res = await this.pool.query(sql, [clientId, user.vendor]);
+    return res.rowCount === 1;
+  }
+}

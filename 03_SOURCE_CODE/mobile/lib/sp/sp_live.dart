@@ -40,8 +40,13 @@ class SpCampus {
 /// scope (school name/code), the real KPIs, today's attendance (null-aware) and
 /// quick-open chips for the SP's oversight sections.
 class SpDashboardScreen extends StatefulWidget {
-  const SpDashboardScreen({super.key, required this.api, required this.onOpen});
+  const SpDashboardScreen(
+      {super.key, required this.api, this.roleLabel, required this.onOpen});
   final Api api;
+
+  /// The prototype's `.hero-sub` role line ("Super Principal · Group Head"),
+  /// derived from the server role key by the shell.
+  final String? roleLabel;
   final ValueChanged<String> onOpen;
 
   @override
@@ -101,7 +106,7 @@ class _SpDashboardScreenState extends State<SpDashboardScreen> {
           else ...[
             HeroCard(
               name: '${ov?['schoolName'] ?? 'Campus'}',
-              subtitle: '${ov?['schoolCode'] ?? ''}',
+              subtitle: widget.roleLabel ?? '${ov?['schoolCode'] ?? ''}',
               academicYear: ov?['academicYear']?.toString(),
               tag: '${ov?['pendingProofs'] ?? 0} proofs pending',
             ),
@@ -795,6 +800,145 @@ class _SpLiveListState extends State<SpLiveList> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Projects — LIVE `GET /school/projects` (client-scoped, NO permission gate,
+/// so a client-scoped school-authority caller like the Super Principal may read
+/// it). The endpoint returns the campus's design templates (master designs):
+/// {id, name, productKind, isGlobal, versionCount, latestVersion, updatedAt}.
+/// When [crossCampus] is true (ODR-3) it reads the cross-campus GET /projects
+/// (Owner / Super Principal see ALL their assigned campuses) instead of the
+/// client-scoped GET /school/projects.
+/// The prototype's client-project stage stats (Active / Delivered / Cards in
+/// scope / In production) are NOT exposed by either endpoint — they are omitted
+/// and the honest source note names it (C28), never a fabricated count. An
+/// empty list renders the honest empty state, never a sample row.
+class SpProjectsScreen extends StatefulWidget {
+  const SpProjectsScreen({super.key, required this.api, this.crossCampus = false});
+  final Api api;
+
+  /// When true, read the cross-campus GET /projects (ODR-3 multi-campus
+  /// consolidation) instead of the client-scoped GET /school/projects.
+  final bool crossCampus;
+
+  @override
+  State<SpProjectsScreen> createState() => _SpProjectsScreenState();
+}
+
+class _SpProjectsScreenState extends State<SpProjectsScreen> {
+  List<dynamic> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = widget.crossCampus
+          ? await widget.api.listProjects()
+          : await widget.api.schoolProjects();
+      if (!mounted) return;
+      setState(() {
+        _items = r;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load projects.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Honest field formatter (C28): a null / absent / empty value renders the
+  /// em-dash '—', never a placeholder sample.
+  static String _fmt(Object? v) =>
+      (v == null || '$v'.trim().isEmpty) ? '\u2014' : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final total = _items.length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Projects',
+              marginTop: 8,
+              trailing: StatusChip('$total template${total == 1 ? '' : 's'}',
+                  tone: total == 0 ? PillTone.ok : PillTone.neutral, dot: true)),
+          const SizedBox(height: 4),
+          Text(
+            'LIVE from GET /school/projects — this campus\u2019s design templates '
+            '(master designs). The prototype\u2019s client-project stage stats '
+            '(Active / Delivered / Cards in scope / In production) are not '
+            'exposed by this endpoint (C28).',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _items,
+            onRetry: _load,
+            emptyIcon: Icons.assignment_outlined,
+            emptyTitle: 'No projects for this campus',
+            emptySub: 'No design templates (master designs) are attached to '
+                'this campus yet.',
+            builder: (context, items) => Column(
+              children: [
+                for (final raw in items) ...[
+                  _projectCard(context, Map<String, dynamic>.from(raw as Map)),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _projectCard(BuildContext context, Map<String, dynamic> p) {
+    final cs = Theme.of(context).colorScheme;
+    final isGlobal = p['isGlobal'] == true;
+    return SectionCard(
+      flat: false,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(_fmt(p['name']),
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface)),
+            ),
+            PrPill(isGlobal ? 'Global' : 'Campus'),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text('${_fmt(p['productKind'])} · version ${_fmt(p['versionCount'])}',
+            style: TextStyle(
+                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text('Latest v${_fmt(p['latestVersion'])} · updated ${_fmt(p['updatedAt'])}',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+      ],
     );
   }
 }

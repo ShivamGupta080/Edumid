@@ -1,0 +1,12 @@
+# Railway upload exclusions — never upload local junk that can corrupt the
+# build/start: local dev .env (localhost DB), node_modules, build output, logs.
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.git/
+coverage/
+.angular/
+.cache/
+tmp/

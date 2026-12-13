@@ -36,6 +36,11 @@ export class FinanceService {
   /** Create + issue an invoice (draft → issued; immutable once issued, C81). */
   async issueInvoice(user: AuthedUser, clientId: string, dto: IssueInvoiceDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    // D-22 UUID-format guard: a garbage/non-UUID :clientId must 404 BEFORE it
+    // reaches `assertClient` (`WHERE id = $1 …`) — otherwise pg raises 22P02
+    // → 500. Placed AFTER the vendor-scope 403 so an unauthorized caller is
+    // denied by ROLE, not id (no id-validity oracle) — same ordering as D-21.
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     if (!dto.amount || dto.amount <= 0) throw new BadRequestException({ code: 'VALIDATION', message: 'amount > 0 required' });
     const invoiceNo = await this.nextInvoiceNo();
@@ -56,9 +61,27 @@ export class FinanceService {
    */
   async initiatePayment(user: AuthedUser, invoiceId: string, dto: InitiatePaymentDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    // D-21 UUID-format guard: a garbage/non-UUID :invoiceId must 404 BEFORE it
+    // reaches `getScopedInvoice` (`WHERE id = $1 …`) — otherwise pg raises
+    // 22P02 `invalid input syntax for type uuid` → 500. Placed AFTER the
+    // vendor-scope 403 so an unauthorized caller is denied by ROLE, not id
+    // (no id-validity oracle) — same ordering as the sibling guards.
+    this.assertUuidId(invoiceId, 'INVOICE_NOT_FOUND');
     const inv = await this.getScopedInvoice(user, invoiceId);
     if (!inv) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
     return this.recordPaymentIntent(invoiceId, inv, dto);
+  }
+
+  /**
+   * UUID-format guard (empty-not-leak convention, D-21). A non-UUID id throws
+   * NotFound BEFORE any id-keyed query, so garbage never reaches pg (which
+   * would raise 22P02 → 500). Byte-identical regex to the reprint/complaints/
+   * school-data/transport sibling guards.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) {
+      throw new NotFoundException({ code, message: 'Not found' });
+    }
   }
 
   /**
@@ -301,6 +324,10 @@ export class FinanceService {
   /** List invoices for a client. */
   async list(user: AuthedUser, clientId: string) {
     if (!user?.vendor) return { data: [] };
+    // D-22 UUID-format guard (same as issueInvoice): a garbage :clientId must
+    // 404 BEFORE `assertClient` — never pg 22P02 → 500. After the vendor-scope
+    // check so a non-vendor gets the honest-empty (no id-validity oracle).
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const res = await this.pool.query(
       `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at
@@ -316,7 +343,12 @@ export class FinanceService {
    * never a body/query-supplied id. Empty when the caller has no client scope.
    */
   async listForClient(user: AuthedUser) {
-    if (!user?.client) return { data: [] };
+    if (!user?.client) {
+      // Belt-and-suspenders: the ScopeGuard already rejects a call with no
+      // client claim (403 before the handler); this keeps the service honest
+      // and names the exact reason (C28) — never fabricated rows.
+      return { data: [], meta: { reason: 'no_client_scope' } };
+    }
     const res = await this.pool.query(
       `SELECT id, invoice_no, kind, status, amount, gst_amount, currency, issued_at,
               COALESCE((SELECT SUM(p.amount) FROM payments p
@@ -325,6 +357,11 @@ export class FinanceService {
          FROM invoices WHERE client_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [user.client],
     );
+    // Honest-empty (C28): name the reason so the screen never shows a fake
+    // row. An empty ledger is a REAL server answer, not an error.
+    if (res.rows.length === 0) {
+      return { data: [], meta: { reason: 'no_invoices' } };
+    }
     return { data: res.rows };
   }
 
@@ -339,6 +376,10 @@ export class FinanceService {
     if (!dto.invoice_id) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'invoice_id required' });
     }
+    // D-21 (client path): a non-UUID invoice_id must 404, never reach
+    // `WHERE id = $1` → pg 22P02 → 500. The caller has no vendor scope to
+    // check first (client-scoped via the token), so the guard runs directly.
+    this.assertUuidId(dto.invoice_id, 'INVOICE_NOT_FOUND');
     // Server-side tenant check: the invoice MUST belong to the caller's school.
     const inv = await this.pool.query(
       `SELECT * FROM invoices WHERE id = $1 AND client_id = $2`,

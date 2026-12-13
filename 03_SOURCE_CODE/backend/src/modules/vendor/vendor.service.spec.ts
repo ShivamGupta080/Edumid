@@ -1,0 +1,340 @@
+import { NotFoundException } from '@nestjs/common';
+import { VendorService } from './vendor.service';
+
+/**
+ * Vendor READ-endpoint specs (directive §12.3/§16.3 vendor-first) — mock the pg
+ * pool and assert on the SQL + params the service issues (same style as
+ * commission.service.spec.ts / attendance.service.spec.ts). No live DB, no curl,
+ * no E2E; every fixture is synthetic. Honesty contract is asserted directly:
+ * schema-less fields come back null, no-row comes back {data:null}+meta.reason.
+ */
+describe('VendorService (vendor-scoped GET reads)', () => {
+  type Handler = (sql: string, params: any[]) => { rows?: any[]; rowCount?: number } | undefined;
+
+  /** A pool mock whose responses are driven by per-test SQL handlers. */
+  function mockPool(handlers: Handler[] = []) {
+    const calls: { sql: string; params: any[] }[] = [];
+    const query = jest.fn(async (sql: string, params: any[] = []) => {
+      calls.push({ sql, params });
+      for (const h of handlers) {
+        const r = h(sql, params);
+        if (r) return { rows: r.rows ?? [], rowCount: r.rowCount ?? (r.rows ? r.rows.length : 0) };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    return { query, calls };
+  }
+
+  const vendorUser = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
+  const noVendorUser = { sub: 'user-x', role: 'field_executive', vendor: null, client: null };
+
+  const PROFILE_SQL = () => (sql: string) =>
+    sql.includes('FROM users u') && sql.includes('JOIN vendors v') && sql.includes('u.owner_vendor_id = $2');
+  const CLIENT_ACCESS_SQL = () => (sql: string) =>
+    sql.includes('FROM clients WHERE id = $1') && sql.includes('owner_vendor_id = $2');
+  const PROJECT_SQL = () => (sql: string) =>
+    sql.includes('FROM projects p') && sql.includes('ORDER BY p.created_at DESC') && sql.includes('LIMIT 1');
+  const COUNTS_SQL = () => (sql: string) => sql.includes('COUNT(*)::int AS assigned');
+  const STUDENT_SQL = () => (sql: string) =>
+    sql.includes('FROM students s') && sql.includes('WHERE s.id = $1') && sql.includes('s.deleted_at IS NULL');
+  const PRINT_ORDER_SQL = () => (sql: string) => sql.includes('FROM print_orders po');
+
+  // ── 1. GET /vendor/profile ───────────────────────────────────────────────
+  describe('profile', () => {
+    it('returns the vendor staff identity + vendor org, honest nulls for schema-less fields', async () => {
+      const pool = mockPool([
+        (sql) =>
+          PROFILE_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    user_id: 'user-v1',
+                    full_name: 'Ravi Kumar',
+                    email: 'ravi@vendor.test',
+                    phone: '+919000000001',
+                    account_status: 'active',
+                    vendor_id: 'vendor-1',
+                    vendor_code: 'mID1008',
+                    vendor_name: 'Acme Vendor',
+                    vendor_kind: 'sub_vendor',
+                    vendor_status: 'active',
+                  },
+                ],
+              }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.profile(vendorUser);
+
+      // Real fields come through, scoped by the verified vendor claim.
+      expect(pool.calls[0].params).toEqual(['user-v1', 'vendor-1']);
+      expect(res.data.user).toEqual({
+        id: 'user-v1', full_name: 'Ravi Kumar', email: 'ravi@vendor.test',
+        phone: '+919000000001', status: 'active',
+      });
+      expect(res.data.vendor).toEqual({
+        id: 'vendor-1', code: 'mID1008', name: 'Acme Vendor',
+        kind: 'sub_vendor', status: 'active',
+      });
+      // Honesty: fields the schema does not store are explicit nulls + a reason.
+      expect(res.data.school).toBeNull();
+      expect(res.data.personal_info).toBeNull();
+      expect(res.data.emergency_contact).toBeNull();
+      expect(res.data.signature).toBeNull();
+      expect(res.meta.reason).toMatch(/not stored/i);
+    });
+
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.profile(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('returns {data:null, reason:vendor_profile_not_found} when the row is missing', async () => {
+      const pool = mockPool([() => undefined]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.profile(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('vendor_profile_not_found');
+    });
+  });
+
+  // ── 2. GET /vendor/clients/:clientId/project ─────────────────────────────
+  describe('clientProject', () => {
+    it('404s (never leaks) when the client is not owned/serviced by the vendor', async () => {
+      const pool = mockPool([() => undefined]); // access check → no row
+      const svc = new VendorService(pool as any);
+      await expect(svc.clientProject(vendorUser, 'client-OTHER')).rejects.toThrow(NotFoundException);
+    });
+
+    it('returns the real project + roster counts + photo-based progress, honest nulls', async () => {
+      const pool = mockPool([
+        (sql) => (CLIENT_ACCESS_SQL()(sql) ? { rows: [{}], rowCount: 1 } : undefined),
+        (sql) =>
+          PROJECT_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    id: 'proj-1', name: 'Spring 2027 ID Cards', status: 'active',
+                    product_kind: 'id_card', created_at: '2026-11-01', updated_at: '2026-12-01',
+                  },
+                ],
+              }
+            : undefined,
+        (sql) =>
+          COUNTS_SQL()(sql)
+            ? { rows: [{ assigned: 40, photos_captured: 30, status_active: 38, status_graduated: 2, status_left: 0 }] }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.clientProject(vendorUser, 'client-1');
+
+      // Tenancy: project read is filtered by the caller's vendor (owner OR servicing).
+      const projCall = pool.calls.find((c) => c.sql.includes('FROM projects p'))!;
+      expect(projCall.params).toEqual(['client-1', 'vendor-1']);
+      expect(projCall.sql).toContain('owner_vendor_id');
+      expect(projCall.sql).toContain('servicing_vendor_id');
+      expect(projCall.sql).toMatch(/OR\s+c?\.?servicing_vendor_id = \$2/);
+
+      expect(res.data.project.name).toBe('Spring 2027 ID Cards');
+      expect(res.data.project.status).toBe('active');
+      expect(res.data.counts.assigned).toBe(40);
+      expect(res.data.counts.photos_captured).toBe(30);
+      expect(res.data.counts.progress_pct).toBe(75); // 30/40
+      // Honesty: session/address/contact/dates are not columns → null + reason.
+      expect(res.data.session).toBeNull();
+      expect(res.data.address).toBeNull();
+      expect(res.data.contact_person).toBeNull();
+      expect(res.data.contact_mobile).toBeNull();
+      expect(res.data.assigned_date).toBeNull();
+      expect(res.data.deadline).toBeNull();
+      expect(res.meta.reason).toMatch(/not columns/i);
+    });
+
+    it('returns {data:null, reason:no_project_for_client} when the client has no project', async () => {
+      const pool = mockPool([
+        (sql) => (CLIENT_ACCESS_SQL()(sql) ? { rows: [{}], rowCount: 1 } : undefined),
+        (sql) => (PROJECT_SQL()(sql) ? { rows: [] } : undefined),
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.clientProject(vendorUser, 'client-1');
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_project_for_client');
+    });
+
+    it('progress_pct is null (not 0) when the roster is empty — never a fabricated 0%', async () => {
+      const pool = mockPool([
+        (sql) => (CLIENT_ACCESS_SQL()(sql) ? { rows: [{}], rowCount: 1 } : undefined),
+        (sql) =>
+          PROJECT_SQL()(sql)
+            ? { rows: [{ id: 'proj-1', name: 'P', status: 'draft', product_kind: 'id_card', created_at: 'x', updated_at: 'y' }] }
+            : undefined,
+        (sql) => (COUNTS_SQL()(sql) ? { rows: [{ assigned: 0, photos_captured: 0, status_active: 0, status_graduated: 0, status_left: 0 }] } : undefined),
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.clientProject(vendorUser, 'client-1');
+      expect(res.data.counts.assigned).toBe(0);
+      expect(res.data.counts.progress_pct).toBeNull();
+    });
+  });
+
+  // ── 3. GET /vendor/students/:studentId/collection-workflow ───────────────
+  describe('studentCollectionWorkflow', () => {
+    it('404s when the student is not in a vendor-owned/serviced client', async () => {
+      const pool = mockPool([() => undefined]);
+      const svc = new VendorService(pool as any);
+      await expect(svc.studentCollectionWorkflow(vendorUser, 'stu-OTHER')).rejects.toThrow(NotFoundException);
+    });
+
+    it('returns real student status + photo + linked print order, honest nulls for steps', async () => {
+      const pool = mockPool([
+        (sql) =>
+          STUDENT_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    id: 'stu-1', client_id: 'client-1', admission_no: 'ADM-1',
+                    full_name: 'Asha', status: 'active', verified_at: '2026-12-02',
+                    updated_at: '2026-12-03', photo_captured: true,
+                  },
+                ],
+              }
+            : undefined,
+        (sql) =>
+          PRINT_ORDER_SQL()(sql)
+            ? { rows: [{ id: 'po-1', order_no: 'PO100001', status: 'printing', confirmed_at: '2026-12-05', released_at: '2026-12-06' }] }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'stu-1');
+
+      // Tenancy: student read is filtered by the caller's vendor.
+      const stuCall = pool.calls.find((c) => c.sql.includes('FROM students s'))!;
+      expect(stuCall.params).toEqual(['vendor-1', 'stu-1']);
+      expect(stuCall.sql).toMatch(/owner_vendor_id = \$1 OR servicing_vendor_id = \$1/);
+
+      expect(res.data.student).toEqual({
+        id: 'stu-1', admission_no: 'ADM-1', full_name: 'Asha', status: 'active',
+        verified_at: '2026-12-02', photo_captured: true, updated_at: '2026-12-03',
+      });
+      expect(res.data.print_order).toEqual({
+        id: 'po-1', order_no: 'PO100001', status: 'printing',
+        confirmed_at: '2026-12-05', released_at: '2026-12-06',
+      });
+      expect(res.data.identity_recorded).toBe(true);
+      // Honesty: per-step workflow fields are not stored → null + reason.
+      expect(res.data.data_status).toBeNull();
+      expect(res.data.submission_status).toBeNull();
+      expect(res.data.sync_status).toBeNull();
+      expect(res.data.data_completion_pct).toBeNull();
+      expect(res.data.collected_by).toBeNull();
+      expect(res.meta.reason).toMatch(/not stored/i);
+    });
+
+    it('returns print_order:null when the student\'s client has no print order yet', async () => {
+      const pool = mockPool([
+        (sql) =>
+          STUDENT_SQL()(sql)
+            ? { rows: [{ id: 'stu-1', client_id: 'client-1', admission_no: 'A', full_name: 'A', status: 'active', verified_at: null, updated_at: null, photo_captured: false }] }
+            : undefined,
+        (sql) => (PRINT_ORDER_SQL()(sql) ? { rows: [] } : undefined),
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'stu-1');
+      expect(res.data.print_order).toBeNull();
+      expect(res.data.student.photo_captured).toBe(false);
+    });
+  });
+
+  // ── 4. GET /vendor/social-cards ──────────────────────────────────────────
+  describe('socialCards', () => {
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.socialCards(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('is HONEST-EMPTY (no-social-cards-table) — never invents a card', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.socialCards(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.available).toBe(false);
+      expect(res.meta.reason).toBe('no-social-cards-table');
+      expect(pool.query).not.toHaveBeenCalled(),
+        'no social_cards table exists — nothing to query, nothing invented';
+    });
+  });
+
+  // ── 5. GET /vendor/print-jobs ────────────────────────────────────────────
+  describe('printJobs', () => {
+    const PRINT_JOBS_SQL = () => (sql: string) =>
+      sql.includes('FROM print_orders po') &&
+      sql.includes('owner_vendor_id = $1') &&
+      sql.includes('servicing_vendor_id = $1');
+
+    it('returns {data:null, reason:no_vendor_scope} when the caller has no vendor claim', async () => {
+      const pool = mockPool();
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(noVendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_vendor_scope');
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('returns the vendor REAL print orders, scoped to owner OR servicing vendor', async () => {
+      const pool = mockPool([
+        (sql) =>
+          PRINT_JOBS_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+                    confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
+                    project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
+                    client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+                  },
+                  {
+                    order_id: 'po-2', order_no: 'PO100002', status: 'completed',
+                    confirmed_at: null, released_at: null, created_at: '2026-11-19',
+                    project_id: null, project_name: null, product_kind: null,
+                    client_id: null, client_name: null, job_count: 0,
+                  },
+                ],
+              }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(vendorUser);
+
+      // Tenancy: the read is filtered by the caller's verified vendor claim.
+      expect(pool.calls[0].params).toEqual(['vendor-1']);
+      expect(pool.calls[0].sql).toMatch(/owner_vendor_id = \$1/);
+      expect(pool.calls[0].sql).toMatch(/servicing_vendor_id = \$1/);
+
+      // Real rows come through verbatim; absent per-student identity is null.
+      expect(res.data[0]).toEqual({
+        order_id: 'po-1', order_no: 'PO100001', status: 'printing',
+        confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
+        project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
+        client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+      });
+      expect(res.data[1].job_count).toBe(0);
+      expect(res.meta.reason).toMatch(/not a column/i);
+    });
+
+    it('returns {data:null, reason:no_print_jobs} when the vendor has no print orders', async () => {
+      const pool = mockPool([() => ({ rows: [] })]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs(vendorUser);
+      expect(res.data).toBeNull();
+      expect(res.meta.reason).toBe('no_print_jobs');
+    });
+  });
+});

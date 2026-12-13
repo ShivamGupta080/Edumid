@@ -34,13 +34,13 @@ const COMPLAINT_STATUSES = ['open', 'resolved', 'closed'] as const;
 function statusChipClass(status: string | null): string {
   switch (status) {
     case 'open':
-      return 'border-amber-200 bg-amber-50 text-amber-800';
+      return 'border-amber-200 bg-amber-50 text-warning';
     case 'resolved':
-      return 'border-green-200 bg-green-50 text-green-700';
+      return 'border-green-200 bg-green-50 text-success';
     case 'closed':
-      return 'border-slate-200 bg-slate-100 text-slate-600';
+      return 'border-outline-variant bg-surface-container text-on-surface-variant';
     default:
-      return 'border-slate-200 bg-slate-50 text-slate-500';
+      return 'border-outline-variant bg-surface text-on-surface-variant';
   }
 }
 
@@ -108,49 +108,49 @@ export default function SchoolComplaintsPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Complaints</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         Issues raised for your campus. Update a status to move it through the
         open → resolved → closed lifecycle.
       </p>
 
       {role !== null && !SCHOOL_ROLES.includes(role) && (
-        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-warning">
           You are signed in as “{role}”. This screen is for school roles
           (principal / teacher / staff); the backend still decides what you may read or change.
         </p>
       )}
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">
           {error}
         </p>
       )}
       {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-success">
           {notice}
         </p>
       )}
 
       <div className="mt-6 space-y-3">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading complaints…</p>
+          <p className="text-sm text-on-surface-variant">Loading complaints…</p>
         ) : rows.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-outline-variant bg-surface p-6 text-center text-sm text-on-surface-variant">
             No complaints yet.
           </div>
         ) : (
           rows.map((c) => (
             <article
               key={c.id}
-              className="rounded-lg border border-slate-200 bg-white p-4"
+              className="rounded-lg border border-outline-variant bg-surface p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900">{c.subject ?? '—'}</p>
+                  <p className="font-medium text-on-surface">{c.subject ?? '—'}</p>
                   {c.detail && (
-                    <p className="mt-1 text-sm text-slate-600">{c.detail}</p>
+                    <p className="mt-1 text-sm text-on-surface-variant">{c.detail}</p>
                   )}
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-outline">
                     {c.createdAt ? new Date(c.createdAt).toLocaleString() : '—'}
                   </p>
                 </div>
@@ -166,7 +166,7 @@ export default function SchoolComplaintsPage() {
                     value={c.status ?? ''}
                     disabled={busyId === c.id}
                     onChange={(e) => void updateStatus(c.id, e.target.value)}
-                    className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 disabled:opacity-50"
+                    className="rounded border border-outline px-2 py-1 text-xs text-on-surface-variant disabled:opacity-50"
                     aria-label={`Update status for ${c.subject ?? 'complaint'}`}
                   >
                     {COMPLAINT_STATUSES.map((s) => (

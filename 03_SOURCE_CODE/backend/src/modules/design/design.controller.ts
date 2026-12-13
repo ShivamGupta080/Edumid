@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
 import { DesignService } from './design.service';
-import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
+import { RequirePermission, RequireScope, RequireScopeAny } from '../../common/guards/permissions.decorator';
 import {
   CreateDesignDto,
   PublishRevisionDto,
@@ -38,6 +38,7 @@ export class DesignController {
 
   @Get('api/designs')
   @RequirePermission('design.list')
+  @RequireScopeAny('vendor', 'campus')
   list(@Req() req: any) { return this.design.listDesigns(req.user); }
 
   // Layer 2 — project instances
@@ -74,21 +75,23 @@ export class DesignController {
 
   @Get('api/batches')
   @RequirePermission('design.batch.list')
-  @RequireScope('vendor')
+  @RequireScopeAny('vendor', 'campus')
   listBatches(@Req() req: any) { return this.design.listBatches(req.user); }
 
   // Change control (post-lock)
   @Post('api/designs/:id/change-requests')
   @RequirePermission('design.change.raise')
+  @RequireScope('vendor')
   raiseChange(@Req() req: any, @Param('id') designId: string, @Body() body: RaiseChangeDto) { return this.design.raiseChange(req.user, designId, body); }
 
   @Post('api/change-requests/:id/decide')
   @RequirePermission('design.change.decide')
+  @RequireScope('vendor')
   decideChange(@Req() req: any, @Param('id') changeId: string, @Body() body: DecideChangeDto) { return this.design.decideChange(req.user, changeId, body); }
 
   @Get('api/change-requests')
   @RequirePermission('design.change.list')
-  @RequireScope('vendor')
+  @RequireScopeAny('vendor', 'campus')
   listChangeRequests(@Req() req: any) { return this.design.listChangeRequests(req.user); }
 
   // Background workers

@@ -1,4 +1,4 @@
-import { Controller, Get, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
 import { CommerceService } from './commerce.service';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -39,5 +39,12 @@ export class CommerceController {
   @RequireScope('client')
   async forms(@Req() req: any) {
     return this.commerce.forms(req.user as AuthedUser);
+  }
+
+  /** POST /forms — upsert the caller's OWN school form settings (PRS 14.3). */
+  @Post('forms')
+  @RequireScope('client')
+  async saveForms(@Req() req: any, @Body() body: { settings?: unknown }) {
+    return this.commerce.saveForms(req.user as AuthedUser, body?.settings);
   }
 }

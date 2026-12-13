@@ -90,7 +90,7 @@ export default function SchoolStudentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Students</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-on-surface-variant">
             Roster of your campus, ordered by roll number.
           </p>
         </div>
@@ -101,7 +101,7 @@ export default function SchoolStudentsPage() {
               setNotice(null);
               setShowForm(true);
             }}
-            className="rounded bg-[#4F46E5] px-3 py-1.5 text-sm text-white"
+            className="rounded bg-primary px-3 py-1.5 text-sm text-on-primary"
           >
             Add student
           </button>
@@ -109,19 +109,19 @@ export default function SchoolStudentsPage() {
       </div>
 
       {role !== null && !SCHOOL_ROLES.includes(role) && (
-        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-warning">
           You are signed in as “{role}”. This screen is for school roles
           (principal / teacher / staff); the backend still decides what you may read or change.
         </p>
       )}
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">
           {error}
         </p>
       )}
       {notice && (
-        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+        <p className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-success">
           {notice}
         </p>
       )}
@@ -142,21 +142,21 @@ export default function SchoolStudentsPage() {
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading students…</p>
+          <p className="text-sm text-on-surface-variant">Loading students…</p>
         ) : students.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-outline-variant bg-surface p-6 text-center text-sm text-on-surface-variant">
             No students yet. Use “Add student” to enroll the first one.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50">
+          <div className="overflow-x-auto rounded-lg border border-outline-variant bg-surface">
+            <table className="min-w-full divide-y divide-outline-variant text-sm">
+              <thead className="bg-surface">
                 <tr>
                   {['Admission no', 'Name', 'Roll', 'Gender', 'Guardian', 'Blood group', 'Status', 'Actions'].map(
                     (h) => (
                       <th
                         key={h}
-                        className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
+                        className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-on-surface-variant"
                       >
                         {h}
                       </th>
@@ -164,18 +164,18 @@ export default function SchoolStudentsPage() {
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-outline-variant">
                 {students.map((s) => (
-                  <tr key={s.id} className="text-slate-700">
+                  <tr key={s.id} className="text-on-surface-variant">
                     <td className="px-4 py-3 font-mono text-xs">{s.admissionNo ?? '—'}</td>
-                    <td className="px-4 py-3 font-medium text-slate-900">{s.fullName ?? '—'}</td>
+                    <td className="px-4 py-3 font-medium text-on-surface">{s.fullName ?? '—'}</td>
                     <td className="px-4 py-3">{s.rollNo ?? '—'}</td>
                     <td className="px-4 py-3">{s.gender || '—'}</td>
                     <td className="px-4 py-3">{s.guardian || '—'}</td>
                     <td className="px-4 py-3">{s.bloodGroup || '—'}</td>
                     <td className="px-4 py-3">
                       {s.status ? (
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                        <span className="rounded bg-surface-container px-2 py-0.5 text-xs text-on-surface-variant">
                           {s.status}
                         </span>
                       ) : (
@@ -189,7 +189,7 @@ export default function SchoolStudentsPage() {
                           setEditingId(s.id);
                           setShowForm(false);
                         }}
-                        className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                        className="rounded border border-outline px-2 py-1 text-xs text-on-surface-variant hover:bg-surface"
                       >
                         Edit
                       </button>
@@ -209,11 +209,11 @@ export default function SchoolStudentsPage() {
             {classes.map((c) => (
               <span
                 key={c.id}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700"
+                className="rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-sm text-on-surface-variant"
               >
                 {c.name ?? '—'}
                 {c.classScope ? (
-                  <span className="ml-2 text-xs text-slate-400">{c.classScope}</span>
+                  <span className="ml-2 text-xs text-outline">{c.classScope}</span>
                 ) : null}
               </span>
             ))}
@@ -292,7 +292,7 @@ function StudentForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-4 rounded-lg border border-slate-200 bg-white p-4"
+      className="mt-4 rounded-lg border border-outline-variant bg-surface p-4"
     >
       <h2 className="text-lg font-semibold">
         {editing ? 'Edit student' : 'Add student'}
@@ -315,7 +315,7 @@ function StudentForm({
         )}
       </div>
       {editing && (
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-outline">
           Admission no cannot be changed. UpdateStudentDto does not accept it.
         </p>
       )}
@@ -323,14 +323,14 @@ function StudentForm({
         <button
           type="submit"
           disabled={busy || !admissionNo.trim() || !fullName.trim()}
-          className="rounded bg-[#4F46E5] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded bg-primary px-3 py-1.5 text-sm text-on-primary disabled:opacity-50"
         >
           {busy ? 'Saving…' : editing ? 'Save changes' : 'Add student'}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          className="rounded border border-outline px-3 py-1.5 text-sm text-on-surface-variant hover:bg-surface"
         >
           Cancel
         </button>
@@ -356,14 +356,14 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium text-slate-600">{label}</span>
+      <span className="text-xs font-medium text-on-surface-variant">{label}</span>
       <input
         type={type}
         value={value}
         disabled={disabled}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-100"
+        className="mt-1 w-full rounded border border-outline px-3 py-1.5 text-sm disabled:bg-surface-container"
       />
     </label>
   );

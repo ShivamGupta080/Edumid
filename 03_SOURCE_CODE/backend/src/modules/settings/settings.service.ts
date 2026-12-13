@@ -64,3 +64,41 @@ export class SettingsService {
     return { key: res.rows[0].key, value: res.rows[0].value };
   }
 }
+
+// ───────── P1-3 §20.8 / D8 — parent/student settings + photo approval gate ─────────
+export const D8_SETTINGS = {
+  parentPhotoUpload: 'parents.photo_upload',
+  parentCorrection: 'parents.correction',
+  studentPhotoUpload: 'students.photo_upload',
+  studentCorrection: 'students.correction',
+} as const;
+
+/**
+ * Owner-recorded DEFAULT: ON (C23/C29 + D6=A). A parent/student self-service
+ * channel is enabled unless the Principal explicitly turns it off. Stored in the
+ * existing `settings` table as a client-scoped row: value = {enabled:true|false}.
+ * These are pure helpers (take a pool) so callers avoid SettingsService DI/module
+ * coupling — no constructor change, no spec ripple.
+ */
+export async function clientSettingEnabled(pool: Pool, clientId: string, key: string, defaultValue = true): Promise<boolean> {
+  const r = await pool.query(
+    `SELECT value FROM settings WHERE scope='client' AND scope_id=$1 AND role_key IS NULL AND key=$2 LIMIT 1`,
+    [clientId, key],
+  );
+  const v = r.rows[0]?.value;
+  return typeof v === 'object' && v !== null && v.enabled === false ? false : defaultValue;
+}
+
+/** Principal toggles one D8 channel for their school (client scope, role_key NULL). */
+export async function upsertClientSetting(pool: Pool, clientId: string, key: string, value: { enabled: boolean }, updatedBy: string | null) {
+  const r = await pool.query(
+    `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+     VALUES ('client', $1, NULL, $2, $3::jsonb, $4)
+     ON CONFLICT (scope, COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid),
+                  COALESCE(role_key,''), key)
+     DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()
+     RETURNING key, value`,
+    [clientId, key, JSON.stringify(value), updatedBy],
+  );
+  return r.rows[0];
+}

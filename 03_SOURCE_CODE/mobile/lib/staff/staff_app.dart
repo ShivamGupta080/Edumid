@@ -8,6 +8,7 @@ import 'gate_scan_screen.dart';
 import 'staff_data.dart';
 import 'staff_ops.dart';
 import 'staff_screens.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Staff app — a faithful port of the EdumID
 /// `staff_app_prototype.html` (A–E, 22 routes) using the shared M3 toolkit.
@@ -40,7 +41,7 @@ class _StaffAppState extends State<StaffApp> {
     'home', 'datahome', 'tasks', 'students', 'student', 'invoices', 'invoice',
     'routes', 'route', 'manifest', 'gate', 'corrections', 'notices',
     'schedule', 'staffid', 'notifications', 'profile', 'more', 'gallery',
-    'products', 'product', 'social',
+    'products', 'product', 'social', 'myvcard',
   ];
 
   String _route = 'home';
@@ -134,13 +135,17 @@ class _StaffAppState extends State<StaffApp> {
   }
 
   Widget _body() => switch (_route) {
-        'home' => StaffHomeScreen(onOpen: _go),
-        'datahome' => StaffDataHomeScreen(onOpen: _go),
+        'home' => StaffHomeScreen(api: widget.api, onOpen: _go),
+        'datahome' => StaffDataHomeScreen(api: widget.api, onOpen: _go),
         'tasks' => StaffTasksScreen(onBlocked: _blocked),
-        'students' => StaffStudentsScreen(onOpenStudent: _openStudent),
+        'students' =>
+          StaffStudentsScreen(api: widget.api, onOpenStudent: _openStudent),
         'student' => StaffStudentDetailScreen(
-            studentId: _studentId, onBlocked: _blocked),
+            api: widget.api,
+            studentId: _studentId,
+            onBlocked: _blocked),
         'invoices' => StaffInvoicesScreen(
+            api: widget.api,
             onOpenInvoice: (id) {
               _invoiceId = id;
               _go('invoice');
@@ -158,11 +163,14 @@ class _StaffAppState extends State<StaffApp> {
             onOpenManifest: () => _go('manifest'),
             onBlocked: _blocked),
         'corrections' => StaffCorrectionsScreen(onBlocked: _blocked),
-        'notices' => const StaffNoticesScreen(),
+        'notices' => StaffNoticesScreen(api: widget.api, onBlocked: _blocked),
         'schedule' => const StaffScheduleScreen(),
-        'staffid' => StaffStaffIdScreen(onBlocked: _blocked),
-        'notifications' => StaffNotificationsScreen(onBlocked: _blocked),
+        'staffid' => StaffStaffIdScreen(
+            onBlocked: _blocked, api: widget.api),
+        'notifications' =>
+          StaffNotificationsScreen(api: widget.api, onBlocked: _blocked),
         'profile' => StaffProfileScreen(api: widget.api, onBlocked: _blocked),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'more' => StaffMoreScreen(onOpen: _go, onSignOut: _signOut),
         'gallery' => StaffGalleryScreen(
             onOpenProduct: (id) {
@@ -179,7 +187,7 @@ class _StaffAppState extends State<StaffApp> {
         'product' => StaffProductScreen(productId: _productId, onBlocked: _blocked),
         'social' => StaffSocialScreen(onBlocked: _blocked),
         // 'gate' / 'manifest' are pushed whole in [_go]; fall back to home.
-        _ => StaffHomeScreen(onOpen: _go),
+        _ => StaffHomeScreen(api: widget.api, onOpen: _go),
       };
 
   void _openStudent(String id) {

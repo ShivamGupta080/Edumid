@@ -7,6 +7,8 @@ import { uniquePhone } from './helpers/unique';
 
 /** M4 — templates + immutable versions + proofs (C8/C81/C36) e2e. */
 describe('M4 templates & proofs (e2e)', () => {
+  // cold first connection (createApp + argon2 + pool spin-up) can exceed jest's 5s default — see e2e skill
+  jest.setTimeout(60000);
   let app: INestApplication;
   let pool: Pool;
   const password = 'Str0ngPass!23';

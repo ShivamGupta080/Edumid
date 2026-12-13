@@ -82,6 +82,26 @@ export class DeliveriesService {
       throw new BadRequestException({ code: 'BAD_QTY', message: `qty must be 1..${remaining}` });
     }
 
+    // G7 (owner-authorized advance feature): a single-student shipment must
+    // belong to a student of THIS order's project, and ships exactly 1 card.
+    if (dto.student_id) {
+      const stu = await this.pool.query(
+        `SELECT s.id FROM students s
+          JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
+         WHERE s.id = $1 AND s.deleted_at IS NULL AND c.project_id = $2`,
+        [dto.student_id, order.project_id],
+      );
+      if (!stu.rows[0]) {
+        throw new BadRequestException({
+          code: 'STUDENT_NOT_IN_ORDER_PROJECT',
+          message: 'student_id must be a student of a class in this order\'s project',
+        });
+      }
+      if (qty !== 1) {
+        throw new BadRequestException({ code: 'BAD_QTY', message: 'single-student shipment requires qty=1' });
+      }
+    }
+
     // Hand off to the channel gateway (Shiprocket API scope — manual fallback).
     const gateway: DeliveryGateway = gatewayForChannel(dto.channel, this.shiprocket);
     const gwResult = await gateway.createShipment({
@@ -96,15 +116,15 @@ export class DeliveriesService {
       `INSERT INTO shipments
          (print_order_id, channel_code, carrier_name, tracking_no, awb_no, shiprocket_order_id,
           dispatch_date, dispatched_qty, pending_qty, status, receiver_type, parcel_details,
-          courier_status, shipped_at, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,now(),$7,$8,$9,$10,$11,$12,now(),$13)
-       RETURNING id, channel_code, tracking_no, dispatched_qty, pending_qty, status`,
+          courier_status, shipped_at, created_by, student_id)
+       VALUES ($1,$2,$3,$4,$5,$6,now(),$7,$8,$9,$10,$11,$12,now(),$13,$14)
+       RETURNING id, channel_code, tracking_no, dispatched_qty, pending_qty, status, student_id`,
       [orderId, dto.channel, dto.carrier_name ?? null, dto.tracking_no ?? gwResult.trackingNo ?? null,
        dto.awb_no ?? gwResult.awbNo ?? null, gwResult.externalId ?? null,
        qty, remaining - qty,
        remaining - qty === 0 ? 'dispatched' : 'partially_dispatched',
        dto.receiver_type ?? null, JSON.stringify(dto.parcel_details ?? {}),
-       gwResult.courierStatus ?? 'dispatched', user.sub],
+       gwResult.courierStatus ?? 'dispatched', user.sub, dto.student_id ?? null],
     );
 
     await this.logEvent(ship.rows[0].id, user, 'dispatched', qty, dto.note ?? null, {
@@ -168,9 +188,9 @@ export class DeliveriesService {
         throw new BadRequestException({ code: 'BAD_ISSUE_TYPE' });
       }
       const issue = await this.pool.query(
-        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_received, issue_type, note, actor_id)
-         VALUES ($1,$2,'report_issue',NULL,$3,$4,$5) RETURNING id`,
-        [shipmentId, dto.level ?? 'principal', dto.issue_type, dto.note ?? null, user.sub],
+        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_received, issue_type, recipient_name, recipient_role, note, actor_id)
+         VALUES ($1,$2,'report_issue',NULL,$3,$4,$5,$6,$7) RETURNING id`,
+        [shipmentId, dto.level ?? 'principal', dto.issue_type, dto.recipient_name ?? null, dto.recipient_role ?? null, dto.note ?? null, user.sub],
       );
       // C26: issues create linked complaints / replacement requests. Order stays open.
       await this.logEvent(shipmentId, user, 'reported_issue', dto.qty ?? null, dto.note ?? null, {
@@ -186,6 +206,13 @@ export class DeliveriesService {
         `UPDATE shipments SET received_qty = dispatched_qty, status = 'delivered',
                 delivered_at = COALESCE(delivered_at, now()), updated_at = now() WHERE id = $1`,
         [shipmentId],
+      );
+      // G1 (spec §7/§13.C): record the named school recipient — this is the
+      // receipt acknowledgement that school_receipt_confirmed derives from.
+      await this.pool.query(
+        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_received, recipient_name, recipient_role, note, actor_id)
+         VALUES ($1,$2,'confirm_full',$3,$4,$5,$6,$7)`,
+        [shipmentId, dto.level ?? 'principal', ship.dispatched_qty, dto.recipient_name ?? null, dto.recipient_role ?? null, dto.note ?? null, user.sub],
       );
       await this.logEvent(shipmentId, user, 'full_receipt', ship.dispatched_qty, dto.note ?? null, { level: dto.level ?? 'principal' });
       await this.audit(user, 'receipt.confirmed_full', `shipment:${shipmentId}`, ship.project_id, { level: dto.level ?? 'principal' });
@@ -206,6 +233,12 @@ export class DeliveriesService {
         `UPDATE shipments SET received_qty = $2, status = $3, updated_at = now() WHERE id = $1`,
         [shipmentId, newReceived, status],
       );
+      // G1 (spec §7/§13.C): record the named school recipient for partial receipt.
+      await this.pool.query(
+        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_received, recipient_name, recipient_role, note, actor_id)
+         VALUES ($1,$2,'confirm_partial',$3,$4,$5,$6,$7)`,
+        [shipmentId, dto.level ?? 'principal', qty, dto.recipient_name ?? null, dto.recipient_role ?? null, dto.note ?? null, user.sub],
+      );
       await this.logEvent(shipmentId, user, 'partial_receipt', qty, dto.note ?? null, { level: dto.level ?? 'principal', received: newReceived });
       await this.audit(user, 'receipt.confirmed_partial', `shipment:${shipmentId}`, ship.project_id, { qty_received: qty });
       void req;
@@ -224,9 +257,9 @@ export class DeliveriesService {
         [shipmentId, newDistributed],
       );
       await this.pool.query(
-        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_distributed, note, actor_id)
-         VALUES ($1,$2,'distribute',$3,$4,$5)`,
-        [shipmentId, dto.level ?? 'teacher', qty, dto.note ?? null, user.sub],
+        `INSERT INTO delivery_receipts (shipment_id, level, action, qty_distributed, recipient_name, recipient_role, note, actor_id)
+         VALUES ($1,$2,'distribute',$3,$4,$5,$6,$7)`,
+        [shipmentId, dto.level ?? 'teacher', qty, dto.recipient_name ?? null, dto.recipient_role ?? null, dto.note ?? null, user.sub],
       );
       await this.logEvent(shipmentId, user, 'distributed', qty, dto.note ?? null, { level: dto.level ?? 'teacher', distributed: newDistributed });
       await this.audit(user, 'receipt.distributed', `shipment:${shipmentId}`, ship.project_id, { qty });
@@ -307,6 +340,7 @@ export class DeliveriesService {
   }
 
   private async getScopedOrder(user: AuthedUser, orderId: string) {
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const res = await this.pool.query(
       `SELECT o.*, p.id AS project_id, p.client_id FROM print_orders o
        JOIN projects p ON p.id = o.project_id
@@ -318,6 +352,7 @@ export class DeliveriesService {
   }
 
   private async getScopedShipment(user: AuthedUser, shipmentId: string) {
+    this.assertUuidId(shipmentId, 'SHIPMENT_NOT_FOUND');
     // Vendor side (dispatch/PM): shipment's order belongs to the caller's vendor.
     // Client side (Principal/Teacher receipt): shipment's order project client
     // is the caller's client.
@@ -332,6 +367,18 @@ export class DeliveriesService {
       [shipmentId, user.vendor ?? '00000000-0000-0000-0000-000000000000', user.client ?? '00000000-0000-0000-0000-000000000000'],
     );
     return res.rows[0] ?? null;
+  }
+
+  /**
+   * UUID-format guard (empty-not-leak convention — D-16). A garbage / non-UUID
+   * `:id` must 404 BEFORE it reaches `WHERE id = $N`; a raw id raises Postgres
+   * `22P02 invalid input syntax for type uuid` → 500. Mirrors tasks/reprint/
+   * complaints `assertUuidId` (guard-first). Throws the caller's NOT_FOUND code.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
   }
 
   private async logEvent(shipmentId: string, user: AuthedUser, event: string, qty: number | null, note: string | null, meta: Record<string, unknown>) {
@@ -362,6 +409,9 @@ export interface DispatchDto {
   awb_no?: string;
   qty?: number;
   receiver_type?: string;
+  // G7 (owner-authorized advance feature): scope this shipment to ONE student.
+  // NULL = batch/client shipment (whole class), as before.
+  student_id?: string;
   recipient?: { name: string; phone: string; address?: string; pincode?: string; city?: string; state?: string };
   parcel?: { weight_g?: number; length_cm?: number; width_cm?: number; height_cm?: number };
   parcel_details?: Record<string, unknown>;
@@ -374,10 +424,13 @@ export interface TrackingDto {
   note?: string;
 }
 export interface ReceiptDto {
-  action: 'confirm_full' | 'confirm_partial' | 'distribute' | 'report_issue';
-  level?: string;           // vendor|principal|teacher|sub_vendor
-  qty_received?: number;
+  action?: 'report_issue' | 'confirm_full' | 'confirm_partial' | 'distribute';
+  level?: string;
+  issue_type?: string;
   qty?: number;
-  issue_type?: string;      // missing|damaged|misprinted
+  qty_received?: number;
+  // G1 (spec §7/§13.C): optional named school recipient captured on receipt.
+  recipient_name?: string;
+  recipient_role?: string;
   note?: string;
 }

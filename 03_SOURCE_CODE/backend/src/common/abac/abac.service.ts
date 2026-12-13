@@ -26,23 +26,23 @@ export class AbacService {
 
   /** Campuses (client ids) the user may act on. super_principal = all its campuses. */
   async campusesFor(user: AuthedUser): Promise<string[]> {
-    if (user.client) return [user.client];
-    if (user.role === 'super_principal' || user.role === 'admin' || user.role === 'super_admin') {
-      // Platform/parent oversight: campus set from assignment table (admin/super principal).
-      const res = await this.pool.query(
-        `SELECT client_id FROM user_campuses WHERE user_id = $1`,
-        [user.sub],
-      );
-      if (res.rows.length > 0) return res.rows.map((r) => r.client_id as string);
-      // Super Principal/admin with no explicit campus rows → cross-campus oversight
-      // is granted via platform scope, not an empty campus set.
-      return [];
-    }
+    // Multi-campus assignment is authoritative when present: a campus-owner super
+    // principal keeps a primary client_id AND a user_campuses set — prefer the full
+    // set (owner decision 2026-12-11 run 64: SP sees ALL its own campuses). This
+    // feeds both RBAC scoping and the `edumid.campus` RLS GUC. Cross-institution
+    // stays denied because the set only ever holds ASSIGNED campuses (C22 intact).
     const res = await this.pool.query(
       `SELECT client_id FROM user_campuses WHERE user_id = $1`,
       [user.sub],
     );
-    return res.rows.map((r) => r.client_id as string);
+    if (res.rows.length > 0) return res.rows.map((r) => r.client_id as string);
+    if (user.client) return [user.client];
+    // Super Principal/admin with no explicit campus rows and no client → platform
+    // scope, not an empty campus set.
+    if (user.role === 'super_principal' || user.role === 'admin' || user.role === 'super_admin') {
+      return [];
+    }
+    return [];
   }
 
   /** Classes the user may act on. Empty for roles not class-scoped. */

@@ -107,6 +107,45 @@ export class FlowsService {
     return 0;
   }
 
+  /**
+   * §D-021 school-scope authenticator. Returns true when the account is
+   * school-scoped and the supplied school code / admission number are valid
+   * (or nothing school-scoped was supplied). Returns false on any mismatch —
+   * callers translate that into a generic AUTH_INVALID so no oracle is leaked.
+   * Only school-scoped accounts (`client_id` set) are checked; vendor/platform
+   * accounts pass unconditionally (a supplied code is not a credential for them).
+   * The admission number is optional and only validated for the `student` role
+   * on the account's OWN campus (cross-campus/unknown = false, i.e. generic
+   * invalid), so an un-imported roster row never blocks a real login.
+   */
+  private async schoolScopeValid(
+    user: { id: string; client_id: string | null },
+    schoolCode?: string,
+    admissionNo?: string,
+  ): Promise<boolean> {
+    if (schoolCode && user.client_id) {
+      const school = await this.pool.query(
+        `SELECT school_code FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+        [user.client_id],
+      );
+      const expected = school.rows[0]?.school_code;
+      if (!expected || expected.trim().toUpperCase() !== schoolCode.trim().toUpperCase()) {
+        return false;
+      }
+    }
+    if (admissionNo && user.client_id) {
+      const roleKey = await this.resolveRole(user.id);
+      if (roleKey === 'student') {
+        const st = await this.pool.query(
+          `SELECT 1 FROM students WHERE client_id = $1 AND admission_no = $2 AND deleted_at IS NULL LIMIT 1`,
+          [user.client_id, admissionNo.trim()],
+        );
+        if ((st.rowCount ?? 0) === 0) return false;
+      }
+    }
+    return true;
+  }
+
   /** Record a password failure; soft-lock at the threshold (§4.4). */
   private async recordFailure(identifier: string): Promise<void> {
     const key = identifier.toLowerCase();
@@ -163,7 +202,7 @@ export class FlowsService {
       { expiresIn: accessTtl },
     );
     const refreshToken = await this.createSession(user.id, meta);
-    return { accessToken, refreshToken, role: roleKey, userId: user.id };
+    return { accessToken, refreshToken, role: roleKey, userId: user.id, clientId: user.client_id };
   }
 
   private async createSession(userId: string, meta: { ip?: string; userAgent?: string }): Promise<string> {
@@ -182,11 +221,15 @@ export class FlowsService {
   /**
    * §4.2 login with an arbitrary identifier (mobile / User ID / email) + password.
    * Returns either a token pair, or (when MFA is enabled) a signed MFA challenge.
+   * §D-021: when `schoolCode` is supplied and the account is school-scoped, the code
+   * must match the campus `clients.school_code`; a mismatch is a generic invalid.
    */
   async loginWithIdentifier(
     identifier: string,
     password: string,
     meta: { ip?: string; userAgent?: string },
+    schoolCode?: string,
+    admissionNo?: string,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
     // §4.2 step 2: rate limit before touching the DB.
     const lockMinutes = await this.checkIdentifierLock(identifier);
@@ -224,6 +267,15 @@ export class FlowsService {
     if (user.status !== 'active') {
       // Pending / deactivated / etc.
       throw new UnauthorizedException({ code: 'AUTH_PENDING', message: 'Your account is awaiting approval or activation.' });
+    }
+
+    // §D-021: School Code authenticator — checked only AFTER password + status pass,
+    // so a wrong code yields the same generic invalid as a wrong password (no oracle).
+    // Only school-scoped accounts (client_id) are checked; vendor/platform accounts
+    // are unaffected (a supplied code is not a credential for them).
+    if (!(await this.schoolScopeValid(user, schoolCode, admissionNo))) {
+      await this.recordFailure(identifier);
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     await this.clearFailures(identifier);
 
@@ -343,10 +395,17 @@ export class FlowsService {
   async requestLoginOtp(
     identifier: string,
     ip?: string,
+    schoolCode?: string,
+    admissionNo?: string,
   ): Promise<{ ok: true; cooldownSeconds: number; mobileMasked: string; devCode?: string } | { ok: false; code: string; message: string }> {
     const found = await this.lookupByIdentifier(identifier);
     if (!found) {
       // Neutral: do not reveal whether the identifier exists (§4.3 / T-02).
+      return { ok: false, code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID };
+    }
+    // §D-021: same school-scope authenticator as the password path. A mismatch
+    // returns the generic invalid so no oracle is leaked.
+    if (!(await this.schoolScopeValid(found.row, schoolCode, admissionNo))) {
       return { ok: false, code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID };
     }
     const mobile = found.kind === 'mobile' ? normalizeIdentifier(identifier).value : await this.mobileForUser(found.row.id);
@@ -369,9 +428,15 @@ export class FlowsService {
     identifier: string,
     code: string,
     meta: { ip?: string; userAgent?: string },
+    schoolCode?: string,
+    admissionNo?: string,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
     const found = await this.lookupByIdentifier(identifier);
     if (!found) {
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
+    }
+    // §D-021: same school-scope authenticator as the password path.
+    if (!(await this.schoolScopeValid(found.row, schoolCode, admissionNo))) {
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     const mobile = found.kind === 'mobile' ? normalizeIdentifier(identifier).value : await this.mobileForUser(found.row.id);

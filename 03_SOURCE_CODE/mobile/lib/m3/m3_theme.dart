@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 ///
 /// The EdumID mobile prototypes use `material_color_utilities.js` — the exact
 /// same tonal-spot algorithm as Flutter's [ColorScheme.fromSeed] — with the
-/// approved brand seed `#4F46E5`. So seeding here reproduces the prototype's
-/// `--md-*` tokens 1:1.
+/// app-prototype brand seed `#4F5BFF` (EdumID-App-Prototype.html). So seeding
+/// here reproduces the prototype's `--md-*` tokens 1:1.
 ///
 /// ENHANCED DESIGN: the contract asks for a BIGGER type scale (~15-20% up
 /// from the prototype's 24/14/12) and VIBRANT surfaces (hero = gradient,
@@ -16,8 +16,9 @@ import 'package:flutter/material.dart';
 class M3Theme {
   M3Theme._();
 
-  /// Approved EdumID brand seed (prototype `--md-source` / seedColor).
-  static const int edumidSeed = 0xFF4F46E5;
+  /// Approved EdumID app-prototype seed (EdumID-App-Prototype.html `--md-source`
+  /// / seedColor). Same tonal-spot algorithm → 1:1 token match.
+  static const int edumidSeed = 0xFF4F5BFF;
 
   static ThemeData fromSeed({int seed = edumidSeed}) {
     final scheme = ColorScheme.fromSeed(seedColor: Color(seed));

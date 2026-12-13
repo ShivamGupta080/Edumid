@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
-import 'accountant/accountant_app.dart';
+import 'accountant_web_only_screen.dart';
 import 'coordinator/coordinator_app.dart';
 import 'designer/designer_app.dart';
 import 'driver/driver_app.dart';
@@ -82,23 +82,29 @@ class RoleRouter {
         return TeacherApp(api: api);
       case 'school_admin':
       case 'principal':
-        return PrincipalApp(api: api);
+        // Thread the server-resolved role so the home hero can render the
+        // prototype's role line (`.hero-sub`: "Principal · School Admin")
+        // instead of repeating the school name.
+        return PrincipalApp(api: api, role: role);
       case 'vice_principal':
-        return VicePrincipalApp(api: api);
+        return VicePrincipalApp(api: api, role: role);
       case 'super_principal':
-        return SuperPrincipalApp(api: api);
+        // Thread the server-resolved role so the dashboard hero can render the
+        // prototype's role line (`.hero-sub`: "Super Principal · Group Head").
+        return SuperPrincipalApp(api: api, role: role);
       case 'staff':
         return StaffApp(api: api);
       case 'school_accountant':
-        // School Accountant (C15, amended by D-ACCOUNTANT-MOBILE): school-side
-        // billing. LIVE wires are `GET /client/invoices` (+ derived KPIs); the
-        // settlement/expenses/periods/reconcile/P&L screens are honest-blocked
-        // vendor/platform finance (C83/C85/C77) and payment actions are
-        // gateway-webhook-only (C87/BR-090). See accountant_app.dart.
+        // School Accountant (C15) — WEB-ONLY per owner decision §20.5 (D5,
+        // 9 Dec 2026, verbatim "a"). The mobile Accountant app was REMOVED;
+        // an Accountant signing in on mobile is routed to a clear
+        // "use the web console" notice. Functions are covered by the web
+        // console `03_SOURCE_CODE/web/src/app/accountant/` (dashboard +
+        // invoices) — web coverage kept intact (no delete-without-replace).
         // NOTE: the role key is `school_accountant` — the backend reserves
         // `accountant` for the C70 vendor refund processor (docs-wallet.service.ts
         // REFUND_PROCESSOR_ROLES), so the school role must NOT reuse it.
-        return AccountantApp(api: api);
+        return AccountantWebOnlyScreen(role: role);
       case 'school_coordinator':
         return CoordinatorApp(api: api);
       case 'operator':

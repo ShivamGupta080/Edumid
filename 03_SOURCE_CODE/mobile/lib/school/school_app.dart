@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import '../principal/principal_addclass.dart';
 import '../principal/principal_extras.dart';
 import '../principal/principal_forms.dart';
 import '../principal/principal_home.dart';
+import '../principal/principal_home_metrics.dart';
 import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
+import 'school_live.dart';
 import 'school_theme.dart';
 
 /// Config for a single-campus school role app.
@@ -31,17 +34,25 @@ class SchoolRoleConfig {
 ///
 /// LIVE: the shell threads a real [Api] and wires every screen whose
 /// school-scoped endpoint the role may call (verified server-side: each route
-/// is client-scoped and the role holds the client tenant). Screens / actions
-/// with NO confirmed endpoint or permission render the honest blocked state
-/// (R-1/R-2 — never a fake success, never a dead button, never invented
-/// permission). Proof sign-off (needs an ACTIVE `proof.approve` delegation)
-/// and settings save (needs `settings.manage`) are honest-blocked here because
-/// the VP role seed grants `settings.view` but not `settings.manage`, and
-/// sign-off is delegation-gated by AbacGuard.
+/// is client-scoped and the role holds the client tenant; the Vice Principal
+/// is in the backend's SCHOOL_AUTHORITY_ROLES set). LIVE here: the dashboard,
+/// the roster/attendance/orders/etc. reads, Projects (GET /school/projects)
+/// and the Add Class / Add Teacher / Add Staff flows (POST /school/classes,
+/// /school/teachers, /school/staff). Screens / actions with NO confirmed
+/// endpoint or permission render the honest blocked state (R-1/R-2 — never a
+/// fake success, never a dead button, never invented permission). Proof
+/// sign-off (needs an ACTIVE `proof.approve` delegation — the VP is NOT a
+/// native authority), settings save (needs `settings.manage`) and User Access
+/// (GET /school/access is NATIVE-authority-only, NOT_DELEGATOR) are
+/// honest-blocked here because the VP holds `settings.view` but not
+/// `settings.manage`, sign-off is delegation-gated by AbacGuard, and access
+/// states cannot be read by a non-native role.
 class SchoolApp extends StatefulWidget {
-  const SchoolApp({super.key, required this.config, required this.api});
+  const SchoolApp(
+      {super.key, required this.config, required this.api, this.role});
   final SchoolRoleConfig config;
   final Api api;
+  final String? role;
 
   @override
   State<SchoolApp> createState() => _SchoolAppState();
@@ -52,9 +63,17 @@ class _SchoolAppState extends State<SchoolApp> {
   String _productId = 'p1';
   final List<String> _stack = [];
 
+  /// Prototype role line (never hard-coded on screen; derived from the
+  /// server-resolved role key so the hero stays honest across roles).
+  String? get _roleLabel => switch (widget.role?.toLowerCase()) {
+        'vice_principal' || 'vp' => 'Vice Principal · Deputy to Principal',
+        _ => null,
+      };
+
   /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
+  /// Matches the prototype NAV: Home / Data / Attendance / Correction requests.
   static const List<String> _core = [
-    'principal', 'students', 'attendance', 'proofs',
+    'principal', 'datahome', 'attendance', 'proofs',
   ];
 
   /// Full screen inventory (prototype SCREENS, minus the role's nav ids).
@@ -81,6 +100,7 @@ class _SchoolAppState extends State<SchoolApp> {
     'settings': 'Settings',
     'profile': 'Profile',
     'classes': 'Classes',
+    'addclass': 'Add Class',
     'teachers': 'Teachers',
     'staff': 'Staff',
     'transport': 'Transport',
@@ -98,6 +118,8 @@ class _SchoolAppState extends State<SchoolApp> {
     'requests': 'Requests',
     'newrequest': 'New Request',
     'newstudent': 'New Student',
+    'newteacher': 'Add Teacher',
+    'newstaff': 'Add Staff',
     'checkout': 'Checkout',
     'formset': 'Form Set',
     'invoices': 'Invoices',
@@ -157,7 +179,8 @@ class _SchoolAppState extends State<SchoolApp> {
   Widget _bodyFor(String id) {
     switch (id) {
       case 'principal':
-        return _VpHomeHost(api: widget.api, onOpen: _go);
+        return _VpHomeHost(
+            api: widget.api, onOpen: _go, roleLabel: _roleLabel);
       case 'students':
         return _VpLiveList(
           api: widget.api,
@@ -192,31 +215,25 @@ class _SchoolAppState extends State<SchoolApp> {
       case 'classes':
         return ClassesScreen(
           api: widget.api,
-          onAddClass: () => _blockedAction(
-            'Add Class',
-            'POST /school/classes is client-scoped (Vice Principal permitted), '
-                'but the VP prototype has no Add Class screen — class creation '
-                'is a Principal-side flow.',
-          ),
+          onAddClass: () => _go('addclass'),
         );
+      case 'addclass':
+        return AddClassScreen(api: widget.api);
       case 'teachers':
         return TeachersScreen(
           api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Teacher',
-            'POST /school/teachers is client-scoped, but the VP prototype has '
-                'no Add Teacher screen — teacher creation is Principal-side.',
-          ),
+          onAdd: () => _go('newteacher'),
         );
+      case 'newteacher':
+        return NewMemberScreen(
+            api: widget.api, kind: 'teacher', onDone: _back);
       case 'staff':
         return StaffScreen(
           api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Staff',
-            'POST /school/staff is client-scoped, but the VP prototype has no '
-                'Add Staff screen — staff creation is Principal-side.',
-          ),
+          onAdd: () => _go('newstaff'),
         );
+      case 'newstaff':
+        return NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back);
       case 'transport':
         return TransportScreen(api: widget.api);
       case 'reports':
@@ -244,6 +261,14 @@ class _SchoolAppState extends State<SchoolApp> {
         return FormsetScreen(api: widget.api);
       case 'newstudent':
         return NewStudentScreen(api: widget.api, onDone: _back);
+      // ── LIVE: confirmed client-scoped endpoint for the Vice Principal ────
+      case 'projects':
+        // GET /school/projects (client-scoped, NO permission gate, no native
+        // authority check) — the school's design templates (master designs).
+        // The prototype's client-project stage stats are not exposed by this
+        // endpoint and render as the honest em-dash (C28), never a fabricated
+        // count.
+        return SchoolProjectsScreen(api: widget.api);
       // ── No confirmed school-scoped endpoint for the Vice Principal ──────
       case 'data':
       case 'datahome':
@@ -253,11 +278,18 @@ class _SchoolAppState extends State<SchoolApp> {
               'Vice Principal; it is a Principal-managed tracker. Use Students '
               'for the live roster.',
         );
-      case 'projects':
+      case 'access':
+        // GET /school/access is NATIVE campus-authority only — the service
+        // throws 403 NOT_DELEGATOR for a non-native role (the Vice Principal),
+        // so access states can be neither read nor governed. Honest-blocked
+        // (R-1/R-2), never a fake read.
+        return VpBlockedScreen(
+          title: 'Access',
+          reason: _blockedReason('access'),
+        );
       case 'studio':
       case 'pupdates':
       case 'social':
-      case 'access':
       case 'activity':
       case 'purchase':
       case 'requests':
@@ -280,8 +312,9 @@ class _SchoolAppState extends State<SchoolApp> {
   String _blockedReason(String id) {
     switch (id) {
       case 'projects':
-        return 'Projects are managed on the web portal — no client-scoped '
-            'school endpoint exists for this prototype screen (R-1).';
+        // No longer reached — Projects is LIVE (GET /school/projects). Kept
+        // for a defensive fallback only.
+        return 'Projects are LIVE on GET /school/projects (client-scoped).';
       case 'studio':
         return 'Card Design Studio is a web-portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -292,8 +325,10 @@ class _SchoolAppState extends State<SchoolApp> {
         return 'Growth posts are authored on the web portal — no client-scoped '
             'school endpoint (R-1).';
       case 'access':
-        return 'User access / roles are managed on the web portal — no '
-            'client-scoped school endpoint for the Vice Principal (R-1).';
+        return 'GET /school/access is NATIVE campus-authority only — the '
+            'service throws 403 NOT_DELEGATOR for a non-native role. The Vice '
+            'Principal is not a native campus authority, so access states '
+            'cannot be read or governed (R-1/R-2).';
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -332,9 +367,11 @@ class _SchoolAppState extends State<SchoolApp> {
           body: _bodyFor(_current),
           bottomNavigationBar: NavigationBar(
             selectedIndex:
-                _core.contains(_current) ? _core.indexOf(_current) : 3,
+                _core.contains(_current) ? _core.indexOf(_current) : 4,
             onDestinationSelected: (i) {
-              if (i == 3) {
+              // Last destination is the More sheet; the first _core.length
+              // are real routes. Guard against index drift (M3 caps at 5).
+              if (i >= _core.length) {
                 _openMore();
               } else {
                 _go(_core[i]);
@@ -342,11 +379,11 @@ class _SchoolAppState extends State<SchoolApp> {
             },
             destinations: const [
               NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.school), label: 'Students'),
+              NavigationDestination(icon: Icon(Icons.storage), label: 'Data'),
               NavigationDestination(
                   icon: Icon(Icons.fact_check), label: 'Attendance'),
               NavigationDestination(
-                  icon: Icon(Icons.verified_user), label: 'Proofs'),
+                  icon: Icon(Icons.verified_user), label: 'Correction requests'),
               NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
             ],
           ),
@@ -360,9 +397,11 @@ class _SchoolAppState extends State<SchoolApp> {
 /// passes them to the presentational [PrincipalHomeScreen], surfacing
 /// loading / error / retry (contract-backed home numbers, client-scoped).
 class _VpHomeHost extends StatefulWidget {
-  const _VpHomeHost({required this.api, required this.onOpen});
+  const _VpHomeHost(
+      {required this.api, required this.onOpen, this.roleLabel});
   final Api api;
   final ValueChanged<String> onOpen;
+  final String? roleLabel;
 
   @override
   State<_VpHomeHost> createState() => _VpHomeHostState();
@@ -371,6 +410,15 @@ class _VpHomeHost extends StatefulWidget {
 class _VpHomeHostState extends State<_VpHomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _students = const [];
+  List<dynamic> _classes = const [];
+  List<dynamic> _orders = const [];
+  List<dynamic> _shipments = const [];
+  List<dynamic> _reprints = const [];
+  List<dynamic> _complaints = const [];
+  List<dynamic> _drivers = const [];
+  List<dynamic> _attTrend = const [];
+  Map<String, dynamic> _attSummary = const {};
+  List<dynamic> _notices = const [];
   bool _loading = true;
   String? _error;
 
@@ -385,6 +433,10 @@ class _VpHomeHostState extends State<_VpHomeHost> {
       _loading = true;
       _error = null;
     });
+    // Aggregation: each contract read is independent — one endpoint's 403/[]
+    // must not blank the others. The core reads (overview / students) surface
+    // an error + Retry on failure; the optional reads fall back to an empty
+    // list (honest '—' / empty state), never a sample value (C28).
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
     String? err;
@@ -392,19 +444,58 @@ class _VpHomeHostState extends State<_VpHomeHost> {
       ov = await widget.api.schoolOverview();
     } catch (_) {
       ov = null;
+      err = 'Could not reach the school server. Check your connection and retry.';
     }
     try {
       st = await widget.api.schoolStudents();
     } catch (_) {
-      err = 'Could not reach the school server. Check your connection and retry.';
+      st = const [];
+      err = err ?? 'Could not reach the school server. Check your connection and retry.';
     }
+    final lists = await Future.wait<List<dynamic>>([
+      _safeList(widget.api.schoolClasses),
+      _safeList(widget.api.clientOrders),
+      _safeList(widget.api.clientShipments),
+      _safeList(widget.api.reprintRequests),
+      _safeList(widget.api.schoolComplaints),
+      _safeList(widget.api.transportDrivers),
+      _safeList(widget.api.schoolAttendanceTrend),
+      _safeList(widget.api.schoolNotices),
+    ]);
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
     if (!mounted) return;
     setState(() {
       _overview = ov;
       _students = st;
+      _classes = lists[0];
+      _orders = lists[1];
+      _shipments = lists[2];
+      _reprints = lists[3];
+      _complaints = lists[4];
+      _drivers = lists[5];
+      _attTrend = lists[6];
+      _notices = lists[7];
+      _attSummary = att;
       _loading = false;
       _error = err;
     });
+  }
+
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>> _safeMap(
+      Future<Map<String, dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const {};
+    }
   }
 
   @override
@@ -412,10 +503,23 @@ class _VpHomeHostState extends State<_VpHomeHost> {
     return RefreshIndicator(
       onRefresh: _load,
       child: PrincipalHomeScreen(
+        metrics: PrincipalHomeMetrics.from(
+          orders: _orders,
+          shipments: _shipments,
+          reprints: _reprints,
+          complaints: _complaints,
+          drivers: _drivers,
+        ),
         overview: _overview,
         students: _students,
+        classes: _classes,
+        attTrend: _attTrend,
+        attSummary: _attSummary,
+        projects: _orders,
+        notices: _notices,
         loading: _loading,
         error: _error,
+        roleLabel: widget.roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('students'),
         onOpenAttendance: () => widget.onOpen('attendance'),
@@ -433,6 +537,7 @@ class _VpHomeHostState extends State<_VpHomeHost> {
         onOpenTeachers: () => widget.onOpen('teachers'),
         onOpenStaff: () => widget.onOpen('staff'),
         onOpenTransport: () => widget.onOpen('transport'),
+        onQuickAction: widget.onOpen,
       ),
     );
   }

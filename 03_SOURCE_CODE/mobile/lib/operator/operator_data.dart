@@ -78,6 +78,8 @@ class OpJob {
     List<OpLogBatch>? log,
     this.completedAt,
     this.assignmentId,
+    this.stage,
+    this.deadline,
   }) : log = log ?? [];
 
   final String id;
@@ -95,6 +97,71 @@ class OpJob {
   final List<OpLogBatch> log;
   String? completedAt;
   final String? assignmentId; // C45 stage_assignment row (LIVE qty-log path)
+  final String? stage; // C45 stage_assignment.stage, honest '—' when null
+  final String? deadline; // endpoint has no schema column -> always null
+
+  /// Maps one `GET /ops/jobs` row to an `OpJob`. Uses ONLY the fields the
+  /// endpoint returns; anything absent renders the honest marker ('—') —
+  /// never fabricated. `status` is normalized to the prototype 3-state
+  /// vocabulary so the pill map stays honest.
+  factory OpJob.fromOps(Map<String, dynamic> m) {
+    final s = '${m['status'] ?? ''}';
+    return OpJob(
+      id: _req(m, 'orderNo'),
+      school: '—',
+      product: _req(m, 'designName'),
+      target: _num(m, 'qty'),
+      qty: _num(m, 'progress'),
+      status: normalizeStatus(s),
+      pmStart: s != 'queued',
+      prio: '—',
+      spec: const OpSpec(card: '—', material: '—', finish: '—',
+          instructions: '—', file: '—'),
+      setup: const [],
+      end: const [],
+      assignmentId: _opt(m, 'assignmentId'),
+      stage: _opt(m, 'stage'),
+      deadline: _opt(m, 'deadline'),
+    );
+  }
+
+  /// Backend `print_orders.status` -> prototype 3-state pill vocabulary.
+  /// Unknown values map to `queued` (renders the honest "Assigned" label)
+  /// rather than a fabricated one.
+  static String normalizeStatus(String s) => switch (s) {
+        'in_progress' || 'printing' || 'started' || 'running' => 'running',
+        'completed' || 'done' || 'successful' => 'done',
+        _ => 'queued',
+      };
+}
+
+String _req(Map<String, dynamic> m, String k) => '${m[k] ?? '—'}'.isEmpty
+    ? '—'
+    : '${m[k] ?? '—'}';
+
+String? _opt(Map<String, dynamic> m, String k) {
+  final s = '${m[k] ?? ''}';
+  return s.isEmpty ? null : s;
+}
+
+int _num(Map<String, dynamic> m, String k) =>
+    (m[k] is num) ? (m[k] as num).toInt() : (int.tryParse('${m[k]}') ?? 0);
+
+/// One honest state for the operator job list — exactly one is rendered at a
+/// time by [OpJobsStateView]: loading spinner / error + Retry / honest-empty
+/// (names the EXACT `meta.reason`) / the real rows.
+class OpJobsState {
+  const OpJobsState({
+    this.loading = false,
+    this.error,
+    this.reason,
+    this.jobs = const [],
+  });
+  final bool loading;
+  final String? error;
+  final String? reason;
+  final List<OpJob> jobs;
+  bool get isEmpty => jobs.isEmpty;
 }
 
 class OpIssue {

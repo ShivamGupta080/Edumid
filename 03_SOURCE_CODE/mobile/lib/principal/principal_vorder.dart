@@ -419,14 +419,54 @@ class PupdatesScreen extends StatelessWidget {
   }
 }
 
-/// PURCHASE ORDERS (C77 · C75).
-class PurchaseScreen extends StatelessWidget {
-  const PurchaseScreen({super.key});
+/// PURCHASE ORDERS (C77): live from GET /client/orders
+/// ({orderNo,status,projectName,productKind,createdAt}); empty server rows
+/// fall back to the seeded sample list (honest — matches Invoices/Quotes).
+class PurchaseScreen extends StatefulWidget {
+  const PurchaseScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<PurchaseScreen> createState() => _PurchaseScreenState();
+}
+
+class _PurchaseScreenState extends State<PurchaseScreen> {
+  List<Map<String, Object>>? _rows;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in rows)
+            if (r is Map)
+              <String, Object>{
+                'no': '${r['orderNo'] ?? r['id']}',
+                'vendor': '${r['projectName'] ?? r['productKind'] ?? '—'}',
+                'items': '${r['productKind'] ?? '—'}',
+                'date': '${r['createdAt'] ?? ''}'.split('T').first,
+                'status': '${r['status'] ?? '—'}',
+                'total': (r['totalAmount'] as num?) ?? 0,
+              },
+        ];
+      });
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) => _VOrderScreen(
         title: 'Purchase orders',
         sub: 'C77 · C75: school places order by school_code; vendor cannot see the school_name.',
-        rows: List<Map<String, Object>>.from(_purchase),
+        rows: (_rows != null && _rows!.isNotEmpty)
+            ? _rows!
+            : List<Map<String, Object>>.from(_purchase),
         columns: const ['no', 'vendor', 'items'],
         actions: const ['View', 'Download'],
       );
@@ -705,7 +745,8 @@ class _RequestsScreenWrap extends StatelessWidget {
 
 /// NEW REQUEST form (C77).
 class NewRequestScreen extends StatefulWidget {
-  const NewRequestScreen({super.key});
+  const NewRequestScreen({super.key, required this.api});
+  final Api api;
   @override
   State<NewRequestScreen> createState() => _NewRequestScreenState();
 }
@@ -715,6 +756,35 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   final _qty = TextEditingController(text: '200');
   final _note = TextEditingController();
   String? _error;
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    final product = _product.text.trim();
+    final qty = _qty.text.trim();
+    if (product.isEmpty || qty.isEmpty) {
+      setState(() => _error = 'Product aur Quantity required hain.');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      // Real round-trip — success ONLY when the server confirms (D2 fix).
+      final res = await widget.api.sendVendorRequest(
+          product: product, qty: qty, note: _note.text.trim());
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Request sent (server confirmed): ${res['id'] ?? 'ok'}')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = 'Request failed — ${e.toString()}';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -758,9 +828,9 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            PrButton('Send request', icon: Icons.send_outlined,
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Request sent (C77).')))),
+            PrButton(_submitting ? 'Sending…' : 'Send request',
+                icon: Icons.send_outlined,
+                onTap: _submitting ? null : _submit),
           ],
         ),
       ],

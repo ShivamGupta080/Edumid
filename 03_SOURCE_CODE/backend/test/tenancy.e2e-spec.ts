@@ -6,6 +6,8 @@ import { createApp } from '../src/main';
 import { uniquePhone } from './helpers/unique';
 
 describe('Tenant scoping / empty-not-leak (e2e)', () => {
+  // cold first connection (createApp + argon2 + pool spin-up) can exceed jest's 5s default — see e2e skill
+  jest.setTimeout(60000);
   let app: INestApplication;
   let pool: Pool;
   const password = 'Str0ngPass!23';

@@ -1,21 +1,112 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// EdumID mobile API client (M7). Talks to the NestJS backend /api/v1.
 /// Security: role/authorization is decided server-side; the app never trusts
 /// client-supplied role. The access token is held in memory; refresh token is
 /// kept in secure storage in production.
+///
+/// Session persistence (D-021): tokens are mirrored to [SharedPreferences]
+/// (localStorage on web, native prefs on Android/iOS) so an app restart or a
+/// browser refresh does NOT log the user out. On startup call [restoreSession]
+/// then [refreshSession] to re-validate server-side; if the refresh token is
+/// revoked/expired the session clears and the user lands on login again.
 class Api {
-  Api({this.baseUrl = 'http://192.168.29.233:3000/api/v1'});
+  static const _kAccess = 'session.accessToken';
+  static const _kRefresh = 'session.refreshToken';
+  static const _kRole = 'session.role';
+  static const _kUserId = 'session.userId';
+  static const _kClientId = 'session.clientId';
+
+  Api({this.baseUrl = 'https://edumid-production.up.railway.app/api/v1'});
   final String baseUrl;
   String? _accessToken;
   String? _refreshToken;
+  String? _cachedRole;
+  String? _clientId;
+
+  /// The tenant/campus id carried by the session, if the backend returned one.
+  String? get clientId => _clientId;
+
 
   void setToken(String token) => _accessToken = token;
   Map<String, String> get _auth => {
         'Content-Type': 'application/json',
         if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
       };
+
+  /// Mirror a successful login/refresh response to local storage.
+  Future<void> _persistSession(Map<String, dynamic> body) async {
+    final p = await SharedPreferences.getInstance();
+    _cachedRole = body['role'] as String?;
+    _clientId = body['clientId'] as String?;
+    await p.setString(_kAccess, (body['accessToken'] as String?) ?? '');
+    await p.setString(_kRefresh, (body['refreshToken'] as String?) ?? '');
+    await p.setString(_kRole, _cachedRole ?? '');
+    await p.setString(_kUserId, (body['userId'] as String?) ?? '');
+    await p.setString(_kClientId, _clientId ?? '');
+  }
+
+  Future<void> _clearSession() async {
+    _accessToken = null;
+    _refreshToken = null;
+    _cachedRole = null;
+    _clientId = null;
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_kAccess);
+    await p.remove(_kRefresh);
+    await p.remove(_kRole);
+    await p.remove(_kUserId);
+    await p.remove(_kClientId);
+  }
+
+  /// Load a persisted session into memory (no server call). Returns the role
+  /// string if a session was found, or null if there is nothing to restore.
+  Future<String?> restoreSession() async {
+    final p = await SharedPreferences.getInstance().timeout(const Duration(seconds: 6));
+    _accessToken = p.getString(_kAccess);
+    _refreshToken = p.getString(_kRefresh);
+    _cachedRole = p.getString(_kRole);
+    _clientId = p.getString(_kClientId);
+    if ((_accessToken == null || _accessToken!.isEmpty) &&
+        (_refreshToken == null || _refreshToken!.isEmpty)) {
+      return null;
+    }
+    return _cachedRole;
+  }
+
+  /// Re-validate a restored session against the server (POST /auth/refresh,
+  /// which rotates the refresh token). Returns the fresh role on success; on a
+  /// hard failure (revoked/expired) the session clears and null is returned; on
+  /// a network failure the cached session is kept (offline tolerance) and the
+  /// cached role is returned.
+  Future<String?> refreshSession() async {
+    final rt = _refreshToken;
+    if (rt == null || rt.isEmpty) return null;
+    try {
+      final r = await http.post(
+        Uri.parse('$baseUrl/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': rt}),
+      ).timeout(const Duration(seconds: 10));
+      if (r.statusCode == 200) {
+        final body = jsonDecode(r.body);
+        if (body is Map) {
+          _accessToken = body['accessToken'] as String?;
+          _refreshToken = body['refreshToken'] as String?;
+          await _persistSession(Map<String, dynamic>.from(body));
+          return _cachedRole;
+        }
+      }
+    } catch (_) {
+      // Network error — keep the cached session (works offline).
+      return _cachedRole;
+    }
+    // Server rejected the refresh token (revoked/expired) — session is dead.
+    await _clearSession();
+    return null;
+  }
 
   Future<http.Response> _post(String path, Map<String, dynamic> body) =>
       http.post(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
@@ -37,8 +128,116 @@ class Api {
       if (body is Map) {
         _accessToken = body['accessToken'] as String?;
         _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(Map<String, dynamic>.from(body));
         return Map<String, dynamic>.from(body);
       }
+    }
+    return null;
+  }
+
+  /// Login by identifier (mobile / email / user_id) — the backend resolves
+  /// email vs mobile server-side, so a single field covers both (design: D-021).
+  /// [schoolCode] is the campus authenticator for school-scoped accounts
+  /// (matched case-insensitively server-side); [admissionNo] is optional and
+  /// only validated for the `student` role on the account's own campus. Both
+  /// are ignored for vendor/platform accounts. Same response shape as [login].
+  /// Returns null on failure.
+  Future<Map<String, dynamic>?> loginIdentifier(
+    String identifier,
+    String password, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
+    final r = await _post('/auth/login', {
+      'identifier': identifier,
+      'password': password,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
+    });
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) {
+        _accessToken = body['accessToken'] as String?;
+        _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(Map<String, dynamic>.from(body));
+        return Map<String, dynamic>.from(body);
+      }
+    }
+    return null;
+  }
+
+  /// In-app school signup (owner ruling 2026-12-05) — Principal / Super
+  /// Principal / Vice Principal. POST /auth/signup/school (public). Returns
+  /// {requestId, status, nextStep} on success, null on failure. No account is
+  /// created until the routed vendor approves.
+  Future<Map<String, dynamic>?> signUpSchool({
+    required String schoolName,
+    required String schoolCode,
+    required String email,
+    required String password,
+    String? adminName,
+    String? phone,
+    String? intendedRole,
+    String? vendorCode,
+  }) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/auth/signup/school'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'schoolName': schoolName,
+        'schoolCode': schoolCode,
+        'email': email,
+        'password': password,
+        if (adminName != null && adminName.isNotEmpty) 'adminName': adminName,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (intendedRole != null && intendedRole.isNotEmpty)
+          'intendedRole': intendedRole,
+        if (vendorCode != null && vendorCode.isNotEmpty) 'vendorCode': vendorCode,
+      }),
+    );
+    if (r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    return null;
+  }
+
+  /// Main Vendor queue: pending school signup requests (GET /school-signup).
+  /// Returns the raw response; the caller reads the list. Null on failure.
+  Future<List<dynamic>?> listSchoolSignups() async {
+    final r = await _get('/school-signup');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is List) return body;
+    }
+    return null;
+  }
+
+  /// Main Vendor approves a school signup request (POST /school-signup/:id/approve).
+  Future<Map<String, dynamic>?> approveSchoolSignup(String requestId) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/school-signup/$requestId/approve'),
+      headers: _auth,
+    );
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    return null;
+  }
+
+  /// Main Vendor rejects a school signup request (POST /school-signup/:id/reject).
+  Future<Map<String, dynamic>?> rejectSchoolSignup(String requestId, {String? reason}) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/school-signup/$requestId/reject'),
+      headers: _auth,
+      body: jsonEncode({if (reason != null && reason.isNotEmpty) 'reason': reason}),
+    );
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
     }
     return null;
   }
@@ -50,6 +249,7 @@ class Api {
     final rt = _refreshToken;
     _accessToken = null;
     _refreshToken = null;
+    await _clearSession();
     if (rt == null) return;
     try {
       await http.post(Uri.parse('$baseUrl/auth/logout'),
@@ -127,6 +327,21 @@ class Api {
     throw Exception('schoolOverview ${r.statusCode}');
   }
 
+  /// The caller's OWN digital V-card (student OR staff). Client-scoped —
+  /// the backend mints a fresh card token for the logged-in user and returns
+  /// the person's live data + the school's selected design + the encrypted
+  /// share URL. GET /identity/my-vcard -> `data`
+  /// ({kind, token, url, person:{id,name,role,...}, school:{name,profile,...}}).
+  Future<Map<String, dynamic>> myVcard() async {
+    final r = await _get('/identity/my-vcard');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('myVcard ${r.statusCode}');
+  }
+
   /// Report-group breakdowns for the report drill (K). Client-scoped.
   /// GET /school/reports -> `data.groups`
   /// {student:[{classId,className,count}], teacher:[{id,name,roleName,classes}],
@@ -162,6 +377,35 @@ class Api {
       if (data is List) return data;
     }
     throw Exception('schoolStudents ${r.statusCode}');
+  }
+
+  /// Release a student's card data for printing (P1-4). Sets
+  /// `print_release_status='sent'` and records `sent_for_printing_at=now()`.
+  /// POST /school/students/:id/send-print -> the `data` map
+  /// ({id, print_release_status}). Permission `student.card.send_print`.
+  Future<Map<String, dynamic>> sendForPrinting(String studentId) async {
+    final r = await _post('/school/students/$studentId/send-print', {});
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('sendForPrinting ${r.statusCode}');
+  }
+
+  /// One student's tracking summary + chronological audit timeline (G3).
+  /// GET /school/students/:id/tracking -> the `data` map
+  /// ({id, admissionNo, fullName, rollNo, status, className, projectName,
+  ///  printReleaseStatus, cardStage{...}, timeline[{type, at, actor, qty, note}]}).
+  Future<Map<String, dynamic>> studentTracking(String studentId) async {
+    final r = await _get('/school/students/$studentId/tracking');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('studentTracking ${r.statusCode}');
   }
 
   /// Push offline-collected records (idempotent upsert, C43/C68).
@@ -345,6 +589,22 @@ class Api {
   /// Complaints of the caller's own school. GET /school/complaints.
   Future<List<dynamic>> schoolComplaints() => _schoolList('/school/complaints');
 
+  /// GET /school/projects — the school's design projects (master designs, incl.
+  /// global ones). Client-scoped. Feeds the Design Studio projects step.
+  Future<List<dynamic>> schoolProjects() => _schoolList('/school/projects');
+
+  /// GET /projects — cross-campus project READ for Owner / Super Principal
+  /// (ODR-3: multi-campus consolidation). The backend ABAC gate
+  /// (campus.read + RequireScopeAny('platform','campus')) scopes the rows per
+  /// role: super_admin → ALL, super_principal → ALL their user_campuses,
+  /// everyone else → 403. Feeds the Owner/SP cross-campus Projects screen.
+  Future<List<dynamic>> listProjects() => _schoolList('/projects');
+
+  /// GET /school/attendance-trend?days=14 — day-by-day present/absent/late for
+  /// the school (client-scoped). Feeds the home attendance-trend chart.
+  Future<List<dynamic>> schoolAttendanceTrend({int days = 14}) =>
+      _schoolList('/school/attendance-trend?days=$days');
+
   /// LIVE GPS — latest fix per driver for the caller's school. Client-scoped.
   /// GET /transport/locations -> `data` list
   /// ({id,name,driver_code,vehicle,route,status,gps_enabled,lat,lng,speed,
@@ -471,10 +731,21 @@ class Api {
 
   // ─── §6.5 OTP login ──────────────────────────────────────────────────────
 
-  /// POST /auth/otp/login/request {identifier} — neutral on unknown identifier.
-  /// Returns the parsed body (e.g. {sent, expiresIn}) or null on failure.
-  Future<Map<String, dynamic>?> loginOtpRequest(String identifier) async {
-    final r = await _post('/auth/otp/login/request', {'identifier': identifier});
+  /// POST /auth/otp/login/request {identifier[, schoolCode, admissionNo]} —
+  /// neutral on unknown identifier. Returns the parsed body (e.g. {sent,
+  /// expiresIn, devCode}) or null on failure.
+  Future<Map<String, dynamic>?> loginOtpRequest(
+    String identifier, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
+    final r = await _post('/auth/otp/login/request', {
+      'identifier': identifier,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
+    });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
       if (b is Map) return Map<String, dynamic>.from(b);
@@ -482,20 +753,32 @@ class Api {
     return null;
   }
 
-  /// POST /auth/otp/login/verify {identifier, otp} — same backend checks as
-  /// password login. On success stores the access token and returns the body
+  /// POST /auth/otp/login/verify {identifier, otp[, schoolCode, admissionNo]}
+  /// — same backend checks as password login. On success stores the access +
+  /// refresh tokens, persists the session (D-021) and returns the body
   /// ({accessToken, refreshToken, role, userId}).
   Future<Map<String, dynamic>?> loginOtpVerify(
-      String identifier, String otp) async {
+    String identifier,
+    String otp, {
+    String? schoolCode,
+    String? admissionNo,
+  }) async {
     final r = await _post('/auth/otp/login/verify', {
       'identifier': identifier,
       'otp': otp,
+      if (schoolCode != null && schoolCode.trim().isNotEmpty)
+        'schoolCode': schoolCode.trim(),
+      if (admissionNo != null && admissionNo.trim().isNotEmpty)
+        'admissionNo': admissionNo.trim(),
     });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
       if (b is Map) {
-        _accessToken = b['accessToken'] as String?;
-        return Map<String, dynamic>.from(b);
+        final body = Map<String, dynamic>.from(b);
+        _accessToken = body['accessToken'] as String?;
+        _refreshToken = body['refreshToken'] as String?;
+        await _persistSession(body);
+        return body;
       }
     }
     return null;
@@ -638,6 +921,68 @@ class Api {
     throw Exception('settings/$scope ${r.statusCode} ${_errText(r)}');
   }
 
+  // ─── School Profile & V-Card (School admin digital V-Card config) ────────
+
+  /// GET /school/vcard-profile — the school's current digital V-Card config.
+  /// Returns the saved config, or a default skeleton the wizard pre-fills.
+  Future<Map<String, dynamic>> schoolVcardProfile() async {
+    final r = await _get('/school/vcard-profile');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/vcard-profile ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PUT /school/vcard-profile — validate + save the school V-Card config.
+  Future<Map<String, dynamic>> saveSchoolVcardProfile(
+      Map<String, dynamic> profile) async {
+    final r = await _put('/school/vcard-profile', profile);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('school/vcard-profile ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/vcard-designs — the selectable V-Card template catalog.
+  Future<List<dynamic>> schoolVcardDesigns() async {
+    final r = await _get('/school/vcard-designs');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is List) return data;
+    }
+    throw Exception('school/vcard-designs ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /school/share-link — the school's public share link (real web-app URL
+  /// + persisted expiry). `{url, expiryDays, expiryEnabled, expiresAt}`.
+  Future<Map<String, dynamic>> schoolShareLink() async {
+    final r = await _get('/school/share-link');
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/share-link ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// PUT /school/share-link — persist the expiry settings.
+  Future<Map<String, dynamic>> updateSchoolShareLink(
+      Map<String, dynamic> body) async {
+    final r = await _put('/school/share-link', body);
+    if (r.statusCode == 200) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('school/share-link ${r.statusCode} ${_errText(r)}');
+  }
+
   // ─── Commerce reads (C70 · C73 · C76 · C82 · C88 · C95) ────────────────────
 
   /// GET /client/orders — the caller's OWN school print orders.
@@ -649,14 +994,110 @@ class Api {
   /// GET /client/shipments — the caller's OWN school deliveries.
   Future<List<dynamic>> clientShipments() => _schoolList('/client/shipments');
 
+  /// POST /client/requests — send a request to a vendor by school_code (D2 fix:
+  /// the app previously showed a fabricated "Request sent" with no API call).
+  /// Success is returned ONLY on a real 2xx; any other status throws with the
+  /// server's own message so the UI never shows a false success.
+  /// NOTE: the /client/requests endpoint does not exist yet — this method makes
+  /// a real round-trip and surfaces the server's honest response (404) until an
+  /// owner-approved endpoint is implemented.
+  Future<Map<String, dynamic>> sendVendorRequest({
+    required String product,
+    required String qty,
+    String note = '',
+  }) async {
+    final r = await _post('/client/requests', {
+      'product': product,
+      'qty': qty,
+      'note': note,
+    });
+    final body = jsonDecode(r.body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    // Surface the server's own error, never a fabricated success.
+    final msg = body is Map
+        ? (body['message'] ?? body['code'] ?? body['error'])
+        : null;
+    throw Exception(
+        msg != null ? '$msg (HTTP ${r.statusCode})' : 'sendVendorRequest HTTP ${r.statusCode}');
+  }
+
+  /// Confirm a shipment receipt / delivery acknowledgement (C26 · G1).
+  /// POST /orders/shipments/:shipmentId/receipt with a ReceiptDto body:
+  ///   action: 'confirm_full' | 'confirm_partial' | 'distribute' | 'report_issue'
+  ///   level:  'vendor' | 'principal' | 'teacher'   (default principal/teacher)
+  ///   qty:    required for 'distribute'; qty_received for 'confirm_partial'
+  /// Permission `distribution.confirm` (Principal school_admin + Teacher + Vendor).
+  /// Returns the `data` map ({shipment_id, action, ...}).
+  Future<Map<String, dynamic>> confirmShipmentReceipt(
+    String shipmentId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await _post('/orders/shipments/$shipmentId/receipt', body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('confirmShipmentReceipt ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /forms — the caller's OWN school form definitions.
   Future<List<dynamic>> forms() => _schoolList('/forms');
 
   /// GET /client/invoices — the caller's OWN school invoices (finance module).
   Future<List<dynamic>> clientInvoices() => _schoolList('/client/invoices');
 
+  /// GET /client/invoices — FULL `{data, meta}` envelope for the caller's OWN
+  /// school invoices (finance.service.listForClient). Mirrors the vendor READ
+  /// envelope: live rows are returned verbatim, and an empty ledger is an
+  /// explicit `{data: [], meta:{reason}}` (`no_client_scope` / `no_invoices`)
+  /// — never a fabricated row (C28). Surfacing `meta` lets the Accountant
+  /// screens name the honest-empty reason instead of showing sample data.
+  /// Throws on non-2xx (e.g. 403 no client scope), which the screen surfaces
+  /// as the error + Retry state.
+  Future<Map<String, dynamic>> clientInvoicesEnvelope() =>
+      _vendorEnvelope('/client/invoices');
+
   /// GET /reprint — the caller's OWN school reprint requests (reprint module).
   Future<List<dynamic>> reprintRequests() => _schoolList('/reprint');
+
+  /// C1=A stage 1 — the school Principal's sign-off on a reprint.
+  /// POST /reprint/:id/school-approve. `reprint.school_approve` permission
+  /// (granted to school_admin / vice_principal / super_principal, scope
+  /// 'client', migration 0033). Body = SchoolApproveReprintDto {note?}; the
+  /// note is optional + audited, so an empty {} is sent when none is given.
+  /// Records school_approved_by/at and stays `pending` until the VENDOR-side
+  /// `POST /reprint/:id/resolve` (C38/C57 stage 2 — a different role). Throws
+  /// on non-2xx with the server message.
+  Future<Map<String, dynamic>> schoolApproveReprint(String id, {String? note}) async {
+    final r = await _post('/reprint/$id/school-approve',
+        note == null ? <String, dynamic>{} : {'note': note});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('schoolApproveReprint ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
+
+  /// C6=A — the REQUESTER's cancel of their own reprint.
+  /// POST /reprint/:id/cancel. Requester-only (the backend enforces
+  /// requester_id == the caller), while pending|hold and pre-production-
+  /// release. Body = CancelReprintDto {cancel_reason} (required, non-empty).
+  /// Throws on non-2xx with the server message.
+  Future<Map<String, dynamic>> cancelReprint(String id, {String? reason}) async {
+    final r = await _post('/reprint/$id/cancel',
+        <String, dynamic>{'cancel_reason': (reason ?? '').trim()});
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('cancelReprint ${r.statusCode} ${_errText(r)}');
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
+  }
 
   /// GET /public/catalog — the product catalogue (seeded; read-only).
   Future<List<dynamic>> catalog() => _schoolList('/public/catalog');
@@ -668,6 +1109,12 @@ class Api {
   // platform-scope audit route and the client-scoped school/commerce reads.
   // The client-scoped reads return EMPTY for a platform token (no `client`
   // claim) — the app surfaces that empty/error state honestly, never fake data.
+
+  /// GET /school/access — access states across the caller's resolved campus set
+  /// (P1-6 §20.12(6)). Owner (super_admin) → all campuses; SP → its OWN
+  /// user_campuses; other roles → single token campus. Rows carry
+  /// user_id/full_name/email/role_key/status/active_sessions.
+  Future<List<dynamic>> schoolAccess() => _schoolList('/school/access');
 
   /// GET /audit — recent audit events. Platform scope only (`@RequireScope
   /// ('platform')` + `report.view_scoped`), which `super_admin` satisfies.
@@ -710,6 +1157,127 @@ class Api {
   Future<Map<String, dynamic>> vendorUpdateStudent(
           String clientId, String studentId, Map<String, dynamic> body) =>
       _schoolPatch('/clients/$clientId/students/$studentId', body);
+
+  /// GET a vendor READ endpoint and return the FULL `{data, meta}` envelope
+  /// (NOT just `data`). The vendor READ endpoints are honest: real rows are
+  /// returned verbatim, an absent field is an explicit `null`, and "no matching
+  /// row" is `{data:null, meta:{reason}}` (no_vendor_scope,
+  /// vendor_profile_not_found, no_project_for_client, ...) — never fabricated.
+  /// Surfacing `meta` lets the screen render the honest empty state and name the
+  /// exact reason (C28). Throws on non-2xx (e.g. a foreign id -> 404), which the
+  /// screen surfaces as an error + Retry. Same envelope shape as [_sectionMap].
+  Future<Map<String, dynamic>> _vendorEnvelope(String path) async {
+    final r = await _get(path);
+    if (r.statusCode >= 200 && r.statusCode < 300) {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    }
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /vendor/profile — the signed-in vendor staff member's own profile +
+  /// vendor org. Returns the full `{data, meta}` envelope. `data` is
+  /// `{user:{id,full_name,email,phone,status}, vendor:{id,code,name,kind,status},
+  /// school:null, personal_info:null, emergency_contact:null, signature:null}`;
+  /// the null fields are not stored for a vendor (org-scoped) and must render the
+  /// honest empty marker. `data:null` + `meta.reason` = honest-empty.
+  Future<Map<String, dynamic>> vendorProfile() =>
+      _vendorEnvelope('/vendor/profile');
+
+  /// GET /vendor/clients/:clientId/project — the vendor's REAL project/session/
+  /// progress metadata for ONE assigned client. Returns the full `{data, meta}`
+  /// envelope. `data` is `{project:{id,name,status,product_kind,created_at,
+  /// updated_at}, counts:{assigned,photos_captured,progress_pct,status_active,
+  /// status_graduated,status_left}, session:null, address:null, contact_person:
+  /// null, contact_mobile:null, assigned_date:null, deadline:null}`. `data:null`
+  /// + `meta.reason` (e.g. no_project_for_client) = honest-empty. A foreign
+  /// clientId yields 404 -> throws.
+  Future<Map<String, dynamic>> vendorClientProject(String clientId) =>
+      _vendorEnvelope('/vendor/clients/$clientId/project');
+
+  /// GET /vendor/students/:studentId/collection-workflow — the vendor's REAL
+  /// collection-workflow state for ONE student. Returns the full `{data, meta}`
+  /// envelope. `data` is `{student:{id,admission_no,full_name,status,verified_at,
+  /// photo_captured,updated_at}, print_order:{...}|null, identity_recorded:bool,
+  /// data_status:null, submission_status:null, sync_status:null,
+  /// data_completion_pct:null, collected_by:null}`. The null per-step fields are
+  /// not stored and must render the honest empty marker. `data:null` +
+  /// `meta.reason` = honest-empty. A foreign studentId yields 404 -> throws.
+  Future<Map<String, dynamic>> vendorStudentCollectionWorkflow(
+          String studentId) =>
+      _vendorEnvelope('/vendor/students/$studentId/collection-workflow');
+
+  /// GET /vendor/social-cards — the vendor's recognition cards + share/reach
+  /// metrics (owner decision §16.4.3 in-scope). Returns the full `{data, meta}`
+  /// envelope. There is NO social_cards table in the schema (verified — the
+  /// sibling parent/student/teacher social-cards honest-empty for the same
+  /// reason), so the backend honestly answers `{data:null, meta:{available:
+  /// false, reason:'no-social-cards-table'}}` — nothing is fabricated (C28).
+  /// The screen names `meta.reason` verbatim and invents NO card. `data:null`
+  /// + `meta.reason` = honest-empty.
+  Future<Map<String, dynamic>> vendorSocialCards() =>
+      _vendorEnvelope('/vendor/social-cards');
+
+  /// GET /vendor/print-jobs — the vendor's REAL print production orders
+  /// (owner decision §16.4.3 in-scope). Returns the full `{data, meta}`
+  /// envelope. `data` is a List of order rows `{order_id, order_no, status,
+  /// project_id, project_name, product_kind, client_id, client_name,
+  /// confirmed_at, released_at, created_at, job_count}` scoped to the caller's
+  /// vendor (owner OR servicing — C53 visibility, never another tenant's
+  /// orders). Per-student identity (name/admission/class) is NOT a column on
+  /// print_orders → null → the screen renders the honest marker `—` (C28).
+  /// `data:null` + `meta.reason` (no_print_jobs / no_vendor_scope) =
+  /// honest-empty; a non-vendor caller gets 403 at the ScopeGuard → throws →
+  /// the screen surfaces an error + Retry.
+  Future<Map<String, dynamic>> vendorPrintJobs() =>
+      _vendorEnvelope('/vendor/print-jobs');
+
+  // ─── Vendor client/project WRITE (Phase B §3.1 · migration 0038) ────────────
+  //
+  // These map to the owner-applied vendor WRITE routes (verified against the
+  // live backend):
+  //   POST  /clients        → clients.controller  `client.create` permission
+  //   PATCH /clients/:id    → clients.controller  `client.edit`   permission
+  //   POST  /projects       → projects.controller `project.create` permission
+  //   PATCH /projects/:id   → projects.controller `project.edit`   permission
+  // All four are `@RequireScope('vendor')` + `@RequirePermission(...)`; the
+  // service asserts the owner_vendor_id SERVER-SIDE from the verified `vendor`
+  // claim (own-vendor isolation, empty-not-leak: a foreign id → 404). The
+  // grants are held by main_vendor / vendor_admin (migration 0038 §2) — the
+  // roles that route to [VendorApp]. A role without the key (e.g.
+  // production_manager) gets 403, which the screen surfaces honestly as the
+  // error + Retry state — never a fake success, never invented data.
+
+  /// POST /clients — vendor creates a client (school) it OWNS. Body matches
+  /// CreateClientDto: {schoolCode?, name?, status?, servicingVendorId?}.
+  /// schoolCode is normalized UPPER + trimmed server-side. Returns the created
+  /// `{id, school_code, name, status}` row in `data`. Throws on non-2xx
+  /// (409 SCHOOL_CODE_TAKEN, 403 no permission, 400 VALIDATION).
+  Future<Map<String, dynamic>> createClient(Map<String, dynamic> body) =>
+      _schoolPost('/clients', body);
+
+  /// PATCH /clients/:id — vendor edits a client it OWNS. Body matches
+  /// UpdateClientDto: {name?, status?, servicingVendorId?}. Returns the updated
+  /// `{id, school_code, name, status}` row. A foreign/other-vendor id → 404.
+  Future<Map<String, dynamic>> updateClient(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/clients/$id', body);
+
+  /// POST /projects — vendor creates a project under a client it OWNS. Body
+  /// matches CreateProjectDto: {clientId?, name?, productKind?, status?}. The
+  /// client's ownership is asserted server-side (owner_vendor_id = the verified
+  /// `vendor` claim) — a body-supplied foreign clientId → 404. Returns the
+  /// created `{id, client_id, name, product_kind, status}` row.
+  Future<Map<String, dynamic>> createProject(Map<String, dynamic> body) =>
+      _schoolPost('/projects', body);
+
+  /// PATCH /projects/:id — vendor edits a project whose client it OWNS. Body
+  /// matches UpdateProjectDto: {name?, productKind?, status?}. Returns the
+  /// updated `{id, client_id, name, product_kind, status}` row. A foreign
+  /// project id → 404 (empty-not-leak).
+  Future<Map<String, dynamic>> updateProject(
+          String id, Map<String, dynamic> body) =>
+      _schoolPatch('/projects/$id', body);
 
   // ─── Notifications (user-scoped, any authenticated role) ────────────────────
 
@@ -769,6 +1337,16 @@ class Api {
           String assignmentId, Map<String, dynamic> body) =>
       _schoolPost('/ops/stages/$assignmentId/progress', body);
 
+  /// GET /ops/jobs — the ASSIGNED operator's own job list (C45). Returns the
+  /// FULL `{data, meta}` envelope (like the vendor reads) so the screen can
+  /// honest-empty on `{data:null}`. `data` is the list of
+  /// {assignmentId, orderNo, stage, designName, qty, status, deadline,
+  /// progress}; `deadline` is `null` (no schema column — honest marker '—').
+  /// `data:null` + `meta.reason` (no_operator_scope / no_assigned_jobs) =
+  /// honest-empty. A non-operator caller gets 403 NOT_AUTHORISED -> throws ->
+  /// the screen surfaces error + Retry. Never fabricates a job.
+  Future<Map<String, dynamic>> opsJobs() => _vendorEnvelope('/ops/jobs');
+
   // ─── Student identity (PRS §15.3/§15.4 — student-scoped) ───────────────────
   //
   // Verified against the live backend with a `student`-role token:
@@ -799,6 +1377,178 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  /// POST /corrections — raise a data correction (Type-2 reprint source;
+  /// §20.8, owner ruling D6=A). Faithful port of the prototype
+  /// `stu-idc-correction`/`submit-correction` flow. GOTCHA: the server default
+  /// for `raised_by_role` is `'parent'` (the corrections D8 gate reads
+  /// `dto.raised_by_role ?? 'parent'`), so a STUDENT submit MUST pass
+  /// `'student'` (this method's default) and a PARENT submit MUST pass
+  /// `'parent'` — otherwise the D8 on/off gate checks the WRONG channel
+  /// setting (studentCorrection vs parentCorrection). `field` is the
+  /// on-record field that is wrong (e.g. `full_name`, `blood_group`,
+  /// `class_section`, `date_of_birth`, `guardian_name`, `attendance` — or,
+  /// for the parent prototype's free-form categories, the category label
+  /// verbatim: the backend stores any non-empty string). `oldValue` = the
+  /// on-record value shown today; `newValue` = the corrected value. Returns
+  /// the created correction row (status `pending`); throws with the server
+  /// message on non-2xx (403 CORRECTION_DISABLED when the school turned this
+  /// role's channel off).
+  Future<Map<String, dynamic>> raiseCorrection({
+    required String studentId,
+    required String field,
+    String? oldValue,
+    String? newValue,
+    String? note,
+    String raisedByRole = 'student',
+  }) async {
+    final r = await _post('/corrections', {
+      'student_id': studentId,
+      'field': field,
+      if (oldValue != null) 'old_value': oldValue,
+      if (newValue != null) 'new_value': newValue,
+      if (note != null) 'note': note,
+      'raised_by_role': raisedByRole,
+    });
+    if (r.statusCode == 201 || r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    }
+    throw Exception('corrections ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /corrections?student_id= — the signed-in student's own correction
+  /// requests (pending/approved/rejected), newest first. Empty list when the
+  /// student has raised none.
+  Future<List<dynamic>> studentCorrections(String studentId) async {
+    final r = await _get('/corrections?student_id=$studentId');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      final data = body is Map ? body['data'] : null;
+      if (data is List) return data;
+    }
+    throw Exception('corrections ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/profile — the caller's own student profile (real `students`
+  /// table: fullName, admissionNo, rollNo, className, profile, customFields).
+  Future<Map<String, dynamic>> studentProfile() => _schoolMap('/student/profile');
+
+  /// GET a student section endpoint and return the parsed body map
+  /// ({data, meta}) — honest-empty sections carry `meta.available:false`.
+  Future<Map<String, dynamic>> _sectionMap(String path) async {
+    final r = await _get(path);
+    final body = jsonDecode(r.body);
+    if (body is Map) return Map<String, dynamic>.from(body);
+    throw Exception('$path ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /student/timetable — honest-empty until a timetable table exists.
+  Future<Map<String, dynamic>> studentTimetable() => _sectionMap('/student/timetable');
+
+  /// GET /student/events — honest-empty until an events table exists.
+  Future<Map<String, dynamic>> studentEvents() => _sectionMap('/student/events');
+
+  /// GET /student/documents — honest-empty until a student-documents table exists.
+  Future<Map<String, dynamic>> studentDocuments() => _sectionMap('/student/documents');
+
+  /// GET /student/transport — the student's OWN bus (safeguard 8, backend
+  /// b9cfb2d): `data` is a SINGLE OBJECT (route/driverName/vehicle/tripActive),
+  /// or `{data:null, meta.available:false, reason:'no-assignment'}`. Never the
+  /// child's own GPS coordinates, never ETA/speed/capacity (§20.4 D4 b).
+  Future<Map<String, dynamic>> studentTransport() => _sectionMap('/student/transport');
+
+  /// GET /student/school-extras — honest-empty until a school-extras table exists.
+  Future<Map<String, dynamic>> studentSchoolExtras() => _sectionMap('/student/school-extras');
+
+  /// GET /student/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> studentSocialCards() => _sectionMap('/student/social-cards');
+
+  /// GET /student/attendance — the caller's OWN attendance marks (real rows).
+  /// Honest-empty (`meta.reason = no-attendance-rows`) until marks are recorded.
+  Future<Map<String, dynamic>> studentAttendance() => _sectionMap('/student/attendance');
+
+  /// GET /student/reprints — reprint requests for the caller's OWN ID record.
+  /// Honest-empty (`meta.reason = no-reprint-rows`) when the student has none.
+  Future<Map<String, dynamic>> studentReprints() => _sectionMap('/student/reprints');
+
+  // ─────────────────────────── Teacher console ───────────────────────────
+
+  /// GET a teacher list endpoint → the `data` array. Real queues/rosters return
+  /// rows; honest-empty sections return `[]` with `meta.available:false`.
+  Future<List<dynamic>> _teacherList(String path) async {
+    final body = await _sectionMap(path);
+    final data = body['data'];
+    if (data is List) return data;
+    return <dynamic>[];
+  }
+
+  /// GET /teacher/profile — the teacher's own account + role (real `users`).
+  Future<Map<String, dynamic>> teacherProfile() => _sectionMap('/teacher/profile');
+
+  /// GET /teacher/classes — the teacher's assigned classes (real `user_classes`).
+  Future<List<dynamic>> teacherClasses() => _teacherList('/teacher/classes');
+
+  /// GET /teacher/students — roster in the teacher's assigned classes.
+  Future<List<dynamic>> teacherStudents() => _teacherList('/teacher/students');
+
+  /// GET /teacher/subjects — honest-empty until a teacher-subject table exists.
+  Future<Map<String, dynamic>> teacherSubjects() => _sectionMap('/teacher/subjects');
+
+  /// GET /teacher/timetable — honest-empty until a timetable table exists.
+  Future<Map<String, dynamic>> teacherTimetable() => _sectionMap('/teacher/timetable');
+
+  /// GET /teacher/verify-queue — proofs awaiting review (status=sent).
+  Future<List<dynamic>> teacherVerifyQueue() => _teacherList('/teacher/verify-queue');
+
+  /// GET /teacher/proof-queue — in-flight proofs for the school.
+  Future<List<dynamic>> teacherProofQueue() => _teacherList('/teacher/proof-queue');
+
+  /// GET /teacher/reprint-queue — reprint requests for the school.
+  Future<List<dynamic>> teacherReprintQueue() => _teacherList('/teacher/reprint-queue');
+
+  /// GET /teacher/corrections — correction requests for this teacher/school.
+  Future<List<dynamic>> teacherCorrections() => _teacherList('/teacher/corrections');
+
+  /// POST /corrections/:id/teacher-approve — the CLASS-SCOPED teacher review +
+  /// approve (C24). Only a teacher assigned to the correction's class (via
+  /// `user_classes`) may approve, and only while it is `pending`; the scope is
+  /// asserted SERVER-SIDE (a non-assigned teacher is rejected 403
+  /// NOT_ASSIGNED_TO_CLASS — never faked client-side). Body matches
+  /// TeacherApproveCorrectionDto {note?}. Returns the updated correction row.
+  Future<Map<String, dynamic>> teacherApproveCorrection(
+          String id, {String? note}) =>
+      _schoolPost('/corrections/$id/teacher-approve',
+          note == null ? <String, dynamic>{} : {'note': note});
+
+  /// POST /corrections/:id/reject — the reviewing teacher rejects a correction
+  /// with a reason (C38; a rejected correction never reaches reprint). Body
+  /// matches RejectCorrectionDto {reject_reason} (required, non-empty). Returns
+  /// the updated correction row; throws on non-2xx with the server message.
+  Future<Map<String, dynamic>> rejectCorrection(String id, String reason) =>
+      _schoolPost('/corrections/$id/reject', {'reject_reason': reason});
+
+  /// GET /teacher/notifications — the teacher's in-app notifications.
+  Future<Map<String, dynamic>> teacherNotifications() => _sectionMap('/teacher/notifications');
+
+  /// GET /teacher/tickets — complaints for the teacher's school.
+  Future<List<dynamic>> teacherTickets() => _teacherList('/teacher/tickets');
+
+  /// POST /complaints — raise a support ticket (C37) for the teacher's own
+  /// school. Body matches CreateComplaintDto: {subject (required, <=200),
+  /// detail?}. The backend sets status='open', raised_by = the caller and
+  /// derives the C44 SLA clocks from the complaint category.
+  /// @RequireScope('client') — the teacher's JWT carries `client`, so a teacher
+  /// may raise a ticket for their own school. Returns the created `data` map.
+  Future<Map<String, dynamic>> teacherRaiseTicket(Map<String, dynamic> body) =>
+      _schoolPost('/complaints', body);
+
+  /// GET /teacher/deadlines — honest-empty until a deadline table exists.
+  Future<Map<String, dynamic>> teacherDeadlines() => _sectionMap('/teacher/deadlines');
+
+  /// GET /teacher/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> teacherSocialCards() => _sectionMap('/teacher/social-cards');
+
   /// GET /student/id-card/pdf?student_id= — a PARENT's ward digital copy.
   /// The service resolves the student strictly within the caller's school and
   /// blocks a student from reading another student's card (`?student_id=` 404).
@@ -824,6 +1574,41 @@ class Api {
     throw Exception('id-cards/classes-pdf ${r.statusCode} ${_errText(r)}');
   }
 
+  // ── ACCESS GOVERNANCE (P0/P1 · GATE-1; backend 7590f7c) ───────────────────
+  // A campus Principal governs the ACCESS STATE of users on its OWN campus.
+  // All five are @RequireScope('client'); the backend derives the campus from
+  // the caller's token (never the body — S1.4) and rejects a non-native
+  // authority with 403 NOT_DELEGATOR, another-campus targets with 403
+  // NOT_IN_CAMPUS_SCOPE (C22) and Principal/platform targets with 403
+  // CANNOT_RESTRICT_PRINCIPAL (C66). restrict / deactivate / force-logout
+  // revoke the target's active sessions (C61) and every mutation is audited
+  // (C37).
+
+  /// GET /school/access — access states for the caller's OWN campus
+  /// (tenant-isolated). Returns the `data` list of
+  /// {user_id, full_name, email, role_key, status, active_sessions}.
+  Future<List<dynamic>> listAccess() => _schoolList('/school/access');
+
+  /// POST /school/access/:userId/restrict — status='restricted' + revoke all
+  /// sessions (C61). `reason` is required and non-empty (≤200) and is audited.
+  Future<Map<String, dynamic>> restrictUser(String userId, String reason) =>
+      _schoolPost('/school/access/$userId/restrict', {'reason': reason});
+
+  /// POST /school/access/:userId/deactivate — status='deactivated' + revoke all
+  /// sessions. Optional `reason` (audited when supplied).
+  Future<Map<String, dynamic>> deactivateUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/deactivate', {'reason': reason});
+
+  /// POST /school/access/:userId/force-logout — revoke ALL sessions WITHOUT
+  /// changing status (C61, e.g. a stolen device). Optional `reason`.
+  Future<Map<String, dynamic>> forceLogoutUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/force-logout', {'reason': reason});
+
+  /// POST /school/access/:userId/activate — restore status='active'
+  /// (reactivation). Optional `reason`.
+  Future<Map<String, dynamic>> activateUser(String userId, String? reason) =>
+      _schoolPost('/school/access/$userId/activate', {'reason': reason});
+
   /// GET /parent/wards — the signed-in PARENT's wards, resolved by phone
   /// (real student ids). Parent role only; 403 otherwise.
   Future<List<dynamic>> parentWards() async {
@@ -838,6 +1623,58 @@ class Api {
     }
     throw Exception('parent/wards ${r.statusCode} ${_errText(r)}');
   }
+
+  // ─────────────────────────── Parent console ───────────────────────────
+
+  /// GET /parent/profile — the parent's own account (real `users`).
+  Future<Map<String, dynamic>> parentProfile() => _sectionMap('/parent/profile');
+
+  /// GET /parent/transport — the parent's OWN children's bus (safeguard 3,
+  /// backend bd0a25d): `data` is a LIST of per-child objects
+  /// (studentName/route/driverName/vehicle/tripActive). Phone-bound wards only,
+  /// never another family's bus, never the child's own GPS coordinates.
+  Future<Map<String, dynamic>> parentTransport() => _sectionMap('/parent/transport');
+
+  /// GET /parent/proofs — the parent's wards' proofs (real, via class→project).
+  Future<List<dynamic>> parentProofs() => _teacherList('/parent/proofs');
+
+  /// GET /parent/attendance — the parent's wards' attendance (real).
+  Future<List<dynamic>> parentAttendance({int limit = 60}) =>
+      _teacherList('/parent/attendance?limit=$limit');
+
+  /// GET /parent/calendar — honest-empty until a calendar table exists.
+  Future<Map<String, dynamic>> parentCalendar() => _sectionMap('/parent/calendar');
+
+  /// GET /parent/notices — the school's notices (real `notices`).
+  Future<List<dynamic>> parentNotices() => _teacherList('/parent/notices');
+
+  /// GET /parent/id-card-status — wards' photo/card availability (real).
+  Future<List<dynamic>> parentIdCardStatus() => _teacherList('/parent/id-card-status');
+
+  /// GET /parent/corrections — wards' correction requests (real).
+  Future<List<dynamic>> parentCorrections() => _teacherList('/parent/corrections');
+
+  /// GET /parent/fees — honest-empty until a parent-fees table exists.
+  Future<Map<String, dynamic>> parentFees() => _sectionMap('/parent/fees');
+
+  /// GET /parent/social-cards — honest-empty until a social-cards table exists.
+  Future<Map<String, dynamic>> parentSocialCards() => _sectionMap('/parent/social-cards');
+
+  // ─────────────────────────── Staff console ───────────────────────────
+
+  /// GET /staff/me — the signed-in staff member's own profile (real `users`).
+  Future<Map<String, dynamic>> staffMe() => _sectionMap('/staff/me');
+
+  /// GET /staff/wallet — the school's prepaid wallet balance (real `wallets`).
+  Future<Map<String, dynamic>> staffWallet() => _sectionMap('/staff/wallet');
+
+  // ─────────────────────────── Driver console ───────────────────────────
+
+  /// GET /driver/incidents — honest-empty until a driver-incidents table exists.
+  Future<Map<String, dynamic>> driverIncidents() => _sectionMap('/driver/incidents');
+
+  /// GET /driver/recognition-cards — honest-empty until a recognition-cards table exists.
+  Future<Map<String, dynamic>> driverRecognitionCards() => _sectionMap('/driver/recognition-cards');
 
   /// GET /transport/driver/me — the signed-in DRIVER's OWN registry row
   /// (route/vehicle/status + latest GPS fix), server-resolved via the user_id
@@ -881,4 +1718,10 @@ class Api {
     }
     throw Exception('school/notices/read-all ${r.statusCode} ${_errText(r)}');
   }
+
+  /// DELETE /school/students/:id — soft-delete the caller's own student
+  /// (matrix §4.6 grants the teacher `student.soft_delete` in their assigned
+  /// scope; the backend enforces school-authority + teacher-class scope and
+  /// never a permanent delete from this surface). Returns true on 2xx.
+  Future<bool> deleteStudent(String id) => _schoolDelete('/school/students/$id');
 }

@@ -5,6 +5,7 @@ import '../m3/m3_scaffold.dart';
 import 'teacher_data.dart';
 import 'teacher_ops.dart';
 import 'teacher_screens.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Teacher app — a faithful port of the EdumID
 /// `teacher_app_prototype.html` (sections A–J, 26 routes) using the shared M3
@@ -35,7 +36,7 @@ class _TeacherAppState extends State<TeacherApp> {
     'attdetail', 'verify', 'proof', 'reprint', 'corrections', 'reprintdetail',
     'corrdetail', 'timetable', 'reports', 'support', 'notifications',
     'profile', 'more', 'products', 'product', 'social', 'addstudent',
-    'smssend', 'qrscan', 'noticenew',
+    'smssend', 'qrscan', 'noticenew', 'myvcard',
   ];
 
   /// Bottom nav: Home · Classes · Data · Attendance · More (5 = M3 cap).
@@ -47,20 +48,23 @@ class _TeacherAppState extends State<TeacherApp> {
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
-  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  /// Bottom-nav "More" sheet: the prototype's T_MORE (11) in exact order and
+  /// label. `Add student` is NOT in T_MORE (the prototype exposes it via its
+  /// Quick-actions sheet) — it moved to the home quick-row instead, so the
+  /// action stays reachable.
   static const List<M3Destination> _moreSheet = [
-    M3Destination('verify', 'Verify students', Icons.fact_check_outlined),
-    M3Destination('proof', 'Proof review', Icons.badge_outlined),
-    M3Destination('reprint', 'Reprint requests', Icons.print_disabled_outlined),
+    M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
+    M3Destination('social', 'Social & Recognition', Icons.share_outlined),
+    M3Destination('verify', 'Verify Students', Icons.fact_check_outlined),
+    M3Destination('proof', 'Proof Review', Icons.badge_outlined),
+    M3Destination('reprint', 'Reprint Requests', Icons.print_disabled_outlined),
     M3Destination('corrections', 'Corrections', Icons.edit_outlined),
     M3Destination('timetable', 'Timetable', Icons.calendar_today_outlined),
     M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
     M3Destination('support', 'Support', Icons.support_agent_outlined),
     M3Destination('notifications', 'Notifications', Icons.notifications_none_outlined),
     M3Destination('profile', 'Profile', Icons.person_outline),
-    M3Destination('products', 'Products', Icons.storefront_outlined),
-    M3Destination('social', 'Recognition', Icons.share_outlined),
-    M3Destination('addstudent', 'Add student', Icons.person_add_alt_outlined),
+    M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
   ];
 
   String _route = 'home';
@@ -113,46 +117,55 @@ class _TeacherAppState extends State<TeacherApp> {
             classes: _liveClasses,
             live: _liveFetched && _liveClasses.isNotEmpty,
             api: widget.api),
-        'datahome' => TeacherDataHomeScreen(onOpen: _go),
+        'datahome' => TeacherDataHomeScreen(onOpen: _go, api: widget.api),
         'students' => TeacherStudentsScreen(
             onOpenStudent: _openStudent,
             classFilter: _classFilter.isEmpty ? null : _classFilter,
             liveStudents: _liveFetched ? _liveStudents : null),
-        'student' => TeacherStudentDetailScreen(studentId: _studentId),
+        'student' => TeacherStudentDetailScreen(
+            studentId: _studentId, api: widget.api),
         'attendance' => TeacherAttendanceScreen(
             api: widget.api,
             initialClass: _classFilter.isEmpty ? null : _classFilter),
-        'attdetail' => const TeacherAttDetailScreen(),
-        'verify' => TeacherVerifyScreen(onOpenStudent: _openStudent),
+        'attdetail' => TeacherAttDetailScreen(api: widget.api),
+        'verify' => TeacherVerifyScreen(
+            onOpenStudent: _openStudent, api: widget.api),
         'proof' => TeacherProofScreen(
             onOpenStudent: _openStudent,
             proofs: _liveProofs,
             live: _liveFetched && _liveProofs.isNotEmpty),
-        'reprint' => TeacherReprintScreen(onOpenDetail: (id) {
-            _requestId = id;
-            _go('reprintdetail');
-          }),
-        'corrections' => TeacherCorrectionsScreen(onOpenDetail: (id) {
-            _requestId = id;
-            _go('corrdetail');
-          }),
-        'reprintdetail' => TeacherReprintDetailScreen(requestId: _requestId),
-        'corrdetail' => TeacherCorrDetailScreen(requestId: _requestId),
-        'timetable' => const TeacherTimetableScreen(),
-        'reports' => const TeacherReportsScreen(),
-        'support' => const TeacherSupportScreen(),
+        'reprint' => TeacherReprintScreen(
+            onOpenDetail: (id) {
+              _requestId = id;
+              _go('reprintdetail');
+            },
+            api: widget.api),
+        'corrections' => TeacherCorrectionsScreen(
+            onOpenDetail: (id) {
+              _requestId = id;
+              _go('corrdetail');
+            },
+            api: widget.api),
+        'reprintdetail' => TeacherReprintDetailScreen(
+            requestId: _requestId, api: widget.api),
+        'corrdetail' => TeacherCorrDetailScreen(
+            requestId: _requestId, api: widget.api),
+        'timetable' => TeacherTimetableScreen(api: widget.api),
+        'reports' => TeacherReportsScreen(api: widget.api),
+        'support' => TeacherSupportScreen(api: widget.api),
         'notifications' => TeacherNotificationsScreen(api: widget.api),
         'profile' => TeacherProfileScreen(api: widget.api),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
         'products' => TeacherProductsScreen(onOpenProduct: (id) {
             _productId = id;
             _go('product');
           }),
         'product' => TeacherProductScreen(productId: _productId),
-        'social' => const TeacherSocialScreen(),
-        'addstudent' => const TeacherAddStudentScreen(),
-        'smssend' => const TeacherSmsSendScreen(),
-        'qrscan' => const TeacherQrScanScreen(),
-        'noticenew' => const TeacherNoticeNewScreen(),
+        'social' => TeacherSocialScreen(api: widget.api),
+        'addstudent' => TeacherAddStudentScreen(api: widget.api),
+        'smssend' => TeacherSmsSendScreen(api: widget.api),
+        'qrscan' => TeacherQrScanScreen(api: widget.api),
+        'noticenew' => TeacherNoticeNewScreen(api: widget.api),
         _ => _HomeHost(
             api: widget.api,
             onOpen: _go,
@@ -249,6 +262,7 @@ class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _proofs = const [];
   List<dynamic> _classes = const [];
+  List<dynamic> _verify = const [];
 
   @override
   void initState() {
@@ -261,18 +275,19 @@ class _HomeHostState extends State<_HomeHost> {
     List<dynamic> st = const [];
     List<dynamic> pf = const [];
     List<dynamic> cl = const [];
+    List<dynamic> vf = const [];
     try {
       ov = await widget.api.schoolOverview();
     } catch (_) {
       ov = null;
     }
     try {
-      st = await widget.api.schoolStudents();
+      st = await widget.api.teacherStudents();
     } catch (_) {
       // students: best-effort; fall back to TData.
     }
     try {
-      pf = await widget.api.schoolProofs();
+      pf = await widget.api.teacherProofQueue();
     } catch (_) {
       // proofs: best-effort; fall back to TData.
     }
@@ -281,18 +296,25 @@ class _HomeHostState extends State<_HomeHost> {
     } catch (_) {
       // classes: best-effort; fall back to TData.
     }
+    try {
+      vf = await widget.api.teacherVerifyQueue();
+    } catch (_) {
+      // verify: best-effort; fall back to TData.
+    }
     if (!mounted) return;
     widget.onLive(st, pf, cl);
     setState(() {
       _overview = ov;
       _proofs = pf;
       _classes = cl;
+      _verify = vf;
     });
   }
 
   int get _attPending =>
       _classes.isEmpty ? TData.assignedClasses.length : _classes.length;
-  int get _verPending => TData.verifyQueue.length;
+  int get _verPending =>
+      _verify.isEmpty ? TData.verifyQueue.length : _verify.length;
   int get _proofPending =>
       _proofs.isEmpty ? TData.proofQueue.length : _proofs.length;
 
@@ -306,6 +328,7 @@ class _HomeHostState extends State<_HomeHost> {
         verPending: _verPending,
         proofPending: _proofPending,
         live: _overview != null,
+        overview: _overview,
       ),
     );
   }

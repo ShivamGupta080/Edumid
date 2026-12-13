@@ -1,0 +1,21 @@
+[
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'Shop Floor' },
+    { id: 'queue', label: 'Production Queue', icon: 'inbox', group: 'Shop Floor', badge: 2, badgeTone: 'info' },
+    { id: 'active', label: 'Active Jobs', icon: 'printer', group: 'Shop Floor' },
+    { id: 'schedule', label: 'Schedule & Plan', icon: 'calendar', group: 'Shop Floor' },
+    { id: 'tasks', label: 'Task Management', icon: 'clipboard', group: 'Shop Floor' },
+    { id: 'execution', label: 'Print Execution', icon: 'zap', group: 'Shop Floor' },
+    { id: 'qc', label: 'QC', icon: 'checkCircle', group: 'Shop Floor', badge: 1, badgeTone: 'warn' },
+    { id: 'stages', label: 'Stages & Operators', icon: 'users', group: 'Shop Floor' },
+    { id: 'dispatch', label: 'Dispatch', icon: 'truck', group: 'Shop Floor' },
+    { id: 'reprints', label: 'Reprints', icon: 'refresh', group: 'Exceptions' },
+    { id: 'holds', label: 'Holds & Exceptions', icon: 'flag', group: 'Exceptions', badge: 2, badgeTone: 'danger' },
+    { id: 'machines', label: 'Machines', icon: 'server', group: 'Exceptions' },
+    { id: 'materials', label: 'Materials & Stock', icon: 'layers', group: 'Exceptions' },
+    { id: 'operator', label: 'Operator View', icon: 'userCheck', group: 'Shop Floor' },
+    { id: 'students', label: 'Student Cards', icon: 'userCheck', group: 'Shop Floor' },
+    { id: 'reports', label: 'Reports', icon: 'barChart', group: 'Reports & Support' },
+    { id: 'tickets', label: 'Support Tickets', icon: 'messageSquare', group: 'Reports & Support', badge: 2, badgeTone: 'warn' },
+    { id: 'locked', label: 'Locked Approvals', icon: 'lock', group: 'Reports & Support' },
+    { id: 'designstudio', label: 'Design Studio', icon: 'layers', group: 'Tools' }
+]

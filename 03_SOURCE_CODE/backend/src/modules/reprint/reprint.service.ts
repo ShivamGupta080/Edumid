@@ -105,6 +105,20 @@ export class ReprintService {
 
   // ───────────────────────── actor helpers ─────────────────────────
 
+  /**
+   * UUID-format guard (empty-not-leak convention). A garbage / non-UUID `:id`
+   * path param must 404 (NotFoundException) BEFORE it reaches pg — otherwise the
+   * `WHERE r.id = $N` predicate throws `invalid input syntax for type uuid` and
+   * the route returns 500. Applied at the TOP of every `:id` mutation, before
+   * the role checks, so the 404 is deterministic for every caller. Mirrors the
+   * complaints `loadOwn` guard (3c63a7f) and school-data tracking guard (ce6bb0a).
+   */
+  private assertUuidId(id: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'REPRINT_NOT_FOUND' });
+    }
+  }
+
   private isSuperAdmin(user: AuthedUser): boolean {
     return user?.role === 'super_admin';
   }
@@ -478,6 +492,7 @@ export class ReprintService {
    * reprint has no school step.
    */
   async schoolApprove(user: AuthedUser, id: string, dto: SchoolApproveReprintDto = {}) {
+    this.assertUuidId(id);
     if (!this.isClient(user) && !this.isSuperAdmin(user)) {
       throw new ForbiddenException({
         code: 'SCHOOL_APPROVE_NOT_PERMITTED',
@@ -525,6 +540,7 @@ export class ReprintService {
    * reprint already approved/billed/rejected/cancelled cannot be cancelled.
    */
   async cancel(user: AuthedUser, id: string, dto: CancelReprintDto) {
+    this.assertUuidId(id);
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const rr = await this.pool.query(
@@ -569,6 +585,7 @@ export class ReprintService {
    * assigned vendor's own print manager; admin_print → the Admin/Platform Print Manager).
    */
   async releaseProduction(user: AuthedUser, id: string) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'RELEASE_NOT_PERMITTED',
@@ -596,7 +613,7 @@ export class ReprintService {
     const jobId = job.rows[0].id;
     const upd = await this.pool.query(
       `UPDATE reprint_requests
-          SET status = 'in_production', linked_order_id = $1, linked_subbatch_id = $2, updated_at = now()
+          SET status = 'in_production', linked_order_id = $1, linked_subbatch_id = $2
         WHERE id = $3 RETURNING *`,
       [row.order_id, jobId, id],
     );
@@ -687,6 +704,7 @@ export class ReprintService {
    * Re-resolving an already-decided reprint is an ADJUSTMENT and is audited (C31).
    */
   async resolve(user: AuthedUser, id: string, dto: ResolveReprintDto) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'RESOLVE_NOT_PERMITTED',
@@ -819,10 +837,22 @@ export class ReprintService {
               quantity = $6,
               approver_id = $7,
               status = $8,
-              approved_at = CASE WHEN $8 = 'approved' THEN now() ELSE approved_at END,
+              approved_at = CASE WHEN $9 THEN now() ELSE approved_at END,
               routing_target = $10
-        WHERE id = $9 RETURNING *`,
-      [responsibility, rateSource, unitPrice, totalCharge, billable, quantity, user.sub, status, id, routingTarget],
+        WHERE id = $11 RETURNING *`,
+      [
+        responsibility,          // $1
+        rateSource,              // $2
+        unitPrice,               // $3
+        totalCharge,             // $4
+        billable,                // $5
+        quantity,                // $6
+        user.sub,                // $7
+        status,                  // $8
+        status === 'approved',   // $9 (boolean — avoids the $8 type-deduction conflict)
+        routingTarget,           // $10
+        id,                      // $11
+      ],
     );
 
     // C57/C31: approvals AND adjustments are audited. Re-resolving a decided reprint
@@ -860,8 +890,16 @@ export class ReprintService {
    * confirmed the charge + reason (C57). Requires the reprint to already be
    * billable (i.e. a school responsibility resolved WITH the charge communicated);
    * free replacements and held reprints are never billed to the school.
+   *
+   * D1 §20.1 (cost): the reprint cost is paid by the SCHOOL, so billing also
+   * raises a client INVOICE for the reprint's own computed total_charge (no
+   * invented price) under the EXISTING invoice rules. That invoice is what makes
+   * the charge visible to the Accountant (GET /client/invoices, client-scoped)
+   * and vendor finance (GET /clients/:id/invoices + reconciliation). A non-billable
+   * reprint raises no invoice — nothing is charged to the school (C38).
    */
   async bill(user: AuthedUser, id: string, dto: BillReprintDto) {
+    this.assertUuidId(id);
     if (!this.isApprover(user)) {
       throw new ForbiddenException({
         code: 'BILL_NOT_PERMITTED',
@@ -877,7 +915,7 @@ export class ReprintService {
     const scope = this.scopePredicate(user);
     const idParam = scope.params.length + 1;
     const rr = await this.pool.query(
-      `SELECT r.* ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
+      `SELECT r.*, c.id AS client_id ${ReprintService.BASE_FROM} WHERE r.id = $${idParam} AND ${scope.sql}`,
       [...scope.params, id],
     );
     const row = rr.rows[0];
@@ -900,11 +938,38 @@ export class ReprintService {
         WHERE id = $2 RETURNING *`,
       [user.sub, id],
     );
+    // D1 §20.1: expose the school reprint charge as a client invoice so the
+    // Accountant + vendor finance see it. Uses the reprint's OWN total_charge.
+    const invoiceNo = await this.createSchoolChargeInvoice(row);
     await this.audit(id, 'bill', user.sub, row.status, 'billed', {
       total_charge: row.total_charge === null ? null : Number(row.total_charge),
       school_confirmed: true,
+      invoice_no: invoiceNo,
     });
     return { data: this.projectRequest(upd.rows[0]) };
+  }
+
+  /**
+   * D1 §20.1 cost — raise the client INVOICE for a school-billable reprint so the
+   * charge is EXPOSED to the Accountant (GET /client/invoices) and vendor finance
+   * (GET /clients/:id/invoices, reconciliation). The amount is the reprint's own
+   * computed total_charge (never an invented price); kind='reprint' marks it as a
+   * reprint charge; status='issued' so it surfaces under the existing invoice
+   * rules. Returns the system invoice_no, or null when there is nothing chargeable
+   * (no school / no positive total) — never a fabricated charge.
+   */
+  private async createSchoolChargeInvoice(row: any): Promise<string | null> {
+    const amount = row.total_charge === null || row.total_charge === undefined ? 0 : Number(row.total_charge);
+    if (!row.client_id || !Number.isFinite(amount) || amount <= 0) return null;
+    const seq = await this.pool.query(`SELECT nextval('invoice_no_seq') AS n`);
+    if (!seq.rows[0]) return null; // no invoice sequence → do not fabricate a charge
+    const invoiceNo = `INV${seq.rows[0].n}`;
+    await this.pool.query(
+      `INSERT INTO invoices (project_id, client_id, invoice_no, kind, status, amount, issued_at)
+       VALUES ($1,$2,$3,'reprint','issued',$4,now())`,
+      [row.project_id ?? null, row.client_id, invoiceNo, amount],
+    );
+    return invoiceNo;
   }
 
   // ───────────────────────── C38 listing + report ─────────────────────────

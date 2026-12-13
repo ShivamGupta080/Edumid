@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 /**
@@ -21,6 +22,8 @@ const ROLE_LABEL: Record<string, string> = {
   parent: 'Parent',
   staff: 'School Staff',
   driver: 'Driver',
+  accountant: 'Accountant',
+  billing_clerk: 'Billing Clerk',
   pending_applicant: 'Pending Approval',
 };
 
@@ -80,6 +83,22 @@ export default function DashboardPage() {
         </section>
       )}
 
+      {(role === 'accountant' || role === 'billing_clerk') && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Accountant</h2>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <Link href="/accountant" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Billing overview</p>
+              <p className="mt-0.5 text-sm text-slate-600">Invoice totals from the live finance module</p>
+            </Link>
+            <Link href="/accountant/invoices" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Invoice register</p>
+              <p className="mt-0.5 text-sm text-slate-600">Issue, list and initiate payment (C70 scope)</p>
+            </Link>
+          </div>
+        </section>
+      )}
+
       {role === 'teacher' && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">My Classes</h2>
@@ -103,8 +122,33 @@ export default function DashboardPage() {
 
       {role === 'staff' && (
         <section className="mt-6">
-          <h2 className="text-lg font-semibold">Notices</h2>
-          <p className="mt-2 text-sm text-slate-600">School notices appear here.</p>
+          <h2 className="text-lg font-semibold">Staff consoles</h2>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <Link href="/data-clerk" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Data Clerk</p>
+              <p className="mt-0.5 text-sm text-slate-600">Photo matching &amp; import batches (vendor scope)</p>
+            </Link>
+            <Link href="/operator" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Machine Operator</p>
+              <p className="mt-0.5 text-sm text-slate-600">Record stage progress (assigned-operator, C45)</p>
+            </Link>
+            <Link href="/reprint" className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Reprint &amp; Corrections</p>
+              <p className="mt-0.5 text-sm text-slate-600">Reprint requests in your scope</p>
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {(role === 'school_admin' || role === 'super_admin' || isVendor) && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Reprint &amp; Corrections</h2>
+          <div className="mt-2">
+            <Link href="/reprint" className="inline-block rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]">
+              <p className="font-medium text-slate-900">Reprint requests</p>
+              <p className="mt-0.5 text-sm text-slate-600">Approve / resolve / bill reprint requests in your scope</p>
+            </Link>
+          </div>
         </section>
       )}
 

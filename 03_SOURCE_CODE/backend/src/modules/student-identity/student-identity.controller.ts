@@ -9,9 +9,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
   StreamableFile,
   UnauthorizedException,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { StudentIdentityService } from './student-identity.service';
 import { Public, RequireScope } from '../../common/guards/permissions.decorator';
 
@@ -129,15 +131,38 @@ export class StudentIdentityController {
   @Get('identity/vcard/:token')
   @Public() // scanned QR page, not a logged-in user (§15.4)
   @HttpCode(HttpStatus.OK)
-  async identityVcard(@Req() req: any, @Param('token') token: string) {
+  async identityVcard(
+    @Req() req: any,
+    @Param('token') token: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
       || req.ip || 'unknown';
     if (rateLimited(`vcard:${ip}`)) {
       throw new NotFoundException({ code: 'RATE_LIMITED', message: 'Too many verification requests' });
     }
+    // A browser opening the shared URL gets a rendered card PAGE; an API client
+    // (app/scanner) still gets the JSON data contract.
+    const wantsHtml = String(req.headers['accept'] ?? '').includes('text/html');
+    if (wantsHtml) {
+      const page = await this.identity.publicVcardPage(token);
+      res.type('text/html').send(page);
+      return;
+    }
     const result = await this.identity.getPublicVcard(token);
     if (!result) throw new UnauthorizedException({ code: 'INVALID_CARD_TOKEN', message: 'Verification link is invalid or expired' });
     return result;
+  }
+
+  /**
+   * GET /api/identity/my-vcard — the CALLER's own digital V-card. Client-scoped:
+   * mints a fresh card token for the logged-in user (student OR staff), returns
+   * the person's live data + the school's selected design + the encrypted URL.
+   */
+  @Get('identity/my-vcard')
+  @RequireScope('client')
+  async myVcard(@Req() req: any) {
+    return this.identity.getMyVcard(req.user);
   }
 
   /**

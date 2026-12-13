@@ -68,9 +68,13 @@ describe('Designer role LIVE (e2e)', () => {
     return { token: login.body.accessToken as string, userId };
   }
 
-  /** Seed a client (school) for the project/proof chain. */
-  async function seedClient(code: string): Promise<string> {
-    const vendorId = await seedVendor(`${code}-PV`);
+  /** Seed a client (school) for the project/proof chain.
+   *  The DESIGNER's OWN vendor must OWN the client (owner_vendor_id = vendorId):
+   *  createBatch/raiseChange are C22 vendor-isolated (4d8e031) — the proof is only
+   *  reachable when its client belongs to the caller's vendor. Seeding the client
+   *  under a separate vendor made the isolation correctly 404 (PROOF_NOT_FOUND). */
+  async function seedClient(code: string, ownerVendorId?: string): Promise<string> {
+    const vendorId = ownerVendorId ?? (await seedVendor(`${code}-PV`));
     const c = await pool.query(
       `INSERT INTO clients (school_code, name, owner_vendor_id, status) VALUES ($1,$2,$3,'active') RETURNING id`,
       [`${code}-${Date.now()}`, 'Test School', vendorId],
@@ -127,7 +131,7 @@ describe('Designer role LIVE (e2e)', () => {
 
   it('designer prints a LOCKED proof into a batch + releases it (design.batch.create/release)', async () => {
     const vendorId = await seedVendor('DSG-E');
-    const clientId = await seedClient('DSG-E');
+    const clientId = await seedClient('DSG-E', vendorId);
     const { token, userId } = await seedVendorUser(vendorId, 'designer');
     // create a design → template_id (its first revision exists via createDesign)
     const created = await request(app.getHttpServer())
@@ -167,7 +171,7 @@ describe('Designer role LIVE (e2e)', () => {
 
   it('designer lists its print batches (design.batch.list)', async () => {
     const vendorId = await seedVendor('DSG-G');
-    const clientId = await seedClient('DSG-G');
+    const clientId = await seedClient('DSG-G', vendorId);
     const { token, userId } = await seedVendorUser(vendorId, 'designer');
     const created = await request(app.getHttpServer())
       .post('/api/v1/api/designs').set('Authorization', `Bearer ${token}`)
@@ -201,7 +205,7 @@ describe('Designer role LIVE (e2e)', () => {
 
   it('designer lists change requests (design.change.list)', async () => {
     const vendorId = await seedVendor('DSG-H');
-    const clientId = await seedClient('DSG-H');
+    const clientId = await seedClient('DSG-H', vendorId);
     const { token, userId } = await seedVendorUser(vendorId, 'designer');
     const created = await request(app.getHttpServer())
       .post('/api/v1/api/designs').set('Authorization', `Bearer ${token}`)

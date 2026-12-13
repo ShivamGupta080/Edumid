@@ -29,6 +29,10 @@ describe('TasksService', () => {
   const vendorUser = { sub: 'user-7', role: 'main_vendor', vendor: 'vendor-1', client: null };
   const superAdmin = { sub: 'sa-1', role: 'super_admin', vendor: null, client: null };
 
+  // Real UUIDs — the service UUID-guards every :id before it reaches pg, so a
+  // fixture id must be a well-formed UUID to exercise the SQL paths at all.
+  const TID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+
   /** A realistic tasks row (internal `notes` present to prove C51 stripping). */
   const taskRow = (over: any = {}) => ({
     id: 'task-1', client_id: 'client-1', project_id: 'proj-1', order_id: null,
@@ -178,7 +182,7 @@ describe('TasksService', () => {
       (sql) => (sql.includes('FROM tasks t') ? { rows: [] } : undefined), // not this scope's row
     ]);
     const svc = new TasksService(pool as any);
-    await expect(svc.detail(schoolUser, 'task-foreign')).rejects.toThrow(NotFoundException);
+    await expect(svc.detail(schoolUser, TID)).rejects.toThrow(NotFoundException);
   });
 
   it('detail never leaks notes to a school caller even when the row has them (C51)', async () => {
@@ -187,8 +191,31 @@ describe('TasksService', () => {
       (sql) => (sql.includes('FROM tasks t') ? { rows: [taskRow({ client_visible: true })] } : undefined),
     ]);
     const svc = new TasksService(pool as any);
-    const res = await svc.detail(schoolUser, 'task-1');
+    const res = await svc.detail(schoolUser, TID);
     expect(res.data.notes).toBeNull();
+  });
+
+  // UUID-format guard (empty-not-leak convention, run-92): a garbage / non-UUID
+  // :id must 404 BEFORE it reaches `WHERE id = $N` — a raw id raises pg
+  // `22P02 invalid input syntax for type uuid` → 500. Reproduced on :5433.
+  it('detail rejects a garbage/non-UUID id with 404 and NEVER queries pg (guard-before-pg)', async () => {
+    const pool = mockPool();
+    const svc = new TasksService(pool as any);
+    await expect(svc.detail(schoolUser, 'not-a-uuid')).rejects.toThrow(NotFoundException);
+    // STRICTER (mock-pool would otherwise mask the real pg 22P02→500): the garbage
+    // id must NEVER reach pool.query at all — guard fires before resolveReadScope
+    // AND before the tasks SELECT.
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('update rejects a garbage/non-UUID id with 404 and NEVER queries pg', async () => {
+    const pool = mockPool();
+    const svc = new TasksService(pool as any);
+    await expect(
+      svc.update(schoolUser, 'not-a-uuid', { status: 'done' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(pool.calls.some((c) => c.sql.includes('FROM tasks WHERE id'))).toBe(false);
+    expect(pool.calls.some((c) => c.sql.includes('UPDATE tasks'))).toBe(false);
   });
 
   it('update is denied for a caller who is not the creator / assigned vendor (C51)', async () => {
@@ -200,7 +227,7 @@ describe('TasksService', () => {
     ]);
     const svc = new TasksService(pool as any);
     await expect(
-      svc.update(schoolUser, 'task-1', { status: 'done' }),
+      svc.update(schoolUser, TID, { status: 'done' }),
     ).rejects.toThrow(ForbiddenException);
     expect(pool.calls.some((c) => c.sql.includes('UPDATE tasks'))).toBe(false);
   });
@@ -213,12 +240,12 @@ describe('TasksService', () => {
       (sql, params) => {
         if (!sql.includes('UPDATE tasks')) return undefined;
         expect(params[0]).toBe('done');
-        expect(params[1]).toBe('task-1');
+        expect(params[1]).toBe(TID);
         return { rows: [taskRow({ status: 'done' })] };
       },
     ]);
     const svc = new TasksService(pool as any);
-    const res = await svc.update(vendorUser, 'task-1', { status: 'done' });
+    const res = await svc.update(vendorUser, TID, { status: 'done' });
     expect(res.data.status).toBe('done');
   });
 
@@ -231,7 +258,7 @@ describe('TasksService', () => {
     ]);
     const svc = new TasksService(pool as any);
     await expect(
-      svc.update(schoolUser, 'task-1', { status: 'done' }),
+      svc.update(schoolUser, TID, { status: 'done' }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -243,7 +270,7 @@ describe('TasksService', () => {
     ]);
     const svc = new TasksService(pool as any);
     await expect(
-      svc.update(vendorUser, 'task-1', { status: 'shipped' as any }),
+      svc.update(vendorUser, TID, { status: 'shipped' as any }),
     ).rejects.toThrow(BadRequestException);
   });
 });

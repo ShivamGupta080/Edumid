@@ -47,13 +47,14 @@ describe('M2/M4 cards (e2e)', () => {
     return { token: login.body.accessToken as string, clientId: c.rows[0].id as string };
   }
 
-  async function seedStudent(clientId: string, admissionNo: string) {
+  async function seedStudent(clientId: string, admissionNo: string, printStatus = 'sent') {
     const res = await pool.query(
-      `INSERT INTO students (client_id, admission_no, roll_no, full_name, profile, custom_fields)
-       VALUES ($1,$2,12,'Ada Lovelace',$3,$4) RETURNING id`,
+      `INSERT INTO students (client_id, admission_no, roll_no, full_name, profile, custom_fields, print_release_status)
+       VALUES ($1,$2,12,'Ada Lovelace',$3,$4,$5) RETURNING id`,
       [clientId, admissionNo,
         JSON.stringify({ dob: '1999-01-01', class_name: 'Class 8-A' }),
-        JSON.stringify({ valid_till: '2027-03-31' })],
+        JSON.stringify({ valid_till: '2027-03-31' }),
+        printStatus],
     );
     return res.rows[0].id as string;
   }
@@ -187,6 +188,16 @@ describe('M2/M4 cards (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ student_ids: [] });
     expect(bad.status).toBe(400);
+  });
+
+  it('DENIES the card build until the school sends the student for printing (P1-3 gate)', async () => {
+    const { token, clientId } = await seedVendor('mID9010', 'sc9010');
+    const studentId = await seedStudent(clientId, 'ADM-9010', 'not_sent');
+    const res = await request(app.getHttpServer())
+      .post(`/api/v1/clients/${clientId}/students/${studentId}/card`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(res.body)).toContain('NOT_SENT_FOR_PRINTING');
   });
 
   it('cross-tenant: another vendor cannot read this client template', async () => {

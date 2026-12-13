@@ -231,11 +231,14 @@ class _OwnerAppState extends State<OwnerApp> {
         'newstaff' => OwnerNewPersonScreen(
             api: widget.api, kind: 'staff', onDone: _back),
         'activity' => OwnerActivityScreen(api: widget.api),
+        'access' => OwnerAccessScreen(api: widget.api),
 
         // ---- Honest-blocked routes (no confirmed endpoint / campus-scoped) ----
-        'projects' => OwnerBlockedScreen(
-            icon: Icons.assignment_outlined, title: 'Projects', sub: 'Client projects',
-            reason: kProjects, onBlocked: _blocked),
+        // LIVE (ODR-3): cross-campus project READ via GET /projects. The Owner
+        // is the top-level super_admin — the ABAC gate (campus.read +
+        // RequireScopeAny) returns ALL campuses' projects. Previously honestly-
+        // blocked (the client-scope route is not what the Owner token carries).
+        'projects' => OwnerProjectsScreen(api: widget.api),
         'studio' => OwnerBlockedScreen(
             icon: Icons.palette_outlined, title: 'Design & Proof Studio',
             sub: 'Design · assign · approve', reason: kStudio, onBlocked: _blocked),
@@ -248,9 +251,6 @@ class _OwnerAppState extends State<OwnerApp> {
         'social' => OwnerBlockedScreen(
             icon: Icons.share_outlined, title: 'Social & Recognition',
             sub: 'Share achievements', reason: kSocial, onBlocked: _blocked),
-        'access' => OwnerBlockedScreen(
-            icon: Icons.admin_panel_settings_outlined, title: 'User Access',
-            sub: 'Users · RBAC · ABAC · sign-out', reason: kAccess, onBlocked: _blocked),
         'purchase' => OwnerBlockedScreen(
             icon: Icons.receipt_long_outlined, title: 'Purchase Orders',
             sub: 'School-side product orders', reason: kPurchase, onBlocked: _blocked),

@@ -41,6 +41,55 @@ export class StaffService {
   }
 
   /**
+   * GET /staff/me — the signed-in staff member's own profile (real `users`).
+   * No distinct employee_id/designation/department columns exist on users yet,
+   * so those are returned as honest nulls; fullName/email/phone/status/role are
+   * the real values.
+   */
+  async me(user: AuthedUser) {
+    const r = await this.pool.query(
+      `SELECT id, full_name, email, phone, status, client_id, created_at
+         FROM users WHERE id = $1`,
+      [user.sub],
+    );
+    const u = r.rows[0];
+    return {
+      data: {
+        id: u?.id ?? user.sub,
+        fullName: u?.full_name ?? null,
+        email: u?.email ?? null,
+        phone: u?.phone ?? null,
+        status: u?.status ?? null,
+        role: user.role ?? null,
+        clientId: u?.client_id ?? user.client ?? null,
+        createdAt: u?.created_at ?? null,
+        designation: null,
+        employeeId: null,
+        department: null,
+      },
+    };
+  }
+
+  /** GET /staff/wallet — the school's prepaid wallet (real `wallets` table). */
+  async wallet(user: AuthedUser) {
+    const clientId = await this.assertClient(user);
+    if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const r = await this.pool.query(
+      `SELECT w.balance, w.updated_at,
+              (SELECT COUNT(*) FROM wallet_ledgers l WHERE l.client_id = w.client_id)::int AS ledger_entries
+         FROM wallets w WHERE w.client_id = $1`,
+      [clientId],
+    );
+    const w = r.rows[0];
+    if (!w) {
+      return { data: null, meta: { available: false, reason: 'no-wallet-for-school' } };
+    }
+    return {
+      data: { balance: Number(w.balance), updatedAt: w.updated_at, ledgerEntries: w.ledger_entries },
+    };
+  }
+
+  /**
    * Resolve the scanned student from either an explicit id or a signed QR
    * verification token (same token minted by /api/student/id-card).
    */
@@ -77,12 +126,20 @@ export class StaffService {
     );
     const student = s.rows[0];
 
-    // Audited (C16) — gate scans are a security event. No dedicated table yet.
+    // Audited (C16) — gate scans are a security event.
     await this.pool.query(
       `INSERT INTO audit_events (actor_id, action, target, tenant, meta)
        VALUES ($1,'staff.gate_scan',$2,$3,$4)`,
       [user.sub, `student:${studentId}`, `client:${clientId}`,
         JSON.stringify({ direction, gate: dto.gate ?? null, admission_no: student?.admission_no })],
+    );
+
+    // D-03 (owner-approved 2026-12-07): persist to the dedicated gate_scans table
+    // so scans are queryable (PRS §15.3 row 1011). Append-only security event.
+    await this.pool.query(
+      `INSERT INTO gate_scans (student_id, client_id, actor_id, direction, gate, admission_no)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [studentId, clientId, user.sub, direction, dto.gate ?? null, student?.admission_no ?? null],
     );
 
     return {
@@ -97,9 +154,7 @@ export class StaffService {
           roll_no: student.roll_no,
         },
         scanned_at: new Date().toISOString(),
-        // TODO(data-layer): persist to a dedicated gate_scans / attendance table
-        // once the PRS gate-scan migration exists (currently audited only).
-        persisted: 'audit_only',
+        persisted: true,
       },
     };
   }

@@ -364,6 +364,72 @@ export class OpsService {
     return { data: r.rows[0] };
   }
 
+  // ───────────────────────── C45 — operator job list ─────────────────────────
+
+  /**
+   * GET /ops/jobs — the ASSIGNED operator's own finishing-stage jobs (C45).
+   * Isolation mirrors recordStageProgress EXACTLY: the rows are filtered to
+   * `stage_assignments.operator_id = token.sub` (only the operator ASSIGNED to
+   * the stage sees it) AND `projects.client_id` within the caller's OWN vendor
+   * scope (`owner_vendor_id` / `servicing_vendor_id`). This is a NEW read the
+   * operator role gains — it never removes or weakens an existing permission.
+   *
+   * Honest-empty (never fabricated rows):
+   *   • non-operator caller → 403 (this is operator-only access, C45).
+   *   • operator with no vendor claim → {data:null, meta:{reason:'no_operator_scope'}}.
+   *   • operator with no assigned jobs → {data:null, meta:{reason:'no_assigned_jobs'}}.
+   *
+   * Each job exposes the fields the operator screens need: assignment id,
+   * order no, stage name, design name (project name), qty (order quantity from
+   * quote_items), status (order lifecycle), deadline and progress (logged
+   * quantity from stage_progress). `deadline` is null — no production-deadline
+   * column exists in the schema (only complaint SLA + task deadlines), so the
+   * value is never fabricated.
+   */
+  async operatorJobs(user: AuthedUser) {
+    if (user?.role !== 'operator') {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Operator role only (C45 job list)' });
+    }
+    if (!user?.vendor) {
+      return { data: null, meta: { reason: 'no_operator_scope' } };
+    }
+    const r = await this.pool.query(
+      `SELECT sa.id AS assignment_id, o.order_no, sa.stage, p.name AS design_name,
+              COALESCE(q.qty, 0)::int AS qty, o.status,
+              COALESCE(sp.qty, 0)::int AS progress,
+              NULL::timestamptz AS deadline
+         FROM stage_assignments sa
+         JOIN print_orders o ON o.id = sa.order_id
+         JOIN projects p ON p.id = o.project_id
+         LEFT JOIN (
+           SELECT quote_id, SUM(qty) AS qty FROM quote_items GROUP BY quote_id
+         ) q ON q.quote_id = o.quote_id
+         LEFT JOIN (
+           SELECT assignment_id, SUM(quantity) AS qty FROM stage_progress GROUP BY assignment_id
+         ) sp ON sp.assignment_id = sa.id
+        WHERE sa.operator_id = $1
+          AND p.client_id IN
+            (SELECT id FROM clients WHERE owner_vendor_id = $2 OR servicing_vendor_id = $2)
+        ORDER BY sa.created_at DESC`,
+      [user.sub, user.vendor],
+    );
+    if (r.rows.length === 0) {
+      return { data: null, meta: { reason: 'no_assigned_jobs' } };
+    }
+    return {
+      data: r.rows.map((j: any) => ({
+        assignmentId: j.assignment_id,
+        orderNo: j.order_no,
+        stage: j.stage,
+        designName: j.design_name,
+        qty: Number(j.qty),
+        status: j.status,
+        deadline: j.deadline ?? null,
+        progress: Number(j.progress),
+      })),
+    };
+  }
+
   // ───────────────────────── C46 — ready for dispatch ─────────────────────────
 
   /**
@@ -417,6 +483,11 @@ export class OpsService {
    * never dispatches more than the packed quantity.
    */
   async dispatch(user: AuthedUser, orderId: string, dto: OpsDispatchDto) {
+    // Phase B (§3.3): dispatch is an authorised Production Manager action only
+    // (C46). Previously ANY vendor user with the order in scope could dispatch.
+    if (!this.isProductionManager(user)) {
+      throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only an authorised Production Manager dispatches (C46)' });
+    }
     const order = await this.loadOwnOrder(user, orderId);
     // C46: only an order already verified Ready for Dispatch may be dispatched.
     const ready = await this.pool.query(

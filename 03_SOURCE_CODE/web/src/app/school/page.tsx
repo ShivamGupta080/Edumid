@@ -41,33 +41,33 @@ export default function SchoolOverviewPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">{schoolName ? String(schoolName) : 'Overview'}</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-on-surface-variant">
         {schoolName ? 'Your campus at a glance.' : 'Your campus at a glance.'}
       </p>
 
       {error && (
-        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-danger">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-500">Loading…</p>
+        <p className="mt-6 text-sm text-on-surface-variant">Loading…</p>
       ) : overview ? (
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {Object.entries(overview)
             .filter(([k]) => !['school_name', 'name'].includes(k))
             .map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-sm capitalize text-slate-600">{k.replace(/_/g, ' ')}</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">
+              <div key={k} className="rounded-lg border border-outline-variant bg-surface p-4">
+                <p className="text-sm capitalize text-on-surface-variant">{k.replace(/_/g, ' ')}</p>
+                <p className="mt-1 text-2xl font-semibold text-on-surface">
                   {typeof v === 'number' ? v.toLocaleString() : String(v ?? '—')}
                 </p>
               </div>
             ))}
         </section>
       ) : (
-        <div className="mt-6 rounded border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-6 rounded border border-outline-variant bg-surface p-6 text-center text-sm text-on-surface-variant">
           No overview data yet.
         </div>
       )}
@@ -85,10 +85,10 @@ export default function SchoolOverviewPage() {
             <Link
               key={q.href}
               href={q.href}
-              className="rounded-lg border border-slate-200 bg-white p-4 hover:border-[#4F46E5]"
+              className="rounded-lg border border-outline-variant bg-surface p-4 hover:border-primary"
             >
-              <p className="font-medium text-slate-900">{q.label}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{q.desc}</p>
+              <p className="font-medium text-on-surface">{q.label}</p>
+              <p className="mt-0.5 text-sm text-on-surface-variant">{q.desc}</p>
             </Link>
           ))}
         </div>

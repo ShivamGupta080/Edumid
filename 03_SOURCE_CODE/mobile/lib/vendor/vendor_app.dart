@@ -4,7 +4,9 @@ import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'vendor_data.dart';
+import 'vendor_school_signups.dart';
 import 'vendor_screens.dart';
+import 'vendor_sync_screens.dart';
 
 /// EdumID Vendor / Field-Executive app — a faithful port of the prototype
 /// [vendor_fe_app_prototype.html] (`V_` namespace + `V_SCREENS` + `V_NAV`).
@@ -54,7 +56,7 @@ class _VendorAppState extends State<VendorApp> {
   final List<String> _stack = [];
   Map<String, dynamic>? _client; // selected real client (from GET /clients)
   Map<String, dynamic>? _student; // selected real student (from GET .../students)
-  Map<String, dynamic>? _job; // selected sample print job
+  Map<String, dynamic>? _job; // selected real print order (GET /vendor/print-jobs)
   List<Map<String, dynamic>> _classes = []; // roster-counts for the collect form
   int _schoolCount = 0;
   int _unread = 0;
@@ -159,13 +161,20 @@ class _VendorAppState extends State<VendorApp> {
 
   Widget _body() => switch (_route) {
         'home' => VendorHomeScreen(
-            schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
+            api: widget.api, schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
         'profile' => VendorProfileScreen(api: widget.api, onBlocked: _blocked),
         'schools' => VendorSchoolsScreenView(api: widget.api, onOpen: _openClient),
         'school' => _client == null
             ? _pickSchool()
             : VendorSchoolDetailScreen(
-                client: _client!, onOpenStudents: _openStudents, onBlocked: _blocked),
+                api: widget.api,
+                client: _client!,
+                onOpenStudents: _openStudents,
+                onBlocked: _blocked,
+                onClientChanged: (c) {
+                  if (!mounted) return;
+                  setState(() => _client = c);
+                }),
         'students' => _client == null
             ? _pickSchool()
             : VendorStudentsScreenView(
@@ -177,6 +186,20 @@ class _VendorAppState extends State<VendorApp> {
                 assigned: _metaFor(_client)['assigned'] as int,
                 deadline: '${_metaFor(_client)['deadline']}',
                 onOpenStudent: _openStudent,
+                onOpenSync: () => _go('sync'),
+                onOpenConflicts: () => _go('conflict'),
+                onBlocked: _blocked),
+        'sync' => _client == null
+            ? _pickSchool()
+            : VendorSyncScreen(
+                api: widget.api,
+                clientId: '${_client!['id']}',
+                onBlocked: _blocked),
+        'conflict' => _client == null
+            ? _pickSchool()
+            : VendorConflictScreen(
+                api: widget.api,
+                clientId: '${_client!['id']}',
                 onBlocked: _blocked),
         'collect' => _student == null
             ? _pickSchool()
@@ -194,25 +217,32 @@ class _VendorAppState extends State<VendorApp> {
             : VendorCaptureScreen(student: _student!, onBack: _back, onBlocked: _blocked),
         'complete' => _student == null
             ? _pickSchool()
-            : VendorCompleteScreen(student: _student!, onPrev: _back, onNext: () => _go('students')),
+            : VendorCompleteScreen(
+                api: widget.api,
+                studentId: '${_student!['id']}',
+                student: _student!, onPrev: _back, onNext: () => _go('students')),
         'notifications' => VendorNotificationsScreenView(
             api: widget.api, onChanged: _refreshBell, onBlocked: _blocked),
+        'schoolsignups' =>
+          VendorSchoolSignupsScreen(api: widget.api, onBlocked: _blocked),
         'more' => VendorMoreScreen(onNav: _go, onBlocked: _blocked, onSignOut: _signOut,
             onNotificationPrefs: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => NotificationPrefsScreen(api: widget.api),
             ))),
-        'social' => VendorSocialScreen(onBlocked: _blocked),
+        'social' => VendorSocialScreen(api: widget.api, onBlocked: _blocked),
         'printjobs' => VendorPrintJobsScreen(
+            api: widget.api,
             schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
             onOpenJob: _openJob),
         'printjob' => _job == null
             ? VendorPrintJobsScreen(
+                api: widget.api,
                 schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onOpenJob: _openJob)
             : VendorPrintJobScreen(
                 job: _job!, schoolName: '${_client?['name'] ?? _metaFor(_client)['name']}',
                 onBack: _back, onBlocked: _blocked),
-        _ => VendorHomeScreen(schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
+        _ => VendorHomeScreen(api: widget.api, schoolCount: _schoolCount, onNav: _go, onBlocked: _blocked),
       };
 
   /// The Students/Collect tab with no school chosen yet — prompt to pick one.
@@ -240,10 +270,13 @@ class _VendorAppState extends State<VendorApp> {
       'schools' => ('Assigned schools', VendorData.vendorCode),
       'school' => ('${client?['name'] ?? meta['name']}', '${client?['school_code'] ?? meta['code']}'),
       'students' => ('Student collection', '${meta['project']}'),
+      'sync' => ('Sync status', '${meta['project']}'),
+      'conflict' => ('Sync conflicts', '${client?['school_code'] ?? meta['code']}'),
       'collect' => ('Collect', adm),
       'capture' => ('Photo capture', adm),
       'complete' => ('Collection complete', adm),
       'notifications' => ('Notifications', '$_unread unread'),
+      'schoolsignups' => ('School signups', 'Main Vendor approval queue'),
       'social' => ('Social & Recognition', 'Sample data — no share endpoint'),
       'printjobs' => ('Print & dispatch', '${client?['name'] ?? meta['name']}'),
       'printjob' => ('Print job', '${_job?['adm'] ?? ''}'),

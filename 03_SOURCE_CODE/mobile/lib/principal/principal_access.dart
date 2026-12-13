@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../auth_screens.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
 
-/// USER ACCESS (access · C61/C62/C66/C88/C89): RBAC / ABAC control centre — a
-/// faithful port of the prototype's `PR_screenAccess()`: 3 KPIs + four tabs
-/// (Users / RBAC / ABAC / Custom) + the C66/C62, C88/C89 and C23 guard-rail
-/// banners. Enforcement is server-side; this screen is the design preview
-/// (C28 · C61 · C62 · C66), matching the prototype. No dedicated backend
-/// module exists yet — the roster/sessions data is the prototype's sample set.
+/// USER ACCESS (access · C61/C62/C66/C88/C89): RBAC / ABAC control centre — 3
+/// KPIs + four tabs (Users / RBAC / ABAC / Custom) + the C66/C62, C88/C89 and
+/// C23 guard-rail banners.
+///
+/// The USERS tab is LIVE: it loads each campus user's access state from
+/// GET /school/access and lets a campus Principal restrict / deactivate /
+/// force-sign-out / activate a user (POST /school/access/:userId/…) — every
+/// action is server-enforced and audited (C37) and revokes sessions (C61).
+///
+/// The RBAC / ABAC tabs remain an honest design preview: per-user access-state
+/// is live, but editing the RBAC/ABAC POLICY itself needs a platform-scope
+/// admin module that is not built, so those toggles stay read-only blocked.
 class AccessScreen extends StatefulWidget {
-  const AccessScreen({super.key});
+  const AccessScreen({super.key, required this.api});
+  final Api api;
   @override
   State<AccessScreen> createState() => _AccessScreenState();
 }
@@ -22,23 +30,96 @@ class _AccessScreenState extends State<AccessScreen> {
   String _query = '';
   String _filter = 'all';
 
+  // ── Live access-state rows (GET /school/access) ──────────────────────────
+  List<Map<String, Object>> _users = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.listAccess();
+      if (!mounted) return;
+      setState(() {
+        _users = [
+          for (final u in rows)
+            if (u is Map) _rowFrom(Map<String, dynamic>.from(u)),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load access states.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Map a backend access-state row {user_id, full_name, email, role_key,
+  /// status, active_sessions} onto the row model the UI renders.
+  Map<String, Object> _rowFrom(Map<String, dynamic> u) {
+    final uid = '${u['user_id'] ?? ''}';
+    final status = _statusLabel('${u['status'] ?? 'active'}');
+    return {
+      'uid': uid,
+      'name': '${u['full_name'] ?? ''}',
+      'email': '${u['email'] ?? ''}',
+      'role_key': '${u['role_key'] ?? ''}',
+      'role': _roleLabel('${u['role_key'] ?? ''}'),
+      'empID': uid,
+      'status': status,
+      'sessions': int.tryParse('${u['active_sessions'] ?? 0}') ?? 0,
+      'device': '—',
+    };
+  }
+
+  /// The backend stores status lowercase; the UI (filters / KPIs / pill) uses
+  /// the capitalised form.
+  static String _statusLabel(String s) {
+    switch (s.toLowerCase()) {
+      case 'active':
+        return 'Active';
+      case 'restricted':
+        return 'Restricted';
+      case 'deactivated':
+        return 'Deactivated';
+    }
+    return s.isEmpty ? 'Active' : s[0].toUpperCase() + s.substring(1);
+  }
+
+  /// Human label for a backend role_key.
+  static String _roleLabel(String key) {
+    const map = {
+      'teacher': 'Teacher',
+      'staff': 'Staff',
+      'coordinator': 'School Coordinator',
+      'viceprincipal': 'Vice Principal',
+      'principal': 'Principal',
+      'school_admin': 'Principal',
+      'super_principal': 'Super Principal',
+      'admin': 'Admin',
+      'owner': 'Owner',
+      'accountant': 'Accountant',
+      'driver': 'Driver',
+    };
+    return map[key] ?? key;
+  }
+
   static const _tabs = [
     ('users', 'Users', Icons.manage_accounts_outlined),
     ('rbac', 'RBAC', Icons.account_tree_outlined),
     ('abac', 'ABAC', Icons.tune_outlined),
     ('custom', 'Custom', Icons.badge_outlined),
-  ];
-
-  // ── PR_AAA_USERS (prototype sample set) ──────────────────────────────────
-  static const List<Map<String, Object>> _users = [
-    {'name': 'Anita Desai', 'role': 'Teacher', 'empID': 'TCH-0101', 'status': 'Active', 'sessions': 2, 'device': 'Android 14 · Redmi'},
-    {'name': 'Rohit Kulkarni', 'role': 'Teacher', 'empID': 'TCH-0102', 'status': 'Active', 'sessions': 1, 'device': 'Android 13 · Samsung'},
-    {'name': 'Meena Joshi', 'role': 'Teacher', 'empID': 'TCH-0103', 'status': 'Restricted', 'sessions': 0, 'device': 'Android 14 · Vivo'},
-    {'name': 'Suresh Kumar', 'role': 'Staff', 'empID': 'STF-0201', 'status': 'Active', 'sessions': 1, 'device': 'Web · Chrome'},
-    {'name': 'Neha Agarwal', 'role': 'Staff', 'empID': 'STF-0203', 'status': 'Active', 'sessions': 1, 'device': 'Android 12 · Nokia'},
-    {'name': 'Geeta Sharma', 'role': 'Staff', 'empID': 'STF-0206', 'status': 'Deactivated', 'sessions': 0, 'device': '—'},
-    {'name': 'Brijesh Kumar', 'role': 'Driver', 'empID': 'DRV-0301', 'status': 'Active', 'sessions': 1, 'device': 'Driver device'},
-    {'name': 'Dr. Rajesh Khanna', 'role': 'Principal', 'empID': 'PR-0001', 'status': 'Active', 'sessions': 1, 'device': 'Web · Chrome'},
   ];
 
   // ── PR_RBAC_ROLES / PERMS ────────────────────────────────────────────────
@@ -123,7 +204,7 @@ class _AccessScreenState extends State<AccessScreen> {
       children: [
         SectionHead('User Access',
             trailing: StatusChip('C61 · C62 · C66', dot: true)),
-        Text('Users · RBAC · ABAC · custom roles. Enforcement is server-side.',
+        Text('Users access-state is live · RBAC/ABAC policy is design-preview (server-enforced).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         // KPI row (Active / Restricted / Live sessions)
@@ -230,6 +311,15 @@ class _AccessScreenState extends State<AccessScreen> {
 
   // ── TAB · Users ──────────────────────────────────────────────────────────
   Widget _usersTab(BuildContext context, ColorScheme cs) {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null) {
+      return PrError(message: _error!, onRetry: _load);
+    }
     final us = _filteredUsers;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,8 +388,10 @@ class _AccessScreenState extends State<AccessScreen> {
   Widget _userRow(BuildContext context, ColorScheme cs, Map<String, Object> u, int i) {
     final name = (u['name'] as String);
     final role = (u['role'] as String);
-    final empID = (u['empID'] as String);
+    final uid = (u['uid'] as String);
     final status = (u['status'] as String);
+    final sessions = (u['sessions'] as int);
+    final active = status == 'Active';
     final initials = name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
     return SectionCard(
       flat: false,
@@ -319,7 +411,7 @@ class _AccessScreenState extends State<AccessScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-                  Text('$role · $empID · Main Campus',
+                  Text('$role · ID $uid',
                       style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                 ],
               ),
@@ -327,8 +419,107 @@ class _AccessScreenState extends State<AccessScreen> {
             PrPill(status),
           ],
         ),
+        const SizedBox(height: 8),
+        Text('$sessions active session${sessions == 1 ? '' : 's'}',
+            style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (active)
+              OutlinedButton(
+                onPressed: () => _restrict(uid),
+                child: const Text('Restrict'),
+              ),
+            if (active)
+              OutlinedButton(
+                onPressed: () => _deactivate(uid),
+                child: const Text('Deactivate'),
+              ),
+            OutlinedButton(
+              onPressed: () => _forceLogout(uid),
+              child: const Text('Force sign-out'),
+            ),
+            if (!active)
+              FilledButton(
+                onPressed: () => _activate(uid),
+                child: const Text('Activate'),
+              ),
+          ],
+        ),
       ],
     );
+  }
+
+  // ── Access actions (POST /school/access/:userId/…) ───────────────────────
+  // Each action calls the real endpoint, then reloads the list and reports the
+  // outcome. On failure the server's error string is surfaced (never a fake
+  // success).
+
+  /// Prompt for an audited reason. Returns the trimmed reason, or null when the
+  /// Principal cancels. A required reason blocks an empty submission.
+  Future<String?> _promptReason(
+    BuildContext context, {
+    required String title,
+    required String actionLabel,
+    required bool requiredReason,
+  }) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _AccessReasonDialog(
+        title: title,
+        actionLabel: actionLabel,
+        requiredReason: requiredReason,
+      ),
+    );
+  }
+
+  Future<void> _restrict(String uid) async {
+    final reason = await _promptReason(context,
+        title: 'Restrict user', actionLabel: 'Restrict user', requiredReason: true);
+    if (reason == null) return;
+    await _run(() => widget.api.restrictUser(uid, reason),
+        'User restricted · sessions revoked');
+  }
+
+  Future<void> _deactivate(String uid) async {
+    final reason = await _promptReason(context,
+        title: 'Deactivate user', actionLabel: 'Deactivate user', requiredReason: false);
+    if (reason == null) return;
+    await _run(() => widget.api.deactivateUser(uid, reason),
+        'User deactivated · sessions revoked');
+  }
+
+  Future<void> _forceLogout(String uid) async {
+    await _run(() => widget.api.forceLogoutUser(uid, null),
+        'Signed out · sessions revoked');
+  }
+
+  Future<void> _activate(String uid) async {
+    await _run(
+        () => widget.api.activateUser(uid, null), 'User activated');
+  }
+
+  Future<void> _run(Future<dynamic> Function() action, String success) async {
+    try {
+      await action();
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(success)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_serverError(e))));
+    }
+  }
+
+  /// Surface the server's error string (strip the Dart `Exception:` prefix).
+  String _serverError(Object e) {
+    final raw = e.toString().replaceFirst('Exception: ', '').trim();
+    return raw.isEmpty ? 'Access action failed.' : raw;
   }
 
   // ── TAB · RBAC ───────────────────────────────────────────────────────────
@@ -413,8 +604,8 @@ class _AccessScreenState extends State<AccessScreen> {
             value: on,
             onChanged: locked
                 ? null
-                : (_) => showBlockedDialog(context, 'RBAC toggle',
-                    'Design preview (C61 · C62) — enforcement is server-side and no backend access module exists yet, so this toggle is not persisted (P-151).'),
+                : (_) => showBlockedDialog(context, 'RBAC policy editor',
+                    'RBAC role/permission policy editing requires a platform-scope admin module (not built); user access-state (restrict / deactivate / sign-out) IS live via /school/access.'),
           ),
         ],
       ),
@@ -507,7 +698,7 @@ class _AccessScreenState extends State<AccessScreen> {
                   : (_) => showBlockedDialog(context, 'ABAC toggle',
                       id == 'delegation'
                           ? 'Approval delegation: the R-2 grant/revoke/list lifecycle is live server-side (POST /school/delegations, revoke, list). The mobile grant screen (delegate picker + authority + expiry) is the remaining wiring — toggling here stays read-only; nothing is changed.'
-                          : 'Design preview (C28 · C61 · C62 · C66) — enforcement is server-side and no backend access module exists yet, so this toggle is not persisted (P-151).'),
+                          : 'ABAC attribute policy editing requires a platform-scope admin module (not built); user access-state (restrict / deactivate / sign-out) IS live via /school/access.'),
             ),
           ],
         ),
@@ -570,6 +761,95 @@ class _AccessScreenState extends State<AccessScreen> {
             const SizedBox(width: 8),
             Expanded(child: Text(text, style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Reason prompt for an access-governance action (C37 — every mutation is
+/// audited with a stated cause). Pops with the trimmed reason, or null when
+/// cancelled. When [requiredReason] is set (restrict) an empty submission is
+/// blocked inline; the length is capped at 200 (backend MaxLength).
+class _AccessReasonDialog extends StatefulWidget {
+  const _AccessReasonDialog({
+    required this.title,
+    required this.actionLabel,
+    required this.requiredReason,
+  });
+  final String title;
+  final String actionLabel;
+  final bool requiredReason;
+
+  @override
+  State<_AccessReasonDialog> createState() => _AccessReasonDialogState();
+}
+
+class _AccessReasonDialogState extends State<_AccessReasonDialog> {
+  final _ctrl = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final reason = _ctrl.text.trim();
+    if (widget.requiredReason && reason.isEmpty) {
+      setState(() => _error = 'A reason is required.');
+      return;
+    }
+    if (reason.length > 200) {
+      setState(() => _error = 'Reason must be at most 200 characters.');
+      return;
+    }
+    Navigator.of(context).pop(reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.requiredReason
+                ? 'State the reason (required, up to 200 characters). It is audited (C37).'
+                : 'Optional reason (up to 200 characters). It is audited (C37) when supplied.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            maxLines: 3,
+            maxLength: 200,
+            decoration: const InputDecoration(
+              labelText: 'Reason',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_error!,
+                  style: TextStyle(color: cs.error, fontSize: M3Type.tiny)),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.actionLabel),
         ),
       ],
     );

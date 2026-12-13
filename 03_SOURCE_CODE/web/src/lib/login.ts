@@ -20,16 +20,23 @@ export function normalizeMobile(raw: string): string {
 }
 
 const ROLE_DASHBOARD: Record<string, string> = {
-  super_admin: '/dashboard',
-  main_vendor: '/dashboard',
-  vendor_admin: '/dashboard',
-  sub_vendor: '/dashboard',
-  production_manager: '/dashboard',
-  school_admin: '/dashboard',
-  teacher: '/dashboard',
+  super_admin: '/admin',
+  admin: '/internal-admin',
+  main_vendor: '/vendor',
+  vendor_admin: '/vendor',
+  sub_vendor: '/sub-vendor',
+  production_manager: '/production-manager',
+  school_admin: '/principal',
+  teacher: '/teacher',
   student: '/dashboard',
   parent: '/dashboard',
-  staff: '/dashboard',
+  staff: '/staff',
+  accountant: '/accountant',
+  billing_clerk: '/accountant',
+  dataclerk: '/data-clerk',
+  data_clerk: '/data-clerk',
+  operator: '/operator',
+  designer: '/designer',
 };
 
 /** §4.2 route: single Membership → its dashboard; several → §13 selector. */

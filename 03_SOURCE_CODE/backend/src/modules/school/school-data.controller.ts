@@ -9,6 +9,8 @@ import {
   UpdateComplaintDto,
   AssignStudentsDto,
   SetTeacherClassesDto,
+  UploadStudentPhotoDto,
+  UpdateSchoolSettingsDto,
 } from './school-data.service';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -37,6 +39,7 @@ export class SchoolDataController {
   /** GET /school/reports — report-group breakdowns for the report drill (K). */
   @Get('reports')
   @RequireScope('client')
+  @RequirePermission('report.view_scoped')
   async reports(@Req() req: any) {
     return this.schoolData.reports(req.user as AuthedUser);
   }
@@ -73,8 +76,35 @@ export class SchoolDataController {
    *  (Students → Unassigned Students, from the class-deletion policy). */
   @Get('students')
   @RequireScope('client')
+  @RequirePermission('student.view')
   async students(@Req() req: any, @Query('unassigned') unassigned?: string) {
     return this.schoolData.students(req.user as AuthedUser, unassigned === '1');
+  }
+
+  /**
+   * GET /school/students/:id/tracking — G3 (spec §5/§9#2): one student's
+   * tracking summary + chronological audit timeline, aggregated from REAL
+   * sources (proof lock, print send, production job, shipment events, delivery
+   * receipts, reprint audit). Client-scoped — a caller can never read another
+   * school's student. Read-only; requires student.view.
+   */
+  @Get('students/:id/tracking')
+  @RequireScope('client')
+  @RequirePermission('student.view')
+  async studentTracking(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.studentTracking(req.user as AuthedUser, id);
+  }
+
+  /**
+   * GET /school/tracking/exceptions — G5 (spec §9#10): exception queue —
+   * reported issues (missing/damaged/misprinted) + open reprint requests for
+   * the caller's own school's projects. Client-scoped, read-only.
+   */
+  @Get('tracking/exceptions')
+  @RequireScope('client')
+  @RequirePermission('report.view_scoped')
+  async trackingExceptions(@Req() req: any) {
+    return this.schoolData.trackingExceptions(req.user as AuthedUser);
   }
 
   /** POST /school/students/assign — bulk reassign students to one of the
@@ -89,6 +119,7 @@ export class SchoolDataController {
   @Post('students')
   @HttpCode(HttpStatus.CREATED)
   @RequireScope('client')
+  @RequirePermission('student.create')
   async createStudent(@Req() req: any, @Body() dto: CreateStudentDto) {
     return this.schoolData.createStudent(req.user as AuthedUser, dto);
   }
@@ -96,13 +127,64 @@ export class SchoolDataController {
   /** PATCH /school/students/:id — update the caller's own student. */
   @Patch('students/:id')
   @RequireScope('client')
+  @RequirePermission('student.edit')
   async updateStudent(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateStudentDto) {
     return this.schoolData.updateStudent(req.user as AuthedUser, id, dto);
+  }
+
+  /** DELETE /school/students/:id — school-side soft delete (matrix §6; §3.2).
+   *  Client-scoped, school-authority + teacher-class-scoped, audited. */
+  @Delete('students/:id')
+  @RequireScope('client')
+  @RequirePermission('student.soft_delete')
+  async deleteStudent(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.deleteStudent(req.user as AuthedUser, id);
+  }
+
+  /** POST /school/students/:id/photo — self-service own-student photo upload
+   *  (matrix §3.7). Client-scoped; student/parent own-profile only; the target
+   *  student must belong to the caller's own school (empty-not-leak). */
+  @Post('students/:id/photo')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireScope('client')
+  @RequirePermission('student.photo.upload')
+  async uploadStudentPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: UploadStudentPhotoDto) {
+    return this.schoolData.uploadOwnStudentPhoto(req.user as AuthedUser, id, dto);
+  }
+
+  /** POST /school/students/:id/send-print (P1-3 §20.8 / D8) — a school-side role
+   *  releases ONE student's ID-card data for printing. This is the explicit
+   *  school release that the vendor card build gate (cards.buildCard) requires;
+   *  defaults to 'not_sent' so nothing reaches the vendor before it. Teacher is
+   *  class-scoped (service enforces matrix §6). */
+  @Post('students/:id/send-print')
+  @HttpCode(HttpStatus.OK)
+  @RequireScope('client')
+  @RequirePermission('student.card.send_print')
+  async sendStudentForPrinting(@Req() req: any, @Param('id') id: string) {
+    return this.schoolData.sendForPrinting(req.user as AuthedUser, id);
+  }
+
+  /** GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the
+   *  Principal can toggle, for the caller's OWN school (defaults ON server-side). */
+  @Get('settings')
+  @RequireScope('client')
+  async schoolSettings(@Req() req: any) {
+    return this.schoolData.schoolSettings(req.user as AuthedUser);
+  }
+
+  /** PUT /school/settings (P1-3 §20.8 / D8) — the Principal toggles ONE channel. */
+  @Patch('settings')
+  @RequireScope('client')
+  @RequirePermission('settings.manage')
+  async updateSchoolSettings(@Req() req: any, @Body() dto: UpdateSchoolSettingsDto) {
+    return this.schoolData.updateSchoolSettings(req.user as AuthedUser, dto);
   }
 
   /** GET /school/teachers — the caller's own school teachers. */
   @Get('teachers')
   @RequireScope('client')
+  @RequirePermission('staff.view')
   async teachers(@Req() req: any) {
     return this.schoolData.roleUsers(req.user as AuthedUser, 'teacher');
   }
@@ -125,6 +207,7 @@ export class SchoolDataController {
   /** GET /school/staff — the caller's own school staff. */
   @Get('staff')
   @RequireScope('client')
+  @RequirePermission('staff.view')
   async staff(@Req() req: any) {
     return this.schoolData.roleUsers(req.user as AuthedUser, 'staff');
   }
@@ -192,8 +275,23 @@ export class SchoolDataController {
   /** GET /school/proofs — the caller's own school card proofs. */
   @Get('proofs')
   @RequireScope('client')
+  @RequirePermission('proof.review')
   async proofs(@Req() req: any) {
     return this.schoolData.proofs(req.user as AuthedUser);
+  }
+
+  /** GET /school/projects — the caller's own school design projects (master designs). */
+  @Get('projects')
+  @RequireScope('client')
+  async projects(@Req() req: any) {
+    return this.schoolData.projects(req.user as AuthedUser);
+  }
+
+  /** GET /school/attendance-trend?days=14 — day-by-day present/absent/late for the school. */
+  @Get('attendance-trend')
+  @RequireScope('client')
+  async attendanceTrend(@Req() req: any, @Query('days') days?: string) {
+    return this.schoolData.attendanceTrend(req.user as AuthedUser, Number(days) || 14);
   }
 
   /** GET /school/notices — the caller's own school notices. */

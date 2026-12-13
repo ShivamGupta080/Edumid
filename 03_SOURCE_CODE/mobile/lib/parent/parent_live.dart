@@ -1,0 +1,498 @@
+/// Live parent console — loads the REAL parent endpoints (which already exist
+/// on the backend and already have [Api] client methods) and exposes the
+/// server values to the parent screens, replacing the prototype's sample
+/// content (`parParent` / `parWards` / `parCorrections` / `parSocialCards`).
+///
+/// Wired endpoints (all client-only reads; no backend file touched, no DB):
+///   GET /parent/profile       → profile (real `users`)
+///   GET /parent/wards         → the parent's wards, resolved by phone
+///   GET /parent/attendance    → wards' attendance records
+///   GET /parent/id-card-status→ wards' photo/card availability
+///   GET /parent/proofs        → wards' proofs (via class→project)
+///   GET /parent/notices       → the school's notices
+///   GET /parent/corrections   → wards' correction requests
+///   GET /parent/transport     → honest-empty (no student-route table)
+///   GET /parent/social-cards  → honest-empty (no social-cards table)
+///   GET /parent/calendar      → honest-empty (no calendar table)
+///   GET /parent/fees          → honest-empty (no parent-fees table)
+///   GET /notifications        → the parent's own in-app notifications
+///
+/// Honesty rules (C28 · "never fabricate"):
+///   • A field the endpoint returns with a real value is shown verbatim.
+///   • A field the endpoint returns as `null` — or does NOT return at all
+///     (relation, school name, DOB, blood group, gender, guardians, bus live
+///     feed, workflow timeline, activity, etc.) — renders the honest empty
+///     marker `—`, never a prototype sample.
+///   • An endpoint that returns an empty list / `{data:null}` shows the honest
+///     empty state, never invented rows.
+///
+/// Loading + error-retry follow the existing `PrAsync`/`PrError` pattern.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import 'parent_data.dart';
+
+/// The honest empty marker for a field a parent endpoint does not return a
+/// value for. Rendered verbatim — never replaced with sample data.
+const String kParEmpty = '\u2014';
+
+/// Null/blank-safe text for an endpoint value; honest empty when absent.
+String parTxt(Object? v) {
+  if (v == null) return kParEmpty;
+  final s = '$v'.trim();
+  return s.isEmpty ? kParEmpty : s;
+}
+
+const List<String> _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// `2026-11-22T14:32:00.000Z` → `22 Nov 2026 · 14:32`; honest `—` if unparsable.
+String parDate(Object? v) {
+  if (v == null) return kParEmpty;
+  final s = '$v'.trim();
+  if (s.isEmpty) return kParEmpty;
+  final d = DateTime.tryParse(s);
+  if (d == null) return s.length > 10 ? s.substring(0, 10) : s;
+  final two = (int n) => n.toString().padLeft(2, '0');
+  return '${d.day} ${_months[d.month - 1]} ${d.year} · '
+      '${two(d.hour)}:${two(d.minute)}';
+}
+
+/// `2026-11-22T14:32:00.000Z` → `22 Nov 2026`; honest `—` if unparsable.
+String parDay(Object? v) {
+  if (v == null) return kParEmpty;
+  final s = '$v'.trim();
+  if (s.isEmpty) return kParEmpty;
+  final d = DateTime.tryParse(s);
+  if (d == null) return s.length > 10 ? s.substring(0, 10) : s;
+  return '${d.day} ${_months[d.month - 1]} ${d.year}';
+}
+
+/// Loads + holds every real parent endpoint for one parent session.
+///
+/// Each read is independent and caught on its own, so one failing endpoint
+/// never blanks the surfaces backed by the others. Only a missing PROFILE
+/// (the identity that titles the whole app) is a hard, retryable error.
+class ParLiveController extends ChangeNotifier {
+  ParLiveController(this.api);
+  final Api api;
+
+  bool loading = true;
+  /// Set only when the PROFILE read failed (primary identity surface).
+  String? error;
+
+  Map<String, dynamic> _profile = const {};
+  List<Map<String, dynamic>> _wards = const [];
+  List<Map<String, dynamic>> _attendance = const [];
+  List<Map<String, dynamic>> _idCardStatus = const [];
+  List<Map<String, dynamic>> _proofs = const [];
+  List<Map<String, dynamic>> _notices = const [];
+  List<Map<String, dynamic>> _corrections = const [];
+  List<Map<String, dynamic>> _notifs = const [];
+  // Real own-child bus rows (P1-5 safeguard 3, GET /parent/transport).
+  List<Map<String, dynamic>> _transportRows = const [];
+
+  // Honest-empty sections (endpoint returns {data:[], meta:{available:false}}).
+  String? _transportReason;
+  String? _socialReason;
+  String? _calendarReason;
+  String? _feesReason;
+
+  Future<void> load() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+
+    // ── identity (hard error only here) ───────────────────────────────────
+    Map<String, dynamic>? prof;
+    try {
+      final body = await api.parentProfile();
+      final d = body['data'];
+      if (d is Map) prof = Map<String, dynamic>.from(d);
+    } catch (_) {
+      prof = null;
+    }
+
+    // ── independent best-effort reads ─────────────────────────────────────
+    final wards = await _safeList(() => api.parentWards());
+    final att = await _safeList(() => api.parentAttendance());
+    final idc = await _safeList(() => api.parentIdCardStatus());
+    final proofs = await _safeList(() => api.parentProofs());
+    final notices = await _safeList(() => api.parentNotices());
+    final corrections = await _safeList(() => api.parentCorrections());
+    final notifs = await _safeNotifs();
+
+    final transportData = await _safeBody(() => api.parentTransport());
+    _transportRows = _rowsFrom(transportData);
+    final transportReason = _reasonFrom(transportData);
+    final socialReason = await _safeReason(() => api.parentSocialCards());
+    final calendarReason = await _safeReason(() => api.parentCalendar());
+    final feesReason = await _safeReason(() => api.parentFees());
+
+    _profile = prof ?? const {};
+    _wards = wards;
+    _attendance = att;
+    _idCardStatus = idc;
+    _proofs = proofs;
+    _notices = notices;
+    _corrections = corrections;
+    _notifs = notifs;
+    _transportReason = transportReason;
+    _socialReason = socialReason;
+    _calendarReason = calendarReason;
+    _feesReason = feesReason;
+    // Only a missing identity is a hard, retryable error for these surfaces.
+    error = prof == null
+        ? 'Could not load your profile. Check your connection and retry.'
+        : null;
+    loading = false;
+    notifyListeners();
+  }
+
+  Future<List<Map<String, dynamic>>> _safeList(
+      Future<List<dynamic>> Function() fn) async {
+    try {
+      final r = await fn();
+      return r.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Fetches a `{data:...}` envelope, returning the raw decoded body, or an
+  /// empty map on failure (callers degrade to the honest-unavailable state).
+  Future<Map<String, dynamic>> _safeBody(
+      Future<Map<String, dynamic>> Function() fn) async {
+    try {
+      return await fn();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Rows from a `{data:[...]}` body — the parent's own-child bus rows.
+  List<Map<String, dynamic>> _rowsFrom(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  /// The honest-empty `meta.reason` for a section whose endpoint reports
+  /// `{data:[], meta:{available:false}}` (no backing table), else null.
+  String? _reasonFrom(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is List && data.isEmpty) {
+      final meta = body['meta'];
+      if (meta is Map && meta['available'] == false) {
+        return parTxt(meta['reason']);
+      }
+    }
+    return null;
+  }
+
+  /// Returns the honest-empty `meta.reason` when the endpoint is available
+  /// but has no backing table, or null when it returned real data. A failed
+  /// read returns 'read failed' (non-null) so the section degrades to the
+  /// honest unavailable state rather than rendering an empty live layout.
+  Future<String?> _safeReason(
+      Future<Map<String, dynamic>> Function() fn) async {
+    try {
+      final body = await fn();
+      final data = body['data'];
+      if (data is List && data.isEmpty) {
+        final meta = body['meta'];
+        if (meta is Map && meta['available'] == false) {
+          return parTxt(meta['reason']);
+        }
+      }
+      return null;
+    } catch (_) {
+      return 'read failed';
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _safeNotifs() async {
+    try {
+      final body = await api.notifications();
+      final raw = body['notifications'];
+      if (raw is List) {
+        return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  // ── identity (GET /parent/profile) ───────────────────────────────────────
+  String get fullName => parTxt(_profile['fullName']);
+  String get firstName => fullName == kParEmpty
+      ? kParEmpty
+      : fullName.split(' ').first;
+  String get email => parTxt(_profile['email']);
+  String get phone => parTxt(_profile['phone']);
+  String get status => parTxt(_profile['status']);
+  String get role => parTxt(_profile['role']);
+  String get clientId => parTxt(_profile['clientId']);
+  String get createdAt => parDate(_profile['createdAt']);
+
+  // ── wards (GET /parent/wards) ────────────────────────────────────────────
+  List<Map<String, dynamic>> get wards => _wards;
+
+  Map<String, dynamic>? wardAt(int i) =>
+      i >= 0 && i < _wards.length ? _wards[i] : null;
+
+  String wardName(Map<String, dynamic> w) => parTxt(w['full_name']);
+  String wardClassName(Map<String, dynamic> w) => parTxt(w['class_name']);
+  String wardAdmission(Map<String, dynamic> w) => parTxt(w['admission_no']);
+  String wardRoll(Map<String, dynamic> w) => parTxt(w['roll_no']);
+  String wardId(Map<String, dynamic> w) => '${w['id'] ?? ''}';
+
+  /// Real ward id for the ID-card PDF download (empty when not phone-matched).
+  String wardLiveId(int i) {
+    final w = wardAt(i);
+    return w == null ? '' : '${w['id'] ?? ''}';
+  }
+
+  // ── per-ward id-card status (GET /parent/id-card-status) ─────────────────
+  Map<String, dynamic>? idCardFor(String wardId) {
+    for (final r in _idCardStatus) {
+      if ('${r['id'] ?? ''}' == wardId) return r;
+    }
+    return null;
+  }
+
+  /// The ward's real photo state as the prototype label: 'Captured' when the
+  /// backend has a photo, 'Pending' when it does not (honest, not invented).
+  String photoStatusFor(String wardId) {
+    final c = idCardFor(wardId);
+    if (c == null) return kParEmpty;
+    final has = c['hasPhoto'];
+    return has == true ? 'Captured' : 'Pending';
+  }
+
+  // ── per-ward proofs (GET /parent/proofs) ─────────────────────────────────
+  List<Map<String, dynamic>> proofsFor(String wardId) =>
+      _proofs.where((p) => '${p['studentId'] ?? ''}' == wardId).toList();
+
+  /// The ward's real proof record (latest version) or null.
+  Map<String, dynamic>? proofFor(String wardId) {
+    final list = proofsFor(wardId);
+    if (list.isEmpty) return null;
+    return list.first; // backend orders by created_at DESC
+  }
+
+  // ── per-ward attendance (GET /parent/attendance) ─────────────────────────
+  List<Map<String, dynamic>> attendanceFor(String wardId) =>
+      _attendance.where((a) => '${a['studentId'] ?? ''}' == wardId).toList();
+
+  // ── school-wide notices (GET /parent/notices) ────────────────────────────
+  List<Map<String, dynamic>> get notices => _notices;
+
+  // ── corrections (GET /parent/corrections) ────────────────────────────────
+  List<Map<String, dynamic>> get corrections => _corrections;
+
+  /// Re-reads just the corrections list (used after a parent raises a new
+  /// correction request so the screen's "Previous requests" block reflects
+  /// it without a full [load]).
+  Future<void> refreshCorrections() async {
+    _corrections = await _safeList(() => api.parentCorrections());
+    notifyListeners();
+  }
+
+  // ── notifications (GET /notifications) ───────────────────────────────────
+  List<Map<String, dynamic>> get notifs => _notifs;
+
+  /// Unread count for the shell bell badge (honest 0 on any failure).
+  int get unreadCount {
+    var n = 0;
+    for (final x in _notifs) {
+      final readAt = x['read_at'] ?? x['readAt'];
+      final status = '${x['status'] ?? ''}';
+      if (readAt == null && status != 'read') n++;
+    }
+    return n;
+  }
+
+  // ── honest-empty sections ────────────────────────────────────────────────
+  bool get transportAvailable => _transportReason == null;
+  String get transportReason => _transportReason ?? kParEmpty;
+
+  /// The real own-child bus row for a ward (matched by studentId), or null
+  /// when the ward has no active transport assignment (honest empty, C28).
+  Map<String, dynamic>? transportFor(String wardId) {
+    for (final r in _transportRows) {
+      if ('${r['studentId'] ?? ''}' == wardId) return r;
+    }
+    return null;
+  }
+
+  bool get socialAvailable => _socialReason == null;
+  String get socialReason => _socialReason ?? kParEmpty;
+  bool get calendarAvailable => _calendarReason == null;
+  String get calendarReason => _calendarReason ?? kParEmpty;
+  bool get feesAvailable => _feesReason == null;
+  String get feesReason => _feesReason ?? kParEmpty;
+}
+
+/// Builds the prototype-model [ParWard] a screen renders, from the REAL
+/// backend data. Every field the endpoints do not return carries the honest
+/// empty value (`kParEmpty` / empty list) — never a prototype sample.
+ParWard liveParWard(
+  ParLiveController c,
+  Map<String, dynamic> raw, {
+  List<Map<String, dynamic>>? notices,
+}) {
+  final id = '${raw['id'] ?? ''}';
+  final name = c.wardName(raw);
+  final className = c.wardClassName(raw);
+  final admission = c.wardAdmission(raw);
+  final roll = c.wardRoll(raw);
+
+  // Real id-card status + proof record for this ward.
+  final proof = c.proofFor(id);
+  final photoStatus = c.photoStatusFor(id);
+  final proofStatus = proof == null ? kParEmpty : parTxt(proof['status']);
+  final proofVersion = proof == null ? 0 : (proof['version'] is int ? proof['version'] as int : 0);
+  final proofCreated = proof == null ? kParEmpty : parDate(proof['createdAt']);
+  final studentDataStatus = kParEmpty; // /parent/id-card-status has no data-status field
+  final idStatus = kParEmpty; // no delivered/step field is returned
+
+  // Real attendance → month stats + trend (honest empty when no records).
+  final att = c.attendanceFor(id);
+  final attMonths = _monthsFrom(att);
+  final attTrend = _trendFrom(att);
+
+  // School-wide notices → the ward's notice list (same for every ward).
+  final wardNotices = <ParNotice>[
+    for (final n in (notices ?? c.notices))
+      ParNotice(
+        kParEmpty,
+        kParEmpty,
+        parTxt(n['title']),
+        parTxt(n['body']),
+        parDay(n['createdAt']),
+      ),
+  ];
+
+  // Transport: real own-child bus identity from GET /parent/transport
+  // (P1-5 safeguard 3) when the ward has an active assignment; absent fields
+  // stay honest-empty (C28). The backend returns route/driver/vehicle/trip
+  // status ONLY — never ETA, speed, next-stop, capacity, pickup/drop times,
+  // stops, or GPS coordinates (§20.4 D4 b) — so none of those are fabricated.
+  final busRow = c.transportFor(id);
+  final bus = busRow == null
+      ? const ParBus(
+          route: kParEmpty, no: kParEmpty, stop: kParEmpty, time: kParEmpty,
+          speed: kParEmpty, eta: kParEmpty, nextStop: kParEmpty, status: kParEmpty,
+          driver: kParEmpty, driverPhone: kParEmpty, capacity: kParEmpty,
+          pickupTime: kParEmpty, dropTime: kParEmpty, liveStops: [],
+        )
+      : ParBus(
+          route: parTxt(busRow['route']),
+          // `no` carries the vehicle (the only vehicle field the backend returns).
+          no: parTxt(busRow['vehicle']),
+          stop: kParEmpty,
+          time: kParEmpty,
+          speed: kParEmpty,
+          eta: kParEmpty,
+          nextStop: kParEmpty,
+          // Trip-status pill: the backend joins active-trip existence.
+          status: (busRow['tripActive'] is bool && busRow['tripActive'] as bool)
+              ? 'On trip'
+              : 'Off trip',
+          driver: parTxt(busRow['driverName']),
+          driverPhone: kParEmpty, // never returned (C28) — not fabricated
+          capacity: kParEmpty,
+          pickupTime: kParEmpty,
+          dropTime: kParEmpty,
+          liveStops: const [], // no per-stop data returned — not invented
+        );
+
+  return ParWard(
+    id: id.isEmpty ? kParEmpty : id,
+    name: name,
+    className: className,
+    section: kParEmpty,
+    roll: roll,
+    admission: admission,
+    blood: kParEmpty,
+    validTill: kParEmpty,
+    dob: kParEmpty,
+    father: kParEmpty,
+    mother: kParEmpty,
+    gender: kParEmpty,
+    school: kParEmpty,
+    schoolCode: kParEmpty,
+    session: kParEmpty,
+    idStatus: idStatus,
+    proof: ParProof(
+      version: proofVersion,
+      status: proofStatus,
+      photoStatus: photoStatus,
+      studentDataStatus: studentDataStatus,
+      idStatus: idStatus,
+      lastUpdated: proofCreated,
+      front: photoStatus == 'Captured',
+      back: photoStatus == 'Captured',
+    ),
+    bus: bus,
+    qrToken: kParEmpty,
+    attMonths: attMonths,
+    attWeek: const [],
+    calendar: ParCalendar(kParEmpty, 0, const []),
+    notices: wardNotices,
+    timeline: const [],
+    activity: const [],
+    attTrend: attTrend,
+  );
+}
+
+/// Groups the ward's REAL attendance records into per-month stats, ordered
+/// newest-first. Honest empty when the ward has no records.
+List<ParAttMonth> _monthsFrom(List<Map<String, dynamic>> att) {
+  final byMonth = <String, List<Map<String, dynamic>>>{};
+  for (final a in att) {
+    final d = DateTime.tryParse('${a['date'] ?? ''}');
+    if (d == null) continue;
+    final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+    byMonth.putIfAbsent(key, () => []).add(a);
+  }
+  final keys = byMonth.keys.toList()..sort((x, y) => y.compareTo(x));
+  return [
+    for (final key in keys)
+      _monthStat(key, byMonth[key]!),
+  ];
+}
+
+ParAttMonth _monthStat(String key, List<Map<String, dynamic>> rows) {
+  final parts = key.split('-');
+  final m = '${_months[int.parse(parts[1]) - 1]} ${parts[0]}';
+  var present = 0, absent = 0, leave = 0, late = 0;
+  for (final r in rows) {
+    final s = '${r['status'] ?? ''}'.toLowerCase();
+    if (s == 'present') present++;
+    if (s == 'absent') absent++;
+    if (s == 'leave') leave++;
+    if (s == 'late') late++;
+  }
+  final working = rows.length;
+  final pct = working == 0 ? 0 : (present / working * 100).round();
+  return ParAttMonth(m, working, present, absent, leave, late, pct);
+}
+
+/// Monthly attendance-percent trend from the REAL records (newest-first).
+List<ParTrend> _trendFrom(List<Map<String, dynamic>> att) {
+  final months = _monthsFrom(att);
+  return [
+    for (final m in months.take(6))
+      ParTrend(m.m, m.percent),
+  ];
+}

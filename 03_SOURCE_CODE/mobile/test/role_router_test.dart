@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:edumid_app/api.dart';
+import 'package:edumid_app/accountant_web_only_screen.dart';
 import 'package:edumid_app/pending_approval_screen.dart';
 import 'package:edumid_app/role_router.dart';
 
@@ -52,5 +53,16 @@ void main() {
         isA<PendingApprovalScreen>());
     expect(RoleRouter.homeFor(null, api: api, clientId: 'x'),
         isA<PendingApprovalScreen>());
+  });
+
+  test('school_accountant routes to the web-only notice (owner decision §20.5/D5)', () {
+    // Owner decision §20.5 (D5, 9 Dec 2026, verbatim "a"): Accountant is
+    // WEB-ONLY. The mobile Accountant app was removed; the role must route to
+    // the "use the web console" notice — never the removed AccountantApp, and
+    // never a silent fallback / pending screen.
+    final w = RoleRouter.homeFor('school_accountant', api: api, clientId: 'c1');
+    expect(w, isA<AccountantWebOnlyScreen>(),
+        reason: 'school_accountant must route to the web-only notice');
+    expect(w, isNot(isA<PendingApprovalScreen>()));
   });
 }

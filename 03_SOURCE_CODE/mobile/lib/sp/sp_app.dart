@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../principal/principal_access.dart';
+import '../principal/principal_addclass.dart';
 import '../principal/principal_extras.dart';
 import '../principal/principal_forms.dart';
 import '../principal/principal_members.dart';
@@ -22,8 +24,12 @@ import 'sp_theme.dart';
 /// with no confirmed endpoint/permission are honest-blocked — no cross-campus
 /// leak, no fake success, no dead button (C22 / R-1 / R-2).
 class SuperPrincipalApp extends StatefulWidget {
-  const SuperPrincipalApp({super.key, required this.api});
+  const SuperPrincipalApp({super.key, required this.api, this.role});
   final Api api;
+
+  /// The server-resolved role key (e.g. `super_principal`). Used to render the
+  /// prototype's hero role line; never sent anywhere.
+  final String? role;
 
   @override
   State<SuperPrincipalApp> createState() => _SuperPrincipalAppState();
@@ -47,6 +53,7 @@ class _SuperPrincipalAppState extends State<SuperPrincipalApp> {
           ? _CampusGate(api: widget.api, onConfirm: _setScope)
           : _SpShell(
               api: widget.api,
+              role: widget.role,
               scope: _scope,
               scopeLabel: _scopeLabel,
               onSelectScope: _setScope,
@@ -180,11 +187,13 @@ class _CampusGateState extends State<_CampusGate> {
 class _SpShell extends StatefulWidget {
   const _SpShell({
     required this.api,
+    this.role,
     required this.scope,
     required this.scopeLabel,
     required this.onSelectScope,
   });
   final Api api;
+  final String? role;
   final SpScope scope;
   final String scopeLabel;
   final void Function(SpScope scope, String label) onSelectScope;
@@ -201,18 +210,10 @@ class _SpShellState extends State<_SpShell> {
   String _productId = 'p1';
 
   /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
+  /// The four bottom-nav tab routes (prototype NAV): Home / Campuses / Data /
+  /// Attendance / More. `datahome` is the Data hub.
   static const List<String> _core = [
-    'principal', 'campuses', 'attendance', 'proofs',
-  ];
-
-  /// The full inventory from the approved prototype SCREENS array.
-  static const List<String> _allScreens = [
-    'principal', 'campuses', 'campus', 'projects', 'studio', 'datahome', 'data',
-    'classes', 'student', 'attendance', 'attdetail', 'proofs', 'orders',
-    'delivery', 'reprints', 'complaints', 'notices', 'settings', 'formset',
-    'profile', 'teachers', 'staff', 'transport', 'reports', 'products',
-    'product', 'pupdates', 'social', 'access', 'activity', 'purchase',
-    'requests', 'newrequest', 'newstudent', 'checkout', 'idcard',
+    'principal', 'campuses', 'datahome', 'attendance',
   ];
 
   static const Map<String, String> _titles = {
@@ -244,6 +245,7 @@ class _SpShellState extends State<_SpShell> {
     'purchase': 'Purchase',
     'idcard': 'ID Card',
     'classes': 'Classes',
+    'addclass': 'Add Class',
     'student': 'Students',
     'data': 'Student Data',
     'datahome': 'Data',
@@ -251,6 +253,8 @@ class _SpShellState extends State<_SpShell> {
     'checkout': 'Checkout',
     'newrequest': 'New Request',
     'newstudent': 'New Student',
+    'newteacher': 'Add Teacher',
+    'newstaff': 'Add Staff',
     'pupdates': 'Product Updates',
   };
 
@@ -272,23 +276,46 @@ class _SpShellState extends State<_SpShell> {
   void _blockedAction(String title, String reason) =>
       showBlockedDialog(context, title, reason);
 
+  /// The prototype's MORE_ITEMS (20) in exact order and long label. Each route
+  /// id exists in `_allScreens` and is handled by `_bodyFor`. Labels are the
+  /// prototype's long labels, not the short `_titles` ones.
+  static const List<(String, String)> _moreItems = [
+    ('profile', 'My Profile'),
+    ('teachers', 'Teachers'),
+    ('staff', 'School Staff'),
+    ('transport', 'Transport'),
+    ('reports', 'School Reports'),
+    ('projects', 'Projects'),
+    ('orders', 'Order progress'),
+    ('delivery', 'Delivery'),
+    ('idcard', 'Student ID Cards'),
+    ('reprints', 'Reprints'),
+    ('complaints', 'Complaints'),
+    ('notices', 'Notices'),
+    ('settings', 'Settings'),
+    ('products', 'Product Gallery'),
+    ('pupdates', 'Product Updates'),
+    ('social', 'Recognition'),
+    ('access', 'User Access'),
+    ('activity', 'App Activity'),
+    ('purchase', 'Purchase Orders'),
+    ('requests', 'Order Requests'),
+  ];
+
   void _openMore() {
-    final more = _allScreens
-        .where((s) => !_core.contains(s) && s != 'profile' && s != 'campus')
-        .toList();
     showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final s in more)
+            for (final (route, label) in _moreItems)
               ListTile(
                 leading: const Icon(Icons.chevron_right),
-                title: Text(_titles[s] ?? s),
+                title: Text(label),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _go(s);
+                  _go(route);
                 },
               ),
           ],
@@ -297,10 +324,19 @@ class _SpShellState extends State<_SpShell> {
     );
   }
 
+  /// The prototype's `.hero-sub` role line ("Super Principal · Group Head"),
+  /// derived from the server-resolved role key — never hard-coded. Falls back
+  /// to the raw key if it is unexpected.
+  String get _roleLabel => switch (widget.role?.toLowerCase()) {
+        'super_principal' => 'Super Principal · Group Head',
+        _ => widget.role ?? 'Super Principal',
+      };
+
   Widget _bodyFor(String id) {
     switch (id) {
       case 'principal':
-        return SpDashboardScreen(api: widget.api, onOpen: _go);
+        return SpDashboardScreen(
+            api: widget.api, roleLabel: _roleLabel, onOpen: _go);
       case 'campuses':
         return SpCampusesScreen(
           api: widget.api,
@@ -338,36 +374,19 @@ class _SpShellState extends State<_SpShell> {
       case 'classes':
         return ClassesScreen(
           api: widget.api,
-          onAddClass: () => _blockedAction(
-            'Add Class',
-            'POST /school/classes is client-scoped and permitted for the Super '
-                'Principal, but the Add Class screen (prototype `addclass`) is '
-                'not wired in this pass — class creation is a campus-Principal '
-                'flow. Class list and delete/restore are live.',
-          ),
+          onAddClass: () => _go('addclass'),
         );
+      case 'addclass':
+        return AddClassScreen(api: widget.api);
       case 'teachers':
-        return TeachersScreen(
-          api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Teacher',
-            'POST /school/teachers is client-scoped and permitted, but teacher '
-                'creation is a campus-Principal flow — the Super Principal '
-                'prototype has no Add Teacher screen in this pass. The teacher '
-                'roster is live.',
-          ),
-        );
+        return TeachersScreen(api: widget.api, onAdd: () => _go('newteacher'));
+      case 'newteacher':
+        return NewMemberScreen(
+            api: widget.api, kind: 'teacher', onDone: _back);
       case 'staff':
-        return StaffScreen(
-          api: widget.api,
-          onAdd: () => _blockedAction(
-            'Add Staff',
-            'POST /school/staff is client-scoped and permitted, but staff '
-                'creation is a campus-Principal flow — the Super Principal '
-                'prototype has no Add Staff screen in this pass. The staff '
-                'roster is live.',
-          ),
-        );
+        return StaffScreen(api: widget.api, onAdd: () => _go('newstaff'));
+      case 'newstaff':
+        return NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back);
       case 'transport':
         return TransportScreen(api: widget.api);
       case 'reports':
@@ -409,6 +428,21 @@ class _SpShellState extends State<_SpShell> {
           ),
           onBack: _back,
         );
+      // ── LIVE: confirmed client-scoped endpoints for the Super Principal ──
+      case 'projects':
+        // GET /school/projects (client-scoped, no permission gate) — the
+        // campus's design templates (master designs). The prototype's client-
+        // project stage stats are not exposed by this endpoint and render as
+        // the honest em-dash (C28), never a fabricated count.
+        // Cross-campus (ODR-3): the SP is a multi-campus consolidation role —
+        // read ALL their assigned campuses' projects, not just the single
+        // client the old /school/projects endpoint was scoped to.
+        return SpProjectsScreen(api: widget.api, crossCampus: true);
+      case 'access':
+        // GET /school/access + POST /school/access/:userId/… — the backend
+        // NATIVE campus-authority set includes super_principal, so the SP may
+        // govern access states on its own campus(es) (C61/C62/C66).
+        return AccessScreen(api: widget.api);
       // ── No confirmed client-scoped endpoint for the Super Principal ──────
       case 'data':
       case 'datahome':
@@ -418,11 +452,9 @@ class _SpShellState extends State<_SpShell> {
               'Super Principal; it is a web-portal tracker. Use Students for '
               'the live roster.',
         );
-      case 'projects':
       case 'studio':
       case 'pupdates':
       case 'social':
-      case 'access':
       case 'activity':
       case 'purchase':
       case 'requests':
@@ -445,10 +477,6 @@ class _SpShellState extends State<_SpShell> {
   /// Honest, per-screen reason for a screen with no confirmed endpoint.
   String _blockedReason(String id) {
     switch (id) {
-      case 'projects':
-        return 'ID-card projects are managed on the web portal — no '
-            'client-scoped school endpoint exists for this prototype screen '
-            '(R-1).';
       case 'studio':
         return 'Card Design Studio is a web-portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -458,9 +486,6 @@ class _SpShellState extends State<_SpShell> {
       case 'social':
         return 'Growth posts are authored on the web portal — no client-scoped '
             'school endpoint (R-1).';
-      case 'access':
-        return 'User access / roles are managed on the web portal — no '
-            'client-scoped school endpoint (R-1).';
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';
@@ -537,9 +562,11 @@ class _SpShellState extends State<_SpShell> {
         body: _bodyFor(_current),
         bottomNavigationBar: NavigationBar(
           selectedIndex:
-              _core.contains(_current) ? _core.indexOf(_current) : 3,
+              _core.contains(_current) ? _core.indexOf(_current) : _core.length,
           onDestinationSelected: (i) {
-            if (i == 3) {
+            // Last destination is the More sheet; the first _core.length are
+            // real routes. Guard against index drift (M3 caps at 5).
+            if (i >= _core.length) {
               _openMore();
             } else {
               _go(_core[i]);
@@ -549,10 +576,9 @@ class _SpShellState extends State<_SpShell> {
             NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
             NavigationDestination(
                 icon: Icon(Icons.apartment), label: 'Campuses'),
+            NavigationDestination(icon: Icon(Icons.groups), label: 'Data'),
             NavigationDestination(
-                icon: Icon(Icons.fact_check), label: 'Attendance'),
-            NavigationDestination(
-                icon: Icon(Icons.verified_user), label: 'Proofs'),
+                icon: Icon(Icons.calendar_month), label: 'Attendance'),
             NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
           ],
         ),

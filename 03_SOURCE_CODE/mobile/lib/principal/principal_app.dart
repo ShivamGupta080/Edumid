@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_scaffold.dart';
 import '../m3/m3_theme.dart';
 import 'principal_extras.dart';
 import 'principal_forms.dart';
 import 'principal_home.dart';
+import 'principal_home_metrics.dart';
 import 'principal_members.dart';
 import 'principal_ops.dart';
 import 'principal_quick.dart';
@@ -18,6 +20,8 @@ import 'principal_addclass.dart';
 import 'principal_studio.dart';
 import 'principal_social.dart';
 import 'principal_vorder.dart';
+import 'principal_vcard.dart';
+import '../my_digital_vcard_screen.dart';
 
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
 /// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
@@ -26,8 +30,12 @@ import 'principal_vorder.dart';
 /// notices/complaints) load live from the backend; the remaining screens use
 /// faithful sample data from [PrData].
 class PrincipalApp extends StatefulWidget {
-  const PrincipalApp({super.key, required this.api});
+  const PrincipalApp({super.key, required this.api, this.role});
   final Api api;
+
+  /// The server-resolved role key (e.g. `school_admin`). Used to render the
+  /// prototype's hero role line; never sent anywhere.
+  final String? role;
 
   @override
   State<PrincipalApp> createState() => _PrincipalAppState();
@@ -37,37 +45,50 @@ class _PrincipalAppState extends State<PrincipalApp> {
   /// The 39 screens in the prototype's SCREENS order (authoritative).
   static const List<String> _screens = [
     'principal', 'projects', 'studio', 'datahome', 'data', 'classes', 'addclass',
-    'attalerts', 'qrcode', 'assignct', 'sharelink', 'student',
+    'attalerts', 'qrcode', 'assignct', 'sharelink', 'student', 'classstudents',
     'attendance', 'attdetail', 'proofs', 'orders', 'delivery', 'reprints',
     'complaints', 'notices', 'settings', 'formset', 'profile', 'teachers',
     'staff', 'transport', 'reports', 'products', 'product', 'pupdates',
-    'social', 'access', 'activity', 'purchase', 'invoices', 'invoice',
+    'social', 'vcard', 'access', 'activity', 'purchase', 'invoices', 'invoice',
     'requests', 'newrequest', 'newstudent', 'newteacher', 'newstaff',
-    'checkout', 'quotes', 'quote',
+    'checkout', 'quotes', 'quote', 'myvcard',
   ];
 
   static const List<M3Destination> _nav = [
+    // Prototype NAV (mobile): Home / Data / Attendance / Correction
+    // requests / More — the "Data" tab is the datahome hub, and the proofs
+    // tab is labelled "Correction requests" (the prototype's exact wording).
     M3Destination('principal', 'Home', Icons.home_outlined),
-    M3Destination('classes', 'Students', Icons.school_outlined),
+    M3Destination('datahome', 'Data', Icons.groups_outlined),
     M3Destination('attendance', 'Attendance', Icons.event_available_outlined),
-    M3Destination('proofs', 'Proofs', Icons.fact_check_outlined),
+    M3Destination('proofs', 'Correction requests', Icons.fact_check_outlined),
     M3Destination('__more', 'More', Icons.apps_outlined),
   ];
 
-  /// Bottom-nav "More" sheet: the remaining frequently-used routes.
+  /// Bottom-nav "More" sheet: the prototype's full `MORE_ITEMS` inventory
+  /// (19 items, prototype order). Every route exists in [_body]; none are dead.
   static const List<M3Destination> _moreSheet = [
+    M3Destination('profile', 'My Profile', Icons.badge_outlined),
+    M3Destination('myvcard', 'My Digital V-Card', Icons.credit_card_outlined),
+    M3Destination('teachers', 'Teachers', Icons.person_outline),
+    M3Destination('staff', 'School Staff', Icons.groups_outlined),
+    M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
+    M3Destination('reports', 'School Reports', Icons.bar_chart_outlined),
     M3Destination('projects', 'Projects', Icons.assignment_outlined),
     M3Destination('orders', 'Order progress', Icons.print_outlined),
     M3Destination('delivery', 'Delivery', Icons.local_shipping_outlined),
     M3Destination('reprints', 'Reprints', Icons.print_disabled_outlined),
     M3Destination('complaints', 'Complaints', Icons.report_problem_outlined),
     M3Destination('notices', 'Notices', Icons.notifications_none_outlined),
-    M3Destination('teachers', 'Teachers', Icons.person_outline),
-    M3Destination('staff', 'Staff', Icons.groups_outlined),
-    M3Destination('transport', 'Transport', Icons.directions_bus_outlined),
-    M3Destination('reports', 'Reports', Icons.bar_chart_outlined),
+    M3Destination('settings', 'Settings', Icons.settings_outlined),
+    M3Destination('products', 'Product Gallery', Icons.storefront_outlined),
+    M3Destination('pupdates', 'Product Updates', Icons.lightbulb_outlined),
+    M3Destination('social', 'Social & Recognition', Icons.share_outlined),
+    M3Destination('vcard', 'School Profile & V-Card', Icons.card_membership_outlined),
     M3Destination('access', 'User Access', Icons.admin_panel_settings_outlined),
     M3Destination('activity', 'App Activity', Icons.timeline_outlined),
+    M3Destination('purchase', 'Purchase Orders', Icons.receipt_long_outlined),
+    M3Destination('requests', 'Order Requests', Icons.inbox_outlined),
   ];
 
   String _route = 'principal';
@@ -75,6 +96,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
   String _invoiceNo = 'INV-2041';
   String _quoteNo = 'Q-7788';
   Map<String, dynamic>? _student;
+  String? _classFilter;
+  String? _className;
   final List<String> _stack = [];
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
@@ -85,6 +108,18 @@ class _PrincipalAppState extends State<PrincipalApp> {
       _stack.add(_route);
       _route = id;
     });
+  }
+
+  /// Sign out: clear the in-memory session (api.logout) and return to the
+  /// login screen, replacing the whole route stack (the role app was pushed
+  /// with pushReplacement, so LoginScreen is no longer on the stack).
+  Future<void> _signOut() async {
+    await widget.api.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
+      (route) => false,
+    );
   }
 
   /// Quick Actions sheet selection: navigate to the built screen, or show the
@@ -106,12 +141,16 @@ class _PrincipalAppState extends State<PrincipalApp> {
   }
 
   bool get _isHome {
-    const homeTabs = {'principal', 'classes', 'attendance', 'proofs'};
+    // The four bottom-nav tab routes (prototype NAV): Home / Data /
+    // Attendance / Correction requests. `datahome` replaced `classes` as the
+    // second tab, so it is the one that must highlight when active.
+    const homeTabs = {'principal', 'datahome', 'attendance', 'proofs'};
     return homeTabs.contains(_route) || !_screens.contains(_route);
   }
 
   Widget _body() => switch (_route) {
-        'principal' => _HomeHost(api: widget.api, onOpen: _go),
+        'principal' => _HomeHost(
+            api: widget.api, role: widget.role, onOpen: _go),
         'projects' => ProjectsScreen(
             onOpenOrders: () => _go('orders'),
             onOpenStudio: () => _go('studio')),
@@ -122,13 +161,29 @@ class _PrincipalAppState extends State<PrincipalApp> {
               _student = s;
               _go('student');
             }),
-        'classes' =>
-            ClassesScreen(api: widget.api, onAddClass: () => _go('addclass')),
+        'classes' => ClassesScreen(
+            api: widget.api,
+            onAddClass: () => _go('addclass'),
+            onOpenStudents: (classId, className) {
+              setState(() {
+                _classFilter = classId;
+                _className = className;
+              });
+              _go('classstudents');
+            }),
+        'classstudents' => IdCardTrackerScreen(
+            api: widget.api,
+            classFilter: _classFilter,
+            className: _className,
+            onOpenStudent: (s) {
+              _student = s;
+              _go('student');
+            }),
         'addclass' => AddClassScreen(api: widget.api),
         'attalerts' => AttendanceAlertsScreen(api: widget.api),
-        'qrcode' => const QrCodeScreen(),
-        'assignct' => const AssignClassTeacherScreen(),
-        'sharelink' => const ShareWebAppLinkScreen(),
+        'qrcode' => QrCodeScreen(api: widget.api),
+        'assignct' => AssignClassTeacherScreen(api: widget.api),
+        'sharelink' => ShareWebAppLinkScreen(api: widget.api),
         'student' => StudentDetailScreen(
             api: widget.api,
             onBack: _back,
@@ -141,7 +196,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'reprints' => ReprintsScreen(api: widget.api),
         'complaints' => ComplaintsScreen(api: widget.api),
         'notices' => NoticesScreen(api: widget.api),
-        'settings' => SettingsScreen(api: widget.api),
+        'settings' => SettingsScreen(api: widget.api, onNavigate: _go, onSignOut: _signOut),
         'formset' => FormsetScreen(api: widget.api),
         'profile' => ProfileScreen(api: widget.api),
         'teachers' =>
@@ -159,16 +214,18 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onBack: _back),
         'pupdates' => const PupdatesScreen(),
         'social' => SocialScreen(onBack: _back),
-        'access' => const AccessScreen(),
+        'vcard' => PrincipalVcardScreen(api: widget.api),
+        'myvcard' => MyDigitalVcardScreen(api: widget.api),
+        'access' => AccessScreen(api: widget.api),
         'activity' => ActivityScreen(),
-        'purchase' => const PurchaseScreen(),
+        'purchase' => PurchaseScreen(api: widget.api),
         'invoices' => InvoicesScreen(api: widget.api, onOpen: (no) {
             _invoiceNo = no;
             _go('invoice');
           }),
         'invoice' => InvoiceScreen(invoiceNo: _invoiceNo, onBack: _back),
         'requests' => RequestsScreen(onNew: () => _go('newrequest')),
-        'newrequest' => const NewRequestScreen(),
+        'newrequest' => NewRequestScreen(api: widget.api),
         'newstudent' => NewStudentScreen(api: widget.api, onDone: _back),
         'newteacher' =>
             NewMemberScreen(api: widget.api, kind: 'teacher', onDone: _back),
@@ -196,6 +253,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'assignct' => ('Assign class teacher', 'Class to teacher map'),
         'sharelink' => ('Share web app link', 'Invite via link'),
         'student' => ('Student record', ''),
+        'classstudents' => ('Class students', 'Class roster'),
         'attendance' => ('Attendance', 'School-wide monitor'),
         'attdetail' => ('Attendance record', ''),
         'proofs' => ('Proofs', 'Correction approvals'),
@@ -215,6 +273,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'product' => ('Product', ''),
         'pupdates' => ('Production updates', 'Vendor progress'),
         'social' => ('Social', 'Growth posts'),
+        'vcard' => ('School Profile & V-Card', 'Digital V-Card config'),
         'access' => ('Access', 'Roles & permissions'),
         'activity' => ('Activity', 'Campus usage'),
         'purchase' => ('Purchase orders', 'Order history'),
@@ -361,8 +420,9 @@ class _StubScreen extends StatelessWidget {
 /// them to the presentational [PrincipalHomeScreen], surfacing loading / error
 /// / retry states (contract-backed home numbers).
 class _HomeHost extends StatefulWidget {
-  const _HomeHost({required this.api, required this.onOpen});
+  const _HomeHost({required this.api, this.role, required this.onOpen});
   final Api api;
+  final String? role;
   final ValueChanged<String> onOpen;
 
   @override
@@ -372,6 +432,15 @@ class _HomeHost extends StatefulWidget {
 class _HomeHostState extends State<_HomeHost> {
   Map<String, dynamic>? _overview;
   List<dynamic> _students = const [];
+  List<dynamic> _classes = const [];
+  List<dynamic> _orders = const [];
+  List<dynamic> _shipments = const [];
+  List<dynamic> _reprints = const [];
+  List<dynamic> _complaints = const [];
+  List<dynamic> _drivers = const [];
+  List<dynamic> _attTrend = const [];
+  Map<String, dynamic> _attSummary = const {};
+  List<dynamic> _notices = const [];
   bool _loading = true;
   String? _error;
 
@@ -386,6 +455,10 @@ class _HomeHostState extends State<_HomeHost> {
       _loading = true;
       _error = null;
     });
+    // Aggregation: each contract read is independent — one endpoint's 403/[]
+    // must not blank the others. The core reads (overview / students) surface
+    // an error + Retry on failure; the optional reads fall back to an empty
+    // list (honest '—' / empty state), never a sample value (C28).
     Map<String, dynamic>? ov;
     List<dynamic> st = const [];
     String? err;
@@ -393,30 +466,90 @@ class _HomeHostState extends State<_HomeHost> {
       ov = await widget.api.schoolOverview();
     } catch (_) {
       ov = null;
+      err = 'Could not reach the school server. Check your connection and retry.';
     }
     try {
       st = await widget.api.schoolStudents();
     } catch (_) {
-      err = 'Could not reach the school server. Check your connection and retry.';
+      st = const [];
+      err = err ?? 'Could not reach the school server. Check your connection and retry.';
     }
+    final lists = await Future.wait<List<dynamic>>([
+      _safeList(widget.api.schoolClasses),
+      _safeList(widget.api.clientOrders),
+      _safeList(widget.api.clientShipments),
+      _safeList(widget.api.reprintRequests),
+      _safeList(widget.api.schoolComplaints),
+      _safeList(widget.api.transportDrivers),
+      _safeList(widget.api.schoolAttendanceTrend),
+      _safeList(widget.api.schoolNotices),
+    ]);
+    final att = await _safeMap(() => widget.api.attendanceSummary(const {}));
     if (!mounted) return;
     setState(() {
       _overview = ov;
       _students = st;
+      _classes = lists[0];
+      _orders = lists[1];
+      _shipments = lists[2];
+      _reprints = lists[3];
+      _complaints = lists[4];
+      _drivers = lists[5];
+      _attTrend = lists[6];
+      _notices = lists[7];
+      _attSummary = att;
       _loading = false;
       _error = err;
     });
   }
+
+  Future<List<dynamic>> _safeList(Future<List<dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>> _safeMap(
+      Future<Map<String, dynamic>> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// The prototype's `.hero-sub` role line ("Principal · School Admin"),
+  /// derived from the server-resolved role key — never hard-coded to a
+  /// fabricated role. Falls back to the raw key if it is unexpected.
+  String get _roleLabel => switch (widget.role?.toLowerCase()) {
+        'school_admin' || 'principal' => 'Principal · School Admin',
+        _ => widget.role ?? 'School admin',
+      };
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: _load,
       child: PrincipalHomeScreen(
+        metrics: PrincipalHomeMetrics.from(
+          orders: _orders,
+          shipments: _shipments,
+          reprints: _reprints,
+          complaints: _complaints,
+          drivers: _drivers,
+        ),
         overview: _overview,
         students: _students,
+        classes: _classes,
+        attTrend: _attTrend,
+        attSummary: _attSummary,
+        projects: _orders,
+        notices: _notices,
         loading: _loading,
         error: _error,
+        roleLabel: _roleLabel,
         onRetry: _load,
         onOpenRoster: () => widget.onOpen('classes'),
         onOpenAttendance: () => widget.onOpen('attendance'),
@@ -434,6 +567,7 @@ class _HomeHostState extends State<_HomeHost> {
         onOpenTeachers: () => widget.onOpen('teachers'),
         onOpenStaff: () => widget.onOpen('staff'),
         onOpenTransport: () => widget.onOpen('transport'),
+        onQuickAction: widget.onOpen,
       ),
     );
   }

@@ -60,13 +60,13 @@ describe('CorrectionsService', () => {
   }
 
   /** Load a correction row (scoped by the caller's client). */
-  function correctionHandler(opts: { status?: string; clientId?: string; teacherId?: string | null; signedOffBy?: string | null; raisedBy?: string } = {}) {
+  function correctionHandler(opts: { status?: string; clientId?: string; teacherId?: string | null; signedOffBy?: string | null; raisedBy?: string; faultParty?: string | null } = {}) {
     return (sql: string) =>
       sql.includes('FROM correction_requests cc') && sql.includes('WHERE cc.id =')
         ? {
             rows: [
               {
-                id: 'cor-1',
+                id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012',
                 student_id: 'student-1',
                 class_id: 'class-1',
                 client_id: opts.clientId ?? 'client-1',
@@ -77,6 +77,7 @@ describe('CorrectionsService', () => {
                 teacher_id: opts.teacherId ?? null,
                 signed_off_by: opts.signedOffBy ?? null,
                 raised_by: opts.raisedBy ?? 'user-parent',
+                fault_party: opts.faultParty ?? null,
               },
             ],
           }
@@ -93,7 +94,7 @@ describe('CorrectionsService', () => {
           ? {
               rows: [
                 {
-                  id: 'cor-1', student_id: 'student-1', class_id: 'class-1', project_id: 'project-1',
+                  id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', student_id: 'student-1', class_id: 'class-1', project_id: 'project-1',
                   client_id: 'client-1', field: 'full_name', old_value: params[2], new_value: params[3],
                   evidence_ref: params[4], raised_by: params[5], raised_by_role: params[6],
                   status: 'pending', teacher_id: null, signed_off_by: null,
@@ -138,11 +139,11 @@ describe('CorrectionsService', () => {
       (sql: string) => (sql.includes('FROM user_classes') ? { rows: [{ user_id: 'user-t', class_id: 'class-1' }] } : undefined),
       (sql: string, params: any[]) =>
         sql.includes('UPDATE correction_requests') && sql.includes("status = 'teacher_approved'")
-          ? { rows: [{ id: 'cor-1', status: 'teacher_approved', teacher_id: params[0], teacher_approved_at: new Date() }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'teacher_approved', teacher_id: params[0], teacher_approved_at: new Date() }] }
           : undefined,
     ]);
     const svc = new CorrectionsService(pool as any);
-    const res = await svc.teacherApprove(teacher, 'cor-1', { note: 'verified' });
+    const res = await svc.teacherApprove(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { note: 'verified' });
     expect(res.data.status).toBe('teacher_approved');
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE correction_requests'))!;
     expect(upd.params[0]).toBe('user-t'); // reviewer = VERIFIED token
@@ -156,13 +157,91 @@ describe('CorrectionsService', () => {
       (sql: string) => (sql.includes('FROM user_classes') ? { rows: [] } : undefined),
     ]);
     const svc = new CorrectionsService(pool as any);
-    await expect(svc.teacherApprove(teacher, 'cor-1', { note: 'x' })).rejects.toThrow(ForbiddenException);
+    await expect(svc.teacherApprove(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { note: 'x' })).rejects.toThrow(ForbiddenException);
   });
 
   it('a non-teacher cannot teacher-approve', async () => {
     const pool = mockPool();
     const svc = new CorrectionsService(pool as any);
-    await expect(svc.teacherApprove(principal, 'cor-1', { note: 'x' })).rejects.toThrow(ForbiddenException);
+    await expect(svc.teacherApprove(principal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { note: 'x' })).rejects.toThrow(ForbiddenException);
+  });
+
+  // ── Flow B teacher-fault escalation (D1 §20.1 / D9 §20.9) ──
+
+  it('a teacher CANNOT teacher-approve a correction whose fault is the teacher’s (D1: a teacher never approves their own fault)', async () => {
+    const pool = mockPool([correctionHandler({ status: 'pending', faultParty: 'teacher' })]);
+    const svc = new CorrectionsService(pool as any);
+    await expect(svc.teacherApprove(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { note: 'self-approve' })).rejects.toThrow(ForbiddenException);
+    // No teacher.approve is written — the correction is NOT approved by the at-fault teacher.
+    expect(pool.calls.some((c) => c.sql.includes('UPDATE correction_requests'))).toBe(false);
+  });
+
+  it('a teacher-fault correction ESCALATES to a higher authority: Principal/VP/Coordinator signs off directly from pending (D1/D9)', async () => {
+    for (const approver of [principal, vp, coordinator]) {
+      const pool = mockPool([
+        correctionHandler({ status: 'pending', faultParty: 'teacher' }),
+        (sql: string, params: any[]) =>
+          sql.includes('UPDATE correction_requests') && sql.includes("status = 'signed_off'")
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'signed_off', signed_off_by: params[0], signed_off_at: new Date() }] }
+            : undefined,
+      ]);
+      const svc = new CorrectionsService(pool as any);
+      const res = await svc.signOff(approver, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');
+      expect(res.data.status).toBe('signed_off');
+      expect(res.data.signed_off_by).toBe(approver.sub);
+      const audit = pool.calls.find((c) => c.sql.includes('INTO correction_audit'));
+      expect(audit?.params?.[1]).toBe('sign_off');
+    }
+  });
+
+  it('a teacher still cannot sign off a teacher-fault correction (escalation is to a HIGHER authority only)', async () => {
+    const pool = mockPool([correctionHandler({ status: 'pending', faultParty: 'teacher' })]);
+    const svc = new CorrectionsService(pool as any);
+    await expect(svc.signOff(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(ForbiddenException);
+  });
+
+  it('sign-off rejects a garbage (non-UUID) id with 404 CORRECTION_NOT_FOUND BEFORE any pg query (D1/D-08 class: garbage must 404, never 500)', async () => {
+    const garbageId = 'not-a-uuid';
+    const pool = mockPool([
+      // Simulate Postgres: WHERE cc.id = 'not-a-uuid' throws invalid input syntax for type uuid.
+      (sql: string, params: any[]) => {
+        if (params?.some((p) => p === garbageId)) {
+          throw new Error(`invalid input syntax for type uuid: "${garbageId}"`);
+        }
+        return undefined;
+      },
+    ]);
+    const svc = new CorrectionsService(pool as any);
+    await expect(svc.signOff(principal, garbageId)).rejects.toThrow(NotFoundException);
+    await expect(svc.signOff(principal, garbageId)).rejects.toMatchObject({ response: { code: 'CORRECTION_NOT_FOUND' } });
+    // The guard fires before the SQL — pg never sees the garbage id.
+    expect(pool.calls.filter((c) => c.params?.includes(garbageId))).toHaveLength(0);
+  });
+
+  it('raise records the teacher-fault attribution (fault_party) supplied by the requester', async () => {
+    const pool = mockPool([
+      studentHandler(),
+      (sql: string, params: any[]) =>
+        sql.includes('INTO correction_requests')
+          ? {
+              rows: [
+                {
+                  id: '8d0e77b2-2c3d-4f4e-8b5c-6d7e8f9a0123', student_id: 'student-1', class_id: 'class-1', project_id: 'project-1',
+                  client_id: 'client-1', field: 'full_name', old_value: params[2], new_value: params[3],
+                  raised_by: params[5], raised_by_role: 'teacher', fault_party: params[11], status: 'pending',
+                },
+              ],
+            }
+          : undefined,
+    ]);
+    const svc = new CorrectionsService(pool as any);
+    const res = await svc.raise(teacher, {
+      student_id: 'student-1', field: 'full_name', new_value: 'Aarav S Sharma',
+      raised_by_role: 'teacher', fault_party: 'teacher',
+    });
+    expect(res.data.fault_party).toBe('teacher');
+    const ins = pool.calls.find((c) => c.sql.includes('INTO correction_requests'))!;
+    expect(ins.params).toContain('teacher'); // fault_party stamped for escalation
   });
 
   // ── final sign-off (any of the set, no threshold) ──
@@ -173,11 +252,11 @@ describe('CorrectionsService', () => {
         correctionHandler({ status: 'teacher_approved', teacherId: 'user-t' }),
         (sql: string, params: any[]) =>
           sql.includes('UPDATE correction_requests') && sql.includes("status = 'signed_off'")
-            ? { rows: [{ id: 'cor-1', status: 'signed_off', signed_off_by: params[0], signed_off_at: new Date() }] }
+            ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'signed_off', signed_off_by: params[0], signed_off_at: new Date() }] }
             : undefined,
       ]);
       const svc = new CorrectionsService(pool as any);
-      const res = await svc.signOff(approver, 'cor-1');
+      const res = await svc.signOff(approver, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012');
       expect(res.data.status).toBe('signed_off');
       const upd = pool.calls.find((c) => c.sql.includes('UPDATE correction_requests'))!;
       expect(upd.params[0]).toBe(approver.sub);
@@ -189,13 +268,13 @@ describe('CorrectionsService', () => {
   it('a teacher cannot sign off (final approver set excludes teacher)', async () => {
     const pool = mockPool([correctionHandler({ status: 'teacher_approved', teacherId: 'user-t' })]);
     const svc = new CorrectionsService(pool as any);
-    await expect(svc.signOff(teacher, 'cor-1')).rejects.toThrow(ForbiddenException);
+    await expect(svc.signOff(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(ForbiddenException);
   });
 
   it('sign-off requires teacher approval first (two-step)', async () => {
     const pool = mockPool([correctionHandler({ status: 'pending' })]);
     const svc = new CorrectionsService(pool as any);
-    await expect(svc.signOff(principal, 'cor-1')).rejects.toThrow(BadRequestException);
+    await expect(svc.signOff(principal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(BadRequestException);
   });
 
   // ── update (C7/C36 revised proof) ──
@@ -205,11 +284,11 @@ describe('CorrectionsService', () => {
       correctionHandler({ status: 'teacher_approved', teacherId: 'user-t', raisedBy: 'user-parent' }),
       (sql: string, params: any[]) =>
         sql.includes('UPDATE correction_requests') && sql.includes('new_value =')
-          ? { rows: [{ id: 'cor-1', status: 'teacher_approved', new_value: params[0], evidence_ref: params[1] }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'teacher_approved', new_value: params[0], evidence_ref: params[1] }] }
           : undefined,
     ]);
     const svc = new CorrectionsService(pool as any);
-    const res = await svc.update(parent, 'cor-1', { new_value: 'Aarav S Sharma', evidence_ref: 'evidence/revised.png' });
+    const res = await svc.update(parent, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { new_value: 'Aarav S Sharma', evidence_ref: 'evidence/revised.png' });
     expect(res.data.new_value).toBe('Aarav S Sharma');
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE correction_requests'))!;
     expect(upd.params[1]).toBe('evidence/revised.png');
@@ -224,11 +303,11 @@ describe('CorrectionsService', () => {
       correctionHandler({ status: 'pending' }),
       (sql: string, params: any[]) =>
         sql.includes('UPDATE correction_requests') && sql.includes("status = 'rejected'")
-          ? { rows: [{ id: 'cor-1', status: 'rejected', reject_reason: params[0] }] }
+          ? { rows: [{ id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', status: 'rejected', reject_reason: params[0] }] }
           : undefined,
     ]);
     const svc = new CorrectionsService(pool as any);
-    const res = await svc.reject(teacher, 'cor-1', { reject_reason: 'no evidence' });
+    const res = await svc.reject(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { reject_reason: 'no evidence' });
     expect(res.data.status).toBe('rejected');
     const audit = pool.calls.find((c) => c.sql.includes('INTO correction_audit'));
     expect(audit?.params?.[1]).toBe('reject');
@@ -237,6 +316,6 @@ describe('CorrectionsService', () => {
   it('a rejection requires a reason', async () => {
     const pool = mockPool([correctionHandler({ status: 'pending' })]);
     const svc = new CorrectionsService(pool as any);
-    await expect(svc.reject(teacher, 'cor-1', { reject_reason: '' })).rejects.toThrow(BadRequestException);
+    await expect(svc.reject(teacher, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { reject_reason: '' })).rejects.toThrow(BadRequestException);
   });
 });

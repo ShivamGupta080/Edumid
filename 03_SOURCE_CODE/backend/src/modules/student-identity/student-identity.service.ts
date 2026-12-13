@@ -4,7 +4,7 @@ import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { CardsService } from '../cards/cards.service';
 import { buildIdCardPdf, buildIdCardBatchPdf, buildIdCardClassesPdf, IdCardBatchCard } from './id-card.pdf';
-import { mintCardToken, tokenHash, verifyCardToken } from './card-token';
+import { CardTokenKind, mintCardToken, mintIdentityToken, tokenHash, verifyCardToken } from './card-token';
 
 /** UUID format guard — a garbage id must 404, never raise a PG invalid-uuid 500. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -364,8 +364,146 @@ export class StudentIdentityService {
     if (await this.isTokenRevoked(token)) return null;
     const kind = payload.kind ?? 'student';
     return kind === 'staff'
-      ? this.getStaffVcard(payload.sid, payload.cid)
+      ? this.getStaffVcard(payload.sid, payload.cid, token)
       : this.getStudentVcard(payload.sid, payload.cid, token);
+  }
+
+  /** GET /api/identity/vcard/:token (Accept: text/html) — a self-contained
+   *  visual page that renders the digital V-card for a browser. The card is
+   *  built server-side from the SAME live data as the JSON endpoint, styled
+   *  with the school's selected V-card design (vcard_profile). No external
+   *  assets/fonts — offline-safe. */
+  async publicVcardPage(token: string): Promise<string> {
+    const result = await this.getPublicVcard(token);
+    if (!result) {
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V-Card · Invalid link</title></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:420px;width:100%;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:40px 28px;text-align:center">
+<div style="font-size:44px">🔗</div>
+<h1 style="font-size:20px;margin:12px 0 8px;color:#111827">Link invalid or expired</h1>
+<p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0">This digital V-card link is no longer valid. Ask the school for a fresh link, or scan the card's QR again.</p>
+</div></body></html>`;
+    }
+    const d = (result as any)?.data ?? result;
+    const person = (d.person ?? {}) as Record<string, unknown>;
+    const school = (d.school ?? {}) as Record<string, unknown>;
+    const fields = (d.fields ?? []) as Array<{ key: string; text: string }>;
+    const kind = (d.kind as string) ?? 'student';
+    const verificationUrl = (d.verification_url as string) ?? '';
+    const name = String(person.name ?? '');
+    const role = String(person.role ?? (kind === 'student' ? 'Student' : 'Staff'));
+    const sub = kind === 'student'
+      ? String(person.admission_no ?? '') || `Roll ${String(person.roll_no ?? '')}`
+      : String(person.staff_id ?? '') || String(person.email ?? '');
+    const logo = String(school.logo_url ?? '');
+    const schoolName = String(school.name ?? 'Institution');
+    const photo = String(person.photo_url ?? '');
+
+    // Design theme (school's vcard_profile) — defensively extracted.
+    let profile: Record<string, unknown> = {};
+    try {
+      const p = (school as any)?.profile;
+      profile = typeof p === 'string' ? JSON.parse(p) : (p ?? {});
+    } catch { profile = {}; }
+    const theme = (profile.theme ?? profile) as Record<string, unknown>;
+    const primary = String(theme?.primary ?? profile.brandColor ?? school.primary_color ?? '#4F5BFF');
+    const accent = /^#?[0-9a-fA-F]{6}$/.test(primary.trim())
+      ? `#${primary.trim().replace(/^#/, '')}` : '#4F5BFF';
+    const hero = String(profile.hero ?? '');
+    const tagline = String(profile.tagline ?? '');
+    const about = String(profile.about ?? '');
+    // Full-form V-card fields (logoData/principalSign/social/gallery/fee/…) the
+    // school admin filled in the V-Card setup — rendered so the public card page
+    // shows exactly what the school configured.
+    const logoData = String(profile.logoData ?? '');
+    const sign = String(profile.principalSign ?? '');
+    const socialArr = Array.isArray(profile.social) ? profile.social : [];
+    const galleryArr = Array.isArray(profile.gallery) ? profile.gallery : [];
+    const youtubeUrl = String(profile.youtube ?? '');
+    const heroVideo = String(profile.heroVideo ?? '');
+    const feeQr = String(profile.feeQr ?? '');
+    const upiId = String(profile.upiId ?? '');
+    const feeAmount = String(profile.feeAmount ?? '');
+    const paymentLink = String(profile.paymentLink ?? '');
+
+    const socialHtml = socialArr
+      .map((s: unknown) => {
+        const row = Array.isArray(s) ? s : [];
+        const label = String(row[1] ?? '');
+        const href = String(row[2] ?? '');
+        if (!href) return '';
+        const icon = String(row[0] ?? '');
+        const glyph = icon === 'yt' ? '▶' : icon === 'ig' ? '◉' : icon === 'fb' ? 'f' : icon === 'wa' ? '✆' : icon === 'web' ? '🌐' : '↗';
+        return `<a href="${this.esc(href)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:${accent}14;color:${accent};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none">${glyph} ${this.esc(label || icon)}</a>`;
+      })
+      .join('');
+
+    const mediaHtml = (youtubeUrl || heroVideo)
+      ? `<div style="margin:14px 0;padding:12px;border:1px dashed ${accent}44;border-radius:12px;font-size:13px;color:#4b5563">${heroVideo ? `🎬 Hero video: <a href="${this.esc(heroVideo)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">watch</a>` : ''}${heroVideo && youtubeUrl ? ' · ' : ''}${youtubeUrl ? `📺 YouTube: <a href="${this.esc(youtubeUrl)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">channel</a>` : ''}</div>`
+      : '';
+
+    const galleryHtml = galleryArr.length
+      ? `<div style="margin:6px 0 2px"><div style="font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">School gallery</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${galleryArr
+          .map((g: unknown) => {
+            const row = Array.isArray(g) ? g : [];
+            const icon = String(row[0] ?? '');
+            const title = String(row[1] ?? '');
+            const desc = String(row[2] ?? '');
+            return `<div style="background:#f9fafb;border-radius:12px;padding:10px"><div style="font-size:22px">${icon || '🏫'}</div><div style="font-size:13px;font-weight:700;color:#111827;margin-top:4px">${this.esc(title)}</div>${desc ? `<div style="font-size:11px;color:#6b7280">${this.esc(desc)}</div>` : ''}</div>`;
+          })
+          .join('')}</div></div>`
+      : '';
+
+    const feeHtml = (feeQr || upiId || feeAmount || paymentLink)
+      ? `<div style="margin:14px 0;padding:14px;background:${accent}0d;border:1px solid ${accent}22;border-radius:14px"><div style="font-size:12px;color:${accent};font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Fee info</div><div style="display:flex;gap:14px;align-items:center">${feeQr ? `<img src="${this.esc(feeQr)}" alt="fee QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;border:1px solid #e5e7eb">` : ''}<div style="font-size:13px;color:#374151;line-height:1.7">${upiId ? `<div>UPI: <b>${this.esc(upiId)}</b></div>` : ''}${feeAmount ? `<div>Fee: <b>₹${this.esc(feeAmount)}</b></div>` : ''}${paymentLink ? `<a href="${this.esc(paymentLink)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700;text-decoration:none">Pay online →</a>` : ''}</div></div></div>`
+      : '';
+
+    const signHtml = sign
+      ? `<div style="margin-top:16px;text-align:right"><img src="${this.esc(sign)}" alt="signature" style="height:56px;opacity:.85"><div style="font-size:11px;color:#9ca3af;margin-top:2px">Principal signature</div></div>`
+      : '';
+
+    const fieldRows = fields
+      .filter((f) => f?.text)
+      .map((f) => `<tr><td style="padding:6px 0;color:#6b7280;font-size:12px;text-transform:uppercase;letter-spacing:.04em">${this.esc(f.key.replace(/_/g, ' '))}</td><td style="padding:6px 0 6px 16px;font-size:15px;font-weight:600;color:#111827">${this.esc(f.text)}</td></tr>`)
+      .join('');
+
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.esc(schoolName)} · Digital V-Card</title></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
+<div style="max-width:520px;width:100%;background:#fff;border-radius:24px;box-shadow:0 16px 50px rgba(0,0,0,.10);overflow:hidden">
+  <div style="background:linear-gradient(135deg,${accent},${accent}cc);padding:28px 24px;color:#fff">
+    <div style="display:flex;align-items:center;gap:14px">
+      ${(logo || logoData) ? `<img src="${this.esc(logo || logoData)}" alt="" style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.2);object-fit:cover;padding:4px">` : `<div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:24px">🏫</div>`}
+      <div>
+        <div style="font-size:13px;opacity:.85">${this.esc(schoolName)}</div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-.01em">${this.esc(name || '—')}</div>
+      </div>
+    </div>
+    ${hero ? `<div style="margin-top:16px;font-size:14px;opacity:.92;line-height:1.5">${this.esc(hero)}</div>` : ''}
+    <div style="margin-top:14px;display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase">${this.esc(role)}</div>
+    ${sub ? `<div style="margin-top:8px;font-size:13px;opacity:.92">${this.esc(sub)}</div>` : ''}
+  </div>
+  <div style="padding:22px 24px 24px">
+    ${photo ? `<div style="text-align:center;margin-bottom:14px"><img src="${this.esc(photo)}" alt="photo" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid ${accent}22"></div>` : ''}
+    ${tagline ? `<div style="font-size:14px;color:#4b5563;text-align:center;margin-bottom:12px">${this.esc(tagline)}</div>` : ''}
+    ${about ? `<p style="font-size:14px;color:#6b7280;line-height:1.7;margin:0 0 12px">${this.esc(about)}</p>` : ''}
+    ${socialHtml ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">${socialHtml}</div>` : ''}
+    ${mediaHtml}
+    ${fieldRows ? `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>` : ''}
+    ${galleryHtml}
+    ${feeHtml}
+    ${verificationUrl ? `<a href="${this.esc(verificationUrl)}" style="display:block;text-align:center;margin-top:18px;background:${accent};color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;font-size:14px">Verify this card · Scan QR</a>` : ''}
+    ${signHtml}
+    <div style="margin-top:14px;text-align:center;font-size:12px;color:#9ca3af">Signed digital identity · link is expiring & time-limited</div>
+  </div>
+</div>
+</body></html>`;
+  }
+
+  /** HTML-escape a value for safe interpolation into a public page. */
+  private esc(v: string): string {
+    return String(v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   /** POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR token.
@@ -424,13 +562,13 @@ export class StudentIdentityService {
         },
         template: bundle.template,
         school: await this.schoolBranding(clientId),
-        verification_url: `/api/verify-card/${token}`,
+        verification_url: `/api/v1/verify-card/${token}`,
       },
     };
   }
 
   /** Staff/teacher V-card: identification projection (role/designation + photo). */
-  private async getStaffVcard(userId: string, clientId: string): Promise<Record<string, unknown> | null> {
+  private async getStaffVcard(userId: string, clientId: string, token: string): Promise<Record<string, unknown> | null> {
     const u = await this.pool.query(
       `SELECT u.id, u.full_name, u.email, u.status,
               (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -458,6 +596,70 @@ export class StudentIdentityService {
           { key: 'staff_id', text: row.id },
         ],
         school: await this.schoolBranding(clientId),
+        verification_url: `/api/v1/identity/vcard/${token}`,
+      },
+    };
+  }
+
+  /**
+   * GET /api/identity/my-vcard — the CALLER's own digital V-card (student OR
+   * staff). Mints a fresh card token for the caller and returns the person's
+   * LIVE data + school branding (the school's selected design from
+   * `vcard_profile`) + the encrypted share URL. Any authenticated role can call
+   * it: a student resolves to their own record (user.sub = student id), every
+   * other role (teacher/principal/staff/…) resolves as kind='staff'.
+   */
+  async getMyVcard(user: AuthedUser): Promise<Record<string, unknown>> {
+    const cid = user.client;
+    if (!cid) throw new NotFoundException({ code: 'NO_SCOPE', message: 'No tenant scope' });
+    const kind: CardTokenKind = user.role === 'student' ? 'student' : 'staff';
+    const token = mintIdentityToken(user.sub, cid, kind);
+    let person: Record<string, unknown>;
+    if (kind === 'student') {
+      const r = await this.pool.query(
+        `SELECT id, full_name, admission_no, roll_no, profile
+           FROM students
+          WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL AND status = 'active'`,
+        [user.sub, cid],
+      );
+      if (!r.rows.length) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      const st = r.rows[0];
+      const prof = (st.profile ?? {}) as Record<string, unknown>;
+      person = {
+        id: st.id,
+        name: st.full_name ?? '',
+        admission_no: st.admission_no ?? '',
+        roll_no: st.roll_no ?? 0,
+        role: 'student',
+        photo_url: (prof.photo_url as string) ?? null,
+      };
+    } else {
+      const u = await this.pool.query(
+        `SELECT u.id, u.full_name, u.email,
+                (SELECT r.key FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id LIMIT 1) AS role_key
+           FROM users u
+          WHERE u.id = $1 AND u.client_id = $2 AND u.status = 'active'`,
+        [user.sub, cid],
+      );
+      if (!u.rows.length) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+      const row = u.rows[0];
+      person = {
+        id: row.id,
+        name: row.full_name ?? '',
+        role: row.role_key ?? user.role,
+        staff_id: row.id,
+        email: row.email ?? null,
+        photo_url: null,
+      };
+    }
+    return {
+      data: {
+        kind,
+        token,
+        url: `/api/v1/identity/vcard/${token}`,
+        person,
+        school: await this.schoolBranding(cid),
       },
     };
   }
@@ -482,6 +684,21 @@ export class StudentIdentityService {
           AND key = 'vcard_extras'`,
       [clientId],
     );
-    return { ...base, extras: extras.rows[0]?.value ?? null };
+    // Full School Profile & V-Card config (name/tagline/contact/hero/about/
+    // theme/design) saved by the school admin via PUT /school/vcard-profile.
+    // The public student V-card page renders from `profile` when present.
+    const profile = await this.pool.query(
+      `SELECT value FROM settings
+        WHERE scope = 'client'
+          AND scope_id IS NOT DISTINCT FROM $1::uuid
+          AND role_key IS NULL
+          AND key = 'vcard_profile'`,
+      [clientId],
+    );
+    return {
+      ...base,
+      extras: extras.rows[0]?.value ?? null,
+      profile: profile.rows[0]?.value ?? null,
+    };
   }
 }
