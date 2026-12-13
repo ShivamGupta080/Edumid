@@ -47,13 +47,16 @@ export class SchoolDataController {
   /**
    * GET /school/reports/export?format=csv|json — REAL report file (C28):
    * exports need explicit permission + audit. Same live data as /school/reports,
-   * serialized to CSV (default) or raw JSON, gated by `report.view_scoped`, and
-   * an `reports.exported` audit event is written. Returns text/csv with a
+   * serialized to CSV (default) or raw JSON, gated by `report.export` (TASK-1:
+   * report VIEW is `report.view_scoped` for VP/Coordinator/Staff/Teacher, but
+   * EXPORT is a Principal / Super Principal / Owner power ONLY — a role must
+   * hold `report.export`, distinct from `report.view_scoped`), and an
+   * `reports.exported` audit event is written. Returns text/csv with a
    * Content-Disposition attachment filename.
    */
   @Get('reports/export')
   @RequireScope('client')
-  @RequirePermission('report.view_scoped')
+  @RequirePermission('report.export')
   async exportReports(@Req() req: any, @Res({ passthrough: true }) res: any, @Query('format') format = 'csv') {
     const out = await this.schoolData.exportReports(req.user as AuthedUser, format);
     if (out.format === 'csv') {

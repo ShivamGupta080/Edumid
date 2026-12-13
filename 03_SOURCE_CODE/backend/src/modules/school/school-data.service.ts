@@ -26,6 +26,21 @@ const COMPLAINT_STATUSES = ['open', 'resolved', 'closed', 'escalated'] as const;
  */
 const SCHOOL_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'vice_principal', 'school_coordinator', 'teacher'] as const;
 
+/**
+ * TASK-1 write-guard role sets (owner permission spec, 2026-12-14). Backend
+ * enforcement is the truth; the app only hides/disables.
+ *  - ADMIN_MANAGE: Principal / Super Principal / Owner [+ platform admin].
+ *    Manages users, classes, members, notices, attendance override, proof
+ *    sign-off, reprint approval, export, checkout.
+ *  - ADMIN_OR_COORDINATOR: + Vice Principal / Coordinator (student edit,
+ *    notices, complaint updates, send-for-printing).
+ *  - SEND_PRINT: adds Teacher + Staff (send for printing only).
+ * `super_admin` (Owner) bypasses via isSuperAdmin() in every gate.
+ */
+const ADMIN_MANAGE_ROLES = ['school_admin', 'super_principal', 'admin'] as const;
+const ADMIN_OR_COORDINATOR_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator'] as const;
+const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
+
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
 const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
 
@@ -35,7 +50,7 @@ const SELF_SERVICE_PHOTO_ROLES = ['student', 'parent'] as const;
  * Principal as Principal-equivalent per §20.6). The vendor card build is denied
  * until one of these roles sends the student for printing.
  */
-const SEND_FOR_PRINTING_ROLES = ['teacher', 'staff', 'vice_principal', 'school_admin', 'super_principal'] as const;
+const SEND_FOR_PRINTING_ROLES = ['teacher', 'staff', 'vice_principal', 'school_coordinator', 'school_admin', 'super_principal'] as const;
 
 /**
  * Client-scoped school data for SCHOOL roles (Principal=school_admin,
@@ -183,6 +198,40 @@ export class SchoolDataService {
     if (!user || !(SCHOOL_AUTHORITY_ROLES as readonly string[]).includes(user.role)) {
       throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only a school authority role may manage students' });
     }
+  }
+
+  /**
+   * TASK-1 write-guard (owner permission spec, 2026-12-14). Enforced in the
+   * SERVICE (backend truth), independent of any controller permission key, so a
+   * management write can NEVER be reached by a role outside the allowed set even
+   * if a view/scope permission is later mis-granted. `super_admin` (Owner)
+   * bypasses. These gates are checked BEFORE any DB write.
+   */
+  private assertRoleIn(user: AuthedUser, roles: readonly string[], code: string, message: string): void {
+    if (this.isSuperAdmin(user)) return;
+    if (!user || !(roles as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({ code, message });
+    }
+  }
+
+  /** Principal / Super Principal / Owner [+ platform admin] management gate. */
+  private assertAdminManage(user: AuthedUser): void {
+    this.assertRoleIn(
+      user,
+      ADMIN_MANAGE_ROLES,
+      'NOT_AUTHORISED',
+      'Only the Principal, Super Principal or Owner may manage users, classes and members (TASK-1)',
+    );
+  }
+
+  /** Principal / Super Principal / Owner / Vice Principal / Coordinator gate (student edit, notices, complaints). */
+  private assertAdminOrCoordinator(user: AuthedUser): void {
+    this.assertRoleIn(
+      user,
+      ADMIN_OR_COORDINATOR_ROLES,
+      'NOT_AUTHORISED',
+      'Only the Principal, Super Principal, Owner, Vice Principal or Coordinator may perform this action (TASK-1)',
+    );
   }
 
   /**
@@ -1063,6 +1112,7 @@ export class SchoolDataService {
    * User + role are atomic in one transaction. Duplicate email/phone → 409.
    */
   async createRoleUser(user: AuthedUser, roleKey: 'teacher' | 'staff', dto: CreateUserDto) {
+    this.assertAdminManage(user);
     const clientId = await this.resolveWriteCampus(user, dto.campusId);
     if (!dto.fullName || !dto.email || !dto.phone || !dto.password) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'fullName, email, phone and password are required' });
@@ -1205,6 +1255,7 @@ export class SchoolDataService {
    * "Classes <schoolCode>" for the caller's client (never a foreign project).
    */
   async createClass(user: AuthedUser, dto: CreateClassDto) {
+    this.assertAdminManage(user);
     const campusId = await this.resolveWriteCampus(user, dto.campusId);
     const school = await this.schoolRowById(campusId);
     if (!school) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
@@ -1240,6 +1291,7 @@ export class SchoolDataService {
    * school. Only touches classes whose project belongs to the caller's client.
    */
   async updateClass(user: AuthedUser, classId: string, dto: CreateClassDto) {
+    this.assertAdminManage(user);
     this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
@@ -1286,6 +1338,7 @@ export class SchoolDataService {
    * transaction with a row lock so a concurrent assignment can't slip in.
    */
   async deleteClass(user: AuthedUser, classId: string) {
+    this.assertAdminManage(user);
     this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
@@ -1338,6 +1391,7 @@ export class SchoolDataService {
    * CLASS_NOT_FOUND (no orphaned active assignments). Foreign ids are ignored.
    */
   async assignStudents(user: AuthedUser, dto: AssignStudentsDto) {
+    this.assertAdminOrCoordinator(user);
     const allowed = await this.resolveReadCampuses(user);
     const ids = Array.isArray(dto.studentIds) ? dto.studentIds.filter(Boolean) : [];
     if (!ids.length || !dto.classId) {
@@ -1376,6 +1430,7 @@ export class SchoolDataService {
    * rejected, never silently dropped). Audited.
    */
   async setTeacherClasses(user: AuthedUser, teacherId: string, dto: SetTeacherClassesDto) {
+    this.assertAdminManage(user);
     const allowed = await this.resolveReadCampuses(user);
     if (!Array.isArray(dto.classIds)) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'classIds[] is required' });
@@ -1433,6 +1488,7 @@ export class SchoolDataService {
    * school already has the same name (naming conflict). Audited.
    */
   async restoreClass(user: AuthedUser, classId: string) {
+    this.assertAdminManage(user);
     this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     const conn = await this.pool.connect();
@@ -1574,6 +1630,7 @@ export class SchoolDataService {
 
   /** POST /school/notices — publish a notice to the caller's own school. */
   async createNotice(user: AuthedUser, dto: CreateNoticeDto) {
+    this.assertAdminOrCoordinator(user);
     const clientId = await this.resolveWriteCampus(user, dto.campusId);
     if (!dto.title) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'title is required' });
@@ -1642,6 +1699,7 @@ export class SchoolDataService {
    * 404. Status validated against the open/resolved/closed lifecycle.
    */
   async updateComplaintStatus(user: AuthedUser, complaintId: string, dto: UpdateComplaintDto) {
+    this.assertAdminOrCoordinator(user);
     this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     const allowed = await this.resolveReadCampuses(user);
     if (!dto.status || !(COMPLAINT_STATUSES as readonly string[]).includes(dto.status)) {

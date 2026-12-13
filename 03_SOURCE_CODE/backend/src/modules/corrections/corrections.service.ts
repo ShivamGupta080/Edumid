@@ -52,12 +52,14 @@ import {
  */
 @Injectable()
 export class CorrectionsService {
-  /** Final sign-off set — ANY of {Principal, VP, Super Principal, Coordinator}, no threshold. */
+  /** Final sign-off set — ANY of {Principal, Super Principal}, no threshold. */
   private static readonly SIGN_OFF_ROLES = [
     'school_admin', // Principal
-    'vice_principal',
     'super_principal',
-    'school_coordinator',
+    // TASK-1 (owner permission spec 2026-12-14) + matrix §4.7: final proof
+    // sign-off is Principal / Super Principal / Owner ONLY. Vice Principal /
+    // Coordinator approve teacher-fault corrections (teacherApprove) but do
+    // NOT sign off proofs.
   ];
 
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
@@ -251,7 +253,7 @@ export class CorrectionsService {
     if (!this.isSignOffApprover(user)) {
       throw new ForbiddenException({
         code: 'SIGN_OFF_NOT_PERMITTED',
-        message: 'Only the Principal, Vice Principal, Super Principal or Coordinator may sign off (no threshold)',
+        message: 'Only the Principal, Super Principal or Owner may sign off a proof (TASK-1: VP/Coordinator approve teacher-fault corrections only)',
       });
     }
     const row = await this.loadScoped(user, id);

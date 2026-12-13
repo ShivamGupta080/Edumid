@@ -176,8 +176,8 @@ describe('CorrectionsService', () => {
     expect(pool.calls.some((c) => c.sql.includes('UPDATE correction_requests'))).toBe(false);
   });
 
-  it('a teacher-fault correction ESCALATES to a higher authority: Principal/VP/Coordinator signs off directly from pending (D1/D9)', async () => {
-    for (const approver of [principal, vp, coordinator]) {
+  it('a teacher-fault correction ESCALATES to a higher authority: Principal/Super Principal signs off directly from pending (D1/D9)', async () => {
+    for (const approver of [principal, superPrincipal]) {
       const pool = mockPool([
         correctionHandler({ status: 'pending', faultParty: 'teacher' }),
         (sql: string, params: any[]) =>
@@ -191,6 +191,14 @@ describe('CorrectionsService', () => {
       expect(res.data.signed_off_by).toBe(approver.sub);
       const audit = pool.calls.find((c) => c.sql.includes('INTO correction_audit'));
       expect(audit?.params?.[1]).toBe('sign_off');
+    }
+  });
+
+  it('VP and Coordinator can NO LONGER sign off (TASK-1: they approve teacher-fault corrections only, never final proof sign-off)', async () => {
+    for (const approver of [vp, coordinator]) {
+      const pool = mockPool([correctionHandler({ status: 'pending', faultParty: 'teacher' })]);
+      const svc = new CorrectionsService(pool as any);
+      await expect(svc.signOff(approver, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(ForbiddenException);
     }
   });
 
@@ -246,8 +254,8 @@ describe('CorrectionsService', () => {
 
   // ── final sign-off (any of the set, no threshold) ──
 
-  it('ANY of {Principal, VP, Super Principal, Coordinator} signs off (no threshold)', async () => {
-    for (const approver of [principal, vp, superPrincipal, coordinator]) {
+  it('ANY of {Principal, Super Principal} signs off (no threshold); VP/Coordinator are NOT approvers (TASK-1)', async () => {
+    for (const approver of [principal, superPrincipal]) {
       const pool = mockPool([
         correctionHandler({ status: 'teacher_approved', teacherId: 'user-t' }),
         (sql: string, params: any[]) =>
