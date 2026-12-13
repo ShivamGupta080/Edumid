@@ -49,6 +49,10 @@ dependencies:
   # token is rotated server-side; we store it locally so a refresh restores the
   # session instead of forcing a re-login.
   shared_preferences: ^2.3.0
+  # Web implementation must be a DIRECT dependency or the release web build
+  # tree-shakes it out — without it SharedPreferences.getInstance() never
+  # resolves on web and login hangs (D-021 auth fix, web target).
+  shared_preferences_web: ^2.4.3
 
 dev_dependencies:
   flutter_test:
