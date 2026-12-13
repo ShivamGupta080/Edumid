@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
+import { provisionStudentLogin, nextAdmissionNo, dobToPassword } from '../../common/student-login.util';
 import * as argon2 from 'argon2';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -595,13 +596,24 @@ export class SchoolDataService {
   async createStudent(user: AuthedUser, dto: CreateStudentDto) {
     this.assertSchoolAuthority(user);
     const clientId = await this.resolveWriteCampus(user, dto.campusId);
-    if (!dto.admissionNo || !dto.fullName) {
-      throw new BadRequestException({ code: 'VALIDATION', message: 'admissionNo and fullName are required' });
+    if (!dto.fullName || !dto.dob) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'fullName and dob are required (D-021 login)' });
     }
     // A teacher may only create into one of their OWN assigned classes.
     if (dto.classId) await this.assertTeacherClassScope(user, dto.classId);
 
+    // §D-021: validate DOB before touching the DB — it derives the login password.
+    try {
+      dobToPassword(dto.dob);
+    } catch {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'dob must be a valid date (DDMMYYYY or ISO)' });
+    }
+
     const profile = this.profileFromDto(dto);
+    // §D-021: admission is manual OR auto-generated (ADM-<maxNumeric+1>, unique per client).
+    const admissionNo = dto.admissionNo && dto.admissionNo.trim()
+      ? dto.admissionNo.trim()
+      : await nextAdmissionNo(this.pool, clientId);
     // Optional class assignment on create (prototype: "Class / Section" select).
     // Foreign classId → 404, never another tenant's row.
     let classId: string | null = null;
@@ -622,9 +634,20 @@ export class SchoolDataService {
         `INSERT INTO students (client_id, admission_no, full_name, roll_no, profile, class_id)
          VALUES ($1,$2,$3,$4,$5,$6)
          RETURNING id, admission_no, full_name, roll_no, status, class_id`,
-        [clientId, dto.admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile), classId],
+        [clientId, admissionNo, dto.fullName, dto.rollNo ?? null, JSON.stringify(profile), classId],
       );
       const row = r.rows[0];
+      // §D-021: provision the login account (id = students.id, password = DDMMYYYY).
+      const cl = await this.pool.query(`SELECT owner_vendor_id FROM clients WHERE id = $1`, [clientId]);
+      await provisionStudentLogin(this.pool, {
+        studentId: row.id,
+        clientId,
+        fullName: dto.fullName,
+        dob: dto.dob,
+        phone: dto.parentMobile ?? null,
+        ownerVendorId: cl.rows[0]?.owner_vendor_id ?? null,
+        createdBy: user.sub,
+      });
       const className = classId ? await this._className(clientId, classId) : null;
       return { data: { ...this.projectStudent(row, profile), classId: row.class_id ?? null, className } };
     } catch (err) {
@@ -1743,6 +1766,13 @@ export class SchoolDataService {
     if (dto.gender !== undefined) profile.gender = dto.gender;
     if (dto.guardian !== undefined) profile.guardian = dto.guardian;
     if (dto.bloodGroup !== undefined) profile.bloodGroup = dto.bloodGroup;
+    // §D-021: DOB + registered mobile are stored in `profile` (jsonb) only —
+    // they feed the login password / alternate password. projectStudent never
+    // exposes them (C28/§15.4). Updates never change DOB/mobile (they are the
+    // login-password basis), so only the Create DTO carries them.
+    const cdto = dto as CreateStudentDto;
+    if (cdto.dob !== undefined) profile.dob = cdto.dob;
+    if (cdto.parentMobile !== undefined) profile.parentMobile = cdto.parentMobile;
     return profile;
   }
 
@@ -1780,6 +1810,10 @@ export interface CreateStudentDto {
   bloodGroup?: string;
   classId?: string;
   campusId?: string;
+  /** Date of birth — required (D-021: derives the student login password). */
+  dob?: string;
+  /** Registered parent/student mobile — accepted as an alternate login password. */
+  parentMobile?: string;
 }
 
 export interface UpdateStudentDto {

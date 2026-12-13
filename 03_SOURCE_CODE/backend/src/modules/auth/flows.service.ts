@@ -11,6 +11,7 @@ import { FlowsConfig } from '../../config/flows.config';
 import { OtpService, OtpPurpose } from './otp.service';
 import {
   normalizeIdentifier,
+  normalizeMobile,
   normalizeVendorCode,
   isValidVendorCodeFormat,
   generateApplicationId,
@@ -73,7 +74,7 @@ export class FlowsService {
     if (kind === 'email') column = 'email';
     else if (kind === 'mobile') column = 'phone';
     const res = await this.pool.query(
-      `SELECT id, password_hash, status, owner_vendor_id, client_id
+      `SELECT id, password_hash, status, owner_vendor_id, client_id, phone
        FROM users WHERE ${column} = $1 AND deleted_at IS NULL LIMIT 1`,
       [value],
     );
@@ -82,7 +83,7 @@ export class FlowsService {
     const fallbackOrder = kind === 'email' ? ['phone', 'user_id'] : kind === 'mobile' ? ['email', 'user_id'] : ['email', 'phone'];
     for (const col of fallbackOrder) {
       const alt = await this.pool.query(
-        `SELECT id, password_hash, status, owner_vendor_id, client_id
+        `SELECT id, password_hash, status, owner_vendor_id, client_id, phone
          FROM users WHERE ${col} = $1 AND deleted_at IS NULL LIMIT 1`,
         [value],
       );
@@ -197,7 +198,7 @@ export class FlowsService {
     );
     if (!st.rows[0]?.user_id) return null;
     const u = await this.pool.query(
-      `SELECT id, password_hash, status, owner_vendor_id, client_id
+      `SELECT id, password_hash, status, owner_vendor_id, client_id, phone
        FROM users WHERE id = $1 AND deleted_at IS NULL`,
       [st.rows[0].user_id],
     );
@@ -291,33 +292,46 @@ export class FlowsService {
     admissionNo?: string,
     vendorCode?: string,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
-    // §4.2 step 2: rate limit before touching the DB.
-    const lockMinutes = await this.checkIdentifierLock(identifier);
+    // §4.2 step 2: rate limit before touching the DB. The lockout key is the
+    // mobile/email identifier when supplied, else the (school_code, admission_no)
+    // pair — so admission-only logins get per-student lockout, not a shared key.
+    const lockKey = identifier && identifier.trim() ? identifier.trim() : admissionNo && schoolCode ? `${schoolCode}:${admissionNo}` : '';
+    const lockMinutes = await this.checkIdentifierLock(lockKey);
     if (lockMinutes > 0) {
       throw new UnauthorizedException({
         code: 'AUTH_LOCKED',
         message: `Your account is temporarily locked. Try again in ${lockMinutes} minute${lockMinutes === 1 ? '' : 's'}.`,
       });
     }
-    let found = await this.lookupByIdentifier(identifier);
-    // Owner-approved Option A (13 Dec 2026): when an admission number is
-    // supplied with a school code, resolve the EXACT student account by
-    // (school_code + admission_no) — unique per client — so a phone shared by
-    // several children never picks the wrong one. Falls back to the identifier
-    // lookup when the roster→account link (students.user_id, migration 0055)
-    // isn't provisioned yet.
-    if (found && admissionNo && schoolCode) {
-      const byAdmission = await this.resolveStudentByAdmission(schoolCode, admissionNo);
-      if (byAdmission?.row) found = byAdmission;
+    // §D-021 dual-identifier (owner-approved, 13 Dec 2026): the student may log
+    // in with EITHER (admission_no + school_code) OR (mobile + school_code).
+    // Admission+school_code is resolved FIRST — (school_code, admission_no) is
+    // unique per client, so a phone shared by several children never picks the
+    // wrong account — and only falls back to the identifier (mobile/email/user_id)
+    // lookup when no admission is supplied or the roster→account link isn't set.
+    let found: { row: any; kind: string } | null = null;
+    if (admissionNo && schoolCode) {
+      found = await this.resolveStudentByAdmission(schoolCode, admissionNo);
+    }
+    if (!found && identifier && identifier.trim()) {
+      found = await this.lookupByIdentifier(identifier);
     }
     if (!found || !found.row.password_hash) {
       // §4.2 step 3: dummy verify so timing does not reveal existence.
       await argon2.verify(DUMMY_HASH, password).catch(() => undefined);
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
+    // §D-021 dual-password (owner-approved, 13 Dec 2026): a student's password is
+    // EITHER their DOB (DDMMYYYY) OR their registered mobile number. The DOB is
+    // the stored argon2 hash; the registered mobile is accepted as a plaintext
+    // alternative (the phone is already the account's contact identifier).
     const ok = await argon2.verify(found.row.password_hash, password);
-    if (!ok) {
-      await this.recordFailure(identifier);
+    const okPhone =
+      !ok &&
+      !!found.row.phone &&
+      (password === found.row.phone || normalizeMobile(password) === found.row.phone);
+    if (!ok && !okPhone) {
+      await this.recordFailure(lockKey);
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     const user: ResolvedUser = {
@@ -344,17 +358,17 @@ export class FlowsService {
     // Only school-scoped accounts (client_id) are checked; vendor/platform accounts
     // are unaffected (a supplied code is not a credential for them).
     if (!(await this.schoolScopeValid(user, schoolCode, admissionNo))) {
-      await this.recordFailure(identifier);
+      await this.recordFailure(lockKey);
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     // §D-021 vendor authenticator (vendor-admin / vendor-staff): when a Vendor
     // Code is supplied and the account is vendor-scoped (owner_vendor_id), the
     // code MUST match the account's vendor. Same generic-invalid discipline.
     if (!(await this.vendorScopeValid(user, vendorCode))) {
-      await this.recordFailure(identifier);
+      await this.recordFailure(lockKey);
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
-    await this.clearFailures(identifier);
+    await this.clearFailures(lockKey);
 
     // C60: MFA mandatory/enabled → do NOT issue tokens; issue a signed challenge.
     const mfaEnabled = await this.hasMfaEnabled(user.id);

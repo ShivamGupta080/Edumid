@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { createHash } from 'crypto';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { provisionStudentLogin, nextAdmissionNo, dobToPassword } from '../../common/student-login.util';
 
 /**
  * M3 — bulk student import with mapping + validation + duplicate detection.
@@ -58,14 +59,40 @@ export class ImportsService {
 
     // insert valid rows (class_id resolved from class name if mapping provides)
     let inserted = 0;
+    const cl = await this.pool.query(`SELECT owner_vendor_id FROM clients WHERE id = $1`, [clientId]);
     for (const v of valid) {
       const classId = await this.resolveClassId(clientId, v.__class as string | undefined);
-      await this.pool.query(
+      // §D-021: DOB (required) + mobile ride in `profile`; admission auto-gen when omitted.
+      const dob = v.dob == null ? (v.profile as Record<string, unknown> | undefined)?.dob : v.dob;
+      const parentMobile =
+        (v.parent_mobile as string | undefined) ??
+        (v.parentMobile as string | undefined) ??
+        (v.profile as Record<string, unknown> | undefined)?.parentMobile as string | undefined ??
+        (v.profile as Record<string, unknown> | undefined)?.parent_mobile as string | undefined;
+      const profile = {
+        ...((v.profile as Record<string, unknown>) ?? {}),
+        ...(dob !== undefined ? { dob: String(dob) } : {}),
+        ...(parentMobile !== undefined ? { parentMobile } : {}),
+      };
+      const admissionNo = v.admission_no == null || String(v.admission_no).trim() === ''
+        ? await nextAdmissionNo(this.pool, clientId)
+        : String(v.admission_no).trim();
+      const r = await this.pool.query(
         `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, profile, custom_fields)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [clientId, classId, v.admission_no, v.roll_no ?? null, v.full_name,
-         JSON.stringify(v.profile ?? {}), JSON.stringify(v.custom_fields ?? {})],
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+        [clientId, classId, admissionNo, v.roll_no ?? null, v.full_name,
+         JSON.stringify(profile), JSON.stringify(v.custom_fields ?? {})],
       );
+      // §D-021: provision the login account (id = students.id, password = DDMMYYYY).
+      await provisionStudentLogin(this.pool, {
+        studentId: r.rows[0].id,
+        clientId,
+        fullName: String(v.full_name),
+        dob: String(dob),
+        phone: parentMobile ?? null,
+        ownerVendorId: cl.rows[0]?.owner_vendor_id ?? null,
+        createdBy: user.sub,
+      });
       inserted++;
     }
 
@@ -112,9 +139,19 @@ export class ImportsService {
   private validate(r: Record<string, unknown>): string[] {
     const errs: string[] = [];
     const name = r.full_name == null ? '' : String(r.full_name);
-    const adm = r.admission_no == null ? '' : String(r.admission_no);
     if (name.trim() === '') errs.push('full_name is required');
-    if (adm.trim() === '') errs.push('admission_no is required');
+    // §D-021: admission_no is OPTIONAL (auto-generated ADM-<n> when omitted);
+    // DOB is REQUIRED — it derives the student login password.
+    const dob = r.dob == null ? (r.profile as Record<string, unknown> | undefined)?.dob : r.dob;
+    if (dob == null || String(dob).trim() === '') {
+      errs.push('dob is required (D-021 login)');
+    } else {
+      try {
+        dobToPassword(String(dob));
+      } catch {
+        errs.push('dob must be a valid date (DDMMYYYY or ISO)');
+      }
+    }
     if (r.roll_no !== undefined && r.roll_no !== null && r.roll_no !== '' &&
         !Number.isInteger(Number(r.roll_no))) errs.push('roll_no must be an integer');
     return errs;

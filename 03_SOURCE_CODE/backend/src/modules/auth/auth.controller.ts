@@ -83,12 +83,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Req() req: any, @Body() dto: LoginDto) {
     const meta = { ip: req.ip, userAgent: req.headers['user-agent'] };
-    // §4.2: an `identifier` (mobile / User ID / email) runs the identifier lookup path;
+    // §4.2: an `identifier` (mobile / User ID / email) — OR a student login by
+    // admissionNo+schoolCode with no identifier — runs the identifier lookup path;
     // otherwise fall back to the legacy email-only path. Type stays `LoginDto` so the
     // global ValidationPipe metatype is preserved (client-supplied `role` is rejected).
-    if (dto.identifier) {
+    if (dto.identifier || (dto.admissionNo && dto.schoolCode)) {
       return this.flows.loginWithIdentifier(
-        dto.identifier,
+        dto.identifier ?? '',
         dto.password,
         meta,
         dto.schoolCode,

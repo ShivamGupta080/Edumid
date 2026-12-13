@@ -4,6 +4,7 @@ import * as path from 'path';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { provisionStudentLogin, nextAdmissionNo, dobToPassword } from '../../common/student-login.util';
 
 /**
  * M3 (Project & Data) — student roster. Tenant isolation is PRIMARY in the app
@@ -46,21 +47,48 @@ export class StudentsService {
     // Enforce the client belongs to the caller's vendor before insert (server-side tenancy).
     const owned = await this.assertClientAccess(user, clientId);
     if (!owned) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
-    if (!dto.admission_no || !dto.full_name) {
-      throw new BadRequestException({ code: 'VALIDATION', message: 'admission_no and full_name are required' });
+    // §D-021: DOB may ride in the DTO or the caller-supplied profile; it is the
+    // login-password basis and is required.
+    const dob = dto.dob ?? (dto.profile as Record<string, unknown> | undefined)?.dob as string | undefined;
+    const parentMobile =
+      dto.parent_mobile ??
+      (dto.profile as Record<string, unknown> | undefined)?.parentMobile as string | undefined ??
+      (dto.profile as Record<string, unknown> | undefined)?.parent_mobile as string | undefined;
+    if (!dto.full_name || !dob) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'full_name and dob are required (D-021 login)' });
     }
+    try {
+      dobToPassword(dob);
+    } catch {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'dob must be a valid date (DDMMYYYY or ISO)' });
+    }
+    // §D-021: admission is manual OR auto-generated (ADM-<maxNumeric+1>, unique per client).
+    const admissionNo = dto.admission_no && dto.admission_no.trim()
+      ? dto.admission_no.trim()
+      : await nextAdmissionNo(this.pool, clientId);
     const sql = `INSERT INTO students (client_id, class_id, admission_no, roll_no, full_name, profile, custom_fields)
                  VALUES ($1,$2,$3,$4,$5,$6,$7)
                  RETURNING id, admission_no, full_name, class_id, status`;
     const res = await this.pool.query(sql, [
       clientId,
       dto.class_id ?? null,
-      dto.admission_no,
+      admissionNo,
       dto.roll_no ?? null,
       dto.full_name,
       JSON.stringify(dto.profile ?? {}),
       JSON.stringify(dto.custom_fields ?? {}),
     ]);
+    // §D-021: provision the login account (id = students.id, password = DDMMYYYY).
+    const cl = await this.pool.query(`SELECT owner_vendor_id FROM clients WHERE id = $1`, [clientId]);
+    await provisionStudentLogin(this.pool, {
+      studentId: res.rows[0].id,
+      clientId,
+      fullName: dto.full_name,
+      dob,
+      phone: parentMobile ?? null,
+      ownerVendorId: cl.rows[0]?.owner_vendor_id ?? null,
+      createdBy: user.sub,
+    });
     return { data: res.rows[0] };
   }
 
@@ -189,6 +217,10 @@ export interface CreateStudentDto {
   class_id?: string;
   profile?: Record<string, unknown>;
   custom_fields?: Record<string, unknown>;
+  /** Date of birth — required (D-021: derives the student login password). */
+  dob?: string;
+  /** Registered parent/student mobile — accepted as an alternate login password. */
+  parent_mobile?: string;
 }
 export interface UpdateStudentDto {
   roll_no?: number;
