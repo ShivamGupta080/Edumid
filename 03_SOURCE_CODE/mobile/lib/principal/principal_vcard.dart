@@ -264,14 +264,14 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
   }
 
   // ── field helpers (initialValue + onChanged mutate _p in place) ──────────
-  Widget _field(String key, String label, {String? hint, bool multiline = false, bool numeric = false, int flex = 1}) {
+  Widget _field(String key, String label, {String? hint, bool multiline = false, bool numeric = false, int flex = 1, bool live = false}) {
     return Expanded(
       flex: flex,
       child: TextFormField(
         initialValue: _s(key),
         keyboardType: numeric ? TextInputType.number : null,
         maxLines: multiline ? 4 : 1,
-        onChanged: (v) => _set(key, v),
+        onChanged: (v) => live ? setState(() => _set(key, v)) : _set(key, v),
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
@@ -442,7 +442,36 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            _row([_field('brandColor', 'Custom color (hex)')]),
+            _row([
+              Expanded(
+                flex: 3,
+                child: _field('brandColor', 'Custom color (hex)',
+                    hint: '#00696e', live: true),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: _hex(_s('brandColor')) ?? const Color(0xFF00696e),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                    width: 1,
+                  ),
+                ),
+              ),
+            ]),
+            if (_s('brandColor').isNotEmpty && _hex(_s('brandColor')) == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'Invalid hex — 3/6 digit jaise #00696e ya #069',
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.error),
+                ),
+              ),
           ],
         );
       case 5: // Design
