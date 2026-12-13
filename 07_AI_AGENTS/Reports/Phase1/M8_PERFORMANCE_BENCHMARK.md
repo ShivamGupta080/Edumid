@@ -1,6 +1,6 @@
 # M8 Performance Benchmark (C21 / PRS §8.1)
 
-Run: 2026-12-07T09:36:59.054Z (tag BENCH-1796636217427)
+Run: 2026-12-12T15:41:31.623Z (tag BENCH-1797090090258)
 
 ## Environment (documented per C21)
 
@@ -12,10 +12,10 @@ Run: 2026-12-07T09:36:59.054Z (tag BENCH-1796636217427)
 
 | Endpoint | p50 | p95 | p99 | min | max | avg |
 |---|---|---|---|---|---|---|
-| POST /public/checkout (DB write chain, n=10) | 33.77 | 295.44 | 295.44 | 21.59 | 295.44 | 57.69 |
-| GET /public/track/:ref (public_orders query, n=10) | 13.32 | 30.62 | 30.62 | 10.60 | 30.62 | 14.52 |
-| GET /public/product/P-1001 (byId, n=30) | 7.37 | 9.89 | 10.75 | 4.95 | 10.75 | 7.36 |
-| GET /public/catalog (in-memory, n=60) | 6.88 | 11.16 | 19.62 | 4.44 | 19.62 | 7.30 |
+| POST /public/checkout (DB write chain, n=10) | 22.07 | 237.14 | 237.14 | 17.26 | 237.14 | 44.75 |
+| GET /public/track/:ref (public_orders query, n=10) | 10.42 | 23.49 | 23.49 | 5.87 | 23.49 | 10.27 |
+| GET /public/product/P-1001 (byId, n=30) | 3.89 | 7.22 | 7.36 | 2.97 | 7.36 | 4.51 |
+| GET /public/catalog (in-memory, n=60) | 4.11 | 9.01 | 10.34 | 2.96 | 10.34 | 4.99 |
 
 ## C21 / §8.1 acceptance targets
 
