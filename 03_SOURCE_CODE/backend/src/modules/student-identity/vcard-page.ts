@@ -182,6 +182,7 @@ export function buildVcardPage(result: VcardPageData): string {
   const galleryArr = Array.isArray(profile.gallery) ? profile.gallery : [];
   const facilitiesArr = Array.isArray(profile.facilities) ? profile.facilities : [];
   const hoursArr = Array.isArray(profile.hours) ? profile.hours : [];
+  const testimonialsArr = Array.isArray(profile.testimonials) ? profile.testimonials : [];
   const contact = (profile.contact ?? {}) as Record<string, unknown>;
   const youtubeUrl = String(profile.youtube ?? '');
   const heroVideo = String(profile.heroVideo ?? '');
@@ -222,7 +223,10 @@ export function buildVcardPage(result: VcardPageData): string {
 
   // ── Person ──
   const photoHtml = photo
-    ? `<img src="${esc(photo)}" alt="photo" style="width:96px;height:96px;object-fit:cover;border:4px solid ${accent}22;margin-bottom:12px;${shapeCss}">`
+    ? `<div style="position:relative;display:inline-block;margin-bottom:16px">
+  <img src="${esc(photo)}" alt="photo" style="width:124px;height:124px;object-fit:cover;border:4px solid ${cardBg};box-shadow:0 0 0 3px ${gold},0 12px 30px rgba(0,0,0,.20);${shapeCss}">
+  <span style="position:absolute;bottom:2px;right:2px;width:32px;height:32px;border-radius:50%;background:${accent};color:${onAccent};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,.28);border:2px solid ${cardBg}">✓</span>
+</div>`
     : '';
   const personBlock = `
 <div style="padding:26px 24px 4px;text-align:center">
@@ -275,6 +279,19 @@ export function buildVcardPage(result: VcardPageData): string {
     .join('');
   const socialSection = socialHtml ? section('Connect', `<div style="display:flex;gap:8px;flex-wrap:wrap">${socialHtml}</div>`, mutedText) : '';
 
+  // ── Testimonials (reference vCard feature — InfyVcards/Kard) — honest-empty ──
+  const testimonialsHtml = testimonialsArr.length
+    ? section('Testimonials', `<div style="display:flex;flex-direction:column;gap:10px">${testimonialsArr
+        .map((t: unknown) => {
+          const row = (Array.isArray(t) ? t : []) as Record<string, unknown> & Array<unknown>;
+          const tName = String((row as any).name ?? (row as any)[0] ?? '');
+          const tRole = String((row as any).role ?? (row as any)[1] ?? '');
+          const tText = String((row as any).text ?? (row as any)[2] ?? (row as any)[1] ?? '');
+          return `<div style="background:${chipBg};border-radius:${radSm}px;padding:14px"><div style="font-size:14px;color:${subText};line-height:1.6">${esc(tText)}</div><div style="font-size:12px;font-weight:800;color:${onText};margin-top:8px">${esc(tName)}</div>${tRole ? `<div style="font-size:11px;color:${mutedText}">${esc(tRole)}</div>` : ''}</div>`;
+        })
+        .join('')}</div>`, mutedText)
+    : '';
+
   // ── Person fields (form-settings-allowed attributes) ──
   const fieldRows = fields
     .filter((f) => f?.text)
@@ -318,10 +335,32 @@ export function buildVcardPage(result: VcardPageData): string {
     ? `<div style="margin-top:22px;text-align:right"><img src="${esc(sign)}" alt="signature" style="height:56px;opacity:.85"><div style="font-size:11px;color:${mutedText};margin-top:2px">Principal signature</div></div>`
     : '';
 
-  // ── Verify CTA + footer ──
+  // ── Verify CTA (QR entry) ──
   const verifyHtml = verificationUrl
     ? `<a href="${esc(verificationUrl)}" style="display:block;text-align:center;margin-top:22px;background:${accent};color:${onAccent};text-decoration:none;border-radius:${radSm}px;padding:14px;font-weight:800;font-size:14px;box-shadow:0 6px 18px ${accent}33">Verify this card · Scan QR</a>`
     : '';
+
+  // ── Save contact (.vcf) — reference vCard feature (InfyVcards "all fields in VCF") ──
+  const vcfLines = [
+    'BEGIN:VCARD', 'VERSION:3.0',
+    `FN:${name || schoolName}`,
+    `ORG:${schoolName}`,
+    `TITLE:${role}`,
+    `NOTE:Digital V-Card · ${schoolName}`,
+    email ? `EMAIL:${email}` : '',
+    cEmail ? `EMAIL;TYPE=WORK:${cEmail}` : '',
+    cPhone ? `TEL;TYPE=CELL:${cPhone}` : '',
+    'END:VCARD',
+  ].filter(Boolean);
+  const vcfUri = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(vcfLines.join('\r\n'));
+  const saveHtml = `<a href="${vcfUri}" download="edumid-vcard.vcf" style="display:block;text-align:center;margin-top:12px;background:${chipBg};color:${onText};text-decoration:none;border-radius:${radSm}px;padding:14px;font-weight:800;font-size:14px;border:1px solid ${line}">⬇ Save contact</a>`;
+
+  // ── Share row — reference vCard feature (66vcard social share buttons) ──
+  const shareHtml = `<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+  <a href="#" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.title+' '+location.href),'_blank')" title="Share on WhatsApp" style="display:inline-flex;align-items:center;gap:6px;background:${accentText}14;color:${accentText};border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;text-decoration:none">✆ WhatsApp</a>
+  <a href="#" onclick="navigator.clipboard.writeText(location.href);this.textContent='✓ Copied!'" title="Copy link" style="display:inline-flex;align-items:center;gap:6px;background:${accentText}14;color:${accentText};border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;text-decoration:none">⧉ Copy link</a>
+  <a href="#" onclick="window.location.href='mailto:?subject='+encodeURIComponent(document.title)+'&body='+encodeURIComponent(location.href)" title="Share by email" style="display:inline-flex;align-items:center;gap:6px;background:${accentText}14;color:${accentText};border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;text-decoration:none">✉ Email</a>
+</div>`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(schoolName)} · Digital V-Card</title></head>
 <body style="margin:0;font-family:${fontCss};background:${pageBg};min-height:100vh;padding:0 0 32px">
@@ -336,10 +375,13 @@ export function buildVcardPage(result: VcardPageData): string {
     ${socialSection}
     ${fieldSection}
     ${galleryHtml}
+    ${testimonialsHtml}
     ${hoursHtml}
     ${feeHtml}
     ${signHtml}
     ${verifyHtml}
+    ${saveHtml}
+    ${shareHtml}
     <div style="margin-top:22px;text-align:center;font-size:12px;color:${mutedText};border-top:1px solid ${line};padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
     ${poweredByFooter(`${schoolName} · Digital V-Card · ${kind}`)}
   </div>

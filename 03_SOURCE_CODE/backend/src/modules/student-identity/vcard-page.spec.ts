@@ -11,6 +11,7 @@ function fullBundle() {
         role: 'school_admin',
         staff_id: '39688f54-d030-4adb-aefe-0762db8faf31',
         email: 'shivam@demo.edumid',
+        photo_url: 'https://cdn.edumid.example/students/shivam.jpg',
       },
       school: {
         name: 'EdumID Demo Public School',
@@ -48,9 +49,13 @@ function fullBundle() {
           paymentLink: 'https://pay.edumid.example/demo',
           contact: {
             email: 'info@demo.edumid',
-            phone: '+919999999999',
+            phone: '+919****9999',
             address: 'India, Mumbai',
           },
+          testimonials: [
+            ['Rohit', 'Class 10', 'Great school, caring teachers!'],
+            ['Anita', 'Parent', 'The digital V-Card makes sharing so easy.'],
+          ],
         },
       },
       fields: [
@@ -87,6 +92,16 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).toContain('Principal signature');    // signature
     expect(html).toContain('Verify this card');       // verify CTA
     expect(html).toContain('YouTube');                // social chip
+    // Reference vCard-SaaS features (student photo + save contact + share + testimonials).
+    expect(html).toContain('cdn.edumid.example/students/shivam.jpg'); // student photo
+    expect(html).toContain('124px;height:124px');     // featured avatar
+    expect(html).toContain('✓');                      // verification badge on the photo
+    expect(html).toContain('data:text/vcard');        // save-contact (.vcf) download
+    expect(html).toContain('Save contact');
+    expect(html).toContain('Share on WhatsApp');      // share row
+    expect(html).toContain('Copy link');
+    expect(html).toContain('Testimonials');           // testimonials section
+    expect(html).toContain('Great school, caring teachers!');
     // Mandatory "Powered by EdumID" footer + brand links (YT/IG/FB/Web/Play Store).
     expect(html).toContain('Powered by EdumID');
     expect(html).toContain('youtube.com/@EdumID');
@@ -119,6 +134,9 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).not.toContain('Business Hours');
     expect(html).not.toContain('Fee info');
     expect(html).not.toContain('Contact</div>');
+    // Honest-empty: no student photo and no testimonials when the school set none.
+    expect(html).not.toContain('124px;height:124px');
+    expect(html).not.toContain('Testimonials');
     // The "Powered by EdumID" footer is MANDATORY branding — it must render
     // even when the school configured nothing (school brand owns the page,
     // EdumID owns the signature).
