@@ -618,16 +618,54 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
     }
   }
 
+  /// Opens the captured photo full-screen so the user can view it enlarged.
+  void _showViewer(BuildContext context) {
+    final bytes = _bytes;
+    if (bytes == null) return;
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (_) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                tooltip: 'Close',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Big circular profile preview at the top.
+        // Big circular profile preview at the top. Tap the photo to enlarge
+        // it in a full-screen popup; tap the empty circle to open the camera.
         Center(
           child: InkWell(
-            onTap: () => _pick(ImageSource.camera),
+            onTap: () => _bytes == null ? _pick(ImageSource.camera) : _showViewer(context),
             customBorder: const CircleBorder(),
             child: Container(
               width: 128,
@@ -654,8 +692,12 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
         ),
         const SizedBox(height: 8),
         Center(
-          child: Text('Tap the circle to capture, or use the buttons below',
-              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            _bytes == null
+                ? 'Tap the circle to capture, or use the buttons below'
+                : 'Tap the photo to enlarge',
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         const SizedBox(height: 8),
         Row(

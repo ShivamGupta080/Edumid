@@ -360,10 +360,10 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
           PrError(message: _error!, onRetry: _submit),
           const SizedBox(height: 8),
         ],
+        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
+        const SizedBox(height: 12),
         group('Mandatory Details', Icons.badge_outlined,
             ['admno', 'name', 'cls', 'pphone']),
-        const SizedBox(height: 12),
-        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
         const SizedBox(height: 12),
         group('Personal Details', Icons.person_outline,
             ['gender', 'dob', 'blood', 'religion', 'caste', 'subcaste']),
@@ -601,8 +601,8 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
             'Staff ID is protected (C24). Name is UPPERCASE, phone 10-digit.';
 
     final memberKeys = _isTeacher
-        ? ['empid', 'name', 'classes', 'subjects', 'phone', 'email', 'photo']
-        : ['staffid', 'name', 'dept', 'phone', 'photo'];
+        ? ['empid', 'name', 'classes', 'subjects', 'phone', 'email']
+        : ['staffid', 'name', 'dept', 'phone'];
     final qualKeys = _isTeacher
         ? ['designation', 'qualification', 'specialization', 'experience', 'dateOfJoining']
         : ['qualification', 'role', 'employmentType', 'workLocation', 'shift', 'experience', 'dateOfJoining'];
@@ -629,6 +629,8 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
           PrError(message: _error!, onRetry: _submit),
           const SizedBox(height: 8),
         ],
+        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
+        const SizedBox(height: 12),
         group('Member Details',
             _isTeacher ? Icons.supervisor_account_outlined : Icons.work_outline, memberKeys),
         const SizedBox(height: 12),
