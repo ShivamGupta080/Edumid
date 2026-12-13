@@ -24,9 +24,16 @@ function mockPool(handlers: Array<(sql: string, params: any[]) => Row[] | undefi
       const rows = h(sql, params);
       if (rows !== undefined) return { rows, rowCount: rows.length };
     }
+    // D-021 provisionStudentLogin defaults (idempotent; safe for non-provision callers).
+    if (sql.includes('FROM roles WHERE key')) return { rows: [{ id: 'role-student' }], rowCount: 1 };
+    if (sql.includes('SELECT user_id FROM students')) return { rows: [{ user_id: null }], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   });
-  return { query } as any;
+  const connect = jest.fn(async () => ({
+    query: jest.fn(async () => ({ rows: [{ id: 's1' }], rowCount: 1 })),
+    release: jest.fn(),
+  }));
+  return { query, connect } as any;
 }
 
 const principal = { sub: 'pr1', role: 'school_admin', vendor: null, client: 'c1' } as any;
@@ -71,7 +78,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    const r = await s.createStudent(vp as any, { admissionNo: 'A1', fullName: 'X' } as any);
+    const r = await s.createStudent(vp as any, { admissionNo: 'A1', fullName: 'X', dob: '15/08/2012' } as any);
     expect(r.data.id).toBe('s1');
   });
 
@@ -81,7 +88,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    await expect(s.createStudent(teacher as any, { admissionNo: 'A1', fullName: 'X', classId: 'clsX' } as any))
+    await expect(s.createStudent(teacher as any, { admissionNo: 'A1', fullName: 'X', classId: 'clsX', dob: '15/08/2012' } as any))
       .rejects.toMatchObject({ status: 403, response: { code: 'CLASS_SCOPE' } });
   });
 
@@ -94,7 +101,7 @@ describe('SchoolDataService — school-authority gate on student create/edit (§
     ]);
     const s = new SchoolDataService(pool as unknown as Pool);
     (s as any).resolveClient = jest.fn().mockResolvedValue('c1');
-    const r = await s.createStudent(teacher as any, { admissionNo: 'A1', fullName: 'X', classId: 'cls1' } as any);
+    const r = await s.createStudent(teacher as any, { admissionNo: 'A1', fullName: 'X', classId: 'cls1', dob: '15/08/2012' } as any);
     expect(r.data.classId).toBe('cls1');
   });
 
