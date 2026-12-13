@@ -463,7 +463,7 @@ Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl
     case 'vehicle':
       return fsText(context, ctrl, hint: 'e.g. UP32 AB 1234');
     case 'dob':
-      return fsText(context, ctrl, hint: 'e.g. 15/08/2012');
+      return FsDateField(ctrl: ctrl);
     case 'email':
       return fsText(context, ctrl, hint: 'name@yourdomain.com', icon: Icons.mail_outline);
     case 'address':
@@ -800,6 +800,101 @@ class _FsNameWithTitleState extends State<FsNameWithTitle> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Auto-formatting input formatter for dd/mm/yyyy dates. Strips non-digits and
+/// inserts the `/` separators as the user types (15/08/2012), capping at 8
+/// digits. The field is still editable by hand (manual entry).
+class DateInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 8) digits = digits.substring(0, 8);
+    final buf = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i == 2 || i == 4) buf.write('/');
+      buf.write(digits[i]);
+    }
+    final text = buf.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+/// Date-of-birth field: manual typing (auto dd/mm/yyyy) + a calendar picker.
+/// Tapping the calendar icon opens [showDatePicker]; the picked date is written
+/// back as dd/mm/yyyy into the controller, so the saved value is formatted.
+class FsDateField extends StatefulWidget {
+  const FsDateField({super.key, required this.ctrl, this.hint = 'e.g. 15/08/2012'});
+
+  final TextEditingController ctrl;
+  final String hint;
+
+  @override
+  State<FsDateField> createState() => _FsDateFieldState();
+}
+
+class _FsDateFieldState extends State<FsDateField> {
+  DateTime? _parse(String s) {
+    final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(s.trim());
+    if (m == null) return null;
+    final d = int.parse(m.group(1)!);
+    final mo = int.parse(m.group(2)!);
+    final y = int.parse(m.group(3)!);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2100) return null;
+    final dt = DateTime(y, mo, d);
+    // Reject impossible dates like 31/02.
+    if (dt.month != mo || dt.day != d) return null;
+    return dt;
+  }
+
+  String _fmt(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  Future<void> _pick() async {
+    final now = DateTime.now();
+    final initial = _parse(widget.ctrl.text) ?? DateTime(now.year - 5, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1950),
+      lastDate: now,
+      helpText: 'Select date of birth',
+    );
+    if (picked != null) widget.ctrl.text = _fmt(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return TextField(
+      controller: widget.ctrl,
+      keyboardType: TextInputType.datetime,
+      inputFormatters: [DateInputFormatter()],
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        filled: true,
+        fillColor: cs.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        suffixIcon: IconButton(
+          icon: const Icon(Icons.calendar_month_outlined),
+          tooltip: 'Open calendar',
+          onPressed: _pick,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.primary, width: 1.6),
+        ),
+      ),
     );
   }
 }
