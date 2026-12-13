@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -150,11 +151,20 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
       return;
     }
     try {
+      // Web: image_picker_for_web's resize path (any of maxWidth/maxHeight/
+      // imageQuality set → imageResizeNeeded() is ALWAYS true when
+      // imageQuality != null) runs a canvas.toBlob → produces a canvas-backed
+      // blob URL that Chrome releases once the canvas is GC'd. readAsBytes()
+      // then fails with "Could not load Blob from its URL. Has it been
+      // revoked?". Skip resize args on web so the picker returns the original
+      // File blob URL (File-backed, stays valid); logo/sign are small so no
+      // client-side resize is needed there. Native (mobile/desktop) keeps
+      // resize/compress.
       final x = await ImagePicker().pickImage(
           source: ImageSource.gallery,
-          maxWidth: 1024,
-          maxHeight: 1024,
-          imageQuality: 85);
+          maxWidth: kIsWeb ? null : 1024,
+          maxHeight: kIsWeb ? null : 1024,
+          imageQuality: kIsWeb ? null : 85);
       if (x == null) return;
       final bytes = await x.readAsBytes();
       final mime = x.mimeType ?? 'image/png';
