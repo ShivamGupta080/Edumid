@@ -48,10 +48,10 @@ describe('M3 imports (e2e)', () => {
     const { token, clientId } = await seedVendor('mID4001', 'sc4001');
     const suffix = Date.now();
     const rows = [
-      { name: 'Aarav', adm: `ADM-1-${suffix}`, roll: '1' },
-      { name: '', adm: `ADM-2-${suffix}`, roll: '2' },        // invalid: no name
-      { name: 'Bhavna', adm: `ADM-1-${suffix}`, roll: '3' },  // duplicate in batch
-      { name: 'Chirag', adm: '', roll: '4' },                 // invalid: no admission
+      { name: 'Aarav', adm: `ADM-1-${suffix}`, roll: '1', dob: '2012-05-15' },
+      { name: '', adm: `ADM-2-${suffix}`, roll: '2', dob: '2012-05-15' },        // invalid: no name
+      { name: 'Bhavna', adm: `ADM-1-${suffix}`, roll: '3', dob: '2012-05-15' },  // duplicate in batch
+      { name: 'Chirag', adm: '', roll: '4', dob: '2012-05-15' },                 // valid: admission auto-generated (D-021)
     ];
     const mapping = { name: 'full_name', adm: 'admission_no', roll: 'roll_no' };
     const res = await request(app.getHttpServer())
@@ -60,20 +60,20 @@ describe('M3 imports (e2e)', () => {
       .send({ rows, mapping, idempotency_key: `imp-key-1-${suffix}` });
     expect(res.status).toBe(200);
     expect(res.body.data.total_rows).toBe(4);
-    expect(res.body.data.valid_rows).toBe(1);   // only Aarav
-    expect(res.body.data.error_rows).toBe(3);
+    expect(res.body.data.valid_rows).toBe(2);   // Aarav + Chirag (admission auto-generated, D-021)
+    expect(res.body.data.error_rows).toBe(2);
     expect(res.body.data.status).toBe('completed');
-    expect(res.body.errors.length).toBe(3);
+    expect(res.body.errors.length).toBe(2);
 
-    // only the valid student persisted
+    // only the valid students persisted
     const count = await pool.query('SELECT count(*)::int AS n FROM students WHERE client_id = $1', [clientId]);
-    expect(count.rows[0].n).toBe(1);
+    expect(count.rows[0].n).toBe(2);
   });
 
   it('idempotent replay returns the same batch (no double import)', async () => {
     const { token, clientId } = await seedVendor('mID4002', 'sc4002');
     const sfx = Date.now();
-    const payload = { rows: [{ name: 'Zoya', adm: `ADM-Z-${sfx}` }], mapping: { name: 'full_name', adm: 'admission_no' }, idempotency_key: `imp-key-2-${sfx}` };
+    const payload = { rows: [{ name: 'Zoya', adm: `ADM-Z-${sfx}`, dob: '2012-05-15' }], mapping: { name: 'full_name', adm: 'admission_no' }, idempotency_key: `imp-key-2-${sfx}` };
     const r1 = await request(app.getHttpServer())
       .post(`/api/v1/clients/${clientId}/imports/students`).set('Authorization', `Bearer ${token}`).send(payload);
     expect(r1.body.data.valid_rows).toBe(1);

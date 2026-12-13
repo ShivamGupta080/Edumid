@@ -59,7 +59,7 @@ describe('M3 students data (e2e)', () => {
 
     const created = await request(app.getHttpServer())
       .post(base).set('Authorization', `Bearer ${token}`)
-      .send({ admission_no: 'ADM-001', full_name: 'Aarav Sharma', roll_no: 1, profile: { gender: 'M' } });
+      .send({ admission_no: 'ADM-001', full_name: 'Aarav Sharma', roll_no: 1, dob: '2012-05-15', profile: { gender: 'M' } });
     expect(created.status).toBe(201);
     const sid = created.body.data.id;
 
@@ -88,7 +88,7 @@ describe('M3 students data (e2e)', () => {
     // A adds a student to its own client
     await request(app.getHttpServer())
       .post(`/api/v1/clients/${a.clientIds[0]}/students`).set('Authorization', `Bearer ${a.token}`)
-      .send({ admission_no: 'ADM-A', full_name: 'Own Student' });
+      .send({ admission_no: 'ADM-A', full_name: 'Own Student', dob: '2012-05-15' });
 
     // B reads A's client → empty (empty-not-leak), never A's students
     const leak = await request(app.getHttpServer())
