@@ -13,10 +13,14 @@ import 'package:edumid_app/driver/driver_app.dart';
 /// A hand-rolled `implements Api` stub records the calls; every other Api
 /// member resolves via noSuchMethod.
 class _StubApi implements Api {
-  _StubApi({this.driver, this.throwOnDriver = false});
+  _StubApi({this.driver, this.throwOnDriver = false, this.incidents, this.cards});
 
   final Map<String, dynamic>? driver;
   bool throwOnDriver;
+
+  /// LIVE returns for GET /driver/incidents + GET /driver/recognition-cards.
+  final Map<String, dynamic>? incidents;
+  final Map<String, dynamic>? cards;
 
   final List<String> calls = [];
 
@@ -29,6 +33,20 @@ class _StubApi implements Api {
     calls.add('transportDriverMe');
     if (throwOnDriver) throw Exception('network down');
     return driver ?? _realDriver;
+  }
+
+  @override
+  Future<Map<String, dynamic>> driverIncidents() async {
+    calls.add('driverIncidents');
+    return incidents ??
+        {'data': [], 'meta': {'available': false, 'reason': 'no-driver-incidents-table'}};
+  }
+
+  @override
+  Future<Map<String, dynamic>> driverRecognitionCards() async {
+    calls.add('driverRecognitionCards');
+    return cards ??
+        {'data': [], 'meta': {'available': false, 'reason': 'no-recognition-cards-table'}};
   }
 
   // Mirrors TransportService.driverMe() row shape.
@@ -188,5 +206,69 @@ void main() {
               'instead of denying the driver scope.');
       expect(tester.takeException(), isNull);
     }
+  });
+
+  // ── LIVE incident history (GET /driver/incidents) ─────────────────────────
+  testWidgets('Incident History renders a LIVE incident row, not the seed',
+      (tester) async {
+    final api = _StubApi(incidents: {
+      'data': [
+        {
+          'type': 'Traffic / delay',
+          'date': '2026-11-22 08:15',
+          'desc': 'Minor delay at NH-9',
+          'id': 'INC-LIVE-1',
+          'gps': '28.61, 77.20',
+          'status': 'Reviewed',
+          'emergency': false,
+        }
+      ],
+      'meta': {'available': true},
+    });
+    await boot(tester, api);
+    await goScreen(tester, 'Incident');
+    expect(find.textContaining('INC-LIVE-1'), findsOneWidget,
+        reason: 'live incident id must render');
+    expect(find.textContaining('Traffic / delay'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Incident History honest-empty: no sample seed shown',
+      (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await goScreen(tester, 'Incident');
+    expect(find.textContaining('No incidents reported yet'), findsOneWidget,
+        reason: 'honest-empty state must render when no incidents');
+    expect(find.textContaining('INC-'), findsNothing,
+        reason: 'the prototype seed must NOT leak into the live history');
+    expect(tester.takeException(), isNull);
+  });
+
+  // ── LIVE recognition cards (GET /driver/recognition-cards) ────────────────
+  testWidgets('Social renders a LIVE recognition card, not the seed',
+      (tester) async {
+    final api = _StubApi(cards: {
+      'data': [
+        {'emoji': '🏆', 'title': '100 Safe Trips', 'sub': 'Safety milestone'}
+      ],
+      'meta': {'available': true},
+    });
+    await boot(tester, api);
+    await goScreen(tester, 'Social');
+    expect(find.textContaining('100 Safe Trips'), findsOneWidget,
+        reason: 'live recognition card must render');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Social honest-empty: no sample seed shown', (tester) async {
+    final api = _StubApi();
+    await boot(tester, api);
+    await goScreen(tester, 'Social');
+    expect(find.textContaining('No recognition cards yet'), findsOneWidget,
+        reason: 'honest-empty state must render when no cards');
+    expect(find.textContaining('Safe Trip'), findsNothing,
+        reason: 'the prototype seed must NOT leak into the live cards');
+    expect(tester.takeException(), isNull);
   });
 }
