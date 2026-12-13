@@ -276,6 +276,11 @@ const kCustomTypes = [
   'Checkbox', 'Radio', 'Multi-select', 'Text area', 'Image',
 ];
 
+/// Title prefixes for guardian name fields (owner-requested: father ke aage
+/// Mr./Shri/Dr/Lt/Mohd./Other, mother ke aage Mrs./Miss/Dr/Smt./Late/Other).
+const kFatherTitles = ['Mr.', 'Shri', 'Dr', 'Lt', 'Mohd.', 'Other'];
+const kMotherTitles = ['Mrs.', 'Miss', 'Dr', 'Smt.', 'Late', 'Other'];
+
 /// ── Input formatters ──────────────────────────────────────────────────────────
 /// UPPERCASE transform (name fields).
 class UpperCaseFormatter extends TextInputFormatter {
@@ -410,11 +415,19 @@ Widget fsDropdown(BuildContext context, List<String> options, TextEditingControl
 
 /// Renders the input widget for a form-settings field by key, honouring the
 /// requested transforms and dropdowns.
-Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl) {
+///
+/// [studentName] marks the STUDENT `name` field: it saves in UPPERCASE
+/// (owner rule: only the student name is all-caps). Every other text field —
+/// teacher/staff name, guardian names, address, custom Text fields — saves in
+/// Proper Case.
+Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl,
+    {bool studentName = false}) {
   final hint = f.label;
   switch (f.k) {
     case 'name':
-      return fsText(context, ctrl, hint: 'Full name', upper: true, icon: Icons.person_outline);
+      return studentName
+          ? fsText(context, ctrl, hint: 'Full name', upper: true, icon: Icons.person_outline)
+          : fsText(context, ctrl, hint: 'Full name', title: true, icon: Icons.person_outline);
     case 'gender':
       return fsDropdown(context, kGender, ctrl, hint: 'Select gender');
     case 'blood':
@@ -454,9 +467,13 @@ Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl
     case 'email':
       return fsText(context, ctrl, hint: 'name@yourdomain.com', icon: Icons.mail_outline);
     case 'address':
-      return fsText(context, ctrl, hint: 'Residential address', maxLines: 2);
+      return fsText(context, ctrl, hint: 'Residential address', maxLines: 2, title: true);
     case 'father':
+      return FsNameWithTitle(
+          ctrl: ctrl, titles: kFatherTitles, hint: 'Father full name', defaultTitle: 'Mr.');
     case 'mother':
+      return FsNameWithTitle(
+          ctrl: ctrl, titles: kMotherTitles, hint: 'Mother full name', defaultTitle: 'Mrs.');
     case 'subcaste':
     case 'emergencyName':
     case 'workLocation':
@@ -537,7 +554,7 @@ Widget fsCustomWidget(BuildContext context, FsCustom c, TextEditingController ct
           ? fsText(context, ctrl, hint: 'No options configured', icon: Icons.warning_amber_outlined)
           : fsDropdown(context, c.options, ctrl, hint: 'Select ${c.label}');
     case 'Text area':
-      return fsText(context, ctrl, hint: c.label, maxLines: 3);
+      return fsText(context, ctrl, hint: c.label, maxLines: 3, title: true);
     case 'Image':
       return FsPhotoPicker(ctrl: ctrl);
     case 'Checkbox':
@@ -634,6 +651,154 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Title-prefixed name input for guardian fields (Father/Mother). A compact
+/// title dropdown (Mr./Shri/Dr/Lt/Mohd./Other | Mrs./Miss/Dr/Smt./Late/Other)
+/// sits before a PROPER-CASE name field; the combined "Title Name" is written
+/// into `ctrl` so the saved value is formatted (e.g. "Shri Rajesh Kumar").
+/// Selecting "Other" reveals a free-text title input. If the name is empty the
+/// controller is cleared, so required-validation still catches it.
+class FsNameWithTitle extends StatefulWidget {
+  const FsNameWithTitle({
+    super.key,
+    required this.ctrl,
+    required this.titles,
+    required this.hint,
+    this.defaultTitle = '',
+  });
+  final TextEditingController ctrl;
+  final List<String> titles;
+  final String hint;
+  final String defaultTitle;
+
+  @override
+  State<FsNameWithTitle> createState() => _FsNameWithTitleState();
+}
+
+class _FsNameWithTitleState extends State<FsNameWithTitle> {
+  static final _titleRe =
+      RegExp(r'^(Mr\.|Shri|Dr|Lt|Mohd\.|Mrs\.|Miss|Smt\.|Late|Other)\s+(.*)$');
+  late String _title;
+  late final TextEditingController _nameC;
+  late final TextEditingController _customC;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = _titleRe.firstMatch(widget.ctrl.text.trim());
+    _title = m != null
+        ? m.group(1)!
+        : (widget.defaultTitle.isNotEmpty ? widget.defaultTitle : widget.titles.first);
+    _nameC = TextEditingController(text: m != null ? m.group(2)!.trim() : widget.ctrl.text.trim());
+    _customC = TextEditingController();
+    _nameC.addListener(_sync);
+    _customC.addListener(_sync);
+  }
+
+  @override
+  void dispose() {
+    _nameC.dispose();
+    _customC.dispose();
+    super.dispose();
+  }
+
+  void _sync() {
+    final name = _nameC.text.trim();
+    if (name.isEmpty) {
+      widget.ctrl.text = '';
+      return;
+    }
+    final title = _title == 'Other' ? _customC.text.trim() : _title;
+    widget.ctrl.text = '$title $name'.trim();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final titleBox = Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _title,
+          isDense: true,
+          borderRadius: BorderRadius.circular(12),
+          style: TextStyle(fontSize: 14, color: cs.onSurface),
+          items: [
+            for (final t in widget.titles)
+              DropdownMenuItem<String>(value: t, child: Text(t, style: const TextStyle(fontSize: 13))),
+          ],
+          onChanged: (v) => setState(() => _title = v ?? widget.titles.first),
+        ),
+      ),
+    );
+
+    final nameField = TextField(
+      controller: _nameC,
+      textCapitalization: TextCapitalization.words,
+      inputFormatters: [TitleCaseFormatter()],
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        filled: true,
+        fillColor: cs.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: cs.primary, width: 1.6),
+        ),
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            SizedBox(width: 108, child: titleBox),
+            const SizedBox(width: 8),
+            Expanded(child: nameField),
+          ],
+        ),
+        if (_title == 'Other') ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: _customC,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [TitleCaseFormatter()],
+            decoration: InputDecoration(
+              hintText: 'Custom title',
+              filled: true,
+              fillColor: cs.surface,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: cs.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: cs.outlineVariant),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

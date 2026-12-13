@@ -259,7 +259,7 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     return PrField(
       label: f.label,
       required: f.req && !f.lock,
-      child: fsFieldWidget(context, f, _ctrl(f.k)),
+      child: fsFieldWidget(context, f, _ctrl(f.k), studentName: true),
     );
   }
 
