@@ -172,6 +172,39 @@ export class FlowsService {
     return true;
   }
 
+  /**
+   * Owner-approved Option A (13 Dec 2026): resolve the EXACT student account by
+   * (school_code + admission_no). admission_no is unique per client
+   * (uq_students_admission_client), so this is unambiguous even when several
+   * children share one phone. Uses the students.user_id roster→account link
+   * (migration 0055); returns null when the link isn't provisioned, so the
+   * caller falls back to the identifier lookup.
+   */
+  private async resolveStudentByAdmission(
+    schoolCode: string,
+    admissionNo: string,
+  ): Promise<{ row: any; kind: string } | null> {
+    const client = await this.pool.query(
+      `SELECT id FROM clients WHERE UPPER(school_code) = UPPER($1) AND deleted_at IS NULL`,
+      [schoolCode.trim()],
+    );
+    if (!client.rows[0]) return null;
+    const st = await this.pool.query(
+      `SELECT user_id FROM students
+       WHERE client_id = $1 AND admission_no = $2 AND deleted_at IS NULL
+       LIMIT 1`,
+      [client.rows[0].id, admissionNo.trim()],
+    );
+    if (!st.rows[0]?.user_id) return null;
+    const u = await this.pool.query(
+      `SELECT id, password_hash, status, owner_vendor_id, client_id
+       FROM users WHERE id = $1 AND deleted_at IS NULL`,
+      [st.rows[0].user_id],
+    );
+    if (!u.rows[0]) return null;
+    return { row: u.rows[0], kind: 'admission' };
+  }
+
   /** Record a password failure; soft-lock at the threshold (§4.4). */
   private async recordFailure(identifier: string): Promise<void> {
     const key = identifier.toLowerCase();
@@ -266,7 +299,17 @@ export class FlowsService {
         message: `Your account is temporarily locked. Try again in ${lockMinutes} minute${lockMinutes === 1 ? '' : 's'}.`,
       });
     }
-    const found = await this.lookupByIdentifier(identifier);
+    let found = await this.lookupByIdentifier(identifier);
+    // Owner-approved Option A (13 Dec 2026): when an admission number is
+    // supplied with a school code, resolve the EXACT student account by
+    // (school_code + admission_no) — unique per client — so a phone shared by
+    // several children never picks the wrong one. Falls back to the identifier
+    // lookup when the roster→account link (students.user_id, migration 0055)
+    // isn't provisioned yet.
+    if (found && admissionNo && schoolCode) {
+      const byAdmission = await this.resolveStudentByAdmission(schoolCode, admissionNo);
+      if (byAdmission?.row) found = byAdmission;
+    }
     if (!found || !found.row.password_hash) {
       // §4.2 step 3: dummy verify so timing does not reveal existence.
       await argon2.verify(DUMMY_HASH, password).catch(() => undefined);

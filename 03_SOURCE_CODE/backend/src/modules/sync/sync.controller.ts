@@ -63,8 +63,9 @@ export class SyncController {
         }
 
         const inserted = await this.pool.query(
-          `INSERT INTO students (id, client_id, admission_no, roll_no, full_name, profile, custom_fields)
-           VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+          `INSERT INTO students (id, client_id, admission_no, roll_no, full_name, profile, custom_fields, user_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7, CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL) THEN $1 ELSE NULL END)
+           RETURNING id`,
           [rec.client_uuid, clientId, rec.admission_no, rec.roll_no ?? null, rec.full_name,
            JSON.stringify(rec.profile ?? {}), JSON.stringify(rec.custom_fields ?? {})],
         );

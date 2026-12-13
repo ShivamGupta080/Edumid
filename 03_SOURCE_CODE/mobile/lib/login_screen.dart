@@ -37,7 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// School-scoped roles are authenticated with the campus school code; vendor
   /// and platform (owner) accounts are not school-scoped, so they don't show it.
-  static const Set<String> _platformRoles = {'Vendor', 'Owner'};
+  /// Roles that are NOT school-scoped (no campus code). School Owner is
+  /// school-scoped: their campus code selects the school they own.
+  static const Set<String> _platformRoles = {'Vendor'};
   bool get _schoolScoped => !_platformRoles.contains(_role);
 
   /// Vendor-scoped accounts (Vendor) are authenticated with the vendor code —
@@ -126,12 +128,20 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    // Student login REQUIRES the admission number — it is unique within the
+    // school and selects the exact child when several share one phone.
+    final admissionNo = _role == 'Student' ? _admissionNo.text.trim() : '';
+    if (_role == 'Student' && admissionNo.isEmpty) {
+      setState(() => _error = 'Admission number is required for student login '
+          '— it selects your exact child.');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     final result = await widget.api.loginIdentifier(
       _identifier.text.trim(),
       _password.text,
       schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
-      admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+      admissionNo: admissionNo.isEmpty ? null : admissionNo,
       vendorCode: _vendorScoped ? _vendorCode.text.trim() : null,
     );
     if (!mounted) return;
@@ -153,6 +163,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final id = _identifier.text.trim();
     if (id.isEmpty) {
       setState(() => _error = 'Enter your identifier first.');
+      return;
+    }
+    if (_role == 'Student' && _admissionNo.text.trim().isEmpty) {
+      setState(() => _error = 'Admission number is required for student login '
+          '— it selects your exact child.');
       return;
     }
     setState(() { _busy = true; _error = null; _otpSent = false; });
@@ -178,6 +193,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _verifyOtp() async {
     final id = _identifier.text.trim();
     final code = _otpCode.text.trim();
+    if (_role == 'Student' && _admissionNo.text.trim().isEmpty) {
+      setState(() => _error = 'Admission number is required for student login '
+          '— it selects your exact child.');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     final result = await widget.api.loginOtpVerify(
       id,
@@ -399,15 +419,16 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
               if (_role == 'Student') ...[
                 const SizedBox(height: 12),
-                // Admission number — OPTIONAL, verified against the account's
-                // own campus only (an un-imported roster row never blocks).
+                // Admission number — REQUIRED for student login. It is unique
+                // within the school (uq_students_admission_client), so it
+                // selects the exact child when one phone is shared.
                 TextField(
                   controller: _admissionNo,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: 'Admission number (optional)',
+                    labelText: 'Admission number (required)',
                     hintText: 'e.g. GVPS-2026-0142',
-                    helperText: 'Verified against your own campus only.',
+                    helperText: 'Selects your exact child — unique within your school.',
                     prefixIcon: const Icon(Icons.badge_outlined),
                     border: _inputBorder(cs),
                     enabledBorder: _inputBorder(cs),
