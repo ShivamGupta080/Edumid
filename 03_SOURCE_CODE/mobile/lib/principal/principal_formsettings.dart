@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'webcam_capture_factory.dart';
+
 /// Form Settings — mirrors the prototype's `edumid.formsettings.v1` (localStorage)
 /// model: per-role field lists with on/req/lock toggles, custom fields, and the
 /// admission-number mode. Stored in SharedPreferences (the Flutter equivalent of
@@ -585,6 +587,18 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
 
   Future<void> _pick(ImageSource src) async {
     try {
+      // Camera button: on the web app open the LIVE webcam module (laptop
+      // webcam / phone camera); on native the stub returns null and we fall
+      // through to image_picker (native camera).
+      if (src == ImageSource.camera) {
+        final b64 = await captureWithCamera(context);
+        if (b64 != null) {
+          if (!mounted) return;
+          setState(() => _bytes = base64Decode(b64));
+          widget.ctrl.text = b64;
+          return;
+        }
+      }
       final f = await ImagePicker().pickImage(
         source: src,
         maxWidth: 1024,
@@ -610,26 +624,38 @@ class _FsPhotoPickerState extends State<FsPhotoPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          height: 104,
-          width: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cs.outlineVariant),
+        // Big circular profile preview at the top.
+        Center(
+          child: InkWell(
+            onTap: () => _pick(ImageSource.camera),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 128,
+              height: 128,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: cs.surfaceContainerHighest,
+                border: Border.all(color: cs.outlineVariant, width: 2),
+              ),
+              child: _bytes == null
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.person_outline, size: 44, color: cs.outline),
+                        const SizedBox(height: 4),
+                        Text('Add photo',
+                            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                      ],
+                    )
+                  : Image.memory(_bytes!, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+            ),
           ),
-          child: _bytes == null
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add_a_photo_outlined, color: cs.outline),
-                    const SizedBox(height: 4),
-                    Text('Tap Camera or Gallery',
-                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                  ],
-                )
-              : Image.memory(_bytes!, fit: BoxFit.cover, width: double.infinity),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text('Tap the circle to capture, or use the buttons below',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
         ),
         const SizedBox(height: 8),
         Row(
