@@ -103,6 +103,62 @@ function ensureHttp(u: string): string {
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 }
 
+/**
+ * Turn a school "Map link" (Google Maps place URL / search URL / free-text
+ * address / lat,lng) into an EMBEDDABLE Google Maps iframe URL. Already-embed
+ * URLs (output=embed or /maps/embed) pass through untouched.
+ */
+function mapEmbedUrl(input: string): string {
+  const s = String(input ?? '').trim();
+  if (!s) return '';
+  if (/output=embed/i.test(s) || /\/maps\/embed/i.test(s)) return s;
+  const q = /^https?:\/\//i.test(s)
+    ? (/(?:[?&])q=/.test(s) ? s.split(/[?&]q=/)[1].split('&')[0] : s)
+    : s;
+  return 'https://www.google.com/maps?q=' + encodeURIComponent(q) + '&output=embed';
+}
+
+/**
+ * Default "service" images (library / sports / labs / canteen / campus …) as
+ * SELF-CONTAINED SVG data-URIs in the school's accent palette. Used when the
+ * admin does NOT provide a custom image for a facility — so every service
+ * card still looks "good for display". Matches by keyword in the title.
+ */
+const SERVICE_DEFAULTS: Array<[RegExp, string, string]> = [
+  [/campus|main building|infra|ground/i, '🏫', 'Campus'],
+  [/library|book/i, '📚', 'Library'],
+  [/sport|playground|court|game|gym/i, '🏟️', 'Sports'],
+  [/lab|science|computer|tech/i, '🔬', 'Labs'],
+  [/canteen|food|mess|kitchen|caf/i, '🍽️', 'Canteen'],
+  [/auditorium|hall|event|stage/i, '🎭', 'Auditorium'],
+  [/transport|bus|van|travel|vehicle/i, '🚌', 'Transport'],
+  [/play|kinderg|pre|nursery/i, '🧸', 'Play Area'],
+  [/music|art|dance|craft/i, '🎨', 'Creative'],
+  [/health|medic|nurse|clinic|first/i, '🩺', 'Health'],
+  [/hostel|resident|dorm/i, '🛏️', 'Hostel'],
+  [/security|safe/i, '🛡️', 'Safety'],
+];
+
+function defaultServiceImage(title: string, accent: string, accentDark: string): string {
+  const key = String(title ?? '').toLowerCase();
+  const hit = SERVICE_DEFAULTS.find(([re]) => re.test(key));
+  const emoji = hit ? hit[1] : '✦';
+  const label = hit ? hit[2] : String(title ?? 'Service');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="${accentDark}"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="400" height="220" fill="url(#g)"/>` +
+    `<circle cx="340" cy="30" r="95" fill="#ffffff" opacity=".12"/>` +
+    `<circle cx="30" cy="200" r="75" fill="#ffffff" opacity=".08"/>` +
+    `<circle cx="200" cy="120" r="52" fill="#ffffff" opacity=".10"/>` +
+    `<text x="200" y="112" font-size="64" text-anchor="middle" dominant-baseline="middle">${emoji}</text>` +
+    `<text x="200" y="176" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff" opacity=".92" font-family="system-ui,-apple-system,sans-serif" letter-spacing="1">${esc(label)}</text>` +
+    `</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
 /** Mandatory "Powered by EdumID" signature footer (brand links + trust tags). */
 function poweredByFooter(verifyText: string): string {
   const soc = EDUMID_SOCIAL
@@ -258,7 +314,9 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ? `<p style="font-size:14px;color:${subText};line-height:1.7;margin:0">${esc(hero || about)}</p>`
     : '', mutedText);
 
-  // ── Facilities / services (the reference "Our Services") ──
+  // ── Facilities / services (the reference "Our Services") — image cards:
+  // custom image when the admin provides one, else a self-contained default
+  // SVG (accent palette + emoji + label) matched by the service title. ──
   const facilitiesHtml = facilitiesArr.length
     ? section('Our Services', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${facilitiesArr
         .map((f: unknown) => {
@@ -266,7 +324,47 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
           const icon = String(row[0] ?? '');
           const title = String(row[1] ?? row[0] ?? '');
           const desc = String(row[2] ?? '');
-          return `<div style="background:${chipBg};border-radius:${radSm}px;padding:12px"><div style="font-size:20px">${esc(icon || '✦')}</div><div style="font-size:13px;font-weight:700;color:${onText};margin-top:6px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:${mutedText};margin-top:2px">${esc(desc)}</div>` : ''}</div>`;
+          const img = String(row[3] ?? '');
+          const imgSrc = img || (title ? defaultServiceImage(title, accent, accentDark) : '');
+          return `<div style="background:${cardBg};border:1px solid ${line};border-radius:${radSm}px;overflow:hidden;display:flex;flex-direction:column">${imgSrc ? `<div style="position:relative"><img src="${esc(imgSrc)}" alt="${esc(title)}" loading="lazy" style="width:100%;height:92px;object-fit:cover;display:block">${icon ? `<span style="position:absolute;bottom:6px;left:8px;font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))">${esc(icon)}</span>` : ''}</div>` : ''}<div style="padding:10px 12px 12px"><div style="font-size:13px;font-weight:700;color:${onText}">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:${mutedText};margin-top:2px">${esc(desc)}</div>` : ''}</div></div>`;
+        })
+        .join('')}</div>`, mutedText)
+    : '';
+
+  // ── Location map (reference template: embedded map) — honest-empty ──
+  const mapUrl = String(profile.mapUrl ?? profile.map ?? '');
+  const mapHtml = mapUrl
+    ? section('Location', `<div style="border:1px solid ${line};border-radius:${radSm}px;overflow:hidden;background:#e5e7eb"><iframe src="${esc(mapEmbedUrl(mapUrl))}" title="School location" style="width:100%;height:190px;border:0;display:block" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>`, mutedText)
+    : '';
+
+  // ── School photo gallery (reference template "Gallery" real photos) ──
+  const photoGalleryArr = Array.isArray(profile.photoGallery) ? profile.photoGallery : [];
+  const photoGalleryHtml = photoGalleryArr.length
+    ? section('School Gallery', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${photoGalleryArr
+        .map((g: unknown) => {
+          const row = Array.isArray(g) ? g : [g];
+          const url = String(row[0] ?? '');
+          if (!url) return '';
+          return `<img src="${esc(url)}" alt="School photo" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:${radSm}px;border:1px solid ${line}">`;
+        })
+        .join('')}</div>`, mutedText)
+    : '';
+
+  // ── EdumID stores (reference template "WhatsApp Stores" → Visit buttons) ──
+  const storesArr = Array.isArray(profile.stores) ? profile.stores : [];
+  const storesHtml = storesArr.length
+    ? section('EdumID Stores', `<div style="display:flex;flex-direction:column;gap:10px">${storesArr
+        .map((s: unknown) => {
+          const row = Array.isArray(s) ? s : [];
+          const sName = String((row as any).name ?? row[0] ?? '');
+          const sDesc = String((row as any).desc ?? row[1] ?? '');
+          const sUrl = String((row as any).url ?? row[2] ?? '');
+          const sImg = String((row as any).image ?? row[3] ?? '');
+          if (!sName && !sUrl) return '';
+          const storeIcon = sImg
+            ? `<img src="${esc(sImg)}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover">`
+            : `<div style="width:46px;height:46px;border-radius:10px;background:${accent}18;color:${accent};display:flex;align-items:center;justify-content:center;font-size:20px">🏪</div>`;
+          return `<a href="${esc(sUrl)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;background:${chipBg};border:1px solid ${line};border-radius:${radSm}px;padding:12px;text-decoration:none">${storeIcon}<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:700;color:${onText}">${esc(sName)}</div>${sDesc ? `<div style="font-size:11.5px;color:${mutedText};margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sDesc)}</div>` : ''}</div><span style="font-size:11px;font-weight:800;color:${accentText};background:${accentText}14;padding:5px 10px;border-radius:999px;white-space:nowrap">Visit →</span></a>`;
         })
         .join('')}</div>`, mutedText)
     : '';
@@ -393,6 +491,9 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ${contactHtml}
     ${aboutHtml}
     ${facilitiesHtml}
+    ${mapHtml}
+    ${photoGalleryHtml}
+    ${storesHtml}
     ${socialSection}
     ${fieldSection}
     ${galleryHtml}

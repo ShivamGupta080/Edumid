@@ -39,6 +39,16 @@ function fullBundle() {
           facilities: [
             ['🎓', 'Foundational Education', 'Age-appropriate concepts'],
             ['🧪', 'Qualified Staff', 'Expert care and guidance'],
+            ['🔬', 'Science Labs', 'Physics + computer labs', 'https://cdn.edumid.example/services/labs.jpg'],
+          ],
+          mapUrl: 'https://maps.google.com/?q=EdumID%20Demo%20Public%20School',
+          photoGallery: [
+            'https://cdn.edumid.example/gallery/g1.jpg',
+            'https://cdn.edumid.example/gallery/g2.jpg',
+          ],
+          stores: [
+            ['Prime Store', 'School essentials', 'https://edumid.example/store/prime', 'https://cdn.edumid.example/stores/prime.png'],
+            ['Tuck Shop', 'Snacks & stationery', 'https://edumid.example/store/tuck'],
           ],
           hours: [
             ['Monday', '07:00 AM - 12:00 PM'],
@@ -103,6 +113,21 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).toContain('Copy link');
     expect(html).toContain('Testimonials');           // testimonials section
     expect(html).toContain('Great school, caring teachers!');
+    // New reference-template sections: location map, photo gallery, EdumID stores.
+    expect(html).toContain('google.com/maps');        // location map (embed)
+    expect(html).toContain('output=embed');
+    expect(html).toContain('School Gallery');         // real-photo gallery
+    expect(html).toContain('cdn.edumid.example/gallery/g1.jpg');
+    expect(html).toContain('EdumID Stores');          // stores with Visit buttons
+    expect(html).toContain('Prime Store');
+    expect(html).toContain('Visit');
+    // Service images: custom image wins, default SVG fills the no-image ones.
+    expect(html).toContain('cdn.edumid.example/services/labs.jpg'); // custom override
+    expect(html).toContain('data:image/svg+xml;utf8'); // default service SVG present
+    const serviceSvg = decodeURIComponent(
+      (html.match(/data:image\/svg\+xml;utf8,[^"']+/)?.[0] ?? '').split(',')[1] ?? '',
+    );
+    expect(serviceSvg).toContain('<svg');
     // Scan-to-verify QR (offline-safe SVG data URI, brand-colored modules).
     expect(html).toContain('Scan to verify');
     expect(html).toContain('data:image/svg+xml');
@@ -138,6 +163,10 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).not.toContain('Business Hours');
     expect(html).not.toContain('Fee info');
     expect(html).not.toContain('Contact</div>');
+    // New sections honest-empty: no map, no photo gallery, no stores.
+    expect(html).not.toContain('google.com/maps');
+    expect(html).not.toContain('School Gallery');
+    expect(html).not.toContain('EdumID Stores');
     // Honest-empty: no student photo and no testimonials when the school set none.
     expect(html).not.toContain('124px;height:124px');
     expect(html).not.toContain('Testimonials');

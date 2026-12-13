@@ -90,6 +90,9 @@ export class SchoolVcardService {
       hours: [['Monday', ''], ['Tuesday', ''], ['Wednesday', ''], ['Thursday', ''], ['Friday', ''], ['Saturday', ''], ['Sunday', '']],
       facilities: [],
       gallery: [],
+      photoGallery: [],
+      stores: [],
+      mapUrl: '',
     };
   }
 
