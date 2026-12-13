@@ -353,6 +353,90 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
     );
   }
 
+  /// Stacked row editor (each row = one field per line) — good for 3–4
+  /// column rows (facilities with an image, stores, photo gallery) that would
+  /// be too cramped in the single-line [_listEditor].
+  Widget _rowsEditor(String key, String title, List<String> labels,
+      {String? addLabel, String? hint}) {
+    final rows = _list(key);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _section(title),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(hint,
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.4,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ),
+            for (var i = 0; i < rows.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var c = 0; c < labels.length; c++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: TextFormField(
+                            initialValue: rows[i].length > c ? rows[i][c] : '',
+                            onChanged: (v) {
+                              while (rows[i].length <= c) {
+                                rows[i].add('');
+                              }
+                              rows[i][c] = v;
+                            },
+                            decoration: InputDecoration(
+                              labelText: labels[c],
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() {
+                            rows.removeAt(i);
+                            _setList(key, rows);
+                          }),
+                          icon: const Icon(Icons.remove_circle_outline, size: 18),
+                          label: Text(labels.length > 3 ? 'Remove row' : 'Remove'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => setState(() {
+                  _setList(key, [..._list(key), List.filled(labels.length, '')]);
+                }),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(addLabel ?? 'Add row'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── step bodies ─────────────────────────────────────────────────────────
   Widget _stepBody() {
     switch (_step) {
@@ -395,7 +479,13 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
             _section('About the school'),
             _row([_field('about', 'Description', multiline: true)]),
             _row([_field('awards', 'Awards (one line)')]),
-            _listEditor('facilities', 'Facilities', ['Icon (emoji)', 'Title', 'Description']),
+            _rowsEditor('facilities', 'Services / Facilities',
+                ['Icon (emoji)', 'Title', 'Description', 'Image URL (optional)'],
+                addLabel: 'Add service',
+                hint:
+                    'Image URL khaali chhodne par title ke hisaab se ek default image '
+                    'lagti hai (Campus, Library, Sports, Labs, Canteen, Transport…). '
+                    'Custom URL daal kar apni photo use karo.'),
           ],
         );
       case 3: // V-Card (fee & payment)
@@ -409,6 +499,17 @@ class _PrincipalVcardScreenState extends State<PrincipalVcardScreen> {
             _listEditor('social', 'Social links', ['Key', 'Label', 'URL']),
             _listEditor('hours', 'School hours', ['Day', 'Time']),
             _listEditor('gallery', 'Gallery', ['Icon (emoji)', 'Title', 'Description']),
+            _rowsEditor('photoGallery', 'School photo gallery', ['Image URL'],
+                addLabel: 'Add photo',
+                hint:
+                    'Real school photos — public V-card par "School Gallery" grid me '
+                    'dikhengi.'),
+            _rowsEditor('stores', 'EdumID stores',
+                ['Store name', 'Description', 'Visit URL', 'Image URL (optional)'],
+                addLabel: 'Add store',
+                hint:
+                    'EdumID stores — public V-card par "Visit →" button ke saath '
+                    'dikhengi.'),
           ],
         );
       case 4: // Theme

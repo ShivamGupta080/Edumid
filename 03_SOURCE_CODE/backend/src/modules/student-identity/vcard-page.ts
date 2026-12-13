@@ -314,11 +314,11 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ? `<p style="font-size:14px;color:${subText};line-height:1.7;margin:0">${esc(hero || about)}</p>`
     : '', mutedText);
 
-  // ── Facilities / services (the reference "Our Services") — image cards:
+  // ── Facilities (the reference "Our Services") — image cards:
   // custom image when the admin provides one, else a self-contained default
-  // SVG (accent palette + emoji + label) matched by the service title. ──
+  // SVG (accent palette + emoji + label) matched by the facility title. ──
   const facilitiesHtml = facilitiesArr.length
-    ? section('Our Services', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${facilitiesArr
+    ? section('Our Facilities', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${facilitiesArr
         .map((f: unknown) => {
           const row = Array.isArray(f) ? f : [];
           const icon = String(row[0] ?? '');
@@ -337,23 +337,13 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ? section('Location', `<div style="border:1px solid ${line};border-radius:${radSm}px;overflow:hidden;background:#e5e7eb"><iframe src="${esc(mapEmbedUrl(mapUrl))}" title="School location" style="width:100%;height:190px;border:0;display:block" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>`, mutedText)
     : '';
 
-  // ── School photo gallery (reference template "Gallery" real photos) ──
+  // ── School photo gallery data — folded into the merged School Gallery ──
   const photoGalleryArr = Array.isArray(profile.photoGallery) ? profile.photoGallery : [];
-  const photoGalleryHtml = photoGalleryArr.length
-    ? section('School Gallery', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${photoGalleryArr
-        .map((g: unknown) => {
-          const row = Array.isArray(g) ? g : [g];
-          const url = String(row[0] ?? '');
-          if (!url) return '';
-          return `<img src="${esc(url)}" alt="School photo" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:${radSm}px;border:1px solid ${line}">`;
-        })
-        .join('')}</div>`, mutedText)
-    : '';
 
   // ── EdumID stores (reference template "WhatsApp Stores" → Visit buttons) ──
   const storesArr = Array.isArray(profile.stores) ? profile.stores : [];
   const storesHtml = storesArr.length
-    ? section('EdumID Stores', `<div style="display:flex;flex-direction:column;gap:10px">${storesArr
+    ? section('EdumID Stores', `<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px;padding:2px 2px 4px"><span style="width:34px;height:34px;border-radius:10px;background:${accent};color:${onAccent};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900">E</span><div><div style="font-size:13.5px;font-weight:800;color:${onText}">EdumID Store Network</div><div style="font-size:11px;color:${mutedText}">Official partner stores · ${esc(schoolName)}</div></div></div>${storesArr
         .map((s: unknown) => {
           const row = Array.isArray(s) ? s : [];
           const sName = String((row as any).name ?? row[0] ?? '');
@@ -403,15 +393,27 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     .join('');
   const fieldSection = fieldRows ? section('Details', `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>`, mutedText) : '';
 
-  // ── Gallery ──
-  const galleryHtml = galleryArr.length
-    ? section('Gallery', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${galleryArr
-        .map((g: unknown) => {
-          const row = Array.isArray(g) ? g : [];
-          const icon = String(row[0] ?? '');
-          const title = String(row[1] ?? '');
-          const desc = String(row[2] ?? '');
-          return `<div style="background:${chipBg};border-radius:${radSm}px;padding:12px"><div style="font-size:22px">${esc(icon || '🏫')}</div><div style="font-size:13px;font-weight:700;color:${onText};margin-top:4px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:${mutedText}">${esc(desc)}</div>` : ''}</div>`;
+  // ── School Gallery (merged: emoji-divided facility cards + legacy photos) ──
+  // gallery rows are [icon, title, desc, image?]; a bare photoGallery entry
+  // becomes an image-only tile. One section only — no duplicate "Gallery".
+  const galleryItems = [
+    ...galleryArr.map((g: unknown) => {
+      const r = Array.isArray(g) ? g : [];
+      return { kind: 'card', icon: String(r[0] ?? ''), title: String(r[1] ?? r[0] ?? ''), desc: String(r[2] ?? ''), img: String(r[3] ?? '') };
+    }),
+    ...photoGalleryArr.map((g: unknown) => {
+      const r = Array.isArray(g) ? g : [g];
+      return { kind: 'photo', title: '', desc: '', icon: '', img: String(r[0] ?? '') };
+    }),
+  ].filter((it) => it.img || it.title);
+  const galleryHtml = galleryItems.length
+    ? section('School Gallery', `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${galleryItems
+        .map((it) => {
+          if (it.kind === 'photo') {
+            return `<img src="${esc(it.img)}" alt="School photo" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:${radSm}px;border:1px solid ${line}">`;
+          }
+          const imgSrc = it.img || (it.title ? defaultServiceImage(it.title, accent, accentDark) : '');
+          return `<div style="background:${cardBg};border:1px solid ${line};border-radius:${radSm}px;overflow:hidden;display:flex;flex-direction:column">${imgSrc ? `<div style="position:relative"><img src="${esc(imgSrc)}" alt="${esc(it.title)}" loading="lazy" style="width:100%;height:96px;object-fit:cover;display:block">${it.icon ? `<span style="position:absolute;bottom:6px;left:8px;font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))">${esc(it.icon)}</span>` : ''}</div>` : ''}<div style="padding:10px 12px 12px"><div style="font-size:13px;font-weight:700;color:${onText}">${esc(it.title)}</div>${it.desc ? `<div style="font-size:11px;color:${mutedText};margin-top:2px">${esc(it.desc)}</div>` : ''}</div></div>`;
         })
         .join('')}</div>`, mutedText)
     : '';
@@ -492,8 +494,6 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ${aboutHtml}
     ${facilitiesHtml}
     ${mapHtml}
-    ${photoGalleryHtml}
-    ${storesHtml}
     ${socialSection}
     ${fieldSection}
     ${galleryHtml}
@@ -505,6 +505,7 @@ export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string 
     ${verifyHtml}
     ${saveHtml}
     ${shareHtml}
+    ${storesHtml}
     <div style="margin-top:22px;text-align:center;font-size:12px;color:${mutedText};border-top:1px solid ${line};padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
     ${poweredByFooter(`${schoolName} · Digital V-Card · ${kind}`)}
   </div>
