@@ -1,5 +1,17 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 146 (cron, 2026-12-14, ~05:2x IST) — STATE-REFRESH NO-OP (no unblocked build item; no §17.9 freshness gap)
+
+**§17.9 freshness gate** `git log 666f236..HEAD -- 03_SOURCE_CODE/{backend/src,mobile,web}` = **EMPTY** — only the tracker-docs `d0747e1` (RUN 145 bookkeeping) sits between run-145's verified tip `666f236` and HEAD; NO new committed source → NO freshness gap; run-145's FULL verification (backend FULL unit 55/55 suites, 550/550; FULL e2e 40/42 suites, 238/246 with the 8 red ALL D-46 class-1; tsc 0; isolated data-students+imports 6/6) remains **authoritative**; byte-identical re-run = quota burn (run-141/137/138/139/144 precedent). 02_DESIGN committed drift EMPTY; migrations committed chain = **0057 + 0058 tracked** (`0058_rbac_master_audit_grants.sql` committed at `5acf570`, before run-145 — the run-145 checkpoint's "0058 NOT committed" note was STALE; corrected here). Directive SHA `56807190…191fb` UNCHANGED (§17.1).
+
+**Read-only state probes (fresh this run):** live DB :5433 grants consistent with the committed chain — VP `proof.approve` = 0 (0057 revoke reflected), super_principal `design.list`+`design.batch.list` = 2 (0058/0051 reflected), school_admin holds proof.approve/report.export/student.card.send_print. Stack (read-only): local :3000 **200**; PG :5433 **UP** (LISTENING PID 3352); prod backend **200**; flutter-web live **200**. Working tree: 1 modified tracked file = sibling's docs edit `M8_PERFORMANCE_BENCHMARK.md` (NOT source, NOT mine, NOT touched); 74+ untracked probe/sweep scripts + `.railwayignore` + `vcard_designs_slim.json` listed per §17.8 (NOT committed, NOT deleted).
+
+**Queue scan:** every row DONE_VERIFIED/RESOLVED **except D-46 (OPEN)** → no unblocked QUEUED item. Per §17.7 verification-only permitted; §7.5 release gate needs ≥99% (VC **28/37 ≈75.7%**) → NOT COMPLETE, NOT BLOCKED_ALL. **D-46 still OPEN — the owner has NOT ruled on class-1** (delegation-vs-0057, 8 tests/2 suites: rbac-abac-settings 3 + delegation-hardening 5 expect NOT_DELEGATED, get 403 FORBIDDEN — migration 0057 revoked `proof.approve` from vice_principal → PermissionsGuard 403s BEFORE AbacGuard can grant an active C88/C89 delegation → OWNER ruling needed: guard-ordering fix or stale-test update, do NOT reorder guards / weaken the 0057 revoke); class-2 (stale D-021 fixtures) was REPAIRED by run 145 (`666f236`). When the owner rules, re-run the FULL e2e to confirm GREEN.
+
+**Ledger:** SGR-149 filed (3 real skill_view: edumid-progress-audit + scope-creep-detector + superpowers:verification-before-completion). SGR-147 (run 144) + SGR-148 (run 145) also appended to bring the ledger current.
+
+**No completion claim** (no queue item flipped; no §23.9 flip — state-refresh no-op). **STILL owner-gated (NOT queue rows):** P17 Razorpay live keys, phone keyguard (device UI), Phase-B deploy, D-46 class-1 owner ruling → owner. **NEXT RUN:** re-check the §17.9 gate + owner ruling on D-46 class-1 — when the owner rules, re-run the FULL e2e to confirm GREEN.
+
 ## RUN 145 (cron, 2026-12-14, ~04:15–05:0x IST) — D-46 CLASS-2 REPAIRED (test-contract, commit `666f236`); class-1 delegation-vs-0057 STILL OPEN (owner ruling)
 
 **GENUINE UNBLOCKED ITEM (NOT a §17.9 verification):** D-46 class-2 (stale D-021 fixtures) = a bounded test-contract repair (run-112/134 class). Per §17.7 advanced a REAL build item, not a verification-only pass. Class-1 (delegation-vs-0057) stays an OWNER ruling — NO guard reorder, NO 0057-revoke weakening.
