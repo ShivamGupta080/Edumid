@@ -21,6 +21,7 @@
  */
 
 import { themeFor, shapeStyle, fontFamily } from './vcard-page-designs';
+import { qrSvgUri } from './vcard-page-qr';
 
 /** HTML-escape a value for safe interpolation into a public page. */
 export function esc(v: unknown): string {
@@ -125,13 +126,18 @@ function poweredByFooter(verifyText: string): string {
  * Render the full public V-Card page from the resolved bundle. Honest-empty:
  * every school-configurable section hides when its value is unset.
  */
-export function buildVcardPage(result: VcardPageData): string {
+export function buildVcardPage(result: VcardPageData, opts?: { baseUrl?: string }): string {
   const d = result.data ?? (result as unknown as Record<string, unknown>);
   const person = (d.person ?? {}) as Record<string, unknown>;
   const school = (d.school ?? {}) as Record<string, unknown>;
   const fields = Array.isArray(d.fields) ? d.fields : [];
   const kind = String(d.kind ?? 'student');
   const verificationUrl = String(d.verification_url ?? '');
+  // Optional absolute base URL (from the request host) so the QR encodes a
+  // SCANNABLE absolute link, not a relative path. Tests may omit it.
+  const absVerify = verificationUrl
+    ? (opts?.baseUrl ? String(opts.baseUrl).replace(/\/$/, '') + verificationUrl : verificationUrl)
+    : '';
   const name = String(person.name ?? '');
   const role = String(person.role ?? (kind === 'student' ? 'Student' : 'Staff'));
   const sub = kind === 'student'
@@ -340,6 +346,21 @@ export function buildVcardPage(result: VcardPageData): string {
     ? `<a href="${esc(verificationUrl)}" style="display:block;text-align:center;margin-top:22px;background:${accent};color:${onAccent};text-decoration:none;border-radius:${radSm}px;padding:14px;font-weight:800;font-size:14px;box-shadow:0 6px 18px ${accent}33">Verify this card · Scan QR</a>`
     : '';
 
+  // ── Scan-to-verify QR (reference vCard-SaaS feature; offline-safe data URI) ──
+  // profile.qr !== false → on by default; error-correction H lets the school
+  // logo sit in the center without breaking phone scans (advanced feature).
+  const showQr = absVerify && (profile.qr !== false);
+  const qrHtml = showQr
+    ? `<div style="margin-top:22px;text-align:center;background:${cardBg};border:1px solid ${line};border-radius:${radSm}px;padding:18px 16px">
+  <div style="font-size:12px;font-weight:800;color:${mutedText};text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Scan to verify · QR</div>
+  <div style="position:relative;display:inline-block;background:#fff;padding:10px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.08)">
+    <img src="${qrSvgUri(absVerify, accentDark, '#ffffff')}" alt="Scan to verify QR" style="width:172px;height:172px;display:block">
+    ${(logo || logoData) ? `<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:10px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.18)"><img src="${esc(logo || logoData)}" alt="logo" style="width:36px;height:36px;object-fit:contain;border-radius:7px"></span>` : ''}
+  </div>
+  <div style="font-size:11.5px;color:${mutedText};margin-top:12px">${esc(name || schoolName)} · verified by ${esc(schoolName)}</div>
+</div>`
+    : '';
+
   // ── Save contact (.vcf) — reference vCard feature (InfyVcards "all fields in VCF") ──
   const vcfLines = [
     'BEGIN:VCARD', 'VERSION:3.0',
@@ -379,6 +400,7 @@ export function buildVcardPage(result: VcardPageData): string {
     ${hoursHtml}
     ${feeHtml}
     ${signHtml}
+    ${qrHtml}
     ${verifyHtml}
     ${saveHtml}
     ${shareHtml}

@@ -145,7 +145,8 @@ export class StudentIdentityController {
     // (app/scanner) still gets the JSON data contract.
     const wantsHtml = String(req.headers['accept'] ?? '').includes('text/html');
     if (wantsHtml) {
-      const page = await this.identity.publicVcardPage(token);
+      const baseUrl = `${req.protocol || 'https'}://${req.get('host')}`;
+      const page = await this.identity.publicVcardPage(token, baseUrl);
       res.type('text/html').send(page);
       return;
     }

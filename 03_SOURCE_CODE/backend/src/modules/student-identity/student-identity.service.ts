@@ -374,10 +374,10 @@ export class StudentIdentityService {
    *  built server-side from the SAME live data as the JSON endpoint, styled
    *  with the school's selected V-card design (vcard_profile). No external
    *  assets/fonts — offline-safe. */
-  async publicVcardPage(token: string): Promise<string> {
+  async publicVcardPage(token: string, baseUrl?: string): Promise<string> {
     const result = await this.getPublicVcard(token);
     if (!result) return INVALID_LINK_PAGE;
-    return buildVcardPage(result as never);
+    return buildVcardPage(result as never, baseUrl ? { baseUrl } : undefined);
   }
 
   /** POST /api/identity/vcard/:token/revoke  /** POST /api/identity/vcard/:token/revoke — blacklist a printed card's QR token.

@@ -1,5 +1,6 @@
 import { buildVcardPage, INVALID_LINK_PAGE } from './vcard-page';
 import { VCARD_DESIGNS, themeFor } from './vcard-page-designs';
+import { qrSvgUri } from './vcard-page-qr';
 
 /** A full-form staff bundle (every school-configurable detail filled). */
 function fullBundle() {
@@ -102,6 +103,9 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).toContain('Copy link');
     expect(html).toContain('Testimonials');           // testimonials section
     expect(html).toContain('Great school, caring teachers!');
+    // Scan-to-verify QR (offline-safe SVG data URI, brand-colored modules).
+    expect(html).toContain('Scan to verify');
+    expect(html).toContain('data:image/svg+xml');
     // Mandatory "Powered by EdumID" footer + brand links (YT/IG/FB/Web/Play Store).
     expect(html).toContain('Powered by EdumID');
     expect(html).toContain('youtube.com/@EdumID');
@@ -157,6 +161,8 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<b>X</b>');
+    // No verification_url → the QR block honest-empty hides (nothing to encode).
+    expect(html).not.toContain('Scan to verify');
   });
 
   it('INVALID_LINK_PAGE is the friendly invalid-link page (HTTP 200 body)', () => {
@@ -206,6 +212,36 @@ describe('parametrized 100-design V-Card system (t1–t100)', () => {
     expect(t50).toContain(`background:${d50.pageBg}`);
     // the two renders differ.
     expect(t1).not.toBe(t50);
+  });
+
+  it('QR: baseUrl produces a scan-to-verify QR (brand-colored SVG data URI) with the school logo overlaid in the center', () => {
+    const html = buildVcardPage({
+      data: {
+        kind: 'student',
+        person: { name: 'S', admission_no: 'A1', photo_url: 'https://cdn.example/s.jpg' },
+        school: { name: 'School', logo_url: 'https://cdn.example/logo.png', profile: {} },
+        fields: [],
+        verification_url: '/api/v1/identity/vcard/TOKEN',
+      },
+    } as never, { baseUrl: 'https://edumid-production.up.railway.app' });
+    // The QR block renders as an offline-safe SVG data URI.
+    expect(html).toContain('Scan to verify');
+    expect(html).toContain('data:image/svg+xml');
+    // Advanced feature: the school logo sits in the QR center.
+    expect(html).toContain('cdn.example/logo.png');
+  });
+
+  it('qrSvgUri: builds a valid SVG data URI and encodes its input into distinct module matrices', () => {
+    const a = qrSvgUri('https://edumid-production.up.railway.app/api/v1/identity/vcard/TOKEN', '#00696e');
+    const b = qrSvgUri('https://edumid-production.up.railway.app/api/v1/identity/vcard/OTHER');
+    expect(a.startsWith('data:image/svg+xml')).toBe(true);
+    expect(b.startsWith('data:image/svg+xml')).toBe(true);
+    const svg = decodeURIComponent(a.split(',')[1]);
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('<path');
+    expect(svg).toContain('#00696e'); // brand-colored modules
+    // Different input text -> different module matrix (the QR actually encodes it).
+    expect(a).not.toBe(b);
   });
 
   it('unknown/empty tpl falls back to the school brand color (white-label default)', () => {
