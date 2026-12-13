@@ -39,7 +39,7 @@ export class AuthFlowsController {
     return this.flows.loginWithIdentifier(dto.identifier, dto.password, {
       ip: req.ip,
       userAgent: req.headers['user-agent'],
-    }, dto.schoolCode, dto.admissionNo);
+    }, dto.schoolCode, dto.admissionNo, dto.vendorCode);
   }
 
   // ─── §6.5 OTP login ───────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ export class AuthFlowsController {
   @Post('auth/otp/login/request')
   @HttpCode(HttpStatus.OK)
   async otpLoginRequest(@Req() req: any, @Body() dto: OtpLoginRequestDto) {
-    return this.flows.requestLoginOtp(dto.identifier, req.ip, dto.schoolCode, dto.admissionNo);
+    return this.flows.requestLoginOtp(dto.identifier, req.ip, dto.schoolCode, dto.admissionNo, dto.vendorCode);
   }
 
   /** Verify a login OTP (§6.5) — same backend checks as password login. */
@@ -58,7 +58,7 @@ export class AuthFlowsController {
     return this.flows.verifyLoginOtp(dto.identifier, dto.otp, {
       ip: req.ip,
       userAgent: req.headers['user-agent'],
-    }, dto.schoolCode, dto.admissionNo);
+    }, dto.schoolCode, dto.admissionNo, dto.vendorCode);
   }
 
   // ─── §10.2 forgot password ────────────────────────────────────────────────

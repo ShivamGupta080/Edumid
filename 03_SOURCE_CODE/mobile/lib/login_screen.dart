@@ -26,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _otpCode = TextEditingController();
   final _schoolCode = TextEditingController();
   final _admissionNo = TextEditingController();
+  final _vendorCode = TextEditingController();
   bool _obscure = true;
   String? _error;
   bool _busy = false;
@@ -38,6 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
   /// and platform (owner) accounts are not school-scoped, so they don't show it.
   static const Set<String> _platformRoles = {'Vendor', 'Owner'};
   bool get _schoolScoped => !_platformRoles.contains(_role);
+
+  /// Vendor-scoped accounts (Vendor) are authenticated with the vendor code —
+  /// the vendor chain's tenant authenticator, mirroring the school code for
+  /// campuses. Owner stays platform-level (no vendor code).
+  bool get _vendorScoped => _role == 'Vendor';
 
   /// false = password method, true = OTP method.
   bool _useOtp = false;
@@ -126,6 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _password.text,
       schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
       admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+      vendorCode: _vendorScoped ? _vendorCode.text.trim() : null,
     );
     if (!mounted) return;
     if (result != null) {
@@ -134,7 +141,8 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _busy = false;
         _error = 'Login failed — check your identifier, password'
-            '${_schoolScoped ? ', and school code' : ''}.';
+            '${_schoolScoped ? ', and school code' : ''}'
+            '${_vendorScoped ? ', and vendor code' : ''}.';
       });
     }
   }
@@ -152,6 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
       id,
       schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
       admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+      vendorCode: _vendorScoped ? _vendorCode.text.trim() : null,
     );
     if (!mounted) return;
     setState(() {
@@ -175,6 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
       code,
       schoolCode: _schoolScoped ? _schoolCode.text.trim() : null,
       admissionNo: _role == 'Student' ? _admissionNo.text.trim() : null,
+      vendorCode: _vendorScoped ? _vendorCode.text.trim() : null,
     );
     if (!mounted) return;
     if (result != null) {
@@ -359,6 +369,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     helperText: 'Issued by the school owner / vendor chain — '
                         'required for school accounts.',
                     prefixIcon: const Icon(Icons.apartment),
+                    border: _inputBorder(cs),
+                    enabledBorder: _inputBorder(cs),
+                    focusedBorder: _focusedBorder(cs),
+                  ),
+                ),
+              ],
+              if (_vendorScoped) ...[
+                const SizedBox(height: 12),
+                // Vendor code — §D-021 vendor authenticator, mirroring the
+                // school code: a Vendor account's code MUST match its vendor
+                // chain's code (vendors.vendor_code), case-insensitively.
+                TextField(
+                  controller: _vendorCode,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction:
+                      _useOtp ? TextInputAction.done : TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Vendor code',
+                    hintText: 'Vendor chain code (e.g. mID1008)',
+                    helperText: 'Issued by the main vendor — required for '
+                        'vendor accounts.',
+                    prefixIcon: const Icon(Icons.storefront_outlined),
                     border: _inputBorder(cs),
                     enabledBorder: _inputBorder(cs),
                     focusedBorder: _focusedBorder(cs),

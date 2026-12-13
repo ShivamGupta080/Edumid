@@ -24,6 +24,10 @@ export class IdentifierLoginDto {
   /** §D-021: Student admission number (optional; validated if supplied). */
   @IsOptional() @IsString() @MaxLength(40)
   admissionNo?: string;
+
+  /** §D-021 vendor authenticator (optional; validated if supplied). */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  vendorCode?: string;
 }
 
 /** §6.5 OTP login — request a code. */
@@ -36,6 +40,10 @@ export class OtpLoginRequestDto {
 
   @IsOptional() @IsString() @MaxLength(40)
   admissionNo?: string;
+
+  /** §D-021 vendor authenticator (optional; validated if supplied). */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  vendorCode?: string;
 }
 
 /** §6.5 OTP login — verify a code. */
@@ -51,6 +59,10 @@ export class OtpLoginVerifyDto {
 
   @IsOptional() @IsString() @MaxLength(40)
   admissionNo?: string;
+
+  /** §D-021 vendor authenticator (optional; validated if supplied). */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  vendorCode?: string;
 }
 
 /** §10.2 forgot password — request a recovery code (neutral response). */

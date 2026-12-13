@@ -36,6 +36,16 @@ export class LoginDto {
   @IsOptional() @IsString() @MaxLength(40)
   admissionNo?: string;
 
+  /**
+   * §D-021 vendor authenticator: Vendor Code — the vendor-scope authenticator
+   * for vendor-admin / vendor-staff accounts. When supplied and the resolved
+   * account is vendor-scoped (has owner_vendor_id), the code MUST match the
+   * account's vendor `vendors.vendor_code`; a mismatch is a generic
+   * invalid-credential (no vendor-code oracle, D-021-A §8.2).
+   */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(24)
+  vendorCode?: string;
+
   // NOTE: no `role` field — the backend resolves the role (security invariant).
 }
 

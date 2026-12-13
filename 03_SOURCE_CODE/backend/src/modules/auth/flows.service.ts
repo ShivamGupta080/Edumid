@@ -146,6 +146,32 @@ export class FlowsService {
     return true;
   }
 
+  /**
+   * §D-021 vendor authenticator: when a Vendor Code is supplied and the
+   * resolved account is vendor-scoped (has owner_vendor_id), the code MUST
+   * match the account's vendor `vendors.vendor_code` (case-insensitive).
+   * School/platform accounts and vendor accounts without a supplied code are
+   * unaffected — a supplied code is only a credential for the matching vendor.
+   * A mismatch returns false → generic AUTH_INVALID (no vendor-code oracle,
+   * D-021-A §8.2).
+   */
+  private async vendorScopeValid(
+    user: { id: string; owner_vendor_id: string | null },
+    vendorCode?: string,
+  ): Promise<boolean> {
+    if (vendorCode && user.owner_vendor_id) {
+      const v = await this.pool.query(
+        `SELECT vendor_code FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
+        [user.owner_vendor_id],
+      );
+      const expected = v.rows[0]?.vendor_code;
+      if (!expected || expected.trim().toUpperCase() !== vendorCode.trim().toUpperCase()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /** Record a password failure; soft-lock at the threshold (§4.4). */
   private async recordFailure(identifier: string): Promise<void> {
     const key = identifier.toLowerCase();
@@ -230,6 +256,7 @@ export class FlowsService {
     meta: { ip?: string; userAgent?: string },
     schoolCode?: string,
     admissionNo?: string,
+    vendorCode?: string,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
     // §4.2 step 2: rate limit before touching the DB.
     const lockMinutes = await this.checkIdentifierLock(identifier);
@@ -274,6 +301,13 @@ export class FlowsService {
     // Only school-scoped accounts (client_id) are checked; vendor/platform accounts
     // are unaffected (a supplied code is not a credential for them).
     if (!(await this.schoolScopeValid(user, schoolCode, admissionNo))) {
+      await this.recordFailure(identifier);
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
+    }
+    // §D-021 vendor authenticator (vendor-admin / vendor-staff): when a Vendor
+    // Code is supplied and the account is vendor-scoped (owner_vendor_id), the
+    // code MUST match the account's vendor. Same generic-invalid discipline.
+    if (!(await this.vendorScopeValid(user, vendorCode))) {
       await this.recordFailure(identifier);
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
@@ -397,6 +431,7 @@ export class FlowsService {
     ip?: string,
     schoolCode?: string,
     admissionNo?: string,
+    vendorCode?: string,
   ): Promise<{ ok: true; cooldownSeconds: number; mobileMasked: string; devCode?: string } | { ok: false; code: string; message: string }> {
     const found = await this.lookupByIdentifier(identifier);
     if (!found) {
@@ -406,6 +441,10 @@ export class FlowsService {
     // §D-021: same school-scope authenticator as the password path. A mismatch
     // returns the generic invalid so no oracle is leaked.
     if (!(await this.schoolScopeValid(found.row, schoolCode, admissionNo))) {
+      return { ok: false, code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID };
+    }
+    // §D-021 vendor authenticator — same generic-invalid discipline.
+    if (!(await this.vendorScopeValid(found.row, vendorCode))) {
       return { ok: false, code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID };
     }
     const mobile = found.kind === 'mobile' ? normalizeIdentifier(identifier).value : await this.mobileForUser(found.row.id);
@@ -430,6 +469,7 @@ export class FlowsService {
     meta: { ip?: string; userAgent?: string },
     schoolCode?: string,
     admissionNo?: string,
+    vendorCode?: string,
   ): Promise<{ mfaRequired: false; accessToken: string; refreshToken: string; role: string; userId: string } | { mfaRequired: true; challenge: string }> {
     const found = await this.lookupByIdentifier(identifier);
     if (!found) {
@@ -437,6 +477,10 @@ export class FlowsService {
     }
     // §D-021: same school-scope authenticator as the password path.
     if (!(await this.schoolScopeValid(found.row, schoolCode, admissionNo))) {
+      throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
+    }
+    // §D-021 vendor authenticator — same generic-invalid discipline.
+    if (!(await this.vendorScopeValid(found.row, vendorCode))) {
       throw new UnauthorizedException({ code: 'AUTH_INVALID', message: LOGIN_GENERIC_INVALID });
     }
     const mobile = found.kind === 'mobile' ? normalizeIdentifier(identifier).value : await this.mobileForUser(found.row.id);

@@ -93,6 +93,7 @@ export class AuthController {
         meta,
         dto.schoolCode,
         dto.admissionNo,
+        dto.vendorCode,
       );
     }
     return this.auth.login(dto, meta);

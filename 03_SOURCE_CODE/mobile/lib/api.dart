@@ -147,6 +147,7 @@ class Api {
     String password, {
     String? schoolCode,
     String? admissionNo,
+    String? vendorCode,
   }) async {
     final r = await _post('/auth/login', {
       'identifier': identifier,
@@ -155,6 +156,8 @@ class Api {
         'schoolCode': schoolCode.trim(),
       if (admissionNo != null && admissionNo.trim().isNotEmpty)
         'admissionNo': admissionNo.trim(),
+      if (vendorCode != null && vendorCode.trim().isNotEmpty)
+        'vendorCode': vendorCode.trim(),
     });
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
@@ -738,6 +741,7 @@ class Api {
     String identifier, {
     String? schoolCode,
     String? admissionNo,
+    String? vendorCode,
   }) async {
     final r = await _post('/auth/otp/login/request', {
       'identifier': identifier,
@@ -745,6 +749,8 @@ class Api {
         'schoolCode': schoolCode.trim(),
       if (admissionNo != null && admissionNo.trim().isNotEmpty)
         'admissionNo': admissionNo.trim(),
+      if (vendorCode != null && vendorCode.trim().isNotEmpty)
+        'vendorCode': vendorCode.trim(),
     });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
@@ -762,6 +768,7 @@ class Api {
     String otp, {
     String? schoolCode,
     String? admissionNo,
+    String? vendorCode,
   }) async {
     final r = await _post('/auth/otp/login/verify', {
       'identifier': identifier,
@@ -770,6 +777,8 @@ class Api {
         'schoolCode': schoolCode.trim(),
       if (admissionNo != null && admissionNo.trim().isNotEmpty)
         'admissionNo': admissionNo.trim(),
+      if (vendorCode != null && vendorCode.trim().isNotEmpty)
+        'vendorCode': vendorCode.trim(),
     });
     if (r.statusCode == 200) {
       final b = jsonDecode(r.body);
