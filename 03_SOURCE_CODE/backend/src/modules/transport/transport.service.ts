@@ -86,6 +86,31 @@ export class TransportService {
     return r.rows[0]?.id ?? null;
   }
 
+  /** TASK-1: transport administration (bind a driver, assign a student) is a
+   *  school-authority power. Driver / Staff / Coordinator / Teacher / Student /
+   *  Parent → 403. super_admin bypasses. */
+  private assertTransportAdmin(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (!user || !['school_admin', 'super_principal', 'admin'].includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the Principal, Super Principal, Owner or admin may manage transport (TASK-1)',
+      });
+    }
+  }
+
+  /** TASK-1: live location report is a driver / school-authority action.
+   *  Staff / Coordinator / Teacher / Student / Parent → 403. super_admin bypasses. */
+  private assertTransportLocation(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (!user || !['driver', 'school_admin', 'super_principal', 'admin'].includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only a driver or a school authority may report transport location (TASK-1)',
+      });
+    }
+  }
+
   /** Does the caller's role hold the given permission key? (no bypass) */
   private async roleHolds(user: AuthedUser, key: string, db: Db): Promise<boolean> {
     const r = await db.query(
@@ -136,6 +161,7 @@ export class TransportService {
    *   non-driver:  client-scoped path — body driverId must belong to the caller's school.
    */
   async report(user: AuthedUser, dto: ReportLocationDto, reqDb?: PoolClient) {
+    this.assertTransportLocation(user);
     const db: Db = reqDb ?? this.pool;
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
@@ -362,6 +388,7 @@ export class TransportService {
    * school (C22 — no cross-campus). Empty-not-leak: another school's driver -> 404. Audited.
    */
   async bindDriver(user: AuthedUser, driverId: string, dto: BindDriverDto, reqDb?: PoolClient) {
+    this.assertTransportAdmin(user);
     const db: Db = reqDb ?? this.pool;
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
@@ -396,6 +423,7 @@ export class TransportService {
    * per student (partial unique index idx_student_transport_one_active). Audited.
    */
   async assignStudent(user: AuthedUser, studentId: string, dto: AssignStudentDto, reqDb?: PoolClient) {
+    this.assertTransportAdmin(user);
     const db: Db = reqDb ?? this.pool;
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
