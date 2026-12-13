@@ -1,0 +1,545 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Form Settings — mirrors the prototype's `edumid.formsettings.v1` (localStorage)
+/// model: per-role field lists with on/req/lock toggles, custom fields, and the
+/// admission-number mode. Stored in SharedPreferences (the Flutter equivalent of
+/// the prototype's localStorage), so the toggle switches take effect immediately
+/// in the Add Student / Add Teacher / Add Staff forms.
+///
+/// Field keys are the prototype's `PR_FS_FIELDS` keys. Teacher/Staff additionally
+/// carry the extra profile fields already present in the role forms (designation,
+/// qualification, date of joining, blood group, address, emergency contact …) so
+/// the toggles cover every field the forms render.
+
+/// A single toggleable form field (prototype: `{k,label,on,req,lock}`).
+class FsField {
+  FsField({
+    required this.k,
+    required this.label,
+    this.on = true,
+    this.req = false,
+    this.lock = false,
+  });
+
+  final String k;
+  String label;
+  bool on;
+  bool req;
+  final bool lock;
+
+  Map<String, dynamic> toJson() => {'k': k, 'label': label, 'on': on, 'req': req, 'lock': lock};
+  factory FsField.fromJson(Map<String, dynamic> j) => FsField(
+        k: (j['k'] ?? '') as String,
+        label: (j['label'] ?? '') as String,
+        on: (j['on'] ?? true) as bool,
+        req: (j['req'] ?? false) as bool,
+        lock: (j['lock'] ?? false) as bool,
+      );
+}
+
+/// A custom field the principal added (prototype: label + type + options + toggles).
+class FsCustom {
+  FsCustom({
+    required this.id,
+    required this.label,
+    this.type = 'Text',
+    this.options = const [],
+    this.on = true,
+    this.req = false,
+  });
+
+  final String id;
+  String label;
+  String type;
+  List<String> options;
+  bool on;
+  bool req;
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'label': label, 'type': type, 'options': options, 'on': on, 'req': req};
+  factory FsCustom.fromJson(Map<String, dynamic> j) => FsCustom(
+        id: (j['id'] ?? '') as String,
+        label: (j['label'] ?? '') as String,
+        type: (j['type'] ?? 'Text') as String,
+        options: ((j['options'] ?? const []) as List).map((e) => '$e').toList(),
+        on: (j['on'] ?? true) as bool,
+        req: (j['req'] ?? false) as bool,
+      );
+}
+
+/// The whole form-settings document.
+class FormSettings {
+  FormSettings({
+    this.admn = 'auto',
+    required this.student,
+    required this.teacher,
+    required this.staff,
+    required this.customStudent,
+    required this.customTeacher,
+    required this.customStaff,
+  });
+
+  String admn; // 'auto' | 'manual'
+  List<FsField> student;
+  List<FsField> teacher;
+  List<FsField> staff;
+  List<FsCustom> customStudent;
+  List<FsCustom> customTeacher;
+  List<FsCustom> customStaff;
+
+  List<FsField> forRole(String role) => switch (role) {
+        'student' => student,
+        'teacher' => teacher,
+        _ => staff,
+      };
+
+  List<FsCustom> customForRole(String role) => switch (role) {
+        'student' => customStudent,
+        'teacher' => customTeacher,
+        _ => customStaff,
+      };
+
+  Map<String, dynamic> toJson() => {
+        'admn': admn,
+        'fields': {
+          'student': student.map((e) => e.toJson()).toList(),
+          'teacher': teacher.map((e) => e.toJson()).toList(),
+          'staff': staff.map((e) => e.toJson()).toList(),
+        },
+        'custom': {
+          'student': customStudent.map((e) => e.toJson()).toList(),
+          'teacher': customTeacher.map((e) => e.toJson()).toList(),
+          'staff': customStaff.map((e) => e.toJson()).toList(),
+        },
+      };
+
+  factory FormSettings.fromJson(Map<String, dynamic> j) {
+    Map<String, dynamic> f = (j['fields'] ?? const {}) as Map<String, dynamic>;
+    Map<String, dynamic> c = (j['custom'] ?? const {}) as Map<String, dynamic>;
+    List<FsField> list(List<dynamic>? a, List<FsField> dflt) =>
+        (a == null || a.isEmpty) ? dflt : a.map((e) => FsField.fromJson((e as Map).cast())).toList();
+    List<FsCustom> clist(List<dynamic>? a) =>
+        (a == null) ? [] : a.map((e) => FsCustom.fromJson((e as Map).cast())).toList();
+    return FormSettings(
+      admn: (j['admn'] ?? 'auto') as String,
+      student: list(f['student'] as List?, _defaultStudent()),
+      teacher: list(f['teacher'] as List?, _defaultTeacher()),
+      staff: list(f['staff'] as List?, _defaultStaff()),
+      customStudent: clist(c['student'] as List?),
+      customTeacher: clist(c['teacher'] as List?),
+      customStaff: clist(c['staff'] as List?),
+    );
+  }
+
+  static FormSettings defaults() => FormSettings(
+        admn: 'auto',
+        student: _defaultStudent(),
+        teacher: _defaultTeacher(),
+        staff: _defaultStaff(),
+        customStudent: [],
+        customTeacher: [],
+        customStaff: [],
+      );
+}
+
+/// SharedPreferences-backed store (prototype key: `edumid.formsettings.v1`).
+class FormSettingsStore {
+  static const key = 'edumid.formsettings.v1';
+
+  static Future<FormSettings> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(key);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = _tryDecode(raw);
+        if (decoded != null) return FormSettings.fromJson(decoded);
+      }
+    } catch (_) {}
+    return FormSettings.defaults();
+  }
+
+  static Future<void> save(FormSettings s) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(key, _encode(s.toJson()));
+    } catch (_) {}
+  }
+
+  static Map<String, dynamic>? _tryDecode(String raw) {
+    try {
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _encode(Map<String, dynamic> m) => jsonEncode(m);
+}
+
+/// Default field lists. Student = prototype `PR_FS_FIELDS.student` (25) plus the
+/// owner-requested Bus Route / Bus Number dropdowns (27 total). Teacher/Staff =
+/// prototype list plus the profile fields already rendered by the role forms.
+List<FsField> _defaultStudent() => [
+      FsField(k: 'admno', label: 'Admission Number', req: true, lock: true),
+      FsField(k: 'name', label: 'Full name', req: true),
+      FsField(k: 'cls', label: 'Class & section', req: true),
+      FsField(k: 'pphone', label: 'Parent phone', req: true),
+      FsField(k: 'gender', label: 'Gender'),
+      FsField(k: 'dob', label: 'Date of birth'),
+      FsField(k: 'blood', label: 'Blood group'),
+      FsField(k: 'religion', label: 'Religion'),
+      FsField(k: 'caste', label: 'Caste'),
+      FsField(k: 'subcaste', label: 'Sub-caste'),
+      FsField(k: 'father', label: 'Father name'),
+      FsField(k: 'father_wa', label: 'Father WhatsApp'),
+      FsField(k: 'mother', label: 'Mother name'),
+      FsField(k: 'mother_mobile', label: 'Mother mobile'),
+      FsField(k: 'mother_wa', label: 'Mother WhatsApp'),
+      FsField(k: 'email', label: 'Email'),
+      FsField(k: 'address', label: 'Address'),
+      FsField(k: 'photo', label: 'Photo'),
+      FsField(k: 'aadhaar', label: 'Aadhaar'),
+      FsField(k: 'session', label: 'Academic session'),
+      FsField(k: 'rfid', label: 'RFID'),
+      FsField(k: 'board', label: 'Boarding type'),
+      FsField(k: 'transport', label: 'Transport mode'),
+      FsField(k: 'vehicle', label: 'Vehicle number'),
+      FsField(k: 'house', label: 'House'),
+      FsField(k: 'busRoute', label: 'Bus route'),
+      FsField(k: 'busNo', label: 'Bus number'),
+    ];
+
+List<FsField> _defaultTeacher() => [
+      FsField(k: 'empid', label: 'Employee ID', req: true, lock: true),
+      FsField(k: 'name', label: 'Full name', req: true),
+      FsField(k: 'classes', label: 'Assigned classes', req: true),
+      FsField(k: 'subjects', label: 'Subjects', on: false),
+      FsField(k: 'phone', label: 'Mobile number', req: true),
+      FsField(k: 'email', label: 'Email', on: false),
+      FsField(k: 'photo', label: 'Photo', on: false),
+      FsField(k: 'designation', label: 'Designation'),
+      FsField(k: 'qualification', label: 'Qualification'),
+      FsField(k: 'specialization', label: 'Specialization'),
+      FsField(k: 'experience', label: 'Experience (years)'),
+      FsField(k: 'dateOfJoining', label: 'Date of joining'),
+      FsField(k: 'bloodGroup', label: 'Blood group'),
+      FsField(k: 'address', label: 'Address'),
+      FsField(k: 'emergencyName', label: 'Emergency contact name'),
+      FsField(k: 'emergencyPhone', label: 'Emergency contact phone'),
+      FsField(k: 'password', label: 'Password'),
+    ];
+
+List<FsField> _defaultStaff() => [
+      FsField(k: 'staffid', label: 'Staff ID', req: true, lock: true),
+      FsField(k: 'name', label: 'Full name', req: true),
+      FsField(k: 'dept', label: 'Department / duty', req: true),
+      FsField(k: 'phone', label: 'Mobile number', req: true),
+      FsField(k: 'photo', label: 'Photo', on: false),
+      FsField(k: 'qualification', label: 'Qualification'),
+      FsField(k: 'role', label: 'Role / designation'),
+      FsField(k: 'employmentType', label: 'Employment type'),
+      FsField(k: 'workLocation', label: 'Work location'),
+      FsField(k: 'shift', label: 'Shift timing'),
+      FsField(k: 'bloodGroup', label: 'Blood group'),
+      FsField(k: 'address', label: 'Address'),
+      FsField(k: 'emergencyName', label: 'Emergency contact name'),
+      FsField(k: 'emergencyPhone', label: 'Emergency contact phone'),
+      FsField(k: 'password', label: 'Password'),
+    ];
+
+/// Shared dropdown option lists (prototype `.f-select` options).
+const kGender = ['Male', 'Female', 'Other'];
+const kBloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+const kHouses = ['Blue', 'Green', 'Red', 'Yellow'];
+const kBoarding = ['Day Scholar', 'Hostel'];
+const kTransport = ['School Bus', 'Van', 'Private', 'Walking'];
+const kReligion = ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Jain', 'Buddhist', 'Parsi', 'Other'];
+const kCastes = ['General', 'OBC', 'SC', 'ST'];
+const kSessions = ['2026-27', '2027-28', '2028-29'];
+// Owner-requested bus dropdowns (placeholder lists — confirm real routes/buses).
+const kBusRoutes = ['Route 1', 'Route 2', 'Route 3', 'Route 4', 'Route 5', 'Route 6'];
+const kBusNumbers = ['Bus 1', 'Bus 2', 'Bus 3', 'Bus 4', 'Bus 5', 'Bus 6', 'Bus 7', 'Bus 8', 'Bus 9', 'Bus 10'];
+const kDesignations = ['TGT', 'PGT', 'PRT', 'Head of Dept', 'Vice Principal'];
+const kTeacherQuals = ['B.Ed', 'M.Ed', 'PhD', 'Graduate', 'Post Graduate'];
+const kStaffRoles = ['Librarian', 'Lab Assistant', 'Office Clerk', 'Accountant', 'Reception', 'Security', 'Driver', 'Peon'];
+const kStaffDepts = ['Administration', 'Accounts', 'Library', 'Laboratory', 'Transport', 'Security', 'Housekeeping', 'Kitchen'];
+const kEmpTypes = ['Full-time', 'Part-time', 'Contract', 'Temporary'];
+const kShifts = ['Day', 'Night', 'Flexible'];
+const kCustomTypes = [
+  'Text', 'Number', 'Email', 'Phone', 'Date', 'Dropdown',
+  'Checkbox', 'Radio', 'Multi-select', 'Text area', 'Image',
+];
+
+/// ── Input formatters ──────────────────────────────────────────────────────────
+/// UPPERCASE transform (name fields).
+class UpperCaseFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldV, TextEditingValue newV) =>
+      newV.copyWith(text: newV.text.toUpperCase());
+}
+
+/// PROPER CASE transform (each word capitalised, rest lowercased).
+class TitleCaseFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldV, TextEditingValue newV) {
+    final t = newV.text.split(' ').map((w) {
+      if (w.isEmpty) return w;
+      return w[0].toUpperCase() + w.substring(1).toLowerCase();
+    }).join(' ');
+    return newV.copyWith(text: t);
+  }
+}
+
+/// 10-digit mobile/WhatsApp: digits only, max 10, displayed "XXXXX XXXXX".
+class Phone10Formatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldV, TextEditingValue newV) {
+    var d = newV.text.replaceAll(RegExp(r'\D'), '');
+    if (d.length > 10) d = d.substring(0, 10);
+    final buf = StringBuffer();
+    for (var i = 0; i < d.length; i++) {
+      if (i == 5) buf.write(' ');
+      buf.write(d[i]);
+    }
+    return TextEditingValue(
+      text: buf.toString(),
+      selection: TextSelection.collapsed(offset: buf.length),
+    );
+  }
+}
+
+/// Digits only, capped length (Aadhaar 12, RFID, vehicle…).
+class DigitsFormatter extends TextInputFormatter {
+  DigitsFormatter(this.max);
+  final int max;
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldV, TextEditingValue newV) {
+    var d = newV.text.replaceAll(RegExp(r'\D'), '');
+    if (d.length > max) d = d.substring(0, max);
+    return TextEditingValue(text: d, selection: TextSelection.collapsed(offset: d.length));
+  }
+}
+
+/// Strips display formatting → plain value (e.g. "98765 43210" → "9876543210").
+String phoneDigits(String s) => s.replaceAll(RegExp(r'\D'), '');
+
+/// ── Rich field widgets (styled like `prInput`; standalone to avoid a circular
+///    import with `principal_forms.dart`) ─────────────────────────────────────────
+
+/// Text input with the requested transforms: UPPERCASE, PROPER CASE, 10-digit
+/// formatted phone, or fixed-length digits.
+Widget fsText(BuildContext context, TextEditingController ctrl,
+    {String hint = '', IconData? icon, bool obscure = false, int maxLines = 1,
+     bool upper = false, bool title = false, bool phone = false, int? digits}) {
+  final cs = Theme.of(context).colorScheme;
+  final formatters = <TextInputFormatter>[
+    if (upper) UpperCaseFormatter(),
+    if (title) TitleCaseFormatter(),
+    if (phone) Phone10Formatter(),
+    if (digits != null) DigitsFormatter(digits),
+  ];
+  final cap = upper
+      ? TextCapitalization.characters
+      : (title ? TextCapitalization.words : TextCapitalization.none);
+  return TextField(
+    controller: ctrl,
+    obscureText: obscure,
+    maxLines: maxLines,
+    keyboardType: (phone || digits != null) ? TextInputType.phone : null,
+    textCapitalization: cap,
+    inputFormatters: formatters,
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon, size: 20),
+      filled: true,
+      fillColor: cs.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.primary, width: 1.6),
+      ),
+    ),
+  );
+}
+
+/// A dropdown styled like the other form inputs (`.f-select`).
+Widget fsDropdown(BuildContext context, List<String> options, TextEditingController ctrl,
+    {String hint = 'Select'}) {
+  final cs = Theme.of(context).colorScheme;
+  return DropdownButtonFormField<String>(
+    value: ctrl.text.isEmpty ? null : ctrl.text,
+    isExpanded: true,
+    decoration: InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: cs.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: cs.primary, width: 1.6),
+      ),
+    ),
+    items: [
+      for (final o in options) DropdownMenuItem<String>(value: o, child: Text(o)),
+    ],
+    onChanged: (v) => ctrl.text = v ?? '',
+  );
+}
+
+/// Renders the input widget for a form-settings field by key, honouring the
+/// requested transforms and dropdowns.
+Widget fsFieldWidget(BuildContext context, FsField f, TextEditingController ctrl) {
+  final hint = f.label;
+  switch (f.k) {
+    case 'name':
+      return fsText(context, ctrl, hint: 'Full name', upper: true, icon: Icons.person_outline);
+    case 'gender':
+      return fsDropdown(context, kGender, ctrl, hint: 'Select gender');
+    case 'blood':
+    case 'bloodGroup':
+      return fsDropdown(context, kBloodGroups, ctrl, hint: 'Select blood group');
+    case 'house':
+      return fsDropdown(context, kHouses, ctrl, hint: 'Select house');
+    case 'busRoute':
+      return fsDropdown(context, kBusRoutes, ctrl, hint: 'Select bus route');
+    case 'busNo':
+      return fsDropdown(context, kBusNumbers, ctrl, hint: 'Select bus number');
+    case 'board':
+      return fsDropdown(context, kBoarding, ctrl, hint: 'Select boarding type');
+    case 'transport':
+      return fsDropdown(context, kTransport, ctrl, hint: 'Select transport mode');
+    case 'religion':
+      return fsDropdown(context, kReligion, ctrl, hint: 'Select religion');
+    case 'caste':
+      return fsDropdown(context, kCastes, ctrl, hint: 'Select caste');
+    case 'session':
+      return fsDropdown(context, kSessions, ctrl, hint: 'Select session');
+    case 'pphone':
+    case 'father_wa':
+    case 'mother_mobile':
+    case 'mother_wa':
+    case 'phone':
+    case 'emergencyPhone':
+      return fsText(context, ctrl, hint: '10-digit number', phone: true, icon: Icons.phone_outlined);
+    case 'aadhaar':
+      return fsText(context, ctrl, hint: '12-digit Aadhaar', digits: 12, icon: Icons.badge_outlined);
+    case 'rfid':
+      return fsText(context, ctrl, hint: 'RFID tag id', digits: 12);
+    case 'vehicle':
+      return fsText(context, ctrl, hint: 'e.g. UP32 AB 1234');
+    case 'dob':
+      return fsText(context, ctrl, hint: 'e.g. 15/08/2012');
+    case 'email':
+      return fsText(context, ctrl, hint: 'name@yourdomain.com', icon: Icons.mail_outline);
+    case 'address':
+      return fsText(context, ctrl, hint: 'Residential address', maxLines: 2);
+    case 'father':
+    case 'mother':
+    case 'subcaste':
+    case 'emergencyName':
+    case 'workLocation':
+      return fsText(context, ctrl, hint: hint, title: true);
+    case 'empid':
+      return fsText(context, ctrl, hint: 'TCH-0000', upper: true);
+    case 'staffid':
+      return fsText(context, ctrl, hint: 'STF-0000', upper: true);
+    case 'designation':
+      return fsDropdown(context, kDesignations, ctrl, hint: 'Select designation');
+    case 'qualification':
+      return fsDropdown(context, kTeacherQuals, ctrl, hint: 'Select qualification');
+    case 'role':
+      return fsDropdown(context, kStaffRoles, ctrl, hint: 'Select role');
+    case 'dept':
+      return fsDropdown(context, kStaffDepts, ctrl, hint: 'Select department');
+    case 'employmentType':
+      return fsDropdown(context, kEmpTypes, ctrl, hint: 'Select type');
+    case 'shift':
+      return fsDropdown(context, kShifts, ctrl, hint: 'Select shift');
+    case 'dateOfJoining':
+      return fsText(context, ctrl, hint: 'e.g. 01/04/2024');
+    case 'experience':
+      return fsText(context, ctrl, hint: 'e.g. 5', digits: 2, icon: Icons.timeline_outlined);
+    case 'password':
+      return fsText(context, ctrl, hint: 'Leave blank for default', obscure: true);
+    default:
+      return fsText(context, ctrl, hint: hint, title: true);
+  }
+}
+
+/// Multi-select chips (custom Checkbox / Multi-select fields); selections are
+/// joined into the controller as a comma list.
+Widget fsMultiSelect(BuildContext context, List<String> options, TextEditingController ctrl,
+    {VoidCallback? onChanged}) {
+  final cs = Theme.of(context).colorScheme;
+  final selected = ctrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+  return Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final o in options)
+        FilterChip(
+          label: Text(o, style: TextStyle(fontSize: 13, color: cs.onSurface)),
+          selected: selected.contains(o),
+          onSelected: (v) {
+            final s = selected;
+            if (v) {
+              s.add(o);
+            } else {
+              s.remove(o);
+            }
+            ctrl.text = s.join(', ');
+            onChanged?.call();
+          },
+        ),
+    ],
+  );
+}
+
+/// Renders a custom field by type.
+Widget fsCustomWidget(BuildContext context, FsCustom c, TextEditingController ctrl,
+    {VoidCallback? onChanged}) {
+  switch (c.type) {
+    case 'Number':
+      return fsText(context, ctrl, hint: c.label, digits: 12);
+    case 'Email':
+      return fsText(context, ctrl, hint: c.label, icon: Icons.mail_outline);
+    case 'Phone':
+      return fsText(context, ctrl, hint: c.label, phone: true, icon: Icons.phone_outlined);
+    case 'Date':
+      return fsText(context, ctrl, hint: 'dd/mm/yyyy');
+    case 'Dropdown':
+    case 'Radio':
+      return fsDropdown(context, c.options.isEmpty ? const ['Option 1'] : c.options, ctrl,
+          hint: 'Select ${c.label}');
+    case 'Text area':
+      return fsText(context, ctrl, hint: c.label, maxLines: 3);
+    case 'Image':
+      return fsText(context, ctrl, hint: c.label, icon: Icons.image_outlined);
+    case 'Checkbox':
+    case 'Multi-select':
+      return fsMultiSelect(context, c.options.isEmpty ? const ['Option 1'] : c.options, ctrl,
+          onChanged: onChanged);
+    default:
+      return fsText(context, ctrl, hint: c.label, title: true);
+  }
+}

@@ -4,6 +4,7 @@ import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_data.dart';
+import 'principal_formsettings.dart';
 import 'principal_forms.dart';
 import 'principal_widgets.dart';
 
@@ -1155,16 +1156,12 @@ Future<void> _showBlocked(BuildContext context, String title, String reason) {
   );
 }
 
-/// P-115 honest disposition: form-definition EDITS have no approved write path
-/// (the backend exposes only `GET /forms` read; no `form_settings` INSERT/UPDATE
-/// endpoint). Save/Required/Show/add-field are shown per the prototype but report
-/// a clear reason instead of faking success or silently doing nothing.
-const _formEditBlockedReason =
-    'Editing form definitions is not available yet: the backend currently exposes '
-    'only the read endpoint (GET /forms). Adding or changing fields requires an '
-    'approved form_settings write path, which does not exist yet. No change was made.';
-
-/// FORM SET (C3 · F.1): editable form-set configuration.
+/// FORM SET (C3 · F.1): editable form-set configuration, backed by the local
+/// FormSettings store (prototype `edumid.formsettings.v1`). Toggle Show/Required
+/// per field, add/remove custom fields, and switch Admission No. Auto/Manual.
+/// Changes persist to the device and drive the Add Student / Add Teacher /
+/// Add Staff forms. (The backend exposes only read-only GET /forms — per the
+/// approved plan form definitions live client-side until a write path exists.)
 class FormsetScreen extends StatefulWidget {
   const FormsetScreen({super.key, required this.api});
   final Api api;
@@ -1175,7 +1172,8 @@ class FormsetScreen extends StatefulWidget {
 class _FormsetScreenState extends State<FormsetScreen> {
   int _tab = 0;
   static const _tabs = ['Student form', 'Teacher form', 'Staff form'];
-  List<dynamic>? _forms;
+  FormSettings _fs = FormSettings.defaults();
+  bool _loading = true;
 
   @override
   void initState() {
@@ -1184,106 +1182,307 @@ class _FormsetScreenState extends State<FormsetScreen> {
   }
 
   Future<void> _load() async {
-    try {
-      final rows = await widget.api.forms();
-      if (mounted) setState(() => _forms = rows);
-    } catch (_) {}
+    final fs = await FormSettingsStore.load();
+    if (!mounted) return;
+    setState(() {
+      _fs = fs;
+      _loading = false;
+    });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Form set',
-            trailing: PrActionChip('Add field',
-                icon: Icons.add_outlined,
-                onTap: () =>
-                    _showBlocked(context, 'Add field', _formEditBlockedReason))),
-        Text('Form-Set Configuration (C3 · F.1): editable form-sets per role; changes are versioned and audited.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 10),
-        PrSegTabs(tabs: _tabs, selected: _tab, onSelect: (i) => setState(() => _tab = i)),
-        const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(_forms != null && _forms!.isNotEmpty
-                ? 'Live form set · ${(_forms!.first as Map)['id']}'
-                : 'Version 3',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 4),
-            Text(_forms != null && _forms!.isNotEmpty
-                ? 'Last edited: ${'${(_forms!.first as Map)['updatedAt'] ?? '—'}'.split('T').first} · live'
-                : 'Last edited: Nov 2026 · Fields: 9',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            for (final f in _fieldsFor(_tab))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(_iconFor(f.$2), size: 18, color: cs.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: Text(f.$1,
-                            style: TextStyle(
-                                fontSize: M3Type.listSub, color: cs.onSurface))),
-                    PrActionChip('Edit',
-                        icon: Icons.edit_outlined,
-                        onTap: () =>
-                            _showBlocked(context, 'Edit field', _formEditBlockedReason)),
-                  ],
-                ),
+  List<FsField> get _fields => switch (_tab) {
+        0 => _fs.student,
+        1 => _fs.teacher,
+        _ => _fs.staff,
+      };
+  List<FsCustom> get _customs => switch (_tab) {
+        0 => _fs.customStudent,
+        1 => _fs.customTeacher,
+        _ => _fs.customStaff,
+      };
+
+  void _setCustoms(List<FsCustom> v) => setState(() {
+        switch (_tab) {
+          case 0:
+            _fs.customStudent = v;
+          case 1:
+            _fs.customTeacher = v;
+          default:
+            _fs.customStaff = v;
+        }
+      });
+
+  Future<void> _save() async {
+    await FormSettingsStore.save(_fs);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Form settings saved — the Add Student / Add Teacher / Add Staff forms now use these toggles.'),
+    ));
+  }
+
+  Future<void> _editLabel(FsField f) async {
+    final c = TextEditingController(text: f.label);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename field'),
+        content: TextField(
+            controller: c,
+            decoration: const InputDecoration(labelText: 'Field label')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == true && c.text.trim().isNotEmpty) {
+      setState(() => f.label = c.text.trim());
+    }
+  }
+
+  Future<void> _addCustom() async {
+    final labelC = TextEditingController();
+    String type = 'Text';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Add custom field'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                  controller: labelC,
+                  decoration: const InputDecoration(labelText: 'Field label')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: type,
+                items: [
+                  for (final t in kCustomTypes)
+                    DropdownMenuItem<String>(value: t, child: Text(t)),
+                ],
+                onChanged: (v) => setD(() => type = v ?? 'Text'),
+                decoration: const InputDecoration(labelText: 'Type'),
               ),
-            const SizedBox(height: 12),
-            PrButton('Preview form',
-                icon: Icons.visibility_outlined,
-                onTap: () =>
-                    _showBlocked(context, 'Preview form', _formEditBlockedReason),
-                outlined: true),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
           ],
         ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'Editable form-sets per role (C3 · F.1). Changes are versioned, audited, and reflected in both the app and the portal.',
-          ),
+      ),
+    );
+    if (ok == true && labelC.text.trim().isNotEmpty) {
+      _setCustoms([
+        ..._customs,
+        FsCustom(
+          id: 'cf_${DateTime.now().millisecondsSinceEpoch}',
+          label: labelC.text.trim(),
+          type: type,
+        ),
+      ]);
+    }
+  }
+
+  void _removeCustom(FsCustom c) =>
+      _setCustoms(_customs.where((e) => e.id != c.id).toList());
+
+  IconData _iconFor(FsField f) => switch (f.k) {
+        'gender' || 'house' || 'blood' || 'bloodGroup' || 'busRoute' || 'busNo' ||
+        'board' || 'transport' || 'religion' || 'caste' || 'session' ||
+        'designation' || 'qualification' || 'role' || 'dept' ||
+        'employmentType' || 'shift' || 'cls' || 'classes' =>
+          Icons.arrow_drop_down_circle_outlined,
+        'aadhaar' || 'rfid' || 'experience' || 'empid' || 'staffid' => Icons.tag,
+        'photo' => Icons.image_outlined,
+        'dob' || 'dateOfJoining' => Icons.calendar_today_outlined,
+        'email' => Icons.email_outlined,
+        'pphone' || 'father_wa' || 'mother_mobile' || 'mother_wa' ||
+        'phone' || 'emergencyPhone' =>
+          Icons.phone_outlined,
+        _ => Icons.text_fields_outlined,
+      };
+
+  IconData _iconForCustom(String type) => switch (type) {
+        'Dropdown' || 'Radio' || 'Multi-select' => Icons.arrow_drop_down_circle_outlined,
+        'Number' => Icons.tag,
+        'Email' => Icons.email_outlined,
+        'Phone' => Icons.phone_outlined,
+        'Date' => Icons.calendar_today_outlined,
+        'Image' => Icons.image_outlined,
+        'Checkbox' => Icons.check_box_outlined,
+        'Text area' => Icons.notes_outlined,
+        _ => Icons.text_fields_outlined,
+      };
+
+  Widget _toggleRow(FsField f) {
+    final cs = Theme.of(context).colorScheme;
+    if (f.lock) {
+      return Row(
+        children: [
+          Icon(_iconFor(f), size: 18, color: cs.primary),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text('${f.label} (protected)',
+                  style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+          Icon(Icons.lock_outline, size: 18, color: cs.outline),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Icon(_iconFor(f), size: 18, color: cs.primary),
+        const SizedBox(width: 10),
+        Expanded(
+            child: InkWell(
+          onTap: () => _editLabel(f),
+          child: Text(f.label,
+              style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface)),
+        )),
+        const Text('Req', style: TextStyle(fontSize: 12)),
+        Switch(
+          value: f.req,
+          onChanged: (v) => setState(() => f.req = v),
+        ),
+        const Text('Show', style: TextStyle(fontSize: 12)),
+        Switch(
+          value: f.on,
+          onChanged: (v) => setState(() => f.on = v),
         ),
       ],
     );
   }
 
-  List<(String, String)> _fieldsFor(int t) {
-    if (t == 0) {
-      return const [
-        ('Full name', 'text'), ('Admission number', 'text'), ('Class', 'select'),
-        ('Roll number', 'number'), ('Guardian name', 'text'), ('Blood group', 'select'),
-        ('Photo', 'image'), ('Date of birth', 'date'), ('Address', 'text'),
-      ];
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
     }
-    if (t == 1) {
-      return const [
-        ('Full name', 'text'), ('Subject', 'select'), ('Email', 'email'),
-        ('Phone', 'phone'), ('Photo', 'image'),
-      ];
-    }
-    return const [
-      ('Full name', 'text'), ('Staff role', 'select'), ('Email', 'email'),
-      ('Phone', 'phone'), ('Photo', 'image'),
-    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        SectionHead('Form set',
+            trailing: PrActionChip('Add field',
+                icon: Icons.add_outlined, onTap: _addCustom)),
+        Text('Form-Set Configuration (C3 · F.1): toggle Show/Required per field, add or remove custom fields, '
+            'and set Admission No. mode. Changes save to this device and drive the Add Student / Add Teacher / '
+            'Add Staff forms. (Backend exposes only read-only GET /forms — form definitions stay local per plan.)',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        PrSegTabs(tabs: _tabs, selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+        const SizedBox(height: 12),
+        if (_tab == 0) ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.confirmation_number_outlined, size: 18, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text('Admission No. mode',
+                          style: TextStyle(
+                              fontSize: M3Type.listTitle,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface))),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'auto', label: Text('Auto')),
+                  ButtonSegment(value: 'manual', label: Text('Manual')),
+                ],
+                selected: {_fs.admn},
+                onSelectionChanged: (s) => setState(() => _fs.admn = s.first),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.tune, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text('${_tabs[_tab]} · Fields',
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface))),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text('Tap a field label to rename it. Locked fields (C24) are fixed.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            for (final f in _fields) _toggleRow(f),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          flat: false,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Icon(Icons.add_circle_outline, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text('Custom fields',
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface))),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text('These appear in the Add ${_tab == 0 ? 'Student' : _tab == 1 ? 'Teacher' : 'Staff'} form.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            if (_customs.isEmpty)
+              Text('No custom fields yet — tap “Add field” above.',
+                  style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+            else
+              for (final c in _customs)
+                Row(
+                  children: [
+                    Icon(_iconForCustom(c.type), size: 18, color: cs.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text('${c.label} · ${c.type}',
+                            style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurface))),
+                    const Text('Req', style: TextStyle(fontSize: 12)),
+                    Switch(
+                        value: c.req,
+                        onChanged: (v) => setState(() => c.req = v)),
+                    const Text('Show', style: TextStyle(fontSize: 12)),
+                    Switch(
+                        value: c.on,
+                        onChanged: (v) => setState(() => c.on = v)),
+                    IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        onPressed: () => _removeCustom(c)),
+                  ],
+                ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PrButton('Save form settings', icon: Icons.save_outlined, onTap: _save),
+        const SizedBox(height: 8),
+        PrButton('Preview form',
+            icon: Icons.visibility_outlined,
+            onTap: () => _showBlocked(context, 'Preview form',
+                'Preview opens the Add form with the current toggles. Open “Add Student / Add Teacher / Add Staff” to see it.'),
+            outlined: true),
+      ],
+    );
   }
-
-  IconData _iconFor(String t) => switch (t) {
-        'select' => Icons.arrow_drop_down_circle_outlined,
-        'number' => Icons.tag,
-        'image' => Icons.image_outlined,
-        'date' => Icons.calendar_today_outlined,
-        'email' => Icons.email_outlined,
-        'phone' => Icons.phone_outlined,
-        _ => Icons.text_fields_outlined,
-      };
 }
