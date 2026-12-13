@@ -1377,23 +1377,29 @@ class Api {
     throw Exception('student/id-card/pdf ${r.statusCode} ${_errText(r)}');
   }
 
-  /// POST /corrections — raise a data correction as the SIGNED-IN student
-  /// (Type-2 reprint source; §20.8, owner ruling D6=A). Faithful port of the
-  /// prototype `stu-idc-correction`/`submit-correction` flow. GOTCHA:
-  /// `raised_by_role` MUST be `'student'` — the server default is `'parent'`,
-  /// which routes the D8 on/off gate through the PARENT channel instead of the
-  /// student one. `field` is the on-record field that is wrong (e.g.
-  /// `full_name`, `blood_group`, `class_section`, `date_of_birth`,
-  /// `guardian_name`, `attendance`). `oldValue` = the on-record value shown
-  /// today; `newValue` = the corrected value. Returns the created correction
-  /// row (status `pending`); throws with the server message on non-2xx
-  /// (403 CORRECTION_DISABLED when the school turned this role's channel off).
+  /// POST /corrections — raise a data correction (Type-2 reprint source;
+  /// §20.8, owner ruling D6=A). Faithful port of the prototype
+  /// `stu-idc-correction`/`submit-correction` flow. GOTCHA: the server default
+  /// for `raised_by_role` is `'parent'` (the corrections D8 gate reads
+  /// `dto.raised_by_role ?? 'parent'`), so a STUDENT submit MUST pass
+  /// `'student'` (this method's default) and a PARENT submit MUST pass
+  /// `'parent'` — otherwise the D8 on/off gate checks the WRONG channel
+  /// setting (studentCorrection vs parentCorrection). `field` is the
+  /// on-record field that is wrong (e.g. `full_name`, `blood_group`,
+  /// `class_section`, `date_of_birth`, `guardian_name`, `attendance` — or,
+  /// for the parent prototype's free-form categories, the category label
+  /// verbatim: the backend stores any non-empty string). `oldValue` = the
+  /// on-record value shown today; `newValue` = the corrected value. Returns
+  /// the created correction row (status `pending`); throws with the server
+  /// message on non-2xx (403 CORRECTION_DISABLED when the school turned this
+  /// role's channel off).
   Future<Map<String, dynamic>> raiseCorrection({
     required String studentId,
     required String field,
     String? oldValue,
     String? newValue,
     String? note,
+    String raisedByRole = 'student',
   }) async {
     final r = await _post('/corrections', {
       'student_id': studentId,
@@ -1401,7 +1407,7 @@ class Api {
       if (oldValue != null) 'old_value': oldValue,
       if (newValue != null) 'new_value': newValue,
       if (note != null) 'note': note,
-      'raised_by_role': 'student',
+      'raised_by_role': raisedByRole,
     });
     if (r.statusCode == 201 || r.statusCode == 200) {
       final body = jsonDecode(r.body);

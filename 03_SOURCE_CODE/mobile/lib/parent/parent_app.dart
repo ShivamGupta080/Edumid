@@ -213,8 +213,8 @@ class _ParentAppState extends State<ParentApp> {
       'bus' => ParentBusScreen(ward: w, actions: _actions, live: _live),
       'notifications' => ParentNotificationsLiveScreen(
           api: widget.api, onBlocked: _blocked),
-      'correction' =>
-        ParentCorrectionScreen(ward: w, actions: _actions, live: _live),
+      'correction' => ParentCorrectionScreen(
+          ward: w, actions: _actions, live: _live, api: widget.api),
       'attendance' => ParentAttendanceScreen(
           ward: w,
           wards: _wards,

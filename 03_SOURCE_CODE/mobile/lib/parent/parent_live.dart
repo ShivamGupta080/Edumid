@@ -299,6 +299,14 @@ class ParLiveController extends ChangeNotifier {
   // ── corrections (GET /parent/corrections) ────────────────────────────────
   List<Map<String, dynamic>> get corrections => _corrections;
 
+  /// Re-reads just the corrections list (used after a parent raises a new
+  /// correction request so the screen's "Previous requests" block reflects
+  /// it without a full [load]).
+  Future<void> refreshCorrections() async {
+    _corrections = await _safeList(() => api.parentCorrections());
+    notifyListeners();
+  }
+
   // ── notifications (GET /notifications) ───────────────────────────────────
   List<Map<String, dynamic>> get notifs => _notifs;
 

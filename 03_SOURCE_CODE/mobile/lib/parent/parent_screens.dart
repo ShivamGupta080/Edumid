@@ -863,21 +863,96 @@ class ParentBusScreen extends StatelessWidget {
 /* Screen: Correction Request                                          */
 /* ------------------------------------------------------------------ */
 
-class ParentCorrectionScreen extends StatelessWidget {
+class ParentCorrectionScreen extends StatefulWidget {
   const ParentCorrectionScreen(
-      {super.key, required this.ward, required this.actions, required this.live});
+      {super.key,
+      required this.ward,
+      required this.actions,
+      required this.live,
+      required this.api});
   final ParWard ward;
   final ParentActions actions;
   final ParLiveController live;
+  final Api api;
 
-  void _submit() {
-    actions.onBlocked(
-        'Submit correction request',
-        'no POST /parent/corrections submit endpoint — corrections are '
-            'read-only for the parent (GET /parent/corrections is live); the '
-            'student-record write that DOES exist (PATCH /api/school/students/'
-            ':id) is a @RequireScope(\'client\') school-role route, not parent. '
-            'Nothing was submitted or saved.');
+  @override
+  State<ParentCorrectionScreen> createState() => _ParentCorrectionScreenState();
+}
+
+class _ParentCorrectionScreenState extends State<ParentCorrectionScreen> {
+  String _cat = parCorrectionCats.first;
+  final _incorrectCtrl = TextEditingController();
+  final _correctCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _incorrectCtrl.dispose();
+    _correctCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Maps a prototype category to the on-record field key the D-40 student
+  /// flow uses. The backend enforces NO recognized set
+  /// (CreateCorrectionDto.field is a free `@IsString()`), so the categories
+  /// without a clear on-record key are sent verbatim — the wire accepts any
+  /// non-empty string.
+  static String _fieldKeyFor(String label) {
+    switch (label) {
+      case 'Student Name':
+        return 'full_name';
+      case 'Class / Section':
+        return 'class_section';
+      case 'Date of Birth':
+        return 'date_of_birth';
+      case 'Blood Group':
+        return 'blood_group';
+      case 'Parent/Guardian Name':
+        return 'guardian_name';
+      default:
+        return label;
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final incorrect = _incorrectCtrl.text.trim();
+    final correct = _correctCtrl.text.trim();
+    final desc = _descCtrl.text.trim();
+    if (correct.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Enter what the correct value should be.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.api.raiseCorrection(
+        studentId: widget.ward.id,
+        field: _fieldKeyFor(_cat),
+        oldValue: incorrect.isEmpty ? null : incorrect,
+        newValue: correct,
+        note: desc.isEmpty ? null : desc,
+        raisedByRole: 'parent',
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _incorrectCtrl.clear();
+        _correctCtrl.clear();
+        _descCtrl.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Correction request submitted — the school will review it.')));
+      await widget.live.refreshCorrections();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not submit: $e')));
+    }
   }
 
   @override
@@ -895,10 +970,10 @@ class ParentCorrectionScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(children: [
-            _field('Student Name', ward.name, readOnly: true),
-            _field('Admission Number', ward.admission, readOnly: true),
+            _field('Student Name', widget.ward.name, readOnly: true),
+            _field('Admission Number', widget.ward.admission, readOnly: true),
             DropdownButtonFormField<String>(
-              value: parCorrectionCats.first,
+              value: _cat,
               decoration: const InputDecoration(
                   labelText: 'Correction Category',
                   border: OutlineInputBorder()),
@@ -906,13 +981,15 @@ class ParentCorrectionScreen extends StatelessWidget {
                 for (final c in parCorrectionCats)
                   DropdownMenuItem(value: c, child: Text(c))
               ],
-              onChanged: (_) {},
+              onChanged: (v) => setState(() => _cat = v ?? _cat),
             ),
-            _field('Incorrect Information', '', hint: 'What is wrong right now'),
-            _field('Correct Information', '', hint: 'What it should be'),
+            _field('Incorrect Information', '', hint: 'What is wrong right now',
+                controller: _incorrectCtrl),
+            _field('Correct Information', '', hint: 'What it should be',
+                controller: _correctCtrl),
             _field('Correction Description', '',
                 hint: 'Explain the correction for the class teacher',
-                maxLines: 3),
+                maxLines: 3, controller: _descCtrl),
           ]),
         ),
       ),
@@ -927,13 +1004,14 @@ class ParentCorrectionScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 14),
-      PrButton('Submit correction request', icon: Icons.send, onTap: _submit),
+      PrButton('Submit correction request', icon: Icons.send,
+          onTap: _busy ? null : _submit),
       Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text('Previous requests', style: theme.textTheme.titleMedium),
       ),
       Card(
-        child: live.corrections.isEmpty
+        child: widget.live.corrections.isEmpty
             ? ListTile(
                 leading: const Icon(Icons.history),
                 title: const Text('No previous correction requests'),
@@ -942,7 +1020,7 @@ class ParentCorrectionScreen extends StatelessWidget {
                     'GET /parent/corrections.'),
               )
             : Column(children: [
-                for (final r in live.corrections)
+                for (final r in widget.live.corrections)
                   _correctionRow(theme, r),
               ]),
       ),
@@ -971,13 +1049,16 @@ class ParentCorrectionScreen extends StatelessWidget {
   }
 
   Widget _field(String label, String value,
-      {bool readOnly = false, String? hint, int maxLines = 1}) {
+      {bool readOnly = false,
+      String? hint,
+      int maxLines = 1,
+      TextEditingController? controller}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         readOnly: readOnly,
         maxLines: maxLines,
-        controller: TextEditingController(text: value),
+        controller: controller ?? TextEditingController(text: value),
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,

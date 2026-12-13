@@ -16,8 +16,9 @@ import 'package:edumid_app/teacher/teacher_screens.dart';
 ///     endpoint). The prototype's TData sample (Diya Patel / Priya Verma) never
 ///     renders.
 ///   • GAP 2 (§4.18 Parent) — ParentCorrectionScreen lists live
-///     GET /parent/corrections; the SUBMIT button honest-blocks with the exact
-///     reason 'no POST /parent/corrections submit endpoint'.
+///     GET /parent/corrections; the SUBMIT button POSTs to the live
+///     Api.raiseCorrection with raised_by_role='parent' (the §21.4 submit
+///     half) and refreshes the list — no honest-block, no fake success.
 ///   • GAP 3 (§4.8 Staff) — StaffStaffIdScreen is a LIVE profile screen
 ///     (GET /staff/me + GET /school/profile); the SData sample identity
 ///     (Anjali Deshmukh / Green Valley Public School) never renders; absent
@@ -75,6 +76,29 @@ class _StubApi implements Api {
   Future<List<dynamic>> parentCorrections() async {
     calls.add('parentCorrections');
     return corrections;
+  }
+
+  final List<Map<String, dynamic>> raiseCalls = [];
+
+  @override
+  Future<Map<String, dynamic>> raiseCorrection({
+    required String studentId,
+    required String field,
+    String? oldValue,
+    String? newValue,
+    String? note,
+    String raisedByRole = 'student',
+  }) async {
+    calls.add('raiseCorrection');
+    raiseCalls.add({
+      'studentId': studentId,
+      'field': field,
+      'oldValue': oldValue,
+      'newValue': newValue,
+      'note': note,
+      'raisedByRole': raisedByRole,
+    });
+    return {'id': 'cr-live', 'status': 'pending'};
   }
 
   @override
@@ -330,15 +354,15 @@ void main() {
       while (tester.takeException() != null) {}
     }
 
-    testWidgets('Submit honest-blocks with the EXACT no-POST reason',
+    testWidgets('Submit POSTs to raiseCorrection with raisedByRole=parent and '
+        'refreshes the live list (gap §4.18 closed — no honest-block)',
         (tester) async {
       final api = _StubApi()..corrections = [];
-      String? blockedReason;
       await pumpParent(tester, api, (c) => ParentCorrectionScreen(
             ward: liveParWard(c, c.wards.first),
-            actions: ParentActions(
-                onNav: _noop, onBlocked: (t, r) => blockedReason = r),
+            actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
             live: c,
+            api: api,
           ));
 
       expect(api.calls, contains('parentCorrections'),
@@ -346,14 +370,28 @@ void main() {
       expect(find.text('No previous correction requests'), findsOneWidget,
           reason: 'honest empty list state');
 
+      final preRefreshCount =
+          api.calls.where((x) => x == 'parentCorrections').length;
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Correct Information'), 'B+');
       await tapButton(tester, 'Submit correction request');
+      await tester.pumpAndSettle();
 
-      expect(blockedReason, isNotNull,
-          reason: 'Submit must honest-block (never a fake success)');
+      expect(api.raiseCalls.length, 1,
+          reason: 'the submit must POST exactly one correction');
+      expect(api.raiseCalls.first['raisedByRole'], 'parent',
+          reason: 'a parent submit MUST send raised_by_role=parent');
+      expect(api.raiseCalls.first['field'], 'full_name',
+          reason: "the default category 'Student Name' maps to 'full_name'");
       expect(
-          blockedReason,
-          contains('no POST /parent/corrections submit endpoint'),
-          reason: 'the exact honest-block reason must be named');
+          find.text('Correction request submitted — the school will review it.'),
+          findsOneWidget,
+          reason: 'a successful POST must show a success snackbar');
+      // The live corrections list is refreshed (GET /parent/corrections):
+      // exactly ONE more read than before the submit.
+      expect(api.calls.where((x) => x == 'parentCorrections').length,
+          preRefreshCount + 1,
+          reason: 'the live corrections list must be refreshed after a submit');
     });
 
     testWidgets('renders the LIVE correction row (no prototype CR-2087 leak)',
@@ -376,6 +414,7 @@ void main() {
             ward: liveParWard(c, c.wards.first),
             actions: const ParentActions(onNav: _noop, onBlocked: _noop2),
             live: c,
+            api: api,
           ));
 
       expect(api.calls, contains('parentCorrections'));
