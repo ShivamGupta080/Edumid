@@ -1,4 +1,5 @@
 import { buildVcardPage, INVALID_LINK_PAGE } from './vcard-page';
+import { VCARD_DESIGNS, themeFor } from './vcard-page-designs';
 
 /** A full-form staff bundle (every school-configurable detail filled). */
 function fullBundle() {
@@ -94,8 +95,9 @@ describe('buildVcardPage (public digital V-card page design)', () => {
     expect(html).toContain('edumid.in');
     expect(html).toContain('play.google.com/store/apps/details?id=com.edumid.edumid_app');
     expect(html).toContain('Tamper-proof ID');
-    // Design enhancement: the brand band carries the prototype's dot-grid texture.
-    expect(html).toContain('radial-gradient(rgba(255,255,255,.10) 1px');
+    // Design enhancement: the brand band carries the design's pattern texture
+    // (the school-brand fallback uses the dots pattern).
+    expect(html).toContain('radial-gradient(rgba(255,255,255,.32) 1.5px');
   });
 
   it('honest-empty: sections hide when the school config has no value', () => {
@@ -142,5 +144,63 @@ describe('buildVcardPage (public digital V-card page design)', () => {
   it('INVALID_LINK_PAGE is the friendly invalid-link page (HTTP 200 body)', () => {
     expect(INVALID_LINK_PAGE).toContain('Link invalid or expired');
     expect(INVALID_LINK_PAGE).toContain('<!doctype html>');
+  });
+});
+
+describe('parametrized 100-design V-Card system (t1–t100)', () => {
+  it('catalog: exactly 100 designs t1..t100, every one resolvable through themeFor', () => {
+    expect(VCARD_DESIGNS).toHaveLength(100);
+    expect(VCARD_DESIGNS[0].id).toBe('t1');
+    expect(VCARD_DESIGNS[99].id).toBe('t100');
+    expect(new Set(VCARD_DESIGNS.map((d) => d.id)).size).toBe(100);
+    for (const d of VCARD_DESIGNS) {
+      const t = themeFor(d.id, '');
+      expect(t.accent).toBe(d.pal.brand);
+      expect(t.accentDark).toBe(d.pal.dark);
+      expect(t.gold).toBe(d.pal.gold);
+      expect(t.shape).toBe(d.shape);
+      expect(t.layout).toBe(d.layout);
+      expect(t.pattern.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('restyles the WHOLE page: t1 and t50 render different palette, pattern and page background', () => {
+    const bundle = (tpl: string) => ({
+      data: {
+        kind: 'student',
+        person: { name: 'S', admission_no: 'A1' },
+        school: { name: 'School', profile: { tpl } },
+        fields: [],
+        verification_url: '',
+      },
+    });
+    const t1 = buildVcardPage(bundle('t1') as never);
+    const t50 = buildVcardPage(bundle('t50') as never);
+    const d1 = themeFor('t1', '');
+    const d50 = themeFor('t50', '');
+    expect(d1.accent).not.toBe(d50.accent);
+    // both designs restyle the band palette + pattern + page background.
+    expect(t1).toContain(d1.accent);
+    expect(t50).toContain(d50.accent);
+    expect(t1).toContain(d1.pattern);
+    expect(t50).toContain(d50.pattern);
+    expect(t1).toContain(`background:${d1.pageBg}`);
+    expect(t50).toContain(`background:${d50.pageBg}`);
+    // the two renders differ.
+    expect(t1).not.toBe(t50);
+  });
+
+  it('unknown/empty tpl falls back to the school brand color (white-label default)', () => {
+    const html = buildVcardPage({
+      data: {
+        kind: 'student',
+        person: { name: 'S' },
+        school: { name: 'School', primary_color: '#123456', profile: {} },
+        fields: [],
+        verification_url: '',
+      },
+    } as never);
+    expect(html).toContain('#123456'); // school brand owns the band
+    expect(html).toContain('radial-gradient(rgba(255,255,255,.32) 1.5px'); // fallback dots
   });
 });

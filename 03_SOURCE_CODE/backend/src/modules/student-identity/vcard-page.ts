@@ -12,7 +12,15 @@
  * `publicVcardPage()` in the service resolves the data and delegates here.
  * No external assets/fonts — offline-safe (the YouTube iframe is the only
  * network resource, and it is exactly the "video in header" the design needs).
+ *
+ * The whole page restyles to the school's selected V-Card design (t1–t100)
+ * from the parametrized catalog in ./vcard-page-designs — ONE engine, 100
+ * designs, each varying palette, pattern, logo/photo shape, heading font,
+ * card radius and band layout. When no design is selected, the page falls
+ * back to the school's own brand color (white-label default).
  */
+
+import { themeFor, shapeStyle, fontFamily } from './vcard-page-designs';
 
 /** HTML-escape a value for safe interpolation into a public page. */
 export function esc(v: unknown): string {
@@ -41,23 +49,6 @@ export interface VcardPageData {
   };
 }
 
-/** Normalize a hex color to `#rrggbb` (or fall back to the default). */
-function normHex(c: string, fallback: string): string {
-  return /^#?[0-9a-fA-F]{6}$/.test(c.trim())
-    ? `#${c.trim().replace(/^#/, '')}`
-    : fallback;
-}
-
-/** Darken a hex color by a factor for the gradient's lower stop. */
-function shade(hex: string, f: number): string {
-  const h = hex.replace('#', '');
-  const n = parseInt(h, 16);
-  const r = Math.max(0, Math.round(((n >> 16) & 255) * f));
-  const g = Math.max(0, Math.round(((n >> 8) & 255) * f));
-  const b = Math.max(0, Math.round((n & 255) * f));
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
-}
-
 /** Extract a YouTube video id from a watch/short/embed/you.tu.be URL. */
 function ytId(url: string): string {
   const m = String(url).match(
@@ -79,11 +70,11 @@ function videoHero(url: string, accent: string): string {
 <div style="position:relative;display:flex;align-items:center;gap:6px;justify-content:center;padding:8px;background:${accent}0f;color:${accent};font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">▶ ${esc('Playing the school video')}</div>`;
 }
 
-/** A titled section wrapper. */
-function section(title: string, body: string): string {
+/** A titled section wrapper (label colored from the design's muted tone). */
+function section(title: string, body: string, muted: string): string {
   if (!body) return '';
   return `<div style="margin:22px 0 0">
-<div style="font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:10px">${esc(title)}</div>
+<div style="font-size:12px;color:${muted};text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:10px">${esc(title)}</div>
 ${body}
 </div>`;
 }
@@ -157,12 +148,31 @@ export function buildVcardPage(result: VcardPageData): string {
     profile = typeof p === 'string' ? JSON.parse(p) : (p ?? {});
   } catch { profile = {}; }
   const theme = (profile.theme ?? profile) as Record<string, unknown>;
-  const primary = normHex(
-    String(theme?.primary ?? profile.brandColor ?? school.primary_color ?? ''),
-    '#00696e',
-  );
-  const accent = primary;
-  const accentDark = shade(accent, 0.72);
+  const brandHex = String(theme?.primary ?? profile.brandColor ?? school.primary_color ?? '');
+  const tplId = String(profile.tpl ?? '');
+
+  // Resolve the parametrized design (or the school-brand fallback).
+  const T = themeFor(tplId, brandHex);
+  const accent = T.accent;
+  const accentDark = T.accentDark;
+  const accentText = T.accentText;
+  const onAccent = T.onAccent;
+  const gold = T.gold;
+  const pageBg = T.pageBg;
+  const cardBg = T.cardBg;
+  const onText = T.onText;
+  const subText = T.subText;
+  const mutedText = T.mutedText;
+  const line = T.line;
+  const chipBg = T.chipBg;
+  const font = T.font;
+  const rad = T.rad;
+  const radSm = Math.round(rad * 0.7);
+  const pattern = T.pattern;
+  const shape = T.shape;
+  const layout = T.layout;
+  const shapeCss = shapeStyle(shape);
+  const fontCss = fontFamily(font);
   const hero = String(profile.hero ?? '');
   const tagline = String(profile.tagline ?? '');
   const about = String(profile.about ?? '');
@@ -182,38 +192,45 @@ export function buildVcardPage(result: VcardPageData): string {
   const email = String(person.email ?? '');
 
   // ── Hero video (PLAYS in the header — the reference design's signature) ──
-  const videoHtml = videoHero(heroVideo || youtubeUrl, accent)
+  const videoHtml = videoHero(heroVideo || youtubeUrl, accentText)
     || ((heroVideo || youtubeUrl)
-      ? `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:14px;background:${accent}0f;font-size:13px">${
-          heroVideo ? `<a href="${esc(heroVideo)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">🎬 Watch hero video</a>` : ''
+      ? `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:14px;background:${accentText}0f;font-size:13px">${
+          heroVideo ? `<a href="${esc(heroVideo)}" target="_blank" rel="noopener" style="color:${accentText};font-weight:700">🎬 Watch hero video</a>` : ''
         }${heroVideo && youtubeUrl ? ' · ' : ''}${
-          youtubeUrl ? `<a href="${esc(youtubeUrl)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700">📺 YouTube channel</a>` : ''
+          youtubeUrl ? `<a href="${esc(youtubeUrl)}" target="_blank" rel="noopener" style="color:${accentText};font-weight:700">📺 YouTube channel</a>` : ''
         }</div>` : '');
 
-  // ── Brand band: BIG logo + school name + tagline ──
+  // ── Brand band: BIG logo + school name + tagline, in the design's palette/pattern ──
   const logoImg = (logo || logoData)
-    ? `<img src="${esc(logo || logoData)}" alt="school logo" style="width:96px;height:96px;border-radius:24px;object-fit:cover;background:rgba(255,255,255,.16);padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)">`
-    : `<div style="width:96px;height:96px;border-radius:24px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:0 8px 24px rgba(0,0,0,.18)">🏫</div>`;
+    ? `<img src="${esc(logo || logoData)}" alt="school logo" style="width:96px;height:96px;object-fit:cover;background:rgba(255,255,255,.16);padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);${shapeCss}">`
+    : `<div style="width:96px;height:96px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:0 8px 24px rgba(0,0,0,.18);${shapeCss}">🏫</div>`;
+  const bandText = `<div style="font-size:25px;font-weight:800;letter-spacing:-.01em;line-height:1.25;font-family:${fontCss}">${esc(schoolName)}</div>${tagline ? `<div style="font-size:14px;opacity:.92;margin-top:6px">${esc(tagline)}</div>` : ''}`;
+  let bandInner: string;
+  if (layout === 'left') {
+    bandInner = `<div style="display:flex;gap:16px;align-items:center;text-align:left">${logoImg}<div>${bandText}</div></div>`;
+  } else if (layout === 'split') {
+    bandInner = `<div style="display:flex;gap:16px;align-items:center;justify-content:space-between">${logoImg}<div style="text-align:right">${bandText}</div></div>`;
+  } else {
+    bandInner = `<div style="text-align:center">${logoImg}<div style="margin-top:14px">${bandText}</div></div>`;
+  }
   const brandBand = `
-<div style="background:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,${accent} 0%,${accentDark} 100%);padding:30px 24px 34px;text-align:center;color:#fff;position:relative;overflow:hidden">
+<div style="background:${pattern},linear-gradient(160deg,${accent} 0%,${accentDark} 100%);padding:30px 24px 34px;color:#fff;position:relative;overflow:hidden">
   <div style="position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.10)"></div>
   <div style="position:absolute;bottom:-60px;left:-30px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)"></div>
-  <div style="position:relative">${logoImg}</div>
-  <div style="position:relative;font-size:25px;font-weight:800;letter-spacing:-.01em;margin-top:14px;line-height:1.25">${esc(schoolName)}</div>
-  ${tagline ? `<div style="position:relative;font-size:14px;opacity:.92;margin-top:6px">${esc(tagline)}</div>` : ''}
+  <div style="position:relative">${bandInner}</div>
 </div>`;
 
   // ── Person ──
   const photoHtml = photo
-    ? `<img src="${esc(photo)}" alt="photo" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid ${accent}22;margin-bottom:12px">`
+    ? `<img src="${esc(photo)}" alt="photo" style="width:96px;height:96px;object-fit:cover;border:4px solid ${accent}22;margin-bottom:12px;${shapeCss}">`
     : '';
   const personBlock = `
 <div style="padding:26px 24px 4px;text-align:center">
   ${photoHtml}
-  <div style="font-size:24px;font-weight:800;color:#111827;letter-spacing:-.01em">${esc(name || '—')}</div>
-  <div style="display:inline-block;margin-top:8px;background:${accent}12;color:${accent};border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase">${esc(role)}</div>
-  ${sub ? `<div style="margin-top:8px;font-size:14px;color:#6b7280">${esc(sub)}</div>` : ''}
-  ${email ? `<div style="margin-top:4px;font-size:13px;color:#6b7280">${esc(email)}</div>` : ''}
+  <div style="font-size:24px;font-weight:800;color:${onText};letter-spacing:-.01em;font-family:${fontCss}">${esc(name || '—')}</div>
+  <div style="display:inline-block;margin-top:8px;background:${gold}22;color:${gold};border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase">${esc(role)}</div>
+  ${sub ? `<div style="margin-top:8px;font-size:14px;color:${mutedText}">${esc(sub)}</div>` : ''}
+  ${email ? `<div style="margin-top:4px;font-size:13px;color:${mutedText}">${esc(email)}</div>` : ''}
 </div>`;
 
   // ── Contact (email/phone/address from the form's contact block) ──
@@ -221,15 +238,15 @@ export function buildVcardPage(result: VcardPageData): string {
   const cPhone = String(contact.phone ?? '');
   const cAddress = String(contact.address ?? '');
   const contactHtml = section('Contact', [
-    cEmail ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:#374151"><span style="width:20px;text-align:center">✉️</span><a href="mailto:${esc(cEmail)}" style="color:${accent};text-decoration:none">${esc(cEmail)}</a></div>` : '',
-    cPhone ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:#374151"><span style="width:20px;text-align:center">📞</span><a href="tel:${esc(cPhone)}" style="color:${accent};text-decoration:none">${esc(cPhone)}</a></div>` : '',
-    cAddress ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:#374151"><span style="width:20px;text-align:center">📍</span>${esc(cAddress)}</div>` : '',
-  ].join(''));
+    cEmail ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:${subText}"><span style="width:20px;text-align:center">✉️</span><a href="mailto:${esc(cEmail)}" style="color:${accentText};text-decoration:none">${esc(cEmail)}</a></div>` : '',
+    cPhone ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:${subText}"><span style="width:20px;text-align:center">📞</span><a href="tel:${esc(cPhone)}" style="color:${accentText};text-decoration:none">${esc(cPhone)}</a></div>` : '',
+    cAddress ? `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;color:${subText}"><span style="width:20px;text-align:center">📍</span>${esc(cAddress)}</div>` : '',
+  ].join(''), mutedText);
 
   // ── About / hero text ──
   const aboutHtml = section('About', (hero || about)
-    ? `<p style="font-size:14px;color:#4b5563;line-height:1.7;margin:0">${esc(hero || about)}</p>`
-    : '');
+    ? `<p style="font-size:14px;color:${subText};line-height:1.7;margin:0">${esc(hero || about)}</p>`
+    : '', mutedText);
 
   // ── Facilities / services (the reference "Our Services") ──
   const facilitiesHtml = facilitiesArr.length
@@ -239,9 +256,9 @@ export function buildVcardPage(result: VcardPageData): string {
           const icon = String(row[0] ?? '');
           const title = String(row[1] ?? row[0] ?? '');
           const desc = String(row[2] ?? '');
-          return `<div style="background:#f9fafb;border-radius:14px;padding:12px"><div style="font-size:20px">${esc(icon || '✦')}</div><div style="font-size:13px;font-weight:700;color:#111827;margin-top:6px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:#6b7280;margin-top:2px">${esc(desc)}</div>` : ''}</div>`;
+          return `<div style="background:${chipBg};border-radius:${radSm}px;padding:12px"><div style="font-size:20px">${esc(icon || '✦')}</div><div style="font-size:13px;font-weight:700;color:${onText};margin-top:6px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:${mutedText};margin-top:2px">${esc(desc)}</div>` : ''}</div>`;
         })
-        .join('')}</div>`)
+        .join('')}</div>`, mutedText)
     : '';
 
   // ── Social chips ──
@@ -253,17 +270,17 @@ export function buildVcardPage(result: VcardPageData): string {
       if (!href) return '';
       const icon = String(row[0] ?? '');
       const glyph = icon === 'yt' ? '▶' : icon === 'ig' ? '◉' : icon === 'fb' ? 'f' : icon === 'wa' ? '✆' : icon === 'web' ? '🌐' : '↗';
-      return `<a href="${esc(href)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:${accent}14;color:${accent};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none">${glyph} ${esc(label || icon)}</a>`;
+      return `<a href="${esc(href)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:${accentText}14;color:${accentText};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none">${glyph} ${esc(label || icon)}</a>`;
     })
     .join('');
-  const socialSection = socialHtml ? section('Connect', `<div style="display:flex;gap:8px;flex-wrap:wrap">${socialHtml}</div>`) : '';
+  const socialSection = socialHtml ? section('Connect', `<div style="display:flex;gap:8px;flex-wrap:wrap">${socialHtml}</div>`, mutedText) : '';
 
   // ── Person fields (form-settings-allowed attributes) ──
   const fieldRows = fields
     .filter((f) => f?.text)
-    .map((f) => `<tr><td style="padding:7px 0;color:#6b7280;font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;padding-right:16px">${esc(f.key.replace(/_/g, ' '))}</td><td style="padding:7px 0;font-size:15px;font-weight:600;color:#111827">${esc(f.text)}</td></tr>`)
+    .map((f) => `<tr><td style="padding:7px 0;color:${mutedText};font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;padding-right:16px">${esc(f.key.replace(/_/g, ' '))}</td><td style="padding:7px 0;font-size:15px;font-weight:600;color:${onText}">${esc(f.text)}</td></tr>`)
     .join('');
-  const fieldSection = fieldRows ? section('Details', `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>`) : '';
+  const fieldSection = fieldRows ? section('Details', `<table style="width:100%;border-collapse:collapse">${fieldRows}</table>`, mutedText) : '';
 
   // ── Gallery ──
   const galleryHtml = galleryArr.length
@@ -273,42 +290,42 @@ export function buildVcardPage(result: VcardPageData): string {
           const icon = String(row[0] ?? '');
           const title = String(row[1] ?? '');
           const desc = String(row[2] ?? '');
-          return `<div style="background:#f9fafb;border-radius:14px;padding:12px"><div style="font-size:22px">${esc(icon || '🏫')}</div><div style="font-size:13px;font-weight:700;color:#111827;margin-top:4px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:#6b7280">${esc(desc)}</div>` : ''}</div>`;
+          return `<div style="background:${chipBg};border-radius:${radSm}px;padding:12px"><div style="font-size:22px">${esc(icon || '🏫')}</div><div style="font-size:13px;font-weight:700;color:${onText};margin-top:4px">${esc(title)}</div>${desc ? `<div style="font-size:11px;color:${mutedText}">${esc(desc)}</div>` : ''}</div>`;
         })
-        .join('')}</div>`)
+        .join('')}</div>`, mutedText)
     : '';
 
   // ── Business hours ──
   const hoursHtml = hoursArr.length
-    ? section('Business Hours', `<div style="border:1px solid #f0f0f3;border-radius:14px;overflow:hidden">${hoursArr
+    ? section('Business Hours', `<div style="border:1px solid ${line};border-radius:${radSm}px;overflow:hidden">${hoursArr
         .map((h: unknown) => {
           const row = Array.isArray(h) ? h : [];
           const day = String(row[0] ?? '');
           const hrs = String(row[1] ?? '');
           if (!hrs) return '';
-          return `<div style="display:flex;justify-content:space-between;padding:9px 14px;font-size:13px;border-bottom:1px solid #f5f5f7;color:#374151"><span style="font-weight:600">${esc(day)}</span><span style="color:#6b7280">${esc(hrs)}</span></div>`;
+          return `<div style="display:flex;justify-content:space-between;padding:9px 14px;font-size:13px;border-bottom:1px solid ${line};color:${subText}"><span style="font-weight:600">${esc(day)}</span><span style="color:${mutedText}">${esc(hrs)}</span></div>`;
         })
-        .join('')}</div>`)
+        .join('')}</div>`, mutedText)
     : '';
 
   // ── Fee info ──
   const feeHtml = (feeQr || upiId || feeAmount || paymentLink)
-    ? section('Fee info', `<div style="padding:14px;background:${accent}0d;border:1px solid ${accent}22;border-radius:14px"><div style="display:flex;gap:14px;align-items:center">${feeQr ? `<img src="${esc(feeQr)}" alt="fee QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;border:1px solid #e5e7eb">` : ''}<div style="font-size:13px;color:#374151;line-height:1.8">${upiId ? `<div>UPI: <b>${esc(upiId)}</b></div>` : ''}${feeAmount ? `<div>Fee: <b>₹${esc(feeAmount)}</b></div>` : ''}${paymentLink ? `<div><a href="${esc(paymentLink)}" target="_blank" rel="noopener" style="color:${accent};font-weight:700;text-decoration:none">Pay online →</a></div>` : ''}</div></div></div>`)
+    ? section('Fee info', `<div style="padding:14px;background:${accent}0d;border:1px solid ${accent}22;border-radius:${radSm}px"><div style="display:flex;gap:14px;align-items:center">${feeQr ? `<img src="${esc(feeQr)}" alt="fee QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;border:1px solid #e5e7eb">` : ''}<div style="font-size:13px;color:${subText};line-height:1.8">${upiId ? `<div>UPI: <b>${esc(upiId)}</b></div>` : ''}${feeAmount ? `<div>Fee: <b>₹${esc(feeAmount)}</b></div>` : ''}${paymentLink ? `<div><a href="${esc(paymentLink)}" target="_blank" rel="noopener" style="color:${accentText};font-weight:700;text-decoration:none">Pay online →</a></div>` : ''}</div></div></div>`, mutedText)
     : '';
 
   // ── Principal signature ──
   const signHtml = sign
-    ? `<div style="margin-top:22px;text-align:right"><img src="${esc(sign)}" alt="signature" style="height:56px;opacity:.85"><div style="font-size:11px;color:#6b7280;margin-top:2px">Principal signature</div></div>`
+    ? `<div style="margin-top:22px;text-align:right"><img src="${esc(sign)}" alt="signature" style="height:56px;opacity:.85"><div style="font-size:11px;color:${mutedText};margin-top:2px">Principal signature</div></div>`
     : '';
 
   // ── Verify CTA + footer ──
   const verifyHtml = verificationUrl
-    ? `<a href="${esc(verificationUrl)}" style="display:block;text-align:center;margin-top:22px;background:${accent};color:#fff;text-decoration:none;border-radius:14px;padding:14px;font-weight:800;font-size:14px;box-shadow:0 6px 18px ${accent}33">Verify this card · Scan QR</a>`
+    ? `<a href="${esc(verificationUrl)}" style="display:block;text-align:center;margin-top:22px;background:${accent};color:${onAccent};text-decoration:none;border-radius:${radSm}px;padding:14px;font-weight:800;font-size:14px;box-shadow:0 6px 18px ${accent}33">Verify this card · Scan QR</a>`
     : '';
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(schoolName)} · Digital V-Card</title></head>
-<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#eef1f6;min-height:100vh;padding:0 0 32px">
-<div style="max-width:520px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 10px 40px rgba(0,0,0,.06);overflow:hidden">
+<body style="margin:0;font-family:${fontCss};background:${pageBg};min-height:100vh;padding:0 0 32px">
+<div style="max-width:520px;margin:0 auto;background:${cardBg};min-height:100vh;box-shadow:0 10px 40px rgba(0,0,0,.06);overflow:hidden">
   ${videoHtml}
   ${brandBand}
   ${personBlock}
@@ -323,7 +340,7 @@ export function buildVcardPage(result: VcardPageData): string {
     ${feeHtml}
     ${signHtml}
     ${verifyHtml}
-    <div style="margin-top:22px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #f3f3f5;padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
+    <div style="margin-top:22px;text-align:center;font-size:12px;color:${mutedText};border-top:1px solid ${line};padding-top:16px">Signed digital identity · link is expiring &amp; time-limited</div>
     ${poweredByFooter(`${schoolName} · Digital V-Card · ${kind}`)}
   </div>
 </div>
