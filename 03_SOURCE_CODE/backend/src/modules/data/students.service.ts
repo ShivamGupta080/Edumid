@@ -46,6 +46,9 @@ export class StudentsService {
 
   async create(user: AuthedUser, clientId: string, dto: CreateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    // D-69: reject a wrong-shaped body at the edge (400) instead of letting it
+    // reach pg as 22P02 / throw a TypeError from `.trim()` → 500.
+    this.assertStudentBody(dto, true);
     this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     // D-66: `''` is falsy but NOT nullish, so the old truthiness gate skipped
     // the guard while `dto.class_id ?? null` still bound the empty string into
@@ -108,6 +111,7 @@ export class StudentsService {
 
   async update(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    this.assertStudentBody(dto, false);
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     // D-66: presence-based (undefined/null = "no class"); `''` used to slip past
     // the truthiness gate and then be written into the uuid column (22P02 → 500).
@@ -239,6 +243,26 @@ export class StudentsService {
     const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;
     const res = await this.pool.query(sql, [clientId, user.vendor]);
     return res.rowCount === 1;
+  }
+
+  /**
+   * D-69: these DTOs are bare interfaces, so the global ValidationPipe never
+   * type-checks them. `dto.admission_no.trim()` on a non-string threw a
+   * TypeError (→ 500), and `roll_no` is int4, so `''`/`'abc'`/`1.5` reached pg
+   * as 22P02 (→ 500). Reject the SHAPE at the edge instead — 400, before any
+   * query, so the guard and the bind can never disagree again.
+   */
+  private assertStudentBody(dto: { full_name?: unknown; admission_no?: unknown; roll_no?: unknown }, requireName: boolean): void {
+    const hasName = dto.full_name !== undefined && dto.full_name !== null;
+    if ((requireName && !hasName) || (hasName && (typeof dto.full_name !== 'string' || dto.full_name.trim() === ''))) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'full_name must be a non-empty string' });
+    }
+    if (dto.admission_no !== undefined && dto.admission_no !== null && typeof dto.admission_no !== 'string') {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'admission_no must be a string' });
+    }
+    if (dto.roll_no !== undefined && dto.roll_no !== null && !Number.isInteger(dto.roll_no)) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'roll_no must be an integer' });
+    }
   }
 
   /**

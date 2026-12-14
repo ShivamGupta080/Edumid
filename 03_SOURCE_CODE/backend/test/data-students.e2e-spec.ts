@@ -275,4 +275,36 @@ describe('M3 students data (e2e)', () => {
     expect(updEmpty.status).toBe(404);
     expect(updEmpty.body.code).toBe('CLASS_NOT_FOUND');
   });
+
+  /**
+   * D-69 (same guard/bind disagreement on the NON-id fields): `admission_no.trim()`
+   * on a bare-interface DTO threw a TypeError (→ 500) and `roll_no` is int4, so
+   * ''/1.5 reached pg as 22P02 (→ 500). Both are 400 VALIDATION now, through the
+   * real HTTP stack, and an integer roll_no still creates.
+   */
+  it('D-69: wrong-typed full_name/admission_no/roll_no → 400 VALIDATION (was 500)', async () => {
+    const { token, clientIds } = await seedVendor('mID3009', ['sc3009']);
+    const clientId = clientIds[0];
+    const srv = app.getHttpServer();
+    const auth = { Authorization: `Bearer ${token}` };
+    const url = `/api/v1/clients/${clientId}/students`;
+
+    const badName = await request(srv).post(url).set(auth).send({ full_name: 123, profile: { dob: '01012010' } });
+    expect(badName.status).toBe(400);
+    expect(badName.body.code).toBe('VALIDATION');
+
+    const badAdm = await request(srv).post(url).set(auth)
+      .send({ full_name: 'Bad Adm', admission_no: 5, profile: { dob: '01012010' } });
+    expect(badAdm.status).toBe(400);
+    expect(badAdm.body.code).toBe('VALIDATION');
+
+    const badRoll = await request(srv).post(url).set(auth)
+      .send({ full_name: 'Bad Roll', roll_no: '', profile: { dob: '01012010' } });
+    expect(badRoll.status).toBe(400);
+    expect(badRoll.body.code).toBe('VALIDATION');
+
+    const ok = await request(srv).post(url).set(auth)
+      .send({ full_name: 'Good Roll', roll_no: 7, profile: { dob: '01012010' } });
+    expect(ok.status).toBe(201);
+  });
 });

@@ -93,4 +93,54 @@ describe('StudentsService — falsy body id (D-66)', () => {
     const upd = pool.query.mock.calls.find(([sql]) => String(sql).includes('UPDATE students SET'));
     expect(upd[1]).toContain(CLASS);
   });
+
+  // ---- D-69: the same guard/bind disagreement on the NON-id fields ----
+  // `admission_no.trim()` on a bare-interface DTO throws TypeError → 500, and
+  // `roll_no` is int4, so ''/'abc' → pg 22P02 → 500. Both must be 400 at the edge.
+
+  it('create with a NON-STRING full_name → 400 VALIDATION (no TypeError 500)', async () => {
+    await expect(
+      service.create(vendorUser, CLIENT, { full_name: 123, dob: '01012010' } as any),
+    ).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('create with a NON-STRING admission_no → 400 VALIDATION (was .trim() TypeError → 500)', async () => {
+    await expect(
+      service.create(vendorUser, CLIENT, { full_name: 'X', dob: '01012010', admission_no: 5 } as any),
+    ).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it("create with roll_no '' (int4 column) → 400 VALIDATION (was pg 22P02 → 500)", async () => {
+    await expect(
+      service.create(vendorUser, CLIENT, { full_name: 'X', dob: '01012010', roll_no: '' } as any),
+    ).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('create with a non-integer roll_no (1.5) → 400 VALIDATION', async () => {
+    await expect(
+      service.create(vendorUser, CLIENT, { full_name: 'X', dob: '01012010', roll_no: 1.5 } as any),
+    ).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
+  });
+
+  it("update with roll_no 'abc' → 400 VALIDATION, the UPDATE never runs", async () => {
+    pool.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM students s') ? { rows: [{ id: STUDENT, client_id: CLIENT }], rowCount: 1 } : { rows: [], rowCount: 0 },
+    );
+    await expect(service.update(vendorUser, STUDENT, { roll_no: 'abc' } as any)).rejects.toMatchObject({ response: { code: 'VALIDATION' } });
+    expect(pool.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE students SET'))).toBe(false);
+  });
+
+  it('control: an INTEGER roll_no still updates and binds the number', async () => {
+    pool.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM students s')) return { rows: [{ id: STUDENT, client_id: CLIENT }], rowCount: 1 };
+      if (sql.includes('UPDATE students SET')) return { rows: [{ id: STUDENT, roll_no: 7 }], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    });
+    await service.update(vendorUser, STUDENT, { roll_no: 7 } as any);
+    const upd = pool.query.mock.calls.find(([sql]) => String(sql).includes('UPDATE students SET'));
+    expect(upd[1]).toContain(7);
+  });
 });
