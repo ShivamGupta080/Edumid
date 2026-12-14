@@ -7,6 +7,7 @@ import '../principal/principal_extras.dart';
 import '../principal/principal_forms.dart';
 import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
+import '../principal/principal_roster.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
 import 'sp_data.dart';
@@ -208,6 +209,7 @@ class _SpShellState extends State<_SpShell> {
   String _campusName = '';
   String _campusCode = '';
   String _productId = 'p1';
+  Map<String, dynamic>? _student;
 
   /// Core bottom-nav destinations (M3 caps at 5; More sheet for the rest).
   /// The four bottom-nav tab routes (prototype NAV): Home / Campuses / Data /
@@ -247,6 +249,7 @@ class _SpShellState extends State<_SpShell> {
     'classes': 'Classes',
     'addclass': 'Add Class',
     'student': 'Students',
+    'studentdetail': 'Student',
     'data': 'Student Data',
     'datahome': 'Data',
     'formset': 'Form Set',
@@ -360,16 +363,13 @@ class _SpShellState extends State<_SpShell> {
       case 'proofs':
         return SpProofsScreen(api: widget.api);
       case 'student':
-        return SpLiveList(
+        return _SpRosterScreen(
           api: widget.api,
-          title: 'Students',
-          fetch: (a) => a.schoolStudents(),
-          name: (s) => '${s['fullName'] ?? s['admissionNo'] ?? 'Student'}',
-          sub: (s) => '${s['rollNo'] ?? ''}'
-              '${s['className'] != null ? ' · ${s['className']}' : ''}'
-              '${s['status'] != null ? ' · ${s['status']}' : ''}'.trim(),
-          emptyTitle: 'No students enrolled',
-          emptySub: 'The roster for this campus is empty.',
+          onOpenStudent: (s) {
+            _student = s;
+            _go('studentdetail');
+          },
+          onAddStudent: () => _go('newstudent'),
         );
       case 'classes':
         return ClassesScreen(
@@ -443,14 +443,26 @@ class _SpShellState extends State<_SpShell> {
         // NATIVE campus-authority set includes super_principal, so the SP may
         // govern access states on its own campus(es) (C61/C62/C66).
         return AccessScreen(api: widget.api);
-      // ── No confirmed client-scoped endpoint for the Super Principal ──────
+      // ── LIVE: Principal's developed data section (client-scoped endpoints:
+      // schoolOverview / schoolClasses / schoolTeachers / schoolStudents /
+      // schoolProfile) — shared to the Super Principal per the owner ruling
+      // "whatever Principal can do, the Super Principal / Owner / VP may also
+      // do within their scope" + the prototype has 'data'/'datahome' in SCREENS.
       case 'data':
+        return IdCardTrackerScreen(
+          api: widget.api,
+          onOpenStudent: (s) {
+            _student = s;
+            _go('studentdetail');
+          },
+        );
       case 'datahome':
-        return const SpBlockedScreen(
-          title: 'Student Data',
-          reason: 'No confirmed endpoint maps ID-card data tracking for the '
-              'Super Principal; it is a web-portal tracker. Use Students for '
-              'the live roster.',
+        return DataHomeScreen(api: widget.api, onOpen: _go);
+      case 'studentdetail':
+        return StudentDetailScreen(
+          api: widget.api,
+          onBack: _back,
+          student: _student ?? const <String, dynamic>{},
         );
       case 'studio':
       case 'pupdates':
@@ -583,6 +595,96 @@ class _SpShellState extends State<_SpShell> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Super Principal Students roster — reuses Principal's developed
+/// `PrincipalRosterScreen` (search by name/admission/guardian, sort by
+/// name/roll, status chip, Add student) per the owner ruling "show the most
+/// developed shared screen to the other users within their scope". The raw map
+/// is preserved (looked up by id) so the student detail opens with full fields.
+class _SpRosterScreen extends StatefulWidget {
+  const _SpRosterScreen({
+    required this.api,
+    required this.onOpenStudent,
+    required this.onAddStudent,
+  });
+  final Api api;
+  final ValueChanged<Map<String, dynamic>> onOpenStudent;
+  final VoidCallback onAddStudent;
+
+  @override
+  State<_SpRosterScreen> createState() => _SpRosterScreenState();
+}
+
+class _SpRosterScreenState extends State<_SpRosterScreen> {
+  List<dynamic> _students = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final s = await widget.api.schoolStudents();
+      if (!mounted) return;
+      setState(() {
+        _students = s;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the student roster.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Recover the full raw student map (for the detail screen) by matching the
+  /// slim [StudentModel] to the fetched row; fall back to a map built from the
+  /// model when no row matches (e.g. after a refresh).
+  Map<String, dynamic> _rawFor(StudentModel m) {
+    for (final e in _students) {
+      if (e is Map) {
+        final map = e.cast<String, dynamic>();
+        if (map['id']?.toString() == m.id.toString() ||
+            map['admissionNo']?.toString() == m.admissionNo.toString()) {
+          return map;
+        }
+      }
+    }
+    return <String, dynamic>{
+      'id': m.id,
+      'admissionNo': m.admissionNo,
+      'fullName': m.fullName,
+      'rollNo': m.rollNo,
+      'gender': m.gender,
+      'guardian': m.guardian,
+      'bloodGroup': m.bloodGroup,
+      'status': m.status,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PrincipalRosterScreen(
+      api: widget.api,
+      students: _students,
+      loading: _loading,
+      error: _error,
+      onRetry: _load,
+      onOpenStudent: (m) => widget.onOpenStudent(_rawFor(m)),
+      onAddStudent: widget.onAddStudent,
     );
   }
 }

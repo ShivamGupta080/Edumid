@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../login_screen.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import '../principal/principal_addclass.dart';
@@ -10,6 +11,7 @@ import '../principal/principal_home.dart';
 import '../principal/principal_home_metrics.dart';
 import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
+import '../principal/principal_roster.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
 import 'school_live.dart';
@@ -61,6 +63,7 @@ class SchoolApp extends StatefulWidget {
 class _SchoolAppState extends State<SchoolApp> {
   String _current = 'principal';
   String _productId = 'p1';
+  Map<String, dynamic>? _student;
   final List<String> _stack = [];
 
   /// Prototype role line (never hard-coded on screen; derived from the
@@ -80,7 +83,7 @@ class _SchoolAppState extends State<SchoolApp> {
   static const List<String> _allScreens = [
     'principal', 'students', 'attendance', 'attdetail', 'proofs', 'orders',
     'delivery', 'reprints', 'complaints', 'notices', 'settings', 'profile',
-    'classes', 'teachers', 'staff', 'transport', 'data', 'datahome',
+    'classes', 'teachers', 'staff', 'transport', 'reports', 'data', 'datahome',
     'projects', 'studio', 'products', 'product', 'pupdates', 'social',
     'access', 'activity', 'purchase', 'requests', 'newrequest', 'newstudent',
     'checkout', 'formset', 'invoices', 'invoice', 'quotes', 'quote',
@@ -89,6 +92,7 @@ class _SchoolAppState extends State<SchoolApp> {
   static const Map<String, String> _titles = {
     'principal': 'Dashboard',
     'students': 'Students',
+    'student': 'Student',
     'attendance': 'Attendance',
     'attdetail': 'Attendance Detail',
     'proofs': 'Proof Approvals',
@@ -104,6 +108,7 @@ class _SchoolAppState extends State<SchoolApp> {
     'teachers': 'Teachers',
     'staff': 'Staff',
     'transport': 'Transport',
+    'reports': 'Reports',
     'data': 'Student Data',
     'datahome': 'Data',
     'projects': 'Projects',
@@ -151,6 +156,18 @@ class _SchoolAppState extends State<SchoolApp> {
   void _blockedAction(String title, String reason) =>
       showBlockedDialog(context, title, reason);
 
+  /// Sign out: clear the in-memory session (api.logout) and return to the
+  /// login screen, replacing the whole route stack (the role app was pushed
+  /// with pushReplacement, so LoginScreen is no longer on the stack).
+  Future<void> _signOut() async {
+    await widget.api.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(api: widget.api)),
+      (route) => false,
+    );
+  }
+
   void _openMore() {
     final more = _screens
         .where((s) => !_core.contains(s) && s != 'profile')
@@ -170,6 +187,18 @@ class _SchoolAppState extends State<SchoolApp> {
                   _go(s);
                 },
               ),
+            const Divider(),
+            ListTile(
+              leading: Icon(Icons.logout,
+                  color: Theme.of(ctx).colorScheme.error),
+              title: Text('Sign out',
+                  style: TextStyle(
+                      color: Theme.of(ctx).colorScheme.error)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _signOut();
+              },
+            ),
           ],
         ),
       ),
@@ -182,15 +211,13 @@ class _SchoolAppState extends State<SchoolApp> {
         return _VpHomeHost(
             api: widget.api, onOpen: _go, roleLabel: _roleLabel);
       case 'students':
-        return _VpLiveList(
+        return _VpRosterScreen(
           api: widget.api,
-          emptyTitle: 'No students enrolled',
-          emptySub: 'The roster for your school is empty.',
-          fetch: (a) => a.schoolStudents(),
-          name: (s) => '${s['fullName'] ?? s['admissionNo'] ?? 'Student'}',
-          sub: (s) => '${s['rollNo'] ?? ''}'
-              '${s['className'] != null ? ' · ${s['className']}' : ''}'
-              .trim(),
+          onOpenStudent: (s) {
+            _student = s;
+            _go('student');
+          },
+          onAddStudent: () => _go('newstudent'),
         );
       case 'attendance':
         return AttendanceScreen(api: widget.api);
@@ -209,7 +236,7 @@ class _SchoolAppState extends State<SchoolApp> {
       case 'notices':
         return NoticesScreen(api: widget.api);
       case 'settings':
-        return VpSettingsScreen(api: widget.api);
+        return VpSettingsScreen(api: widget.api, onSignOut: _signOut);
       case 'profile':
         return ProfileScreen(api: widget.api);
       case 'classes':
@@ -269,14 +296,26 @@ class _SchoolAppState extends State<SchoolApp> {
         // endpoint and render as the honest em-dash (C28), never a fabricated
         // count.
         return SchoolProjectsScreen(api: widget.api);
-      // ── No confirmed school-scoped endpoint for the Vice Principal ──────
+      // ── LIVE: Principal's developed data section (client-scoped endpoints:
+      // schoolOverview / schoolClasses / schoolTeachers / schoolStudents /
+      // schoolProfile) — shared to the Vice Principal per the owner ruling
+      // "whatever Principal can do, the Super Principal / Owner / VP may also
+      // do within their scope" + the prototype has 'data'/'datahome' in SCREENS.
       case 'data':
+        return IdCardTrackerScreen(
+          api: widget.api,
+          onOpenStudent: (s) {
+            _student = s;
+            _go('student');
+          },
+        );
       case 'datahome':
-        return const VpBlockedScreen(
-          title: 'Student Data',
-          reason: 'No confirmed endpoint maps ID-card data tracking for the '
-              'Vice Principal; it is a Principal-managed tracker. Use Students '
-              'for the live roster.',
+        return DataHomeScreen(api: widget.api, onOpen: _go);
+      case 'student':
+        return StudentDetailScreen(
+          api: widget.api,
+          onBack: _back,
+          student: _student ?? const <String, dynamic>{},
         );
       case 'access':
         // GET /school/access is NATIVE campus-authority only — the service
@@ -665,6 +704,96 @@ class _VpLiveListState extends State<_VpLiveList> {
   }
 }
 
+/// VP Students roster — reuses Principal's developed `PrincipalRosterScreen`
+/// (search by name/admission/guardian, sort by name/roll, status chip, Add
+/// student) per the owner ruling "show the most developed shared screen to the
+/// other users within their scope". The raw map is preserved (looked up by id)
+/// so the student detail opens with its full fields, not the slim model.
+class _VpRosterScreen extends StatefulWidget {
+  const _VpRosterScreen({
+    required this.api,
+    required this.onOpenStudent,
+    required this.onAddStudent,
+  });
+  final Api api;
+  final ValueChanged<Map<String, dynamic>> onOpenStudent;
+  final VoidCallback onAddStudent;
+
+  @override
+  State<_VpRosterScreen> createState() => _VpRosterScreenState();
+}
+
+class _VpRosterScreenState extends State<_VpRosterScreen> {
+  List<dynamic> _students = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final s = await widget.api.schoolStudents();
+      if (!mounted) return;
+      setState(() {
+        _students = s;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load the student roster.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Recover the full raw student map (for the detail screen) by matching the
+  /// slim [StudentModel] to the fetched row; fall back to a map built from the
+  /// model when no row matches (e.g. after a refresh).
+  Map<String, dynamic> _rawFor(StudentModel m) {
+    for (final e in _students) {
+      if (e is Map) {
+        final map = e.cast<String, dynamic>();
+        if (map['id']?.toString() == m.id.toString() ||
+            map['admissionNo']?.toString() == m.admissionNo.toString()) {
+          return map;
+        }
+      }
+    }
+    return <String, dynamic>{
+      'id': m.id,
+      'admissionNo': m.admissionNo,
+      'fullName': m.fullName,
+      'rollNo': m.rollNo,
+      'gender': m.gender,
+      'guardian': m.guardian,
+      'bloodGroup': m.bloodGroup,
+      'status': m.status,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PrincipalRosterScreen(
+      api: widget.api,
+      students: _students,
+      loading: _loading,
+      error: _error,
+      onRetry: _load,
+      onOpenStudent: (m) => widget.onOpenStudent(_rawFor(m)),
+      onAddStudent: widget.onAddStudent,
+    );
+  }
+}
+
 /// VP Proofs — LIVE read of /school/proofs, honest-blocked sign-off.
 /// `proof.approve` is RBAC-granted to the VP role, but the sign-off route is
 /// also @Abac delegation-gated: an ACTIVE `proof.approve` delegation from the
@@ -1004,8 +1133,10 @@ class _VpProofsScreenState extends State<VpProofsScreen> {
 /// honest-blocked save (VP role seed grants `settings.view` but NOT
 /// `settings.manage`, so PUT /settings/:scope would 403 FORBIDDEN).
 class VpSettingsScreen extends StatefulWidget {
-  const VpSettingsScreen({super.key, required this.api});
+  const VpSettingsScreen(
+      {super.key, required this.api, required this.onSignOut});
   final Api api;
+  final VoidCallback onSignOut;
 
   @override
   State<VpSettingsScreen> createState() => _VpSettingsScreenState();
@@ -1105,6 +1236,17 @@ class _VpSettingsScreenState extends State<VpSettingsScreen> {
             'Changes require `settings.manage` (Principal / platform). '
             'The Vice Principal can view but not modify.',
           ),
+        ),
+        const SizedBox(height: 16),
+        // ── Sign out (prototype: `btn error block` at the bottom of Settings) ──
+        FilledButton.icon(
+          onPressed: widget.onSignOut,
+          style: FilledButton.styleFrom(
+            backgroundColor: cs.errorContainer,
+            foregroundColor: cs.onErrorContainer,
+          ),
+          icon: const Icon(Icons.logout, size: 18),
+          label: const Text('Sign out'),
         ),
       ],
     );
