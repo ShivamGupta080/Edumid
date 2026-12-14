@@ -1,5 +1,19 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 155 (2026-12-14, post-run-154) — D-47 vendor_staff bundle GRANTED (migration 0059)
+
+**What happened:** D-47 (vendor_staff = 0 grants → every permission-gated route 403'd) resolved. Owner defined the bundle in chat (2026-12-14): dispatch ready + self-delivery delivered mark, project, client, student manage (view/create/edit/soft-delete/send-print/reprint), photo collection, design-related, assigned-school data completion, offline+sync. Mapped to exact permission keys (verified live), **Group B skipped per owner** (vendor_application.*, design.change.decide, design.proof.lock, design.instance.proof.generate NOT granted).
+
+**Migration 0059 (`04_DATABASE/migrations/0059_vendor_staff_bundle.sql`):** ADDITIVE idempotent grant (`ON CONFLICT DO NOTHING`) of **21 keys** to `vendor_staff` — dispatch.mark_ready, dispatch.record_courier (self-delivery "delivered" = tracking status 'delivered' → delivered_at; no separate key needed), project.create/edit, client.create/edit, student.view/create/edit/soft_delete, student.card.send_print, student.photo.upload, vendor design workflow (design.create/list/batch.create/list/release/job.enqueue/revision.publish/change.raise/change.list). Applied to :5433 `INSERT 0 21`; live grant state verified (vendor_staff == exactly 21, no Group-B key).
+
+**Verification:** `tsc --noEmit` 0 · spec `vendor-staff-bundle.grants.spec.ts` **3/3 GREEN** (exact set-diff: vendor_staff == 21, Group B absent) · FULL unit **56/56 suites, 564/564** (553 → +3 my spec + sibling uncommitted ops changes passing — noted, NOT mine). Commit `7756e82` (migration + spec only; sibling `ops.service.ts`/`ops.service.spec.ts` in-flight edit + `M8_PERFORMANCE_BENCHMARK.md` docs edit untouched per §17.8).
+
+**D-47 queue row flipped DONE_VERIFIED** — the RBAC gap (0 grants) is fixed.
+
+**SEPARATE (owner-listed, NOT part of this grant — noted, not done):** (1) student/photo routes are `@RequireScope('client')` → usable only when a vendor_staff user carries client scope = assigned-school data completion (needs its own scoping item); (2) offline mode + sync (low-network) is a separate mobile feature — does not exist in the codebase yet (grep 0). Both tracked as remaining owner-listed feature work.
+
+**VC:** unchanged 28/37 ≈75.7% (<99% §7.5 → NOT COMPLETE, NOT BLOCKED_ALL). Remaining owner-gated: P17 Razorpay live keys, phone keyguard, Phase-B deploy.
+
 ## RUN 154 (2026-12-14, post-run-153) — D-46 class-1 RESOLVED + §17.9-verified (fix `c0cef24`)
 
 **What happened:** run-153 (2f8fdc8) DEFERRED the D-46 class-1 verification behind the interference gate — the sibling's lane had my `permissions.guard.ts` fix uncommitted (mtime 09:56) and the owner's ruling (delegation SURVIVES, Decision 2 in the RBAC gap audit, commit `b76cab6`) recorded but the required guard change "uncommitted/unowned". This run COMPLETED it: fix committed (`c0cef24`, +40/−0, delegation-aware `PermissionsGuard`) and §17.9-verified FRESH at committed HEAD `c0cef24`.

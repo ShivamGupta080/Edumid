@@ -1,10 +1,10 @@
-SESSION: run 154 (2026-12-14, post-run-153) — D-46 class-1 RESOLVED: fix `c0cef24` committed (delegation-aware PermissionsGuard; owner ruling 2026-12-14, delegation SURVIVES) + §17.9-verified FRESH at HEAD `c0cef24`: tsc 0 · nest build 0 · FULL unit 55/55, 553/553 · FULL e2e 42/42, 246/246 ALL GREEN (8 class-1 red → green; sibling f7cf41a attendance-delegation verified together, no new regression). D-46 queue row flipped DONE_VERIFIED (class-1 by c0cef24, class-2 by 666f236 run-145) — no red remains. VC 28/37 ≈75.7% → NOT COMPLETE.
-STATUS: RUN COMPLETE (RUN 154 — D-46 class-1 RESOLVED + verified; released)
-HEARTBEAT: 2026-12-14T12:0x IST (released)
-TARGET: No unblocked queue item (D-46 RESOLVED); next run re-check the §17.9 gate for fresh source drift (c0cef24/f7cf41a now verified); D-47 vendor_staff bundle + P17 Razorpay keys + phone keyguard + Phase-B deploy stay owner-gated
+SESSION: run 155 (2026-12-14, post-run-154) — D-47 vendor_staff bundle GRANTED: migration 0059 (21 keys, idempotent, Group B excluded per owner "skip group b") applied :5433 INSERT 0 21 · spec vendor-staff-bundle.grants.spec.ts 3/3 GREEN (exact set-diff) · tsc 0 · FULL unit 56/56, 564/564 (incl sibling uncommitted ops changes passing — noted, not mine) · D-47 queue row flipped DONE_VERIFIED. VC 28/37 ≈75.7% → NOT COMPLETE. Student/photo routes @RequireScope('client') — assigned-school scoping + offline/sync feature noted SEPARATE (owner-listed, not part of this grant).
+STATUS: RUN COMPLETE (RUN 155 — D-47 vendor_staff bundle GRANTED + verified; released)
+HEARTBEAT: 2026-12-14T14:0x IST (released)
+TARGET: No unblocked queue item (D-46 + D-47 both RESOLVED — queue fully DONE_VERIFIED/RESOLVED); next run re-check the §17.9 gate for fresh source drift (7756e82/c0cef24/f7cf41a now verified); remaining owner-gated: assigned-school scoping for vendor_staff + offline/sync feature (owner-listed, separate) · P17 Razorpay keys · phone keyguard · Phase-B deploy
 DEPLOY: none (cron runs never deploy)
-HEAD: c0cef24 on main (verified; M8_PERFORMANCE_BENCHMARK.md docs edit + untracked probe/sweep scripts left per §17.8 — NOT touched)
+HEAD: 7756e82 on main (code tip: migration 0059 + grants spec 7756e82; D-46 fix c0cef24, f7cf41a; sibling ops.service.ts in-flight edit + M8 docs edit + untracked probes left per §17.8 — NOT touched)
 STATE: local :3000 200; PG :5433 UP (LISTENING PID 3352); prod backend 200; flutter-web live 200; web live 200
-VERIFY: §17.9 FRESH verification COMPLETE at HEAD c0cef24 — tsc 0 · nest build 0 · FULL unit 55/55, 553/553 · FULL e2e 42/42, 246/246 ALL GREEN · queue 0 QUEUED/0 BLOCKED (D-46 done) · stack 5/5 reachable · directive SHA unchanged (§17.1)
-REVIEW: D-46 class-1 fix reviewed + committed (`c0cef24`) + §17.9-verified (run 154) — COMPLETE; owner ruling 2026-12-14 (delegation SURVIVES) implemented as delegation-aware PermissionsGuard
-BLOCKERS: device UI → phone keyguard; P17 → Razorpay keys; Phase-B deploy → owner; D-47 vendor_staff permission bundle → owner ruling. (D-46 class-1 RESOLVED run 154 — no longer a blocker.)
+VERIFY: RUN 155 fresh verification COMPLETE — tsc 0 · spec vendor-staff-bundle.grants.spec.ts 3/3 GREEN (exact set-diff) · FULL unit 56/56, 564/564 · migration 0059 applied :5433 INSERT 0 21 (live grant state vendor_staff == exactly 21, Group B absent) · queue 0 QUEUED/0 BLOCKED (D-46 + D-47 done) · directive SHA unchanged (§17.1)
+REVIEW: D-47 bundle owner-defined in chat (2026-12-14) + mapped to exact keys + Group B skipped per owner — COMPLETE
+BLOCKERS: P17 → Razorpay keys; phone keyguard → device UI; Phase-B deploy → owner; vendor_staff assigned-school scoping + offline/sync feature → owner (separate, owner-listed). (D-46 + D-47 both RESOLVED run 154/155.)
