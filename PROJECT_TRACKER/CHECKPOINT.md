@@ -1,5 +1,11 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 156 (2026-12-14, post-run-155) — Principal quick-action A–H / Sem 1–17 integrated into main
+
+**What happened:** Both feature branches merged cleanly into main (RUN 155 tip `2c6dec1`): `5fa1055` (feat/principal-form-settings — addclass Section A–H + Semester Sem 1–17 + profile-photo/webcam/DOB, 9 files +2008/−413) + `686bcc7` (feat/principal-class-scope — addclass scope test). Sibling converged: `principal_addclass.dart` byte-identical (0-line cross diff); sibling was partial (Sem 1–8) → patched to Sem 1–17. Pre-merge conflict prediction = **zero overlapping files** (main hadn't touched principal files since fork `5b1ae2c`; feature branches don't touch dirty ops/M8) → 3-way merges clean, dirty tree untouched. Test audit: sibling's `principal_addclass_scope_test.dart` asserted Sem 1–8 (stale vs the 1–17 requirement) → updated to Sem 1–17 + Sem 17 tap/assert (`0c5c355`); pure `_FakeApi` unit test. Verification fresh at committed HEAD: flutter analyze **0 errors** (2 pre-existing info) · FULL mobile test **323/323 PASS** (4:52). Live A–H/Sem 1–17 already byte-verified (MD5 `c77dc7c3`, deployed earlier from feat/principal-form-settings). All 11 quick actions match prototype QA_ACTIONS (no dead tiles).
+
+**Next:** user-side live verify (hard refresh → + → Add Class → Section A–H / Semester Sem 1–17).
+
 ## RUN 155 (2026-12-14, post-run-154) — D-47 vendor_staff bundle GRANTED (migration 0059)
 
 **What happened:** D-47 (vendor_staff = 0 grants → every permission-gated route 403'd) resolved. Owner defined the bundle in chat (2026-12-14): dispatch ready + self-delivery delivered mark, project, client, student manage (view/create/edit/soft-delete/send-print/reprint), photo collection, design-related, assigned-school data completion, offline+sync. Mapped to exact permission keys (verified live), **Group B skipped per owner** (vendor_application.*, design.change.decide, design.proof.lock, design.instance.proof.generate NOT granted).
