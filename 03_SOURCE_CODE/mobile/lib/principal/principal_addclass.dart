@@ -21,7 +21,7 @@ class AddClassScreen extends StatefulWidget {
 class _AddClassScreenState extends State<AddClassScreen> {
   final _name = TextEditingController();
   bool _isCourse = false; // prototype: Class | Course segmented toggle
-  String _section = 'A'; // class → A/B/C/D; course → Sem 1/Sem 2
+  String _section = 'A'; // class → A–H; course → Sem 1–Sem 17
   String? _editing;
   bool _busy = false;
   String? _error;
@@ -86,7 +86,7 @@ class _AddClassScreenState extends State<AddClassScreen> {
       _error = null;
     });
     try {
-      // Prototype maps Class→Section (A/B/C/D) and Course→Semester; the
+      // Prototype maps Class→Section (A–H) and Course→Semester (Sem 1–17); the
       // backend stores the chosen scope in `classScope`.
       final body = {'name': name, 'classScope': _section};
       if (_editing != null) {
@@ -278,12 +278,15 @@ class _AddClassScreenState extends State<AddClassScreen> {
                       labelText: _isCourse ? 'Course name' : 'Class name',
                       hintText: _isCourse ? 'e.g. Physics' : 'e.g. Class 8')),
               const SizedBox(height: 12),
-              // Prototype: Section (A/B/C/D) for class, Semester (Sem 1/2) for course.
+              // Prototype: Section (A–H) for class, Semester (Sem 1–17) for course.
               DropdownButtonFormField<String>(
                 value: _section,
                 decoration: InputDecoration(
                     labelText: _isCourse ? 'Semester' : 'Section'),
-                items: (_isCourse ? const ['Sem 1', 'Sem 2'] : const ['A', 'B', 'C', 'D'])
+                // Sections up to H (class), Semesters up to 17 (course) — PR7.
+                items: (_isCourse
+                    ? List.generate(17, (i) => 'Sem ${i + 1}')
+                    : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),
                 onChanged: (v) => setState(() => _section = v ?? _section),

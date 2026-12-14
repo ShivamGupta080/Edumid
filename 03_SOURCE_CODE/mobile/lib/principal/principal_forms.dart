@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import 'principal_data.dart';
+import 'principal_formsettings.dart';
 import 'principal_widgets.dart';
 
 /// A labelled form field (`.field` / `.f-label` / `.f-box`).
@@ -102,9 +102,21 @@ class PrFormGroup extends StatelessWidget {
   }
 }
 
+/// Returns the field with key [k] in [fields], or null if absent (so a stale
+/// saved settings doc can't crash the form).
+FsField? _fsByKey(List<FsField> fields, String k) {
+  for (final f in fields) {
+    if (f.k == k) return f;
+  }
+  return null;
+}
+
 /// NEW STUDENT (`newstudent`): the school admission form, submitted to
-/// `POST /school/students` (createStudent). Success navigates back to the
-/// roster and refreshes it.
+/// `POST /school/students` (createStudent). Rendered from the Form Settings
+/// (Students tab): only fields whose Show toggle is ON appear, Required fields
+/// are marked `*`. Rich formatting per request: name UPPERCASE, parent names and
+/// other text fields PROPER CASE, mobile/WhatsApp fixed 10-digit formatted, and
+/// dropdowns for gender, house, blood group, bus route, bus number, etc.
 class NewStudentScreen extends StatefulWidget {
   const NewStudentScreen({super.key, required this.api, required this.onDone});
   final Api api;
@@ -115,24 +127,26 @@ class NewStudentScreen extends StatefulWidget {
 }
 
 class _NewStudentScreenState extends State<NewStudentScreen> {
-  final _name = TextEditingController();
-  final _guardian = TextEditingController();
-  final _blood = TextEditingController();
-  final _phone = TextEditingController();
-  String _gender = 'Male';
+  final Map<String, TextEditingController> _c = {};
+  String? _classId;
   bool _submitting = false;
-  String? _error;
-  // Class / Section select (prototype `.f-select`): every ACTIVE class in the
-  // school, shown as "Class <name> - <section>". Value = the class id, so the
-  // student is created INTO that class (backend persists class_id on create).
-  List<Map<String, dynamic>> _classes = [];
-  String? _classId; // null = "No class (assign later)"
   bool _loadingClasses = true;
+  String? _error;
+  FormSettings? _fs;
+
+  List<Map<String, dynamic>> _classes = [];
 
   @override
   void initState() {
     super.initState();
     _loadClasses();
+    _loadFs();
+  }
+
+  Future<void> _loadFs() async {
+    final fs = await FormSettingsStore.load();
+    if (!mounted) return;
+    setState(() => _fs = fs);
   }
 
   Future<void> _loadClasses() async {
@@ -157,27 +171,72 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
     return scope.isEmpty ? 'Class $name' : 'Class $name - $scope';
   }
 
+  TextEditingController _ctrl(String k) => _c.putIfAbsent(k, () => TextEditingController());
+
   @override
   void dispose() {
-    _name.dispose(); _guardian.dispose();
-    _blood.dispose(); _phone.dispose();
+    for (final c in _c.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
+  String _admissionNo() {
+    final fs = _fs ?? FormSettings.defaults();
+    if (fs.admn == 'manual') {
+      final v = _c['admno']?.text.trim() ?? '';
+      if (v.isNotEmpty) return v;
+    }
+    return 'ADM-${2100 + (DateTime.now().millisecondsSinceEpoch % 900)}';
+  }
+
   Future<void> _submit() async {
-    if (_name.text.trim().isEmpty) {
+    final fs = _fs ?? FormSettings.defaults();
+    if ((_c['name']?.text.trim() ?? '').isEmpty) {
       setState(() => _error = 'Full name is required.');
       return;
     }
-    setState(() { _submitting = true; _error = null; });
+    for (final f in fs.student) {
+      if (f.on && f.req && !f.lock && f.k != 'cls' && f.k != 'admno') {
+        if ((_c[f.k]?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${f.label} is required.');
+          return;
+        }
+      }
+    }
+    // §D-021: DOB is mandatory for students — it derives the login password.
+    if ((_c['dob']?.text.trim() ?? '').isEmpty) {
+      setState(() => _error = 'Date of birth is required (student login password).');
+      return;
+    }
+    for (final c in fs.customStudent) {
+      if (c.on && c.req) {
+        if ((_c['c_${c.id}']?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${c.label} is required.');
+          return;
+        }
+      }
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
+      final guardian = _c['father']?.text.trim().isNotEmpty == true
+          ? _c['father']!.text.trim()
+          : (_c['guardian']?.text.trim() ?? '');
       await widget.api.createStudent({
-        'admissionNo': 'ADM-${2100 + (DateTime.now().millisecondsSinceEpoch % 900)}',
-        'fullName': _name.text.trim(),
+        'admissionNo': _admissionNo(),
+        'fullName': _c['name']!.text.trim(),
         'rollNo': 0,
-        'gender': _gender,
-        'guardian': _guardian.text.trim(),
-        'bloodGroup': _blood.text.trim(),
+        'gender': _c['gender']?.text.trim().isNotEmpty == true
+            ? _c['gender']!.text.trim()
+            : 'Male',
+        'guardian': guardian,
+        'bloodGroup': _c['blood']?.text.trim() ?? '',
+        // §D-021: DOB derives the login password (DDMMYYYY); parentMobile is the login identifier.
+        'dob': _c['dob']!.text.trim(),
+        'parentMobile': phoneDigits(_c['pphone']?.text.trim() ?? ''),
         if (_classId != null) 'classId': _classId,
       });
       if (!mounted) return;
@@ -187,117 +246,152 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
       widget.onDone();
     } catch (e) {
       if (!mounted) return;
-      setState(() { _submitting = false; _error = 'Could not save the student. $e'; });
+      setState(() {
+        _submitting = false;
+        _error = 'Could not save the student. $e';
+      });
     }
+  }
+
+  Widget _field(FsField f) {
+    if (f.k == 'cls') return _classField(f);
+    if (f.k == 'admno') return _admnoField(f);
+    return PrField(
+      label: f.label,
+      required: f.req && !f.lock,
+      child: fsFieldWidget(context, f, _ctrl(f.k), studentName: true),
+    );
+  }
+
+  Widget _admnoField(FsField f) {
+    final fs = _fs ?? FormSettings.defaults();
+    final cs = Theme.of(context).colorScheme;
+    if (fs.admn == 'auto') {
+      return PrField(
+        label: '${f.label} (Auto)',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(_admissionNo(),
+              style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
+        ),
+      );
+    }
+    return PrField(
+      label: f.label,
+      required: f.req,
+      child: fsText(context, _ctrl('admno'), hint: 'ADM-0000', upper: true),
+    );
+  }
+
+  Widget _classField(FsField f) {
+    final cs = Theme.of(context).colorScheme;
+    return PrField(
+      label: f.label,
+      required: f.req,
+      child: _loadingClasses
+          ? prInput(context, TextEditingController(), hint: 'Loading classes…')
+          : DropdownButtonFormField<String>(
+              value: _classId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                hintText: _classes.isEmpty ? 'No classes yet — add a class first' : 'Select class',
+                filled: true,
+                fillColor: cs.surface,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: cs.outlineVariant),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: cs.outlineVariant),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: cs.primary, width: 1.6),
+                ),
+              ),
+              items: [
+                const DropdownMenuItem<String>(value: null, child: Text('No class (assign later)')),
+                for (final c in _classes)
+                  DropdownMenuItem<String>(value: c['id'] as String?, child: Text(_classLabel(c))),
+              ],
+              onChanged: (v) => setState(() => _classId = v),
+            ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final fs = _fs ?? FormSettings.defaults();
+    final fields = fs.student;
+
+    Widget group(String title, IconData icon, List<String> keys) {
+      final list = <FsField>[];
+      for (final k in keys) {
+        final f = _fsByKey(fields, k);
+        if (f != null && f.on) list.add(f);
+      }
+      if (list.isEmpty) return const SizedBox.shrink();
+      return PrFormGroup(
+        title: title,
+        icon: icon,
+        children: [for (final f in list) _field(f)],
+      );
+    }
+
+    final customs = fs.customStudent.where((c) => c.on).toList();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(
-          'Add a student to the school record. Fields shown here follow the Form Settings (Students tab). Admission No. is protected (C24).',
+          'Add a student to the school record. Only fields enabled in Form Settings (Students tab) are shown. '
+          'Name is UPPERCASE, parent names PROPER CASE, mobile/WhatsApp 10-digit. Admission No. is protected (C24).',
           style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
-              onTap: () => showBlockedDialog(context, 'Bulk import',
-                  'Bulk import is the vendor/client capture flow (POST /clients/:clientId/imports/students). The school app has no import endpoint, so no students are imported. Add students one at a time with this form.')),
-        ),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _submit),
+          const SizedBox(height: 8),
+        ],
+        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
         const SizedBox(height: 12),
-        if (_error != null) ...[PrError(message: _error!, onRetry: _submit), const SizedBox(height: 8)],
-        PrFormGroup(title: 'Mandatory Details', icon: Icons.badge_outlined, children: [
-          PrField(
-            label: 'Admission No. (Auto)',
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text('ADM-${2100 + (DateTime.now().millisecondsSinceEpoch % 900)}',
-                  style: TextStyle(fontSize: M3Type.body, color: cs.onSurfaceVariant)),
-            ),
+        group('Mandatory Details', Icons.badge_outlined,
+            ['admno', 'name', 'cls', 'pphone']),
+        const SizedBox(height: 12),
+        group('Personal Details', Icons.person_outline,
+            ['gender', 'dob', 'blood', 'religion', 'caste', 'subcaste']),
+        const SizedBox(height: 12),
+        group('Parent Details', Icons.family_restroom_outlined,
+            ['father', 'father_wa', 'mother', 'mother_mobile', 'mother_wa']),
+        const SizedBox(height: 12),
+        group('Contact & ID', Icons.contact_page_outlined, ['email', 'address', 'aadhaar']),
+        const SizedBox(height: 12),
+        group('School Details', Icons.school_outlined,
+            ['session', 'rfid', 'board', 'transport', 'vehicle', 'house', 'busRoute', 'busNo']),
+        if (customs.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          PrFormGroup(
+            title: 'Additional Details',
+            icon: Icons.add_circle_outline,
+            children: [
+              for (final c in customs)
+                PrField(
+                  label: c.label,
+                  required: c.req,
+                  child: fsCustomWidget(context, c, _ctrl('c_${c.id}')),
+                ),
+            ],
           ),
-          PrField(label: 'Full Name', required: true,
-              child: prInput(context, _name, hint: 'Student full name')),
-          PrField(label: 'Class / Section',
-              child: _loadingClasses
-                  ? prInput(context, TextEditingController(), hint: 'Loading classes…')
-                  : DropdownButtonFormField<String>(
-                      value: _classId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                          hintText: _classes.isEmpty ? 'No classes yet — add a class first' : 'Select class'),
-                      items: [
-                        const DropdownMenuItem<String>(
-                            value: null, child: Text('No class (assign later)')),
-                        for (final c in _classes)
-                          DropdownMenuItem<String>(
-                              value: c['id'] as String?, child: Text(_classLabel(c))),
-                      ],
-                      onChanged: (v) => setState(() => _classId = v),
-                    )),
-          PrField(label: 'Parent Phone',
-              child: prInput(context, _phone, hint: '10-digit number', icon: Icons.phone_outlined)),
-        ]),
-        const SizedBox(height: 12),
-        PrFormGroup(title: 'Personal Details', icon: Icons.person_outline, children: [
-          PrField(
-            label: 'Gender',
-            child: Row(
-              children: [
-                for (final g in ['Male', 'Female', 'Other'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Row(
-                      children: [
-                        Radio<String>(
-                          value: g,
-                          groupValue: _gender,
-                          onChanged: (v) => setState(() => _gender = v!),
-                        ),
-                        Text(g, style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          PrField(label: 'Blood Group',
-              child: prInput(context, _blood, hint: 'e.g. B+')),
-          PrField(label: 'Guardian / Father Name',
-              child: prInput(context, _guardian, hint: 'Guardian full name')),
-        ]),
-        const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                Icon(Icons.info_outline, size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                Text('School Details',
-                    style: TextStyle(
-                        fontSize: M3Type.listTitle,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onSurface)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text('Session ${PrData.academicYear} · Boarding, transport & house fields are optional.',
-                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-          ],
-        ),
+        ],
         const SizedBox(height: 16),
-        PrButton('Save student',
-            icon: Icons.task_alt_outlined,
-            onTap: _submitting ? null : _submit),
+        PrButton('Save student', icon: Icons.task_alt_outlined, onTap: _submitting ? null : _submit),
         const SizedBox(height: 8),
         PrButton('Cancel', onTap: widget.onDone, outlined: true),
         const SizedBox(height: 16),
@@ -306,7 +400,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
   }
 }
 
-/// Shared base for the NEW TEACHER / NEW STAFF onboarding forms.
+/// NEW TEACHER / NEW STAFF onboarding form, driven by the Form Settings
+/// (Teachers / Staff tab) and the same rich formatting (UPPERCASE name,
+/// 10-digit phone, dropdowns for designation / role / department / blood group).
 class NewMemberScreen extends StatefulWidget {
   const NewMemberScreen({super.key, required this.api, required this.kind, required this.onDone});
   final Api api;
@@ -318,56 +414,28 @@ class NewMemberScreen extends StatefulWidget {
 }
 
 class _NewMemberScreenState extends State<NewMemberScreen> {
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _phone = TextEditingController();
-  final _password = TextEditingController();
-  // Profile fields (prototype fs.fields.teacher / fs.fields.staff).
-  final _memberId = TextEditingController(); // Employee ID | Staff ID (C24 protected)
-  final _designation = TextEditingController();
-  final _subjects = TextEditingController();
-  final _qual = TextEditingController();
-  final _spec = TextEditingController();
-  final _exp = TextEditingController();
-  final _doj = TextEditingController();
-  final _address = TextEditingController();
-  final _blood = TextEditingController();
-  final _ecName = TextEditingController();
-  final _ecPhone = TextEditingController();
-  final _role = TextEditingController();
-  final _dept = TextEditingController();
-  final _empType = TextEditingController();
-  final _workLoc = TextEditingController();
-  final _shift = TextEditingController();
-
+  final Map<String, TextEditingController> _c = {};
   bool _submitting = false;
+  bool _loadingClasses = true;
   String? _error;
+  FormSettings? _fs;
 
   bool get _isTeacher => widget.kind == 'teacher';
 
-  // Teacher / Staff assigned classes (multi-select, from GET /school/classes).
   List<Map<String, dynamic>> _classes = [];
   final Set<String> _selectedClassIds = {};
-  bool _loadingClasses = true;
-
-  static const _designations = ['TGT', 'PGT', 'PRT', 'Head of Dept', 'Vice Principal'];
-  static const _teacherQuals = ['B.Ed', 'M.Ed', 'PhD', 'Graduate', 'Post Graduate'];
-  static const _bloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
-  static const _staffRoles = [
-    'Librarian', 'Lab Assistant', 'Office Clerk', 'Accountant',
-    'Reception', 'Security', 'Driver', 'Peon',
-  ];
-  static const _staffDepts = [
-    'Administration', 'Accounts', 'Library', 'Laboratory',
-    'Transport', 'Security', 'Housekeeping', 'Kitchen',
-  ];
-  static const _empTypes = ['Full-time', 'Part-time', 'Contract', 'Temporary'];
-  static const _shifts = ['Day', 'Night', 'Flexible'];
 
   @override
   void initState() {
     super.initState();
     _loadClasses();
+    _loadFs();
+  }
+
+  Future<void> _loadFs() async {
+    final fs = await FormSettingsStore.load();
+    if (!mounted) return;
+    setState(() => _fs = fs);
   }
 
   Future<void> _loadClasses() async {
@@ -392,212 +460,199 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
     return scope.isEmpty ? 'Class $name' : 'Class $name - $scope';
   }
 
+  TextEditingController _ctrl(String k) => _c.putIfAbsent(k, () => TextEditingController());
+
   @override
   void dispose() {
-    _name.dispose(); _email.dispose(); _phone.dispose(); _password.dispose();
-    _memberId.dispose(); _designation.dispose(); _subjects.dispose();
-    _qual.dispose(); _spec.dispose(); _exp.dispose(); _doj.dispose();
-    _address.dispose(); _blood.dispose(); _ecName.dispose(); _ecPhone.dispose();
-    _role.dispose(); _dept.dispose(); _empType.dispose(); _workLoc.dispose(); _shift.dispose();
+    for (final c in _c.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  /// A dropdown styled like the other form inputs (`.f-select`).
-  Widget _dd(BuildContext context, List<String> options, TextEditingController ctrl,
-      {String hint = 'Select'}) {
-    final cs = Theme.of(context).colorScheme;
-    return DropdownButtonFormField<String>(
-      value: ctrl.text.isEmpty ? null : ctrl.text,
-      isExpanded: true,
-      decoration: InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: cs.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: cs.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: cs.outlineVariant),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: cs.primary, width: 1.6),
-        ),
-      ),
-      items: [
-        for (final o in options)
-          DropdownMenuItem<String>(value: o, child: Text(o)),
-      ],
-      onChanged: (v) => setState(() => ctrl.text = v ?? ''),
-    );
-  }
-
   Future<void> _submit() async {
-    if (_name.text.trim().isEmpty) {
+    final fs = _fs ?? FormSettings.defaults();
+    final roleFields = _isTeacher ? fs.teacher : fs.staff;
+    if ((_c['name']?.text.trim() ?? '').isEmpty) {
       setState(() => _error = 'Full name is required.');
       return;
     }
-    if (_phone.text.trim().isEmpty) {
-      setState(() => _error = 'Mobile number is required.');
-      return;
+    for (final f in roleFields) {
+      if (f.on && f.req && !f.lock && f.k != 'classes' && f.k != 'empid' && f.k != 'staffid') {
+        if ((_c[f.k]?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${f.label} is required.');
+          return;
+        }
+      }
     }
-    if (_email.text.trim().isEmpty) {
-      setState(() => _error = 'Email is required (it is the login id).');
-      return;
+    for (final c in (_isTeacher ? fs.customTeacher : fs.customStaff)) {
+      if (c.on && c.req) {
+        if ((_c['c_${c.id}']?.text.trim() ?? '').isEmpty) {
+          setState(() => _error = '${c.label} is required.');
+          return;
+        }
+      }
     }
-    setState(() { _submitting = true; _error = null; });
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       final body = <String, dynamic>{
-        'fullName': _name.text.trim(),
-        'email': _email.text.trim(),
-        'phone': _phone.text.trim(),
-        'password': _password.text.trim().isEmpty ? 'Edumid@2026' : _password.text.trim(),
-        'memberId': _memberId.text.trim(),
-        'qualification': _qual.text.trim(),
-        'experience': _exp.text.trim(),
-        'dateOfJoining': _doj.text.trim(),
-        'bloodGroup': _blood.text.trim(),
-        'address': _address.text.trim(),
-        'emergencyContactName': _ecName.text.trim(),
-        'emergencyContactPhone': _ecPhone.text.trim(),
+        'fullName': _c['name']!.text.trim(),
+        'email': _c['email']?.text.trim() ?? '',
+        'phone': phoneDigits(_c['phone']?.text.trim() ?? ''),
+        'password': _c['password']?.text.trim().isNotEmpty == true
+            ? _c['password']!.text.trim()
+            : 'Edumid@2026',
+        'memberId': _c['empid']?.text.trim().isNotEmpty == true
+            ? _c['empid']!.text.trim()
+            : (_c['staffid']?.text.trim() ?? ''),
+        'qualification': _c['qualification']?.text.trim() ?? '',
+        'experience': _c['experience']?.text.trim() ?? '',
+        'dateOfJoining': _c['dateOfJoining']?.text.trim() ?? '',
+        'bloodGroup': _c['bloodGroup']?.text.trim() ?? '',
+        'address': _c['address']?.text.trim() ?? '',
+        'emergencyContactName': _c['emergencyName']?.text.trim() ?? '',
+        'emergencyContactPhone': phoneDigits(_c['emergencyPhone']?.text.trim() ?? ''),
       };
       if (_isTeacher) {
-        body['designation'] = _designation.text.trim();
-        body['subjects'] = _subjects.text.trim();
-        body['specialization'] = _spec.text.trim();
+        body['designation'] = _c['designation']?.text.trim() ?? '';
+        body['subjects'] = _c['subjects']?.text.trim() ?? '';
+        body['specialization'] = _c['specialization']?.text.trim() ?? '';
         if (_selectedClassIds.isNotEmpty) body['classIds'] = _selectedClassIds.toList();
         await widget.api.createTeacher(body);
       } else {
-        body['role'] = _role.text.trim();
-        body['department'] = _dept.text.trim();
-        body['employmentType'] = _empType.text.trim();
-        body['workLocation'] = _workLoc.text.trim();
-        body['shift'] = _shift.text.trim();
+        body['role'] = _c['role']?.text.trim() ?? '';
+        body['department'] = _c['dept']?.text.trim() ?? '';
+        body['employmentType'] = _c['employmentType']?.text.trim() ?? '';
+        body['workLocation'] = _c['workLocation']?.text.trim() ?? '';
+        body['shift'] = _c['shift']?.text.trim() ?? '';
         await widget.api.createStaff(body);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('${_isTeacher ? 'Teacher' : 'Staff member'} added to the school record.')));
+        content: Text('${_isTeacher ? 'Teacher' : 'Staff member'} added to the school record.'),
+      ));
       widget.onDone();
     } catch (e) {
       if (!mounted) return;
-      setState(() { _submitting = false; _error = 'Could not save. $e'; });
+      setState(() {
+        _submitting = false;
+        _error = 'Could not save. $e';
+      });
     }
+  }
+
+  List<FsField> _fields() => (_fs ?? FormSettings.defaults()).forRole(widget.kind);
+
+  Widget _field(FsField f) {
+    if (f.k == 'classes') return _classesField(f);
+    return PrField(
+      label: f.label,
+      required: f.req && !f.lock,
+      child: fsFieldWidget(context, f, _ctrl(f.k)),
+    );
+  }
+
+  Widget _classesField(FsField f) {
+    final cs = Theme.of(context).colorScheme;
+    return PrField(
+      label: f.label,
+      required: f.req,
+      child: _loadingClasses
+          ? prInput(context, TextEditingController(), hint: 'Loading classes…')
+          : _classes.isEmpty
+              ? prInput(context, TextEditingController(), hint: 'No classes yet — add a class first')
+              : SectionCard(
+                  flat: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  children: [
+                    for (final c in _classes)
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(_classLabel(c),
+                            style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
+                        value: _selectedClassIds.contains(c['id']),
+                        onChanged: (v) => setState(() {
+                          if (v == true) {
+                            _selectedClassIds.add(c['id'] as String);
+                          } else {
+                            _selectedClassIds.remove(c['id']);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final fs = _fs ?? FormSettings.defaults();
+    final fields = _fields();
     final blurb = _isTeacher
-        ? 'Add a faculty member to the school record. Employee ID is protected (C24). Fields follow the Form Settings (Teachers tab).'
-        : 'Add a non-teaching staff member to the school record. Staff ID is protected (C24). Fields follow the Form Settings (Staff tab).';
+        ? 'Add a faculty member to the school record. Only fields enabled in Form Settings (Teachers tab) are shown. '
+            'Employee ID is protected (C24). Name is UPPERCASE, phone 10-digit.'
+        : 'Add a non-teaching staff member to the school record. Only fields enabled in Form Settings (Staff tab) are shown. '
+            'Staff ID is protected (C24). Name is UPPERCASE, phone 10-digit.';
+
+    final memberKeys = _isTeacher
+        ? ['empid', 'name', 'classes', 'subjects', 'phone', 'email']
+        : ['staffid', 'name', 'dept', 'phone'];
+    final qualKeys = _isTeacher
+        ? ['designation', 'qualification', 'specialization', 'experience', 'dateOfJoining']
+        : ['qualification', 'role', 'employmentType', 'workLocation', 'shift', 'experience', 'dateOfJoining'];
+    final addlKeys = ['bloodGroup', 'address', 'emergencyName', 'emergencyPhone', 'password'];
+
+    Widget group(String title, IconData icon, List<String> keys) {
+      final list = <FsField>[];
+      for (final k in keys) {
+        final f = _fsByKey(fields, k);
+        if (f != null && f.on) list.add(f);
+      }
+      if (list.isEmpty) return const SizedBox.shrink();
+      return PrFormGroup(title: title, icon: icon, children: [for (final f in list) _field(f)]);
+    }
+
+    final customs = fs.customForRole(widget.kind).where((c) => c.on).toList();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(blurb, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
-        if (_error != null) ...[PrError(message: _error!, onRetry: _submit), const SizedBox(height: 8)],
-        // ── Member Details ──────────────────────────────────────────────
-        PrFormGroup(
-          title: 'Member Details',
-          icon: _isTeacher ? Icons.supervisor_account_outlined : Icons.work_outline,
-          children: [
-            PrField(label: _isTeacher ? 'Employee ID' : 'Staff ID', required: true,
-                child: prInput(context, _memberId, hint: _isTeacher ? 'TCH-0000' : 'STF-0000')),
-            PrField(label: 'Full Name', required: true,
-                child: prInput(context, _name, hint: 'Full name')),
-            if (_isTeacher) ...[
-              PrField(label: 'Designation',
-                  child: _dd(context, _designations, _designation, hint: 'Select designation')),
-              PrField(label: 'Subjects',
-                  child: prInput(context, _subjects, hint: 'e.g. Maths, Science')),
-              PrField(label: 'Assigned Classes',
-                  child: _loadingClasses
-                      ? prInput(context, TextEditingController(), hint: 'Loading classes…')
-                      : _classes.isEmpty
-                          ? prInput(context, TextEditingController(), hint: 'No classes yet — add a class first')
-                          : SectionCard(
-                              flat: false,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              children: [
-                                for (final c in _classes)
-                                  CheckboxListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    controlAffinity: ListTileControlAffinity.leading,
-                                    title: Text(_classLabel(c),
-                                        style: TextStyle(fontSize: M3Type.body, color: cs.onSurface)),
-                                    value: _selectedClassIds.contains(c['id']),
-                                    onChanged: (v) => setState(() {
-                                      if (v == true) {
-                                        _selectedClassIds.add(c['id'] as String);
-                                      } else {
-                                        _selectedClassIds.remove(c['id']);
-                                      }
-                                    }),
-                                  ),
-                              ],
-                            )),
-            ],
-            PrField(label: 'Mobile number', required: true,
-                child: prInput(context, _phone, hint: '10-digit number', icon: Icons.phone_outlined)),
-            PrField(label: 'Email', required: true,
-                child: prInput(context, _email, hint: 'name@yourdomain.com', icon: Icons.mail_outline)),
-            PrField(label: 'Password',
-                child: prInput(context, _password, hint: 'Leave blank for default', obscure: true)),
-          ],
-        ),
+        if (_error != null) ...[
+          PrError(message: _error!, onRetry: _submit),
+          const SizedBox(height: 8),
+        ],
+        group('Profile Photo', Icons.account_circle_outlined, ['photo']),
         const SizedBox(height: 12),
-        // ── Qualification & Experience / Employment Details ────────────
-        PrFormGroup(
-          title: _isTeacher ? 'Qualification & Experience' : 'Employment Details',
-          icon: Icons.school_outlined,
-          children: [
-            if (_isTeacher) ...[
-              PrField(label: 'Qualification',
-                  child: _dd(context, _teacherQuals, _qual, hint: 'Select qualification')),
-              PrField(label: 'Specialization',
-                  child: prInput(context, _spec, hint: 'e.g. Mathematics')),
-            ] else ...[
-              PrField(label: 'Qualification',
-                  child: prInput(context, _qual, hint: 'e.g. Graduate, B.Com')),
-              PrField(label: 'Role / Designation', required: true,
-                  child: _dd(context, _staffRoles, _role, hint: 'Select role')),
-              PrField(label: 'Department / Duty',
-                  child: _dd(context, _staffDepts, _dept, hint: 'Select department')),
-              PrField(label: 'Employment Type',
-                  child: _dd(context, _empTypes, _empType, hint: 'Select type')),
-              PrField(label: 'Work Location',
-                  child: prInput(context, _workLoc, hint: 'e.g. Main campus, Block B')),
-            ],
-            PrField(label: 'Experience (years)',
-                child: prInput(context, _exp, hint: 'e.g. 5', icon: Icons.timeline_outlined)),
-            PrField(label: 'Date of Joining',
-                child: prInput(context, _doj, hint: 'e.g. 01/04/2024', icon: Icons.event_outlined)),
-          ],
-        ),
+        group('Member Details',
+            _isTeacher ? Icons.supervisor_account_outlined : Icons.work_outline, memberKeys),
         const SizedBox(height: 12),
-        // ── Additional Details ─────────────────────────────────────────
-        PrFormGroup(
-          title: 'Additional Details',
-          icon: Icons.favorite_outline,
-          children: [
-            PrField(label: 'Blood Group',
-                child: _dd(context, _bloodGroups, _blood, hint: 'Select blood group')),
-            if (!_isTeacher)
-              PrField(label: 'Shift Timing',
-                  child: _dd(context, _shifts, _shift, hint: 'Select shift')),
-            PrField(label: 'Address',
-                child: prInput(context, _address, hint: 'Residential address', maxLines: 2)),
-            PrField(label: 'Emergency Contact Name',
-                child: prInput(context, _ecName, hint: 'e.g. Family member')),
-            PrField(label: 'Emergency Contact Phone',
-                child: prInput(context, _ecPhone, hint: '10-digit number', icon: Icons.phone_outlined)),
-          ],
-        ),
+        group(_isTeacher ? 'Qualification & Experience' : 'Employment Details',
+            Icons.school_outlined, qualKeys),
+        const SizedBox(height: 12),
+        group('Additional Details', Icons.favorite_outline, addlKeys),
+        if (customs.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          PrFormGroup(
+            title: 'Custom Fields',
+            icon: Icons.add_circle_outline,
+            children: [
+              for (final c in customs)
+                PrField(
+                  label: c.label,
+                  required: c.req,
+                  child: fsCustomWidget(context, c, _ctrl('c_${c.id}')),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         PrButton('Save ${_isTeacher ? 'teacher' : 'staff member'}',
             icon: Icons.task_alt_outlined, onTap: _submitting ? null : _submit),
