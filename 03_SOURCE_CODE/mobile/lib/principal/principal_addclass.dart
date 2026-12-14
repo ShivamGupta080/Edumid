@@ -86,7 +86,7 @@ class _AddClassScreenState extends State<AddClassScreen> {
       _error = null;
     });
     try {
-      // Prototype maps Class→Section (A–H) and Course→Semester (Sem 1–8); the
+      // Prototype maps Class→Section (A–H) and Course→Semester (Sem 1–17); the
       // backend stores the chosen scope in `classScope`.
       final body = {'name': name, 'classScope': _section};
       if (_editing != null) {
@@ -278,14 +278,15 @@ class _AddClassScreenState extends State<AddClassScreen> {
                       labelText: _isCourse ? 'Course name' : 'Class name',
                       hintText: _isCourse ? 'e.g. Physics' : 'e.g. Class 8')),
               const SizedBox(height: 12),
-              // Section A–H for class, Semester Sem 1–8 for course.
+              // Prototype: Section (A–H) for class, Semester (Sem 1–17) for course.
               DropdownButtonFormField<String>(
                 value: _section,
                 decoration: InputDecoration(
                     labelText: _isCourse ? 'Semester' : 'Section'),
+                // Sections up to H (class), Semesters up to 17 (course) — PR7.
                 items: (_isCourse
-                        ? List.generate(17, (i) => 'Sem ${i + 1}')
-                        : const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
+                    ? List.generate(17, (i) => 'Sem ${i + 1}')
+                    : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),
                 onChanged: (v) => setState(() => _section = v ?? _section),
