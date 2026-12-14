@@ -342,13 +342,31 @@ describe('NotificationsService', () => {
   });
 
   it('markRead only updates the caller OWN notification (foreign id → 404)', async () => {
+    // `notifications.id` is a uuid column, so the path id must be a real UUID to
+    // exercise the ownership path (D-50: a malformed id 404s before any query).
+    const FOREIGN = '44444444-4444-4444-8444-444444444444';
     const pool = mockPool([
       (sql: string) => (sql.includes('UPDATE notifications') ? { rows: [], rowCount: 0 } : undefined),
     ]);
     const svc = new NotificationsService(pool as any);
-    await expect(svc.markRead(user, 'foreign-id')).rejects.toThrow(NotFoundException);
+    await expect(svc.markRead(user, FOREIGN)).rejects.toThrow(NotFoundException);
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE notifications'))!;
+    expect(upd.params[0]).toBe(FOREIGN);
     expect(upd.params[1]).toBe('user-1'); // scoped to caller
+  });
+
+  // D-50 — malformed-`:id` guard class: `notifications.id` is uuid, so a garbage
+  // path id raised pg 22P02 → HTTP 500. Must 404 NOTIFICATION_NOT_FOUND with
+  // ZERO queries (the code-only assertion would pass unfixed; the call count is
+  // what proves the query path is closed).
+  it('markRead rejects a malformed :id with 404 and NO pg query (was a 500 via pg 22P02)', async () => {
+    const pool = mockPool([]);
+    const svc = new NotificationsService(pool as any);
+    const codeOf = async (p: Promise<unknown>) => {
+      try { await p; return 'NO_THROW'; } catch (e: any) { return e?.response?.code ?? ''; }
+    };
+    expect(await codeOf(svc.markRead(user, 'not-a-uuid'))).toBe('NOTIFICATION_NOT_FOUND');
+    expect(pool.query).not.toHaveBeenCalled();
   });
 
   it('deliveryLogs is admin-only (C55 audit)', async () => {
