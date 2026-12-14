@@ -35,7 +35,14 @@ describe('Admin platform aggregates (D-04)', () => {
     const role = await pool.query('SELECT id FROM roles WHERE key=$1', [roleKey]);
     await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.rows[0].id, role.rows[0].id]);
     const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ email, password });
-    return { token: login.body.accessToken as string };
+    const token = login.body?.accessToken as string | undefined;
+    // D-72: without this guard a login that answers 401/429 hands the test `Bearer undefined`,
+    // and the failure surfaces as an opaque "expected 403, received 401" at the assertion site.
+    // Fail HERE with the real status and body so a recurrence is attributable.
+    if (!token) {
+      throw new Error(`seedUser(${roleKey}) login failed: ${login.status} ${JSON.stringify(login.body)}`);
+    }
+    return { token };
   }
 
   it('super_admin reads platform aggregates (real DB counts)', async () => {
