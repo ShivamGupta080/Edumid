@@ -37,6 +37,21 @@ export class AuthService {
       ) {}
 
   /**
+   * Malformed-`:id` guard (D-51; house pattern from clients/notifications/design).
+   * `school_signup_requests.id` is a uuid column, so a garbage path `:id` would
+   * reach pg as `22P02 invalid input syntax for type uuid` → HTTP 500. Reject it
+   * as 404 with the module's own code. The vendor-only 403 is thrown in the
+   * controller (`vendorOf`) BEFORE this method is reached, so 403 outranks 404
+   * (no id-oracle). Scope/tenant checks are untouched — this only rejects
+   * malformed ids; valid-format unknown UUIDs still reach pg.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
+  /**
    * Vendor applicant sign-up (PRS §13.1–13.2, C2/C41).
    * The backend resolves the role — any client-supplied `role` is ignored.
    * Account starts `pending` and receives a RESTRICTED token (MR-3).
@@ -193,6 +208,9 @@ export class AuthService {
    * the APPROVING vendor user (recorded in approved_by → users FK).
    */
   async approveSchoolSignupRequest(userId: string, vendorId: string, requestId: string) {
+    // D-51: guard BEFORE the FOR UPDATE transaction opens (a guard inside it
+    // would still hand the raw id to pg → 22P02).
+    this.assertUuidId(requestId, 'SIGNUP_NOT_FOUND');
     const client = await this.pool.connect();
     try {
       const req = await client.query(
@@ -203,7 +221,7 @@ export class AuthService {
       );
       if (!req.rowCount) {
         throw new NotFoundException({
-          code: 'NOT_FOUND',
+          code: 'SIGNUP_NOT_FOUND',
           message: 'No pending school signup request for this vendor',
         });
       }
@@ -256,6 +274,8 @@ export class AuthService {
 
   /** Vendor rejects a pending school signup request (reason optional). */
   async rejectSchoolSignupRequest(vendorId: string, requestId: string, reason?: string) {
+    // D-51: guard before the UPDATE runs (raw uuid column → 22P02 → 500).
+    this.assertUuidId(requestId, 'SIGNUP_NOT_FOUND');
     const res = await this.pool.query(
       `UPDATE school_signup_requests
           SET status = 'rejected', reject_reason = $3
@@ -265,7 +285,7 @@ export class AuthService {
     );
     if (!res.rowCount) {
       throw new NotFoundException({
-        code: 'NOT_FOUND',
+        code: 'SIGNUP_NOT_FOUND',
         message: 'No pending school signup request for this vendor',
       });
     }
