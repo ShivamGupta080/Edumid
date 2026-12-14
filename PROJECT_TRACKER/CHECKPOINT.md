@@ -1,5 +1,25 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 163 (cron, 2026-12-14, 18:44–18:5x IST) — §11.3(3) SWEEP: **D-58 + D-59 + D-60 DONE_VERIFIED** (the guard class was NOT exhausted)
+
+**Branch** `feat/rbac-security-write-guards`; HEAD on arrival **adc41f5** (run-162 tracker commit, code tip `91d3d07`) → my commits **8b77d73** (D-58) + **3f3deb9** (D-59/D-60). **Lock:** run-162's RELEASED lock claimed per §11.4. **Directive SHA** `56807190…0ed191fb` UNCHANGED (§17.1). **§17.9 src-gate on arrival EMPTY** (`git log 91d3d07..HEAD -- 03_SOURCE_CODE/{backend/src,mobile,web}` = only the run-162 tracker commit).
+
+**Why a SWEEP → real defects:** no unblocked QUEUED item (D-57 owner-blocked) → §11.3(3) SWEEP. The run-161 checkpoint declared "the malformed-`:id` guard class was exhausted", but that was premature — a controller sweep found **4 more unguarded uuid path-params** that all return **HTTP 500** on a non-uuid id (pg `22P02`, reproduced at the DB layer with `psql … WHERE user_id='not-a-uuid'` → `invalid input syntax for type uuid` BEFORE any code):
+
+- **D-58** `POST /school/access/:userId/{restrict,deactivate,force-logout,activate}` — `SchoolAccessService.assertGovernableTarget` bound the raw `:userId` into the `user_roles`/`users` uuid JOIN. Guard `TARGET_NOT_FOUND` placed AFTER the `NATIVE_AUTHORITIES` 403 (`NOT_DELEGATOR`) and BEFORE any query (authority outranks the guard → no id-oracle). Commit **8b77d73**.
+- **D-59** `GET /staff/bus-manifest/:routeId` — raw `:routeId` into `students.class_id = $2` (uuid). Guard `ROUTE_NOT_FOUND` AFTER the `assertClient` scope check, BEFORE the class-proxy query. Commit **3f3deb9**.
+- **D-60** `GET /vendor/clients/:clientId/project` + `GET /vendor/students/:studentId/collection-workflow` — raw ids into uuid WHERE clauses. Guards `CLIENT_NOT_FOUND` / `STUDENT_NOT_FOUND` AFTER the `no_vendor_scope` check, BEFORE any query. Commit **3f3deb9**.
+
+**VERIFY FRESH (every command run this session):**
+- D-58 `school-access.spec` **27/27** (3 new); D-59 new `staff.id-guard.spec.ts`; D-60 `vendor.service.spec` +2 (fixtures realigned).
+- FULL backend unit (default config) `--silent --runInBand` → **58 suites / 613 tests ALL PASSED** rc=0 (run-162 baseline 57/609 → +1 suite / +4 tests).
+- FULL backend e2e (`--config test/jest-e2e.json --runInBand`) → **42/42 suites · 248/248 ALL PASSED** rc=0 — identical to run-162, NO regression.
+- `tsc --noEmit` **0** · `nest build` **0**.
+- **Live E3 :3000** (fresh dist, restarted): D-58 all 4 verbs `not-a-uuid` → **404 TARGET_NOT_FOUND** (was 500); D-59 `bus-manifest/not-a-class` → **404 ROUTE_NOT_FOUND** (was 500), valid-absent → 200; D-60 (vendor `mainvendor@demo.edumid`) `clients/not-a-uuid/project` → **404 CLIENT_NOT_FOUND** (was 500), `students/not-a-uuid/collection-workflow` → **404 STUDENT_NOT_FOUND** (was 500).
+- **Code review** (subagent on the D-58 diff) → **READY** (0 Critical/Important, 3 Minor); finding #1 (a spec test drifted onto the new guard instead of the `!row` branch) fixed by realigning the fixture to a valid-absent uuid, not by loosening the guard.
+
+**Scope discipline:** the guard additions are the repo-wide UUID-regex idiom (D-49…D-56). ZERO migration/schema/RBAC/02_DESIGN change. VC unchanged **28/37 ≈75.7%** (<99% §7.5 → NOT COMPLETE). **Ledger:** SGR-172 (real `skill_view`: systematic-debugging · test-driven-development · edumid-m1-backend · module-regression · requesting-code-review). **STILL OPEN:** D-57 (owner copies 0058 into the tracked chain, §11.5). **Owner-gated:** P17 live keys · phone keyguard · Phase-B deploy · fe/remove-mobile-web-routes merge.
+
 ## RUN 162 (cron, 2026-12-14, 17:47–18:1x IST) — §11.3(3) SWEEP / FULL RE-VERIFICATION: **D-46 CLOSED**
 
 **Branch** `feat/rbac-security-write-guards`; HEAD on arrival **6efb3ef** (code tip `91d3d07`), UNCHANGED through the run. **Lock:** run-161's RELEASED lock (heartbeat 17:12, session ended) claimed per §11.4. **Interference gate CLEAR** — 0 dirty tracked SOURCE (only the sibling's staged `02_DESIGN/Web_Console/teacher_console.html` deletion + `M8_PERFORMANCE_BENCHMARK.md` docs edit) → the FULL suites ran in the main tree. **Directive SHA** `56807190…0ed191fb` UNCHANGED (§17.1, `sha256sum` re-verified).
