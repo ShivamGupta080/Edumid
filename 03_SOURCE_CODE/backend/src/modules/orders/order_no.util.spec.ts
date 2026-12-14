@@ -32,8 +32,22 @@ describe('order_no.util — collision-proof order numbers (D-09)', () => {
   });
 
   it('is unique across many same-count generations (no collision in a burst)', () => {
+    // D-67: this used 500 draws from the REAL 6-hex generator, which is a
+    // birthday-problem coin flip (~0.75% collision chance per run) — it failed
+    // once and passed 4/4 isolated re-runs. Deterministic now: an injected
+    // counter suffix proves the contract ("distinct whenever the suffix
+    // differs") without gambling on randomness.
+    let i = 0;
+    const counterHex = () => (i++).toString(16).toUpperCase().padStart(ORDER_NO_RANDOM_HEX_LEN, '0');
     const set = new Set<string>();
-    for (let i = 0; i < 500; i++) set.add(nextOrderNoValue(677));
+    for (let n = 0; n < 500; n++) set.add(nextOrderNoValue(677, counterHex));
     expect(set.size).toBe(500);
+  });
+
+  it('the REAL generator still yields distinct values for a small same-count burst', () => {
+    // 20 draws from a 16^6 space: collision probability ~1e-5, safe to assert.
+    const set = new Set<string>();
+    for (let i = 0; i < 20; i++) set.add(nextOrderNoValue(677));
+    expect(set.size).toBe(20);
   });
 });
