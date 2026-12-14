@@ -1,5 +1,22 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 168 (cron, 2026-12-15, 02:00–03:1x IST) — D-66 **DONE_VERIFIED** + D-67 **DONE_VERIFIED**
+
+**Base HEAD** `ce2f321` → **code tip `7e1bffa`**, docs tip `49c9a78`+tracker commit. Branch `feat/rbac-security-write-guards`. Lock: run-167 RELEASED, heartbeat ~25 min stale → claimed per §11.4. Interference gate: sibling files (teacher_console.html, M8 report) left untouched; commits used explicit pathspecs only.
+
+**D-66 (falsy-id sub-class) — commit `7e1bffa`** (5 files):
+- Root cause: guard condition was TRUTHINESS (`if (dto.class_id)`) while the bind was `?? null` → `''`/`0`/`false` skipped the guard and still reached a **uuid** column → pg 22P02 → HTTP 500. DB-layer proof first: `SELECT ''::uuid` → 22P02; `PREPARE t(uuid)…EXECUTE t('')` → 22P02; both columns uuid in `information_schema`.
+- Two occurrences fixed (not one): `students.class_id` (create+update) and **`clients.servicingVendorId`** (create+update, new find).
+- RED first: unit specs "Received promise resolved instead of rejected"; e2e through the real HTTP stack (guard reverted → `Expected 404 / Received 500`, restored `diff`-identical).
+- Review (independent reviewer, superpowers:requesting-code-review) → 2 actionable Important findings FIXED IN THE SAME COMMIT: (1) `assertUuidId` is now TYPE-STRICT — `RegExp.test(['<uuid>'])` coerced and node-pg serialised it to `{"<uuid>"}` → 22P02; (2) `clients.servicing_vendor_id` has an FK, so a well-formed but ABSENT vendor gave 23503 → 500 while `''` gave 404 → new `assertVendorExists` (D-63 existence-not-format rule). Plus: `students.update` binds the normalised id; DTOs declare `| null`.
+- Evidence: FULL unit **61 suites / 641 tests PASSED** · FULL e2e **42 suites / 254 tests PASSED** (D-68 did NOT reproduce) · `tsc --noEmit` **0** · `nest build` **0** · live E3 :3000 fresh dist (`mainvendor@demo.edumid`, `mID1008`): `class_id:''` → **404 CLASS_NOT_FOUND** · `servicingVendorId:''` create → **404 VENDOR_NOT_FOUND** · update → **404** · absent vendor uuid → **404 (was 500 FK)** · array `class_id` → **404 (was 500)** · anon → 401 · `clients` row delta **0** · server stopped, port 3000 free.
+
+**D-67 (flaky order_no burst test) — commit `49c9a78`** (test-only): 500 draws from the real 6-hex generator is a ~0.75%/run birthday collision (explains "failed once, passed 4/4 isolated"). Burst case now injects a counter suffix (deterministic); a 20-draw real-generator case keeps randomness covered. Spec 5/5, FULL unit **61/642**.
+
+**Queue deltas:** D-66 → DONE_VERIFIED, D-67 → DONE_VERIFIED, D-68 stays QUEUED (green once, needs "twice in a row" + cleanup), NEW **D-69** (`full_name`/`admission_no` non-string → TypeError 500; `roll_no` int4 falsy → 22P02) and **D-70** (no clients e2e + bare-interface DTOs → class-validator hardening).
+
+**VC unchanged 28/37 ≈ 75.7%** → STATUS stays RUNNING (not COMPLETE). No migration / schema / RBAC / 02_DESIGN change. Probes left UNTRACKED per §17.8 (`_probe_run168_d66.js`).
+
 ## RUN 167 (cron, 2026-12-15, 00:21–0x IST) — D-65 **DONE_VERIFIED**: new sub-class = **BODY-supplied uuid ids**
 
 **Branch** `feat/rbac-security-write-guards`; HEAD on arrival **ed0cb36** (code tip `a82cb2d`) → **HEAD now `5808de8`**. **Lock:** run-165 RELEASED (heartbeat 23:28, ~1h stale) → claimed per §11.4, released at the end. **Interference gate CLEAR** (none of my 4 files dirty from a sibling) → FULL suites ran in the main tree. **Directive SHA** unchanged.
