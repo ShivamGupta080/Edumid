@@ -32,12 +32,19 @@ export class ClientsService {
       throw new BadRequestException({ code: 'VALIDATION', message: 'schoolCode and name are required' });
     }
     const code = dto.schoolCode.trim().toUpperCase(); // MR-7/C22: normalized
+    // D-66: `clients.servicing_vendor_id` is a uuid column; `''` is not nullish,
+    // so `?? null` left the empty string to reach the column (22P02 → 500).
+    const servicingVendorId = dto.servicingVendorId ?? null;
+    if (servicingVendorId !== null) {
+      this.assertUuidId(servicingVendorId, 'VENDOR_NOT_FOUND');
+      await this.assertVendorExists(servicingVendorId);
+    }
     try {
       const r = await this.pool.query(
         `INSERT INTO clients (school_code, name, owner_vendor_id, servicing_vendor_id, status, created_by)
          VALUES ($1,$2,$3,COALESCE($4,$3),COALESCE($5,'active'),$6)
          RETURNING id, school_code, name, status`,
-        [code, dto.name.trim(), user.vendor, dto.servicingVendorId ?? null, dto.status ?? null, user.sub],
+        [code, dto.name.trim(), user.vendor, servicingVendorId, dto.status ?? null, user.sub],
       );
       return { data: r.rows[0] };
     } catch (err) {
@@ -64,6 +71,15 @@ export class ClientsService {
     );
     if (!own.rows.length) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
 
+    // D-66: same falsy-id trap — presence is `!== undefined` here, so `''`
+    // reached the uuid column. `null` still clears the servicing vendor; any
+    // other value must be a well-formed uuid. Guarded after the ownership 404
+    // so the tenant gate keeps precedence (no id-oracle).
+    if (dto.servicingVendorId !== undefined && dto.servicingVendorId !== null) {
+      this.assertUuidId(dto.servicingVendorId, 'VENDOR_NOT_FOUND');
+      await this.assertVendorExists(dto.servicingVendorId);
+    }
+
     const sets: string[] = [];
     const values: unknown[] = [];
     if (dto.name !== undefined) { sets.push(`name = $${values.length + 1}`); values.push(dto.name.trim()); }
@@ -89,9 +105,22 @@ export class ClientsService {
    * Scope/tenant checks are untouched — this only rejects malformed ids.
    */
   private assertUuidId(id: string, code: string): void {
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    // D-66 review: `RegExp.test` coerces its argument, so a NON-STRING body value
+    // (e.g. ['<uuid>']) passed this guard and node-pg then serialised it to
+    // `{"<uuid>"}` → pg 22P02 → 500. Type-strict, so the guard and the bind agree.
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       throw new NotFoundException({ code });
     }
+  }
+
+  /**
+   * D-66 review (existence-not-format, D-63 rule): `clients.servicing_vendor_id`
+   * REFERENCES vendors(id), so a well-formed but ABSENT vendor uuid crashed the
+   * write with pg 23503 → 500 while `''` answered 404. Resolve it before binding.
+   */
+  private async assertVendorExists(vendorId: string): Promise<void> {
+    const r = await this.pool.query(`SELECT 1 FROM vendors WHERE id = $1 AND deleted_at IS NULL`, [vendorId]);
+    if (r.rowCount !== 1) throw new NotFoundException({ code: 'VENDOR_NOT_FOUND' });
   }
 }
 
@@ -99,11 +128,11 @@ export interface CreateClientDto {
   schoolCode?: string;
   name?: string;
   status?: string;
-  servicingVendorId?: string;
+  servicingVendorId?: string | null;
 }
 
 export interface UpdateClientDto {
   name?: string;
   status?: string;
-  servicingVendorId?: string;
+  servicingVendorId?: string | null;
 }

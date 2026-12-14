@@ -47,7 +47,12 @@ export class StudentsService {
   async create(user: AuthedUser, clientId: string, dto: CreateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
     this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
-    if (dto.class_id) this.assertUuidId(dto.class_id, 'CLASS_NOT_FOUND');
+    // D-66: `''` is falsy but NOT nullish, so the old truthiness gate skipped
+    // the guard while `dto.class_id ?? null` still bound the empty string into
+    // the uuid column (pg 22P02 → 500). Presence-based: undefined/null = "no
+    // class"; every other value must be a well-formed uuid.
+    const classId = dto.class_id ?? null;
+    if (classId !== null) this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     // Enforce the client belongs to the caller's vendor before insert (server-side tenancy).
     const owned = await this.assertClientAccess(user, clientId);
     if (!owned) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
@@ -55,7 +60,7 @@ export class StudentsService {
     // class (or one belonging to another tenant's project) crashed the INSERT with
     // pg 23503 → 500. Resolve it under the client first; this also closes the
     // cross-tenant class linkage a valid foreign uuid used to allow.
-    if (dto.class_id) await this.assertClassInClient(dto.class_id, clientId);
+    if (classId !== null) await this.assertClassInClient(classId, clientId);
     // §D-021: DOB may ride in the DTO or the caller-supplied profile; it is the
     // login-password basis and is required.
     const dob = dto.dob ?? (dto.profile as Record<string, unknown> | undefined)?.dob as string | undefined;
@@ -80,7 +85,7 @@ export class StudentsService {
                  RETURNING id, admission_no, full_name, class_id, status`;
     const res = await this.pool.query(sql, [
       clientId,
-      dto.class_id ?? null,
+      classId,
       admissionNo,
       dto.roll_no ?? null,
       dto.full_name,
@@ -104,12 +109,15 @@ export class StudentsService {
   async update(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
-    if (dto.class_id) this.assertUuidId(dto.class_id, 'CLASS_NOT_FOUND');
+    // D-66: presence-based (undefined/null = "no class"); `''` used to slip past
+    // the truthiness gate and then be written into the uuid column (22P02 → 500).
+    const classId = dto.class_id ?? null;
+    if (classId !== null) this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const row = await this.getScoped(user, studentId);
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     // D-63: same FK/existence rule on update — a class must resolve under THIS
     // student's client, or pg 23503 → 500 (and a foreign class could be linked).
-    if (dto.class_id) await this.assertClassInClient(dto.class_id, row.client_id as string);
+    if (classId !== null) await this.assertClassInClient(classId, row.client_id as string);
     const sets: string[] = [];
     const values: unknown[] = [];
     // D-61b: the DTOs are bare interfaces, so the global ValidationPipe never
@@ -119,8 +127,11 @@ export class StudentsService {
     const UPDATABLE = new Set(['roll_no', 'full_name', 'class_id', 'status', 'profile', 'custom_fields']);
     for (const [k, v] of Object.entries(dto)) {
       if (v === undefined || !UPDATABLE.has(k)) continue;
+      // D-66: bind the NORMALISED class id (the guard above validated it) rather
+      // than the raw DTO value, so the guard and the bind can never disagree.
+      const bound = k === 'class_id' ? classId : v;
       sets.push(`${k} = $${values.length + 1}`);
-      values.push(typeof v === 'object' && v !== null ? JSON.stringify(v) : v);
+      values.push(typeof bound === 'object' && bound !== null ? JSON.stringify(bound) : bound);
     }
     if (!sets.length) return { data: row };
     values.push(studentId);
@@ -238,8 +249,11 @@ export class StudentsService {
    * `!user.vendor` gate (no-scope keeps its empty/403 answer, no id-oracle).
    */
   private assertUuidId(id: string, code: string): void {
+    // D-66 review: `RegExp.test` coerces its argument, so a NON-STRING body value
+    // (e.g. ['<uuid>']) passed this guard and node-pg then serialised it to
+    // `{"<uuid>"}` → pg 22P02 → 500. Type-strict, so the guard and the bind agree.
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRe.test(id)) throw new NotFoundException({ code });
+    if (typeof id !== 'string' || !uuidRe.test(id)) throw new NotFoundException({ code });
   }
 
   /**
@@ -262,7 +276,7 @@ export interface CreateStudentDto {
   admission_no?: string;
   roll_no?: number;
   full_name?: string;
-  class_id?: string;
+  class_id?: string | null;
   profile?: Record<string, unknown>;
   custom_fields?: Record<string, unknown>;
   /** Date of birth — required (D-021: derives the student login password). */
@@ -273,7 +287,7 @@ export interface CreateStudentDto {
 export interface UpdateStudentDto {
   roll_no?: number;
   full_name?: string;
-  class_id?: string;
+  class_id?: string | null;
   status?: string;
   profile?: Record<string, unknown>;
   custom_fields?: Record<string, unknown>;

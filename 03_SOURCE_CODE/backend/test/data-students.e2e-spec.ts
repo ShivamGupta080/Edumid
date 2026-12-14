@@ -245,4 +245,34 @@ describe('M3 students data (e2e)', () => {
     expect(ok.status).toBe(201);
     expect(ok.body.data.class_id).toBe(ownClassId);
   });
+
+  /**
+   * D-66 (falsy-id sub-class of the guard class): the guard was gated on
+   * TRUTHINESS while the value was bound unconditionally, so `''` skipped the
+   * guard and still reached the uuid column (pg 22P02 → 500). Through the real
+   * HTTP stack: `''` → 404 CLASS_NOT_FOUND on create AND update, while `null`
+   * keeps meaning "no class" (no over-block).
+   */
+  it("D-66: class_id '' → 404 CLASS_NOT_FOUND (was 500); null still accepted", async () => {
+    const { token, clientIds } = await seedVendor('mID3008', ['sc3008']);
+    const clientId = clientIds[0];
+    const srv = app.getHttpServer();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const createEmpty = await request(srv).post(`/api/v1/clients/${clientId}/students`).set(auth)
+      .send({ full_name: 'Empty Class', class_id: '', profile: { dob: '01012010' } });
+    expect(createEmpty.status).toBe(404);
+    expect(createEmpty.body.code).toBe('CLASS_NOT_FOUND');
+
+    const created = await request(srv).post(`/api/v1/clients/${clientId}/students`).set(auth)
+      .send({ full_name: 'No Class', class_id: null, profile: { dob: '01012010' } });
+    expect(created.status).toBe(201);
+    expect(created.body.data.class_id).toBeNull();
+
+    const updEmpty = await request(srv)
+      .patch(`/api/v1/clients/${clientId}/students/${created.body.data.id}`)
+      .set(auth).send({ class_id: '' });
+    expect(updEmpty.status).toBe(404);
+    expect(updEmpty.body.code).toBe('CLASS_NOT_FOUND');
+  });
 });
