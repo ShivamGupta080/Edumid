@@ -525,8 +525,8 @@ export class ReprintService {
 
   /**
    * POST /reprint/:id/school-approve — C1=A. The school-side approval is a DISTINCT
-   * step: an authorised school approver (school_admin / vice_principal /
-   * super_principal, via the reprint.school_approve grant; Super Admin bypasses)
+   * step: an authorised school approver (school_admin / super_principal, via the
+   * reprint.school_approve grant; Super Admin bypasses)
    * signs off on the school's own reprint BEFORE the vendor/Super-Admin `resolve`
    * assigns C38 liability + C57 price. Records school_approved_by/at; the workflow
    * status stays `pending` until the vendor resolve. A school-approve only applies
@@ -535,16 +535,17 @@ export class ReprintService {
    */
   async schoolApprove(user: AuthedUser, id: string, dto: SchoolApproveReprintDto = {}) {
     this.assertUuidId(id);
-    // Item 6: receipt confirmation is a Principal/Super Principal/Vice Principal
-    // power ONLY (mirrors reprint.school_approve grant, mig 0033+0057). Teacher
-    // keeps class card DISTRIBUTION — never school receipt confirmation.
+    // Item 6: receipt confirmation is a Principal/Super Principal power ONLY
+    // (mirrors reprint.school_approve grant, mig 0033+0057; Vice Principal
+    // removed per owner ruling). Teacher keeps class card DISTRIBUTION — never
+    // school receipt confirmation.
     if (
       !this.isSuperAdmin(user) &&
       !(ReprintService.SCHOOL_APPROVER_ROLES as readonly string[]).includes(user?.role ?? '')
     ) {
       throw new ForbiddenException({
         code: 'SCHOOL_APPROVE_NOT_PERMITTED',
-        message: 'Only a Principal, Super Principal or Vice Principal (or Super Admin) may school-approve a reprint (C1, item 6)',
+        message: 'Only a Principal, Super Principal (or Super Admin) may school-approve a reprint (C1, item 6)',
       });
     }
     const scope = this.scopePredicate(user);
