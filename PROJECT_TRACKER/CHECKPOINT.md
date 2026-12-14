@@ -1609,6 +1609,16 @@ SGR-001..012 in `SKILL_USAGE_LEDGER.md`. This run added SGR-009 (H-01 J3/J4 + re
 ## Resume command
 `cd /d/EDUMID && git status` then claim H-01: run the critical E2E journeys (reprint/correction/order/production) with real login + real endpoint + persistence, record evidence, regression-test each, file skill receipts (SGR-008+), update queue/ledger/status, commit, checkpoint.
 
+## RUN 159 (cron, 2026-12-14, 13:18–14:0x IST) — D-49 FIXED + VERIFIED: clients `PATCH /clients/:id` malformed id 500 → 404 (commit eb25a82)
+- **Lock**: run-158's lock was RELEASED with heartbeat 12:28:33 (52 min stale at 13:20) → claimed per §11.4; taken over for run 159.
+- **Interference gate RED** (recorded, not fought): a sibling lane was actively editing tracked backend source during this run — `parent.service.ts` (13:16), `school-data.service.ts` (13:15), `deliveries.{controller,service,spec}.ts`, `reprint.service.ts` (13:03), `settings` 12:55, `transport` 12:57, `complaints` 12:29 + `mobile/lib/principal/principal_ops.dart` + a STAGED DELETION of `02_DESIGN/Web_Console/teacher_console.html` (219 lines — §17.2 prototype read-only; NOT mine, NOT touched, NOT reverted, flagged). It also landed `bba86ac` mid-run. Verification was therefore SCOPED to the clients module (a leaf: `grep -rln "clients/clients.service" src test` = no importers).
+- **Root cause (DB layer FIRST)**: `SELECT id FROM clients WHERE id = 'not-a-uuid'` on :5433 → `ERROR: invalid input syntax for type uuid` (pg 22P02); `clients.id` is uuid (`information_schema`), and `ClientsService.update` passed the raw `:id` straight into `WHERE id = $1 AND owner_vendor_id = $2` → unhandled → HTTP 500.
+- **TDD RED→GREEN**: RED = `expect(pool.query).not.toHaveBeenCalled()` failed (the raw `not-a-uuid` reached the pool — the query path is what turns 22P02 into a 500); GREEN after the guard. `clients.service.spec` **11/11** (3 new + 3 non-UUID fixtures realigned to real UUIDs rather than loosening the guard).
+- **Fix**: `assertUuidId(id, 'CLIENT_NOT_FOUND')` — the house regex shared with tasks/reprint/complaints/deliveries/projects — placed AFTER the `NO_VENDOR_SCOPE` 403 (403 outranks 404 → no id-oracle) and BEFORE any query.
+- **Live E3 (:3000, fresh dist, vendor_admin token)**: `PATCH /clients/not-a-uuid` → **404 CLIENT_NOT_FOUND** (was 500) · valid-format unknown uuid → 404 (no over-block) · quote/SQL-ish id → 404 · school_admin → **403 FORBIDDEN** · no token → 401 NO_TOKEN.
+- **Verify**: `tsc --noEmit` 0 · `nest build` 0 · no migration/schema/RBAC/02_DESIGN change · VC unchanged 28/37 ≈75.7%.
+- **Sweep continued (queue rows added with pg-layer repro)**: D-50 `POST /notifications/:id/read`, D-51 `school-signup :id/approve|reject`, D-52 `cards/approvals` (5 routes) — all three confirmed uuid + 22P02 on :5433, guard-missing in the service, now QUEUED.
+
 ## DEPLOY (2026-12-12, 21:05 IST) — accumulated malformed-id guards + login-flow + school-vcard shipped to prod
 - Deploy **`819933b8`** SUCCESS (clean-worktree at main HEAD `8086608`, sibling uncommitted WIP excluded).
 - Live-verified: D-29 design garbage-id → 404 (was 500); login `/login` returns clientId; `/school/vcard-designs` + `/school/vcard-profile` → 200 (principal/school_admin), 403 (vendor — scope correct); prod health 200.
