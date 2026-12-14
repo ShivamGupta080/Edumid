@@ -94,6 +94,9 @@ export class VendorService {
    */
   async clientProject(user: AuthedUser, clientId: string) {
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) {
+      throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' }); // D-60: uuid column, no query on garbage
+    }
     if (!(await this.assertClientAccess(user, clientId))) {
       throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     }
@@ -171,6 +174,9 @@ export class VendorService {
    */
   async studentCollectionWorkflow(user: AuthedUser, studentId: string) {
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studentId)) {
+      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' }); // D-60: uuid column, no query on garbage
+    }
     const scope = this.scopedClientFilter(user);
     const stuRes = await this.pool.query(
       `SELECT s.id, s.client_id, s.admission_no, s.full_name, s.status,

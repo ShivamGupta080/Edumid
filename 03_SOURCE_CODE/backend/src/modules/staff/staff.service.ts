@@ -181,6 +181,12 @@ export class StaffService {
     const clientId = await this.assertClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
+    // D-59: :routeId flows into `class_id = $2` (uuid column) below. A non-uuid
+    // id reaches pg as 22P02 → HTTP 500. 404 before any query (empty-not-leak).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(routeId)) {
+      throw new NotFoundException({ code: 'ROUTE_NOT_FOUND' });
+    }
+
     // The `classes` table is project-scoped (no client_id column), so resolve
     // the route→class proxy only when the caller's own school actually has
     // students in that class — this keeps the manifest scoped to the staff's

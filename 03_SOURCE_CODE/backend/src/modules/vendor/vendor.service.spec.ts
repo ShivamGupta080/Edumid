@@ -107,7 +107,17 @@ describe('VendorService (vendor-scoped GET reads)', () => {
     it('404s (never leaks) when the client is not owned/serviced by the vendor', async () => {
       const pool = mockPool([() => undefined]); // access check → no row
       const svc = new VendorService(pool as any);
-      await expect(svc.clientProject(vendorUser, 'client-OTHER')).rejects.toThrow(NotFoundException);
+      await expect(svc.clientProject(vendorUser, '99999999-9999-4999-8999-999999999999')).rejects.toThrow(NotFoundException);
+    });
+
+    it('a malformed :clientId 404s CLIENT_NOT_FOUND BEFORE any query (D-60)', async () => {
+      const pool = mockPool([() => ({ rows: [{}], rowCount: 1 })]); // permissive: would match ANY id
+      const svc = new VendorService(pool as any);
+      await expect(svc.clientProject(vendorUser, 'not-a-uuid')).rejects.toMatchObject({
+        status: 404,
+        response: { code: 'CLIENT_NOT_FOUND' },
+      });
+      expect(pool.query).not.toHaveBeenCalled();
     });
 
     it('returns the real project + roster counts + photo-based progress, honest nulls', async () => {
@@ -130,11 +140,11 @@ describe('VendorService (vendor-scoped GET reads)', () => {
             : undefined,
       ]);
       const svc = new VendorService(pool as any);
-      const res: any = await svc.clientProject(vendorUser, 'client-1');
+      const res: any = await svc.clientProject(vendorUser, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
       // Tenancy: project read is filtered by the caller's vendor (owner OR servicing).
       const projCall = pool.calls.find((c) => c.sql.includes('FROM projects p'))!;
-      expect(projCall.params).toEqual(['client-1', 'vendor-1']);
+      expect(projCall.params).toEqual(['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'vendor-1']);
       expect(projCall.sql).toContain('owner_vendor_id');
       expect(projCall.sql).toContain('servicing_vendor_id');
       expect(projCall.sql).toMatch(/OR\s+c?\.?servicing_vendor_id = \$2/);
@@ -160,7 +170,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
         (sql) => (PROJECT_SQL()(sql) ? { rows: [] } : undefined),
       ]);
       const svc = new VendorService(pool as any);
-      const res: any = await svc.clientProject(vendorUser, 'client-1');
+      const res: any = await svc.clientProject(vendorUser, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
       expect(res.data).toBeNull();
       expect(res.meta.reason).toBe('no_project_for_client');
     });
@@ -175,7 +185,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
         (sql) => (COUNTS_SQL()(sql) ? { rows: [{ assigned: 0, photos_captured: 0, status_active: 0, status_graduated: 0, status_left: 0 }] } : undefined),
       ]);
       const svc = new VendorService(pool as any);
-      const res: any = await svc.clientProject(vendorUser, 'client-1');
+      const res: any = await svc.clientProject(vendorUser, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
       expect(res.data.counts.assigned).toBe(0);
       expect(res.data.counts.progress_pct).toBeNull();
     });
@@ -186,7 +196,17 @@ describe('VendorService (vendor-scoped GET reads)', () => {
     it('404s when the student is not in a vendor-owned/serviced client', async () => {
       const pool = mockPool([() => undefined]);
       const svc = new VendorService(pool as any);
-      await expect(svc.studentCollectionWorkflow(vendorUser, 'stu-OTHER')).rejects.toThrow(NotFoundException);
+      await expect(svc.studentCollectionWorkflow(vendorUser, '88888888-8888-4888-8888-888888888888')).rejects.toThrow(NotFoundException);
+    });
+
+    it('a malformed :studentId 404s STUDENT_NOT_FOUND BEFORE any query (D-60)', async () => {
+      const pool = mockPool([() => ({ rows: [{}], rowCount: 1 })]); // permissive: would match ANY id
+      const svc = new VendorService(pool as any);
+      await expect(svc.studentCollectionWorkflow(vendorUser, 'not-a-uuid')).rejects.toMatchObject({
+        status: 404,
+        response: { code: 'STUDENT_NOT_FOUND' },
+      });
+      expect(pool.query).not.toHaveBeenCalled();
     });
 
     it('returns real student status + photo + linked print order, honest nulls for steps', async () => {
@@ -196,7 +216,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
             ? {
                 rows: [
                   {
-                    id: 'stu-1', client_id: 'client-1', admission_no: 'ADM-1',
+                    id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', admission_no: 'ADM-1',
                     full_name: 'Asha', status: 'active', verified_at: '2026-12-02',
                     updated_at: '2026-12-03', photo_captured: true,
                   },
@@ -209,15 +229,15 @@ describe('VendorService (vendor-scoped GET reads)', () => {
             : undefined,
       ]);
       const svc = new VendorService(pool as any);
-      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'stu-1');
+      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
       // Tenancy: student read is filtered by the caller's vendor.
       const stuCall = pool.calls.find((c) => c.sql.includes('FROM students s'))!;
-      expect(stuCall.params).toEqual(['vendor-1', 'stu-1']);
+      expect(stuCall.params).toEqual(['vendor-1', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb']);
       expect(stuCall.sql).toMatch(/owner_vendor_id = \$1 OR servicing_vendor_id = \$1/);
 
       expect(res.data.student).toEqual({
-        id: 'stu-1', admission_no: 'ADM-1', full_name: 'Asha', status: 'active',
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', admission_no: 'ADM-1', full_name: 'Asha', status: 'active',
         verified_at: '2026-12-02', photo_captured: true, updated_at: '2026-12-03',
       });
       expect(res.data.print_order).toEqual({
@@ -238,12 +258,12 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       const pool = mockPool([
         (sql) =>
           STUDENT_SQL()(sql)
-            ? { rows: [{ id: 'stu-1', client_id: 'client-1', admission_no: 'A', full_name: 'A', status: 'active', verified_at: null, updated_at: null, photo_captured: false }] }
+            ? { rows: [{ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', admission_no: 'A', full_name: 'A', status: 'active', verified_at: null, updated_at: null, photo_captured: false }] }
             : undefined,
         (sql) => (PRINT_ORDER_SQL()(sql) ? { rows: [] } : undefined),
       ]);
       const svc = new VendorService(pool as any);
-      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'stu-1');
+      const res: any = await svc.studentCollectionWorkflow(vendorUser, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
       expect(res.data.print_order).toBeNull();
       expect(res.data.student.photo_captured).toBe(false);
     });
@@ -298,7 +318,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
                     order_id: 'po-1', order_no: 'PO100001', status: 'printing',
                     confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
                     project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
-                    client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+                    client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School', job_count: 3,
                   },
                   {
                     order_id: 'po-2', order_no: 'PO100002', status: 'completed',
@@ -323,7 +343,7 @@ describe('VendorService (vendor-scoped GET reads)', () => {
         order_id: 'po-1', order_no: 'PO100001', status: 'printing',
         confirmed_at: '2026-11-21', released_at: '2026-11-22', created_at: '2026-11-20',
         project_id: 'proj-1', project_name: 'Spring 2027 ID Cards', product_kind: 'id_card',
-        client_id: 'client-1', client_name: 'Green Valley Public School', job_count: 3,
+        client_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', client_name: 'Green Valley Public School', job_count: 3,
       });
       expect(res.data[1].job_count).toBe(0);
       expect(res.meta.reason).toMatch(/not a column/i);
