@@ -1617,7 +1617,7 @@ export class SchoolDataService {
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
-      `SELECT id, title, body, created_at, read_at, target_scope, target_ids, attachments
+      `SELECT id, title, body, created_at, read_at, target_scope, target_ids, attachments, push_enabled, voice_call_enabled
          FROM notices
         WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
         ORDER BY created_at DESC`,
@@ -1633,6 +1633,8 @@ export class SchoolDataService {
         targetScope: n.target_scope ?? 'full_school',
         targetIds: n.target_ids ?? [],
         attachments: n.attachments ?? [],
+        pushEnabled: n.push_enabled ?? false,
+        voiceCallEnabled: n.voice_call_enabled ?? false,
       })),
     };
   }
@@ -1647,11 +1649,13 @@ export class SchoolDataService {
     const scope = this.normalizeNoticeScope(dto.targetScope);
     const targetIds = this.normalizeNoticeTargetIds(dto.targetIds);
     const attachments = this.normalizeNoticeAttachments(dto.attachments);
+    const push = dto.pushEnabled === true;
+    const voiceCall = dto.voiceCallEnabled === true;
     const r = await this.pool.query(
-      `INSERT INTO notices (client_id, title, body, created_by, target_scope, target_ids, attachments)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)
-       RETURNING id, title, body, created_at, target_scope, target_ids, attachments`,
-      [clientId, dto.title, dto.body ?? null, user.sub, scope, targetIds, JSON.stringify(attachments)],
+      `INSERT INTO notices (client_id, title, body, created_by, target_scope, target_ids, attachments, push_enabled, voice_call_enabled)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       RETURNING id, title, body, created_at, target_scope, target_ids, attachments, push_enabled, voice_call_enabled`,
+      [clientId, dto.title, dto.body ?? null, user.sub, scope, targetIds, JSON.stringify(attachments), push, voiceCall],
     );
     const n = r.rows[0];
     return {
@@ -1663,6 +1667,8 @@ export class SchoolDataService {
         targetScope: n.target_scope,
         targetIds: n.target_ids,
         attachments: n.attachments,
+        pushEnabled: n.push_enabled ?? false,
+        voiceCallEnabled: n.voice_call_enabled ?? false,
       },
     };
   }
@@ -2035,6 +2041,10 @@ export interface CreateNoticeDto {
   targetIds?: string[];
   /** PR21 attachments (0062): image / pdf / voice note, each {type, assetId?, name?, size?, durationSec?}. */
   attachments?: NoticeAttachmentDto[];
+  /** PR21 push flag (0063): alert parents in the app. */
+  pushEnabled?: boolean;
+  /** PR21 voice-call flag (0063): call parents & read this notice aloud. */
+  voiceCallEnabled?: boolean;
 }
 
 export interface NoticeAttachmentDto {

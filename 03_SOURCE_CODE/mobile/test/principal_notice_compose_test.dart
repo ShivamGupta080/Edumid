@@ -98,6 +98,9 @@ void main() {
       expect(body['targetScope'], 'full_school');
       expect(body['targetIds'], isEmpty);
       expect(body['attachments'], isA<List>());
+      // Push is on by default; voice-call off by default (compose defaults).
+      expect(body['pushEnabled'], isTrue);
+      expect(body['voiceCallEnabled'], isFalse);
     });
 
     testWidgets('selecting a class scopes the publish to it', (tester) async {

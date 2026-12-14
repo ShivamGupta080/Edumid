@@ -86,5 +86,46 @@ describe('SchoolDataService — notices read state (P-114)', () => {
     expect(call[0]).toContain('target_scope');
     expect(call[0]).toContain('target_ids');
     expect(call[0]).toContain('attachments');
+    expect(call[0]).toContain('push_enabled');
+    expect(call[0]).toContain('voice_call_enabled');
+  });
+
+  it('persists push/voice-call flags on create (default false when absent)', async () => {
+    (service as any).resolveWriteCampus = jest.fn().mockResolvedValue('c1');
+    pool.query.mockResolvedValue({
+      rows: [{
+        id: NID, title: 't', body: 'b', created_at: new Date(),
+        target_scope: 'class', target_ids: [], attachments: [],
+        push_enabled: true, voice_call_enabled: true,
+      }],
+    });
+    const r = await service.createNotice(user, { title: 't', pushEnabled: true, voiceCallEnabled: true });
+    expect(r.data.pushEnabled).toBe(true);
+    expect(r.data.voiceCallEnabled).toBe(true);
+    const ins = pool.query.mock.calls.find((c: any[]) => c[0].includes('INSERT INTO notices'));
+    expect(ins).toBeDefined();
+    expect(ins[0]).toContain('push_enabled');
+    expect(ins[0]).toContain('voice_call_enabled');
+    expect(ins[1]).toContain(true); // push param
+    expect(ins[1]).toContain(true); // voice param
+  });
+
+  it('projects the flags in the list (false defaults when absent)', async () => {
+    pool.query.mockResolvedValue({
+      rows: [
+        { id: NID, title: 't', body: 'b', created_at: new Date(), read_at: null,
+          target_scope: 'full_school', target_ids: [], attachments: [],
+          push_enabled: true, voice_call_enabled: false },
+        { id: 'n2', title: 't2', body: 'b2', created_at: new Date(), read_at: null,
+          target_scope: null, target_ids: null, attachments: null,
+          push_enabled: null, voice_call_enabled: null },
+      ],
+    });
+    const r = await service.notices(user);
+    expect(r.data[0].pushEnabled).toBe(true);
+    expect(r.data[0].voiceCallEnabled).toBe(false);
+    // Absent columns → documented defaults, never null.
+    expect(r.data[1].pushEnabled).toBe(false);
+    expect(r.data[1].voiceCallEnabled).toBe(false);
   });
 });

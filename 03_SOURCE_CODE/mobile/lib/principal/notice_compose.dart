@@ -224,6 +224,8 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         'targetScope': _targetIds.isEmpty ? 'full_school' : 'class',
         'targetIds': _targetIds.toList(),
         'attachments': _attachments,
+        'pushEnabled': _push,
+        'voiceCallEnabled': _voice,
       });
       if (!mounted) return;
       Navigator.of(context).pop(true);
