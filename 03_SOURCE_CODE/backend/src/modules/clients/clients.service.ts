@@ -1,4 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Transform } from 'class-transformer';
+import { IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -31,6 +33,11 @@ export class ClientsService {
     if (!dto.schoolCode || !dto.name) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'schoolCode and name are required' });
     }
+    // D-70(b) belt-and-braces: the ValidationPipe already rejects non-strings,
+    // but the service must not 500 (TypeError / pg 22P02) if called directly.
+    if (typeof dto.schoolCode !== 'string' || typeof dto.name !== 'string' || (dto.status !== undefined && typeof dto.status !== 'string')) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'schoolCode, name and status must be strings' });
+    }
     const code = dto.schoolCode.trim().toUpperCase(); // MR-7/C22: normalized
     // D-66: `clients.servicing_vendor_id` is a uuid column; `''` is not nullish,
     // so `?? null` left the empty string to reach the column (22P02 → 500).
@@ -40,16 +47,29 @@ export class ClientsService {
       await this.assertVendorExists(servicingVendorId);
     }
     try {
+      // D-71: this INSERT reused ONE param in two differently-typed contexts
+      // (`owner_vendor_id` = $3 AND `COALESCE($4,$3)`), so pg deduced $3 as
+      // both uuid and text → `inconsistent types deduced for parameter $3` →
+      // HTTP 500 on EVERY well-formed create (the mock-pool unit spec never
+      // executed the SQL, so it stayed invisible). One param per placeholder,
+      // with the servicing-vendor default resolved in JS.
+      const servicing = servicingVendorId ?? user.vendor;
       const r = await this.pool.query(
         `INSERT INTO clients (school_code, name, owner_vendor_id, servicing_vendor_id, status, created_by)
-         VALUES ($1,$2,$3,COALESCE($4,$3),COALESCE($5,'active'),$6)
+         VALUES ($1,$2,$3,$4,COALESCE($5,'active'),$6)
          RETURNING id, school_code, name, status`,
-        [code, dto.name.trim(), user.vendor, servicingVendorId, dto.status ?? null, user.sub],
+        [code, dto.name.trim(), user.vendor, servicing, dto.status ?? null, user.sub],
       );
       return { data: r.rows[0] };
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException({ code: 'SCHOOL_CODE_TAKEN', message: 'schoolCode already exists' });
+      }
+      // Belt-and-braces behind the DTO: a value that still overflows a varchar
+      // (22001) or carries a NUL byte (22P05) is a CLIENT error, not a 500.
+      const c = (err as { code?: string }).code;
+      if (c === '22001' || c === '22P05') {
+        throw new BadRequestException({ code: 'VALIDATION', message: 'value is too long or contains invalid characters' });
       }
       throw err;
     }
@@ -78,6 +98,13 @@ export class ClientsService {
     if (dto.servicingVendorId !== undefined && dto.servicingVendorId !== null) {
       this.assertUuidId(dto.servicingVendorId, 'VENDOR_NOT_FOUND');
       await this.assertVendorExists(dto.servicingVendorId);
+    }
+
+    // D-70(b) belt-and-braces: the pipe rejects a null/non-string name|status,
+    // but the service must not 500 (TypeError on .trim() / pg 23502 on a NULL
+    // status) if called directly.
+    if ((dto.name !== undefined && typeof dto.name !== 'string') || (dto.status !== undefined && typeof dto.status !== 'string')) {
+      throw new BadRequestException({ code: 'VALIDATION', message: 'name and status must be strings' });
     }
 
     const sets: string[] = [];
@@ -124,15 +151,63 @@ export class ClientsService {
   }
 }
 
-export interface CreateClientDto {
+/**
+ * D-70(b): these were BARE INTERFACES, so the global ValidationPipe
+ * (`whitelist: true, forbidNonWhitelisted: true`) had no runtime metatype and
+ * never validated or whitelisted the body — a NON-STRING `schoolCode`/`name`
+ * reached `dto.name.trim()` and threw a TypeError → HTTP 500, and an undeclared
+ * key was silently ignored. As classes, every field is declared and type-checked
+ * at the edge → 400.
+ *
+ * `servicingVendorId` deliberately carries `@IsString()` and NOT `@IsUUID()`:
+ * the module's empty-not-leak contract answers a falsy/malformed id with
+ * `404 VENDOR_NOT_FOUND` from the service guard (D-66), so a `@IsUUID()` here
+ * would pre-empt that with a 400 and change recorded behaviour. The DTO only
+ * rejects NON-STRINGS (the TypeError/22P02 class); the uuid format check stays
+ * in the service.
+ */
+export class CreateClientDto {
+  // Normalise BEFORE the length check: `'ß'.repeat(24)` is 24 chars but 48
+  // after toUpperCase(), so a naive @MaxLength passed it and pg 22001 → 500.
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(24) // clients.school_code is varchar(24) → a longer code was pg 22001 → 500
   schoolCode?: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(200) // clients.name is varchar(200)
   name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20) // clients.status is varchar(20)
   status?: string;
+
+  @IsOptional()
+  @IsString()
   servicingVendorId?: string | null;
 }
 
-export interface UpdateClientDto {
+export class UpdateClientDto {
+  // @ValidateIf, not @IsOptional: @IsOptional also skips NULL, and a null
+  // `name` reached `dto.name.trim()` (TypeError 500) while a null `status`
+  // bound NULL into a NOT NULL column (23502 500).
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsString()
+  @MaxLength(200)
   name?: string;
+
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsString()
+  @MaxLength(20)
   status?: string;
+
+  // Only this one may be null — null CLEARS the servicing vendor (D-66).
+  @IsOptional()
+  @IsString()
   servicingVendorId?: string | null;
 }
