@@ -1,5 +1,23 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 147 (cron, 2026-12-14, ~06:0x IST) — STATE-REFRESH NO-OP (no unblocked build item; no §17.9 freshness gap)
+
+**§17.9 freshness gate** `git log 666f236..HEAD -- 03_SOURCE_CODE/{backend/src,mobile,web}` = **EMPTY** — only the tracker-docs `d0747e1` (RUN 145 bookkeeping) + `805730c` (RUN 146 bookkeeping) sit between run-145's verified tip `666f236` and HEAD; NO new committed source → NO freshness gap; run-145's FULL verification (backend FULL unit 55/55 suites, 550/550; FULL e2e 40/42 suites, 238/246 with the 8 red ALL D-46 class-1; tsc 0) remains **authoritative**; byte-identical re-run = quota burn (run-141/137/138/139/144/146 precedent). 02_DESIGN committed drift EMPTY; migrations committed chain = **0057 + 0058 tracked** (both committed BEFORE run-145's verified tip `666f236`; live :5433 grants probe consistent — VP proof.approve=0 reflecting the 0057 revoke, SP design.list+batch.list=2 reflecting 0058/0051).
+
+**Queue scan:** every row DONE_VERIFIED/RESOLVED **except D-46 (OPEN)** — class-1 delegation-vs-0057 = **OWNER_DECISION_REQUIRED** (owner NOT ruled — migration 0057 revoked `proof.approve` from `vice_principal`; `PermissionsGuard` 403s before `AbacGuard` grants an active C88/C89 delegation; owner ruling: guard-ordering fix or stale-test update, do NOT reorder guards / weaken the 0057 revoke); class-2 stale D-021 fixtures REPAIRED run-145 (commit `666f236`). No unblocked QUEUED build item → per §17.7 verification-only permitted when no unblocked build item remains; §7.5 release gate needs ≥99% (VC **28/37 ≈75.7%**) → NOT COMPLETE, NOT BLOCKED_ALL.
+
+**Stack (read-only):** local :3000 **200**; PG :5433 **UP** (LISTENING PID 3352); prod backend **200**; flutter-web live **200**; web live **200**.
+
+**Working tree:** 1 modified tracked file = sibling's docs edit `M8_PERFORMANCE_BENCHMARK.md` (NOT source, NOT mine, NOT touched); 70+ untracked probe/sweep scripts + `.railwayignore` + `vcard_designs_slim.json` + `wt_driver/` listed per §17.8 (NOT committed, NOT deleted). No build procs → interference gate CLEAR (no dirty SOURCE).
+
+**D-46 class-1 still OPEN — no external action landed:** the owner has NOT ruled (no new commits, no directive SHA change, no register update since run 146); the 8 e2e reds remain ALL class-1.
+
+**§17.1:** directive SHA `56807190…191fb` UNCHANGED (sha256sum re-verified).
+
+**Ledger:** SGR-150 filed (3 real skill_view: edumid-progress-audit + scope-creep-detector + superpowers:verification-before-completion).
+
+**No completion claim** (no queue item flipped — no code authored, no §23.9 flip). STILL owner-gated (NOT queue rows): P17 Razorpay live keys, phone keyguard (device UI), Phase-B deploy → owner; D-46 class-1 delegation-vs-0057 → owner ruling.
+
 ## RUN 146 (cron, 2026-12-14, ~05:2x IST) — STATE-REFRESH NO-OP (no unblocked build item; no §17.9 freshness gap)
 
 **§17.9 freshness gate** `git log 666f236..HEAD -- 03_SOURCE_CODE/{backend/src,mobile,web}` = **EMPTY** — only the tracker-docs `d0747e1` (RUN 145 bookkeeping) sits between run-145's verified tip `666f236` and HEAD; NO new committed source → NO freshness gap; run-145's FULL verification (backend FULL unit 55/55 suites, 550/550; FULL e2e 40/42 suites, 238/246 with the 8 red ALL D-46 class-1; tsc 0; isolated data-students+imports 6/6) remains **authoritative**; byte-identical re-run = quota burn (run-141/137/138/139/144 precedent). 02_DESIGN committed drift EMPTY; migrations committed chain = **0057 + 0058 tracked** (`0058_rbac_master_audit_grants.sql` committed at `5acf570`, before run-145 — the run-145 checkpoint's "0058 NOT committed" note was STALE; corrected here). Directive SHA `56807190…191fb` UNCHANGED (§17.1).
