@@ -468,7 +468,6 @@ class _SpShellState extends State<_SpShell> {
       case 'pupdates':
       case 'social':
       case 'activity':
-      case 'purchase':
       case 'requests':
       case 'newrequest':
       case 'checkout':
@@ -477,6 +476,10 @@ class _SpShellState extends State<_SpShell> {
           title: _titles[id] ?? id,
           reason: _blockedReason(id),
         );
+      case 'purchase':
+        // clientOrders IS client-scoped (@RequireScope('client')) — the SP
+        // shares Principal's live PurchaseScreen (D5-adjacent ruling).
+        return PurchaseScreen(api: widget.api);
       default:
         return SpBlockedScreen(
           title: _titles[id] ?? id,
@@ -501,9 +504,6 @@ class _SpShellState extends State<_SpShell> {
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';
-      case 'purchase':
-        return 'Purchase orders are vendor-side (owner_vendor_id) — not a '
-            'client-scoped school endpoint (R-1).';
       case 'requests':
         return 'Vendor requests are vendor-facing — no client-scoped school '
             'endpoint for the Super Principal (R-1).';
