@@ -1617,14 +1617,23 @@ export class SchoolDataService {
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
-      `SELECT id, title, body, created_at, read_at
+      `SELECT id, title, body, created_at, read_at, target_scope, target_ids, attachments
          FROM notices
         WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
         ORDER BY created_at DESC`,
       cf.params,
     );
     return {
-      data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, readAt: n.read_at ?? null })),
+      data: r.rows.map((n) => ({
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        createdAt: n.created_at,
+        readAt: n.read_at ?? null,
+        targetScope: n.target_scope ?? 'full_school',
+        targetIds: n.target_ids ?? [],
+        attachments: n.attachments ?? [],
+      })),
     };
   }
 
