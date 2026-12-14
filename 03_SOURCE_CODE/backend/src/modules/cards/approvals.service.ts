@@ -186,6 +186,14 @@ export class ApprovalsService {
   }
 
   private async getApplication(id: string) {
+    // D-52: malformed-`:id` guard (house pattern from clients/auth/notifications).
+    // `vendor_applications.id` is a uuid column, so a garbage path `:id` would
+    // reach pg as 22P02 → HTTP 500. All five controller routes funnel here, so
+    // this single guard covers them all. The @RequirePermission guard runs
+    // before the controller method, so 403 outranks this 404 (no id-oracle).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'APPLICATION_NOT_FOUND' });
+    }
     const res = await this.pool.query(
       `SELECT id, applicant_user_id, requested_role, status, stage, linked_main_vendor_id
        FROM vendor_applications WHERE id = $1`,
