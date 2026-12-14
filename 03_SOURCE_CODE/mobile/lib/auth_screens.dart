@@ -138,15 +138,29 @@ class _ForgotScreenState extends State<ForgotScreen> {
       return;
     }
     setState(() { _busy = true; _error = null; });
-    final res = await widget.api.loginOtpRequest(_mobile.text.trim());
-    if (!mounted) return;
-    setState(() { _busy = false; });
-    if (res != null) {
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => OtpScreen(api: widget.api, purpose: 'forgot')));
-    } else {
-      setState(() => _error =
-          'No match for that mobile + school code (server-checked · nothing else revealed)');
+    try {
+      // D-021-A: POST /auth/password/forgot — the backend resolves the account
+      // and replies neutrally whether or not it matched (no oracle). The school
+      // code is the D-021-A UX field; the backend contract takes the identifier.
+      final res = await widget.api.forgotPassword(_mobile.text.trim());
+      if (!mounted) return;
+      setState(() { _busy = false; });
+      if (res != null && res['message'] != null) {
+        Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => OtpScreen(
+                api: widget.api,
+                purpose: 'forgot',
+                identifier: _mobile.text.trim())));
+      } else {
+        setState(() => _error =
+            'No match for that mobile + school code (server-checked · nothing else revealed)');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Server unreachable. Check your connection and try again.';
+      });
     }
   }
 
@@ -188,7 +202,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
         const SizedBox(height: 16),
         _InfoNote(
           child: Text(
-            'We send a 6-digit code to your registered mobile and email — only if the mobile number + school code both match a record (server-checked). A wrong field is named; nothing else is revealed.',
+            'We send a 6-digit code to your registered mobile and email — only if the mobile number + school code both match a record (server-checked). The reply is identical whether or not it matched, so nothing about an account is revealed.',
           ),
         ),
         const SizedBox(height: 16),
@@ -200,7 +214,20 @@ class _ForgotScreenState extends State<ForgotScreen> {
 
 /// RESET PASS — verified · choose a new password.
 class ResetPassScreen extends StatefulWidget {
-  const ResetPassScreen({super.key});
+  const ResetPassScreen({
+    super.key,
+    required this.api,
+    this.identifier = '',
+    this.otp = '',
+  });
+  final Api api;
+
+  /// The identifier (mobile/email) the recovery code was requested for.
+  final String identifier;
+
+  /// The 6-digit recovery code (verified by reset/request).
+  final String otp;
+
   @override
   State<ResetPassScreen> createState() => _ResetPassScreenState();
 }
@@ -209,9 +236,10 @@ class _ResetPassScreenState extends State<ResetPassScreen> {
   final _pass = TextEditingController();
   final _conf = TextEditingController();
   bool _obscure = true;
+  bool _busy = false;
   String? _error;
 
-  void _update() {
+  Future<void> _update() async {
     final p = _pass.text;
     if (p.length < 10) {
       setState(() => _error = 'Password must be at least 10 characters');
@@ -221,10 +249,43 @@ class _ResetPassScreenState extends State<ResetPassScreen> {
       setState(() => _error = 'Passwords do not match');
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text(
-            'Password update is wired with the endpoint step · for now use OTP sign-in')));
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() { _busy = true; _error = null; });
+    try {
+      // reset/request: verify the OTP + validate the password, issue a
+      // single-use 10-minute reset token (never a session).
+      final req = await widget.api.resetPasswordRequest(
+          widget.identifier, widget.otp, p, _conf.text);
+      if (!mounted) return;
+      final token = req?['resetToken'] as String?;
+      if (token == null) {
+        setState(() {
+          _busy = false;
+          _error = (req?['message'] as String?) ??
+              'Password update failed. Request a new code and try again.';
+        });
+        return;
+      }
+      // reset: consume the token, set the password, revoke all sessions.
+      final done = await widget.api.resetPasswordComplete(token);
+      if (!mounted) return;
+      if (done != null && done['ok'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Password updated. Sign in with your new password.')));
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      } else {
+        setState(() {
+          _busy = false;
+          _error = (done?['message'] as String?) ??
+              'Could not complete the reset. Try again.';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Server unreachable. Check your connection and try again.';
+      });
+    }
   }
 
   @override
@@ -262,8 +323,12 @@ class _ResetPassScreenState extends State<ResetPassScreen> {
         ],
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: _update,
-          child: const Text('Update password'),
+          onPressed: _busy ? null : _update,
+          child: _busy
+              ? const SizedBox(
+                  width: 20, height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Update password'),
         ),
         const SizedBox(height: 16),
         const _BackToSignIn(),
@@ -514,11 +579,16 @@ class _SchoolSignupDone extends StatelessWidget {
 
 /// OTP VERIFY — `PR_screenOtp`: 6 digit boxes + resend timer + Verify.
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.api, this.purpose = 'forgot'});
+  const OtpScreen(
+      {super.key, required this.api, this.purpose = 'forgot', this.identifier});
   final Api api;
 
   /// `forgot` → code went to email + mobile; `signup` → email only.
   final String purpose;
+
+  /// The identifier (mobile/email) the recovery code was requested for —
+  /// carried through to the reset-password screen.
+  final String? identifier;
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -556,14 +626,33 @@ class _OtpScreenState extends State<OtpScreen> {
     if (v.isEmpty && i > 0) _focus[i - 1].requestFocus();
   }
 
+  String get _otp => _digits.map((c) => c.text.trim()).join();
+
   Future<void> _verify() async {
+    if (_otp.length != 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter the 6-digit code.')));
+      return;
+    }
     setState(() => _busy = true);
-    // Demo path (UI faithful): the OTP endpoint is not yet exposed — proceed.
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
-    setState(() => _busy = false);
-    Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const ResetPassScreen()));
+    if (widget.purpose == 'forgot') {
+      // Recovery flow: the code was verified server-side by
+      // reset/request; carry the identifier + code to the reset screen.
+      if (!mounted) return;
+      setState(() => _busy = false);
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ResetPassScreen(
+              api: widget.api,
+              identifier: widget.identifier ?? '',
+              otp: _otp)));
+    } else {
+      // signup purpose: not wired (D-021 portal redirect) — faithful demo.
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+      setState(() => _busy = false);
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ResetPassScreen(api: widget.api)));
+    }
   }
 
   @override

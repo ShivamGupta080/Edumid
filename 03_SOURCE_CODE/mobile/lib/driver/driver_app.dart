@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../auth_screens.dart';
+import '../login_screen.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
 import 'driver_data.dart';
@@ -328,13 +330,14 @@ class _DriverAppState extends State<DriverApp> {
             }),
             onBlocked: _blocked,
           ),
-        // Auth screens are reachable in the prototype hierarchy; here they are
-        // rendered as design references whose submit honest-blocks (real
-        // sign-in is the shared email/OTP flow with a server-resolved role).
-        'login' => DriverLoginScreen(onBlocked: _blocked),
-        'forgot' => DriverForgotScreen(onBlocked: _blocked),
-        'otp' => DriverOtpScreen(onBlocked: _blocked),
-        'resetpass' => DriverResetPassScreen(onBlocked: _blocked),
+        // Shared auth group (login / forgot / OTP / reset) — Driver uses the
+        // same set as school & vendor roles. The real sign-in is the shared
+        // email/OTP flow with a server-resolved role; the reset flow is wired
+        // to the real backend (D-021-A).
+        'login' => LoginScreen(api: widget.api),
+        'forgot' => ForgotScreen(api: widget.api),
+        'otp' => OtpScreen(api: widget.api, purpose: 'forgot'),
+        'resetpass' => ResetPassScreen(api: widget.api),
         _ => DriverHomeScreen(
             tripStatus: _tripStatus,
             unread: _unread,

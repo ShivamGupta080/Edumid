@@ -793,6 +793,58 @@ class Api {
     return null;
   }
 
+  // ─── Password reset / recovery (D-021-A) ──────────────────────────────────
+
+  /// POST /auth/password/forgot — request a recovery OTP for [identifier]
+  /// (registered mobile or email). D-021-A: the backend resolves the account
+  /// server-side and replies with a NEUTRAL message whether or not it matched
+  /// (no oracle — a wrong identifier is never named). Returns the body
+  /// ({message, cooldownSeconds}) on 200, or the error body ({code,message})
+  /// on a non-2xx; null only on network/parse failure.
+  Future<Map<String, dynamic>?> forgotPassword(String identifier) async {
+    final r = await _post('/auth/password/forgot', {'identifier': identifier});
+    return _bodyOrError(r);
+  }
+
+  /// POST /auth/password/reset/request — verify the recovery OTP, validate the
+  /// new password (§10.1: 10-128 + blocklist only), issue a single-use
+  /// 10-minute reset token. Body {identifier, otp, newPassword, confirmPassword}.
+  /// Returns {resetToken} on success, or the error body ({code,message}:
+  /// OTP_EXPIRED, PASSWORD_MISMATCH, PASSWORD_POLICY, AUTH_INVALID) on a
+  /// non-2xx.
+  Future<Map<String, dynamic>?> resetPasswordRequest(
+    String identifier,
+    String otp,
+    String newPassword,
+    String confirmPassword,
+  ) async {
+    final r = await _post('/auth/password/reset/request', {
+      'identifier': identifier,
+      'otp': otp,
+      'newPassword': newPassword,
+      'confirmPassword': confirmPassword,
+    });
+    return _bodyOrError(r);
+  }
+
+  /// POST /auth/password/reset — consume the single-use reset token, set the
+  /// password, revoke all sessions. Returns {ok:true} on success, or the error
+  /// body ({code:TOKEN_INVALID,...}) on a non-2xx.
+  Future<Map<String, dynamic>?> resetPasswordComplete(String resetToken) async {
+    final r = await _post('/auth/password/reset', {'resetToken': resetToken});
+    return _bodyOrError(r);
+  }
+
+  /// Decode the response body on 2xx OR a non-2xx (so callers can surface
+  /// {code,message} error codes); null only on network/parse failure.
+  Map<String, dynamic>? _bodyOrError(http.Response r) {
+    try {
+      final body = jsonDecode(r.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    } catch (_) {}
+    return null;
+  }
+
   // ─── Staff gate / bus (client-scoped) ─────────────────────────────────────
 
   /// POST /staff/gate-scan (GateScanDto) — record + audit an entry/exit scan.
