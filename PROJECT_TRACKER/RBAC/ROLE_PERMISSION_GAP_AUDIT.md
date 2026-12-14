@@ -64,16 +64,28 @@ Note: these are already constrained server-side by class-scope (teacher/VP can o
 
 ---
 
-## Verification
+## Owner decisions applied (2026-12-14)
 
-- Migration `0058` applied to local `:5433` (idempotent; 0 errors). Post-apply live grants confirmed:
-  - `school_admin`: +`student.photo.upload`; keeps `design.proof.lock`/`design.instance.*`/`receipt.confirm`.
-  - `super_principal`: +`student.photo.upload`.
-  - `school_coordinator`: +`complaint.close`, +`complaint.reopen`.
-  - `vice_principal`: `design.instance.*`/`design.proof.lock`/`receipt.confirm` absent (revoked); `complaint.close/reopen` kept.
-  - `teacher`: `complaint.reopen` absent (revoked).
-- Commit: migration `0058` + this audit (see commit hash in RBAC_CHANGELOG.md).
+### Decision 1 — student management for assigned classes (teacher / VP / coordinator)
+Owner: teacher, VP, coordinator MAY create / edit / soft-delete students **for assigned classes only**. No DB change required.
 
----
+Verified:
+- Grants present on live `:5433` for `student.create` / `student.edit` / `student.soft_delete` on `school_admin`, `school_coordinator`, `teacher`, `vice_principal` (all four hold all three keys).
+- Class-scope enforced at the service level: `assertTeacherClassScope(user, classId)` is called by `createStudent`, `updateStudent`, `deleteStudent`, `sendForPrinting` in `school-data.service.ts` — a `teacher` caller must have the target `class_id` in `user_classes` (else 403 `CLASS_SCOPE`). `vice_principal` / `school_coordinator` are school-wide managers (their assigned scope = the whole school), which matches the matrix and the owner's "no DB change".
+- **Outcome: satisfied — no code or migration change.**
 
-*Next: RBAC_IMPLEMENTATION_REPORT.md, RBAC_SECURITY_TEST_REPORT.md, RBAC_REGRESSION_TEST_REPORT.md (grant-alignment + gate specs), RBAC_FINAL_COMPLETION_REPORT.md.*
+### Decision 2 — temporary delegation of proof sign-off + attendance override to VP, with expiry + audit
+Owner: VP may exercise `proof.approve` and `attendance.override` **only** via an ACTIVE, campus-matched, unexpired delegation from a native authority holder; expiry and audit required.
+
+Wired (commit `f7cf41a`, branch `main`):
+- `attendance.override` was NOT delegation-aware: the controller declared only `@RequireScope('client')` and `canOverride` was role-only (`school_admin`/`super_principal`/`admin`) — a delegated VP got 403. **Fixed:**
+  - `attendance.controller.ts` `PATCH /attendance/:id/override` now declares `@RequirePermission('attendance.override')` + `@Abac({ delegated: 'attendance.override' })` (mirrors `proof.approve` sign-off).
+  - `attendance.service.ts` `canOverride` now also allows a caller holding an ACTIVE, unexpired, campus-matched `attendance.override` delegation (direct `delegations` query mirroring `AbacService.hasDelegation`, incl. the principal-holds-authority `EXISTS` check), keeping the native-role fast path.
+- `proof.approve` sign-off was already delegation-aware (school-proof controller + AbacGuard).
+- `DELEGABLE_AUTHORITIES` includes `attendance.override` and `proof.approve` (grant side works).
+- `delegations` table verified live (`:5433`): `principal_id`, `delegate_id`, `authority`, `client_id`, `is_active`, `granted_at`, `revoked_at`, `expires_at`.
+- Expiry: both gates enforce `expires_at > now()` + `is_active = TRUE` + `revoked_at IS NULL`. Audit: grant/revoke audited; override writes `audit_events` (C16).
+
+Tests (attendance module): **11/11 pass** — added VP-with-active-delegation ALLOW, VP-without-delegation DENY, VP-expired-delegation DENY (asserts the expiry gate is in the SQL). `tsc --noEmit` clean. Broader attendance+school: 16 suites / 144 pass.
+
+> **DEPENDENCY FLAG — uncommitted, NOT authored here:** `src/common/guards/permissions.guard.ts` carries an uncommitted OWNER RULING 2026-12-14 (D-46 class-1) change: the permission guard now honors `@Abac({ delegated: <same key> })` by calling `AbacService.hasDelegation` before a native-permission 403. **This change is REQUIRED** for the delegation bypass to function end-to-end (without it, PermissionsGuard 403s a VP before AbacGuard runs, so the `@Abac({delegated})` decorator is inert). It is coherent and complete but was present in the working tree when this session started and was NOT authored or committed here — leave it to its owner or fold it in explicitly; do not lose it.
