@@ -30,6 +30,9 @@ const clientUser = { sub: 'c1', role: 'school_admin', vendor: null, client: 'cl1
 // valid UUIDs (guard-first: a non-UUID id now 404s at the guard before ownership)
 const OWN_UUID = '11111111-1111-4111-8111-111111111111';
 const FOREIGN_UUID = '22222222-2222-4222-8222-222222222222';
+// D-65(a): body clientId fixtures must be uuid-shaped (guard-first on the FK).
+const OWN_CLIENT_UUID = '33333333-3333-4333-8333-333333333333';
+const ABSENT_CLIENT_UUID = '44444444-4444-4444-8444-444444444444';
 
 describe('ProjectsService — vendor project create (POST /projects)', () => {
   it('rejects a caller with NO vendor scope (403)', async () => {
@@ -51,27 +54,51 @@ describe('ProjectsService — vendor project create (POST /projects)', () => {
       (sql) => (sql.includes('FROM clients WHERE id = $1') ? [] : undefined),
     ]);
     const svc = new ProjectsService(pool as unknown as Pool);
-    await expect(svc.create(vendor as any, { clientId: 'cl-other', name: 'P' } as any))
+    await expect(svc.create(vendor as any, { clientId: FOREIGN_UUID, name: 'P' } as any))
       .rejects.toMatchObject({ status: 404, response: { code: 'CLIENT_NOT_FOUND' } });
   });
 
   it('inserts with created_by = caller and a validated own client (never a foreign client)', async () => {
     let captured: { sql: string; params: any[] } | undefined;
     const pool = mockPool([
-      (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'cl1' }] : undefined),
+      (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: OWN_CLIENT_UUID }] : undefined),
       (sql, params) => {
         if (sql.includes('INSERT INTO projects')) {
           captured = { sql, params };
-          return [{ id: 'pr1', client_id: 'cl1', name: 'Student ID cards', product_kind: 'id_card', status: 'active' }];
+          return [{ id: 'pr1', client_id: OWN_CLIENT_UUID, name: 'Student ID cards', product_kind: 'id_card', status: 'active' }];
         }
         return undefined;
       },
     ]);
     const svc = new ProjectsService(pool as unknown as Pool);
-    const r = await svc.create(vendor as any, { clientId: 'cl1', name: ' Student ID cards ' } as any);
+    const r = await svc.create(vendor as any, { clientId: OWN_CLIENT_UUID, name: ' Student ID cards ' } as any);
     expect(r.data.id).toBe('pr1');
-    expect(captured!.params[0]).toBe('cl1');  // client_id (validated own)
+    expect(captured!.params[0]).toBe(OWN_CLIENT_UUID);  // client_id (validated own)
     expect(captured!.params[4]).toBe('v1');   // created_by = caller
+  });
+
+  // D-65(a): the body `clientId` is a uuid FK — a malformed value used to flow
+  // straight into `SELECT 1 FROM clients WHERE id = $1` → pg 22P02 → 500.
+  // pool.query must NEVER receive it (the permissive mock 404s anyway, so the
+  // never-called assertion is the only honest RED driver here).
+  it('create: malformed body clientId → 404 CLIENT_NOT_FOUND and NEVER reaches pg (D-65a)', async () => {
+    const pool = mockPool([]);
+    const svc = new ProjectsService(pool as unknown as Pool);
+    await expect(svc.create(vendor as any, { clientId: 'not-a-uuid', name: 'P' } as any))
+      .rejects.toMatchObject({ status: 404, response: { code: 'CLIENT_NOT_FOUND' } });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('create: well-formed but unowned clientId still reaches pg (guard does not over-block)', async () => {
+    const seen: any[][] = [];
+    const pool = {
+      query: jest.fn(async (_sql: string, params: any[] = []) => { seen.push(params); return { rows: [], rowCount: 0 }; }),
+    } as any;
+    const svc = new ProjectsService(pool as unknown as Pool);
+    await expect(svc.create(vendor as any, { clientId: ABSENT_CLIENT_UUID, name: 'P' } as any))
+      .rejects.toMatchObject({ status: 404, response: { code: 'CLIENT_NOT_FOUND' } });
+    // the clients ownership SELECT ran WITH the well-formed uuid (not guard-blocked)
+    expect(seen.some((p) => p.includes(ABSENT_CLIENT_UUID))).toBe(true);
   });
 });
 

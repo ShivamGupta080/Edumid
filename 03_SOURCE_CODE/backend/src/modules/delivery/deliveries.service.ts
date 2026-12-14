@@ -84,12 +84,23 @@ export class DeliveriesService {
 
     // G7 (owner-authorized advance feature): a single-student shipment must
     // belong to a student of THIS order's project, and ships exactly 1 card.
-    if (dto.student_id) {
+    //
+    // D-65(b): the body `student_id` is a uuid FK (`shipments.student_id`,
+    // `students.id`). A malformed value used to flow into `WHERE s.id = $1` →
+    // pg `22P02` → 500. The gate is PRESENCE-based (`?? null`), not truthiness:
+    // `''`/0/false skip a truthy check yet still get bound into the uuid column
+    // at the INSERT, after the channel gateway has already been called.
+    // Placement: after the order scope/state/channel/qty gates (403/404 there
+    // outrank this guard), before the students SELECT; a well-formed-but-absent
+    // uuid still reaches pg (no over-block).
+    const studentId = dto.student_id ?? null;
+    if (studentId !== null) {
+      this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
       const stu = await this.pool.query(
         `SELECT s.id FROM students s
           JOIN classes c ON c.id = s.class_id AND c.deleted_at IS NULL
          WHERE s.id = $1 AND s.deleted_at IS NULL AND c.project_id = $2`,
-        [dto.student_id, order.project_id],
+        [studentId, order.project_id],
       );
       if (!stu.rows[0]) {
         throw new BadRequestException({
@@ -124,7 +135,7 @@ export class DeliveriesService {
        qty, remaining - qty,
        remaining - qty === 0 ? 'dispatched' : 'partially_dispatched',
        dto.receiver_type ?? null, JSON.stringify(dto.parcel_details ?? {}),
-       gwResult.courierStatus ?? 'dispatched', user.sub, dto.student_id ?? null],
+       gwResult.courierStatus ?? 'dispatched', user.sub, studentId],
     );
 
     await this.logEvent(ship.rows[0].id, user, 'dispatched', qty, dto.note ?? null, {

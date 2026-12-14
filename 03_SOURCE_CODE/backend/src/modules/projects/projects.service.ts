@@ -26,6 +26,11 @@ export class ProjectsService {
     if (!dto.clientId || !dto.name) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'clientId and name are required' });
     }
+    // D-65(a): the body `clientId` is a uuid FK. A malformed value used to flow
+    // into `SELECT 1 FROM clients WHERE id = $1` → pg `22P02` → 500. Guard AFTER
+    // the vendor 403 (authority outranks the 404 — no id-oracle) and BEFORE any
+    // pg query; a well-formed-but-unowned uuid still reaches pg (no over-block).
+    this.assertUuidId(dto.clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClientAccess(user, dto.clientId))) {
       throw new NotFoundException({ code: 'CLIENT_NOT_FOUND', message: 'clientId is not one of your clients' });
     }

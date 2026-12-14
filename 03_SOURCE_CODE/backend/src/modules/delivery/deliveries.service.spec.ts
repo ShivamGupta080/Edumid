@@ -66,6 +66,81 @@ describe('DeliveriesService malformed-id guard (D-16)', () => {
   });
 });
 
+// ── Item 3: D-65(b) — body-supplied `student_id` (single-student shipment) ───
+// `shipments.student_id` / `students.id` are uuid columns. A malformed body id
+// used to flow straight into `SELECT s.id FROM students … WHERE s.id = $1` →
+// pg `22P02` → HTTP 500. It must 404 (STUDENT_NOT_FOUND) BEFORE any pg query,
+// and a well-formed-but-absent uuid must still reach pg (no over-block).
+
+describe('DeliveriesService dispatch body student_id guard (D-65b)', () => {
+  const ORDER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const PROJECT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const ABSENT_STUDENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const GARBAGE = 'not-a-uuid';
+  const calls: Array<{ sql: string; params: any[] }> = [];
+
+  const makePool = () => ({
+    query: jest.fn(async (sql: string, params: any[] = []) => {
+      calls.push({ sql, params });
+      if (sql.includes('FROM print_orders o')) {
+        return { rows: [{ id: ORDER, status: 'ready_for_dispatch', project_id: PROJECT, client_id: 'c1' }], rowCount: 1 };
+      }
+      if (sql.includes('FROM delivery_channels')) return { rows: [{ code: 'vrl', api_backed: false }], rowCount: 1 };
+      if (sql.includes('SUM(oi.qty)')) return { rows: [{ n: 10 }], rowCount: 1 };
+      if (sql.includes('SUM(dispatched_qty)')) return { rows: [{ n: 0 }], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    }),
+    connect: jest.fn(),
+  } as any);
+
+  const user = { sub: 'u', vendor: 'v', client: 'c', role: 'vendor_admin' } as any;
+
+  beforeEach(() => { calls.length = 0; });
+
+  it('dispatch: malformed body student_id → 404 STUDENT_NOT_FOUND, raw id NEVER reaches pg', async () => {
+    const svc = new DeliveriesService(makePool(), {} as any);
+    await expect(
+      svc.dispatch(user, ORDER, { channel: 'vrl', student_id: GARBAGE } as any, {} as any),
+    ).rejects.toMatchObject({ status: 404, response: { code: 'STUDENT_NOT_FOUND' } });
+    expect(calls.some((c) => c.params.includes(GARBAGE))).toBe(false);
+    expect(calls.some((c) => c.sql.includes('FROM students s'))).toBe(false);
+  });
+
+  it('dispatch: well-formed but absent student_id still queries pg (no over-block)', async () => {
+    const svc = new DeliveriesService(makePool(), {} as any);
+    await expect(
+      svc.dispatch(user, ORDER, { channel: 'vrl', student_id: ABSENT_STUDENT } as any, {} as any),
+    ).rejects.toMatchObject({ status: 400, response: { code: 'STUDENT_NOT_IN_ORDER_PROJECT' } });
+    expect(calls.some((c) => c.params.includes(ABSENT_STUDENT))).toBe(true);
+  });
+
+  // Review finding on D-65(b): the gate must be PRESENCE-based, not truthiness —
+  // `''`/0/false skip `if (dto.student_id)` yet still get bound into the uuid
+  // column at the INSERT (pg 22P02 → 500), and the channel gateway has already
+  // been called by then (an external shipment with no local row).
+  it('dispatch: empty-string student_id → 404 STUDENT_NOT_FOUND, never bound into the INSERT', async () => {
+    const svc = new DeliveriesService(makePool(), {} as any);
+    await expect(
+      svc.dispatch(user, ORDER, { channel: 'vrl', student_id: '' } as any, {} as any),
+    ).rejects.toMatchObject({ status: 404, response: { code: 'STUDENT_NOT_FOUND' } });
+    expect(calls.some((c) => c.sql.includes('INSERT INTO shipments'))).toBe(false);
+  });
+
+  it('dispatch: out-of-scope order + malformed student_id → ORDER_NOT_FOUND (scope outranks the guard)', async () => {
+    const pool = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes('FROM print_orders o')) return { rows: [], rowCount: 0 }; // not the caller's order
+        return { rows: [], rowCount: 0 };
+      }),
+      connect: jest.fn(),
+    } as any;
+    const svc = new DeliveriesService(pool, {} as any);
+    await expect(
+      svc.dispatch(user, ORDER, { channel: 'vrl', student_id: GARBAGE } as any, {} as any),
+    ).rejects.toMatchObject({ status: 404, response: { code: 'ORDER_NOT_FOUND' } });
+  });
+});
+
 // ── Item 2: receipt confirmation vs class distribution separation ────────────
 
 describe('DeliveriesService receipt authorisation (item 2)', () => {
