@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { platformSettingEnabled } from '../settings/settings.service';
 
 /** DTO for POST /transport/locations — a driver device reporting a GPS fix. */
 export interface ReportLocationDto {
@@ -111,6 +112,23 @@ export class TransportService {
     }
   }
 
+  /**
+   * C75 kill switch (item 5): LIVE location is OFF by default at the server.
+   * The platform setting `live_location.enabled` (scope='platform', role_key NULL)
+   * is FALSE unless a Super Admin explicitly records C75 approval and flips it.
+   * Applies to EVERYONE (no bypass) — while disabled, no GPS fix is accepted and
+   * the map poll returns nothing. Reads the setting from the SAME connection.
+   */
+  private async assertLiveLocationEnabled(db: Db): Promise<void> {
+    const on = await platformSettingEnabled(db as Pool, 'live_location.enabled', false);
+    if (!on) {
+      throw new ForbiddenException({
+        code: 'LIVE_LOCATION_DISABLED',
+        message: 'Live location is disabled (server setting live_location.enabled = OFF; requires documented C75 approval)',
+      });
+    }
+  }
+
   /** Does the caller's role hold the given permission key? (no bypass) */
   private async roleHolds(user: AuthedUser, key: string, db: Db): Promise<boolean> {
     const r = await db.query(
@@ -163,6 +181,7 @@ export class TransportService {
   async report(user: AuthedUser, dto: ReportLocationDto, reqDb?: PoolClient) {
     this.assertTransportLocation(user);
     const db: Db = reqDb ?? this.pool;
+    await this.assertLiveLocationEnabled(db); // C75 kill switch — OFF by default (item 5)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
@@ -501,6 +520,7 @@ export class TransportService {
    */
   async locations(user: AuthedUser, reqDb?: PoolClient) {
     const db: Db = reqDb ?? this.pool;
+    await this.assertLiveLocationEnabled(db); // C75 kill switch — map poll returns nothing while OFF (item 5)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await db.query(

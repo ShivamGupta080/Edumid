@@ -75,6 +75,14 @@ function makePool(state: any) {
     if (/INSERT INTO driver_locations/.test(sql)) {
       return Promise.resolve({ rows: [{ driver_id: params[0], lat: params[2], lng: params[3], ts: new Date() }] });
     }
+    // Platform setting read (C75 kill switch). state.liveLocationEnabled === true
+    // → enabled row; otherwise NO row (default OFF).
+    if (/SELECT value FROM settings WHERE scope='platform'/.test(sql)) {
+      if (state.liveLocationEnabled === true) {
+        return Promise.resolve({ rows: [{ value: { enabled: true } }] });
+      }
+      return Promise.resolve({ rows: [] });
+    }
     // Default.
     return Promise.resolve({ rows: [] });
   });
@@ -94,6 +102,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
       activeTrip: null,
       tripById: null,
       pointsCount: 0,
+      liveLocationEnabled: true, // existing happy-path tests run with the C75 switch ON
     };
     service = new TransportService(makePool(state));
   });
@@ -164,5 +173,30 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   it('report: the school-device path is also gated on the target driver having an active trip', async () => {
     state.activeTrip = null;
     await expect(service.report(adminUser, { driverId: 'drv-1', lat: 12.9, lng: 77.5 })).rejects.toMatchObject({ response: { code: 'NO_ACTIVE_TRIP' } });
+  });
+
+  // ── item 5 / C75: live location is OFF by default at the server ──
+
+  it('report: 403 LIVE_LOCATION_DISABLED when the platform setting is OFF by default (no row)', async () => {
+    delete state.liveLocationEnabled; // no settings row → helper default (false)
+    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    await expect(service.report(driverUser, { lat: 12.9, lng: 77.5 }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
+    // Gate fires BEFORE any trip/fix query — no fix is recorded.
+    expect(state.pointsCount).toBe(0);
+  });
+
+  it('locations: 403 LIVE_LOCATION_DISABLED when the platform setting is OFF by default (no row)', async () => {
+    delete state.liveLocationEnabled;
+    await expect(service.locations(driverUser))
+      .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
+  });
+
+  it('report: a Super Admin is ALSO blocked while the switch is OFF (no bypass — until C75 approval is documented)', async () => {
+    delete state.liveLocationEnabled;
+    const sa = { sub: 'u-sa', role: 'super_admin', vendor: null, client: 'c1' };
+    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    await expect(service.report(sa as any, { lat: 12.9, lng: 77.5 }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
   });
 });

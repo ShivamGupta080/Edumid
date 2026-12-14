@@ -102,3 +102,18 @@ export async function upsertClientSetting(pool: Pool, clientId: string, key: str
   );
   return r.rows[0];
 }
+
+/**
+ * Platform-scoped (global) setting read, DEFAULT OFF. A platform setting is
+ * scope='platform', scope_id NULL, role_key NULL. If no row exists (or the row
+ * is not `enabled:true`), the helper returns `defaultValue` (false for the
+ * live-location kill switch). Pure helper (takes a pool) — no DI ripple.
+ */
+export async function platformSettingEnabled(pool: Pool, key: string, defaultValue = false): Promise<boolean> {
+  const r = await pool.query(
+    `SELECT value FROM settings WHERE scope='platform' AND scope_id IS NULL AND role_key IS NULL AND key=$1 LIMIT 1`,
+    [key],
+  );
+  const v = r.rows[0]?.value;
+  return typeof v === 'object' && v !== null && v.enabled === true ? true : defaultValue;
+}

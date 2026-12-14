@@ -167,4 +167,49 @@ describe('AttendanceService', () => {
       svc.override(teacher, 'att-1', { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it.each([
+    ['Vice Principal', 'vice_principal'],
+    ['Student', 'student'],
+    ['Parent', 'parent'],
+    ['Staff', 'staff'],
+    ['Coordinator', 'school_coordinator'],
+  ])('override is denied for a %s (no override authority)', async (_label, role) => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
+    await expect(
+      svc.override(u, 'att-1', { status: 'absent', override_reason: 'x' }),
+    ).rejects.toMatchObject({ status: 403, response: { code: 'OVERRIDE_NOT_PERMITTED' } });
+    // No attendance row was ever fetched/written — the gate fires first.
+    expect(pool.calls.some((c) => c.sql.includes('FROM attendance'))).toBe(false);
+  });
+
+  it.each([
+    ['Super Principal', 'super_principal'],
+    ['admin', 'admin'],
+  ])('override is allowed for a %s (Principal-level authority)', async (_label, role) => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+      (sql: string) => (sql.includes('FROM attendance') && sql.includes('WHERE id = $1')
+        ? { rows: [{ id: 'att-1', status: 'present', client_id: 'client-1' }] }
+        : undefined),
+      (sql: string) => (sql.includes('UPDATE attendance')
+        ? {
+          rows: [{
+            id: 'att-1', student_id: 'student-1', class_id: 'class-1', att_date: '2026-12-01',
+            period: null, previous_status: 'present', status: 'absent', overridden_by: 'user-x',
+            override_reason: 'mistaken mark', overridden_at: '2026-12-01T10:00:00Z',
+          }],
+        }
+        : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
+    const res = await svc.override(u, 'att-1', { status: 'absent', override_reason: 'mistaken mark' });
+    expect(res.data.status).toBe('absent');
+    expect(pool.calls.some((c) => c.sql.includes('INTO audit_events'))).toBe(true);
+  });
 });

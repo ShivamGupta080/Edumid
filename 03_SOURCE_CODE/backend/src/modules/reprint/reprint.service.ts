@@ -101,6 +101,34 @@ export class ReprintService {
     'production_manager',
   ];
 
+  /**
+   * School-side roles allowed to RAISE a reprint request (C31/C38). A school
+   * reprint is a school-OFFICE action (owner permission spec, 2026-12-14):
+   * Student / Parent / Staff / Teacher may NOT raise a school reprint — they
+   * are not the school's reprint requesters. A vendor (isVendor) and Super
+   * Admin are handled separately in create().
+   */
+  private static readonly SCHOOL_REQUESTER_ROLES = [
+    'school_admin',
+    'super_principal',
+    'admin',
+    'vice_principal',
+    'school_coordinator',
+  ];
+
+  /**
+   * School-side roles allowed to school-APPROVE a reprint (C1=A two-stage
+   * receipt confirmation). Mirrors the `reprint.school_approve` grant exactly
+   * (migration 0033 + 0057): Principal / Super Principal / Vice Principal ONLY.
+   * Teacher / Staff / Coordinator / Student / Parent / Driver → 403 — Teacher
+   * keeps class card DISTRIBUTION only, never receipt confirmation (item 6).
+   */
+  private static readonly SCHOOL_APPROVER_ROLES = [
+    'school_admin',
+    'super_principal',
+    'vice_principal',
+  ];
+
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
   // ───────────────────────── actor helpers ─────────────────────────
@@ -436,6 +464,20 @@ export class ReprintService {
    * against its own/serviced clients.
    */
   async create(user: AuthedUser, dto: CreateReprintDto) {
+    // TASK-1 / owner permission spec (2026-12-14): a school reprint is raised by
+    // the school office, NOT by any client-scoped role. Student / Parent / Staff
+    // / Teacher are 403 — previously only the tenant scope (client match) gated
+    // this, so a Student/Parent could raise their school's reprint.
+    if (
+      !this.isSuperAdmin(user) &&
+      !this.isVendor(user) &&
+      !(ReprintService.SCHOOL_REQUESTER_ROLES as readonly string[]).includes(user?.role ?? '')
+    ) {
+      throw new ForbiddenException({
+        code: 'REPRINT_NOT_PERMITTED',
+        message: 'Only the school office, a vendor or Super Admin may raise a reprint request (C31/C38)',
+      });
+    }
     this.assertReason(dto.reason);
     const ord = await this.pool.query(
       `SELECT po.id AS order_id, po.project_id, p.client_id, c.owner_vendor_id, c.servicing_vendor_id
@@ -493,10 +535,16 @@ export class ReprintService {
    */
   async schoolApprove(user: AuthedUser, id: string, dto: SchoolApproveReprintDto = {}) {
     this.assertUuidId(id);
-    if (!this.isClient(user) && !this.isSuperAdmin(user)) {
+    // Item 6: receipt confirmation is a Principal/Super Principal/Vice Principal
+    // power ONLY (mirrors reprint.school_approve grant, mig 0033+0057). Teacher
+    // keeps class card DISTRIBUTION — never school receipt confirmation.
+    if (
+      !this.isSuperAdmin(user) &&
+      !(ReprintService.SCHOOL_APPROVER_ROLES as readonly string[]).includes(user?.role ?? '')
+    ) {
       throw new ForbiddenException({
         code: 'SCHOOL_APPROVE_NOT_PERMITTED',
-        message: 'Only a school-side approver (or Super Admin) may school-approve a reprint (C1)',
+        message: 'Only a Principal, Super Principal or Vice Principal (or Super Admin) may school-approve a reprint (C1, item 6)',
       });
     }
     const scope = this.scopePredicate(user);
