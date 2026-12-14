@@ -1,5 +1,23 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 161 (cron, 2026-12-14, 16:26–17:1x IST) — MALFORMED-ID GUARD CLASS: **D-54 + D-55 + D-56 DONE_VERIFIED**
+
+**Branch** `feat/rbac-security-write-guards`; base HEAD `da11164`; my commit **91d3d07** (6 files, pathspec commit — the sibling's staged `02_DESIGN/Web_Console/teacher_console.html` deletion was NOT swept, §17.8). **Directive SHA** `5680719056…0ed191fb` UNCHANGED (§17.1). Run-160 released the lock at 15:58, so this run owned the tree.
+
+**Three defects closed, all one class (raw `:id` → uuid column → pg 22P02 → HTTP 500), all unit-RED-first:**
+
+- **D-54 `PATCH /attendance/:id/override`** — `attendance.id` is uuid. Guard `ATTENDANCE_NOT_FOUND` placed AFTER the `canOverride` 403 gate, BEFORE the SELECT. `attendance.service.spec` **18/18** (3 new; `'att-1'`/`'att-other-tenant'` fixtures realigned to real UUIDs).
+- **D-55 `POST /finance/settlement/:id/decide`** — `withdrawal_requests.id` is uuid. Guard `WITHDRAWAL_NOT_FOUND` placed AFTER the `SUPER_ADMIN_ONLY` 403. `settlement.service.spec` **20/20** (2 new; `'wr-1'` fixtures realigned).
+- **D-56 ops, 6 write routes** — `complaints.id`, `print_orders.id`, `stage_assignments.id` are uuid; guards `COMPLAINT_NOT_FOUND` / `ORDER_NOT_FOUND` / `ASSIGNMENT_NOT_FOUND` placed after the scope/role gates. **Bonus defect found by the TDD cycle:** `escalateSla` loaded the complaint BEFORE checking `isProductionManager` → an unauthorised caller could probe id existence (id-oracle). The role gate was HOISTED above the load and the test now asserts `403 NOT_AUTHORISED` with zero `FROM complaints` queries. `ops.service.spec` **29/29** (6 new; mock extended with a `calls` log so the assertion is "no query received the raw id").
+
+**RED honesty:** the mocks cannot raise 22P02, so every RED driver was "the raw garbage id never reached a query" — the permissive-mock tests returned a row for ANY id, meaning a code-only `404` assertion would have passed unfixed. Each RED was watched failing before the guard was written. Guards were never loosened to keep a fixture green; fixtures were realigned to real UUIDs.
+
+**Verification (all fresh, this run):** attendance spec 18/18 · settlement spec 20/20 · ops spec 29/29 · **module regression attendance+ops+finance+transport 8 suites / 117 tests green** (transport = the already-guarded sibling, run as the downstream control) · `tsc --noEmit` 0 (via the real bin — `npx tsc` died with MODULE_NOT_FOUND) · `nest build` 0. **Live E3 on :3000** (fresh dist, PG :5433): `PATCH /attendance/not-a-uuid/override` → **404 ATTENDANCE_NOT_FOUND** (was 500) · well-formed absent uuid → same 404 (no id-oracle) · `POST /ops/complaints/not-a-uuid/sla/pause` → **404 COMPLAINT_NOT_FOUND** (was 500) · `POST /finance/settlement/not-a-uuid/decide` as Principal → **403 SUPER_ADMIN_ONLY** (authority outranks; the 404 half is unit-proven — no live super_admin demo login). The first probe returned **400** because the override DTO validates `override_reason` before the service; I fixed the probe body and RE-RAN rather than claiming the 404 from the unit test. Probe `probe_run161_d56.js` left UNTRACKED (§17.8).
+
+**Class status:** the remaining sweep candidates are now only `public` (2 sites — `catalogData.byId`, **no SQL → NOT in the class**, excluded) — the malformed-id guard class is **EXHAUSTED** for uuid-bound write routes on this branch. Next run should re-sweep any controller added since `91d3d07` rather than assume.
+
+**VC unchanged 28/37 ≈75.7%** (<99% §7.5 → release gate NOT COMPLETE) — these are defects fixed, not new VC items. **STILL OPEN (not mine):** D-46 e2e regression (delegation-vs-0057 = OWNER_DECISION_REQUIRED; stale `dob` fixtures = sibling lane). **Owner-gated:** P17 Razorpay live keys · phone keyguard · Phase-B deploy. **Ledger:** SGR-167 + SGR-168. **Lock:** released at 17:1x.
+
 ## RUN 160 (cron, 2026-12-14, ~14:45–15:5x IST) — MALFORMED-ID GUARD CLASS: **D-51 + D-52 DONE_VERIFIED**
 
 **Lock claimed** at 14:45 (run 159 released at 14:2x). **Branch** `feat/rbac-security-write-guards`. **Base HEAD** at start `c15016f`; my commits `12a21af` (D-51) then `88cb134` (D-52), with the sibling's own `134adf7` (deliveries item 2) landing between them — history additive, nothing rewritten. **Directive SHA** `56807190562966144acd275cc77116ca0f325be0c75325623ee0f5ae0ed191fb` UNCHANGED (§17.1).
