@@ -67,6 +67,20 @@ export class OpsService {
     return user?.role === 'super_admin';
   }
 
+  /**
+   * UUID-format guard (empty-not-leak convention; malformed-id→500 class
+   * D-08/D-10/…/D-29). A garbage `:id` reaching `WHERE id = $N` on a UUID column
+   * raises pg `22P02 invalid input syntax for type uuid` → HTTP 500; it must
+   * 404 BEFORE any query. Placed AFTER the caller's own role/scope gate (403/404
+   * outranks the id guard, so a garbage id from an unauthorised caller cannot
+   * become an id-oracle) and BEFORE the id-carrying SELECT.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id ?? ''))) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   /** C46/C47: authorised Production Manager (super_admin bypass per C1). */
   private isProductionManager(user: AuthedUser): boolean {
     return user?.role === 'production_manager' || this.isSuperAdmin(user);
@@ -76,6 +90,7 @@ export class OpsService {
   private async loadOwnComplaint(user: AuthedUser, complaintId: string) {
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT * FROM complaints WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [complaintId, clientId],
@@ -88,6 +103,7 @@ export class OpsService {
   /** Load the caller's OWN order (vendor scope) or 404. */
   private async loadOwnOrder(user: AuthedUser, orderId: string) {
     if (!user?.vendor) throw new NotFoundException({ code: 'NO_VENDOR_SCOPE' });
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT o.*, p.id AS project_id FROM print_orders o
          JOIN projects p ON p.id = o.project_id
@@ -197,6 +213,7 @@ export class OpsService {
    * "responsible" Vendor Manager). A foreign/unassigned complaint → 404.
    */
   private async loadComplaintForEscalation(user: AuthedUser, complaintId: string) {
+    this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     if (this.isSuperAdmin(user)) {
       const r = await this.pool.query(
         `SELECT * FROM complaints WHERE id = $1 AND deleted_at IS NULL`,
@@ -225,10 +242,12 @@ export class OpsService {
    * or super admin here) so escalation is not self-service noise.
    */
   async escalateSla(user: AuthedUser, complaintId: string, dto: EscalateSlaDto) {
-    const complaint = await this.loadComplaintForEscalation(user, complaintId);
+    // 403 outranks the id guard (no id-oracle): an unauthorised caller must not
+    // learn from the status code whether a given id would be processable.
     if (!this.isProductionManager(user)) {
       throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only a Vendor Manager / Super Admin may escalate (C44)' });
     }
+    const complaint = await this.loadComplaintForEscalation(user, complaintId);
     const state = await this.loadOrCreateSlaState(complaintId, complaint.response_by, complaint.resolution_by);
     const overdue =
       complaint.resolution_by !== null &&
@@ -318,6 +337,10 @@ export class OpsService {
     if (!STAGES.includes(stage as any)) {
       throw new BadRequestException({ code: 'VALIDATION', message: `stage must be one of ${STAGES.join(', ')}` });
     }
+    // The body-borne operator id lands in a UUID FK column — a garbage value
+    // would raise pg 22P02/23503 → HTTP 500, so it gets the same 404 guard as
+    // the path ids.
+    this.assertUuidId(dto.operatorId, 'OPERATOR_NOT_FOUND');
     await this.loadOwnOrder(user, orderId);
     const r = await this.pool.query(
       `INSERT INTO stage_assignments (order_id, stage, operator_id, assigned_by)
@@ -339,6 +362,7 @@ export class OpsService {
    */
   async recordStageProgress(user: AuthedUser, assignmentId: string, dto: StageProgressDto) {
     if (!user?.sub) throw new ForbiddenException({ code: 'NOT_AUTHORISED' });
+    this.assertUuidId(assignmentId, 'ASSIGNMENT_NOT_FOUND');
     const a = await this.pool.query(
       `SELECT sa.id, sa.order_id, sa.stage, sa.operator_id, o.project_id
          FROM stage_assignments sa
