@@ -1,6 +1,6 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
-## RUN 166 (cron, 2026-12-15, 00:21–0x IST) — D-65 **DONE_VERIFIED**: new sub-class = **BODY-supplied uuid ids**
+## RUN 167 (cron, 2026-12-15, 00:21–0x IST) — D-65 **DONE_VERIFIED**: new sub-class = **BODY-supplied uuid ids**
 
 **Branch** `feat/rbac-security-write-guards`; HEAD on arrival **ed0cb36** (code tip `a82cb2d`) → **HEAD now `5808de8`**. **Lock:** run-165 RELEASED (heartbeat 23:28, ~1h stale) → claimed per §11.4, released at the end. **Interference gate CLEAR** (none of my 4 files dirty from a sibling) → FULL suites ran in the main tree. **Directive SHA** unchanged.
 
