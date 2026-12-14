@@ -7,15 +7,15 @@ import 'package:edumid_app/principal/principal_addclass.dart';
 /// Quick-action "+" scope guards for the AddClass / AddCourse form.
 ///
 /// The user request: extend the Section options to A–H (8) and the Semester
-/// options to Sem 1–Sem 8 (8), so a Principal can create a class in any
-/// section and a course in any of 8 semesters. The backend `classScope` is a
+/// options to Sem 1–Sem 17 (17), so a Principal can create a class in any
+/// section and a course in any of 17 semesters. The backend `classScope` is a
 /// free TEXT column (no enum/CHECK), so these are pure Flutter-side option
 /// lists — no DTO or migration change.
 ///
 ///   • Test A — Class mode: the Section dropdown offers exactly A…H and the
 ///     selected value renders back on the closed field.
 ///   • Test B — Course mode: after switching the Class|Course toggle, the
-///     Semester dropdown offers exactly Sem 1…Sem 8 and selection sticks.
+///     Semester dropdown offers exactly Sem 1…Sem 17 and selection sticks.
 ///
 /// Hand-rolled `implements Api` stub (same pattern as
 /// principal_classes_wiring_test.dart): only `schoolClasses` is read by
@@ -80,7 +80,7 @@ void main() {
         reason: 'selecting H must close the menu and render H as the value');
   });
 
-  testWidgets('Course mode Semester dropdown offers Sem 1 through Sem 8',
+  testWidgets('Course mode Semester dropdown offers Sem 1 through Sem 17',
       (tester) async {
     setSurface(tester);
     await pumpScreen(tester);
@@ -98,17 +98,17 @@ void main() {
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
-    for (var i = 1; i <= 8; i++) {
+    for (var i = 1; i <= 17; i++) {
       final label = 'Sem $i';
       expect(find.text(label), findsWidgets,
           reason: 'Semester dropdown must offer "$label"');
     }
 
-    // Select 'Sem 8' — the NEW farthest semester — and confirm it sticks.
-    await tester.tap(find.text('Sem 8').last);
+    // Select 'Sem 17' — the NEW farthest semester — and confirm it sticks.
+    await tester.tap(find.text('Sem 17').last);
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    expect(find.text('Sem 8'), findsOneWidget,
-        reason: 'selecting Sem 8 must render it as the closed value');
+    expect(find.text('Sem 17'), findsOneWidget,
+        reason: 'selecting Sem 17 must render it as the closed value');
   });
 }
