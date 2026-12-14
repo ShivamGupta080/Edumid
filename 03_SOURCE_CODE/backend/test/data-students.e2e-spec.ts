@@ -199,4 +199,50 @@ describe('M3 students data (e2e)', () => {
     expect(movedAway.status).toBe(200);
     expect((movedAway.body.data as any[]).some((s) => s.id === studentId)).toBe(false);
   });
+
+  /**
+   * D-63 (existence-not-format): `students.class_id` REFERENCES classes(id), and
+   * there is no exception filter mapping pg 23503 — so a well-formed but ABSENT
+   * class uuid crashed the insert with a 500, and a class of ANOTHER tenant's
+   * project was accepted (cross-tenant linkage). A class must resolve under the
+   * caller's client before the row is written.
+   */
+  it('D-63: absent or foreign class_id → 404 CLASS_NOT_FOUND, own class still works', async () => {
+    const { token, clientIds } = await seedVendor('mID3007', ['sc3007a', 'sc3007b']);
+    const [clientId, otherClientId] = clientIds;
+    const srv = app.getHttpServer();
+    const auth = { Authorization: `Bearer ${token}` };
+    const anyUser = (await pool.query(`SELECT id FROM users LIMIT 1`)).rows[0].id as string;
+    const mkClass = async (forClient: string, label: string) => {
+      const p = await pool.query(
+        `INSERT INTO projects (client_id, name, created_by) VALUES ($1,$2,$3) RETURNING id`,
+        [forClient, `P ${label}`, anyUser],
+      );
+      const c = await pool.query(
+        `INSERT INTO classes (project_id, name, class_scope) VALUES ($1,$2,'primary') RETURNING id`,
+        [p.rows[0].id, `C ${label}`],
+      );
+      return c.rows[0].id as string;
+    };
+
+    // (a) well-formed uuid, no such class → today: FK 23503 → 500
+    const absent = await request(srv).post(`/api/v1/clients/${clientId}/students`).set(auth)
+      .send({ full_name: 'FK Absent', class_id: '11111111-1111-4111-8111-111111111111', profile: { dob: '01012010' } });
+    expect(absent.status).toBe(404);
+    expect(absent.body.code).toBe('CLASS_NOT_FOUND');
+
+    // (b) another tenant's class → must NOT link (cross-tenant gap today)
+    const foreignClassId = await mkClass(otherClientId, 'Foreign');
+    const foreign = await request(srv).post(`/api/v1/clients/${clientId}/students`).set(auth)
+      .send({ full_name: 'FK Foreign', class_id: foreignClassId, profile: { dob: '01012010' } });
+    expect(foreign.status).toBe(404);
+    expect(foreign.body.code).toBe('CLASS_NOT_FOUND');
+
+    // (c) no over-block: the caller's own class still links
+    const ownClassId = await mkClass(clientId, 'Own');
+    const ok = await request(srv).post(`/api/v1/clients/${clientId}/students`).set(auth)
+      .send({ full_name: 'FK Own', class_id: ownClassId, profile: { dob: '01012010' } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.data.class_id).toBe(ownClassId);
+  });
 });

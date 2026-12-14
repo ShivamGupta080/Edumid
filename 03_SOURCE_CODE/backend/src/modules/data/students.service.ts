@@ -51,6 +51,11 @@ export class StudentsService {
     // Enforce the client belongs to the caller's vendor before insert (server-side tenancy).
     const owned = await this.assertClientAccess(user, clientId);
     if (!owned) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
+    // D-63: `students.class_id` REFERENCES classes(id) — a well-formed but absent
+    // class (or one belonging to another tenant's project) crashed the INSERT with
+    // pg 23503 → 500. Resolve it under the client first; this also closes the
+    // cross-tenant class linkage a valid foreign uuid used to allow.
+    if (dto.class_id) await this.assertClassInClient(dto.class_id, clientId);
     // §D-021: DOB may ride in the DTO or the caller-supplied profile; it is the
     // login-password basis and is required.
     const dob = dto.dob ?? (dto.profile as Record<string, unknown> | undefined)?.dob as string | undefined;
@@ -102,6 +107,9 @@ export class StudentsService {
     if (dto.class_id) this.assertUuidId(dto.class_id, 'CLASS_NOT_FOUND');
     const row = await this.getScoped(user, studentId);
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    // D-63: same FK/existence rule on update — a class must resolve under THIS
+    // student's client, or pg 23503 → 500 (and a foreign class could be linked).
+    if (dto.class_id) await this.assertClassInClient(dto.class_id, row.client_id as string);
     const sets: string[] = [];
     const values: unknown[] = [];
     // D-61b: the DTOs are bare interfaces, so the global ValidationPipe never
@@ -232,6 +240,21 @@ export class StudentsService {
   private assertUuidId(id: string, code: string): void {
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRe.test(id)) throw new NotFoundException({ code });
+  }
+
+  /**
+   * D-63: `classes` scopes to a tenant through `projects.client_id` (classes has
+   * no client_id of its own). A class id that is absent, soft-deleted, or belongs
+   * to another client's project must be a 404 CLASS_NOT_FOUND rather than a pg
+   * 23503 FK crash (500) or a cross-tenant link.
+   */
+  private async assertClassInClient(classId: string, clientId: string): Promise<void> {
+    const res = await this.pool.query(
+      `SELECT 1 FROM classes c JOIN projects p ON p.id = c.project_id
+        WHERE c.id = $1 AND p.client_id = $2 AND c.deleted_at IS NULL`,
+      [classId, clientId],
+    );
+    if (res.rowCount !== 1) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
   }
 }
 
