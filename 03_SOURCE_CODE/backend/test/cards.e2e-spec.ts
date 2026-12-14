@@ -214,4 +214,41 @@ describe('M2/M4 cards (e2e)', () => {
     const res = await request(app.getHttpServer()).get(`/api/v1/clients/${clientId}/template`);
     expect(res.status).toBe(401);
   });
+
+  /**
+   * D-62 (malformed-id guard class): `clients.id` and `students.id` are uuid
+   * columns — a raw non-UUID client/student id used to reach pg 22P02 → 500.
+   */
+  it('MALFORMED-ID GUARD (D-62): non-UUID client/student ids → 404, never 500', async () => {
+    const { token, clientId } = await seedVendor('mID9011', 'sc9011');
+    const studentId = await seedStudent(clientId, 'ADM-9011');
+    const srv = app.getHttpServer();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const tplGarbage = await request(srv).get('/api/v1/clients/not-a-uuid/template').set(auth);
+    expect(tplGarbage.status).toBe(404);
+    expect(tplGarbage.body.code).toBe('CLIENT_NOT_FOUND');
+
+    const cardClientGarbage = await request(srv)
+      .post(`/api/v1/clients/not-a-uuid/students/${studentId}/card`).set(auth);
+    expect(cardClientGarbage.status).toBe(404);
+    expect(cardClientGarbage.body.code).toBe('CLIENT_NOT_FOUND');
+
+    const cardStudentGarbage = await request(srv)
+      .post(`/api/v1/clients/${clientId}/students/not-a-uuid/card`).set(auth);
+    expect(cardStudentGarbage.status).toBe(404);
+    expect(cardStudentGarbage.body.code).toBe('STUDENT_NOT_FOUND');
+
+    const batchGarbage = await request(srv)
+      .post(`/api/v1/clients/${clientId}/students/cards/batch`).set(auth)
+      .send({ student_ids: ['not-a-uuid'] });
+    expect(batchGarbage.status).toBe(404);
+    expect(batchGarbage.body.code).toBe('STUDENT_NOT_FOUND');
+
+    // no over-block: a well-formed but absent uuid still reaches the scoped query → 404
+    const absent = await request(srv)
+      .post(`/api/v1/clients/${clientId}/students/22222222-2222-4222-8222-222222222222/card`).set(auth);
+    expect(absent.status).toBe(404);
+    expect(absent.body.code).toBe('STUDENT_NOT_FOUND');
+  });
 });

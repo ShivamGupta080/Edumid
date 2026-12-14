@@ -91,4 +91,27 @@ describe('M3 imports (e2e)', () => {
       .send({ rows: [] });
     expect(res.status).toBe(400);
   });
+
+  /** D-61 (malformed-id guard class): `clients.id` is uuid → garbage clientId used to 500. */
+  it('MALFORMED-ID GUARD (D-61): non-UUID clientId on imports → 404, never 500', async () => {
+    const { token } = await seedVendor('mID4004', 'sc4004');
+    const srv = app.getHttpServer();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const post = await request(srv)
+      .post('/api/v1/clients/not-a-uuid/imports/students').set(auth)
+      .send({ rows: [{ full_name: 'A', admission_no: 'ADM-G-1', dob: '01012010' }] });
+    expect(post.status).toBe(404);
+    expect(post.body.code).toBe('CLIENT_NOT_FOUND');
+
+    const list = await request(srv).get('/api/v1/clients/not-a-uuid/imports').set(auth);
+    expect(list.status).toBe(404);
+    expect(list.body.code).toBe('CLIENT_NOT_FOUND');
+
+    // no over-block: a well-formed but absent uuid still reaches the scoped query → empty/404, never 500
+    const absent = await request(srv)
+      .get('/api/v1/clients/11111111-1111-4111-8111-111111111111/imports').set(auth);
+    expect(absent.status).toBe(200);
+    expect(absent.body.data).toEqual([]);
+  });
 });

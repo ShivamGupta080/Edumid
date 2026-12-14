@@ -18,6 +18,7 @@ export class ImportsService {
 
   async importStudents(user: AuthedUser, clientId: string, dto: ImportDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) {
       throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     }
@@ -115,6 +116,7 @@ export class ImportsService {
 
   async listBatches(user: AuthedUser, clientId: string) {
     if (!user?.vendor) return { data: [] };
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const res = await this.pool.query(
       `SELECT id, file_hash, total_rows, valid_rows, error_rows, status, created_at
@@ -177,6 +179,16 @@ export class ImportsService {
       [clientId, user.vendor],
     );
     return res.rowCount === 1;
+  }
+
+  /**
+   * D-61 (malformed-id guard class): `clients.id` is uuid — a raw non-UUID
+   * clientId would reach pg as `22P02` → HTTP 500. Reject as CLIENT_NOT_FOUND
+   * BEFORE any query, after the `!user.vendor` gate.
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(id)) throw new NotFoundException({ code });
   }
 }
 

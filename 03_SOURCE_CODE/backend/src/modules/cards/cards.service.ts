@@ -21,6 +21,7 @@ export class CardsService {
    */
   async getTemplate(user: AuthedUser, clientId: string) {
     this.requireVendor(user);
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     await this.assertClient(user, clientId);
     const seeded = await this.ensureDefaultTemplate(clientId);
     const v = await this.pool.query(
@@ -43,7 +44,9 @@ export class CardsService {
   /** POST clients/:clientId/students/:studentId/card — build ONE render-ready card. */
   async buildCard(user: AuthedUser, clientId: string, studentId: string) {
     this.requireVendor(user);
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     await this.assertClient(user, clientId);
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
 
     const st = await this.pool.query(
       `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id, print_release_status
@@ -99,9 +102,13 @@ export class CardsService {
   /** POST clients/:clientId/students/cards/batch — build cards for many students. */
   async buildBatch(user: AuthedUser, clientId: string, dto: BatchCardsDto) {
     this.requireVendor(user);
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (!Array.isArray(dto?.student_ids) || !dto.student_ids.length) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'student_ids array required' });
     }
+    // D-62: reject a malformed id up front so a batch never half-runs (template
+    // INSERT / client lookup) before 404ing on a later entry.
+    for (const sid of dto.student_ids) this.assertUuidId(sid, 'STUDENT_NOT_FOUND');
     const cards: Array<Record<string, unknown>> = [];
     for (const sid of dto.student_ids) {
       const r = await this.buildCard(user, clientId, sid);
@@ -281,6 +288,17 @@ export class CardsService {
 
   private requireVendor(user: AuthedUser) {
     if (!user?.vendor) throw new ForbiddenException({ code: 'SCOPE', message: 'Vendor scope required' });
+  }
+
+  /**
+   * D-62 (malformed-id guard class): `clients.id` / `students.id` are uuid
+   * columns — a raw non-UUID path or body id reaches pg as `22P02 invalid input
+   * syntax for type uuid` → HTTP 500. Reject as the entity's own 404 BEFORE any
+   * query. Placed AFTER `requireVendor` so the 403 still outranks the 404.
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(id)) throw new NotFoundException({ code });
   }
 
   /**

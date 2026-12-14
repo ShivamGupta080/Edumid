@@ -26,6 +26,8 @@ export class StudentsService {
 
   async list(user: AuthedUser, clientId: string, classId?: string) {
     if (!user?.vendor) return { data: [] }; // no vendor scope → empty, never a leak
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
+    if (classId) this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const scope = this.scopedClientFilter(user);
     const values: unknown[] = [scope.values[0], clientId];
     let sql = `SELECT s.id, s.admission_no, s.roll_no, s.full_name, s.class_id, s.status,
@@ -44,6 +46,8 @@ export class StudentsService {
 
   async create(user: AuthedUser, clientId: string, dto: CreateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
+    if (dto.class_id) this.assertUuidId(dto.class_id, 'CLASS_NOT_FOUND');
     // Enforce the client belongs to the caller's vendor before insert (server-side tenancy).
     const owned = await this.assertClientAccess(user, clientId);
     if (!owned) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
@@ -94,12 +98,19 @@ export class StudentsService {
 
   async update(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
     if (!user?.vendor) throw new ForbiddenException();
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
+    if (dto.class_id) this.assertUuidId(dto.class_id, 'CLASS_NOT_FOUND');
     const row = await this.getScoped(user, studentId);
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     const sets: string[] = [];
     const values: unknown[] = [];
+    // D-61b: the DTOs are bare interfaces, so the global ValidationPipe never
+    // whitelists them — write ONLY the keys UpdateStudentDto declares. Otherwise
+    // any body key is interpolated into the UPDATE: a garbage `photo_asset_id`
+    // hits pg 22P02 → 500, and `client_id` becomes a cross-tenant mass assignment.
+    const UPDATABLE = new Set(['roll_no', 'full_name', 'class_id', 'status', 'profile', 'custom_fields']);
     for (const [k, v] of Object.entries(dto)) {
-      if (v === undefined) continue;
+      if (v === undefined || !UPDATABLE.has(k)) continue;
       sets.push(`${k} = $${values.length + 1}`);
       values.push(typeof v === 'object' && v !== null ? JSON.stringify(v) : v);
     }
@@ -121,6 +132,7 @@ export class StudentsService {
    */
   async softDelete(user: AuthedUser, studentId: string, req?: any) {
     if (!user?.vendor) throw new ForbiddenException();
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const row = await this.getScoped(user, studentId);
     if (!row) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
 
@@ -182,6 +194,7 @@ export class StudentsService {
   /** Roster count per class for a client (import/validation views). */
   async rosterCounts(user: AuthedUser, clientId: string) {
     if (!user?.vendor) return { data: [] };
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const scope = this.scopedClientFilter(user);
     const sql = `SELECT c.id AS class_id, c.name AS class_name, COUNT(s.id) AS student_count
                  FROM classes c
@@ -207,6 +220,18 @@ export class StudentsService {
     const sql = `SELECT 1 FROM clients WHERE id = $1 AND (owner_vendor_id = $2 OR servicing_vendor_id = $2)`;
     const res = await this.pool.query(sql, [clientId, user.vendor]);
     return res.rowCount === 1;
+  }
+
+  /**
+   * D-61 (malformed-id guard class): `clients.id`, `students.id` and
+   * `students.class_id` are uuid columns — a raw non-UUID path/query/body id
+   * would reach pg as `22P02 invalid input syntax for type uuid` → HTTP 500.
+   * Reject it as the entity's own 404 BEFORE any query. Placement: after the
+   * `!user.vendor` gate (no-scope keeps its empty/403 answer, no id-oracle).
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(id)) throw new NotFoundException({ code });
   }
 }
 
