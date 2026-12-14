@@ -1,5 +1,22 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 169 (cron, 2026-12-15, 03:11–0x IST) — D-70 **DONE_VERIFIED** + **NEW P1 DEFECT D-71 DONE_VERIFIED**
+
+**Base HEAD** `cb31794` → **commit `02ab2a6`** (3 files, explicit pathspec). Branch `feat/rbac-security-write-guards`. Lock: run-168 RELEASED, heartbeat 03:1x (>45 min stale at 03:11+… claimable per §11.4).
+
+**D-70(a) — new `test/clients.e2e-spec.ts` (16 tests, real HTTP stack):** 201 create + normalised code · 409 duplicate · 403 no-vendor-scope + 401 anon · the D-66 falsy/malformed/absent `servicingVendorId` → 404 cases **through HTTP for the first time** · own-vendor list isolation · foreign PATCH → 404 with the row unchanged · `forbidNonWhitelisted` 400 · the DTO 400 class. Fixtures: own `seedVendor` (unique code/email/phone, argon2, real login), short ≤24-char school codes (the column is `varchar(24)`).
+
+**D-71 (P1) — found by the FIRST run of that suite: `POST /clients` returned 500 on EVERY well-formed create.** `inconsistent types deduced for parameter $3`: the INSERT reused ONE positional param in two differently-typed contexts (`$3` bound to `owner_vendor_id` (uuid) AND inside `COALESCE($4,$3)`, where pg resolves the pair to `text`), so pg refused to deduce a type. **Invisible for 3 runs** because the unit spec mocks the pool and never executes SQL — a mock-pool test cannot prove a query PARSES. Fix: one param per placeholder, servicing-vendor default resolved in JS (`servicingVendorId ?? user.vendor`) — behaviour-identical, because `''`/malformed ids are already 404 before the bind. RED at both tiers: e2e `Expected 201 / Received 500` (pg 42P08 in the Nest log); the new unit test proven RED by temporarily restoring the old SQL (`×` with the other 12 green) and then restored. The independent reviewer reproduced the root cause on its own with `EXPLAIN` against :5433 (old → 42P08; new → parses and plans).
+
+**D-70(b) — DTOs are classes now:** `@IsString` + `@MaxLength` (24/200/20 mirrored from `information_schema`) + `@Transform(trim + toUpperCase)` **BEFORE** `@MaxLength` — `'ß'.repeat(24)` is 24 chars but 48 after upper-casing, so a naive length check still ended in pg 22001 → 500. `servicingVendorId` keeps `@IsString` only and deliberately NOT `@IsUUID`: the D-66 "falsy/malformed → 404 VENDOR_NOT_FOUND" contract must survive, so the uuid-format check stays in the service (a non-string is now 400 at the edge).
+**Review finding (HIGH) fixed in the SAME commit, with its own RED:** `@IsOptional()` skips `null` too, so `PATCH {name:null}` reached `name.trim()` (TypeError → 500) and `PATCH {status:null}` bound NULL into a NOT NULL column (23502 → 500). `UpdateClientDto` name/status now use `@ValidateIf(v !== undefined)`; `servicingVendorId` keeps `@IsOptional` because `null` legitimately CLEARS it. Service-side belt-and-braces (typeof guards + 22001/22P05 → 400) so a direct caller cannot 500 either.
+
+**Evidence:** FULL unit **61 suites / 653 tests PASSED** · FULL e2e **43 suites / 271 tests PASSED** · `tsc --noEmit` **0** · `nest build` **0** · live E3 :3000 (fresh dist, `mainvendor@demo.edumid` + `mID1008`): create **201** (was 500) · duplicate 409 · `schoolCode:5` / over-long / ß-overflow / undeclared key / `servicingVendorId:123` → **400** · `name:null` / `status:null` → **400** · `servicingVendorId:''` → **404 VENDOR_NOT_FOUND** · `servicingVendorId:null` → **200 (clears)** · PATCH own 200 · garbage id 404 · anon 401 · probe row soft-deleted (live probe rows **0**) · server stopped.
+
+**Queue deltas:** D-70 → DONE_VERIFIED; **NEW D-71 (P1) appended and closed in the same commit**; D-68 stays QUEUED (full e2e green again — 43/271 — but no cleanup change was made, so the durable fix stands).
+
+**VC unchanged 28/37 ≈ 75.7%** → STATUS stays RUNNING (not COMPLETE). No migration / schema / RBAC / 02_DESIGN change. Probe left UNTRACKED per §17.8 (`_probe_run169_d70.js`). Sibling's dirty `teacher_console.html` (D) + `M8_PERFORMANCE_BENCHMARK.md` (M) untouched; every commit used an explicit pathspec.
+
 ## RUN 168 (cron, 2026-12-15, 02:00–03:1x IST) — D-66 **DONE_VERIFIED** + D-67 **DONE_VERIFIED**
 
 **Base HEAD** `ce2f321` → **code tip `7e1bffa`**, docs tip `49c9a78`+tracker commit. Branch `feat/rbac-security-write-guards`. Lock: run-167 RELEASED, heartbeat ~25 min stale → claimed per §11.4. Interference gate: sibling files (teacher_console.html, M8 report) left untouched; commits used explicit pathspecs only.
