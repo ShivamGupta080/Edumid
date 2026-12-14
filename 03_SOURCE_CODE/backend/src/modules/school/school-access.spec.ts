@@ -31,10 +31,10 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
   // A non-authority caller (e.g. a Vice Principal) on the same campus.
   const vicePrincipal = { sub: 'vp1', role: 'vice_principal', vendor: null, client: 'c1' } as any;
 
-  const teacherOnCampus = { user_id: 't1', role_key: 'teacher', user_client: 'c1' };
-  const teacherOtherCampus = { user_id: 't2', role_key: 'teacher', user_client: 'c2' };
-  const anotherPrincipal = { user_id: 'p2', role_key: 'school_admin', user_client: 'c1' };
-  const platformAdmin = { user_id: 'ad1', role_key: 'admin', user_client: 'c1' };
+  const teacherOnCampus = { user_id: '11111111-1111-4111-8111-111111111111', role_key: 'teacher', user_client: 'c1' };
+  const teacherOtherCampus = { user_id: '22222222-2222-4222-8222-222222222222', role_key: 'teacher', user_client: 'c2' };
+  const anotherPrincipal = { user_id: '33333333-3333-4333-8333-333333333333', role_key: 'school_admin', user_client: 'c1' };
+  const platformAdmin = { user_id: '44444444-4444-4444-8444-444444444444', role_key: 'admin', user_client: 'c1' };
 
   beforeEach(() => {
     auditRows = [];
@@ -77,18 +77,18 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
   // ── (a) RBAC: only a native campus Principal may call ────────────────────
   it('(a) rejects a non-principal caller with 403 NOT_DELEGATOR', async () => {
-    await expect(service.restrict(vicePrincipal, 't1', { reason: 'cheating' }))
+    await expect(service.restrict(vicePrincipal, '11111111-1111-4111-8111-111111111111', { reason: 'cheating' }))
       .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
-    await expect(service.deactivate(vicePrincipal, 't1', {}))
+    await expect(service.deactivate(vicePrincipal, '11111111-1111-4111-8111-111111111111', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
-    await expect(service.forceLogout(vicePrincipal, 't1', {}))
+    await expect(service.forceLogout(vicePrincipal, '11111111-1111-4111-8111-111111111111', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
-    await expect(service.activate(vicePrincipal, 't1', {}))
+    await expect(service.activate(vicePrincipal, '11111111-1111-4111-8111-111111111111', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
     await expect(service.listAccess(vicePrincipal))
       .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
     // ForbiddenException IS the NestJS 403.
-    await expect(service.restrict(vicePrincipal, 't1', { reason: 'x' }))
+    await expect(service.restrict(vicePrincipal, '11111111-1111-4111-8111-111111111111', { reason: 'x' }))
       .rejects.toBeInstanceOf(ForbiddenException);
     // No write / audit ever happens for an unauthorized caller.
     expect(statusUpdates).toHaveLength(0);
@@ -98,13 +98,13 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
   // ── (b) C22 tenant isolation on the target ───────────────────────────────
   it('(b) rejects restricting a user from ANOTHER campus with NOT_IN_CAMPUS_SCOPE', async () => {
     targetRow = teacherOtherCampus;
-    await expect(service.restrict(principal, 't2', { reason: 'spam' }))
+    await expect(service.restrict(principal, '22222222-2222-4222-8222-222222222222', { reason: 'spam' }))
       .rejects.toMatchObject({ status: 403, response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
-    await expect(service.deactivate(principal, 't2', {}))
+    await expect(service.deactivate(principal, '22222222-2222-4222-8222-222222222222', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
-    await expect(service.forceLogout(principal, 't2', {}))
+    await expect(service.forceLogout(principal, '22222222-2222-4222-8222-222222222222', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
-    await expect(service.activate(principal, 't2', {}))
+    await expect(service.activate(principal, '22222222-2222-4222-8222-222222222222', {}))
       .rejects.toMatchObject({ response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
     // The foreign-campus target is never mutated nor audited.
     expect(statusUpdates).toHaveLength(0);
@@ -112,28 +112,75 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     expect(auditRows).toHaveLength(0);
   });
 
-  it('(b) rejects an unknown target with TARGET_NOT_FOUND', async () => {
+  it('(b) rejects an unknown (valid-uuid) target with TARGET_NOT_FOUND', async () => {
     targetRow = undefined;
-    await expect(service.restrict(principal, 'nope', { reason: 'x' }))
+    await expect(service.restrict(principal, '00000000-0000-4000-8000-000000000000', { reason: 'x' }))
       .rejects.toMatchObject({ status: 404, response: { code: 'TARGET_NOT_FOUND' } });
-    await expect(service.restrict(principal, 'nope', { reason: 'x' }))
+    await expect(service.restrict(principal, '00000000-0000-4000-8000-000000000000', { reason: 'x' }))
       .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  // ── (i) malformed :userId guard (D-58, same class as D-49..D-56) ──────────
+  // `user_roles.user_id` / `users.id` are uuid columns. A non-uuid `:userId`
+  // reaching pg raises 22P02 → HTTP 500. The guard must 404 TARGET_NOT_FOUND
+  // BEFORE any query. The mock is permissive (returns the target row for ANY
+  // id), so a code-only 404 assertion would pass unfixed — the RED driver is
+  // therefore "the malformed id never reached a query", which is exactly the
+  // property that stops pg from ever seeing it.
+  it('(i) a malformed :userId is rejected 404 BEFORE any query (no 22P02 → 500)', async () => {
+    for (const verb of ['restrict', 'deactivate', 'forceLogout', 'activate'] as const) {
+      pool.query.mockClear();
+      const call =
+        verb === 'restrict'
+          ? service.restrict(principal, 'not-a-uuid', { reason: 'x' })
+          : (service as any)[verb](principal, 'not-a-uuid', {});
+      await expect(call).rejects.toMatchObject({ status: 404, response: { code: 'TARGET_NOT_FOUND' } });
+      // The raw id never reaches pg — no query was issued at all.
+      expect(pool.query).not.toHaveBeenCalled();
+    }
+    expect(statusUpdates).toHaveLength(0);
+    expect(sessionRevokes).toHaveLength(0);
+    expect(auditRows).toHaveLength(0);
+  });
+
+  it('(i) a well-formed-but-absent uuid still reaches pg (no over-block)', async () => {
+    targetRow = undefined;
+    await expect(
+      service.restrict(principal, '00000000-0000-4000-8000-000000000000', { reason: 'x' }),
+    ).rejects.toMatchObject({ status: 404, response: { code: 'TARGET_NOT_FOUND' } });
+    // The valid-format uuid DID reach the lookup (proves the guard is format-only).
+    const lookedUp = pool.query.mock.calls.some(
+      ([sql, params]) =>
+        String(sql).toLowerCase().includes('from user_roles ur') &&
+        Array.isArray(params) &&
+        params[0] === '00000000-0000-4000-8000-000000000000',
+    );
+    expect(lookedUp).toBe(true);
+  });
+
+  it('(i) the authority gate outranks the malformed-id guard (no id oracle)', async () => {
+    // A non-authority caller gets 403 even with a garbage id — it never learns
+    // whether the id exists, and the guard is not what stops them.
+    pool.query.mockClear();
+    await expect(service.restrict(vicePrincipal, 'not-a-uuid', { reason: 'x' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
+    expect(pool.query).not.toHaveBeenCalled();
   });
 
   // ── (c) C66: never govern another Principal / platform admin ─────────────
   it('(c) rejects restricting a school_admin/super_principal/admin target with CANNOT_RESTRICT_PRINCIPAL', async () => {
     targetRow = anotherPrincipal;
-    await expect(service.restrict(principal, 'p2', { reason: 'x' }))
+    await expect(service.restrict(principal, '33333333-3333-4333-8333-333333333333', { reason: 'x' }))
       .rejects.toMatchObject({ status: 403, response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
-    await expect(service.deactivate(principal, 'p2', {}))
+    await expect(service.deactivate(principal, '33333333-3333-4333-8333-333333333333', {}))
       .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
-    await expect(service.forceLogout(principal, 'p2', {}))
+    await expect(service.forceLogout(principal, '33333333-3333-4333-8333-333333333333', {}))
       .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
-    await expect(service.activate(principal, 'p2', {}))
+    await expect(service.activate(principal, '33333333-3333-4333-8333-333333333333', {}))
       .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
 
     targetRow = platformAdmin;
-    await expect(service.restrict(principal, 'ad1', { reason: 'x' }))
+    await expect(service.restrict(principal, '44444444-4444-4444-8444-444444444444', { reason: 'x' }))
       .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
     // Nothing is written.
     expect(statusUpdates).toHaveLength(0);
@@ -142,21 +189,21 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
   it('(c) force-logout still refuses a principal target (C66) but allows any non-principal', async () => {
     targetRow = anotherPrincipal;
-    await expect(service.forceLogout(principal, 'p2', {}))
+    await expect(service.forceLogout(principal, '33333333-3333-4333-8333-333333333333', {}))
       .rejects.toMatchObject({ response: { code: 'CANNOT_RESTRICT_PRINCIPAL' } });
 
     // A non-principal campus user (teacher) IS force-loggable.
     targetRow = teacherOnCampus;
-    const r = await service.forceLogout(principal, 't1', {});
+    const r = await service.forceLogout(principal, '11111111-1111-4111-8111-111111111111', {});
     expect(r.data.status).toBe('active'); // status unchanged
     expect(sessionRevokes).toHaveLength(1);
   });
 
   // ── restrict input validation ────────────────────────────────────────────
   it('rejects a restrict with a missing/empty reason (400 VALIDATION)', async () => {
-    await expect(service.restrict(principal, 't1', {} as any))
+    await expect(service.restrict(principal, '11111111-1111-4111-8111-111111111111', {} as any))
       .rejects.toMatchObject({ status: 400, response: { code: 'VALIDATION' } });
-    await expect(service.restrict(principal, 't1', { reason: '   ' }))
+    await expect(service.restrict(principal, '11111111-1111-4111-8111-111111111111', { reason: '   ' }))
       .rejects.toBeInstanceOf(BadRequestException);
     // The reason check fires BEFORE any write.
     expect(statusUpdates).toHaveLength(0);
@@ -181,20 +228,20 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
   // ── (d) successful restrict ──────────────────────────────────────────────
   it('(d) a successful restrict sets status=restricted, revokes sessions, writes access.restricted audit', async () => {
     targetRow = teacherOnCampus;
-    const r = await service.restrict(principal, 't1', { reason: 'exam misconduct' });
+    const r = await service.restrict(principal, '11111111-1111-4111-8111-111111111111', { reason: 'exam misconduct' });
 
-    expect(r.data).toEqual({ user_id: 't1', status: 'restricted', sessions_revoked: 2 });
+    expect(r.data).toEqual({ user_id: '11111111-1111-4111-8111-111111111111', status: 'restricted', sessions_revoked: 2 });
 
     // status actually written to the DB is 'restricted'.
     expect(statusUpdates).toHaveLength(1);
     expect(statusUpdates[0].sql).toContain("status = 'restricted'");
-    expect(statusUpdates[0].params).toEqual(['t1']);
+    expect(statusUpdates[0].params).toEqual(['11111111-1111-4111-8111-111111111111']);
 
     // C61: the target's active sessions are revoked.
     expect(sessionRevokes).toHaveLength(1);
     expect(sessionRevokes[0].sql.toLowerCase()).toContain('update sessions set revoked_at = now()');
     expect(sessionRevokes[0].sql.toLowerCase()).toContain('revoked_at is null');
-    expect(sessionRevokes[0].params).toEqual(['t1']);
+    expect(sessionRevokes[0].params).toEqual(['11111111-1111-4111-8111-111111111111']);
 
     // Append-only audit with the exact action + tenant scope + reason.
     expect(auditRows).toHaveLength(1);
@@ -202,7 +249,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     expect(sql).toContain('insert into audit_events');
     expect(params[0]).toBe('pr1');                       // actor_id = caller
     expect(params[1]).toBe('access.restricted');         // action
-    expect(params[2]).toBe('users:t1');                  // target
+    expect(params[2]).toBe('users:11111111-1111-4111-8111-111111111111');  // target
     expect(params[3]).toBe('client:c1');                 // tenant = caller campus
     expect(JSON.parse(params[4] as string)).toMatchObject({ reason: 'exam misconduct' });
   });
@@ -210,7 +257,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
   // ── (e) deactivate / force-logout / activate ─────────────────────────────
   it('(e) deactivate sets status=deactivated, revokes sessions, audits access.deactivated', async () => {
     targetRow = teacherOnCampus;
-    const r = await service.deactivate(principal, 't1', { reason: 'left school' });
+    const r = await service.deactivate(principal, '11111111-1111-4111-8111-111111111111', { reason: 'left school' });
     expect(r.data.status).toBe('deactivated');
     expect(statusUpdates[0].sql).toContain("status = 'deactivated'");
     expect(sessionRevokes).toHaveLength(1);
@@ -219,7 +266,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
   it('(e) force-logout revokes sessions WITHOUT changing status, audits access.force_logged_out', async () => {
     targetRow = teacherOnCampus;
-    const r = await service.forceLogout(principal, 't1', {});
+    const r = await service.forceLogout(principal, '11111111-1111-4111-8111-111111111111', {});
     expect(r.data.status).toBe('active');
     expect(statusUpdates).toHaveLength(0);            // status NOT touched
     expect(sessionRevokes).toHaveLength(1);           // sessions killed
@@ -228,7 +275,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
   it('(e) activate sets status=active and audits access.activated (no session revoke)', async () => {
     targetRow = teacherOnCampus;
-    const r = await service.activate(principal, 't1', {});
+    const r = await service.activate(principal, '11111111-1111-4111-8111-111111111111', {});
     expect(r.data.status).toBe('active');
     expect(statusUpdates[0].sql).toContain("status = 'active'");
     expect(sessionRevokes).toHaveLength(0);           // activation grants no session
@@ -245,7 +292,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
       if (s.includes('from clients where id')) return { rows: [{ id: 'c1' }] };
       return {
         rows: [
-          { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
+          { user_id: '11111111-1111-4111-8111-111111111111', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
         ],
         rowCount: 1,
       };
@@ -265,7 +312,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     expect(sql.toLowerCase()).toContain('revoked_at is null');
     // The projection exposes the mandated fields only.
     expect(r.data[0]).toEqual(
-      expect.objectContaining({ user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active' }),
+      expect.objectContaining({ user_id: '11111111-1111-4111-8111-111111111111', full_name: 'Same Campus', role_key: 'teacher', status: 'active' }),
     );
   });
 
@@ -278,7 +325,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     // A malicious body carrying a foreign client_id cannot widen the scope: the
     // AccessActionDto has no client_id field and the service ignores any extra key.
     targetRow = teacherOnCampus;
-    const r = await service.restrict(principal, 't1', { reason: 'x', client_id: 'c2' } as any);
+    const r = await service.restrict(principal, '11111111-1111-4111-8111-111111111111', { reason: 'x', client_id: 'c2' } as any);
     expect(r.data.status).toBe('restricted');
     // The audit tenant is still the CALLER's campus, not the forged one.
     expect(auditRows[0].params[3]).toBe('client:c1');
@@ -348,7 +395,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(g) a regular role is UNCHANGED — still scoped to its single token campus', async () => {
       const pool = campusPool([
-        { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
+        { user_id: '11111111-1111-4111-8111-111111111111', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
       ]);
       service = new SchoolAccessService(pool as unknown as Pool);
 
@@ -421,13 +468,13 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     }
 
     it('(h) SP CAN govern a non-principal user on its OWN other assigned campus', async () => {
-      const { pool, audits, status, revokes } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
+      const { pool, audits, status, revokes } = writePool({ user_id: '22222222-2222-4222-8222-222222222222', role_key: 'teacher', user_client: 'c2' });
       service = new SchoolAccessService(pool as unknown as Pool);
 
-      const r = await service.restrict(superPrincipal, 't2', { reason: 'cross-campus misconduct' });
+      const r = await service.restrict(superPrincipal, '22222222-2222-4222-8222-222222222222', { reason: 'cross-campus misconduct' });
       expect(r.data.status).toBe('restricted');
       expect(status).toHaveLength(1);
-      expect(status[0].params).toEqual(['t2']);
+      expect(status[0].params).toEqual(['22222222-2222-4222-8222-222222222222']);
       expect(revokes).toHaveLength(1);
       // Audit tenant = the TARGET's campus (c2), the governed scope.
       expect(audits[0].params[3]).toBe('client:c1'); // caller's primary campus claim
@@ -435,45 +482,45 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     });
 
     it('(h) SP CANNOT govern a user OUTSIDE its assigned set (cross-institution, C22)', async () => {
-      const { pool, status, audits } = writePool({ user_id: 't9', role_key: 'teacher', user_client: 'c3' });
+      const { pool, status, audits } = writePool({ user_id: '99999999-9999-4999-8999-999999999999', role_key: 'teacher', user_client: 'c3' });
       service = new SchoolAccessService(pool as unknown as Pool);
 
-      await expect(service.restrict(superPrincipal, 't9', { reason: 'x' }))
+      await expect(service.restrict(superPrincipal, '99999999-9999-4999-8999-999999999999', { reason: 'x' }))
         .rejects.toMatchObject({ status: 403, response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
       expect(status).toHaveLength(0);
       expect(audits).toHaveLength(0);
     });
 
     it('(h) SP deactivate / force-logout / activate work on a cross-campus target', async () => {
-      const { pool, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
+      const { pool, audits } = writePool({ user_id: '22222222-2222-4222-8222-222222222222', role_key: 'teacher', user_client: 'c2' });
       service = new SchoolAccessService(pool as unknown as Pool);
 
-      const d = await service.deactivate(superPrincipal, 't2', { reason: 'left' });
+      const d = await service.deactivate(superPrincipal, '22222222-2222-4222-8222-222222222222', { reason: 'left' });
       expect(d.data.status).toBe('deactivated');
-      const f = await service.forceLogout(superPrincipal, 't2', {});
+      const f = await service.forceLogout(superPrincipal, '22222222-2222-4222-8222-222222222222', {});
       expect(f.data.status).toBe('active');
-      const a = await service.activate(superPrincipal, 't2', {});
+      const a = await service.activate(superPrincipal, '22222222-2222-4222-8222-222222222222', {});
       expect(a.data.status).toBe('active');
       const actions = audits.map((x) => x.params[1]);
       expect(actions).toEqual(['access.deactivated', 'access.force_logged_out', 'access.activated']);
     });
 
     it('(h) the Owner (super_admin) gains NO write governance — still NOT_DELEGATOR', async () => {
-      const { pool, status, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
+      const { pool, status, audits } = writePool({ user_id: '22222222-2222-4222-8222-222222222222', role_key: 'teacher', user_client: 'c2' });
       service = new SchoolAccessService(pool as unknown as Pool);
 
-      await expect(service.restrict(owner, 't2', { reason: 'x' }))
+      await expect(service.restrict(owner, '22222222-2222-4222-8222-222222222222', { reason: 'x' }))
         .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
       expect(status).toHaveLength(0);
       expect(audits).toHaveLength(0);
     });
 
     it('(h) a non-authority role is still denied on a cross-campus write (every other role)', async () => {
-      const { pool, status, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
+      const { pool, status, audits } = writePool({ user_id: '22222222-2222-4222-8222-222222222222', role_key: 'teacher', user_client: 'c2' });
       service = new SchoolAccessService(pool as unknown as Pool);
 
       const vp = { sub: 'vp9', role: 'vice_principal', vendor: null, client: 'c1' } as any;
-      await expect(service.deactivate(vp, 't2', {}))
+      await expect(service.deactivate(vp, '22222222-2222-4222-8222-222222222222', {}))
         .rejects.toMatchObject({ response: { code: 'NOT_DELEGATOR' } });
       expect(status).toHaveLength(0);
       expect(audits).toHaveLength(0);

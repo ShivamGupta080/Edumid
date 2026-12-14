@@ -63,6 +63,14 @@ export class SchoolAccessService {
       throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may govern access' });
     }
 
+    // Malformed-id guard (D-58, same class as D-49..D-56): `user_roles.user_id`
+    // and `users.id` are uuid columns, so a non-uuid `:userId` would reach pg as
+    // 22P02 → HTTP 500. 404 TARGET_NOT_FOUND BEFORE any query (empty-not-leak).
+    // Placed AFTER the authority 403 so authority outranks the guard (no id oracle).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetUserId)) {
+      throw new NotFoundException({ code: 'TARGET_NOT_FOUND' });
+    }
+
     const del = await this.pool.query(
       `SELECT ur.user_id, r.key AS role_key, u.client_id AS user_client
          FROM user_roles ur JOIN roles r ON r.id = ur.role_id
