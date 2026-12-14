@@ -48,7 +48,7 @@ describe('M3 imports (e2e)', () => {
     const { token, clientId } = await seedVendor('mID4001', 'sc4001');
     const suffix = Date.now();
     const rows = [
-      { name: 'Aarav', adm: `ADM-1-${suffix}`, roll: '1' },
+      { name: 'Aarav', adm: `ADM-1-${suffix}`, roll: '1', dob: '01012010' },
       { name: '', adm: `ADM-2-${suffix}`, roll: '2' },        // invalid: no name
       { name: 'Bhavna', adm: `ADM-1-${suffix}`, roll: '3' },  // duplicate in batch
       { name: 'Chirag', adm: '', roll: '4' },                 // invalid: no admission
@@ -73,7 +73,7 @@ describe('M3 imports (e2e)', () => {
   it('idempotent replay returns the same batch (no double import)', async () => {
     const { token, clientId } = await seedVendor('mID4002', 'sc4002');
     const sfx = Date.now();
-    const payload = { rows: [{ name: 'Zoya', adm: `ADM-Z-${sfx}` }], mapping: { name: 'full_name', adm: 'admission_no' }, idempotency_key: `imp-key-2-${sfx}` };
+    const payload = { rows: [{ name: 'Zoya', adm: `ADM-Z-${sfx}`, dob: '01012010' }], mapping: { name: 'full_name', adm: 'admission_no' }, idempotency_key: `imp-key-2-${sfx}` };
     const r1 = await request(app.getHttpServer())
       .post(`/api/v1/clients/${clientId}/imports/students`).set('Authorization', `Bearer ${token}`).send(payload);
     expect(r1.body.data.valid_rows).toBe(1);
