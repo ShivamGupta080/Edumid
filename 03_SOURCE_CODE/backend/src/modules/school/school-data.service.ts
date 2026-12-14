@@ -39,6 +39,20 @@ const SCHOOL_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'vice_princip
  */
 const ADMIN_MANAGE_ROLES = ['school_admin', 'super_principal', 'admin'] as const;
 const ADMIN_OR_COORDINATOR_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator'] as const;
+
+/** PR21: management roles see every school notice; other roles resolve identity for scoping. */
+const NOTICE_MANAGEMENT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'super_admin', 'owner'] as const;
+
+/** PR21: resolved caller identity used to decide which notices are visible. */
+interface NoticeCtx {
+  seeAll: boolean;
+  classIds: string[];
+  studentId: string | null;
+  teacherUserId: string | null;
+  staffUserId: string | null;
+  wardStudentIds: string[];
+  wardClassIds: string[];
+}
 const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
 
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
@@ -1612,19 +1626,30 @@ export class SchoolDataService {
     };
   }
 
-  /** GET /school/notices — the caller's own school notices (newest first). */
+  /** GET /school/notices — the caller's own school notices (newest first, PR21-targeted). */
   async notices(user: AuthedUser) {
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
-      `SELECT id, title, body, created_at, read_at
+      `SELECT id, title, body, created_at, read_at, target_scope, target_ids
          FROM notices
         WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
         ORDER BY created_at DESC`,
       cf.params,
     );
+    const ctx = await this.noticeVisibilityContext(user);
     return {
-      data: r.rows.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, readAt: n.read_at ?? null })),
+      data: r.rows
+        .filter((n) => this.noticeVisibleTo(n, ctx))
+        .map((n) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          createdAt: n.created_at,
+          readAt: n.read_at ?? null,
+          targetScope: n.target_scope ?? 'full_school',
+          targetIds: n.target_ids ?? [],
+        })),
     };
   }
 
@@ -1635,13 +1660,98 @@ export class SchoolDataService {
     if (!dto.title) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'title is required' });
     }
+    // PR21: targeting validation + normalisation. full_school broadcasts to all
+    // active school members (no target ids); every other scope needs ≥1 target.
+    const scope = dto.targetScope ?? 'full_school';
+    if (!['full_school', 'class', 'student', 'teacher', 'staff'].includes(scope)) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'targetScope must be one of full_school|class|student|teacher|staff',
+      });
+    }
+    const ids = scope === 'full_school'
+      ? []
+      : (dto.targetIds ?? []).map((x) => String(x)).filter(Boolean);
+    if (scope !== 'full_school' && ids.length === 0) {
+      throw new BadRequestException({
+        code: 'VALIDATION',
+        message: 'targetIds is required for a targeted notice',
+      });
+    }
     const r = await this.pool.query(
-      `INSERT INTO notices (client_id, title, body, created_by)
-       VALUES ($1,$2,$3,$4) RETURNING id, title, body, created_at`,
-      [clientId, dto.title, dto.body ?? null, user.sub],
+      `INSERT INTO notices (client_id, title, body, created_by, target_scope, target_ids)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, title, body, created_at, target_scope, target_ids`,
+      [clientId, dto.title, dto.body ?? null, user.sub, scope, ids],
     );
     const n = r.rows[0];
-    return { data: { id: n.id, title: n.title, body: n.body, createdAt: n.created_at } };
+    return { data: {
+      id: n.id, title: n.title, body: n.body, createdAt: n.created_at,
+      targetScope: n.target_scope ?? 'full_school', targetIds: n.target_ids ?? [],
+    } };
+  }
+
+  /** PR21: resolve the caller's identity for notice scoping (management → seeAll). */
+  private async noticeVisibilityContext(user: AuthedUser): Promise<NoticeCtx> {
+    const base: NoticeCtx = {
+      seeAll: false,
+      classIds: [],
+      studentId: null,
+      teacherUserId: null,
+      staffUserId: null,
+      wardStudentIds: [],
+      wardClassIds: [],
+    };
+    if (NOTICE_MANAGEMENT_ROLES.includes(user.role as any)) {
+      base.seeAll = true;
+      return base;
+    }
+    if (user.role === 'student') {
+      const s = await this.pool.query(
+        `SELECT id, class_id FROM students WHERE user_id = $1 AND deleted_at IS NULL LIMIT 1`,
+        [user.sub],
+      );
+      if (s.rows[0]) {
+        base.studentId = s.rows[0].id;
+        if (s.rows[0].class_id) base.classIds = [s.rows[0].class_id];
+      }
+    } else if (user.role === 'teacher') {
+      base.teacherUserId = user.sub;
+      const c = await this.pool.query(
+        `SELECT class_id FROM user_classes WHERE user_id = $1`,
+        [user.sub],
+      );
+      base.classIds = c.rows.map((r) => r.class_id).filter(Boolean);
+    } else if (user.role === 'staff') {
+      base.staffUserId = user.sub;
+    } else if (user.role === 'parent') {
+      const w = await this.pool.query(
+        `SELECT s.id, s.class_id
+           FROM students s
+          WHERE s.custom_fields->>'parent_phone' = (SELECT phone FROM users WHERE id = $1)
+            AND s.deleted_at IS NULL`,
+        [user.sub],
+      );
+      base.wardStudentIds = w.rows.map((r) => r.id);
+      base.wardClassIds = w.rows.map((r) => r.class_id).filter(Boolean);
+      base.classIds = [...base.wardClassIds];
+    }
+    return base;
+  }
+
+  /** PR21: does this notice reach this caller? full_school → yes; scoped → identity match. */
+  private noticeVisibleTo(n: any, ctx: NoticeCtx): boolean {
+    if (ctx.seeAll) return true;
+    const scope: string = n.target_scope ?? 'full_school';
+    const ids: string[] = (n.target_ids ?? []).map(String);
+    if (scope === 'full_school') return true;
+    if (scope === 'class') return ctx.classIds.some((c) => ids.includes(String(c)));
+    if (scope === 'student') {
+      return (ctx.studentId ? ids.includes(String(ctx.studentId)) : false)
+        || ctx.wardStudentIds.some((w) => ids.includes(String(w)));
+    }
+    if (scope === 'teacher') return ctx.teacherUserId ? ids.includes(String(ctx.teacherUserId)) : false;
+    if (scope === 'staff') return ctx.staffUserId ? ids.includes(String(ctx.staffUserId)) : false;
+    return false;
   }
 
   /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
@@ -1936,6 +2046,10 @@ export interface CreateNoticeDto {
   title?: string;
   body?: string;
   campusId?: string;
+  /** PR21: target audience scope. Default 'full_school' (broadcast to all). */
+  targetScope?: 'full_school' | 'class' | 'student' | 'teacher' | 'staff';
+  /** PR21: target ids (classes.id / students.id / teacher user id / staff user id). */
+  targetIds?: string[];
 }
 
 export interface UpdateComplaintDto {

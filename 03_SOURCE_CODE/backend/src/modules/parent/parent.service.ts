@@ -148,19 +148,41 @@ export class ParentService {
     return { data: [], meta: { available: false, reason: 'no-calendar-table' } };
   }
 
-  /** GET /api/parent/notices — the school's notices. */
+  /** GET /api/parent/notices — the school's notices, PR21-scoped to the parent's wards. */
   async notices(user: AuthedUser) {
     const r = await this.pool.query(
-      `SELECT id, title, body, created_by, created_at
+      `SELECT id, title, body, created_by, created_at, target_scope, target_ids
          FROM notices
         WHERE client_id = $1 AND deleted_at IS NULL
         ORDER BY created_at DESC`,
       [user.client],
     );
-    return { data: r.rows.map((n) => ({
+    // PR21: a parent sees full-school notices + notices targeting their wards
+    // (student-scope) or a ward's class (class-scope).
+    const w = await this.pool.query(
+      `SELECT s.id, s.class_id
+         FROM students s
+        WHERE s.custom_fields->>'parent_phone' = (SELECT phone FROM users WHERE id = $1)
+          AND s.deleted_at IS NULL`,
+      [user.sub],
+    );
+    const wardIds = w.rows.map((r) => String(r.id));
+    const classIds = w.rows.map((r) => r.class_id).filter(Boolean).map(String);
+    const data = r.rows.filter((n) => {
+      const scope = n.target_scope ?? 'full_school';
+      const ids = (n.target_ids ?? []).map(String);
+      if (scope === 'full_school') return true;
+      if (scope === 'student') return wardIds.some((s) => ids.includes(s));
+      if (scope === 'class') return classIds.some((c) => ids.includes(c));
+      // teacher/staff-targeted notices are not for parents.
+      return false;
+    }).map((n) => ({
       id: n.id, title: n.title, body: n.body,
       createdBy: n.created_by, createdAt: n.created_at,
-    })) };
+      targetScope: n.target_scope ?? 'full_school',
+      targetIds: n.target_ids ?? [],
+    }));
+    return { data };
   }
 
   /** GET /api/parent/id-card-status — wards' photo/card availability. */

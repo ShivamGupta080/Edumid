@@ -1426,6 +1426,64 @@ class _NoticesScreenState extends State<NoticesScreen> {
   String? _newTitle;
   String? _newBody;
 
+  // PR21 targeting state (compose sheet).
+  String _targetScope = 'full_school';
+  final Set<String> _targetIds = {};
+  String _targetQuery = '';
+  final Map<String, Future<List<dynamic>>> _targetFutures = {};
+
+  static const _scopes = ['full_school', 'class', 'student', 'teacher', 'staff'];
+
+  String _scopeLabel(String s) => switch (s) {
+        'full_school' => 'Full school',
+        'class' => 'Class-wise',
+        'student' => 'Student-wise',
+        'teacher' => 'Teacher-wise',
+        'staff' => 'Staff-wise',
+        _ => s,
+      };
+
+  Future<List<dynamic>> _targetOptions(String scope) {
+    return _targetFutures.putIfAbsent(scope, () {
+      switch (scope) {
+        case 'class':
+          return widget.api.schoolClasses();
+        case 'student':
+          return widget.api.schoolStudents();
+        case 'teacher':
+          return widget.api.schoolTeachers();
+        case 'staff':
+          return widget.api.schoolStaff();
+      }
+      return Future.value(const []);
+    });
+  }
+
+  String _targetLabel(String scope, dynamic m) {
+    final map = (m as Map).cast<String, dynamic>();
+    String s(dynamic v) => (v == null) ? '' : v.toString();
+    final name = s(map['fullName']).isNotEmpty ? s(map['fullName']) : s(map['name']);
+    if (scope == 'student') {
+      final adm = s(map['admission_no']).isNotEmpty ? ' · ${s(map['admission_no'])}' : '';
+      return name.isEmpty ? s(map['id']) : '$name$adm';
+    }
+    return name.isEmpty ? s(map['id']) : name;
+  }
+
+  String _noticeTargetLabel(Map<String, dynamic> m) {
+    final scope = '${m['targetScope'] ?? 'full_school'}';
+    if (scope == 'full_school') return '';
+    final ids = (m['targetIds'] as List?) ?? const [];
+    final count = ids.length;
+    return switch (scope) {
+      'class' => 'Class-wise ($count)',
+      'student' => 'Student-wise ($count)',
+      'teacher' => 'Teacher-wise ($count)',
+      'staff' => 'Staff-wise ($count)',
+      _ => '',
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1447,11 +1505,22 @@ class _NoticesScreenState extends State<NoticesScreen> {
   Future<void> _create() async {
     if (_newTitle == null || _newTitle!.trim().isEmpty) return;
     try {
-      await widget.api.createNotice({'title': _newTitle!.trim(), 'body': _newBody?.trim()});
+      await widget.api.createNotice({
+        'title': _newTitle!.trim(),
+        'body': _newBody?.trim(),
+        'targetScope': _targetScope,
+        'targetIds': _targetScope == 'full_school' ? [] : _targetIds.toList(),
+      });
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Notice published.')));
-      setState(() { _newTitle = null; _newBody = null; });
+      setState(() {
+        _newTitle = null;
+        _newBody = null;
+        _targetScope = 'full_school';
+        _targetIds.clear();
+        _targetQuery = '';
+      });
       _load();
     } catch (_) {
       if (!mounted) return;
@@ -1496,35 +1565,156 @@ class _NoticesScreenState extends State<NoticesScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-            left: 20, right: 20, bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('New notice',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(ctx).colorScheme.onSurface)),
-            const SizedBox(height: 12),
-            TextField(
-              decoration: const InputDecoration(hintText: 'Title', border: OutlineInputBorder()),
-              onChanged: (v) => _newTitle = v,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final cs = Theme.of(ctx).colorScheme;
+          return Padding(
+            padding: EdgeInsets.only(
+                left: 20, right: 20, bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('New notice',
+                      style: TextStyle(
+                          fontSize: M3Type.listTitle,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    decoration:
+                        const InputDecoration(hintText: 'Title', border: OutlineInputBorder()),
+                    onChanged: (v) => _newTitle = v,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    maxLines: 3,
+                    decoration:
+                        const InputDecoration(hintText: 'Body', border: OutlineInputBorder()),
+                    onChanged: (v) => _newBody = v,
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Target audience',
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final scope in _scopes)
+                        ChoiceChip(
+                          label: Text(_scopeLabel(scope)),
+                          selected: _targetScope == scope,
+                          onSelected: (_) => setSheet(() {
+                            _targetScope = scope;
+                            _targetIds.clear();
+                            _targetQuery = '';
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_targetScope != 'full_school') ...[
+                    _targetPicker(ctx, setSheet),
+                    const SizedBox(height: 12),
+                  ],
+                  Text('${_targetIds.length} selected',
+                      style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 12),
+                  PrButton('Publish', icon: Icons.send_outlined, onTap: () {
+                    if (_newTitle == null || _newTitle!.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Enter a title first.')));
+                      return;
+                    }
+                    if (_targetScope != 'full_school' && _targetIds.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Select at least one target.')));
+                      return;
+                    }
+                    Navigator.pop(ctx);
+                    _create();
+                  }),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              maxLines: 3,
-              decoration: const InputDecoration(hintText: 'Body', border: OutlineInputBorder()),
-              onChanged: (v) => _newBody = v,
-            ),
-            const SizedBox(height: 12),
-            PrButton('Publish', icon: Icons.send_outlined, onTap: () { Navigator.pop(ctx); _create(); }),
-            const SizedBox(height: 8),
-          ],
-        ),
+          );
+        },
       ),
+    );
+  }
+
+  /// PR21: the entity multi-select (with a search field for individual add).
+  Widget _targetPicker(BuildContext ctx, StateSetter setSheet) {
+    final cs = Theme.of(ctx).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          decoration: const InputDecoration(
+              hintText: 'Search to add individually',
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder()),
+          onChanged: (v) => setSheet(() => _targetQuery = v),
+        ),
+        const SizedBox(height: 8),
+        FutureBuilder<List<dynamic>>(
+          future: _targetOptions(_targetScope),
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(
+                    child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2))),
+              );
+            }
+            final all = snap.data ?? const [];
+            final q = _targetQuery.trim().toLowerCase();
+            final list = q.isEmpty
+                ? all
+                : all
+                    .where((m) => _targetLabel(_targetScope, m).toLowerCase().contains(q))
+                    .toList();
+            if (list.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('No matches.',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+              );
+            }
+            return ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final m in list)
+                    CheckboxListTile(
+                      dense: true,
+                      value: _targetIds.contains('${m['id']}'),
+                      title: Text(_targetLabel(_targetScope, m),
+                          style: const TextStyle(fontSize: M3Type.body)),
+                      onChanged: (v) => setSheet(() {
+                        if (v == true) {
+                          _targetIds.add('${m['id']}');
+                        } else {
+                          _targetIds.remove('${m['id']}');
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -1543,7 +1733,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                 const SizedBox(width: 8),
                 PrActionChip('New', icon: Icons.add_outlined, onTap: _compose),
               ])),
-          Text('GET/POST /school/notices · announcements broadcast to all roles.',
+          Text('GET/POST /school/notices · targeted announcements (PR21: full school / class / student / teacher / staff).',
               style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
           const SizedBox(height: 10),
           PrAsync(
@@ -1609,6 +1799,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
                   runSpacing: 6,
                   children: [
                     StatusChip(isRead ? 'Read' : 'Unread', dot: true),
+                    if (_noticeTargetLabel(m).isNotEmpty)
+                      StatusChip(_noticeTargetLabel(m)),
                     if (!isRead)
                       PrActionChip('Mark read', icon: Icons.done,
                           onTap: () => _markRead(m)),

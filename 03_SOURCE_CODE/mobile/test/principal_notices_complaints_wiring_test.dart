@@ -28,10 +28,20 @@ class _RecordingApi implements Api {
   final List<String> complaintStatusValues = [];
   bool noticesFail = false;
   bool createFails = false;
+  Map<String, dynamic>? lastCreateBody;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({});
+
+  @override
+  Future<List<dynamic>> schoolStudents({bool unassigned = false}) async {
+    calls.add('schoolStudents');
+    return [
+      {'id': 'stu-0001', 'fullName': 'Aarav Sharma', 'admission_no': 'ADM-101'},
+      {'id': 'stu-0002', 'fullName': 'Ishaan Verma', 'admission_no': 'ADM-102'},
+    ];
+  }
 
   @override
   Future<List<dynamic>> schoolNotices() async {
@@ -58,6 +68,7 @@ class _RecordingApi implements Api {
   @override
   Future<Map<String, dynamic>> createNotice(Map<String, dynamic> body) async {
     calls.add('createNotice:${body['title']}');
+    lastCreateBody = body;
     if (createFails) throw Exception('createNotice 500 boom');
     return {'data': {'id': 'new-1', ...body}};
   }
@@ -203,6 +214,49 @@ void main() {
           contains(
               'markNoticeRead:a1b2c3d4-1111-4a2b-9c3d-000000000001'));
       expect(find.text('Notice marked as read.'), findsOneWidget);
+    });
+
+    testWidgets('Student-wise targeting publishes with targetScope + targetIds',
+        (tester) async {
+      final api = _RecordingApi();
+      await pump(tester, NoticesScreen(api: api));
+
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Title').first, 'PTM invite');
+      // Choose Student-wise and wait for the student list to load.
+      await tester.tap(find.text('Student-wise'));
+      await tester.pumpAndSettle();
+      // Select one student (the checkbox tile label carries admission no).
+      await tester.tap(find.textContaining('Aarav Sharma'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+
+      expect(api.calls, contains('createNotice:PTM invite'));
+      expect(api.lastCreateBody?['targetScope'], 'student');
+      expect(api.lastCreateBody?['targetIds'], ['stu-0001']);
+      expect(find.text('Notice published.'), findsOneWidget);
+    });
+
+    testWidgets('targeted publish without a selection is blocked',
+        (tester) async {
+      final api = _RecordingApi();
+      await pump(tester, NoticesScreen(api: api));
+
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Title').first, 'No target');
+      await tester.tap(find.text('Student-wise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+
+      expect(api.calls.where((c) => c.startsWith('createNotice')), isEmpty);
+      expect(find.text('Select at least one target.'), findsOneWidget);
     });
 
     testWidgets('load failure renders the honest error, not fake rows',
