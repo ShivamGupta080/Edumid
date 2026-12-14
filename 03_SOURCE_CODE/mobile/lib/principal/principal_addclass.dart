@@ -284,7 +284,7 @@ class _AddClassScreenState extends State<AddClassScreen> {
                 decoration: InputDecoration(
                     labelText: _isCourse ? 'Semester' : 'Section'),
                 items: (_isCourse
-                        ? const ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8']
+                        ? List.generate(17, (i) => 'Sem ${i + 1}')
                         : const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),
