@@ -44,13 +44,15 @@ export class DeliveriesController {
     return this.deliveries.updateTracking(req.user, shipmentId, dto, req);
   }
 
-  /** C26: multi-level receipt acknowledgement (vendor/principal/teacher). */
+  /** C26: multi-level receipt acknowledgement (vendor/principal/teacher).
+   *  Authorized PER ACTION in the service (item 2): receipt confirmation
+   *  (confirm_full/confirm_partial/report_issue) → Principal/Super Principal/
+   *  Owner ONLY; distribution (distribute) → Teacher + school authority. The
+   *  single `distribution.confirm` decorator was WRONG for receipt confirmation
+   *  (Teacher holds it) — the service gate is the authoritative separation. */
   @Post('shipments/:shipmentId/receipt')
   @HttpCode(HttpStatus.CREATED)
-  @RequirePermission('distribution.confirm')
   async receipt(@Req() req: any, @Param('shipmentId') shipmentId: string, @Body() dto: ReceiptDto) {
-    // distribution.confirm is held by both Principal (school_admin) and Teacher
-    // in the §9 matrix; the service enforces level + client/vendor scoping.
     return this.deliveries.confirmReceipt(req.user, shipmentId, dto, req);
   }
 }

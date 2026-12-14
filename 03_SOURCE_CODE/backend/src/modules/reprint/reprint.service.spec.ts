@@ -751,7 +751,7 @@ describe('ReprintService', () => {
       await expect(svc.schoolApprove(schoolPrincipal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(BadRequestException);
     });
 
-    it('(item 6) Teacher/Staff/Student/Parent/Coordinator/Driver are 403 SCHOOL_APPROVE_NOT_PERMITTED — receipt confirmation is Principal/VP/Super Principal ONLY', async () => {
+    it('(item 6 + VP removal) Teacher/Staff/Student/Parent/Coordinator/Driver/Vice Principal are 403 SCHOOL_APPROVE_NOT_PERMITTED — receipt confirmation is Principal/Super Principal ONLY', async () => {
       const pool = mockPool();
       const svc = new ReprintService(pool as any);
       for (const u of [
@@ -761,6 +761,7 @@ describe('ReprintService', () => {
         { sub: 'u-p', role: 'parent', vendor: null, client: 'client-1' },
         { sub: 'u-co', role: 'school_coordinator', vendor: null, client: 'client-1' },
         { sub: 'u-d', role: 'driver', vendor: null, client: 'client-1' },
+        { sub: 'u-vp', role: 'vice_principal', vendor: null, client: 'client-1' },
       ]) {
         await expect(svc.schoolApprove(u as any, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012'))
           .rejects.toMatchObject({ status: 403, response: { code: 'SCHOOL_APPROVE_NOT_PERMITTED' } });

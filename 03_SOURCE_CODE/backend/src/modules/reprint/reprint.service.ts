@@ -119,14 +119,14 @@ export class ReprintService {
   /**
    * School-side roles allowed to school-APPROVE a reprint (C1=A two-stage
    * receipt confirmation). Mirrors the `reprint.school_approve` grant exactly
-   * (migration 0033 + 0057): Principal / Super Principal / Vice Principal ONLY.
-   * Teacher / Staff / Coordinator / Student / Parent / Driver → 403 — Teacher
-   * keeps class card DISTRIBUTION only, never receipt confirmation (item 6).
+   * (migration 0033 + 0057): Principal / Super Principal ONLY (vice_principal
+   * removed per owner ruling — reprint approval is NOT a VP power).
+   * Teacher / Staff / Coordinator / Student / Parent / Driver / VP → 403 —
+   * Teacher keeps class card DISTRIBUTION only, never receipt confirmation.
    */
   private static readonly SCHOOL_APPROVER_ROLES = [
     'school_admin',
     'super_principal',
-    'vice_principal',
   ];
 
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}

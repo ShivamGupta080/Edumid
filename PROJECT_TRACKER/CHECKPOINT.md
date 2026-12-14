@@ -1617,7 +1617,8 @@ SGR-001..012 in `SKILL_USAGE_LEDGER.md`. This run added SGR-009 (H-01 J3/J4 + re
 - **Fix**: `assertUuidId(id, 'CLIENT_NOT_FOUND')` — the house regex shared with tasks/reprint/complaints/deliveries/projects — placed AFTER the `NO_VENDOR_SCOPE` 403 (403 outranks 404 → no id-oracle) and BEFORE any query.
 - **Live E3 (:3000, fresh dist, vendor_admin token)**: `PATCH /clients/not-a-uuid` → **404 CLIENT_NOT_FOUND** (was 500) · valid-format unknown uuid → 404 (no over-block) · quote/SQL-ish id → 404 · school_admin → **403 FORBIDDEN** · no token → 401 NO_TOKEN.
 - **Verify**: `tsc --noEmit` 0 · `nest build` 0 · no migration/schema/RBAC/02_DESIGN change · VC unchanged 28/37 ≈75.7%.
-- **Sweep continued (queue rows added with pg-layer repro)**: D-50 `POST /notifications/:id/read`, D-51 `school-signup :id/approve|reject`, D-52 `cards/approvals` (5 routes) — all three confirmed uuid + 22P02 on :5433, guard-missing in the service, now QUEUED.
+- **Then D-50 FIXED + VERIFIED in the same run (commit 4a63cb1)**: `POST /notifications/:id/read` → **404 NOTIFICATION_NOT_FOUND** (was 500) · `notifications.service.spec` **17/17** (RED = the UPDATE ran with `not-a-uuid`; the `foreign-id` ownership fixture realigned to a real UUID so the scoping test still exercises the query path) · live E3 404/404/401 with the D-49 `/clients/not-a-uuid` route re-checked on the same build → still 404 · `tsc --noEmit` 0 · `nest build` 0.
+- **Sweep continued (QUEUED with pg-layer repro)**: D-51 `school-signup :id/approve|reject` (guard must sit BEFORE the `FOR UPDATE` transaction opens) + D-52 `cards/approvals` (5 query sites) — both `id` columns confirmed uuid + 22P02 on :5433, guard missing in the service.
 
 ## DEPLOY (2026-12-12, 21:05 IST) — accumulated malformed-id guards + login-flow + school-vcard shipped to prod
 - Deploy **`819933b8`** SUCCESS (clean-worktree at main HEAD `8086608`, sibling uncommitted WIP excluded).
