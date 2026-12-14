@@ -1,5 +1,19 @@
 # EDUMID — CHECKPOINT (resumable state, Master Directive §6/§11)
 
+## RUN 154 (2026-12-14, post-run-153) — D-46 class-1 RESOLVED + §17.9-verified (fix `c0cef24`)
+
+**What happened:** run-153 (2f8fdc8) DEFERRED the D-46 class-1 verification behind the interference gate — the sibling's lane had my `permissions.guard.ts` fix uncommitted (mtime 09:56) and the owner's ruling (delegation SURVIVES, Decision 2 in the RBAC gap audit, commit `b76cab6`) recorded but the required guard change "uncommitted/unowned". This run COMPLETED it: fix committed (`c0cef24`, +40/−0, delegation-aware `PermissionsGuard`) and §17.9-verified FRESH at committed HEAD `c0cef24`.
+
+**§17.9 fresh verification at HEAD `c0cef24` (includes sibling `f7cf41a` attendance-delegation + `b76cab6` docs):** `tsc --noEmit` **0** · `nest build` **0** · FULL unit **55/55 suites, 553/553 tests** (550→553 = sibling `f7cf41a` +3 attendance spec) · FULL e2e **42/42 suites, 246/246 tests ALL GREEN** (was 238/246 — the 8 D-46 class-1 red tests now GREEN: rbac-abac-settings 10/10 + delegation-hardening 9/9; covers proof sign-off AND attendance.override delegation — sibling `f7cf41a` DEPENDS on this fix, verified together). **NO new regression.**
+
+**Fix semantics (owner ruling 2026-12-14 — delegation SURVIVES):** `PermissionsGuard` deny-block now reads `ABAC_KEY`; if `@Abac({delegated}) === required`, it consults `AbacService.hasDelegation(user.sub, required, resolveTargetCampus(req, user))` → pass on an ACTIVE/unrevoked/unexpired/campus-matched delegation from a native holder, else `403 NOT_DELEGATED`. Guard order UNCHANGED (Auth→Permissions→Scope→Abac); migration 0057 native revoke NOT weakened; AbacGuard + audit still run; ONLY routes that explicitly declare the matching delegated authority get the bypass.
+
+**D-46: BOTH classes RESOLVED** — class-1 (delegation-vs-0057) by `c0cef24`, class-2 (stale D-021 fixtures) by `666f236` (run 145). Queue row flipped **DONE_VERIFIED**; no red remains in e2e (246/246).
+
+**Interference gate:** sibling lane committed `f7cf41a` (attendance delegation — verified with my fix) + `b76cab6` (RBAC docs). Tree: `M8_PERFORMANCE_BENCHMARK.md` ` M` (sibling docs edit, untouched per §17.8); ~untracked probe/sweep scripts left per §17.8 (never `git add -A`).
+
+**VC:** unchanged **28/37 ≈75.7%** (<99% §7.5 → NOT COMPLETE, NOT BLOCKED_ALL). Remaining owner-gated: D-47 (vendor_staff bundle), P17 Razorpay live keys, phone keyguard, Phase-B deploy.
+
 ## RUN 152 (cron, 2026-12-14, ~09:0x–09:4x IST) — §11.3(3) SWEEP (no unblocked build item; SWEEP mandated instead of a 7th bookkeeping no-op)
 
 **Why a sweep and not another no-op:** queue scan = 38 rows, all DONE_VERIFIED/RESOLVED except **D-46 (OPEN, owner-gated class-1)** → no unblocked QUEUED build item; runs 146–151 were six consecutive STATE-REFRESH NO-OPs. Directive §11.3(3): "If the queue has no unblocked items, run a SWEEP: re-run the critical E2E suite, the reachability matrix, the permission matrix, the prototype fidelity checks, and the build/runtime smoke test, looking for residual gaps. Append anything found and continue." This run executed that sweep for real.
