@@ -119,7 +119,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   });
 
   it('consent: withdrawal immediately ends an active trip (consent_withdrawn)', async () => {
-    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1', end_reason: null };
+    state.activeTrip = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1', end_reason: null };
     state.tripById = state.activeTrip;
     await service.recordConsent(driverUser, { given: false });
     expect(state.activeTrip).toBeNull();
@@ -131,7 +131,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   });
 
   it('startTrip: refuses a second active trip (409 ALREADY_ACTIVE)', async () => {
-    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    state.activeTrip = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1' };
     await expect(service.startTrip(driverUser, {})).rejects.toMatchObject({ response: { code: 'ALREADY_ACTIVE' } });
   });
 
@@ -142,18 +142,18 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   });
 
   it('endTrip: only the own driver may end (else 404 TRIP_NOT_FOUND)', async () => {
-    state.tripById = { id: 'trip-9', status: 'active', driver_id: 'other-drv', end_reason: null };
-    await expect(service.endTrip(driverUser, 'trip-9', {})).rejects.toMatchObject({ response: { code: 'TRIP_NOT_FOUND' } });
+    state.tripById = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'other-drv', end_reason: null };
+    await expect(service.endTrip(driverUser, '00000000-0000-0000-0000-000000000009', {})).rejects.toMatchObject({ response: { code: 'TRIP_NOT_FOUND' } });
   });
 
   it('endTrip: an already-ended trip cannot be ended twice (409 ALREADY_ENDED)', async () => {
-    state.tripById = { id: 'trip-9', status: 'ended', driver_id: 'drv-1', ended_at: new Date(), end_reason: 'driver' };
-    await expect(service.endTrip(driverUser, 'trip-9', {})).rejects.toMatchObject({ response: { code: 'ALREADY_ENDED' } });
+    state.tripById = { id: '00000000-0000-0000-0000-000000000009', status: 'ended', driver_id: 'drv-1', ended_at: new Date(), end_reason: 'driver' };
+    await expect(service.endTrip(driverUser, '00000000-0000-0000-0000-000000000009', {})).rejects.toMatchObject({ response: { code: 'ALREADY_ENDED' } });
   });
 
   it('endTrip: closes the trip for the own driver', async () => {
-    state.tripById = { id: 'trip-9', status: 'active', driver_id: 'drv-1', end_reason: null };
-    const r = await service.endTrip(driverUser, 'trip-9', { reason: 'driver' });
+    state.tripById = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1', end_reason: null };
+    const r = await service.endTrip(driverUser, '00000000-0000-0000-0000-000000000009', { reason: 'driver' });
     expect(r.data.status).toBe('ended');
   });
 
@@ -163,7 +163,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   });
 
   it('report: during an active trip the fix is appended (trip_locations + points_count bump)', async () => {
-    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    state.activeTrip = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1' };
     const r = await service.report(driverUser, { lat: 12.9, lng: 77.5, speed: 40 });
     expect(r.data.lat).toBe(12.9);
     expect(state.pointsCount).toBe(1);
@@ -179,7 +179,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
 
   it('report: 403 LIVE_LOCATION_DISABLED when the platform setting is OFF by default (no row)', async () => {
     delete state.liveLocationEnabled; // no settings row → helper default (false)
-    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    state.activeTrip = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1' };
     await expect(service.report(driverUser, { lat: 12.9, lng: 77.5 }))
       .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
     // Gate fires BEFORE any trip/fix query — no fix is recorded.
@@ -195,7 +195,7 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
   it('report: a Super Admin is ALSO blocked while the switch is OFF (no bypass — until C75 approval is documented)', async () => {
     delete state.liveLocationEnabled;
     const sa = { sub: 'u-sa', role: 'super_admin', vendor: null, client: 'c1' };
-    state.activeTrip = { id: 'trip-9', status: 'active', driver_id: 'drv-1' };
+    state.activeTrip = { id: '00000000-0000-0000-0000-000000000009', status: 'active', driver_id: 'drv-1' };
     await expect(service.report(sa as any, { lat: 12.9, lng: 77.5 }))
       .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
   });

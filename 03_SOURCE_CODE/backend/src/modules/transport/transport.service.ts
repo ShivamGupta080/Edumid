@@ -77,6 +77,19 @@ type Db = Pool | PoolClient;
 export class TransportService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
+  /**
+   * Malformed-`:id` guard (D-53; house pattern from clients/auth/cards).
+   * `students.id` and `trips.id` are uuid columns, so a garbage path `:id` would
+   * reach pg as 22P02 → HTTP 500. Reject as 404 with the module's own code,
+   * BEFORE any query carries it. Role/scope 403s stay ahead (no id-oracle).
+   * `transport_drivers.id` is TEXT, so bindDriver needs no guard.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   /** Resolve the caller's own live school id (empty-not-leak if none). */
   private async resolveClient(user: AuthedUser, db: Db): Promise<string | null> {
     if (!user?.client) return null;
@@ -382,6 +395,8 @@ export class TransportService {
       throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
     }
     const reason = dto?.reason ?? 'driver';
+    // D-53: trips.id is uuid — guard before the query (after the role/driver gates).
+    this.assertUuidId(tripId, 'TRIP_NOT_FOUND');
     const found = await db.query(
       `SELECT id, status FROM trips WHERE id = $1 AND driver_id = $2 AND client_id = $3`,
       [tripId, own, clientId],
@@ -451,6 +466,8 @@ export class TransportService {
       throw new ForbiddenException({ code: 'ROLE_NOT_ALLOWED', message: 'Only a school admin can assign students to a bus' });
     }
 
+    // D-53: students.id is uuid — guard before the query (after the role/scope gates).
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const student = await db.query(
       `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
