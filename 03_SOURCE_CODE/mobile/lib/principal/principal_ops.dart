@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import 'notice_compose.dart';
 import 'principal_data.dart';
 import 'principal_widgets.dart';
 
@@ -1423,8 +1424,6 @@ class _NoticesScreenState extends State<NoticesScreen> {
   List<dynamic> _items = const [];
   bool _loading = true;
   String? _error;
-  String? _newTitle;
-  String? _newBody;
 
   @override
   void initState() {
@@ -1441,22 +1440,6 @@ class _NoticesScreenState extends State<NoticesScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load notices.'; _loading = false; });
-    }
-  }
-
-  Future<void> _create() async {
-    if (_newTitle == null || _newTitle!.trim().isEmpty) return;
-    try {
-      await widget.api.createNotice({'title': _newTitle!.trim(), 'body': _newBody?.trim()});
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Notice published.')));
-      setState(() { _newTitle = null; _newBody = null; });
-      _load();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Could not publish the notice.')));
     }
   }
 
@@ -1491,41 +1474,14 @@ class _NoticesScreenState extends State<NoticesScreen> {
     }
   }
 
-  void _compose() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-            left: 20, right: 20, bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('New notice',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(ctx).colorScheme.onSurface)),
-            const SizedBox(height: 12),
-            TextField(
-              decoration: const InputDecoration(hintText: 'Title', border: OutlineInputBorder()),
-              onChanged: (v) => _newTitle = v,
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              maxLines: 3,
-              decoration: const InputDecoration(hintText: 'Body', border: OutlineInputBorder()),
-              onChanged: (v) => _newBody = v,
-            ),
-            const SizedBox(height: 12),
-            PrButton('Publish', icon: Icons.send_outlined, onTap: () { Navigator.pop(ctx); _create(); }),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+  Future<void> _compose() async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => NoticeComposeScreen(api: widget.api, onPublished: _load),
+    ));
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Notice published.')));
+    }
   }
 
   @override

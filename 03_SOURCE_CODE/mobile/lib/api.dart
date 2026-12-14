@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -566,6 +567,29 @@ class Api {
   /// POST /school/notices -> {data:{id,...}}.
   Future<Map<String, dynamic>> createNotice(Map<String, dynamic> body) =>
       _schoolPost('/school/notices', body);
+
+  /// POST /school/notices/asset — multipart upload of a notice attachment
+  /// (image / pdf / voice). Returns {assetId, name, type, size}.
+  Future<Map<String, dynamic>> uploadNoticeAsset(
+      Uint8List bytes, String filename, String type) async {
+    final req = http.MultipartRequest(
+        'POST', Uri.parse('$baseUrl/school/notices/asset'));
+    req.headers.addAll(_auth);
+    req.fields['type'] = type;
+    req.files.add(http.MultipartFile.fromBytes(
+      'file',
+      bytes,
+      filename: filename,
+    ));
+    final r = await http.Response.fromStream(await req.send());
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final parsed = jsonDecode(r.body);
+      final data = parsed is Map ? parsed['data'] : null;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    }
+    throw Exception('uploadNoticeAsset ${r.statusCode} ${_errText(r)}');
+  }
 
   /// PATCH /school/notices/read-all -> {data:{marked:N}}. Marks all of the
   /// caller's own school notices as read (migration 0028). Throws on non-2xx.

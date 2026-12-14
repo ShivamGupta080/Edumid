@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   SchoolDataService,
   CreateStudentDto,
@@ -310,6 +311,14 @@ export class SchoolDataController {
   @RequireScope('client')
   async createNotice(@Req() req: any, @Body() dto: CreateNoticeDto) {
     return this.schoolData.createNotice(req.user as AuthedUser, dto);
+  }
+
+  /** POST /school/notices/asset — store a notice attachment (image/pdf/voice) privately. */
+  @Post('notices/asset')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadNoticeAsset(@Req() req: any, @UploadedFile() file: any, @Body() body: { type?: string }) {
+    return this.schoolData.uploadNoticeAsset(req.user as AuthedUser, file, body?.type);
   }
 
   /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */

@@ -152,7 +152,7 @@ void main() {
       await tester.enterText(
           find.widgetWithText(TextField, 'Title').first, 'Exam schedule');
       await tester.enterText(
-          find.widgetWithText(TextField, 'Body').first, 'Posted Monday.');
+          find.widgetWithText(TextField, 'Description').first, 'Posted Monday.');
       await tester.tap(find.text('Publish'));
       await tester.pumpAndSettle();
 

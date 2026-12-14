@@ -1635,13 +1635,97 @@ export class SchoolDataService {
     if (!dto.title) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'title is required' });
     }
+    const scope = this.normalizeNoticeScope(dto.targetScope);
+    const targetIds = this.normalizeNoticeTargetIds(dto.targetIds);
+    const attachments = this.normalizeNoticeAttachments(dto.attachments);
     const r = await this.pool.query(
-      `INSERT INTO notices (client_id, title, body, created_by)
-       VALUES ($1,$2,$3,$4) RETURNING id, title, body, created_at`,
-      [clientId, dto.title, dto.body ?? null, user.sub],
+      `INSERT INTO notices (client_id, title, body, created_by, target_scope, target_ids, attachments)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
+       RETURNING id, title, body, created_at, target_scope, target_ids, attachments`,
+      [clientId, dto.title, dto.body ?? null, user.sub, scope, targetIds, JSON.stringify(attachments)],
     );
     const n = r.rows[0];
-    return { data: { id: n.id, title: n.title, body: n.body, createdAt: n.created_at } };
+    return {
+      data: {
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        createdAt: n.created_at,
+        targetScope: n.target_scope,
+        targetIds: n.target_ids,
+        attachments: n.attachments,
+      },
+    };
+  }
+
+  /** PR21 scope ∈ {full_school, class, student, teacher, staff}; default full_school. */
+  private normalizeNoticeScope(raw?: string): string {
+    const s = (raw ?? 'full_school').toLowerCase();
+    return ['full_school', 'class', 'student', 'teacher', 'staff'].includes(s) ? s : 'full_school';
+  }
+
+  /** target_ids must be a uuid array; anything malformed is dropped (never a 500). */
+  private normalizeNoticeTargetIds(raw?: string[]): string[] {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((x) => typeof x === 'string' && this.isUuid(x));
+  }
+
+  /** Attachments must be {type, ...} with type ∈ {image,pdf,voice}; malformed entries dropped. */
+  private normalizeNoticeAttachments(raw?: NoticeAttachmentDto[]): NoticeAttachmentDto[] {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(
+        (a) =>
+          a &&
+          typeof a === 'object' &&
+          ['image', 'pdf', 'voice'].includes(String(a.type)) &&
+          (typeof a.assetId === 'string' || typeof a.name === 'string'),
+      )
+      .map((a) => ({
+        type: String(a.type) as 'image' | 'pdf' | 'voice',
+        assetId: typeof a.assetId === 'string' ? a.assetId : undefined,
+        name: typeof a.name === 'string' ? a.name : undefined,
+        size: typeof a.size === 'number' ? a.size : undefined,
+        durationSec: typeof a.durationSec === 'number' ? a.durationSec : undefined,
+      }));
+  }
+
+  /** POST /school/notices/asset — store an attachment (image/pdf/voice) privately; returns only a receipt. */
+  async uploadNoticeAsset(user: AuthedUser, file: any, typeRaw?: string) {
+    this.assertAdminOrCoordinator(user);
+    if (!file || !file.buffer) {
+      throw new BadRequestException({ code: 'NOTICE_FILE_REQUIRED', message: 'Attach a file to upload.' });
+    }
+    const type = String(typeRaw ?? '').toLowerCase();
+    if (!['image', 'pdf', 'voice'].includes(type)) {
+      throw new BadRequestException({ code: 'NOTICE_INVALID_TYPE', message: 'Unknown attachment type (image|pdf|voice).' });
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new BadRequestException({ code: 'NOTICE_TOO_LARGE', message: 'Each attachment must be 10 MB or smaller.' });
+    }
+    const ext = this.extForNotice(file.originalname, type);
+    const rel = this.saveUpload(file.buffer, ext);
+    return {
+      data: {
+        assetId: rel,
+        name: file.originalname ?? rel,
+        type,
+        size: file.size,
+      },
+    };
+  }
+
+  private extForNotice(originalname: string | undefined, type: string): string {
+    const dot = (originalname ?? '').lastIndexOf('.');
+    if (dot >= 0) {
+      const ext = originalname!.slice(dot).toLowerCase();
+      if (/^\.[a-z0-9]{1,5}$/.test(ext)) return ext;
+    }
+    return type === 'image' ? '.png' : type === 'pdf' ? '.pdf' : '.m4a';
+  }
+
+  private isUuid(s: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
   }
 
   /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
@@ -1936,6 +2020,20 @@ export interface CreateNoticeDto {
   title?: string;
   body?: string;
   campusId?: string;
+  /** PR21 targeting scope (0061): full_school | class | student | teacher | staff. */
+  targetScope?: string;
+  /** PR21 target ids (classes.id / students.id / users.id) — entity-agnostic. */
+  targetIds?: string[];
+  /** PR21 attachments (0062): image / pdf / voice note, each {type, assetId?, name?, size?, durationSec?}. */
+  attachments?: NoticeAttachmentDto[];
+}
+
+export interface NoticeAttachmentDto {
+  type: 'image' | 'pdf' | 'voice';
+  assetId?: string;
+  name?: string;
+  size?: number;
+  durationSec?: number;
 }
 
 export interface UpdateComplaintDto {

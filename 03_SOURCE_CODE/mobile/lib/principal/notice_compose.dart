@@ -1,0 +1,611 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../api.dart';
+import '../m3/m3_components.dart';
+import '../m3/m3_theme.dart';
+import 'principal_widgets.dart';
+
+/// Full-screen Add Notice compose (PR21) — matches the prototype quick-action
+/// sheet (title / description / send-to / push / voice-call / call-recording)
+/// plus image, PDF and voice-note attachments, a Preview screen and Publish.
+class NoticeComposeScreen extends StatefulWidget {
+  const NoticeComposeScreen({super.key, required this.api, this.onPublished});
+  final Api api;
+  final VoidCallback? onPublished;
+
+  @override
+  State<NoticeComposeScreen> createState() => _NoticeComposeScreenState();
+}
+
+class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  final _recorder = AudioRecorder();
+  final _picker = ImagePicker();
+
+  List<dynamic> _classes = const [];
+  final Set<String> _targetIds = {};
+  bool _push = true;
+  bool _voice = false;
+  bool _recording = false;
+  bool _busy = false;
+  bool _classLoading = true;
+  DateTime? _recStart;
+  final List<Map<String, dynamic>> _attachments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    _recorder.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadClasses() async {
+    try {
+      final c = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = c;
+        _classLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _classLoading = false);
+    }
+  }
+
+  Future<void> _upload(String type, String name, Uint8List bytes,
+      {int? durationSec}) async {
+    setState(() => _busy = true);
+    try {
+      final receipt = await widget.api.uploadNoticeAsset(bytes, name, type);
+      if (!mounted) return;
+      setState(() {
+        _attachments.add({
+          'type': type,
+          'assetId': receipt['assetId'],
+          'name': receipt['name'] ?? name,
+          'size': receipt['size'],
+          if (durationSec != null) 'durationSec': durationSec,
+        });
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$type attached.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not attach the file.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final x = await _picker.pickImage(source: ImageSource.gallery);
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      await _upload('image', x.name, bytes);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open the image picker.')));
+      }
+    }
+  }
+
+  Future<void> _pickPdf() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(
+          type: FileType.custom, allowedExtensions: ['pdf']);
+      if (res == null ||
+          res.files.isEmpty ||
+          res.files.first.bytes == null) {
+        return;
+      }
+      final f = res.files.first;
+      await _upload('pdf', f.name, f.bytes!);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open the PDF picker.')));
+      }
+    }
+  }
+
+  /// Voice note: record on mobile (60s cap); fall back to picking an audio file
+  /// where recording is unavailable (e.g. web).
+  Future<void> _toggleRecord() async {
+    if (_recording) {
+      String? path;
+      try {
+        path = await _recorder.stop();
+      } catch (_) {
+        path = null;
+      }
+      if (!mounted) return;
+      setState(() => _recording = false);
+      if (path != null) {
+        try {
+          final bytes = await File(path).readAsBytes();
+          final dur = _recStart == null
+              ? null
+              : DateTime.now().difference(_recStart!).inSeconds;
+          await _upload('voice', 'voice-note.m4a', bytes, durationSec: dur);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Could not read the recording.')));
+          }
+        }
+      }
+      return;
+    }
+    try {
+      final ok = await _recorder.hasPermission();
+      if (!ok) {
+        _pickVoiceFile();
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/edumid_voice_note.m4a';
+      await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc),
+          path: path);
+      if (!mounted) return;
+      setState(() {
+        _recording = true;
+        _recStart = DateTime.now();
+      });
+      // Auto-stop at 60s (prototype: "up to 60 sec").
+      Future.delayed(const Duration(seconds: 60), () {
+        if (mounted && _recording) _toggleRecord();
+      });
+    } catch (_) {
+      // Recording unavailable on this platform → pick an audio file instead.
+      _pickVoiceFile();
+    }
+  }
+
+  Future<void> _pickVoiceFile() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.audio);
+      if (res == null ||
+          res.files.isEmpty ||
+          res.files.first.bytes == null) {
+        return;
+      }
+      final f = res.files.first;
+      await _upload('voice', f.name, f.bytes!);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open the audio picker.')));
+      }
+    }
+  }
+
+  void _removeAttachment(int i) => setState(() => _attachments.removeAt(i));
+
+  void _toggleTarget(String id) => setState(() {
+        if (_targetIds.contains(id)) {
+          _targetIds.remove(id);
+        } else {
+          _targetIds.add(id);
+        }
+      });
+
+  Future<void> _publish() async {
+    final t = _title.text.trim();
+    if (t.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a title to publish.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.api.createNotice({
+        'title': t,
+        'body': _body.text.trim(),
+        'targetScope': _targetIds.isEmpty ? 'full_school' : 'class',
+        'targetIds': _targetIds.toList(),
+        'attachments': _attachments,
+      });
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      widget.onPublished?.call();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not publish the notice.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _preview() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => NoticePreviewScreen(
+        title: _title.text.trim(),
+        body: _body.text.trim(),
+        targetIds: _targetIds,
+        attachments: _attachments,
+        onPublish: _publish,
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('New notice'),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : _publish,
+            child: const Text('Publish'),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(
+                labelText: 'Title',
+                hintText: 'e.g. Parent-Teacher Meet',
+                border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _body,
+            maxLines: 3,
+            decoration: const InputDecoration(
+                labelText: 'Description',
+                hintText: 'Write the notice details…',
+                border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          _label(cs, 'Send to'),
+          if (_classLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('Loading classes…',
+                  style: TextStyle(color: Colors.grey)),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _chip(cs, 'All classes', _targetIds.isEmpty,
+                    onTap: () => setState(_targetIds.clear)),
+                for (final c in _classes)
+                  _chip(cs, '${c['name'] ?? ''}', _targetIds.contains('${c['id']}'),
+                      onTap: () => _toggleTarget('${c['id']}')),
+              ],
+            ),
+          const SizedBox(height: 8),
+          Divider(height: 24, color: cs.outlineVariant),
+          _toggle(cs, 'Push notification', 'Alert parents in the app',
+              _push, (v) => setState(() => _push = v)),
+          _toggle(cs, 'Voice call', 'Call parents & read this notice aloud',
+              _voice, (v) => setState(() => _voice = v)),
+          _toggle(
+              cs,
+              'Call recording',
+              'Attach a voice note to play on the call',
+              _voice && _recording,
+              (v) => setState(() => _voice = v)),
+          if (_voice) ...[
+            const SizedBox(height: 8),
+            _voiceNoteArea(cs),
+          ],
+          const SizedBox(height: 12),
+          Divider(height: 24, color: cs.outlineVariant),
+          _label(cs, 'Attachments'),
+          Row(
+            children: [
+              Expanded(
+                child: _attachButton(cs, 'Image', Icons.image_outlined,
+                    _pickImage),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _attachButton(
+                    cs, 'PDF', Icons.picture_as_pdf_outlined, _pickPdf),
+              ),
+            ],
+          ),
+          if (_attachments.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            for (var i = 0; i < _attachments.length; i++)
+              _attachmentPill(cs, i),
+          ],
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: PrButton('Preview',
+                    icon: Icons.info_outline, onTap: _busy ? null : _preview),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PrButton('Publish Notice',
+                    icon: Icons.check_outlined,
+                    onTap: _busy ? null : _publish),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _label(ColorScheme cs, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: M3Type.listSub,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface)),
+      );
+
+  Widget _chip(ColorScheme cs, String label, bool selected,
+          {required VoidCallback onTap}) =>
+      Material(
+        color: selected ? cs.primary : cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(label,
+                style: TextStyle(
+                    color: selected ? cs.onPrimary : cs.onSurfaceVariant,
+                    fontSize: M3Type.small)),
+          ),
+        ),
+      );
+
+  Widget _toggle(ColorScheme cs, String title, String sub, bool value,
+          ValueChanged<bool> onChanged) =>
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(title,
+            style: TextStyle(
+                fontSize: M3Type.listSub,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface)),
+        subtitle: Text(sub, style: TextStyle(fontSize: M3Type.tiny)),
+        value: value,
+        onChanged: onChanged,
+      );
+
+  Widget _voiceNoteArea(ColorScheme cs) {
+    final voice = _attachments.where((a) => a['type'] == 'voice').toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Call recording',
+            style: TextStyle(
+                fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        if (voice.isEmpty)
+          Material(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: _busy ? null : _toggleRecord,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(_recording ? Icons.stop : Icons.mic,
+                        color: _recording ? cs.error : cs.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_recording ? 'Recording… tap to stop' : 'Tap to record voice note',
+                              style: TextStyle(
+                                  fontSize: M3Type.listSub,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface)),
+                          Text('Plays when the user answers · up to 60 sec',
+                              style: TextStyle(
+                                  fontSize: M3Type.tiny,
+                                  color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else ...[
+          for (final v in voice) _attachmentPill(cs, _attachments.indexOf(v)),
+          PrActionChip('Record again', icon: Icons.replay, onTap: _toggleRecord),
+        ],
+      ],
+    );
+  }
+
+  Widget _attachButton(ColorScheme cs, String label, IconData icon,
+          VoidCallback onTap) =>
+      Material(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: _busy ? null : onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _attachmentPill(ColorScheme cs, int i) {
+    final a = _attachments[i];
+    final t = '${a['type'] ?? ''}';
+    final icon = t == 'image'
+        ? Icons.image_outlined
+        : t == 'pdf'
+            ? Icons.picture_as_pdf_outlined
+            : Icons.mic;
+    final dur = a['durationSec'];
+    final sub = dur != null
+        ? 'Voice note · $dur sec'
+        : '${a['name'] ?? t} · ${_fmtSize(a['size'])}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: cs.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${a['name'] ?? t}',
+                    style: TextStyle(
+                        fontSize: M3Type.small,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface)),
+                Text(sub,
+                    style: TextStyle(
+                        fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () => _removeAttachment(i),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _fmtSize(Object? size) {
+    final n = size is num ? size.toDouble() : 0;
+    if (n <= 0) return '';
+    if (n < 1024) return '${n.round()} B';
+    if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(1)} KB';
+    return '${(n / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+}
+
+/// Preview screen — shows the composed notice and offers Publish.
+class NoticePreviewScreen extends StatelessWidget {
+  const NoticePreviewScreen({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.targetIds,
+    required this.attachments,
+    required this.onPublish,
+  });
+
+  final String title;
+  final String body;
+  final Set<String> targetIds;
+  final List<Map<String, dynamic>> attachments;
+  final VoidCallback onPublish;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Preview notice')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          SectionCard(
+            flat: true,
+            children: [
+              Text(title.isEmpty ? 'Untitled notice' : title,
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              if (body.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(body, style: TextStyle(fontSize: M3Type.small)),
+              ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  StatusChip(
+                      targetIds.isEmpty ? 'All classes' : '${targetIds.length} class(es)',
+                      dot: true),
+                  if (attachments.isNotEmpty)
+                    StatusChip('${attachments.length} attachment(s)', dot: true),
+                ],
+              ),
+              if (attachments.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (final a in attachments)
+                  Row(
+                    children: [
+                      Icon(
+                        '${a['type']}' == 'image'
+                            ? Icons.image_outlined
+                            : '${a['type']}' == 'pdf'
+                                ? Icons.picture_as_pdf_outlined
+                                : Icons.mic,
+                        size: 16,
+                        color: cs.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text('${a['name'] ?? a['type']}',
+                            style: TextStyle(fontSize: M3Type.tiny)),
+                      ),
+                    ],
+                  ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 20),
+          PrButton('Publish Notice',
+              icon: Icons.check_outlined, onTap: onPublish),
+        ],
+      ),
+    );
+  }
+}
