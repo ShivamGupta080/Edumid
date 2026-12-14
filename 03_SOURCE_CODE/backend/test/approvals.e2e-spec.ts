@@ -273,4 +273,34 @@ describe('M2 vendor approvals two-stage (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/api/v1/vendor/applications');
     expect(res.status).toBe(401);
   });
+
+  // ── D-52: malformed `:id` guards (previously pg 22P02 → HTTP 500) ──────────
+  it('D-52: garbage :id on every approvals route → 404 APPLICATION_NOT_FOUND, never 500', async () => {
+    const sa = await seedSuperAdmin();
+    const mv = await seedMainVendor('mID9052');
+    const cases: [string, string, Record<string, unknown>][] = [
+      ['/api/v1/vendor/applications/not-a-uuid/vendor-approve', mv.token, {}],
+      ['/api/v1/vendor/applications/not-a-uuid/vendor-reject', mv.token, {}],
+      ['/api/v1/vendor/applications/not-a-uuid/assign-role', sa.token, { final_role: 'vendor_admin' }],
+      ['/api/v1/vendor/applications/not-a-uuid/approve', sa.token, {}],
+      ['/api/v1/vendor/applications/not-a-uuid/reject', sa.token, {}],
+    ];
+    for (const [path, token, body] of cases) {
+      const res = await request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('APPLICATION_NOT_FOUND');
+    }
+  });
+
+  it('D-52: well-formed UNKNOWN uuid still reaches pg → 404 (no over-block)', async () => {
+    const sa = await seedSuperAdmin();
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/vendor/applications/00000000-0000-0000-0000-0000000000ff/approve')
+      .set('Authorization', `Bearer ${sa.token}`);
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('APPLICATION_NOT_FOUND');
+  });
 });

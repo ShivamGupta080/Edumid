@@ -183,6 +183,29 @@ export class DeliveriesService {
     if (!ship) throw new NotFoundException({ code: 'SHIPMENT_NOT_FOUND' });
     const action = dto.action ?? 'confirm_full';
 
+    // Item 2 (owner ruling): the two C26 actions are SEPARATE authorizations.
+    //  - receipt confirmation (confirm_full / confirm_partial / report_issue)
+    //    → Principal (school_admin) / Super Principal / Owner ONLY. Teacher 403.
+    //  - class card distribution (distribute) → Teacher (own classes) + school
+    //    authority. Teacher keeps DISTRIBUTION only, never receipt confirmation.
+    // Mirrors the separated permissions receipt.confirm vs distribution.confirm
+    // (§9 matrix / migration 0010+0012); the service gate is authoritative.
+    if (action === 'distribute') {
+      if (!['teacher', 'school_admin', 'super_principal', 'super_admin'].includes(user?.role ?? '')) {
+        throw new ForbiddenException({
+          code: 'DISTRIBUTE_NOT_PERMITTED',
+          message: 'Only a teacher (assigned classes) or a school authority may distribute class cards',
+        });
+      }
+    } else {
+      if (!['school_admin', 'super_principal', 'super_admin'].includes(user?.role ?? '')) {
+        throw new ForbiddenException({
+          code: 'RECEIPT_NOT_PERMITTED',
+          message: 'Only the Principal, Super Principal or Owner may confirm a shipment receipt',
+        });
+      }
+    }
+
     if (action === 'report_issue') {
       if (!['missing', 'damaged', 'misprinted'].includes(dto.issue_type ?? '')) {
         throw new BadRequestException({ code: 'BAD_ISSUE_TYPE' });

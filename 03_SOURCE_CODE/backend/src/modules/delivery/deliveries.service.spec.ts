@@ -65,3 +65,59 @@ describe('DeliveriesService malformed-id guard (D-16)', () => {
     expect(pool.query).toHaveBeenCalled(); // reached pg (clean 404, not guard-blocked)
   });
 });
+
+// ── Item 2: receipt confirmation vs class distribution separation ────────────
+
+describe('DeliveriesService receipt authorisation (item 2)', () => {
+  const pool = {
+    query: jest.fn(async (sql: string, params: any[] = []) => {
+      if (sql.includes('FROM shipments s')) return { rows: [{ id: params[0], status: 'shipped', dispatched_qty: 10, received_qty: 10, distributed_qty: 0, print_order_id: 'po-1', project_id: 'proj-1' }] };
+      if (sql.includes('UPDATE shipments')) return { rows: [{ id: params[0], status: 'delivered' }] };
+      if (sql.includes('INTO delivery_receipts')) return { rows: [{ id: 'r1' }] };
+      if (sql.includes('INTO shipment_events')) return { rows: [] };
+      if (sql.includes('INTO audit_events')) return { rows: [] };
+      if (sql.includes('FROM shipments WHERE print_order_id')) return { rows: [] };
+      if (sql.includes('SUM(oi.qty)') || sql.includes('count(*)::int')) return { rows: [{ n: 10 }] };
+      if (sql.includes('FROM print_orders')) return { rows: [{ status: 'shipped' }] };
+      if (sql.includes('UPDATE print_orders')) return { rows: [] };
+      return { rows: [], rowCount: 0 };
+    }),
+    connect: jest.fn(),
+  } as any;
+  const SID = '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012';
+  const principal = { sub: 'u-p', role: 'school_admin', vendor: null, client: 'c1' };
+  const sp = { sub: 'u-sp', role: 'super_principal', vendor: null, client: 'c1' };
+  const owner = { sub: 'u-o', role: 'super_admin', vendor: null, client: null };
+  const teacher = { sub: 'u-t', role: 'teacher', vendor: null, client: 'c1' };
+  const vp = { sub: 'u-vp', role: 'vice_principal', vendor: null, client: 'c1' };
+  const co = { sub: 'u-co', role: 'school_coordinator', vendor: null, client: 'c1' };
+  const staff = { sub: 'u-st', role: 'staff', vendor: null, client: 'c1' };
+  const student = { sub: 'u-s', role: 'student', vendor: null, client: 'c1' };
+  const parent = { sub: 'u-par', role: 'parent', vendor: null, client: 'c1' };
+
+  it('receipt confirmation: Teacher/VP/Coordinator/Staff/Student/Parent → 403 RECEIPT_NOT_PERMITTED (gate before any write)', async () => {
+    const svc = new DeliveriesService(pool as unknown as Pool, {} as any);
+    for (const u of [teacher, vp, co, staff, student, parent]) {
+      await expect(svc.confirmReceipt(u as any, SID, { action: 'confirm_full' }, {} as any))
+        .rejects.toMatchObject({ status: 403, response: { code: 'RECEIPT_NOT_PERMITTED' } });
+    }
+  });
+
+  it('receipt confirmation: Principal / Super Principal / Owner pass', async () => {
+    const svc = new DeliveriesService(pool as unknown as Pool, {} as any);
+    for (const u of [principal, sp, owner]) {
+      const r = await svc.confirmReceipt(u as any, SID, { action: 'confirm_full' }, {} as any);
+      expect(r.data.action).toBe('confirm_full');
+    }
+  });
+
+  it('class card distribution: Teacher keeps it (distribute passes); Student/Parent/Coordinator/Staff → 403 DISTRIBUTE_NOT_PERMITTED', async () => {
+    const svc = new DeliveriesService(pool as unknown as Pool, {} as any);
+    const r = await svc.confirmReceipt(teacher as any, SID, { action: 'distribute', qty: 5 }, {} as any);
+    expect(r.data.action).toBe('distribute');
+    for (const u of [student, parent, co, staff]) {
+      await expect(svc.confirmReceipt(u as any, SID, { action: 'distribute', qty: 5 }, {} as any))
+        .rejects.toMatchObject({ status: 403, response: { code: 'DISTRIBUTE_NOT_PERMITTED' } });
+    }
+  });
+});

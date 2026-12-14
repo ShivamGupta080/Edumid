@@ -12,7 +12,15 @@ import { TransportService } from './transport.service';
  *  - bind/assign   → school authority only (+ super_admin)
  */
 describe('TransportService write-guards (TASK-1)', () => {
-  const pool = { query: jest.fn(async () => ({ rows: [], rowCount: 0 })), connect: jest.fn() } as any;
+  const pool = {
+    query: jest.fn(async (sql: string) => {
+      // C75 kill switch read — return the switch ON so the gate test exercises
+      // the ROLE gate (not the live-location disable).
+      if (sql.includes("WHERE scope='platform'")) return { rows: [{ value: { enabled: true } }], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    }),
+    connect: jest.fn(),
+  } as any;
   const c1 = '11111111-1111-4111-8111-111111111111';
 
   const admin = { sub: 'u-p', role: 'school_admin', vendor: null, client: c1 };

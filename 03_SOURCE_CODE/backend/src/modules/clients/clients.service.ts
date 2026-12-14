@@ -53,6 +53,11 @@ export class ClientsService {
     if (!user?.vendor) {
       throw new ForbiddenException({ code: 'NO_VENDOR_SCOPE', message: 'Vendor scope required to edit a client' });
     }
+    // Malformed-id class (D-49; mirrors tasks/reprint/complaints/deliveries/
+    // projects `assertUuidId`): `clients.id` is a uuid column, so a garbage
+    // `:id` would reach pg as 22P02 → HTTP 500. Guard AFTER the role gate
+    // (403 outranks 404 → no id-oracle) and BEFORE any query → 404.
+    this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const own = await this.pool.query(
       `SELECT id FROM clients WHERE id = $1 AND owner_vendor_id = $2 AND deleted_at IS NULL`,
       [clientId, user.vendor],
@@ -74,6 +79,19 @@ export class ClientsService {
       [...values, user.vendor],
     );
     return { data: r.rows[0] };
+  }
+
+  /**
+   * Malformed-id guard (D-49) — byte-identical regex to the house
+   * tasks/reprint/complaints/deliveries/projects guards. Throws the caller's
+   * NOT_FOUND code before any query, so a garbage id is a clean 404 (empty-not-
+   * leak) instead of pg `22P02 invalid input syntax for type uuid` → 500.
+   * Scope/tenant checks are untouched — this only rejects malformed ids.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
   }
 }
 

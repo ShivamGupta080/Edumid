@@ -82,6 +82,52 @@ export class ComplaintsService {
     }
   }
 
+  /** An authorised school representative = the school management / coordinator roles. */
+  private isSchoolRep(user: AuthedUser): boolean {
+    return !!user && (COMPLAINT_MANAGE_ROLES as readonly string[]).includes(user.role);
+  }
+
+  /**
+   * C37 confirm-resolution gate (owner permission spec, 2026-12-14, item 1):
+   * the complainant (the person who RAISED the complaint — ANY role), an
+   * authorised school representative, or Super Admin may confirm resolution.
+   * A different student/parent/staff/teacher (not the raiser) is 403 —
+   * nobody acts for someone else except the authorised school rep.
+   */
+  private assertCanConfirmClose(user: AuthedUser, row: any): void {
+    if (user?.role === 'super_admin') return;
+    if (this.isSchoolRep(user)) return;
+    if (user && row?.raised_by === user.sub) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: 'Only the complainant, an authorised school representative or Super Admin may confirm the resolution (C37)',
+    });
+  }
+
+  /**
+   * C56 reopen gate (owner permission spec, 2026-12-14, item 1): within 7 days
+   * of resolution the complainant (ANY role) or an authorised school
+   * representative may reopen. After 7 days ONLY Super Admin may reopen.
+   */
+  private assertCanReopen(user: AuthedUser, row: any): void {
+    if (user?.role === 'super_admin') return;
+    const withinWindow =
+      !!row?.resolved_at &&
+      (Date.now() - new Date(row.resolved_at).getTime()) / 86_400_000 <= REOPEN_WINDOW_DAYS;
+    if (!withinWindow) {
+      throw new ForbiddenException({
+        code: 'REOPEN_WINDOW_EXPIRED',
+        message: `Reopen window of ${REOPEN_WINDOW_DAYS} days has passed — Super Admin approval required (C56)`,
+      });
+    }
+    if (!this.isSchoolRep(user) && user?.sub !== row?.raised_by) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only the complainant or an authorised school representative may reopen within the window (C56)',
+      });
+    }
+  }
+
   /** Append-only audit row (C37). Never updated or deleted → C56 history intact. */
   private async recordEvent(
     complaintId: string,
@@ -233,6 +279,18 @@ export class ComplaintsService {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(complaintId)) {
       throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
     }
+    // Super Admin is platform-scoped (may not carry a `client` claim), so it
+    // loads by id alone — the C56 "after 7 days only Super Admin" authority
+    // must work across schools. Every other role stays client-scoped.
+    if (user?.role === 'super_admin') {
+      const sa = await this.pool.query(
+        `SELECT * FROM complaints WHERE id = $1 AND deleted_at IS NULL`,
+        [complaintId],
+      );
+      const srow = sa.rows[0];
+      if (!srow) throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
+      return srow;
+    }
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -316,8 +374,8 @@ export class ComplaintsService {
    * complaint can be confirmed-closed.
    */
   async confirmClose(user: AuthedUser, complaintId: string, dto: ConfirmCloseDto) {
-    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
+    this.assertCanConfirmClose(user, row);
     if (row.status !== 'resolved') {
       throw new BadRequestException({
         code: 'NOT_RESOLVED',
@@ -352,27 +410,13 @@ export class ComplaintsService {
    * increment reopen_count and stamp reopened_at / reopened_by / reopen_reason.
    */
   async reopen(user: AuthedUser, complaintId: string, dto: ReopenComplaintDto) {
-    this.assertComplaintManager(user);
     const row = await this.loadOwn(user, complaintId);
+    this.assertCanReopen(user, row);
     if (!dto.reason || !dto.reason.trim()) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'reason is required to reopen (C56)' });
     }
     if (row.status !== 'resolved') {
       throw new BadRequestException({ code: 'NOT_REOPENABLE', message: 'Only a resolved complaint can be reopened (C56)' });
-    }
-
-    const isSuperAdmin = user.role === 'super_admin';
-    if (row.resolved_at) {
-      const daysSince = (Date.now() - new Date(row.resolved_at).getTime()) / 86_400_000;
-      if (daysSince > REOPEN_WINDOW_DAYS && !isSuperAdmin) {
-        throw new ForbiddenException({
-          code: 'REOPEN_WINDOW_EXPIRED',
-          message: `Reopen window of ${REOPEN_WINDOW_DAYS} days has passed — Super Admin approval required (C56)`,
-        });
-      }
-    } else if (!isSuperAdmin) {
-      // Defensive: a resolved complaint with no resolved_at should not happen.
-      throw new ForbiddenException({ code: 'REOPEN_WINDOW_EXPIRED', message: 'Super Admin approval required (C56)' });
     }
 
     const r = await this.pool.query(

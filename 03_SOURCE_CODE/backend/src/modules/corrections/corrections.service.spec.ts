@@ -131,6 +131,50 @@ describe('CorrectionsService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  // ── item 3: Student/Parent token reachability (do NOT assume 403) ──
+
+  it('a STUDENT can raise a correction (D8 self-service channel — owner default ON); requester is the verified token', async () => {
+    const student = { sub: 'user-stu', role: 'student', vendor: null, client: 'client-1' };
+    const pool = mockPool([
+      studentHandler(),
+      (sql: string, params: any[]) =>
+        sql.includes('INTO correction_requests')
+          ? {
+              rows: [
+                {
+                  id: '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', student_id: 'student-1', class_id: 'class-1', project_id: 'project-1',
+                  client_id: 'client-1', field: 'full_name', old_value: params[2], new_value: params[3],
+                  evidence_ref: params[4], raised_by: params[5], raised_by_role: params[6],
+                  status: 'pending', teacher_id: null, signed_off_by: null,
+                },
+              ],
+            }
+          : undefined,
+    ]);
+    const svc = new CorrectionsService(pool as any);
+    const res = await svc.raise(student as any, {
+      student_id: 'student-1',
+      field: 'full_name',
+      new_value: 'Aarav S Sharma',
+      raised_by_role: 'student',
+    });
+    expect(res.data.status).toBe('pending');
+    expect(res.data.raised_by).toBe('user-stu');
+  });
+
+  it('Student/Parent cannot teacherApprove or signOff a correction (C24 teacher review + principal sign-off only)', async () => {
+    for (const u of [
+      { sub: 'user-stu', role: 'student', vendor: null, client: 'client-1' },
+      { sub: 'user-parent', role: 'parent', vendor: null, client: 'client-1' },
+    ]) {
+      const svc = new CorrectionsService(mockPool([]) as any);
+      await expect(
+        svc.teacherApprove(u as any, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012', { note: 'x' }),
+      ).rejects.toMatchObject({ response: { code: 'TEACHER_APPROVE_NOT_PERMITTED' } });
+      await expect(svc.signOff(u as any, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(ForbiddenException);
+    }
+  });
+
   // ── teacher review+approve (class-scoped, C24) ──
 
   it('a teacher assigned to the class approves a pending correction → teacher_approved', async () => {

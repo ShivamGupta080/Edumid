@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { Pool, PoolClient } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { platformSettingEnabled } from '../settings/settings.service';
 
 /** DTO for POST /transport/locations — a driver device reporting a GPS fix. */
 export interface ReportLocationDto {
@@ -76,6 +77,19 @@ type Db = Pool | PoolClient;
 export class TransportService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
+  /**
+   * Malformed-`:id` guard (D-53; house pattern from clients/auth/cards).
+   * `students.id` and `trips.id` are uuid columns, so a garbage path `:id` would
+   * reach pg as 22P02 → HTTP 500. Reject as 404 with the module's own code,
+   * BEFORE any query carries it. Role/scope 403s stay ahead (no id-oracle).
+   * `transport_drivers.id` is TEXT, so bindDriver needs no guard.
+   */
+  private assertUuidId(id: string, code: string): void {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code });
+    }
+  }
+
   /** Resolve the caller's own live school id (empty-not-leak if none). */
   private async resolveClient(user: AuthedUser, db: Db): Promise<string | null> {
     if (!user?.client) return null;
@@ -107,6 +121,23 @@ export class TransportService {
       throw new ForbiddenException({
         code: 'NOT_AUTHORISED',
         message: 'Only a driver or a school authority may report transport location (TASK-1)',
+      });
+    }
+  }
+
+  /**
+   * C75 kill switch (item 5): LIVE location is OFF by default at the server.
+   * The platform setting `live_location.enabled` (scope='platform', role_key NULL)
+   * is FALSE unless a Super Admin explicitly records C75 approval and flips it.
+   * Applies to EVERYONE (no bypass) — while disabled, no GPS fix is accepted and
+   * the map poll returns nothing. Reads the setting from the SAME connection.
+   */
+  private async assertLiveLocationEnabled(db: Db): Promise<void> {
+    const on = await platformSettingEnabled(db as Pool, 'live_location.enabled', false);
+    if (!on) {
+      throw new ForbiddenException({
+        code: 'LIVE_LOCATION_DISABLED',
+        message: 'Live location is disabled (server setting live_location.enabled = OFF; requires documented C75 approval)',
       });
     }
   }
@@ -163,6 +194,7 @@ export class TransportService {
   async report(user: AuthedUser, dto: ReportLocationDto, reqDb?: PoolClient) {
     this.assertTransportLocation(user);
     const db: Db = reqDb ?? this.pool;
+    await this.assertLiveLocationEnabled(db); // C75 kill switch — OFF by default (item 5)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
@@ -363,6 +395,8 @@ export class TransportService {
       throw new ForbiddenException({ code: 'DRIVER_NOT_LINKED', message: 'No transport_drivers row linked to this login' });
     }
     const reason = dto?.reason ?? 'driver';
+    // D-53: trips.id is uuid — guard before the query (after the role/driver gates).
+    this.assertUuidId(tripId, 'TRIP_NOT_FOUND');
     const found = await db.query(
       `SELECT id, status FROM trips WHERE id = $1 AND driver_id = $2 AND client_id = $3`,
       [tripId, own, clientId],
@@ -432,6 +466,8 @@ export class TransportService {
       throw new ForbiddenException({ code: 'ROLE_NOT_ALLOWED', message: 'Only a school admin can assign students to a bus' });
     }
 
+    // D-53: students.id is uuid — guard before the query (after the role/scope gates).
+    this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const student = await db.query(
       `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [studentId, clientId],
@@ -501,6 +537,7 @@ export class TransportService {
    */
   async locations(user: AuthedUser, reqDb?: PoolClient) {
     const db: Db = reqDb ?? this.pool;
+    await this.assertLiveLocationEnabled(db); // C75 kill switch — map poll returns nothing while OFF (item 5)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await db.query(

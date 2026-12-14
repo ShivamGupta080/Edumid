@@ -36,6 +36,15 @@ describe('Transport driver linkage (e2e)', () => {
       `UPDATE trips SET status='ended', ended_at=now(), end_reason='admin'
         WHERE status='active' AND driver_id IN ('tld1','tld6','tld9','tld10','tld11','tld12')`,
     );
+    // C75 kill switch (owner ruling): live location is OFF by default (server
+    // setting live_location.enabled=false). This spec exercises the ENABLED
+    // path (post-approval), so seed the platform setting ON (idempotent).
+    await pool.query(
+      `INSERT INTO settings (scope, scope_id, role_key, key, value, updated_by)
+       SELECT 'platform', NULL, NULL, 'live_location.enabled', '{"enabled":true}', NULL
+       WHERE NOT EXISTS (SELECT 1 FROM settings
+         WHERE scope='platform' AND scope_id IS NULL AND role_key IS NULL AND key='live_location.enabled')`,
+    );
   });
   afterAll(async () => { await app.close(); await pool.end(); });
 

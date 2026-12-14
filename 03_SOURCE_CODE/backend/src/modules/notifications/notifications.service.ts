@@ -335,6 +335,12 @@ export class NotificationsService {
   // -------------------------------------------------------------------------
   /** Mark ONE of the caller's OWN in-app notifications read. Foreign id → 404. */
   async markRead(user: AuthedUser, id: string) {
+    // Malformed-id guard (D-50, same class as D-49/D-48): `notifications.id` is
+    // a uuid column, so a garbage `:id` would reach pg as 22P02 → HTTP 500.
+    // 404 NOTIFICATION_NOT_FOUND BEFORE any query (empty-not-leak).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException({ code: 'NOTIFICATION_NOT_FOUND' });
+    }
     const r = await this.pool.query(
       `UPDATE notifications
           SET read_at = now()

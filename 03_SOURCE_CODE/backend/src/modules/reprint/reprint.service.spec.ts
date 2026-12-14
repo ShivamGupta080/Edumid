@@ -38,7 +38,7 @@ describe('ReprintService', () => {
   const superAdmin = { sub: 'user-sa', role: 'super_admin', vendor: null, client: null };
   const mainVendor = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
   const subVendor = { sub: 'user-sv', role: 'sub_vendor', vendor: 'subvendor-1', client: null };
-  const principal = { sub: 'user-p', role: 'principal', vendor: null, client: 'client-1' };
+  const principal = { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' };
 
   /** Common resolve wiring: reprint row + client/owner + vendor kind + rate + UPDATE echo. */
   function resolveHandlers(
@@ -581,7 +581,7 @@ describe('ReprintService', () => {
     expect(res.data.status).toBe('pending');
 
     // Cross-tenant order → not visible (empty-not-leak 404).
-    const otherSchool = { sub: 'u2', role: 'principal', vendor: null, client: 'client-OTHER' };
+    const otherSchool = { sub: 'u2', role: 'school_admin', vendor: null, client: 'client-OTHER' };
     const crossPool = mockPool([
       (sql: string) =>
         sql.includes('FROM print_orders po') && sql.includes('JOIN clients c')
@@ -596,6 +596,45 @@ describe('ReprintService', () => {
         quantity: 2,
       }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('create is 403 for Student/Parent/Staff/Teacher (not the school office — owner spec item 3)', async () => {
+    const pool = mockPool();
+    const svc = new ReprintService(pool as any);
+    for (const u of [
+      { sub: 'u-stu', role: 'student', vendor: null, client: 'client-1' },
+      { sub: 'u-par', role: 'parent', vendor: null, client: 'client-1' },
+      { sub: 'u-st', role: 'staff', vendor: null, client: 'client-1' },
+      { sub: 'u-t', role: 'teacher', vendor: null, client: 'client-1' },
+    ]) {
+      await expect(
+        svc.create(u as any, { order_id: 'order-1', original_student_id: 'student-1', reason: 'school_data_error', quantity: 2 } as any),
+      ).rejects.toMatchObject({ status: 403, response: { code: 'REPRINT_NOT_PERMITTED' } });
+    }
+    // No order row was fetched — the role gate fires before any scope query.
+    expect(pool.calls.some((c) => c.sql.includes('FROM print_orders po'))).toBe(false);
+  });
+
+  it('create is allowed for a vendor and for Super Admin (reprint actors)', async () => {
+    for (const u of [mainVendor, superAdmin]) {
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('FROM print_orders po') && sql.includes('JOIN clients c')
+            ? { rows: [{ order_id: 'order-1', project_id: 'project-1', client_id: 'client-1', owner_vendor_id: 'vendor-1', servicing_vendor_id: null }] }
+            : undefined,
+        (sql: string) =>
+          sql.includes('INTO reprint_requests')
+            ? { rows: [{ id: '9e1a88c3-3d4f-4a5b-1c6d-7e8f90123456', order_id: 'order-1', status: 'pending' }] }
+            : undefined,
+      ]);
+      const res = await new ReprintService(pool as any).create(u as any, {
+        order_id: 'order-1',
+        original_student_id: 'student-1',
+        reason: 'school_data_error',
+        quantity: 2,
+      } as any);
+      expect(res.data.status).toBe('pending');
+    }
   });
 
   it('list is scoped — a school sees only its own reprints', async () => {
@@ -710,6 +749,25 @@ describe('ReprintService', () => {
       ]);
       const svc = new ReprintService(pool as any);
       await expect(svc.schoolApprove(schoolPrincipal, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012')).rejects.toThrow(BadRequestException);
+    });
+
+    it('(item 6 + VP removal) Teacher/Staff/Student/Parent/Coordinator/Driver/Vice Principal are 403 SCHOOL_APPROVE_NOT_PERMITTED — receipt confirmation is Principal/Super Principal ONLY', async () => {
+      const pool = mockPool();
+      const svc = new ReprintService(pool as any);
+      for (const u of [
+        { sub: 'u-t', role: 'teacher', vendor: null, client: 'client-1' },
+        { sub: 'u-st', role: 'staff', vendor: null, client: 'client-1' },
+        { sub: 'u-s', role: 'student', vendor: null, client: 'client-1' },
+        { sub: 'u-p', role: 'parent', vendor: null, client: 'client-1' },
+        { sub: 'u-co', role: 'school_coordinator', vendor: null, client: 'client-1' },
+        { sub: 'u-d', role: 'driver', vendor: null, client: 'client-1' },
+        { sub: 'u-vp', role: 'vice_principal', vendor: null, client: 'client-1' },
+      ]) {
+        await expect(svc.schoolApprove(u as any, '7c9e66a1-1b2d-4e3f-9a4b-5c6d7e8f9012'))
+          .rejects.toMatchObject({ status: 403, response: { code: 'SCHOOL_APPROVE_NOT_PERMITTED' } });
+      }
+      // Gate fires before any row query.
+      expect((pool as any).calls?.some?.((c: any) => c.sql.includes('FROM reprint_requests')) ?? false).toBe(false);
     });
   });
 
