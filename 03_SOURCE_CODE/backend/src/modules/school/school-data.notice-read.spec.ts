@@ -56,4 +56,35 @@ describe('SchoolDataService — notices read state (P-114)', () => {
     expect(r.data[0].readAt).toBeTruthy();
     expect(r.data[1].readAt).toBeNull();
   });
+
+  it('projects targetScope/targetIds/attachments in the list (defaults when absent)', async () => {
+    pool.query.mockResolvedValue({
+      rows: [
+        {
+          id: NID, title: 't', body: 'b', created_at: new Date(), read_at: null,
+          target_scope: 'class',
+          target_ids: ['11111111-1111-4111-8111-111111111112'],
+          attachments: [{ type: 'image', assetId: 'uploads/x.png' }],
+        },
+        {
+          id: 'n2', title: 't2', body: 'b2', created_at: new Date(), read_at: null,
+          target_scope: null, target_ids: null, attachments: null,
+        },
+      ],
+    });
+    const r = await service.notices(user);
+    expect(r.data[0].targetScope).toBe('class');
+    expect(r.data[0].targetIds).toEqual(['11111111-1111-4111-8111-111111111112']);
+    expect(r.data[0].attachments).toEqual([{ type: 'image', assetId: 'uploads/x.png' }]);
+    // Absent columns → documented defaults, never null.
+    expect(r.data[1].targetScope).toBe('full_school');
+    expect(r.data[1].targetIds).toEqual([]);
+    expect(r.data[1].attachments).toEqual([]);
+    // The list SELECT must actually request the new PR21 columns.
+    const call = pool.query.mock.calls.find((c: any[]) => c[0].includes('FROM notices'));
+    expect(call).toBeDefined();
+    expect(call[0]).toContain('target_scope');
+    expect(call[0]).toContain('target_ids');
+    expect(call[0]).toContain('attachments');
+  });
 });
