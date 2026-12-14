@@ -1,10 +1,10 @@
-SESSION: run 151 (cron, 2026-12-14, ~08:2x IST) — STATE-REFRESH NO-OP: no unblocked build item; no §17.9 freshness gap (666f236..HEAD source/design/migrations/test ALL EMPTY — only run-145/146/147/148/149/150 tracker-docs bookkeeping d0747e1 + 805730c + 30f6410 + 4be4b63 + aa3bf4e + 7c08f14 since run-145's verified tip); run-145 verification authoritative (FULL unit 55/55, 550/550, FULL e2e 40/42, 238/246 with 8 red ALL D-46 class-1, tsc 0); directive SHA 56807190…191fb UNCHANGED (§17.1). D-46 stays OPEN: class-1 delegation-vs-0057 OWNER_DECISION_REQUIRED (owner NOT ruled — migration 0057 revoked proof.approve from vice_principal, PermissionsGuard 403s before AbacGuard grants an active C88/C89 delegation; owner ruling: guard-ordering fix or stale-test update, do NOT reorder guards / weaken the 0057 revoke); class-2 stale D-021 fixtures REPAIRED run-145 (commit 666f236). VC 28/37 ≈75.7% → NOT COMPLETE.
-STATUS: RUN COMPLETE (RUN 151 — state-refresh no-op; released)
-HEARTBEAT: 2026-12-14T08:2x IST (released)
-TARGET: No unblocked queue item; next run re-check the §17.9 gate + owner ruling on D-46 class-1 — when the owner rules, re-run the FULL e2e to confirm GREEN
-DEPLOY: no deploy this run (state-refresh no-op, no prod change)
-HEAD: 7c08f14 on main (code tip 666f236; sibling's M8_PERFORMANCE_BENCHMARK.md docs edit + untracked probe/sweep scripts per §17.8)
+SESSION: run 152 (cron, 2026-12-14, ~09:0x–09:4x IST) — §11.3(3) SWEEP COMPLETE: no unblocked build item (38 queue rows, all DONE_VERIFIED/RESOLVED except owner-gated D-46) + six consecutive no-ops → ran the directive-mandated SWEEP. FRESH at committed HEAD 441b350 (code tip 666f236): tsc 0 · nest build 0 · FULL unit 55/55 suites 550/550 · FULL e2e 39/42 suites 237/246 (8 red ALL D-46 class-1 isolated-confirmed + 1 known 5 s argon2 load-flake GREEN isolated → effective 238/246, NO new regression) · live E3 10/10 · runtime local :3000 200 / prod 200 / flutter-web 200 / web 200 / PG :5433 PID 3352 · permission matrix clean (41/41 code keys exist, no permission unheld, school_admin MINUS super_principal EMPTY, VP ≡ school_coordinator exact, VP no design.*/proof.approve/receipt.confirm). NEW FINDING D-47 appended: vendor_staff (0056) holds 0 role_permissions → every @RequirePermission route 403s it; bundle undefined in §19/PRS §9 → OWNER_DECISION_REQUIRED, no grant applied. Directive SHA 56807190…191fb UNCHANGED (§17.1). VC 28/37 ≈75.7% → NOT COMPLETE.
+STATUS: RUN COMPLETE (RUN 152 — §11.3(3) SWEEP; released)
+HEARTBEAT: 2026-12-14T09:4x IST (released)
+TARGET: No unblocked queue item; next run re-check the §17.9 gate + owner rulings on D-46 class-1 (delegation-vs-0057) and D-47 (vendor_staff bundle) — when the owner rules, run the FULL e2e / the grant migration
+DEPLOY: none (cron runs never deploy)
+HEAD: 441b350 on main at claim (code tip 666f236; sibling's M8_PERFORMANCE_BENCHMARK.md docs edit + untracked probe/sweep scripts per §17.8)
 STATE: local :3000 200; PG :5433 UP (LISTENING PID 3352); prod backend 200; flutter-web live 200; web live 200
-VERIFY: no re-run (byte-identical source = quota burn); run-145 authoritative: tsc 0 · FULL unit 55/55 suites, 550/550 · FULL e2e 40/42 suites, 238/246 (8 red ALL D-46 class-1)
-REVIEW: N/A (state-refresh no-op — no code authored)
-BLOCKERS: device UI → phone keyguard; P17 → Razorpay keys; Phase-B deploy → owner; delegation-vs-0057 conflict → owner ruling (D-46 class-1).
+VERIFY: FRESH this run — tsc 0 · nest build 0 · FULL unit 55/55 suites, 550/550 · FULL e2e 39/42 suites, 237/246 (8 red ALL D-46 class-1 + 1 known 5 s load-flake GREEN isolated → effective 238/246) · live E3 10/10 · permission matrix clean except new D-47
+REVIEW: N/A (sweep run — no code authored)
+BLOCKERS: device UI → phone keyguard; P17 → Razorpay keys; Phase-B deploy → owner; delegation-vs-0057 conflict → owner ruling (D-46 class-1); vendor_staff permission bundle → owner ruling (D-47).
