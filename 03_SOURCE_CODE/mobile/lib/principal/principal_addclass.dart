@@ -21,7 +21,7 @@ class AddClassScreen extends StatefulWidget {
 class _AddClassScreenState extends State<AddClassScreen> {
   final _name = TextEditingController();
   bool _isCourse = false; // prototype: Class | Course segmented toggle
-  String _section = 'A'; // class → A–H; course → Sem 1–Sem 8
+  String _section = 'A'; // class → A–H; course → Sem 1–Sem 17
   String? _editing;
   bool _busy = false;
   String? _error;
