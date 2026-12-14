@@ -13,7 +13,9 @@
 
 **D-67 (flaky order_no burst test) — commit `49c9a78`** (test-only): 500 draws from the real 6-hex generator is a ~0.75%/run birthday collision (explains "failed once, passed 4/4 isolated"). Burst case now injects a counter suffix (deterministic); a 20-draw real-generator case keeps randomness covered. Spec 5/5, FULL unit **61/642**.
 
-**Queue deltas:** D-66 → DONE_VERIFIED, D-67 → DONE_VERIFIED, D-68 stays QUEUED (green once, needs "twice in a row" + cleanup), NEW **D-69** (`full_name`/`admission_no` non-string → TypeError 500; `roll_no` int4 falsy → 22P02) and **D-70** (no clients e2e + bare-interface DTOs → class-validator hardening).
+**D-69 (wrong-typed non-id body fields) — commit `97c6036`** (3 files): bare-interface DTOs meant `admission_no.trim()` threw a TypeError (→ 500) and `roll_no` (int4) accepted `''`/`1.5` → pg 22P02 → 500. New `assertStudentBody(dto, requireName)` runs before any query on create + update → **400 VALIDATION**. 6 unit cases (5 RED first) + a real-HTTP e2e case with a 201 control. FULL unit **61/648** · FULL e2e **42/255** (re-run after the change) · live E3 400/400/400.
+
+**Queue deltas:** D-66 → DONE_VERIFIED, D-67 → DONE_VERIFIED, D-69 → DONE_VERIFIED, D-68 stays QUEUED (green twice now, but no cleanup change made — still needs per-suite isolation), OPEN **D-70** (no clients e2e + bare-interface DTOs → class-validator hardening).
 
 **VC unchanged 28/37 ≈ 75.7%** → STATUS stays RUNNING (not COMPLETE). No migration / schema / RBAC / 02_DESIGN change. Probes left UNTRACKED per §17.8 (`_probe_run168_d66.js`).
 
