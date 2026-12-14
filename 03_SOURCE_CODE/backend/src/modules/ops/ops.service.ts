@@ -72,10 +72,22 @@ export class OpsService {
     return user?.role === 'production_manager' || this.isSuperAdmin(user);
   }
 
+  /**
+   * D-56: reject a malformed (non-UUID) path id BEFORE it reaches a uuid column
+   * (`complaints.id`, `print_orders.id`, `stage_assignments.id`) — pg `22P02`
+   * would otherwise surface as HTTP 500. Byte-identical regex to the sibling
+   * module guards (malformed-id guard class).
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(String(id ?? ''))) throw new NotFoundException({ code });
+  }
+
   /** Load the caller's OWN complaint or 404 (shared by the SLA mutations). */
   private async loadOwnComplaint(user: AuthedUser, complaintId: string) {
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT * FROM complaints WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
       [complaintId, clientId],
@@ -88,6 +100,7 @@ export class OpsService {
   /** Load the caller's OWN order (vendor scope) or 404. */
   private async loadOwnOrder(user: AuthedUser, orderId: string) {
     if (!user?.vendor) throw new NotFoundException({ code: 'NO_VENDOR_SCOPE' });
+    this.assertUuidId(orderId, 'ORDER_NOT_FOUND');
     const r = await this.pool.query(
       `SELECT o.*, p.id AS project_id FROM print_orders o
          JOIN projects p ON p.id = o.project_id
@@ -197,6 +210,7 @@ export class OpsService {
    * "responsible" Vendor Manager). A foreign/unassigned complaint → 404.
    */
   private async loadComplaintForEscalation(user: AuthedUser, complaintId: string) {
+    this.assertUuidId(complaintId, 'COMPLAINT_NOT_FOUND');
     if (this.isSuperAdmin(user)) {
       const r = await this.pool.query(
         `SELECT * FROM complaints WHERE id = $1 AND deleted_at IS NULL`,
@@ -225,10 +239,12 @@ export class OpsService {
    * or super admin here) so escalation is not self-service noise.
    */
   async escalateSla(user: AuthedUser, complaintId: string, dto: EscalateSlaDto) {
-    const complaint = await this.loadComplaintForEscalation(user, complaintId);
+    // D-56: authority is checked BEFORE the complaint is loaded, so an
+    // unauthorised caller can never probe whether an id exists (403 outranks 404).
     if (!this.isProductionManager(user)) {
       throw new ForbiddenException({ code: 'NOT_AUTHORISED', message: 'Only a Vendor Manager / Super Admin may escalate (C44)' });
     }
+    const complaint = await this.loadComplaintForEscalation(user, complaintId);
     const state = await this.loadOrCreateSlaState(complaintId, complaint.response_by, complaint.resolution_by);
     const overdue =
       complaint.resolution_by !== null &&
@@ -339,6 +355,7 @@ export class OpsService {
    */
   async recordStageProgress(user: AuthedUser, assignmentId: string, dto: StageProgressDto) {
     if (!user?.sub) throw new ForbiddenException({ code: 'NOT_AUTHORISED' });
+    this.assertUuidId(assignmentId, 'ASSIGNMENT_NOT_FOUND');
     const a = await this.pool.query(
       `SELECT sa.id, sa.order_id, sa.stage, sa.operator_id, o.project_id
          FROM stage_assignments sa

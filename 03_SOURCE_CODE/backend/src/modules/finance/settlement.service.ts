@@ -96,6 +96,16 @@ export class SettlementService {
     return user?.role === 'super_admin';
   }
 
+  /**
+   * D-55: reject a malformed (non-UUID) path id BEFORE it reaches a uuid column
+   * (pg `22P02 invalid input syntax for type uuid` surfaces as HTTP 500).
+   * Byte-identical regex to the sibling module guards (malformed-id guard class).
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(String(id ?? ''))) throw new NotFoundException({ code });
+  }
+
   /** A vendor caller is detected by the `vendor` claim (owner_vendor_id). */
   private isVendor(user: AuthedUser): boolean {
     return !!user?.vendor;
@@ -301,6 +311,10 @@ export class SettlementService {
         message: 'Only a Super Admin approves or holds settlements (C77)',
       });
     }
+    // D-55 (malformed-`:id` guard class): a non-UUID path id reaching the uuid
+    // column `withdrawal_requests.id` raises pg 22P02 → HTTP 500. Reject before
+    // any query; placed AFTER the Super-Admin 403 so authority outranks the id.
+    this.assertUuidId(id, 'WITHDRAWAL_NOT_FOUND');
     if (!WITHDRAWAL_DECISIONS.includes(dto.decision)) {
       throw new BadRequestException({ code: 'VALIDATION', message: `decision must be one of ${WITHDRAWAL_DECISIONS.join(', ')}` });
     }

@@ -24,6 +24,9 @@ describe('AttendanceService', () => {
 
   const teacher = { sub: 'user-1', role: 'teacher', vendor: null, client: 'client-1' };
   const principal = { sub: 'user-9', role: 'school_admin', vendor: null, client: 'client-1' };
+  /** Real UUIDs — the override route now guards a malformed :id (D-54). */
+  const ATT_UUID = '11111111-2222-4333-8444-555555555555';
+  const ATT_FOREIGN_UUID = '99999999-8888-4777-8666-555555555555';
 
   /** Default wiring: live school, class in-school, class assigned to the caller. */
   function baseHandlers(opts: { assignedClasses?: string[] } = {}) {
@@ -117,12 +120,12 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
       (sql: string) => (sql.includes('FROM attendance') && sql.includes('WHERE id = $1')
-        ? { rows: [{ id: 'att-1', status: 'present', client_id: 'client-1' }] }
+        ? { rows: [{ id: ATT_UUID, status: 'present', client_id: 'client-1' }] }
         : undefined),
       (sql: string) => (sql.includes('UPDATE attendance')
         ? {
           rows: [{
-            id: 'att-1', student_id: 'student-1', class_id: 'class-1', att_date: '2026-12-01',
+            id: ATT_UUID, student_id: 'student-1', class_id: 'class-1', att_date: '2026-12-01',
             period: null, previous_status: 'present', status: 'absent', overridden_by: 'user-9',
             override_reason: 'mistaken mark', overridden_at: '2026-12-01T10:00:00Z',
           }],
@@ -130,7 +133,7 @@ describe('AttendanceService', () => {
         : undefined),
     ] as Handler[]);
     const svc = new AttendanceService(pool as any);
-    const res = await svc.override(principal, 'att-1', { status: 'absent', override_reason: 'mistaken mark' });
+    const res = await svc.override(principal, ATT_UUID, { status: 'absent', override_reason: 'mistaken mark' });
 
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE attendance'))!;
     expect(upd.sql).toContain('previous_status = $1');
@@ -154,7 +157,7 @@ describe('AttendanceService', () => {
     ] as Handler[]);
     const svc = new AttendanceService(pool as any);
     await expect(
-      svc.override(principal, 'att-other-tenant', { status: 'absent', override_reason: 'x' }),
+      svc.override(principal, ATT_FOREIGN_UUID, { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -164,7 +167,7 @@ describe('AttendanceService', () => {
     ] as Handler[]);
     const svc = new AttendanceService(pool as any);
     await expect(
-      svc.override(teacher, 'att-1', { status: 'absent', override_reason: 'x' }),
+      svc.override(teacher, 'not-a-uuid', { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -181,7 +184,7 @@ describe('AttendanceService', () => {
     const svc = new AttendanceService(pool as any);
     const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
     await expect(
-      svc.override(u, 'att-1', { status: 'absent', override_reason: 'x' }),
+      svc.override(u, 'not-a-uuid', { status: 'absent', override_reason: 'x' }),
     ).rejects.toMatchObject({ status: 403, response: { code: 'OVERRIDE_NOT_PERMITTED' } });
     // No attendance row was ever fetched/written — the gate fires first.
     expect(pool.calls.some((c) => c.sql.includes('FROM attendance'))).toBe(false);
@@ -194,12 +197,12 @@ describe('AttendanceService', () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
       (sql: string) => (sql.includes('FROM attendance') && sql.includes('WHERE id = $1')
-        ? { rows: [{ id: 'att-1', status: 'present', client_id: 'client-1' }] }
+        ? { rows: [{ id: ATT_UUID, status: 'present', client_id: 'client-1' }] }
         : undefined),
       (sql: string) => (sql.includes('UPDATE attendance')
         ? {
           rows: [{
-            id: 'att-1', student_id: 'student-1', class_id: 'class-1', att_date: '2026-12-01',
+            id: ATT_UUID, student_id: 'student-1', class_id: 'class-1', att_date: '2026-12-01',
             period: null, previous_status: 'present', status: 'absent', overridden_by: 'user-x',
             override_reason: 'mistaken mark', overridden_at: '2026-12-01T10:00:00Z',
           }],
@@ -208,8 +211,76 @@ describe('AttendanceService', () => {
     ] as Handler[]);
     const svc = new AttendanceService(pool as any);
     const u = { sub: 'user-x', role, vendor: null, client: 'client-1' } as any;
-    const res = await svc.override(u, 'att-1', { status: 'absent', override_reason: 'mistaken mark' });
+    const res = await svc.override(u, ATT_UUID, { status: 'absent', override_reason: 'mistaken mark' });
     expect(res.data.status).toBe('absent');
     expect(pool.calls.some((c) => c.sql.includes('INTO audit_events'))).toBe(true);
+  });
+
+  // ── D-54: malformed `:id` guard (garbage id → 404, never pg 22P02 → HTTP 500) ──
+
+  it('override 404s a malformed (non-UUID) attendance id WITHOUT touching pg', async () => {
+    // Deliberately PERMISSIVE catch-all: without the guard the SELECT returns a
+    // row and the method fails later, so a code-only assertion would not prove
+    // the fix. The real signal is "the raw id never reached SQL".
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+      (sql: string) => (sql.includes('FROM attendance')
+        ? { rows: [{ id: 'not-a-uuid', status: 'present', client_id: 'client-1' }] }
+        : undefined),
+      (sql: string) => (sql.includes('UPDATE attendance')
+        ? { rows: [{ id: 'not-a-uuid', previous_status: 'present', status: 'absent' }] }
+        : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const code = await (async () => {
+      try {
+        await svc.override(principal, 'not-a-uuid', { status: 'absent', override_reason: 'x' });
+        return 'NO_THROW';
+      } catch (e: any) {
+        return e?.response?.code ?? '';
+      }
+    })();
+
+    expect(code).toBe('ATTENDANCE_NOT_FOUND');
+    // The guard fires BEFORE the scoped SELECT → no attendance SQL, no raw id in any param.
+    expect(pool.calls.some((c) => c.sql.includes('FROM attendance'))).toBe(false);
+    expect(pool.calls.some((c) => c.sql.includes('UPDATE attendance'))).toBe(false);
+    expect(pool.calls.some((c) => (c.params ?? []).includes('not-a-uuid'))).toBe(false);
+  });
+
+  it('override 404s a SQL-injection-shaped attendance id without touching pg', async () => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const code = await (async () => {
+      try {
+        await svc.override(principal, "' OR 1=1 --", { status: 'absent', override_reason: 'x' });
+        return 'NO_THROW';
+      } catch (e: any) {
+        return e?.response?.code ?? '';
+      }
+    })();
+
+    expect(code).toBe('ATTENDANCE_NOT_FOUND');
+    expect(pool.calls.some((c) => c.sql.includes('FROM attendance'))).toBe(false);
+  });
+
+  it('override still 403s a garbage id for a caller WITHOUT override authority (403 outranks 404)', async () => {
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const code = await (async () => {
+      try {
+        await svc.override(teacher, 'not-a-uuid', { status: 'absent', override_reason: 'x' });
+        return 'NO_THROW';
+      } catch (e: any) {
+        return e?.response?.code ?? '';
+      }
+    })();
+
+    expect(code).toBe('OVERRIDE_NOT_PERMITTED');
+    expect(pool.calls.some((c) => c.sql.includes('FROM attendance'))).toBe(false);
   });
 });

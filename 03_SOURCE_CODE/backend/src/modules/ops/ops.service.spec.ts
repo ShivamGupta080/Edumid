@@ -11,20 +11,28 @@ type Row = Record<string, any>;
 
 /** Build a fake pg Pool whose `query` dispatches on the SQL text. */
 function mockPool(handlers: Array<(sql: string, params: any[]) => Row[] | undefined>) {
+  const calls: Array<{ sql: string; params: any[] }> = [];
   const query = jest.fn(async (sql: string, params: any[] = []) => {
+    calls.push({ sql, params });
     for (const h of handlers) {
       const rows = h(sql, params);
       if (rows !== undefined) return { rows, rowCount: rows.length };
     }
     return { rows: [], rowCount: 0 };
   });
-  return { query } as any;
+  return { query, calls } as any;
 }
 
 const pm = { sub: 'pm-1', role: 'production_manager', vendor: 'vendor-1', client: null };
 const superAdmin = { sub: 'sa-1', role: 'super_admin', vendor: null, client: null };
 const operator = { sub: 'op-1', role: 'operator', vendor: 'vendor-1', client: null };
 const schoolUser = { sub: 'u-1', role: 'school_admin', vendor: null, client: 'client-1' };
+
+/** Real UUIDs — every path id below reaches a uuid column and is now guarded (D-56). */
+const C_UUID = '11111111-1111-4111-8111-111111111111';
+const O_UUID = '22222222-2222-4222-8222-222222222222';
+const A_UUID = '33333333-3333-4333-8333-333333333333';
+const A_FOREIGN_UUID = '44444444-4444-4444-8444-444444444444';
 
 describe('OpsService — C44 complaint SLA', () => {
   it('pauseSla REQUIRES a recorded reason (C44) — blank reason rejected', async () => {
@@ -33,9 +41,9 @@ describe('OpsService — C44 complaint SLA', () => {
       (sql) => (sql.includes('FROM complaints WHERE id = $1') ? [{ id: 'c-1', response_by: null, resolution_by: null, status: 'open' }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.pauseSla(schoolUser as any, 'c-1', { reason: '   ' }))
+    await expect(svc.pauseSla(schoolUser as any, C_UUID, { reason: '   ' }))
       .rejects.toThrow(BadRequestException);
-    await expect(svc.pauseSla(schoolUser as any, 'c-1', { reason: '' }))
+    await expect(svc.pauseSla(schoolUser as any, C_UUID, { reason: '' }))
       .rejects.toThrow(/reason is required/);
   });
 
@@ -51,7 +59,7 @@ describe('OpsService — C44 complaint SLA', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.pauseSla(schoolUser as any, 'c-1', { reason: 'awaiting customer information' });
+    const res = await svc.pauseSla(schoolUser as any, C_UUID, { reason: 'awaiting customer information' });
     expect(res.data.pause_reason).toBe('awaiting customer information');
   });
 
@@ -63,7 +71,7 @@ describe('OpsService — C44 complaint SLA', () => {
       (sql) => (sql.includes('FROM complaint_sla_state WHERE complaint_id') ? [{ id: 's-1', escalation_history: [] }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.escalateSla(pm as any, 'c-1', {})).rejects.toThrow(/overdue/i);
+    await expect(svc.escalateSla(pm as any, C_UUID, {})).rejects.toThrow(/overdue/i);
   });
 
   it('escalateSla marks overdue + appends escalation history (C44)', async () => {
@@ -79,7 +87,7 @@ describe('OpsService — C44 complaint SLA', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.escalateSla(pm as any, 'c-1', { escalateTo: 'vm-9', reason: 'SLA breached' });
+    const res = await svc.escalateSla(pm as any, C_UUID, { escalateTo: 'vm-9', reason: 'SLA breached' });
     expect(res.data.is_overdue).toBe(true);
     expect(res.data.escalation_history.length).toBe(1);
   });
@@ -112,7 +120,7 @@ describe('OpsService — C45 finishing stages', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.assignStage(pm as any, 'o-1', 'packing', { operatorId: 'op-1' });
+    const res = await svc.assignStage(pm as any, O_UUID, 'packing', { operatorId: 'op-1' });
     expect(res.data.stage).toBe('packing');
   });
 
@@ -121,9 +129,9 @@ describe('OpsService — C45 finishing stages', () => {
       (sql) => (sql.includes('FROM stage_assignments sa') ? [{ id: 'a-1', operator_id: 'op-1' }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.recordStageProgress({ ...operator, sub: 'op-OTHER' } as any, 'a-1', { quantity: 10 }))
+    await expect(svc.recordStageProgress({ ...operator, sub: 'op-OTHER' } as any, A_UUID, { quantity: 10 }))
       .rejects.toThrow(ForbiddenException);
-    await expect(svc.recordStageProgress({ ...operator, sub: 'op-OTHER' } as any, 'a-1', { quantity: 10 }))
+    await expect(svc.recordStageProgress({ ...operator, sub: 'op-OTHER' } as any, A_UUID, { quantity: 10 }))
       .rejects.toThrow(/assigned to this stage/);
   });
 
@@ -139,7 +147,7 @@ describe('OpsService — C45 finishing stages', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.recordStageProgress(operator as any, 'a-1', { quantity: 100, wastage: 2, remarks: 'ok' });
+    const res = await svc.recordStageProgress(operator as any, A_UUID, { quantity: 100, wastage: 2, remarks: 'ok' });
     expect(res.data.recorded_by).toBe('op-1');
   });
 
@@ -148,7 +156,7 @@ describe('OpsService — C45 finishing stages', () => {
       (sql) => (sql.includes('FROM stage_assignments sa') ? [] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.recordStageProgress(operator as any, 'a-foreign', { quantity: 1 }))
+    await expect(svc.recordStageProgress(operator as any, A_FOREIGN_UUID, { quantity: 1 }))
       .rejects.toThrow(NotFoundException);
   });
 });
@@ -181,7 +189,7 @@ describe('OpsService — C46 dispatch authority', () => {
       (sql) => (sql.includes('SUM(failed_qty)') ? [{ bad: 3 }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.markReady(pm as any, 'o-1', { qcApproved: true, packedQuantity: 50, dispatchDocsOk: true }))
+    await expect(svc.markReady(pm as any, O_UUID, { qcApproved: true, packedQuantity: 50, dispatchDocsOk: true }))
       .rejects.toThrow(/Failed\/held/);
   });
 
@@ -191,9 +199,9 @@ describe('OpsService — C46 dispatch authority', () => {
       (sql) => (sql.includes('SUM(failed_qty)') ? [{ bad: 0 }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.markReady(pm as any, 'o-1', { qcApproved: false, packedQuantity: 50, dispatchDocsOk: true }))
+    await expect(svc.markReady(pm as any, O_UUID, { qcApproved: false, packedQuantity: 50, dispatchDocsOk: true }))
       .rejects.toThrow(/QC approval must be verified/);
-    await expect(svc.markReady(pm as any, 'o-1', { qcApproved: true, packedQuantity: 50, dispatchDocsOk: false }))
+    await expect(svc.markReady(pm as any, O_UUID, { qcApproved: true, packedQuantity: 50, dispatchDocsOk: false }))
       .rejects.toThrow(/Dispatch documents must be verified/);
   });
 
@@ -209,7 +217,7 @@ describe('OpsService — C46 dispatch authority', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.markReady(pm as any, 'o-1', { qcApproved: true, packedQuantity: 50, dispatchDocsOk: true });
+    const res = await svc.markReady(pm as any, O_UUID, { qcApproved: true, packedQuantity: 50, dispatchDocsOk: true });
     expect(res.data.qc_approved).toBe(true);
   });
 
@@ -219,7 +227,7 @@ describe('OpsService — C46 dispatch authority', () => {
       (sql) => (sql.includes('FROM dispatch_readiness WHERE order_id') ? [] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.dispatch(pm as any, 'o-1', { courier: 'VRL', trackingNumber: 'T1' }))
+    await expect(svc.dispatch(pm as any, O_UUID, { courier: 'VRL', trackingNumber: 'T1' }))
       .rejects.toThrow(/must be marked Ready for Dispatch/);
   });
 
@@ -236,7 +244,7 @@ describe('OpsService — C46 dispatch authority', () => {
       },
     ]);
     const svc = new OpsService(pool);
-    const res = await svc.dispatch(pm as any, 'o-1', { courier: 'VRL', trackingNumber: 'T1', dispatchedQuantity: 60 });
+    const res = await svc.dispatch(pm as any, O_UUID, { courier: 'VRL', trackingNumber: 'T1', dispatchedQuantity: 60 });
     expect(res.data.dispatched_quantity).toBe(60);
     expect(res.data.pending_quantity).toBe(40);
   });
@@ -248,8 +256,89 @@ describe('OpsService — C46 dispatch authority', () => {
       (sql) => (sql.includes('SUM(dispatched_quantity)') ? [{ n: 50 }] : undefined),
     ]);
     const svc = new OpsService(pool);
-    await expect(svc.dispatch(pm as any, 'o-1', { dispatchedQuantity: 1 }))
+    await expect(svc.dispatch(pm as any, O_UUID, { dispatchedQuantity: 1 }))
       .rejects.toThrow(/must be 1\.\.0/);
+  });
+});
+
+describe('OpsService — D-56 malformed `:id` guard (uuid path params)', () => {
+  /**
+   * A non-UUID path id passed into a uuid column raises pg `22P02` → HTTP 500.
+   * The mock cannot raise 22P02, so RED is driven by the stronger invariant:
+   * the raw garbage id must never reach a query at all.
+   */
+  const codeOf = async (p: Promise<any>) => {
+    try {
+      await p;
+      return 'NO_THROW';
+    } catch (e: any) {
+      return e?.response?.code ?? '';
+    }
+  };
+  const touched = (pool: any, sql: string) => pool.calls.some((c: any) => c.sql.includes(sql));
+  const passedRaw = (pool: any, raw: string) =>
+    pool.calls.some((c: any) => (c.params ?? []).includes(raw));
+
+  it('pauseSla 404s a malformed complaint id without touching pg', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM clients WHERE id = $1') ? [{ id: 'client-1' }] : undefined),
+      // permissive catch-all: a code-only assertion would pass unfixed
+      (sql) => (sql.includes('FROM complaints') ? [{ id: 'not-a-uuid', status: 'open' }] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.pauseSla(schoolUser as any, 'not-a-uuid', { reason: 'x' }))).toBe('COMPLAINT_NOT_FOUND');
+    expect(touched(pool, 'FROM complaints')).toBe(false);
+    expect(passedRaw(pool, 'not-a-uuid')).toBe(false);
+  });
+
+  it('escalateSla: a NON-manager gets 403 BEFORE the complaint is even loaded (no id-oracle)', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM complaints') ? [] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.escalateSla(operator as any, 'not-a-uuid', {}))).toBe('NOT_AUTHORISED');
+    expect(touched(pool, 'FROM complaints')).toBe(false);
+  });
+
+  it('assignStage 404s a malformed order id without touching pg', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM print_orders o') ? [{ id: 'not-a-uuid' }] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.assignStage(pm as any, 'not-a-uuid', 'cutting', { operatorId: 'op-1' })))
+      .toBe('ORDER_NOT_FOUND');
+    expect(touched(pool, 'FROM print_orders o')).toBe(false);
+    expect(passedRaw(pool, 'not-a-uuid')).toBe(false);
+  });
+
+  it('markReady 404s a malformed order id without touching pg', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM print_orders o') ? [{ id: 'not-a-uuid', project_id: 'p-1' }] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.markReady(pm as any, 'not-a-uuid', { qcApproved: true, packedQuantity: 5, dispatchDocsOk: true })))
+      .toBe('ORDER_NOT_FOUND');
+    expect(touched(pool, 'FROM print_orders o')).toBe(false);
+  });
+
+  it('dispatch 404s a malformed order id without touching pg', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM print_orders o') ? [{ id: 'not-a-uuid', project_id: 'p-1' }] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.dispatch(pm as any, 'not-a-uuid', { courier: 'VRL' }))).toBe('ORDER_NOT_FOUND');
+    expect(touched(pool, 'FROM print_orders o')).toBe(false);
+  });
+
+  it('recordStageProgress 404s a malformed assignment id without touching pg', async () => {
+    const pool = mockPool([
+      (sql) => (sql.includes('FROM stage_assignments sa') ? [{ id: 'not-a-uuid', operator_id: 'op-1' }] : undefined),
+    ]);
+    const svc = new OpsService(pool);
+    expect(await codeOf(svc.recordStageProgress(operator as any, 'not-a-uuid', { quantity: 1 })))
+      .toBe('ASSIGNMENT_NOT_FOUND');
+    expect(touched(pool, 'FROM stage_assignments sa')).toBe(false);
+    expect(passedRaw(pool, 'not-a-uuid')).toBe(false);
   });
 });
 

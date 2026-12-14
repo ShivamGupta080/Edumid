@@ -362,6 +362,12 @@ export class AttendanceService {
       });
     }
 
+    // D-54 (malformed-`:id` guard class): a non-UUID path id passed into the
+    // uuid column `attendance.id` raises pg 22P02 → HTTP 500. Reject it BEFORE
+    // any query. Placed AFTER the override-authority 403 gate so an unauthorised
+    // caller always gets the 403 (no id-oracle).
+    this.assertUuidId(attendanceId, 'ATTENDANCE_NOT_FOUND');
+
     // Fetch scoped to the caller's OWN school; a foreign id is simply absent → 404.
     const cur = await this.pool.query(
       `SELECT id, status, client_id FROM attendance
@@ -410,6 +416,16 @@ export class AttendanceService {
     );
 
     return { data: this.projectAttendance(next) };
+  }
+
+  /**
+   * D-54: reject a malformed (non-UUID) path id BEFORE it reaches a uuid column
+   * (pg `22P02 invalid input syntax for type uuid` surfaces as HTTP 500).
+   * Byte-identical regex to the sibling module guards (malformed-id guard class).
+   */
+  private assertUuidId(id: string, code: string): void {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(String(id ?? ''))) throw new NotFoundException({ code });
   }
 
   /**

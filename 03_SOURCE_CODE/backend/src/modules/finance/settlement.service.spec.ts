@@ -25,6 +25,8 @@ describe('SettlementService', () => {
 
   const superAdmin = { sub: 'user-sa', role: 'super_admin', vendor: null, client: null };
   const mainVendor = { sub: 'user-v1', role: 'vendor_admin', vendor: 'vendor-1', client: null };
+  /** Real UUID — the settlement decide route now guards a malformed :id (D-55). */
+  const WR_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
   const subVendor = { sub: 'user-v2', role: 'vendor_admin', vendor: 'vendor-2', client: null };
 
   // ── C77 withdrawal: minimum payout threshold + verified eligible funds ──
@@ -124,25 +126,72 @@ describe('SettlementService', () => {
     const pool = mockPool();
     const svc = new SettlementService(pool as any);
     await expect(
-      svc.decideWithdrawal(mainVendor, 'wr-1', { decision: 'approve' }),
+      svc.decideWithdrawal(mainVendor, 'not-a-uuid', { decision: 'approve' }),
     ).rejects.toThrow(ForbiddenException);
+    // 403 outranks the id guard — no id-oracle, and no query either.
+    expect(pool.calls.some((c) => c.sql.includes('FROM withdrawal_requests'))).toBe(false);
   });
 
   it('holds a disputed amount (C77) and records the Super Admin as approver', async () => {
     const pool = mockPool([
       (sql: string) => (sql.includes('FROM withdrawal_requests') && sql.includes('WHERE id = $1')
-        ? { rows: [{ id: 'wr-1', vendor_id: 'vendor-1', amount: '8000', status: 'pending' }] }
+        ? { rows: [{ id: WR_UUID, vendor_id: 'vendor-1', amount: '8000', status: 'pending' }] }
         : undefined),
       (sql: string) => (sql.includes('UPDATE withdrawal_requests') && sql.includes("status = 'held'")
-        ? { rows: [{ id: 'wr-1', status: 'held', disputed_amount: 500, approved_by: 'user-sa' }] }
+        ? { rows: [{ id: WR_UUID, status: 'held', disputed_amount: 500, approved_by: 'user-sa' }] }
         : undefined),
     ] as Handler[]);
     const svc = new SettlementService(pool as any);
-    const res = await svc.decideWithdrawal(superAdmin, 'wr-1', { decision: 'hold', disputed_amount: 500 });
+    const res = await svc.decideWithdrawal(superAdmin, WR_UUID, { decision: 'hold', disputed_amount: 500 });
     expect(res.data.status).toBe('held');
     expect(res.data.disputed_amount).toBe(500);
     const upd = pool.calls.find((c) => c.sql.includes('UPDATE withdrawal_requests'))!;
     expect(upd.params[0]).toBe('user-sa'); // approved_by (C77)
+  });
+
+  // ── D-55: malformed `:id` guard (garbage id → 404, never pg 22P02 → HTTP 500) ──
+
+  it('decide 404s a malformed (non-UUID) withdrawal id WITHOUT touching pg', async () => {
+    // Permissive catch-all: a code-only assertion would pass even unfixed, so the
+    // real signal is "the raw id never reached SQL".
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM withdrawal_requests')
+        ? { rows: [{ id: 'not-a-uuid', vendor_id: 'vendor-1', amount: '8000', status: 'pending' }] }
+        : undefined),
+      (sql: string) => (sql.includes('UPDATE withdrawal_requests')
+        ? { rows: [{ id: 'not-a-uuid', status: 'approved' }] }
+        : undefined),
+    ] as Handler[]);
+    const svc = new SettlementService(pool as any);
+    const code = await (async () => {
+      try {
+        await svc.decideWithdrawal(superAdmin, 'not-a-uuid', { decision: 'approve' });
+        return 'NO_THROW';
+      } catch (e: any) {
+        return e?.response?.code ?? '';
+      }
+    })();
+
+    expect(code).toBe('WITHDRAWAL_NOT_FOUND');
+    expect(pool.calls.some((c) => c.sql.includes('FROM withdrawal_requests'))).toBe(false);
+    expect(pool.calls.some((c) => c.sql.includes('UPDATE withdrawal_requests'))).toBe(false);
+    expect(pool.calls.some((c) => (c.params ?? []).includes('not-a-uuid'))).toBe(false);
+  });
+
+  it('decide 404s a SQL-injection-shaped withdrawal id without touching pg', async () => {
+    const pool = mockPool();
+    const svc = new SettlementService(pool as any);
+    const code = await (async () => {
+      try {
+        await svc.decideWithdrawal(superAdmin, "' OR 1=1 --", { decision: 'approve' });
+        return 'NO_THROW';
+      } catch (e: any) {
+        return e?.response?.code ?? '';
+      }
+    })();
+
+    expect(code).toBe('WITHDRAWAL_NOT_FOUND');
+    expect(pool.calls.some((c) => c.sql.includes('FROM withdrawal_requests'))).toBe(false);
   });
 
   // ── C83 expense scoping: a Main Vendor NEVER sees a Sub Vendor's internal expenses ──
