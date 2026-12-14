@@ -167,4 +167,58 @@ describe('AttendanceService', () => {
       svc.override(teacher, 'att-1', { status: 'absent', override_reason: 'x' }),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it('override is allowed for a VP holding an ACTIVE attendance.override delegation (owner decision 2026-12-14)', async () => {
+    const vp = { sub: 'user-77', role: 'vice_principal', vendor: null, client: 'client-1' };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+      // active delegation gate → 1 row = granted
+      (sql: string) => (sql.includes('FROM delegations d') ? { rows: [{ '?column?': 1 }], rowCount: 1 } : undefined),
+      (sql: string) => (sql.includes('FROM attendance') && sql.includes('WHERE id = $1')
+        ? { rows: [{ id: 'att-1', status: 'present', client_id: 'client-1' }] }
+        : undefined),
+      (sql: string) => (sql.includes('UPDATE attendance')
+        ? { rows: [{ id: 'att-1', status: 'absent', previous_status: 'present', overridden_by: 'user-77' }] }
+        : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    const res = await svc.override(vp, 'att-1', { status: 'absent', override_reason: 'delegated' });
+    expect(res.data.status).toBe('absent');
+    expect(res.data.overridden_by).toBe('user-77');
+    // The service-level gate actually consulted the delegations table with the
+    // active + unexpired + campus-matching contract (C88/C89).
+    const del = pool.calls.find((c) => c.sql.includes('FROM delegations d'))!;
+    expect(del.params[0]).toBe('user-77');
+    expect(del.sql).toContain("authority = 'attendance.override'");
+    expect(del.sql).toContain('is_active = TRUE');
+    expect(del.sql).toContain('expires_at > now()');
+    expect(del.sql).toContain('revoked_at IS NULL');
+  });
+
+  it('override is denied for a VP with NO attendance.override delegation', async () => {
+    const vp = { sub: 'user-78', role: 'vice_principal', vendor: null, client: 'client-1' };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+      (sql: string) => (sql.includes('FROM delegations d') ? { rows: [], rowCount: 0 } : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    await expect(
+      svc.override(vp, 'att-1', { status: 'absent', override_reason: 'x' }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('override is denied for a VP whose delegation is EXPIRED (expiry gate in SQL)', async () => {
+    const vp = { sub: 'user-79', role: 'vice_principal', vendor: null, client: 'client-1' };
+    const pool = mockPool([
+      (sql: string) => (sql.includes('FROM clients') ? { rows: [{ id: 'client-1' }] } : undefined),
+      (sql: string) => (sql.includes('FROM delegations d') ? { rows: [], rowCount: 0 } : undefined),
+    ] as Handler[]);
+    const svc = new AttendanceService(pool as any);
+    await expect(
+      svc.override(vp, 'att-1', { status: 'absent', override_reason: 'x' }),
+    ).rejects.toThrow(ForbiddenException);
+    // the delegation SQL must carry the expiry gate so an expired grant is not honored
+    const del = pool.calls.find((c) => c.sql.includes('FROM delegations d'))!;
+    expect(del.sql).toContain('expires_at > now()');
+  });
 });

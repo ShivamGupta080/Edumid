@@ -420,9 +420,31 @@ export class AttendanceService {
   private async canOverride(user: AuthedUser, clientId: string): Promise<boolean> {
     // TASK-1 (owner permission spec 2026-12-14) + matrix §4.7: attendance
     // override is a Principal / Super Principal / Owner power ONLY. Vice
-    // Principal / Coordinator have NO override (previously reachable via the
-    // attendance.override permission or a delegation).
-    return user.role === 'school_admin' || user.role === 'super_principal' || user.role === 'admin';
+    // Principal / Coordinator have NO native override (previously reachable via
+    // the attendance.override permission or a delegation).
+    if (user.role === 'school_admin' || user.role === 'super_principal' || user.role === 'admin' || user.role === 'super_admin') return true;
+    // OWNER DECISION 2026-12-14 (delegation allowed): a delegated VP/Coordinator
+    // may override while an ACTIVE, campus-matching `attendance.override`
+    // delegation (C88/C89) from a native authority holder is unexpired. Mirrors
+    // AbacService.hasDelegation; the guard's @Abac({delegated}) is the first
+    // gate, this is the service-level re-check (defense in depth, audit-truthful).
+    const r = await this.pool.query(
+      `SELECT 1 FROM delegations d
+        WHERE d.delegate_id = $1 AND d.authority = 'attendance.override'
+          AND d.is_active = TRUE AND d.revoked_at IS NULL
+          AND (d.expires_at IS NULL OR d.expires_at > now())
+          AND (d.client_id IS NULL OR d.client_id = $2)
+          AND EXISTS (
+            SELECT 1 FROM roles ro
+              JOIN user_roles ur ON ur.role_id = ro.id
+              JOIN role_permissions rp ON rp.role_id = ro.id
+              JOIN permissions p ON p.id = rp.permission_id
+             WHERE ur.user_id = d.principal_id AND p.key = 'attendance.override'
+          )
+        LIMIT 1`,
+      [user.sub, clientId],
+    );
+    return r.rowCount !== 0;
   }
 
   /** Attendance projection (snake_case, matching the rest of the API). */

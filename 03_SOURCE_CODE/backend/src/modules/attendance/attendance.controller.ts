@@ -5,7 +5,8 @@ import {
   AttendanceSummaryQuery,
   OverrideAttendanceDto,
 } from './attendance.service';
-import { RequireScope } from '../../common/guards/permissions.decorator';
+import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
+import { Abac } from '../../common/abac/abac.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 
 /**
@@ -59,6 +60,8 @@ export class AttendanceController {
   /** PATCH /attendance/:id/override — Principal audited override (C16). */
   @Patch(':id/override')
   @RequireScope('client')
+  @RequirePermission('attendance.override')
+  @Abac({ delegated: 'attendance.override' })
   async override(
     @Req() req: any,
     @Param('id') id: string,
