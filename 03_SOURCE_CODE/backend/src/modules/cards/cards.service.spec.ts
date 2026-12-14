@@ -91,4 +91,25 @@ describe('CardsService — buildCard print-release gate (P1-3)', () => {
     // NB: "no over-block" (a well-formed absent uuid → 404) is proven in the e2e
     // spec against the real DB; this permissive mock returns a row for ANY id.
   });
+
+  /**
+   * D-64: (a) the internal bundle readers must return the documented null for a
+   * non-uuid id instead of letting pg raise 22P02; (b) a caller with no vendor
+   * scope stays 403 — authority outranks the guard, so no id-oracle.
+   */
+  it('bundle readers return null for a malformed id, and a non-vendor caller stays 403 (D-64)', async () => {
+    pool.query.mockClear();
+    await expect(service.getCardBundle('not-a-uuid', STUDENT_UUID)).resolves.toBeNull();
+    await expect(service.getCardBundleWithDesign(CLIENT_UUID, 'not-a-uuid', {})).resolves.toBeNull();
+    expect(pool.query).not.toHaveBeenCalled();
+
+    const noScope = { id: 'u9', role: 'school_admin', vendor: null, client: 'c9' } as any;
+    await expect(service.buildCard(noScope, 'not-a-uuid', 'not-a-uuid')).rejects.toMatchObject({
+      response: { code: 'SCOPE' },
+    });
+    await expect(service.getTemplate(noScope, 'not-a-uuid')).rejects.toMatchObject({
+      response: { code: 'SCOPE' },
+    });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
 });

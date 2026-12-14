@@ -125,6 +125,9 @@ export class CardsService {
    * the student does not exist in the given client (empty-not-leak).
    */
   async getCardBundle(clientId: string, studentId: string) {
+    // D-64a: defence-in-depth — an internal caller with a non-uuid id must get the
+    // documented null (empty-not-leak), not a pg 22P02 500.
+    if (!this.isUuid(studentId) || !this.isUuid(clientId)) return null;
     const st = await this.pool.query(
       `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
        FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
@@ -175,6 +178,8 @@ export class CardsService {
     studentId: string,
     design: any,
   ) {
+    // D-64a: same defence-in-depth contract as getCardBundle.
+    if (!this.isUuid(studentId) || !this.isUuid(clientId)) return null;
     const st = await this.pool.query(
       `SELECT id, admission_no, roll_no, full_name, profile, custom_fields, class_id
        FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
@@ -299,6 +304,11 @@ export class CardsService {
   private assertUuidId(id: string, code: string): void {
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRe.test(id)) throw new NotFoundException({ code });
+  }
+
+  /** D-64a: boolean form of the same check, for the null-returning bundle readers. */
+  private isUuid(id: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   }
 
   /**
