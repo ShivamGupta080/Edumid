@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -29,13 +28,13 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _recorder = AudioRecorder();
-  final _picker = ImagePicker();
 
   List<dynamic> _classes = const [];
   final Set<String> _targetIds = {};
   bool _push = true;
   bool _voice = false;
   bool _recording = false;
+  bool _recordEnabled = false;
   bool _busy = false;
   bool _classLoading = true;
   DateTime? _recStart;
@@ -108,10 +107,19 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
 
   Future<void> _pickImage() async {
     try {
-      final x = await _picker.pickImage(source: ImageSource.gallery);
-      if (x == null) return;
-      final bytes = await x.readAsBytes();
-      await _upload('image', x.name, bytes);
+      // image_picker's web path is unreliable (canvas-backed blob URLs that
+      // Chrome revokes, and a picker that can throw on file-dialog open) — use
+      // the same FilePicker path as PDF/voice so all attachments share one
+      // robust web implementation.
+      final res = await FilePicker.platform.pickFiles(
+          type: FileType.image, withData: true);
+      if (res == null ||
+          res.files.isEmpty ||
+          res.files.first.bytes == null) {
+        return;
+      }
+      final f = res.files.first;
+      await _upload('image', f.name, f.bytes!);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -546,14 +554,18 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
           _toggle(cs, 'Push notification', 'Alert parents in the app',
               _push, (v) => setState(() => _push = v)),
           _toggle(cs, 'Voice call', 'Call parents & read this notice aloud',
-              _voice, (v) => setState(() => _voice = v)),
+              _voice, (v) => setState(() {
+                _voice = v;
+                // Voice call off → recording can't be on (sub-option).
+                if (!v) _recordEnabled = false;
+              })),
           _toggle(
               cs,
               'Call recording',
               'Attach a voice note to play on the call',
-              _voice && _recording,
-              (v) => setState(() => _voice = v)),
-          if (_voice) ...[
+              _recordEnabled,
+              (v) => setState(() => _recordEnabled = v)),
+          if (_recordEnabled) ...[
             const SizedBox(height: 8),
             _voiceNoteArea(cs),
           ],
