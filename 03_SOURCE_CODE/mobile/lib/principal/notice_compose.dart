@@ -3,7 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -164,7 +166,11 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       setState(() => _recording = false);
       if (path != null) {
         try {
-          final bytes = await File(path).readAsBytes();
+          // On web the recorder returns a blob URL (not a file path); fetch
+          // its bytes over HTTP. On native read the temp file directly.
+          final bytes = kIsWeb
+              ? (await http.get(Uri.parse(path))).bodyBytes
+              : await File(path).readAsBytes();
           final dur = _recStart == null
               ? null
               : DateTime.now().difference(_recStart!).inSeconds;
@@ -178,46 +184,37 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       }
       return;
     }
-    await _voiceChoiceSheet();
+    await _startRecording();
   }
 
-  /// Bottom sheet: Record in-app OR attach an audio file.
-  Future<void> _voiceChoiceSheet() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.mic),
-              title: const Text('Record voice note'),
-              subtitle: const Text('Up to 60 seconds'),
-              onTap: () => Navigator.of(ctx).pop('record'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_file),
-              title: const Text('Attach audio file'),
-              onTap: () => Navigator.of(ctx).pop('attach'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'record') await _startRecording();
-    if (choice == 'attach') await _pickVoiceFile();
+  void _voiceUnavailableMsg() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content:
+            Text('Recording not available here — tap "Attach audio file" instead.')));
   }
 
   Future<void> _startRecording() async {
     try {
       final ok = await _recorder.hasPermission();
       if (!ok) {
+        // No mic permission: on web we cannot record — tell the user to attach.
+        if (kIsWeb) {
+          _voiceUnavailableMsg();
+          return;
+        }
         await _pickVoiceFile();
         return;
       }
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/edumid_voice_note.m4a';
+      // On web, record ignores the path (MediaRecorder blob); path_provider is
+      // unavailable there, so skip getTemporaryDirectory entirely.
+      final String path;
+      if (kIsWeb) {
+        path = 'voice-note.m4a';
+      } else {
+        final dir = await getTemporaryDirectory();
+        path = '${dir.path}/edumid_voice_note.m4a';
+      }
       await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc),
           path: path);
       if (!mounted) return;
@@ -230,7 +227,11 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         if (mounted && _recording) _toggleRecord();
       });
     } catch (_) {
-      // Recording unavailable on this platform → pick an audio file instead.
+      // Recording unavailable on this platform → tell user, don't silently open a picker.
+      if (kIsWeb) {
+        _voiceUnavailableMsg();
+        return;
+      }
       await _pickVoiceFile();
     }
   }
@@ -698,7 +699,12 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         else ...[
           for (final v in voice) _attachmentPill(cs, _attachments.indexOf(v)),
           PrActionChip('Record again', icon: Icons.replay, onTap: _toggleRecord),
+          PrActionChip('Attach audio file', icon: Icons.attach_file,
+              onTap: _pickVoiceFile),
         ],
+        const SizedBox(height: 8),
+        if (voice.isEmpty)
+          _attachButton(cs, 'Attach audio file', Icons.attach_file, _pickVoiceFile),
       ],
     );
   }
