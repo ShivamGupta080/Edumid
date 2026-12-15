@@ -1586,6 +1586,12 @@ export class SchoolDataService {
 
   /** GET /school/attendance-trend — day-by-day present/absent/late for the school. */
   async attendanceTrend(user: AuthedUser, days: number) {
+    // D-82 (security, D-75 class): this is a SCHOOL-WIDE aggregate. The route is
+    // `@RequireScope('client')`-only, and every client-scoped role (student,
+    // parent, driver) carries that claim — so the service must gate the ROLE.
+    // Intended caller: the coordinator app's attendance chart
+    // (`lib/coordinator/coordinator_screens.dart`).
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const n = Math.min(Number(days) || 14, 60);

@@ -19,6 +19,40 @@ import {
 const SCHOOL_WIDE_ROLES = new Set(['school_admin', 'super_principal', 'vice_principal', 'admin']);
 
 /**
+ * D-82: roles whose attendance READ is school-wide. `school_coordinator` belongs
+ * here for READS ONLY — the coordinator app's attendance tiles are a school-wide
+ * view (coordinator_screens.dart sums every class), and the coordinator holds no
+ * `user_classes` rows (those are written for `teacher` only), so the
+ * assigned-classes path would hand it a fabricated zero. Write authority stays
+ * governed by SCHOOL_WIDE_ROLES, so the coordinator can still only mark the
+ * classes it is assigned (C16/C34 unchanged).
+ */
+const SCHOOL_WIDE_READ_ROLES = new Set([...SCHOOL_WIDE_ROLES, 'school_coordinator']);
+
+
+/**
+ * D-82 (security, D-75 class): roles that hold ANY attendance surface at all.
+ * The attendance reads used to be `@RequireScope('client')`-only in the
+ * controller and class-filtered (never role-gated) in the service, so an
+ * end-recipient token — student, parent, driver — that carries a `client` claim
+ * and owns NO user_classes rows fell through to a NULL class filter and read the
+ * SCHOOL-WIDE per-class present/absent/late summary. The attendance surface
+ * belongs to the school office, the class/subject teacher (assigned classes) and
+ * the staff member marking the gate; end recipients never read it. Own-row
+ * student/parent attendance is served elsewhere, not by this module.
+ */
+const ATTENDANCE_READ_ROLES = new Set([
+  'school_admin',
+  'super_principal',
+  'vice_principal',
+  'admin',
+  'school_coordinator',
+  'teacher',
+  'staff',
+]);
+
+
+/**
  * Attendance (C16/C34, PRS §15.3 + §17 data model).
  *
  * Rules implemented EXACTLY as approved:
@@ -66,6 +100,32 @@ export class AttendanceService {
   private isSchoolWide(user: AuthedUser): boolean {
     return SCHOOL_WIDE_ROLES.has(user?.role ?? '');
   }
+
+  /**
+   * D-82: whether the caller's attendance READ covers the whole school (adds the
+   * coordinator to the write-authority set — see SCHOOL_WIDE_READ_ROLES).
+   */
+  private isSchoolWideRead(user: AuthedUser): boolean {
+    return SCHOOL_WIDE_READ_ROLES.has(user?.role ?? '');
+  }
+
+  /**
+   * D-82: deny BEFORE any query — only a role with an attendance surface may read
+   * attendance (no id/existence oracle, and no school-wide fallback for a role
+   * that has no markable classes). `super_admin` (platform owner) is admitted but
+   * is not school-wide here: without a client claim it still gets the pre-existing
+   * NO_CLIENT_SCOPE, exactly as before this fix.
+   */
+  private assertAttendanceReader(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (!user || !ATTENDANCE_READ_ROLES.has(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only school staff roles may read attendance',
+      });
+    }
+  }
+
 
   /**
    * Classes the caller may act on (C16/C34). School-wide roles → every class of
@@ -206,6 +266,7 @@ export class AttendanceService {
    * not assigned to them).
    */
   async bulkMark(user: AuthedUser, dto: BulkMarkDto) {
+    this.assertAttendanceReader(user);
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!Array.isArray(dto.marks) || dto.marks.length === 0) {
@@ -253,7 +314,7 @@ export class AttendanceService {
        SELECT $1, s.id, $2, $3::date, $4, x.status, $5, now()
          FROM unnest($6::uuid[], $7::varchar[]) AS x(student_id, status)
          JOIN students s ON s.id = x.student_id
-       ON CONFLICT (student_id, att_date, COALESCE(period, -1)) DO UPDATE
+       ON CONFLICT (student_id, att_date, COALESCE(period, -1)) WHERE deleted_at IS NULL DO UPDATE
          SET status = EXCLUDED.status,
              marked_by = EXCLUDED.marked_by,
              marked_at = now(),
@@ -282,10 +343,17 @@ export class AttendanceService {
    * C16). A class_id filter outside the caller's scope is ignored (empty-not-leak).
    */
   async summary(user: AuthedUser, query: AttendanceSummaryQuery) {
+    this.assertAttendanceReader(user);
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
     const markable = await this.resolveMarkableClasses(user, clientId);
+    // D-82: a role WITH an attendance surface but NO markable classes (an
+    // unassigned teacher, per C16) must NOT fall through to a NULL class filter —
+    // that would return every class of the school. Empty set → honest-empty.
+    if (!this.isSchoolWideRead(user) && markable.length === 0) {
+      return { data: { scope: 'assigned_classes', att_date: query.att_date ?? null, date_from: query.date_from ?? null, date_to: query.date_to ?? null, classes: [] } };
+    }
     const classFilter = query.class_id && markable.includes(query.class_id) ? query.class_id : null;
 
     const dateConditions: string[] = [];
@@ -305,6 +373,12 @@ export class AttendanceService {
     if (classFilter) {
       values.push(classFilter);
       dateConditions.push(`a.class_id = $${values.length}`);
+    } else if (!this.isSchoolWideRead(user)) {
+      // D-82: a scoped caller (teacher/staff) reads ONLY the classes assigned to
+      // them. Before this the NULL filter returned every class of the school — the
+      // actual leak (the role gate alone would not have closed it).
+      values.push(markable);
+      dateConditions.push(`a.class_id = ANY($${values.length}::uuid[])`);
     }
     // Tenant guard is repeated inside the WHERE so a summary can never leak
     // another school's rows even if a class id slipped through.
@@ -326,7 +400,7 @@ export class AttendanceService {
 
     return {
       data: {
-        scope: this.isSchoolWide(user) ? 'school' : 'assigned_classes',
+        scope: this.isSchoolWideRead(user) ? 'school' : 'assigned_classes',
         att_date: query.att_date ?? null,
         date_from: query.date_from ?? null,
         date_to: query.date_to ?? null,
