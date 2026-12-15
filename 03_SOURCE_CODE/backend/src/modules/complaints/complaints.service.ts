@@ -88,6 +88,25 @@ export class ComplaintsService {
   }
 
   /**
+   * D-79: the non-manager READ filter (`raised_by = caller`). Returns null for a
+   * school-management role / Super Admin — null means "no filter", i.e. the whole
+   * school ledger. A missing or malformed caller id is rejected 403 rather than
+   * degraded to the NULL sentinel (which would fail OPEN) or handed to pg as a
+   * non-UUID (`22P02` → 500, the malformed-id guard class).
+   */
+  private ownRowFilter(user: AuthedUser): string | null {
+    if (user?.role === 'super_admin' || this.isSchoolRep(user)) return null;
+    const sub = user?.sub;
+    if (!sub || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sub)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'A complaint read requires a school-management role or the raiser (C44)',
+      });
+    }
+    return sub;
+  }
+
+  /**
    * C37 confirm-resolution gate (owner permission spec, 2026-12-14, item 1):
    * the complainant (the person who RAISED the complaint — ANY role), an
    * authorised school representative, or Super Admin may confirm resolution.
@@ -207,10 +226,18 @@ export class ComplaintsService {
    * GET /complaints — the caller's OWN school complaints, newest first, with
    * category, priority, SLA fields and an `overdue` boolean (C44: past the
    * resolution deadline and not yet resolved/closed).
+   *
+   * D-79 (security): a school-management role (or Super Admin) sees the whole
+   * school ledger; EVERY other role — student, parent, teacher, staff, driver —
+   * sees ONLY the complaints it raised. `detail()` already enforced that rule
+   * through `loadOwn`; this list did not, so any client-scoped token could read
+   * every complaint's `detail` body. A NULL sentinel ($2) expresses "no filter"
+   * so the school-wide path needs no dynamic WHERE.
    */
   async list(user: AuthedUser) {
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const ownRaisedBy = this.ownRowFilter(user);
     const r = await this.pool.query(
       `SELECT c.id, c.subject, c.detail, c.status, c.priority, c.created_at,
               c.category_id, cc.name AS category_name,
@@ -222,8 +249,9 @@ export class ComplaintsService {
          FROM complaints c
          LEFT JOIN complaint_categories cc ON cc.id = c.category_id
         WHERE c.client_id = $1 AND c.deleted_at IS NULL
+          AND ($2::uuid IS NULL OR c.raised_by = $2)
         ORDER BY c.created_at DESC`,
-      [clientId],
+      [clientId, ownRaisedBy],
     );
     return { data: r.rows.map((c) => this.project(c)) };
   }
@@ -231,6 +259,12 @@ export class ComplaintsService {
   /**
    * GET /complaints/:id — detail + the complaint_events history (C37 audit,
    * C56 reopen history). Tenant-scoped: a foreign id → 404.
+   *
+   * D-79 (security): tenant scope alone was NOT enough — any client-scoped role
+   * could read any complaint of its own school, including another raiser's
+   * `detail` and the full event history (manager notes). Same own-row rule as
+   * list(): a manager reads any complaint of the school, everyone else only the
+   * complaint it raised (404 otherwise — empty-not-leak, no id oracle).
    */
   async detail(user: AuthedUser, complaintId: string) {
     // UUID-format guard (empty-not-leak convention, same as loadOwn below):
@@ -241,6 +275,7 @@ export class ComplaintsService {
     }
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
+    const ownRaisedBy = this.ownRowFilter(user);
 
     const r = await this.pool.query(
       `SELECT c.id, c.subject, c.detail, c.status, c.priority, c.created_at,
@@ -254,8 +289,9 @@ export class ComplaintsService {
                  AND c.status NOT IN ('resolved','closed')) AS overdue
          FROM complaints c
          LEFT JOIN complaint_categories cc ON cc.id = c.category_id
-        WHERE c.id = $1 AND c.client_id = $2 AND c.deleted_at IS NULL`,
-      [complaintId, clientId],
+        WHERE c.id = $1 AND c.client_id = $2 AND c.deleted_at IS NULL
+          AND ($3::uuid IS NULL OR c.raised_by = $3)`,
+      [complaintId, clientId, ownRaisedBy],
     );
     const c = r.rows[0];
     if (!c) throw new NotFoundException({ code: 'COMPLAINT_NOT_FOUND' });
@@ -450,6 +486,17 @@ export class ComplaintsService {
    * will act on.
    */
   async slaReport(user: AuthedUser) {
+    // D-79 (security): a school-wide SLA aggregate + the escalation notes that
+    // managers write into complaint_events is a MANAGEMENT read. It has no
+    // non-manager consumer (mobile/web only use POST /complaints), so the route
+    // is gated on the TASK-1 management set (+ Super Admin) — a student, parent,
+    // teacher, staff or driver caller is 403 NOT_AUTHORISED.
+    if (!(user?.role === 'super_admin' || this.isSchoolRep(user))) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only a school management role may read the school-wide SLA report (C44)',
+      });
+    }
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 

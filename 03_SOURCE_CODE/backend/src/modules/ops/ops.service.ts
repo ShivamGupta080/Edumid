@@ -67,6 +67,27 @@ export class OpsService {
     return user?.role === 'super_admin';
   }
 
+  /**
+   * D-79 (security): the C44 SLA ledger and its pause/resume timers are a
+   * school-MANAGEMENT surface. The ops controller carries no scope decorator
+   * (C51 precedent), so without this gate every authenticated school token — a
+   * student, a parent, a teacher — could read the school-wide ledger including
+   * `escalation_history`, and stop any complaint's SLA clock. Super Admin
+   * bypasses per C1. No shipped non-manager caller exists for these routes.
+   */
+  private static readonly SLA_MANAGE_ROLES = [
+    'school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator',
+  ] as const;
+
+  private assertSlaManager(user: AuthedUser): void {
+    if (this.isSuperAdmin(user)) return;
+    if (user && (OpsService.SLA_MANAGE_ROLES as readonly string[]).includes(user.role)) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: 'Only a school management role may manage the C44 SLA ledger (C44)',
+    });
+  }
+
   /** C46/C47: authorised Production Manager (super_admin bypass per C1). */
   private isProductionManager(user: AuthedUser): boolean {
     return user?.role === 'production_manager' || this.isSuperAdmin(user);
@@ -165,6 +186,7 @@ export class OpsService {
    * reason is rejected: C44 forbids pausing without a recorded reason.
    */
   async pauseSla(user: AuthedUser, complaintId: string, dto: PauseSlaDto) {
+    this.assertSlaManager(user);
     const complaint = await this.loadOwnComplaint(user, complaintId);
     if (!dto.reason || !dto.reason.trim()) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'reason is required to pause the SLA clock (C44)' });
@@ -185,6 +207,7 @@ export class OpsService {
 
   /** POST /ops/complaints/:id/sla/resume — resume a paused C44 timer. */
   async resumeSla(user: AuthedUser, complaintId: string, dto: ResumeSlaDto) {
+    this.assertSlaManager(user);
     const complaint = await this.loadOwnComplaint(user, complaintId);
     const state = await this.loadOrCreateSlaState(complaintId, complaint.response_by, complaint.resolution_by);
     if (!state.paused_at) {
@@ -280,6 +303,7 @@ export class OpsService {
    * complaint_sla_state timers/escalation JSONB and joins the base complaint.
    */
   async slaReport(user: AuthedUser) {
+    this.assertSlaManager(user);
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
