@@ -109,6 +109,8 @@ export class SchoolDataController {
    * GET /school/tracking/exceptions — G5 (spec §9#10): exception queue —
    * reported issues (missing/damaged/misprinted) + open reprint requests for
    * the caller's own school's projects. Client-scoped, read-only.
+   * D-85: the queue is school-wide, so the service also gates the ROLE
+   * (school authority set) — `report.view_scoped` alone is held by teacher/staff.
    */
   @Get('tracking/exceptions')
   @RequireScope('client')

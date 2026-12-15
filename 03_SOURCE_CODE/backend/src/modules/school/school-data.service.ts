@@ -595,6 +595,15 @@ export class SchoolDataService {
    * Client-scoped, read-only. Never exposes another school's data.
    */
   async trackingExceptions(user: AuthedUser) {
+    // D-85 (security, D-84/D-82 class): the payload is the SCHOOL-WIDE exception
+    // + reprint queue — reported issues with `student_name`, `tracking_no`,
+    // `order_no`, `project_name` and `school_name` (up to 200 rows) plus every
+    // open reprint request. The route is `@RequireScope('client')` +
+    // `@RequirePermission('report.view_scoped')`, a key teacher and staff also
+    // hold, and the service applied only a CAMPUS filter. No shipped caller
+    // reads this route (grep: zero hits in mobile/lib and web/src), so the
+    // deny-by-default school-wide read set is used, as in D-82/D-84.
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const issues = await this.pool.query(
       `SELECT dr.id, dr.issue_type, dr.note, dr.actor_id, dr.created_at,

@@ -214,6 +214,18 @@ describe('SchoolDataService write-guards (TASK-1)', () => {
       }
     });
 
+    it('the tracking exception queue carries the same gate and denies before any query', async () => {
+      for (const u of [teacher, staff]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        await expect(svc.trackingExceptions(u as any)).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        expect(calls.length).toBe(0);
+      }
+    });
+
     it('Principal / Super Principal / Owner / Vice Principal / Coordinator keep the school-wide read', async () => {
       for (const u of [principal, superPrincipal, owner, vp, coordinator]) {
         const { pool, calls } = mockPool(campusHandlers());
