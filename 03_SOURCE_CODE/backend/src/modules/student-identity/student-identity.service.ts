@@ -35,13 +35,61 @@ export class StudentIdentityService {
     private readonly cards: CardsService,
   ) {}
 
+  /**
+   * Roles that may read ANOTHER student's ID card / PDF / .vcf by id (C28).
+   * A parent is NOT in this set — a parent is limited to their own wards.
+   *
+   * NOTE: `admin` / `super_admin` are listed for parity with the D-88 gate in
+   * `student/student.service.ts`, but they are inert here: every route on this
+   * module resolves through `resolveClient()` and `resolveStudentId()` returns
+   * null when the caller has no client, so a platform user gets 404. Do not
+   * "fix" that by dropping the client guard — it would open a cross-school read.
+   */
+  private static readonly CROSS_READ_ROLES = [
+    'school_admin',
+    'super_principal',
+    'admin',
+    'vice_principal',
+  ];
+
   /** Resolve the student a caller may view, strictly within their own client. */
   private async resolveStudentId(user: AuthedUser, requested?: string): Promise<string | null> {
     if (!user?.client) return null;
     const cid = user.client;
     if (requested) {
-      // A non-student (Principal/teacher/staff) may view any student in their school.
+      // D-90: this branch authorises a read of SOMEONE ELSE's record, so the
+      // caller's ROLE decides — tenant membership alone is not authority.
+      //  • a student → only their own record (never another student);
+      //  • a parent   → only their own wards (phone match on
+      //    `students.custom_fields->>'parent_phone'`, the same predicate
+      //    `parent/wards` uses — the ONLY parent↔child link in the schema);
+      //  • school authority roles → any student of their own school;
+      //  • everyone else (teacher / staff / driver / coordinator) → 403,
+      //    thrown BEFORE the id-format guard and any query so a refused role
+      //    cannot probe id existence (no id oracle).
       if (user.role === 'student') return null; // a student cannot view another student
+      if (user.role === 'parent') {
+        if (!isUuid(requested)) return null; // garbage id → 404, never a PG 500
+        const w = await this.pool.query(
+          `SELECT s.id FROM students s
+             JOIN users u ON u.id = $3
+            WHERE s.id = $1 AND s.client_id = $2 AND s.deleted_at IS NULL
+              AND NULLIF(u.phone, '') IS NOT NULL
+              AND s.custom_fields->>'parent_phone' = u.phone`,
+          [requested, cid, user.sub],
+        );
+        return w.rows[0]?.id ?? null;
+      }
+      if (
+        user.role !== 'super_admin' &&
+        !StudentIdentityService.CROSS_READ_ROLES.includes(user.role ?? '')
+      ) {
+        throw new ForbiddenException({
+          code: 'NOT_AUTHORISED',
+          message:
+            'Reading another student\'s ID card is limited to the Principal, Vice Principal, Super Principal or platform Admin (C28)',
+        });
+      }
       if (!isUuid(requested)) return null; // garbage id → 404, never a PG 500
       const r = await this.pool.query(
         `SELECT id FROM students WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL`,
