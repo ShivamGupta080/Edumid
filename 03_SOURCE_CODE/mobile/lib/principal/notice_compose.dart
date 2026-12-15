@@ -5,13 +5,13 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
+import 'voice_stub.dart' if (dart.library.js_interop) 'voice_web.dart';
 import 'principal_widgets.dart';
 
 /// Full-screen Add Notice compose (PR21) — matches the prototype quick-action
@@ -26,7 +26,8 @@ class NoticeComposeScreen extends StatefulWidget {
   State<NoticeComposeScreen> createState() => _NoticeComposeScreenState();
 }
 
-class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
+class _NoticeComposeScreenState extends State<NoticeComposeScreen>
+    with SingleTickerProviderStateMixin {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _recorder = AudioRecorder();
@@ -40,6 +41,11 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   bool _busy = false;
   bool _classLoading = true;
   DateTime? _recStart;
+  Timer? _recTicker;
+  int _recElapsed = 0;
+  bool _tts = false;
+  final _ttsText = TextEditingController();
+  late final AnimationController _pulseCtrl;
   final List<Map<String, dynamic>> _attachments = [];
 
   // PR21 full targeting — full_school | class | student | teacher | staff.
@@ -55,14 +61,19 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   @override
   void initState() {
     super.initState();
+    _pulseCtrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 700));
     _loadClasses();
   }
 
   @override
   void dispose() {
+    _recTicker?.cancel();
+    _pulseCtrl.dispose();
     _title.dispose();
     _body.dispose();
     _targetSearch.dispose();
+    _ttsText.dispose();
     _recorder.dispose();
     super.dispose();
   }
@@ -163,13 +174,16 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         path = null;
       }
       if (!mounted) return;
+      _recTicker?.cancel();
+      _pulseCtrl.stop();
       setState(() => _recording = false);
       if (path != null) {
         try {
           // On web the recorder returns a blob URL (not a file path); fetch
-          // its bytes over HTTP. On native read the temp file directly.
+          // its bytes via the browser fetch API (XHR cannot fetch blob: URLs).
+          // On native read the temp file directly.
           final bytes = kIsWeb
-              ? (await http.get(Uri.parse(path))).bodyBytes
+              ? await fetchBlobBytes(path)
               : await File(path).readAsBytes();
           final dur = _recStart == null
               ? null
@@ -192,6 +206,25 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content:
             Text('Recording not available here — tap "Attach audio file" instead.')));
+  }
+
+  void _handleSpeak(String text) {
+    if (text.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Type something to speak.')));
+      return;
+    }
+    if (!ttsSupported) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Text-to-speech is available in the web app (demo).')));
+      return;
+    }
+    try {
+      speakTts(text);
+    } catch (_) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Speech not supported here.')));
+    }
   }
 
   Future<void> _startRecording() async {
@@ -221,7 +254,13 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       setState(() {
         _recording = true;
         _recStart = DateTime.now();
+        _recElapsed = 0;
       });
+      _recTicker?.cancel();
+      _recTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted && _recording) setState(() => _recElapsed++);
+      });
+      _pulseCtrl.repeat(reverse: true);
       // Auto-stop at 60s (prototype: "up to 60 sec").
       Future.delayed(const Duration(seconds: 60), () {
         if (mounted && _recording) _toggleRecord();
@@ -672,19 +711,28 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Icon(_recording ? Icons.stop : Icons.mic,
-                        color: _recording ? cs.error : cs.primary),
+                    ScaleTransition(
+                      scale: Tween(begin: 0.9, end: 1.2).animate(_pulseCtrl),
+                      child: Icon(_recording ? Icons.stop : Icons.mic,
+                          color: _recording ? cs.error : cs.primary),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_recording ? 'Recording… tap to stop' : 'Tap to record voice note',
+                          Text(
+                              _recording
+                                  ? 'Recording… ${_recElapsed}s — tap to stop'
+                                  : 'Tap to record voice note',
                               style: TextStyle(
                                   fontSize: M3Type.listSub,
                                   fontWeight: FontWeight.w600,
                                   color: cs.onSurface)),
-                          Text('Plays when the user answers · up to 60 sec',
+                          Text(
+                              _recording
+                                  ? 'Listening · tap stop to attach'
+                                  : 'Plays when the user answers · up to 60 sec',
                               style: TextStyle(
                                   fontSize: M3Type.tiny,
                                   color: cs.onSurfaceVariant)),
@@ -705,6 +753,36 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         const SizedBox(height: 8),
         if (voice.isEmpty)
           _attachButton(cs, 'Attach audio file', Icons.attach_file, _pickVoiceFile),
+        const SizedBox(height: 12),
+        // Text-to-speech: type the message and read it aloud (web demo).
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _tts,
+          onChanged: (v) => setState(() => _tts = v),
+          title: Text('Text to speech',
+              style: TextStyle(
+                  fontSize: M3Type.small, fontWeight: FontWeight.w600)),
+          subtitle: Text('Type the message — we speak it aloud',
+              style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          secondary: Icon(Icons.record_voice_over, color: cs.primary, size: 20),
+        ),
+        if (_tts) ...[
+          TextField(
+            controller: _ttsText,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: 'Type the voice message…',
+              border: const OutlineInputBorder(),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+          const SizedBox(height: 8),
+          PrActionChip('Speak aloud', icon: Icons.volume_up,
+              onTap: () => _handleSpeak(_ttsText.text)),
+        ],
       ],
     );
   }
