@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DB_POOL } from '../db/db.module';
 import { AuthedUser } from '../../common/guards/auth.guard';
@@ -10,9 +10,31 @@ import { AuthedUser } from '../../common/guards/auth.guard';
  * (Orders, Quotes/Requests, Delivery, Formset). Invoices/Reprints/Catalog/
  * Notifications are already served by their own modules.
  */
+/**
+ * D-78: `@RequireScope('client')` alone admitted EVERY client-scoped role to the
+ * school's commercial surface. The allow-lists come from the CALLER MATRIX, not
+ * from a neighbouring module's set: the Principal/Owner apps read all of it, and
+ * `school_coordinator`'s track-only screens read orders + deliveries (never the
+ * quotes/pricing and never the form definitions, which the Principal owns).
+ */
+const COMMERCE_PRINCIPAL_ROLES = new Set(['school_admin', 'super_principal', 'admin', 'super_admin']);
+const COMMERCE_READ_ROLES = new Set(['school_admin', 'super_principal', 'admin', 'super_admin', 'school_coordinator']);
+
 @Injectable()
 export class CommerceService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /**
+   * Role gate for every commerce operation. Placed BEFORE `resolveClient()` so an
+   * unauthorised caller is denied by ROLE, never by an id/scope answer.
+   */
+  private assertCommerceRole(user: AuthedUser, allowed: Set<string>, action: string): void {
+    if (user && allowed.has(user.role)) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: `Only a school authority may ${action}`,
+    });
+  }
 
   private async resolveClient(user: AuthedUser): Promise<string | null> {
     if (!user?.client) return null;
@@ -25,6 +47,7 @@ export class CommerceService {
 
   /** GET /client/orders — print_orders of the caller's own school. */
   async orders(user: AuthedUser) {
+    this.assertCommerceRole(user, COMMERCE_READ_ROLES, 'read the school orders');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -54,6 +77,8 @@ export class CommerceService {
 
   /** GET /client/quotes — quotes of the caller's own school. */
   async quotes(user: AuthedUser) {
+    // Pricing — only the Principal/Owner apps consume quotes (D-78 caller matrix).
+    this.assertCommerceRole(user, COMMERCE_PRINCIPAL_ROLES, 'read the school quotes');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -83,6 +108,7 @@ export class CommerceService {
 
   /** GET /client/shipments — deliveries of the caller's own school. */
   async shipments(user: AuthedUser) {
+    this.assertCommerceRole(user, COMMERCE_READ_ROLES, 'read the school deliveries');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -120,6 +146,7 @@ export class CommerceService {
 
   /** GET /forms — form definitions of the caller's own school. */
   async forms(user: AuthedUser) {
+    this.assertCommerceRole(user, COMMERCE_PRINCIPAL_ROLES, 'read the school form definitions');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -144,6 +171,8 @@ export class CommerceService {
    * per-client upsert into form_settings (unique client_id).
    */
   async saveForms(user: AuthedUser, settings: unknown) {
+    // D-78: a WRITE to school-wide form definitions — Principal-owned.
+    this.assertCommerceRole(user, COMMERCE_PRINCIPAL_ROLES, 'change the school form definitions');
     const clientId = await this.resolveClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
