@@ -29,9 +29,34 @@ export class GateScanDto {
   @IsOptional() @IsString() gate?: string;
 }
 
+/**
+ * D-75: the roles that may perform a STAFF-module operation (a gate scan, the
+ * school wallet read, a route boarding manifest). TASK-1 (owner permission
+ * spec, 2026-12-14) already used this set for gate scans; the two school-wide
+ * READS below were left with only `@RequireScope('client')`, which every
+ * client-scoped role satisfies — a `student` / `parent` / `teacher` token could
+ * read the school's prepaid wallet balance and the whole 500-student roster.
+ * One policy for the module, enforced server-side in one helper.
+ */
+const STAFF_OPERATION_ROLES = new Set(['staff', 'school_admin', 'super_principal', 'admin']);
+
 @Injectable()
 export class StaffService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /**
+   * Role gate for every staff-module operation. Placed BEFORE any query so an
+   * unauthorised caller cannot use the endpoint as an id/existence oracle.
+   * `super_admin` (platform Owner) is allowed for oversight, matching TASK-1.
+   */
+  private assertStaffOperation(user: AuthedUser, action: string) {
+    if (user && STAFF_OPERATION_ROLES.has(user.role)) return;
+    if (user?.role === 'super_admin') return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: `Only staff or a school authority may ${action}`,
+    });
+  }
 
   /** The staff member's school. */
   private async assertClient(user: AuthedUser): Promise<string | null> {
@@ -72,6 +97,7 @@ export class StaffService {
 
   /** GET /staff/wallet — the school's prepaid wallet (real `wallets` table). */
   async wallet(user: AuthedUser) {
+    this.assertStaffOperation(user, 'read the school wallet (D-75)');
     const clientId = await this.assertClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
@@ -115,7 +141,7 @@ export class StaffService {
     // STAFF / school-authority operation. A Student / Parent / Teacher /
     // Coordinator / Driver caller is 403 (previously only @RequireScope('client')
     // + assertClient gated it — any client-scoped role could scan).
-    if (!user || !['staff', 'school_admin', 'super_principal', 'admin'].includes(user.role)) {
+    if (!user || !STAFF_OPERATION_ROLES.has(user.role)) {
       if (user?.role !== 'super_admin') {
         throw new ForbiddenException({
           code: 'NOT_AUTHORISED',
@@ -178,6 +204,7 @@ export class StaffService {
    * Boarding status is a stub. C28: identification fields only.
    */
   async busManifest(user: AuthedUser, routeId: string) {
+    this.assertStaffOperation(user, 'read a route boarding manifest (D-75)');
     const clientId = await this.assertClient(user);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
 
