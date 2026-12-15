@@ -78,4 +78,44 @@ describe('TransportService write-guards (TASK-1)', () => {
       catch (e: any) { expect(e).not.toBeInstanceOf(ForbiddenException); expect((e as any)?.response?.code).not.toBe('NOT_AUTHORISED'); }
     }
   });
+
+  /**
+   * D-80: the two SCHOOL-WIDE READS (driver registry + GPS map) were scope-only.
+   * The gate must run BEFORE any query (no id/existence oracle) and BEFORE the
+   * C75 kill switch (a forbidden caller must not learn the GPS feature state).
+   */
+  describe('D-80 — school-wide READ gates', () => {
+    const vp = { sub: 'u-vp', role: 'vice_principal', vendor: null, client: c1 };
+
+    it('drivers — Student/Parent/Teacher/Coordinator/Staff/Driver are 403 with ZERO queries', async () => {
+      const svc = new TransportService(pool);
+      for (const u of [...forbidden, driver]) {
+        pool.query.mockClear();
+        await expect(svc.drivers(u as any)).rejects.toMatchObject({ status: 403, response: { code: 'NOT_AUTHORISED' } });
+        expect(pool.query).not.toHaveBeenCalled();
+      }
+    });
+
+    it('locations — Student/Parent/Teacher/Coordinator/Staff/Driver are 403 with ZERO queries', async () => {
+      const svc = new TransportService(pool);
+      for (const u of [...forbidden, driver]) {
+        pool.query.mockClear();
+        await expect(svc.locations(u as any)).rejects.toMatchObject({ status: 403, response: { code: 'NOT_AUTHORISED' } });
+        expect(pool.query).not.toHaveBeenCalled();
+      }
+    });
+
+    it('drivers/locations — Principal, Vice Principal, Owner pass the gate', async () => {
+      const svc = new TransportService(pool);
+      for (const u of [admin, vp, superadmin]) {
+        for (const call of [
+          () => svc.drivers(u as any),
+          () => svc.locations(u as any),
+        ]) {
+          try { await call(); }
+          catch (e: any) { expect(e).not.toBeInstanceOf(ForbiddenException); expect((e as any)?.response?.code).not.toBe('NOT_AUTHORISED'); }
+        }
+      }
+    });
+  });
 });

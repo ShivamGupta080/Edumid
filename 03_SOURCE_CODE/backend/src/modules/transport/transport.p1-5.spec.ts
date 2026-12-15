@@ -188,8 +188,16 @@ describe('TransportService — P1-5 driver trip lifecycle + GPS gate', () => {
 
   it('locations: 403 LIVE_LOCATION_DISABLED when the platform setting is OFF by default (no row)', async () => {
     delete state.liveLocationEnabled;
-    await expect(service.locations(driverUser))
+    // D-80: the READ is now school-authority only, so the kill switch is pinned
+    // through an AUTHORITY caller (a driver is refused earlier by the role gate).
+    await expect(service.locations(adminUser))
       .rejects.toMatchObject({ status: 403, response: { code: 'LIVE_LOCATION_DISABLED' } });
+  });
+
+  it('locations: a DRIVER is refused by the D-80 role gate before the kill switch is consulted', async () => {
+    delete state.liveLocationEnabled;
+    await expect(service.locations(driverUser))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_AUTHORISED' } });
   });
 
   it('report: a Super Admin is ALSO blocked while the switch is OFF (no bypass — until C75 approval is documented)', async () => {

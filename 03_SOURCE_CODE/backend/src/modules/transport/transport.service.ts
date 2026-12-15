@@ -45,6 +45,14 @@ export interface AssignStudentDto {
 /** The current driver-consent notice version (safeguard 1: consent is version-scoped). */
 const CONSENT_NOTICE_VERSION = 'v1';
 
+/**
+ * D-80: roles allowed to read the SCHOOL-WIDE transport surfaces (driver registry +
+ * GPS map). ONE set for both reads so the module cannot drift into two policies —
+ * the same lesson D-75 applied to the staff module. super_admin is handled by an
+ * explicit bypass in `assertTransportReader` (platform oversight).
+ */
+const TRANSPORT_READ_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal'];
+
 /** A tenant-scoped query handle: the ScopeGuard's dedicated client (RLS GUCs set) or the pool. */
 type Db = Pool | PoolClient;
 
@@ -121,6 +129,31 @@ export class TransportService {
       throw new ForbiddenException({
         code: 'NOT_AUTHORISED',
         message: 'Only a driver or a school authority may report transport location (TASK-1)',
+      });
+    }
+  }
+
+  /**
+   * D-80: the two SCHOOL-WIDE transport READS (the driver registry + the GPS map)
+   * are school-authority surfaces, not "own row" reads. Caller matrix:
+   *   - mobile school_app.dart (the shell BOTH the Principal and the Vice Principal
+   *     app render) → transportDrivers(), and its TransportScreen → LiveTrackingScreen
+   *     → transportLocations()
+   *   - principal_app.dart / owner_screens.dart → drivers;
+   *     principal_live_tracking.dart / owner_screens.dart → locations
+   *   - the driver app honest-blocks both (its own row is GET /transport/driver/me),
+   *     the parent bus read is GET /parent/transport, the staff checklist is
+   *     GET /staff/bus-manifest/:routeId — none of them touch these routes.
+   * So student / parent / teacher / staff / coordinator / driver → 403. super_admin
+   * bypasses for platform oversight, exactly as the write gates above. The set is
+   * deliberately the same four roles as attendance.service.ts SCHOOL_WIDE_ROLES.
+   */
+  private assertTransportReader(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (!user || !TRANSPORT_READ_ROLES.includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only a school authority may read the school transport registry / live map (D-80)',
       });
     }
   }
@@ -537,6 +570,7 @@ export class TransportService {
    */
   async locations(user: AuthedUser, reqDb?: PoolClient) {
     const db: Db = reqDb ?? this.pool;
+    this.assertTransportReader(user); // D-80: role gate FIRST — 403 outranks the kill switch (no feature-state oracle)
     await this.assertLiveLocationEnabled(db); // C75 kill switch — map poll returns nothing while OFF (item 5)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
@@ -559,6 +593,7 @@ export class TransportService {
    */
   async drivers(user: AuthedUser, reqDb?: PoolClient) {
     const db: Db = reqDb ?? this.pool;
+    this.assertTransportReader(user); // D-80: school-wide registry — role gate before any query (no id oracle)
     const clientId = await this.resolveClient(user, db);
     if (!clientId) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await db.query(
