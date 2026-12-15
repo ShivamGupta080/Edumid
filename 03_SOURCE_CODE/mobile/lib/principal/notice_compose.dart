@@ -41,6 +41,15 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   DateTime? _recStart;
   final List<Map<String, dynamic>> _attachments = [];
 
+  // PR21 full targeting — full_school | class | student | teacher | staff.
+  String _targetMode = 'full_school';
+  List<dynamic> _students = const [];
+  List<dynamic> _teachers = const [];
+  List<dynamic> _staff = const [];
+  bool _studentsLoading = false;
+  bool _teachersLoading = false;
+  bool _staffLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -112,7 +121,9 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   Future<void> _pickPdf() async {
     try {
       final res = await FilePicker.platform.pickFiles(
-          type: FileType.custom, allowedExtensions: ['pdf']);
+          type: FileType.custom,
+          allowedExtensions: ['pdf'],
+          withData: true);
       if (res == null ||
           res.files.isEmpty ||
           res.files.first.bytes == null) {
@@ -128,8 +139,9 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
     }
   }
 
-  /// Voice note: record on mobile (60s cap); fall back to picking an audio file
-  /// where recording is unavailable (e.g. web).
+  /// Voice note: tapping offers a choice — record in-app (60s cap) OR attach an
+  /// audio file. Recording is the default where available; on platforms where
+  /// it is unavailable (e.g. web) the choice falls back to attaching a file.
   Future<void> _toggleRecord() async {
     if (_recording) {
       String? path;
@@ -156,10 +168,42 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       }
       return;
     }
+    await _voiceChoiceSheet();
+  }
+
+  /// Bottom sheet: Record in-app OR attach an audio file.
+  Future<void> _voiceChoiceSheet() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.mic),
+              title: const Text('Record voice note'),
+              subtitle: const Text('Up to 60 seconds'),
+              onTap: () => Navigator.of(ctx).pop('record'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.attach_file),
+              title: const Text('Attach audio file'),
+              onTap: () => Navigator.of(ctx).pop('attach'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'record') await _startRecording();
+    if (choice == 'attach') await _pickVoiceFile();
+  }
+
+  Future<void> _startRecording() async {
     try {
       final ok = await _recorder.hasPermission();
       if (!ok) {
-        _pickVoiceFile();
+        await _pickVoiceFile();
         return;
       }
       final dir = await getTemporaryDirectory();
@@ -177,13 +221,14 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       });
     } catch (_) {
       // Recording unavailable on this platform → pick an audio file instead.
-      _pickVoiceFile();
+      await _pickVoiceFile();
     }
   }
 
   Future<void> _pickVoiceFile() async {
     try {
-      final res = await FilePicker.platform.pickFiles(type: FileType.audio);
+      final res = await FilePicker.platform.pickFiles(
+          type: FileType.audio, withData: true);
       if (res == null ||
           res.files.isEmpty ||
           res.files.first.bytes == null) {
@@ -209,6 +254,123 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
         }
       });
 
+  /// Switch the targeting mode; clear the selection and lazy-load the list.
+  void _selectMode(String mode) {
+    setState(() {
+      _targetMode = mode;
+      _targetIds.clear();
+    });
+    if (mode == 'student' && _students.isEmpty && !_studentsLoading) {
+      _loadStudents();
+    } else if (mode == 'teacher' && _teachers.isEmpty && !_teachersLoading) {
+      _loadTeachers();
+    } else if (mode == 'staff' && _staff.isEmpty && !_staffLoading) {
+      _loadStaff();
+    }
+  }
+
+  Future<void> _loadStudents() async {
+    setState(() => _studentsLoading = true);
+    try {
+      final s = await widget.api.schoolStudents();
+      if (!mounted) return;
+      setState(() {
+        _students = s;
+        _studentsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _studentsLoading = false);
+    }
+  }
+
+  Future<void> _loadTeachers() async {
+    setState(() => _teachersLoading = true);
+    try {
+      final t = await widget.api.schoolTeachers();
+      if (!mounted) return;
+      setState(() {
+        _teachers = t;
+        _teachersLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _teachersLoading = false);
+    }
+  }
+
+  Future<void> _loadStaff() async {
+    setState(() => _staffLoading = true);
+    try {
+      final s = await widget.api.schoolStaff();
+      if (!mounted) return;
+      setState(() {
+        _staff = s;
+        _staffLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _staffLoading = false);
+    }
+  }
+
+  /// The 5 targeting modes: Full school / Class-wise / Student-wise /
+  /// Teacher-wise / Staff-wise (PR21, matches the prototype audience chips).
+  Widget _targetModeSelector(ColorScheme cs) {
+    const modes = [
+      ('full_school', 'Full school'),
+      ('class', 'Class-wise'),
+      ('student', 'Student-wise'),
+      ('teacher', 'Teacher-wise'),
+      ('staff', 'Staff-wise'),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (mode, label) in modes)
+          _chip(cs, label, _targetMode == mode,
+              onTap: () => _selectMode(mode)),
+      ],
+    );
+  }
+
+  /// Item chips for the current mode (classes / students / teachers / staff).
+  Widget _targetItems(ColorScheme cs) {
+    final (allLabel, items, loading) = switch (_targetMode) {
+      'class' => ('All classes', _classes, _classLoading),
+      'student' => ('All students', _students, _studentsLoading),
+      'teacher' => ('All teachers', _teachers, _teachersLoading),
+      'staff' => ('All staff', _staff, _staffLoading),
+      _ => ('', const <dynamic>[], false),
+    };
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text('Loading…', style: TextStyle(color: Colors.grey)),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _chip(cs, allLabel, _targetIds.isEmpty,
+            onTap: () => setState(_targetIds.clear)),
+        for (final it in items)
+          _chip(
+              cs,
+              _itemLabel(_targetMode, it),
+              _targetIds.contains('${it['id']}'),
+              onTap: () => _toggleTarget('${it['id']}')),
+      ],
+    );
+  }
+
+  String _itemLabel(String mode, dynamic it) {
+    if (mode == 'class') return '${it['name'] ?? ''}';
+    return '${it['fullName'] ?? it['name'] ?? ''}';
+  }
+
   Future<void> _publish() async {
     final t = _title.text.trim();
     if (t.isEmpty) {
@@ -221,7 +383,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       await widget.api.createNotice({
         'title': t,
         'body': _body.text.trim(),
-        'targetScope': _targetIds.isEmpty ? 'full_school' : 'class',
+        'targetScope': _targetMode,
         'targetIds': _targetIds.toList(),
         'attachments': _attachments,
         'pushEnabled': _push,
@@ -244,6 +406,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       builder: (_) => NoticePreviewScreen(
         title: _title.text.trim(),
         body: _body.text.trim(),
+        targetMode: _targetMode,
         targetIds: _targetIds,
         attachments: _attachments,
         onPublish: _publish,
@@ -285,24 +448,9 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
           ),
           const SizedBox(height: 16),
           _label(cs, 'Send to'),
-          if (_classLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('Loading classes…',
-                  style: TextStyle(color: Colors.grey)),
-            )
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _chip(cs, 'All classes', _targetIds.isEmpty,
-                    onTap: () => setState(_targetIds.clear)),
-                for (final c in _classes)
-                  _chip(cs, '${c['name'] ?? ''}', _targetIds.contains('${c['id']}'),
-                      onTap: () => _toggleTarget('${c['id']}')),
-              ],
-            ),
+          _targetModeSelector(cs),
+          const SizedBox(height: 10),
+          if (_targetMode != 'full_school') _targetItems(cs),
           const SizedBox(height: 8),
           Divider(height: 24, color: cs.outlineVariant),
           _toggle(cs, 'Push notification', 'Alert parents in the app',
@@ -536,6 +684,7 @@ class NoticePreviewScreen extends StatelessWidget {
     super.key,
     required this.title,
     required this.body,
+    required this.targetMode,
     required this.targetIds,
     required this.attachments,
     required this.onPublish,
@@ -543,9 +692,31 @@ class NoticePreviewScreen extends StatelessWidget {
 
   final String title;
   final String body;
+  final String targetMode;
   final Set<String> targetIds;
   final List<Map<String, dynamic>> attachments;
   final VoidCallback onPublish;
+
+  String get _targetLabel {
+    if (targetIds.isEmpty) {
+      return switch (targetMode) {
+        'full_school' => 'Full school',
+        'class' => 'All classes',
+        'student' => 'All students',
+        'teacher' => 'All teachers',
+        'staff' => 'All staff',
+        _ => 'All',
+      };
+    }
+    final scope = switch (targetMode) {
+      'class' => 'class(es)',
+      'student' => 'student(s)',
+      'teacher' => 'teacher(s)',
+      'staff' => 'staff',
+      _ => 'target(s)',
+    };
+    return '${targetIds.length} $scope';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -572,9 +743,7 @@ class NoticePreviewScreen extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  StatusChip(
-                      targetIds.isEmpty ? 'All classes' : '${targetIds.length} class(es)',
-                      dot: true),
+                  StatusChip(_targetLabel, dot: true),
                   if (attachments.isNotEmpty)
                     StatusChip('${attachments.length} attachment(s)', dot: true),
                 ],
