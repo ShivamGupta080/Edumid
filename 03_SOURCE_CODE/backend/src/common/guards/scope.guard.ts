@@ -40,6 +40,23 @@ export class ScopeGuard implements CanActivate {
     if (!satisfied) {
       throw new ForbiddenException({ code: 'SCOPE', message: 'No tenant scope' });
     }
+    // Platform Owner (super_admin, C1: one platform Primary Owner owning all
+    // schools) may scope into a SPECIFIC school via a `client_id` request
+    // param (query/body/params). The override is written into user.client so
+    // the whole request — service resolveClient/campusFilter, per-key guards,
+    // and the RLS GUC below — scopes to the selected school. Regular users
+    // NEVER override their own scope (their JWT claim stays authoritative).
+    const requestedClientId =
+      (req.query?.client_id as string | undefined) ??
+      (req.body?.client_id as string | undefined) ??
+      (req.params?.client_id as string | undefined);
+    if (
+      isPlatform &&
+      typeof requestedClientId === 'string' &&
+      requestedClientId.length > 0
+    ) {
+      user.client = requestedClientId;
+    }
     await this.setGucs(req, { vendorId: user.vendor, clientId: user.client, isPlatform });
     return true;
   }

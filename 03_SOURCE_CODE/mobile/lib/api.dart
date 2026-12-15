@@ -29,6 +29,19 @@ class Api {
   /// The tenant/campus id carried by the session, if the backend returned one.
   String? get clientId => _clientId;
 
+  /// Optional school-scope override for the platform Owner (super_admin).
+  /// When set, every request appends `client_id=<this>` so the backend's
+  /// ScopeGuard scopes the Owner into that ONE school (manage-like-Principal).
+  String? _tenantClientId;
+  set tenantClientId(String? v) => _tenantClientId = v;
+
+  String _scoped(String path) {
+    final t = _tenantClientId;
+    if (t == null || t.isEmpty) return path;
+    final sep = path.contains('?') ? '&' : '?';
+    return '$path${sep}client_id=${Uri.encodeQueryComponent(t)}';
+  }
+
 
   void setToken(String token) => _accessToken = token;
   Map<String, String> get _auth => {
@@ -109,13 +122,13 @@ class Api {
   }
 
   Future<http.Response> _post(String path, Map<String, dynamic> body) =>
-      http.post(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
+      http.post(Uri.parse('$baseUrl${_scoped(path)}'), headers: _auth, body: jsonEncode(body));
 
   Future<http.Response> _put(String path, Map<String, dynamic> body) =>
-      http.put(Uri.parse('$baseUrl$path'), headers: _auth, body: jsonEncode(body));
+      http.put(Uri.parse('$baseUrl${_scoped(path)}'), headers: _auth, body: jsonEncode(body));
 
   Future<http.Response> _get(String path) =>
-      http.get(Uri.parse('$baseUrl$path'), headers: _auth);
+      http.get(Uri.parse('$baseUrl${_scoped(path)}'), headers: _auth);
 
   /// Login. The backend resolves the role; this app never sends one (§13.5).
   /// Returns the parsed response ({accessToken, refreshToken, role, userId})
@@ -372,6 +385,16 @@ class Api {
   /// GET /school/students -> the `data` list
   /// ({id, admissionNo, fullName, rollNo, gender, guardian, bloodGroup, status,
   ///  classId, className}); `unassigned:true` returns only students with no class.
+  /// Platform Owner school picker — every school (id, school_code, name).
+  Future<List<dynamic>> ownerSchools() async {
+    final r = await _get('/clients/all');
+    if (r.statusCode == 200) {
+      final body = jsonDecode(r.body);
+      return (body is Map && body['data'] is List) ? List<dynamic>.from(body['data']) : <dynamic>[];
+    }
+    throw Exception('ownerSchools ${r.statusCode}');
+  }
+
   Future<List<dynamic>> schoolStudents({bool unassigned = false}) async {
     final r = await _get('/school/students${unassigned ? '?unassigned=1' : ''}');
     if (r.statusCode == 200) {

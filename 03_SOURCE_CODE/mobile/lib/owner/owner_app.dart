@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../principal/principal_vorder.dart';
 import 'owner_data.dart';
 import 'owner_screens.dart';
 
@@ -53,6 +54,53 @@ class _OwnerAppState extends State<OwnerApp> {
   Map<String, dynamic> _quote = const <String, dynamic>{};
   Map<String, dynamic> _product = const <String, dynamic>{};
   final List<String> _stack = [];
+
+  // School-selection state (Owner = platform super_admin with multiple schools).
+  String? _schoolId;
+  String? _schoolName;
+  List<dynamic> _schools = <dynamic>[];
+  bool _loadingSchools = true;
+  String? _schoolsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchools();
+  }
+
+  Future<void> _loadSchools() async {
+    setState(() { _loadingSchools = true; _schoolsError = null; });
+    try {
+      final s = await widget.api.ownerSchools();
+      if (!mounted) return;
+      setState(() { _schools = s; _loadingSchools = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _schoolsError = '$e'; _loadingSchools = false; });
+    }
+  }
+
+  void _selectSchool(Map<String, dynamic> s) {
+    final id = s['id'] as String?;
+    if (id == null) return;
+    widget.api.tenantClientId = id;
+    setState(() {
+      _schoolId = id;
+      _schoolName = (s['name'] as String?) ?? 'School';
+      _route = 'principal';
+      _stack.clear();
+    });
+  }
+
+  void _switchSchool() {
+    widget.api.tenantClientId = null;
+    setState(() {
+      _schoolId = null;
+      _schoolName = null;
+      _route = 'principal';
+      _stack.clear();
+    });
+  }
 
   int get _screenNumber => _screens.indexOf(_route) + 1;
 
@@ -251,9 +299,7 @@ class _OwnerAppState extends State<OwnerApp> {
         'social' => OwnerBlockedScreen(
             icon: Icons.share_outlined, title: 'Social & Recognition',
             sub: 'Share achievements', reason: kSocial, onBlocked: _blocked),
-        'purchase' => OwnerBlockedScreen(
-            icon: Icons.receipt_long_outlined, title: 'Purchase Orders',
-            sub: 'School-side product orders', reason: kPurchase, onBlocked: _blocked),
+        'purchase' => PurchaseScreen(api: widget.api),
         'newrequest' => OwnerBlockedScreen(
             icon: Icons.request_quote_outlined, title: 'New Order Request',
             sub: 'Raise a request to the Principal',
@@ -317,6 +363,11 @@ class _OwnerAppState extends State<OwnerApp> {
 
   @override
   Widget build(BuildContext context) {
+    // School-selection gate: Owner (platform super_admin) picks WHICH school
+    // to manage before any school-scoped screen runs. Until a school is chosen
+    // the data screens would render empty (no tenant scope).
+    if (_schoolId == null) return _schoolPicker(context);
+
     final t = _titleFor(_route);
     return PopScope(
       canPop: false,
@@ -327,7 +378,12 @@ class _OwnerAppState extends State<OwnerApp> {
         screenId: _route,
         screenNumber: _screenNumber <= 0 ? '' : 'OW$_screenNumber',
         title: t.$1,
-        body: _body(),
+        body: Column(
+          children: [
+            _schoolChip(),
+            Expanded(child: _body()),
+          ],
+        ),
         destinations: _nav,
         selectedId: _isNavTab ? _route : null,
         onDestinationSelected: _go,
@@ -340,6 +396,105 @@ class _OwnerAppState extends State<OwnerApp> {
         ),
         unreadCount: OData.unreadNotices,
         onNotifications: () => _go('notices'),
+      ),
+    );
+  }
+
+  /// Compact "managing school X · switch" bar above the scoped body.
+  Widget _schoolChip() {
+    final school = OData.school;
+    return Container(
+      width: double.infinity,
+      color: const Color(0x1A000000),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.school_outlined, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Managing: ${_schoolName ?? school}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton(
+            onPressed: _switchSchool,
+            child: const Text('Switch school'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// School picker shown before any school is selected (Owner multi-school).
+  Widget _schoolPicker(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: _loadingSchools
+            ? const Center(child: CircularProgressIndicator())
+            : _schoolsError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off_outlined, size: 40),
+                          const SizedBox(height: 12),
+                          Text('Could not load schools: $_schoolsError'),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            onPressed: _loadSchools,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
+                        child: Text(
+                          'Select a school to manage',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'You manage each school exactly like its Principal — '
+                          'same screens, same options.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_schools.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text('No schools found.'),
+                        )
+                      else
+                        ..._schools.map((s) => ListTile(
+                              leading: const Icon(Icons.apartment_outlined),
+                              title: Text((s['name'] as String?) ?? 'School'),
+                              subtitle: Text((s['school_code'] as String?) ?? ''),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () =>
+                                  _selectSchool(Map<String, dynamic>.from(s as Map)),
+                            )),
+                      const SizedBox(height: 16),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: _signOut,
+                          icon: const Icon(Icons.logout),
+                          label: const Text('Sign out'),
+                        ),
+                      ),
+                    ],
+                  ),
       ),
     );
   }

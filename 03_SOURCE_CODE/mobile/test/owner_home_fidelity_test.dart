@@ -10,14 +10,17 @@ import 'package:edumid_app/owner/owner_app.dart';
 /// 2. The hero subtitle renders the prototype's role line ("School Owner ·
 ///    Proprietor" — `owner.role`).
 ///
-/// The owner home derives every metric from live endpoint rows; the stub lets
-/// each list call type-error (caught by `_safeList` -> `[]`) so the dashboard
-/// renders with honest zero counts. The hero (name/role/year) is the sample
-/// OData block, which matches the prototype exactly.
+/// The Owner app now gates on a school picker (Owner = platform super_admin
+/// with multiple schools); the fake returns one school and the test drives the
+/// picker -> home, exactly like a real Owner's first login.
 class _FakeApi implements Api {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({});
+
+  @override
+  Future<List<dynamic>> ownerSchools() async =>
+      <dynamic>[{'id': 's1', 'school_code': 'TS', 'name': 'Test School'}];
 }
 
 void main() {
@@ -27,6 +30,12 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: OwnerApp(api: _FakeApi())));
     await tester.pumpAndSettle();
+    // Drive the first-login school picker -> select the school -> home.
+    final school = find.text('Test School');
+    if (school.evaluate().isNotEmpty) {
+      await tester.tap(school);
+      await tester.pumpAndSettle();
+    }
     while (tester.takeException() != null) {}
   }
 

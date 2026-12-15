@@ -31,6 +31,24 @@ export class ClientsController {
     return { data: res.rows };
   }
 
+  /** GET /clients/all — platform Owner (super_admin) school-selection list.
+   * Returns every school (id, school_code, name) for the Owner's school
+   * picker. RLS is bypassed by `app.is_platform` (C1: platform Owner owns
+   * all schools). Non-super_admin callers are rejected by RequireScope. */
+  @Get('all')
+  @RequireScope('platform')
+  async listAll(@Req() req: any) {
+    const user = req.user as AuthedUser | undefined;
+    if (!user) throw new UnauthorizedException();
+    const exec = req.dbClient ?? req.app?.get?.('DB_POOL');
+    const q = {
+      text: 'SELECT id, school_code, name FROM clients WHERE deleted_at IS NULL ORDER BY name',
+      values: [] as unknown[],
+    };
+    const res = exec ? await exec.query(q.text, q.values) : { rows: [] };
+    return { data: res.rows };
+  }
+
   /** POST /clients — vendor creates a client it OWNS (Phase B §3.1). */
   @Post()
   @RequireScope('vendor')

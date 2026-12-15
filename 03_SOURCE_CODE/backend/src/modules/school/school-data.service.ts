@@ -106,6 +106,16 @@ export class SchoolDataService {
    */
   private async resolveReadCampuses(user: AuthedUser): Promise<string[]> {
     if (user?.role === 'super_admin') {
+      // Platform Owner: when scoped into a SPECIFIC school via `client_id`
+      // (ScopeGuard override), manage that ONE school like a Principal;
+      // otherwise (no override) the full platform-wide campus set.
+      if (user?.client) {
+        const r = await this.pool.query(
+          `SELECT id FROM clients WHERE id = $1 AND deleted_at IS NULL`,
+          [user.client],
+        );
+        return r.rows.length ? [user.client as string] : [];
+      }
       const r = await this.pool.query(
         `SELECT id FROM clients WHERE deleted_at IS NULL`,
       );
