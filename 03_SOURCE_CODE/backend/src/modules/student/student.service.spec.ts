@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { StudentService } from './student.service';
 
@@ -109,5 +109,42 @@ describe('StudentService — P1-4 timetable + documents', () => {
   it('documents: a student can never read another student (student_id mismatch → NOT_FOUND)', async () => {
     mockPool({ student: false, moduleEnabled: true });
     await expect(service.documents({ ...studentUser }, 'another-student-uuid')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  // ── D-88: the cross-student (?student_id) role gate ──────────────────────
+
+  it('D-88: a PARENT passing ?student_id is refused (403) with ZERO pool queries', async () => {
+    mockPool({});
+    const parentUser = { sub: 'p-1', role: 'parent', client: 'c1' } as any;
+    await expect(
+      service.profile(parentUser, 'b0000000-0000-0000-0000-000000000000'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    // the gate runs BEFORE the students lookup — no id/existence oracle.
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('D-88: the role gate outranks the uuid guard (parent + garbage id → 403, not 404)', async () => {
+    mockPool({});
+    const parentUser = { sub: 'p-1', role: 'parent', client: 'c1' } as any;
+    await expect(service.profile(parentUser, 'not-a-uuid')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('D-88: a school_coordinator is refused sensitive student fields (C28), zero queries', async () => {
+    mockPool({});
+    const coordUser = { sub: 'k-1', role: 'school_coordinator', client: 'c1' } as any;
+    await expect(
+      service.profile(coordUser, 'b0000000-0000-0000-0000-000000000000'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('D-88: a school_admin still resolves a student of their own school via ?student_id', async () => {
+    mockPool({});
+    const adminUser = { sub: 'a-1', role: 'school_admin', client: 'c1' } as any;
+    const r = await service.profile(adminUser, 'b0000000-0000-0000-0000-000000000000');
+    expect(r.data.id).toBe('b0000000-0000-0000-0000-000000000000');
+    const call = pool.query.mock.calls.find((c: any[]) => c[0].includes('FROM students'));
+    expect(call[1]).toEqual(['b0000000-0000-0000-0000-000000000000', 'c1']);
   });
 });
