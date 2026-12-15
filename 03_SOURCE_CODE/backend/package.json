@@ -5,7 +5,14 @@
   "private": true,
   "engines": { "node": ">=20" },
   "pnpm": {
-    "onlyBuiltDependencies": ["argon2", "@nestjs/core"]
+    "onlyBuiltDependencies": ["argon2", "@nestjs/core"],
+    "overrides": {
+      "multer": ">=2.5.0",
+      "body-parser": ">=1.20.9",
+      "file-type": ">=21.3.1",
+      "lodash": ">=4.18.1",
+      "qs": ">=6.16.1"
+    }
   },
   "scripts": {
     "build": "nest build",
