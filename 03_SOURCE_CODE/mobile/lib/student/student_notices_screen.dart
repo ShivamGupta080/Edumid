@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import 'notice_audio.dart';
+import 'pdf_download.dart';
 
 /// Faithful port of the prototype's `screenNotices()` — the LIVE notifications
 /// inbox. Wired to the endpoints whose guard provably permits the `student`
@@ -89,6 +94,22 @@ class _StudentNoticesLiveScreenState extends State<StudentNoticesLiveScreen> {
     }
   }
 
+  /// Open the notice detail sheet (title, body, date, voice-call banner and
+  /// every attachment with view / download / play actions). Also marks the
+  /// notice read so the unread badge clears on open.
+  Future<void> _openDetail(Map<String, dynamic> n) async {
+    if (!_isRead(n)) {
+      // Fire-and-forget read; the sheet is the primary interaction.
+      unawaited(_markOne(n));
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _NoticeDetailSheet(api: widget.api, notice: n),
+    );
+  }
+
   String _when(Map<String, dynamic> n) {
     final raw = n['createdAt'];
     if (raw is! String || raw.isEmpty) return '';
@@ -139,7 +160,7 @@ class _StudentNoticesLiveScreenState extends State<StudentNoticesLiveScreen> {
                 subtitle: Text('${n['body'] ?? ''}'),
                 isThreeLine: true,
                 trailing: Text(_when(n), style: theme.textTheme.bodySmall),
-                onTap: _isRead(n) ? null : () => _markOne(n),
+                onTap: () => _openDetail(n),
               ),
           ]),
         ),
@@ -149,6 +170,232 @@ class _StudentNoticesLiveScreenState extends State<StudentNoticesLiveScreen> {
             outlined: true,
             onTap: _unread == 0 ? null : _markAll),
       ]),
+    );
+  }
+}
+
+/// Bottom sheet showing one notice in full: title, body, date, a "Missed call"
+/// banner for voice-call notices, and every attachment with an in-app view
+/// (image), open/download (PDF) or play (voice recording) action. Bytes are
+/// fetched from the tenant-scoped GET /school/notices/asset/:assetId.
+class _NoticeDetailSheet extends StatefulWidget {
+  const _NoticeDetailSheet({required this.api, required this.notice});
+  final Api api;
+  final Map<String, dynamic> notice;
+
+  @override
+  State<_NoticeDetailSheet> createState() => _NoticeDetailSheetState();
+}
+
+class _NoticeDetailSheetState extends State<_NoticeDetailSheet> {
+  bool _busy = false;
+
+  List<Map<String, dynamic>> get _attachments {
+    final raw = widget.notice['attachments'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  bool get _voiceCall => widget.notice['voiceCallEnabled'] == true;
+
+  String _ext(String name) {
+    final dot = name.lastIndexOf('.');
+    return dot >= 0 ? name.substring(dot + 1).toLowerCase() : '';
+  }
+
+  String _mimeFor(String assetId, String type) {
+    final ext = _ext(assetId);
+    if (type == 'image') return ext == 'png' ? 'image/png' : 'image/jpeg';
+    if (type == 'pdf') return 'application/pdf';
+    if (type == 'voice') return 'audio/mp4';
+    return 'application/octet-stream';
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<Uint8List> _bytes(Map<String, dynamic> a) =>
+      widget.api.fetchNoticeAssetBytes('${a['assetId'] ?? ''}');
+
+  Future<void> _viewImage(Map<String, dynamic> a) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _bytes(a);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          backgroundColor: Colors.black,
+          insetPadding: const EdgeInsets.all(8),
+          child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
+        ),
+      );
+    } catch (e) {
+      _snack('Image load failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _download(Map<String, dynamic> a) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _bytes(a);
+      final assetId = '${a['assetId'] ?? ''}';
+      final name = '${a['name'] ?? 'notice-$assetId'}';
+      final mime = _mimeFor(assetId, '${a['type'] ?? ''}');
+      final out = await downloadBytes(bytes, name, mime);
+      _snack('Saved: $out');
+    } catch (e) {
+      _snack('Download failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _playVoice(Map<String, dynamic> a) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _bytes(a);
+      final mime = _mimeFor('${a['assetId'] ?? ''}', 'voice');
+      final ok = await playAudioBytes(bytes, mime);
+      _snack(ok ? 'Playing recording…' : 'Playback unavailable here — use Download.');
+    } catch (e) {
+      _snack('Playback failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final n = widget.notice;
+    final rawDate = n['createdAt'];
+    final date = rawDate is String && rawDate.isNotEmpty
+        ? (DateTime.tryParse(rawDate)?.toLocal().toString().split(' ').first ??
+            rawDate)
+        : '';
+    final atts = _attachments;
+
+    return SafeArea(
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (context, scrollController) => ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Row(children: [
+              Expanded(
+                child: Text('${n['title'] ?? ''}', style: theme.textTheme.titleLarge),
+              ),
+              if (date.isNotEmpty) Text(date, style: theme.textTheme.bodySmall),
+            ]),
+            const SizedBox(height: 12),
+            if ('${n['body'] ?? ''}'.isNotEmpty)
+              Text('${n['body'] ?? ''}', style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 16),
+            if (_voiceCall) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(children: [
+                  Icon(Icons.call_missed, color: theme.colorScheme.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Missed call — voicemail attached below.',
+                      style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (atts.isEmpty && !_voiceCall)
+              Text('No attachments.', style: theme.textTheme.bodySmall),
+            if (atts.isNotEmpty) ...[
+              Text('Attachments (${atts.length})', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              for (final a in atts) _attachmentTile(theme, a),
+            ],
+            const SizedBox(height: 20),
+            if (_busy)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _attachmentTile(ThemeData theme, Map<String, dynamic> a) {
+    final type = '${a['type'] ?? ''}';
+    final name = '${a['name'] ?? 'attachment'}';
+    final size = a['size'];
+    final sizeLabel = size is num ? '${(size / 1024).round()} KB' : '';
+    final IconData icon;
+    final String label;
+    if (type == 'image') {
+      icon = Icons.image;
+      label = 'View image';
+    } else if (type == 'pdf') {
+      icon = Icons.picture_as_pdf;
+      label = 'Open / download PDF';
+    } else if (type == 'voice') {
+      icon = Icons.mic;
+      label = 'Play recording';
+    } else {
+      icon = Icons.attach_file;
+      label = 'Open attachment';
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(icon, color: theme.colorScheme.primary),
+        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(sizeLabel),
+        onTap: () {
+          if (type == 'image') {
+            _viewImage(a);
+          } else if (type == 'voice') {
+            _playVoice(a);
+          } else {
+            _download(a);
+          }
+        },
+        trailing: Wrap(spacing: 4, children: [
+          IconButton(
+            tooltip: 'Download',
+            icon: const Icon(Icons.download),
+            onPressed: _busy ? null : () => _download(a),
+          ),
+          IconButton(
+            tooltip: label,
+            icon: Icon(type == 'voice' ? Icons.play_circle : Icons.open_in_new),
+            onPressed: _busy
+                ? null
+                : () => type == 'image'
+                    ? _viewImage(a)
+                    : type == 'voice'
+                        ? _playVoice(a)
+                        : _download(a),
+          ),
+        ]),
+      ),
     );
   }
 }

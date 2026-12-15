@@ -613,6 +613,18 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? j;
   }
 
+  /// GET /school/notices/asset/:assetId -> the raw attachment bytes. The route
+  /// is tenant-scoped (asset must belong to a notice in the caller's own
+  /// school). Returns the bytes so the app can view an image, open a PDF or
+  /// play a voice recording in-app without exposing the asset URL.
+  Future<Uint8List> fetchNoticeAssetBytes(String assetId) async {
+    final r = await _get('/school/notices/asset/${Uri.encodeComponent(assetId)}');
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw Exception('notice asset ${r.statusCode} ${_errText(r)}');
+    }
+    return r.bodyBytes;
+  }
+
   /// Complaints of the caller's own school. GET /school/complaints.
   Future<List<dynamic>> schoolComplaints() => _schoolList('/school/complaints');
 
