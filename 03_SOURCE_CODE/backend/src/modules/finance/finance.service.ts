@@ -25,6 +25,10 @@ import { RazorpayGateway } from '../gateway/razorpay.gateway';
  * data — audit finding 6.3 removed. The browser redirect is never proof of
  * payment. GST design is pending CA validation — amounts recorded but not filed.
  */
+
+/** D-77: the PRS §15.3 Principal set (+ platform roles). One policy, one place. */
+const FINANCE_CLIENT_AUTHORITY_ROLES = new Set(['school_admin', 'super_principal', 'admin', 'super_admin']);
+
 @Injectable()
 export class FinanceService {
   constructor(
@@ -32,6 +36,25 @@ export class FinanceService {
     private readonly payments: PaymentsConfig,
     private readonly razorpay: RazorpayGateway,
   ) {}
+
+  /**
+   * D-77: the commercial (client-scope) finance routes are PRINCIPAL-facing
+   * (PRS §15.3 — "GET /api/client/invoices; POST /api/client/payments/initiate |
+   * Principal"). `@RequireScope('client')` alone admits EVERY client-scoped
+   * role (student, parent, teacher, coordinator, driver) to the school's whole
+   * invoice ledger and lets it open a payment intent. Same authority set the
+   * school-access / proof modules use (NATIVE_AUTHORITIES) + the platform roles.
+   * `vice_principal` is deliberately excluded: §15.3 is Principal-only, owner
+   * spec 0057 revoked `receipt.confirm` from VP ("VP NO checkout"), and the VP
+   * app carries no finance screens ("same set minus invoices/quotes").
+   */
+  private assertFinanceClientAuthority(user: AuthedUser, action: string): void {
+    if (user && FINANCE_CLIENT_AUTHORITY_ROLES.has(user.role)) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: `Only a school authority may ${action} (PRS §15.3)`,
+    });
+  }
 
   /** Create + issue an invoice (draft → issued; immutable once issued, C81). */
   async issueInvoice(user: AuthedUser, clientId: string, dto: IssueInvoiceDto) {
@@ -343,6 +366,10 @@ export class FinanceService {
    * never a body/query-supplied id. Empty when the caller has no client scope.
    */
   async listForClient(user: AuthedUser) {
+    // D-77: role gate FIRST — before the scope read and before any query, so a
+    // client-scoped non-authority gets a ROLE denial (never an empty-ledger
+    // answer, and never an existence oracle).
+    this.assertFinanceClientAuthority(user, 'read the school invoice ledger');
     if (!user?.client) {
       // Belt-and-suspenders: the ScopeGuard already rejects a call with no
       // client claim (403 before the handler); this keeps the service honest
@@ -372,6 +399,10 @@ export class FinanceService {
    * marks it successful (only the verified webhook does — C87/BR-090).
    */
   async initiatePaymentForClient(user: AuthedUser, dto: ClientInitiatePaymentDto) {
+    // D-77: role gate FIRST, before the UUID guard and before the invoice lookup
+    // — same ordering as issueInvoice ("denied by ROLE, not id"), so an
+    // unauthorised caller cannot use the 404/400 split as an id-validity oracle.
+    this.assertFinanceClientAuthority(user, 'start a payment on the school ledger');
     if (!user?.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     if (!dto.invoice_id) {
       throw new BadRequestException({ code: 'VALIDATION', message: 'invoice_id required' });

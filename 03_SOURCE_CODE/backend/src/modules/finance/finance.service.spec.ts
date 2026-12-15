@@ -190,6 +190,18 @@ describe('FinanceService — Razorpay outbound intent', () => {
       .rejects.toThrow(BadRequestException);
     expect(pool.query).not.toHaveBeenCalled();
   });
+
+  it('D-77 GUARD (client path) → a non-authority client role is denied by ROLE before the id guard', async () => {
+    const pool = mockPool([]);
+    const { gateway } = fakeGateway();
+    const svc = new FinanceService(pool as any, disabledPayments as any, gateway as any);
+    const teacher = { sub: 'u', role: 'teacher', vendor: null, client: 'client-1' };
+    // Garbage id would be a 404 for an authority — the role denial must win, so
+    // the 403/404 split cannot be used as an id-validity oracle.
+    await expect(svc.initiatePaymentForClient(teacher as any, { invoice_id: 'not-a-uuid', amount: 3500 } as any))
+      .rejects.toThrow(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
 });
 
 /**
@@ -258,6 +270,16 @@ describe('FinanceService — listForClient (client-scoped school read)', () => {
     const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
     const res = await svc.listForClient(clientUser);
     expect(res).toEqual({ data: [], meta: { reason: 'no_invoices' } });
+  });
+
+  it('D-77: a non-authority client role is denied by ROLE before any SQL (403)', async () => {
+    const pool = mockPool();
+    const svc = new FinanceService(pool as any, noOutbound as any, { createPaymentLink: jest.fn() } as any);
+    // The ledger is Principal-facing (PRS §15.3): a client-scoped teacher must be
+    // denied by role — never an empty-ledger answer (that would still leak size).
+    await expect(svc.listForClient({ sub: 'u', role: 'teacher', vendor: null, client: 'client-9' }))
+      .rejects.toThrow(ForbiddenException);
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });
 
