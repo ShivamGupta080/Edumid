@@ -39,6 +39,15 @@ const SCHOOL_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'vice_princip
  */
 const ADMIN_MANAGE_ROLES = ['school_admin', 'super_principal', 'admin'] as const;
 const ADMIN_OR_COORDINATOR_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator'] as const;
+/**
+ * D-86: readers of the school DASHBOARD (`GET /school/overview` — counts,
+ * attendanceToday, pendingProofs, principal name). Every caller in the mobile
+ * apps is here: the principal/VP shell, the Owner, the Coordinator, the Super
+ * Principal and the TEACHER data-home (which reads the school NAME). Student,
+ * parent, driver and staff have no caller — the student screen honest-blocks the
+ * row (`student_screens.dart:1197`) — so they are the leak this closes.
+ */
+const SCHOOL_OVERVIEW_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher'] as const;
 const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
 
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
@@ -273,6 +282,14 @@ export class SchoolDataService {
    * GET /school/overview — dashboard summary for the caller's own school.
    */
   async overview(user: AuthedUser) {
+    // D-86 (security, D-84/D-85 class): no permission decorator and no role gate
+    // meant every client-scoped token read the school's dashboard aggregate.
+    this.assertRoleIn(
+      user,
+      SCHOOL_OVERVIEW_ROLES,
+      'NOT_AUTHORISED',
+      'Only the school authority roles and the class teacher may read the school dashboard (D-86)',
+    );
     const campuses = await this.resolveReadCampuses(user);
     // SP with no explicit campus rows → empty-not-leak, never widen.
     if (campuses.length === 0) {

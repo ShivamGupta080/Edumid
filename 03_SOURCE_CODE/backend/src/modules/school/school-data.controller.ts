@@ -30,7 +30,12 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 export class SchoolDataController {
   constructor(private readonly schoolData: SchoolDataService) {}
 
-  /** GET /school/overview — dashboard summary for the caller's own school. */
+  /**
+   * GET /school/overview — dashboard summary for the caller's own school.
+   * D-86: role-gated in the service (school authority + teacher); the route has
+   * no permission decorator, so `@RequireScope('client')` alone let every
+   * client-scoped token read the aggregate.
+   */
   @Get('overview')
   @RequireScope('client')
   async overview(@Req() req: any) {

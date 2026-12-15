@@ -239,4 +239,33 @@ describe('SchoolDataService write-guards (TASK-1)', () => {
       }
     });
   });
+
+  /**
+   * D-86 (security, D-84/D-85 class): GET /school/overview had NO permission
+   * decorator and NO role gate — every client-scoped token read the school's
+   * dashboard aggregate. The allow-list is derived from the caller matrix and
+   * includes `teacher` (its data-home reads the school name).
+   */
+  describe('D-86 — the school dashboard is role-gated (deny before any query)', () => {
+    it('student / parent / driver / staff → 403 NOT_AUTHORISED with ZERO queries', async () => {
+      for (const u of [student, parent, driver, staff]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        await expect(svc.overview(u as any)).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        expect(calls.length).toBe(0);
+      }
+    });
+
+    it('Principal / Super Principal / Owner / VP / Coordinator AND the teacher keep the dashboard', async () => {
+      for (const u of [principal, superPrincipal, owner, vp, coordinator, teacher]) {
+        const { pool } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        const res = await svc.overview(u as any);
+        expect(res.data.counts).toBeDefined();
+      }
+    });
+  });
 });
