@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AbacModule } from '../../common/abac/abac.module';
 import { SchoolProofController, SchoolProofService } from './school-proof.controller';
 import { SchoolDataController } from './school-data.controller';
 import { SchoolDataService } from './school-data.service';
@@ -9,6 +10,7 @@ import { SchoolVcardService } from './school-vcard.service';
 
 /** School-side operations (proof sign-off) gated by RBAC + ABAC delegation. */
 @Module({
+  imports: [AbacModule],
   controllers: [SchoolProofController, SchoolDataController, SchoolAccessController, SchoolAuditController, SchoolVcardController],
   providers: [SchoolProofService, SchoolDataService, SchoolAccessService, SchoolAuditService, SchoolVcardService],
 })

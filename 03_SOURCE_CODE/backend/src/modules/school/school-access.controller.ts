@@ -2,6 +2,7 @@ import { Controller, Param, Post, Get, Body, Req, HttpCode, HttpStatus, Forbidde
 import { Pool } from 'pg';
 import { RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
+import { AbacService } from '../../common/abac/abac.service';
 import { DB_POOL } from '../db/db.module';
 import { AccessActionDto } from './dto/access-action.dto';
 
@@ -49,7 +50,22 @@ const VIEW_AUTHORITIES = new Set([...NATIVE_AUTHORITIES, 'super_admin']);
  */
 @Injectable()
 export class SchoolAccessService {
-  constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DB_POOL) private readonly pool: Pool,
+    private readonly abac: AbacService,
+  ) {}
+
+  /**
+   * Delegation-gated access governance (owner decision #2): a Vice Principal /
+   * Coordinator may exercise access control ONLY while the campus Principal
+   * holds an ACTIVE, campus-matching delegation of `access.manage` (C88/C89).
+   * Never a native grant — the delegated row is the only path. Non-delegate
+   * roles keep the native-only NOT_DELEGATOR denial.
+   */
+  private async isDelegatedAccess(user: AuthedUser): Promise<boolean> {
+    if (user.role !== 'vice_principal' && user.role !== 'school_coordinator') return false;
+    return this.abac.hasDelegation(user.sub, 'access.manage', user.client);
+  }
 
   /**
    * Shared guard for every mutation. Resolves the target (user_id, role_key,
@@ -59,8 +75,9 @@ export class SchoolAccessService {
    * admin (CANNOT_RESTRICT_PRINCIPAL, C66).
    */
   private async assertGovernableTarget(user: AuthedUser, targetUserId: string) {
-    if (!NATIVE_AUTHORITIES.has(user.role)) {
-      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may govern access' });
+    const native = NATIVE_AUTHORITIES.has(user.role);
+    if (!native && !(await this.isDelegatedAccess(user))) {
+      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal (or a delegated VP) may govern access' });
     }
 
     const del = await this.pool.query(
@@ -136,8 +153,8 @@ export class SchoolAccessService {
   }
 
   async listAccess(user: AuthedUser) {
-    if (!VIEW_AUTHORITIES.has(user.role)) {
-      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may view access states' });
+    if (!VIEW_AUTHORITIES.has(user.role) && !(await this.isDelegatedAccess(user))) {
+      throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal (or a delegated VP) may view access states' });
     }
 
     const campuses = await this.resolveReadCampuses(user);

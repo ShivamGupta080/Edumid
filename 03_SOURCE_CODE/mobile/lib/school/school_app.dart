@@ -12,6 +12,7 @@ import '../principal/principal_home_metrics.dart';
 import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
 import '../principal/principal_roster.dart';
+import '../principal/principal_access.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
 import 'school_live.dart';
@@ -318,14 +319,12 @@ class _SchoolAppState extends State<SchoolApp> {
           student: _student ?? const <String, dynamic>{},
         );
       case 'access':
-        // GET /school/access is NATIVE campus-authority only — the service
-        // throws 403 NOT_DELEGATOR for a non-native role (the Vice Principal),
-        // so access states can be neither read nor governed. Honest-blocked
-        // (R-1/R-2), never a fake read.
-        return VpBlockedScreen(
-          title: 'Access',
-          reason: _blockedReason('access'),
-        );
+        // Owner decision #2: VP access control. The backend now accepts a
+        // Vice Principal / Coordinator ONLY with an ACTIVE delegation of
+        // `access.manage` from its campus Principal (C88/C89). AccessScreen
+        // surfaces the live 403 NOT_DELEGATOR honestly when not delegated —
+        // never a fabricated read (R-1/R-2).
+        return AccessScreen(api: widget.api);
       case 'studio':
       case 'pupdates':
       case 'social':
@@ -364,10 +363,9 @@ class _SchoolAppState extends State<SchoolApp> {
         return 'Growth posts are authored on the web portal — no client-scoped '
             'school endpoint (R-1).';
       case 'access':
-        return 'GET /school/access is NATIVE campus-authority only — the '
-            'service throws 403 NOT_DELEGATOR for a non-native role. The Vice '
-            'Principal is not a native campus authority, so access states '
-            'cannot be read or governed (R-1/R-2).';
+        return 'GET /school/access requires an ACTIVE delegation of '
+            '\'access.manage\' from the campus Principal (owner decision #2). '
+            'Without it the service returns 403 NOT_DELEGATOR (C88/C89).';
       case 'activity':
         return 'Campus usage activity is a portal console — no client-scoped '
             'school endpoint (R-1).';

@@ -25,6 +25,9 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
   let statusUpdates: Array<{ sql: string; params: unknown[] }>;
   // Captures session-revocation UPDATEs (C61).
   let sessionRevokes: Array<{ sql: string; params: unknown[] }>;
+  // AbacService mock — hasDelegation defaults FALSE (VP without delegation is
+  // denied NOT_DELEGATOR). Delegated-VP tests flip it TRUE.
+  let abac: any;
 
   // A native campus Principal caller, scoped to campus c1 (from the verified token).
   const principal = { sub: 'pr1', role: 'school_admin', vendor: null, client: 'c1' } as any;
@@ -72,7 +75,13 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
       }),
     } as any;
 
-    service = new SchoolAccessService(pool as unknown as Pool);
+    // AbacService mock: hasDelegation defaults FALSE (a VP without an active
+    // delegation is denied NOT_DELEGATOR, preserving the RBAC invariant).
+    abac = {
+      hasDelegation: jest.fn().mockResolvedValue(false),
+    } as any;
+
+    service = new SchoolAccessService(pool as unknown as Pool, abac);
   });
 
   // ── (a) RBAC: only a native campus Principal may call ────────────────────
@@ -93,6 +102,29 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
     // No write / audit ever happens for an unauthorized caller.
     expect(statusUpdates).toHaveLength(0);
     expect(auditRows).toHaveLength(0);
+  });
+
+  // ── (a2) owner decision #2: a DELEGATED VP CAN govern (C88/C89 gate) ──────
+  it('(a2) a VP with an ACTIVE access.manage delegation governs, scoped to its campus', async () => {
+    (abac.hasDelegation as jest.Mock).mockResolvedValue(true);
+    targetRow = teacherOnCampus;
+
+    // Write: delegated VP can restrict a same-campus teacher.
+    const r = await service.restrict(vicePrincipal, 't1', { reason: 'cheating' });
+    expect(r.data.status).toBe('restricted');
+    // The delegation gate was consulted with the campus authority key.
+    expect(abac.hasDelegation).toHaveBeenCalledWith('vp1', 'access.manage', 'c1');
+    // C61: sessions revoked; C37: audit row written.
+    expect(sessionRevokes.length).toBeGreaterThan(0);
+    expect(auditRows.length).toBeGreaterThan(0);
+  });
+
+  // ── (a3) delegation never widens past the VP's OWN campus (C22) ───────────
+  it('(a3) a delegated VP still cannot touch a target on ANOTHER campus', async () => {
+    (abac.hasDelegation as jest.Mock).mockResolvedValue(true);
+    targetRow = teacherOtherCampus; // c2
+    await expect(service.restrict(vicePrincipal, 't2', { reason: 'x' }))
+      .rejects.toMatchObject({ status: 403, response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
   });
 
   // ── (b) C22 tenant isolation on the target ───────────────────────────────
@@ -322,7 +354,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
       service = new SchoolAccessService(campusPool([
         { user_id: 'u1', full_name: 'Campus A User', role_key: 'teacher', status: 'active', active_sessions: '1' },
         { user_id: 'u2', full_name: 'Campus B User', role_key: 'staff', status: 'active', active_sessions: '0' },
-      ]) as unknown as Pool);
+      ]) as unknown as Pool, abac);
 
       const r = await service.listAccess(owner);
       // No NO_CLIENT_SCOPE thrown for the platform Owner.
@@ -333,7 +365,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
       const pool = campusPool([
         { user_id: 'u1', full_name: 'Assigned Campus User', role_key: 'teacher', status: 'active', active_sessions: '1' },
       ]);
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const r = await service.listAccess(superPrincipal);
       expect(r.data).toHaveLength(1);
@@ -350,7 +382,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
       const pool = campusPool([
         { user_id: 't1', full_name: 'Same Campus', role_key: 'teacher', status: 'active', active_sessions: '3' },
       ]);
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const r = await service.listAccess(principal);
       expect(r.data).toHaveLength(1);
@@ -366,7 +398,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
           return { rows: [], rowCount: 0 };
         }),
       } as any;
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       await expect(service.listAccess({ ...principal, client: null } as any))
         .rejects.toMatchObject({ response: { code: 'NO_CLIENT_SCOPE' } });
@@ -381,7 +413,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
           return { rows: [], rowCount: 0 };
         }),
       } as any;
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const r = await service.listAccess(superPrincipal);
       expect(r.data).toEqual([]);
@@ -422,7 +454,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(h) SP CAN govern a non-principal user on its OWN other assigned campus', async () => {
       const { pool, audits, status, revokes } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const r = await service.restrict(superPrincipal, 't2', { reason: 'cross-campus misconduct' });
       expect(r.data.status).toBe('restricted');
@@ -436,7 +468,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(h) SP CANNOT govern a user OUTSIDE its assigned set (cross-institution, C22)', async () => {
       const { pool, status, audits } = writePool({ user_id: 't9', role_key: 'teacher', user_client: 'c3' });
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       await expect(service.restrict(superPrincipal, 't9', { reason: 'x' }))
         .rejects.toMatchObject({ status: 403, response: { code: 'NOT_IN_CAMPUS_SCOPE' } });
@@ -446,7 +478,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(h) SP deactivate / force-logout / activate work on a cross-campus target', async () => {
       const { pool, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const d = await service.deactivate(superPrincipal, 't2', { reason: 'left' });
       expect(d.data.status).toBe('deactivated');
@@ -460,7 +492,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(h) the Owner (super_admin) gains NO write governance — still NOT_DELEGATOR', async () => {
       const { pool, status, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       await expect(service.restrict(owner, 't2', { reason: 'x' }))
         .rejects.toMatchObject({ status: 403, response: { code: 'NOT_DELEGATOR' } });
@@ -470,7 +502,7 @@ describe('SchoolAccessService — principal access governance (P0/P1)', () => {
 
     it('(h) a non-authority role is still denied on a cross-campus write (every other role)', async () => {
       const { pool, status, audits } = writePool({ user_id: 't2', role_key: 'teacher', user_client: 'c2' });
-      service = new SchoolAccessService(pool as unknown as Pool);
+      service = new SchoolAccessService(pool as unknown as Pool, abac);
 
       const vp = { sub: 'vp9', role: 'vice_principal', vendor: null, client: 'c1' } as any;
       await expect(service.deactivate(vp, 't2', {}))
