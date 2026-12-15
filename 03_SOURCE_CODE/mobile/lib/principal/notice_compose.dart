@@ -49,6 +49,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   bool _studentsLoading = false;
   bool _teachersLoading = false;
   bool _staffLoading = false;
+  final _targetSearch = TextEditingController();
 
   @override
   void initState() {
@@ -60,6 +61,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
   void dispose() {
     _title.dispose();
     _body.dispose();
+    _targetSearch.dispose();
     _recorder.dispose();
     super.dispose();
   }
@@ -259,6 +261,7 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
     setState(() {
       _targetMode = mode;
       _targetIds.clear();
+      _targetSearch.clear();
     });
     if (mode == 'student' && _students.isEmpty && !_studentsLoading) {
       _loadStudents();
@@ -335,16 +338,106 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
     );
   }
 
-  /// Item chips for the current mode (classes / students / teachers / staff).
+  /// Item picker for the current mode. Classes use chips (few); students /
+  /// teachers / staff use a SEARCH BAR (a school can have 1000s) — the user
+  /// types a name, taps a result to select it, and the selection is pinned
+  /// above the results so it is never lost while refining the query.
   Widget _targetItems(ColorScheme cs) {
-    final (allLabel, items, loading) = switch (_targetMode) {
-      'class' => ('All classes', _classes, _classLoading),
-      'student' => ('All students', _students, _studentsLoading),
-      'teacher' => ('All teachers', _teachers, _teachersLoading),
-      'staff' => ('All staff', _staff, _staffLoading),
-      _ => ('', const <dynamic>[], false),
+    if (_targetMode == 'class') return _classItems(cs);
+    final (items, loading, hint, plural) = switch (_targetMode) {
+      'student' => (_students, _studentsLoading, 'Search students…', 'students'),
+      'teacher' => (_teachers, _teachersLoading, 'Search teachers…', 'teachers'),
+      'staff' => (_staff, _staffLoading, 'Search staff…', 'staff'),
+      _ => (const <dynamic>[], false, '', ''),
     };
     if (loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text('Loading…', style: TextStyle(color: Colors.grey)),
+      );
+    }
+    final q = _targetSearch.text.trim().toLowerCase();
+    final selected = items
+        .where((it) => _targetIds.contains('${it['id']}'))
+        .toList();
+    final matched = q.isEmpty
+        ? <dynamic>[]
+        : items
+            .where((it) =>
+                !_targetIds.contains('${it['id']}') &&
+                _itemLabel(_targetMode, it).toLowerCase().contains(q))
+            .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _targetSearch,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: hint,
+            isDense: true,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        if (selected.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('Selected (${selected.length})',
+              style: TextStyle(
+                  fontSize: M3Type.small,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final it in selected)
+                _chip(cs, _itemLabel(_targetMode, it), true,
+                    onTap: () => _toggleTarget('${it['id']}')),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        if (q.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+                'Type above to search ${plural}${selected.isEmpty ? '' : ' or add more'}…',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          )
+        else if (matched.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text('No ${plural} found.',
+                style:
+                    TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final it in matched.take(40))
+                _chip(cs, _itemLabel(_targetMode, it),
+                    _targetIds.contains('${it['id']}'),
+                    onTap: () => _toggleTarget('${it['id']}')),
+              if (matched.length > 40)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('+${matched.length - 40} more — refine your search',
+                      style: TextStyle(
+                          fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// Class-wise picker — classes are few, so plain chips (with a clear chip).
+  Widget _classItems(ColorScheme cs) {
+    if (_classLoading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Text('Loading…', style: TextStyle(color: Colors.grey)),
@@ -354,14 +447,11 @@ class _NoticeComposeScreenState extends State<NoticeComposeScreen> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _chip(cs, allLabel, _targetIds.isEmpty,
+        _chip(cs, 'All classes', _targetIds.isEmpty,
             onTap: () => setState(_targetIds.clear)),
-        for (final it in items)
-          _chip(
-              cs,
-              _itemLabel(_targetMode, it),
-              _targetIds.contains('${it['id']}'),
-              onTap: () => _toggleTarget('${it['id']}')),
+        for (final c in _classes)
+          _chip(cs, '${c['name'] ?? ''}', _targetIds.contains('${c['id']}'),
+              onTap: () => _toggleTarget('${c['id']}')),
       ],
     );
   }
