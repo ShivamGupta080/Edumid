@@ -54,7 +54,15 @@ void main() {
       expect(find.text('PDF'), findsOneWidget);
       expect(find.text('Preview'), findsOneWidget);
       expect(find.text('Publish Notice'), findsWidgets);
-      // Classes are fetched and rendered as send-to chips.
+      // The 5 targeting modes render; Full school is the default.
+      expect(find.text('Full school'), findsOneWidget);
+      expect(find.text('Class-wise'), findsOneWidget);
+      expect(find.text('Student-wise'), findsOneWidget);
+      expect(find.text('Teacher-wise'), findsOneWidget);
+      expect(find.text('Staff-wise'), findsOneWidget);
+      // Selecting Class-wise reveals the class chips.
+      await tester.tap(find.text('Class-wise'));
+      await tester.pumpAndSettle();
       expect(find.text('All classes'), findsOneWidget);
       expect(find.text('Class 10A'), findsOneWidget);
     });
@@ -109,6 +117,8 @@ void main() {
 
       await tester.enterText(
           find.widgetWithText(TextField, 'Title').first, 'Class test');
+      await tester.tap(find.text('Class-wise'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Class 10A'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Publish'));
