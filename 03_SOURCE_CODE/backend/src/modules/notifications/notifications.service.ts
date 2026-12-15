@@ -12,6 +12,7 @@ import {
   EMAIL_CATEGORIES,
   NOTIFICATION_ADMIN_ROLES,
   NOTIFICATION_CHANNELS,
+  NOTIFICATION_SEND_ROLES,
   SMS_CATEGORIES,
   type NotificationCategory,
   type NotificationChannel,
@@ -78,6 +79,23 @@ export class NotificationsService {
     return NOTIFICATION_ADMIN_ROLES.has(user?.role ?? '');
   }
 
+  /**
+   * D-81: the ORIGINATOR gate for `POST /notifications/send`.
+   *
+   * The route is a documented mixed-actor route (no scope/permission decorator),
+   * so the role check lives here — as the FIRST statement of `send()`, before the
+   * event lookup, so a forbidden caller cannot probe the event catalogue either.
+   * Any authenticated token used to pass: a student could enqueue a notification
+   * with a caller-supplied title/body into another user's feed.
+   */
+  private assertNotificationSender(user: AuthedUser): void {
+    if (NOTIFICATION_SEND_ROLES.has(user?.role ?? '')) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: 'Only an authorised internal role may send notifications (C55)',
+    });
+  }
+
   // -------------------------------------------------------------------------
   // POST /notifications/send
   // -------------------------------------------------------------------------
@@ -94,6 +112,8 @@ export class NotificationsService {
    * Returns every created notification id.
    */
   async send(user: AuthedUser, dto: SendNotificationDto) {
+    this.assertNotificationSender(user);
+
     const ev = await this.pool.query(
       `SELECT event_key, category, channels, title_template, body_template
          FROM notification_events
@@ -210,19 +230,51 @@ export class NotificationsService {
 
   /**
    * Resolve recipients from the VERIFIED caller (never a body client/vendor id).
-   * Explicit user_ids are used as given (the caller must be entitled to address
-   * them — see scope note in the class doc); otherwise `audience_role` is
-   * resolved WITHIN the caller's own tenant (client for school roles, vendor for
-   * vendor roles, platform-wide only for an admin).
+   *
+   * D-81: explicit `user_ids` are NARROWED to the caller's own tenant instead of
+   * being used as given — they used to be trusted verbatim, so a school-A caller
+   * could write a notification into a school-B user's feed (`notifications.user_id`
+   * has no FK to enforce it). An id outside the tenant, or an unknown id, simply
+   * resolves to no recipients (empty-not-leak → 400 NO_RECIPIENTS).
+   *
+   * `audience_role` is resolved through `user_roles` → `roles.key` (there is NO
+   * `users.role` column) inside the caller's own tenant. The previous query also
+   * referenced the non-existent `users.is_active` / `users.vendor_id`, so this
+   * path answered pg 42703 → HTTP 500 on every call (invisible to the unit spec,
+   * which mocks the pool).
    */
   private async resolveRecipients(user: AuthedUser, dto: SendNotificationDto): Promise<string[]> {
     if (Array.isArray(dto.user_ids) && dto.user_ids.length > 0) {
-      return [...new Set(dto.user_ids)];
+      const ids = [...new Set(dto.user_ids)];
+      if (this.isAdmin(user)) {
+        // platform admin may address any user — but still only a LIVE one
+        const r = await this.pool.query(
+          'SELECT id FROM users WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL',
+          [ids],
+        );
+        return r.rows.map((row) => row.id as string);
+      }
+      const params: unknown[] = [ids];
+      // ONE contract for both branches: a recipient must be an active, non-deleted
+      // user of the caller's own tenant (a suspended/pending user is not addressable).
+      let where = "u.id = ANY($1::uuid[]) AND u.status = 'active' AND u.deleted_at IS NULL";
+      if (user.client) {
+        params.push(user.client);
+        where += ' AND u.client_id = $2';
+      } else if (user.vendor) {
+        params.push(user.vendor);
+        where += ' AND u.owner_vendor_id = $2';
+      } else {
+        return []; // no tenant scope → nobody to address
+      }
+      const r = await this.pool.query(`SELECT u.id FROM users u WHERE ${where}`, params);
+      return r.rows.map((row) => row.id as string);
     }
     if (!dto.audience_role) return [];
 
     const params: unknown[] = [dto.audience_role];
-    let where = 'u.role = $1 AND u.is_active = TRUE';
+    let where =
+      `r.key = $1 AND u.status = 'active' AND u.deleted_at IS NULL`;
     if (this.isAdmin(user)) {
       // platform admin may address a whole role across the platform
     } else if (user.client) {
@@ -230,12 +282,17 @@ export class NotificationsService {
       where += ' AND u.client_id = $2';
     } else if (user.vendor) {
       params.push(user.vendor);
-      where += ' AND u.vendor_id = $2';
+      where += ' AND u.owner_vendor_id = $2';
     } else {
       return []; // no tenant scope → nobody to address
     }
     const r = await this.pool.query(
-      `SELECT u.id FROM users u WHERE ${where} LIMIT 1000`,
+      `SELECT DISTINCT u.id
+         FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles r ON r.id = ur.role_id
+        WHERE ${where}
+        LIMIT 1000`, // hard cap on one broadcast; `recipients` in the response is the capped count
       params,
     );
     return r.rows.map((row) => row.id as string);

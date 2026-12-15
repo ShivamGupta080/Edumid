@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -69,15 +70,54 @@ export const EMAIL_CATEGORIES: readonly NotificationCategory[] = [
 export const NOTIFICATION_ADMIN_ROLES = new Set(['super_admin', 'admin']);
 
 /**
+ * Roles that may ORIGINATE a notification (`POST /notifications/send`).
+ *
+ * D-81 (security): the route carries no `@RequireScope`/`@RequirePermission`
+ * (mixed-actor, C51 precedent), so without this set ANY authenticated token —
+ * student, parent, teacher, driver — could enqueue a notification with a
+ * caller-supplied title/body into another user's feed (spoofing inside the
+ * tenant). The set is the module's own "authorised internal callers" statement,
+ * made explicit.
+ *
+ * ⚠️ C55 says only "role permissions" — it does NOT enumerate notification
+ * originators, and no shipped flow calls this route yet. This set is therefore a
+ * DENY-BY-DEFAULT SECURITY GATE, not a new business rule: it is the union of the
+ * three groups that plausibly originate a notification (platform administration,
+ * school management/office, vendor management). It is recorded for owner review
+ * in PROJECT_TRACKER/EDUMID_TASK_QUEUE.md (D-81) — an owner-approved list can
+ * widen or narrow it without touching any other code.
+ *
+ * Deliberately OUT (end-recipient roles): student, parent, teacher, driver,
+ * operator, designer, photographer, field_executive, auditor_*.
+ */
+export const NOTIFICATION_SEND_ROLES = new Set([
+  // platform
+  'super_admin',
+  'admin',
+  // school management / office
+  'school_admin',
+  'super_principal',
+  'vice_principal',
+  'school_coordinator',
+  'staff',
+  // vendor management (main_vendor = top vendor-actor role, same set as approvals)
+  'main_vendor',
+  'vendor_admin',
+  'vendor_staff',
+  'production_manager',
+]);
+
+/**
  * POST /notifications/send — enqueue a notification for an event + recipient(s).
- * `user_ids` is optional for convenience: when omitted, recipients are resolved
- * SERVER-SIDE from the caller's own tenant by `audience_role` (never a body
- * client/vendor id). Recipients may also be narrowed to one client with
- * `client_id`, which must be the caller's own tenant.
+ * Caller must hold an originator role (`NOTIFICATION_SEND_ROLES`, D-81).
+ * `user_ids` is optional for convenience and is NARROWED to the caller's own
+ * tenant; when omitted, recipients are resolved SERVER-SIDE from the caller's own
+ * tenant by `audience_role` (never a body client/vendor id). Recipients may also
+ * be narrowed to one client with `client_id`, which must be the caller's own tenant.
  */
 export class SendNotificationDto {
   @IsString() @IsNotEmpty() event_key!: string;
-  @IsOptional() @IsArray() @IsUUID('all', { each: true }) user_ids?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(1000) @IsUUID('all', { each: true }) user_ids?: string[];
   @IsOptional() @IsString() audience_role?: string;
   @IsOptional() @IsUUID() client_id?: string;
   @IsOptional() @IsString() title?: string;

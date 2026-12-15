@@ -20,9 +20,21 @@ describe('NotificationsService', () => {
 
   function mockPool(handlers: Handler[] = []) {
     const calls: { sql: string; params: any[] }[] = [];
+    /**
+     * D-81: the recipient resolver now NARROWS explicit user_ids to the caller's
+     * tenant (and resolves audience_role through user_roles→roles). Default
+     * behaviour here: every requested id is inside the tenant, so the existing
+     * channel/preference assertions below keep testing what they were written for.
+     */
+    const narrowing: Handler = (sql: string, params: any[]) =>
+      sql.includes('u.id = ANY($1::uuid[])')
+        ? // `user-*` ids are inside the caller's tenant; anything else is OUTSIDE
+          // it, so the resolver must drop it (that is the D-81 narrowing).
+          { rows: (params[0] as string[]).filter((id) => /^user-/.test(id)).map((id) => ({ id })) }
+        : undefined;
     const query = jest.fn(async (sql: string, params: any[] = []) => {
       calls.push({ sql, params });
-      for (const h of handlers) {
+      for (const h of [narrowing, ...handlers]) {
         const r = h(sql, params);
         if (r) return { rows: r.rows ?? [], rowCount: r.rowCount ?? (r.rows ? r.rows.length : 0) };
       }
@@ -31,7 +43,8 @@ describe('NotificationsService', () => {
     return { query, calls };
   }
 
-  const user = { sub: 'user-1', role: 'teacher', vendor: null, client: 'client-1' };
+  const user = { sub: 'user-1', role: 'school_admin', vendor: null, client: 'client-1' };
+  const teacher = { sub: 'user-2', role: 'teacher', vendor: null, client: 'client-1' };
   const admin = { sub: 'admin-1', role: 'super_admin', vendor: null, client: null };
 
   /** The channel fan-out INSERT — unnest over (user_id[], channel[]). */
@@ -177,6 +190,84 @@ describe('NotificationsService', () => {
 
     expect(channelInsert(pool.calls)).toBeUndefined(); // email opted out
     expect(inAppInsert(pool.calls)).toBeDefined();     // in_app unaffected (mandatory)
+  });
+
+  it('D-81: send is refused for an end-recipient role (teacher/student/parent) — no SQL issued', async () => {
+    const pool = mockPool([eventHandler('in_app,email', 'approval')]);
+    const svc = new NotificationsService(pool as any);
+    await expect(
+      svc.send(teacher, { event_key: 'approval.granted', user_ids: ['user-1'], title: 'X', body: 'Y' }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(pool.calls).toHaveLength(0); // cannot even probe the event catalogue
+  });
+
+  it('D-81: explicit user_ids are narrowed by the caller’s own tenant (client_id)', async () => {
+    const pool = mockPool([eventHandler('in_app,email', 'proof'), inAppId('n-app-1'), channelId('n-mail-1')]);
+    const svc = new NotificationsService(pool as any);
+    await svc.send(user, { event_key: 'proof.sent', user_ids: ['user-1', 'user-1', 'outsider'] });
+
+    const narrow = pool.calls.find((c) => c.sql.includes('u.id = ANY($1::uuid[])'))!;
+    expect(narrow).toBeDefined();
+    expect(narrow.params[0]).toEqual(['user-1', 'outsider']); // de-duped, then filtered server-side
+    expect(narrow.params[1]).toBe('client-1');                // tenant from the TOKEN, never the body
+    expect(inAppInsert(pool.calls)!.params[0]).not.toContain('outsider');
+  });
+
+  it('D-81: audience_role resolves through user_roles → roles.key (there is no users.role column)', async () => {
+    const pool = mockPool([
+      eventHandler('in_app,email', 'approval'),
+      (sql: string) => (sql.includes('JOIN user_roles') ? { rows: [{ id: 'u-9' }] } : undefined),
+      inAppId('n-app-9'),
+      channelId('n-mail-9'),
+    ]);
+    const svc = new NotificationsService(pool as any);
+    const res = await svc.send(user, { event_key: 'approval.granted', audience_role: 'student' });
+
+    const aud = pool.calls.find((c) => c.sql.includes('JOIN user_roles'))!;
+    expect(aud).toBeDefined();
+    expect(aud.sql).toContain('JOIN roles r');
+    expect(aud.sql).toContain('r.key = $1');
+    expect(aud.sql).not.toContain('u.role');       // the non-existent column
+    expect(aud.sql).not.toContain('u.is_active');  // ditto
+    expect(aud.sql).not.toContain('u.vendor_id');  // ditto
+    expect(aud.params).toEqual(['student', 'client-1']);
+    expect(res.data.recipients).toBe(1);
+  });
+
+  it('D-81: a caller with NO tenant scope resolves no recipients (never platform-wide)', async () => {
+    const pool = mockPool([eventHandler('in_app,email', 'approval')]);
+    const svc = new NotificationsService(pool as any);
+    const nobody = { sub: 'user-3', role: 'staff', vendor: null, client: null };
+    await expect(
+      svc.send(nobody, { event_key: 'approval.granted', audience_role: 'student' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('D-81: the vendor branch narrows on owner_vendor_id (not the non-existent users.vendor_id)', async () => {
+    const pool = mockPool([eventHandler('in_app,email', 'approval'), inAppId('n-app-v'), channelId('n-mail-v')]);
+    const svc = new NotificationsService(pool as any);
+    const vstaff = { sub: 'user-4', role: 'vendor_staff', vendor: 'vendor-1', client: null };
+    await svc.send(vstaff, { event_key: 'approval.granted', user_ids: ['user-1'] });
+
+    const narrow = pool.calls.find((c) => c.sql.includes('u.id = ANY($1::uuid[])'))!;
+    expect(narrow.sql).toContain('u.owner_vendor_id = $2');
+    expect(narrow.sql).not.toContain('u.vendor_id');   // the non-existent column
+    expect(narrow.sql).toContain("u.status = 'active'");
+    expect(narrow.params[1]).toBe('vendor-1');
+  });
+
+  it('D-81: the admin addressee lookup still filters soft-deleted users', async () => {
+    const pool = mockPool([
+      eventHandler('in_app,email', 'approval'),
+      (sql: string) => (sql.includes('FROM users WHERE id = ANY($1::uuid[])') ? { rows: [{ id: 'user-1' }] } : undefined),
+      inAppId('n-app-a'),
+      channelId('n-mail-a'),
+    ]);
+    const svc = new NotificationsService(pool as any);
+    await svc.send(admin, { event_key: 'approval.granted', user_ids: ['user-1'] });
+
+    const q = pool.calls.find((c) => c.sql.includes('FROM users WHERE id = ANY($1::uuid[])'))!;
+    expect(q.sql).toContain('deleted_at IS NULL');
   });
 
   it('setPreference rejects disabling in_app (C55 mandatory)', async () => {
