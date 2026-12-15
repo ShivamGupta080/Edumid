@@ -947,6 +947,21 @@ export class SchoolDataService {
    *                  by any read endpoint yet; the client falls back to sample.
    */
   async reports(user: AuthedUser) {
+    // D-84 (security, D-82 class): this payload is a SCHOOL-WIDE rollup on all
+    // three live groups — students per class for every class, per-class
+    // present/absent/total for today, and the school's whole teacher roster.
+    // The route is `@RequireScope('client')` + `@RequirePermission('report.view_scoped')`,
+    // and that key is ALSO held by `teacher` and `staff` — staff by canonical
+    // migration 0052, teacher by the draft-chain grant in
+    // migrations_chain_draft/0038_phase_b_rbac_repair.sql (applied ad hoc to the
+    // live/dev DB; 0057 only revokes `report.export` from the VP). Either way the
+    // grant is named SCOPED, while the service applies only a CAMPUS filter — so
+    // those roles read the whole school. No teacher/staff/coordinator screen calls this
+    // route (caller matrix: owner_screens.dart + principal_members.dart only), so
+    // an own-class narrowing would be invented payload semantics with no consumer:
+    // gate the ROLE instead, with the same school-wide READ set D-82 fixed
+    // (coordinator included — it reads school-wide and owns no user_classes rows).
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
 
@@ -1035,6 +1050,8 @@ export class SchoolDataService {
     if (f !== 'csv' && f !== 'json') {
       throw new BadRequestException({ code: 'BAD_FORMAT', message: `Unsupported export format: ${format}` });
     }
+    // D-84: the export door must deny BEFORE any query, exactly like reports().
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const { data } = await this.reports(user);
     await this.pool.query(

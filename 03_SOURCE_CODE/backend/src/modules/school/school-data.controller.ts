@@ -37,7 +37,13 @@ export class SchoolDataController {
     return this.schoolData.overview(req.user as AuthedUser);
   }
 
-  /** GET /school/reports — report-group breakdowns for the report drill (K). */
+  /**
+   * GET /school/reports — report-group breakdowns for the report drill (K).
+   * D-84: the payload is school-wide, so the service also gates the ROLE —
+   * Principal / Super Principal / Owner / VP / Coordinator, plus `admin` (the
+   * platform admin, whose read is every school). `report.view_scoped` is held by
+   * teacher and staff too, and that key alone is not school-wide authority.
+   */
   @Get('reports')
   @RequireScope('client')
   @RequirePermission('report.view_scoped')

@@ -180,4 +180,51 @@ describe('SchoolDataService write-guards (TASK-1)', () => {
       await expect(svc.createClass(ghost, { campusId: 'no-such-client', name: 'C' })).rejects.toThrow(NotFoundException);
     });
   });
+
+  /**
+   * D-84 (security, D-82 class): GET /school/reports returns a SCHOOL-WIDE rollup
+   * (students per class, per-class present/absent/total, the whole teacher
+   * roster) and was reachable by every `report.view_scoped` holder — including
+   * teacher and staff, whose grant is named SCOPED. The service now gates the
+   * ROLE (ADMIN_OR_COORDINATOR set) BEFORE any query.
+   */
+  describe('D-84 — the school-wide REPORT read is role-gated (deny before any query)', () => {
+    it('teacher / staff / student / parent / driver → 403 NOT_AUTHORISED with ZERO queries', async () => {
+      for (const u of [teacher, staff, student, parent, driver]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        await expect(svc.reports(u as any)).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        // The gate is the FIRST statement: no tenant resolve, no aggregate query.
+        expect(calls.length).toBe(0);
+      }
+    });
+
+    it('the export door carries the same gate and denies before any query', async () => {
+      for (const u of [teacher, staff]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        await expect(svc.exportReports(u as any, 'csv')).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        expect(calls.length).toBe(0);
+      }
+    });
+
+    it('Principal / Super Principal / Owner / Vice Principal / Coordinator keep the school-wide read', async () => {
+      for (const u of [principal, superPrincipal, owner, vp, coordinator]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        const res = await svc.reports(u as any);
+        expect(res.data.groups).toBeDefined();
+        expect(Array.isArray(res.data.groups.student)).toBe(true);
+        expect(Array.isArray(res.data.groups.attendance)).toBe(true);
+        expect(Array.isArray(res.data.groups.teacher)).toBe(true);
+        expect(calls.length).toBeGreaterThan(0);
+      }
+    });
+  });
 });
