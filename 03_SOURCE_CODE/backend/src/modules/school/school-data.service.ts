@@ -1739,6 +1739,54 @@ export class SchoolDataService {
     return type === 'image' ? '.png' : type === 'pdf' ? '.pdf' : '.m4a';
   }
 
+  /** GET /school/notices/asset/:assetId — serve a notice attachment the caller's
+   *  own school can see. Tenant-scoped: the asset must belong to a notice in the
+   *  caller's campuses (empty-not-leak); the path is guarded against traversal. */
+  async serveNoticeAsset(user: AuthedUser, assetId: string, res: any) {
+    if (
+      typeof assetId !== 'string' ||
+      !assetId.startsWith('uploads/') ||
+      assetId.includes('..') ||
+      assetId.includes('\\') ||
+      assetId.length > 255
+    ) {
+      throw new NotFoundException({ code: 'NOTICE_ASSET_NOT_FOUND', message: 'Attachment not found.' });
+    }
+    const campuses = await this.resolveReadCampuses(user);
+    const n = await this.pool.query(
+      `SELECT 1 FROM notices
+        WHERE client_id = ANY($1::uuid[]) AND deleted_at IS NULL
+          AND attachments @> $2::jsonb
+        LIMIT 1`,
+      [campuses, JSON.stringify([{ assetId }])],
+    );
+    if (!n.rowCount) {
+      throw new NotFoundException({ code: 'NOTICE_ASSET_NOT_FOUND', message: 'Attachment not found.' });
+    }
+    const abs = path.resolve(process.cwd(), assetId);
+    if (!fs.existsSync(abs)) {
+      throw new NotFoundException({ code: 'NOTICE_ASSET_NOT_FOUND', message: 'Attachment file missing.' });
+    }
+    const buf = fs.readFileSync(abs);
+    res.setHeader('Content-Type', this.mimeForNoticeAsset(assetId));
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return buf;
+  }
+
+  private mimeForNoticeAsset(assetId: string): string {
+    const ext = assetId.slice(assetId.lastIndexOf('.')).toLowerCase();
+    if (ext === '.pdf') return 'application/pdf';
+    if (ext === '.png') return 'image/png';
+    if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+    if (ext === '.webp') return 'image/webp';
+    if (ext === '.gif') return 'image/gif';
+    if (ext === '.m4a' || ext === '.mp4' || ext === '.aac') return 'audio/mp4';
+    if (ext === '.wav') return 'audio/wav';
+    if (ext === '.ogg') return 'audio/ogg';
+    if (ext === '.mp3') return 'audio/mpeg';
+    return 'application/octet-stream';
+  }
+
   private isUuid(s: string): boolean {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
   }

@@ -321,6 +321,16 @@ export class SchoolDataController {
     return this.schoolData.uploadNoticeAsset(req.user as AuthedUser, file, body?.type);
   }
 
+  /** GET /school/notices/asset/:assetId — serve a notice attachment the caller's
+   *  own school can see (image/pdf/voice). Tenant-scoped: the asset must belong
+   *  to a notice in the caller's campuses (empty-not-leak, no path traversal). */
+  @Get('notices/asset/:assetId')
+  @RequireScope('client')
+  async getNoticeAsset(@Req() req: any, @Param('assetId') assetId: string,
+      @Res({ passthrough: true }) res: any) {
+    return this.schoolData.serveNoticeAsset(req.user as AuthedUser, assetId, res);
+  }
+
   /** PATCH /school/notices/read-all — mark the caller's own school notices read (0028). */
   @Patch('notices/read-all')
   @RequireScope('client')
