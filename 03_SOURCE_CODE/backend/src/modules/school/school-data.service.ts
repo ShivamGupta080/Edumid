@@ -1869,6 +1869,13 @@ export class SchoolDataService {
 
   /** GET /school/complaints — the caller's own school complaints (newest first). */
   async complaints(user: AuthedUser) {
+    // D-87 (security, D-76/D-79 class): this is the SCHOOL-WIDE grievance
+    // ledger, `detail` included. The route carries `@RequireScope('client')`
+    // only and every client-scoped role (student/parent/teacher/staff/driver)
+    // carries that claim — so the ROLE gate lives here. Shipped callers are
+    // the coordinator + owner screens (`schoolComplaints()`), both school
+    // authority; no end-recipient screen reads this ledger.
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
