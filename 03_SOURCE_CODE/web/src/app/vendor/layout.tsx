@@ -31,6 +31,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     { id: 'priority', label: 'Production Priority', icon: 'target', href: '/vendor' },
     { id: 'field', label: 'Field Operations', icon: 'map', href: '/vendor' },
     { id: 'students', label: 'Students & Photos', icon: 'camera', href: '/vendor' },
+    { id: 'bulk-upload', label: 'Bulk Upload', icon: 'upload', href: '/vendor/bulk-upload' },
   ]},
   { group: 'Support', items: [
     { id: 'support', label: 'Support Tickets', icon: 'messageSquare', badge: 2, tone: 'danger', href: '/vendor' },
@@ -64,6 +65,7 @@ function activeFromPath(pathname: string): string {
   if (pathname.startsWith('/vendor/pipeline')) return 'projects';
   if (pathname.startsWith('/vendor/finance')) return 'expenses';
   if (pathname.startsWith('/vendor/photo-studio')) return 'data';
+  if (pathname.startsWith('/vendor/bulk-upload')) return 'bulk-upload';
   return 'dashboard';
 }
 

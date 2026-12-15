@@ -23,7 +23,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     { id: 'catalog', label: 'Product Catalog', icon: 'package', href: '/admin' },
     { id: 'projects', label: 'Projects', icon: 'clipboard', href: '/admin' },
     { id: 'production', label: 'Production (oversight)', icon: 'factory', href: '/admin' },
-    { id: 'students', label: 'Student & Staff Data', icon: 'upload', href: '/admin' },
+    { id: 'students', label: 'Student & Staff Data', icon: 'upload', href: '/admin/bulk-upload' },
     { id: 'designs', label: 'Designs & Templates', icon: 'layers', href: '/admin' },
   ]},
   { group: 'Onboarding', items: [
@@ -70,6 +70,7 @@ function activeFromPath(pathname: string): string {
   if (pathname.startsWith('/admin/applications')) return 'applications';
   if (pathname.startsWith('/admin/audit')) return 'audit';
   if (pathname.startsWith('/admin/settings')) return 'settings';
+  if (pathname.startsWith('/admin/bulk-upload')) return 'students';
   return 'dashboard';
 }
 

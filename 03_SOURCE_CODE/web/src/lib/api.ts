@@ -936,3 +936,135 @@ export const principalApi = {
   corrections: (token: string) =>
     request<{ data: Record<string, unknown>[] }>('/corrections', { headers: auth(token) }),
 };
+
+/* ============================================================================
+ * Bulk Upload wizard (M3) — modules/bulk-import/bulk-import.controller.ts.
+ * ONE endpoint set for ALL roles (SHARED SCREEN RULE); role + campus + vendor
+ * scope is enforced server-side on every call. Preview never writes; commit is
+ * one transaction per batch and idempotent on the idempotency key.
+ *
+ * Contract (BULK_UPLOAD_CONTRACT.md):
+ *   GET  /bulk-import/fields?section=&campusId=  -> { data: BulkField[] }
+ *   POST /bulk-import/preview  { section, campusId|clientId, rows, mapping, options }
+ *   POST /bulk-import/commit   { ..., decisions, idempotencyKey } -> { data: batch, skipped }
+ *   GET  /bulk-import/batches?campusId=          -> { data: batch[] }
+ *   GET  /bulk-import/skipped-report/:batchId    -> text/csv download
+ * ========================================================================== */
+
+export type BulkSection = 'student' | 'teacher' | 'staff';
+
+/** One section field from GET /bulk-import/fields (Form Settings + synonyms). */
+export interface BulkField {
+  key: string;
+  label: string;
+  required?: boolean;
+  type?: string;
+  synonyms?: string[];
+}
+
+/** Per-row preview record from POST /bulk-import/preview. */
+export interface BulkRowRec {
+  i: number;
+  row: number;
+  raw: Record<string, string>;
+  cleaned: Record<string, string>;
+  status: 'ok' | 'fix' | 'dup' | 'err';
+  notes: [string, string][];
+  idDup: boolean;
+}
+
+export interface BulkOptions {
+  idMode: 'auto' | 'file';
+  mobileMode: 'blank' | 'skip';
+}
+
+/** POST /bulk-import/preview|commit shared body (client-side parsed rows). */
+export interface BulkRequest {
+  section: BulkSection;
+  campusId?: string;
+  clientId?: string;
+  rows: Record<string, unknown>[];
+  mapping: Record<string, string>;
+  options: BulkOptions;
+  decisions?: Record<number, 'import' | 'skip'>;
+  idempotencyKey?: string;
+}
+
+export interface BulkBatch {
+  id: string;
+  section?: BulkSection;
+  total_rows: number;
+  imported_rows: number;
+  skipped_rows: number;
+  auto_fixed?: number;
+  status?: string;
+}
+
+export interface BulkSkippedRow {
+  row: number;
+  name: string;
+  reason: string;
+}
+
+/**
+ * GET /projects — the cross-campus read that is the ONLY real source of a
+ * campus (client) list for platform roles. `campus.read` is Owner + Super
+ * Principal only (projects.controller.ts). Rows carry `client_id` +
+ * `client_name`, which is what the Bulk Upload campus selector needs.
+ */
+export const projectsApi = {
+  list: (token: string) =>
+    request<{
+      data: { id: string; client_id: string; client_name: string; name: string; status?: string }[];
+    }>('/projects', { headers: auth(token) }),
+};
+
+export const bulkImportApi = {
+  /** GET /bulk-import/fields — the section's field list from Form Settings. */
+  fields: (token: string, section: BulkSection, campusId?: string) =>
+    request<{ data: BulkField[]; formSettings?: Record<string, unknown> }>(
+      `/bulk-import/fields?section=${section}${campusId ? `&campusId=${encodeURIComponent(campusId)}` : ''}`,
+      { headers: auth(token) },
+    ),
+
+  /** POST /bulk-import/preview — cleaned rows + statuses + notes. NO writes. */
+  preview: (token: string, body: BulkRequest) =>
+    request<{ data: { clientId: string; section: BulkSection; rows: BulkRowRec[] } }>(
+      '/bulk-import/preview',
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  /** POST /bulk-import/commit — one transaction per batch, idempotent. */
+  commit: (token: string, body: BulkRequest) =>
+    request<{ data: BulkBatch; skipped: BulkSkippedRow[]; duplicate?: boolean }>(
+      '/bulk-import/commit',
+      { method: 'POST', headers: auth(token), json: body },
+    ),
+
+  /** GET /bulk-import/batches — import history (last 50). */
+  batches: (token: string, campusId?: string) =>
+    request<{ data: BulkBatch[] }>(
+      `/bulk-import/batches${campusId ? `?campusId=${encodeURIComponent(campusId)}` : ''}`,
+      { headers: auth(token) },
+    ),
+
+  /**
+   * GET /bulk-import/skipped-report/:batchId — the server's CSV of skipped rows.
+   * Returns raw text (the route streams text/csv, not JSON), so it bypasses the
+   * JSON `request` helper and hits the same `/api/v1` base with the Bearer token.
+   */
+  skippedReport: async (token: string, batchId: string): Promise<string> => {
+    const res = await fetch(`${API_BASE}/bulk-import/skipped-report/${batchId}`, {
+      headers: auth(token),
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw Object.assign(new Error((err as ApiError).message || 'Could not load skipped report'), {
+        code: (err as ApiError).code,
+        status: res.status,
+      });
+    }
+    return res.text();
+  },
+};

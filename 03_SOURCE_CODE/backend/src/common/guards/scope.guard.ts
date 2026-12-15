@@ -29,7 +29,10 @@ export class ScopeGuard implements CanActivate {
     const user = req.user as AuthedUser | undefined;
     if (!user) throw new ForbiddenException({ code: 'NO_USER', message: 'Not authenticated' });
 
-    const isPlatform = user.role === 'super_admin';
+    // super_admin (Owner) and admin (internal-admin) are PLATFORM-management roles:
+    // they own/manage the whole platform, so they pass any scope check (their
+    // actual reach is still bounded by @RequirePermission on each route).
+    const isPlatform = user.role === 'super_admin' || user.role === 'admin';
     // ANY-of: pass if the caller satisfies at least one declared kind (or is the platform Owner).
     const satisfied = kinds.some((kind) => {
       if (kind === 'platform') return isPlatform;

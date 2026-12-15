@@ -2264,11 +2264,19 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
 /// Generic onboarding form used by newteacher / newstaff / newstudent. The
 /// fields adapt to [kind]; the submit posts to the matching /school/* route.
 class OwnerNewPersonScreen extends StatefulWidget {
-  const OwnerNewPersonScreen({super.key, required this.api, required this.kind,
-      required this.onDone});
+  const OwnerNewPersonScreen(
+      {super.key,
+      required this.api,
+      required this.kind,
+      required this.onDone,
+      this.onBulk});
   final Api api;
   final String kind; // 'teacher' | 'staff' | 'student'
   final VoidCallback onDone;
+
+  /// When set, shows the "Bulk import" entry that opens the shared
+  /// [BulkUploadScreen] for this section (Owner has Add perm for all three).
+  final VoidCallback? onBulk;
 
   @override
   State<OwnerNewPersonScreen> createState() => _OwnerNewPersonScreenState();
@@ -2347,6 +2355,14 @@ class _OwnerNewPersonScreenState extends State<OwnerNewPersonScreen> {
         Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(controller: _extra, decoration: InputDecoration(labelText: _extraLabel))),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         const SizedBox(height: 14),
+        if (widget.onBulk != null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
+                onTap: widget.onBulk!),
+          ),
+          const SizedBox(height: 10),
+        ],
         PrButton('Create', icon: Icons.person_add, onTap: _busy ? null : _save),
       ],
     );

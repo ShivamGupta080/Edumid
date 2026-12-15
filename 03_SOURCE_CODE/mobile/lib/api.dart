@@ -940,6 +940,74 @@ class Api {
     throw Exception('schoolContexts ${r.statusCode}');
   }
 
+  // ─── Bulk upload wizard (M3) — ONE shared screen for ALL school-side roles.
+  // Maps 1:1 to the backend `bulk-import` module (BULK_UPLOAD_CONTRACT.md):
+  //   GET  /bulk-import/fields?section=&campusId=      → field list + synonyms
+  //   POST /bulk-import/preview   {section,rows,mapping,options} → cleaned rows
+  //   POST /bulk-import/commit    {... ,decisions,idempotencyKey} → batch result
+  //   GET  /bulk-import/batches?campusId=              → history (last 50)
+  //   GET  /bulk-import/skipped-report/:batchId        → text/csv download
+  // Role + campus + vendor scope is enforced server-side on every call; the
+  // app never decides role/permission (SHARED SCREEN RULE).
+
+  /// GET /bulk-import/fields — the section's Form-Settings fields + synonyms.
+  Future<Map<String, dynamic>> bulkImportFields(
+      String section, {String? campusId}) async {
+    final q = (campusId != null && campusId.isNotEmpty)
+        ? '&campusId=${Uri.encodeQueryComponent(campusId)}'
+        : '';
+    final r = await _get('/bulk-import/fields?section=$section$q');
+    if (r.statusCode == 200) {
+      final b = jsonDecode(r.body);
+      if (b is Map) return Map<String, dynamic>.from(b);
+    }
+    throw Exception(
+        'bulk-import/fields ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /bulk-import/preview — cleaned rows + statuses + notes (no writes).
+  /// Body: {section, campusId?, rows, mapping, options:{idMode,mobileMode}}.
+  Future<Map<String, dynamic>> bulkImportPreview(
+          Map<String, dynamic> body) async {
+    final r = await _post('/bulk-import/preview', body);
+    if (r.statusCode == 200) {
+      final b = jsonDecode(r.body);
+      if (b is Map) return Map<String, dynamic>.from(b);
+    }
+    throw Exception(
+        'bulk-import/preview ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /bulk-import/commit — one transaction per batch, idempotent on
+  /// idempotencyKey. Body: {section, campusId?, rows, mapping, options,
+  /// decisions:{rowIndex:'import'|'skip'}, idempotencyKey?}.
+  Future<Map<String, dynamic>> bulkImportCommit(
+          Map<String, dynamic> body) async {
+    final r = await _post('/bulk-import/commit', body);
+    if (r.statusCode == 200) {
+      final b = jsonDecode(r.body);
+      if (b is Map) return Map<String, dynamic>.from(b);
+    }
+    throw Exception(
+        'bulk-import/commit ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// GET /bulk-import/batches — import history [{id,section,total_rows,...}].
+  Future<List<dynamic>> bulkImportBatches({String? campusId}) async {
+    final q = (campusId != null && campusId.isNotEmpty)
+        ? '?campusId=${Uri.encodeQueryComponent(campusId)}'
+        : '';
+    return _schoolList('/bulk-import/batches$q');
+  }
+
+  /// GET /bulk-import/skipped-report/:batchId — raw text/csv of skipped rows.
+  Future<String> bulkImportSkippedReport(String batchId) async {
+    final r = await _get('/bulk-import/skipped-report/$batchId');
+    if (r.statusCode == 200) return r.body;
+    throw Exception(
+        'bulk-import/skipped-report $batchId ${r.statusCode} ${_errText(r)}');
+  }
+
   /// GET /settings/:scope — the caller's scope settings rows [{key,value}].
   /// Principal (client scope) reads school-level notification prefs (C59).
   Future<List<dynamic>> settingsGet(String scope) async {

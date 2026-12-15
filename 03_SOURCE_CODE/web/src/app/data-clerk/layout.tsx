@@ -8,11 +8,11 @@ import '@/styles/m3_dataclerk.css';
  * Nav = STF_routesBy.dataclerk (Data Cell), verbatim.
  */
 
-const NAV_GROUPS: { group: string; items: { id: string; label: string; icon: string; badge?: number }[] }[] = [
+const NAV_GROUPS: { group: string; items: { id: string; label: string; icon: string; badge?: number; href?: string }[] }[] = [
   { group: 'Data Cell', items: [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { id: 'import', label: 'Bulk Import', icon: 'upload' },
-    { id: 'batches', label: 'Import Batches', icon: 'database' },
+    { id: 'import', label: 'Bulk Import', icon: 'upload', href: '/data-clerk/imports' },
+    { id: 'batches', label: 'Import Batches', icon: 'database', href: '/data-clerk/imports' },
     { id: 'photos', label: 'Bulk Photo Match', icon: 'image', badge: 1 },
     { id: 'profiles', label: 'Mapping Profiles', icon: 'sliders' },
   ]},
@@ -21,7 +21,7 @@ const NAV_GROUPS: { group: string; items: { id: string; label: string; icon: str
 export default async function DataClerkLayout({ children }: { children: React.ReactNode }) {
   const h = await headers();
   const pathname = h.get('x-pathname') ?? '/data-clerk';
-  const active = pathname.split('/')[2] || 'dashboard';
+  const active = pathname.startsWith('/data-clerk/imports') ? 'import' : pathname.split('/')[2] || 'dashboard';
 
   return (
     <div className="app">
@@ -38,7 +38,7 @@ export default async function DataClerkLayout({ children }: { children: React.Re
             <div key={g.group}>
               <div className="nav-group-title">{g.group}</div>
               {g.items.map((it) => (
-                <Link key={it.id} href={`/data-clerk/${it.id}`} className={`nav-item${active === it.id ? ' active' : ''}`}>
+                <Link key={it.id} href={it.href ?? `/data-clerk/${it.id}`} className={`nav-item${active === it.id ? ' active' : ''}`}>
                   <Icon name={it.icon} size={20} />
                   <span className="nav-label">{it.label}</span>
                   {it.badge != null && <span className="nav-badge warn">{it.badge}</span>}

@@ -11,5 +11,6 @@ import { SchoolVcardService } from './school-vcard.service';
 @Module({
   controllers: [SchoolProofController, SchoolDataController, SchoolAccessController, SchoolAuditController, SchoolVcardController],
   providers: [SchoolProofService, SchoolDataService, SchoolAccessService, SchoolAuditService, SchoolVcardService],
+  exports: [SchoolDataService],
 })
 export class SchoolModule {}

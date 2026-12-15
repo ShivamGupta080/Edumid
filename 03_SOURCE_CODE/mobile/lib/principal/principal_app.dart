@@ -22,6 +22,7 @@ import 'principal_social.dart';
 import 'principal_vorder.dart';
 import 'principal_vcard.dart';
 import '../my_digital_vcard_screen.dart';
+import '../bulk_upload/bulk_upload_screen.dart';
 
 /// Material You Principal (school_admin) app — a faithful port of the EdumID
 /// `principal_app_prototype.html` with the ENHANCED design (bigger type scale
@@ -108,6 +109,18 @@ class _PrincipalAppState extends State<PrincipalApp> {
       _stack.add(_route);
       _route = id;
     });
+  }
+
+  /// Open the shared Bulk Upload wizard for [section] (Principal is locked to
+  /// its own campus — the backend resolves the campus from the token).
+  void _openBulk(String section) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BulkUploadScreen(
+        api: widget.api,
+        section: section,
+        roleKey: 'school_admin',
+      ),
+    ));
   }
 
   /// Sign out: clear the in-memory session (api.logout) and return to the
@@ -226,11 +239,20 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'invoice' => InvoiceScreen(invoiceNo: _invoiceNo, onBack: _back),
         'requests' => RequestsScreen(onNew: () => _go('newrequest')),
         'newrequest' => NewRequestScreen(api: widget.api),
-        'newstudent' => NewStudentScreen(api: widget.api, onDone: _back),
-        'newteacher' =>
-            NewMemberScreen(api: widget.api, kind: 'teacher', onDone: _back),
-        'newstaff' =>
-            NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back),
+        'newstudent' => NewStudentScreen(
+            api: widget.api,
+            onDone: _back,
+            onBulk: () => _openBulk('student')),
+        'newteacher' => NewMemberScreen(
+            api: widget.api,
+            kind: 'teacher',
+            onDone: _back,
+            onBulk: () => _openBulk('teacher')),
+        'newstaff' => NewMemberScreen(
+            api: widget.api,
+            kind: 'staff',
+            onDone: _back,
+            onBulk: () => _openBulk('staff')),
         'checkout' => const CheckoutScreen(),
         'quotes' => QuotesScreen(api: widget.api, onOpen: (no) {
             _quoteNo = no;

@@ -91,7 +91,7 @@ export class SchoolDataService {
    * outside the caller's explicit assignment is never leaked.
    */
   private async resolveReadCampuses(user: AuthedUser): Promise<string[]> {
-    if (user?.role === 'super_admin') {
+    if (user?.role === 'super_admin' || user?.role === 'admin') {
       const r = await this.pool.query(
         `SELECT id FROM clients WHERE deleted_at IS NULL`,
       );
@@ -128,7 +128,7 @@ export class SchoolDataService {
         message: 'You have no campus access to write into',
       });
     }
-    if (user.role === 'super_admin' || user.role === 'super_principal') {
+    if (user.role === 'super_admin' || user.role === 'admin' || user.role === 'super_principal') {
       // No explicit target → fall back to the caller's FIRST allowed campus
       // (validated below). The mobile app should pass `campusId` for a
       // deliberate write; the fallback keeps single-canvas flows working.

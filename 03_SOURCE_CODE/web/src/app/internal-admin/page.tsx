@@ -15,6 +15,7 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import CampusBulkUpload from '@/components/CampusBulkUpload';
 import { getToken } from '@/lib/session';
 import { internalAdminApi } from '@/lib/api';
 import { useAdmin, type AdminNavKey } from './console-context';
@@ -417,6 +418,24 @@ function RouteView({ route, go }: { route: AdminNavKey; go: (r: AdminNavKey) => 
   if (route === 'dashboard') return <Dashboard go={go} />;
   if (route === 'catalogue') return <Catalogue />;
   if (route === 'settings') return <Settings />;
+  // Students — the SHARED Bulk Upload wizard (campus selector, all sections).
+  // NOTE (backend gap, reported not fixed): the `admin` role carries no vendor/
+  // client claim and is not `super_admin`, so `@RequireScopeAny('vendor','client',
+  // 'platform')` answers 403 SCOPE on /bulk-import/*. The screen is wired per the
+  // shared-screen rule; it will surface the real error until the backend grants
+  // `admin` a platform scope.
+  if (route === 'students') {
+    return (
+      <>
+        <PageHead title="Students" sub="Bulk upload teacher / staff records" />
+        {/* Admin has Add Teacher + Add Staff (ADMIN_MANAGE_ROLES) but NO Add Student
+            today — per the rule "show Bulk upload only where Add exists", the
+            student section is hidden here. The backend's `admin` is platform-scoped
+            (scope.guard) and resolves campuses, so teacher/staff commit works. */}
+        <CampusBulkUpload sections={['teacher', 'staff']} />
+      </>
+    );
+  }
 
   const meta = ROUTE_META[route];
   return (

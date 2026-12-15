@@ -9,6 +9,7 @@ import '../principal/principal_members.dart';
 import '../principal/principal_ops.dart';
 import '../principal/principal_vorder.dart';
 import '../principal/principal_widgets.dart';
+import '../bulk_upload/bulk_upload_screen.dart';
 import 'sp_data.dart';
 import 'sp_live.dart';
 import 'sp_theme.dart';
@@ -266,6 +267,21 @@ class _SpShellState extends State<_SpShell> {
     });
   }
 
+  /// Open the shared Bulk Upload wizard for [section]. Super Principal picks a
+  /// target campus in the wizard (GET /auth/contexts); pre-select the current
+  /// in-scope campus when the SP is scoped to one.
+  void _openBulk(String section) {
+    final scope = widget.scope;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BulkUploadScreen(
+        api: widget.api,
+        section: section,
+        roleKey: 'super_principal',
+        initialCampusId: scope.isSingle ? scope.value : null,
+      ),
+    ));
+  }
+
   void _back() {
     setState(() {
       if (_stack.isNotEmpty) _current = _stack.removeLast();
@@ -382,11 +398,18 @@ class _SpShellState extends State<_SpShell> {
         return TeachersScreen(api: widget.api, onAdd: () => _go('newteacher'));
       case 'newteacher':
         return NewMemberScreen(
-            api: widget.api, kind: 'teacher', onDone: _back);
+            api: widget.api,
+            kind: 'teacher',
+            onDone: _back,
+            onBulk: () => _openBulk('teacher'));
       case 'staff':
         return StaffScreen(api: widget.api, onAdd: () => _go('newstaff'));
       case 'newstaff':
-        return NewMemberScreen(api: widget.api, kind: 'staff', onDone: _back);
+        return NewMemberScreen(
+            api: widget.api,
+            kind: 'staff',
+            onDone: _back,
+            onBulk: () => _openBulk('staff'));
       case 'transport':
         return TransportScreen(api: widget.api);
       case 'reports':
@@ -406,7 +429,10 @@ class _SpShellState extends State<_SpShell> {
       case 'formset':
         return FormsetScreen(api: widget.api);
       case 'newstudent':
-        return NewStudentScreen(api: widget.api, onDone: _back);
+        return NewStudentScreen(
+            api: widget.api,
+            onDone: _back,
+            onBulk: () => _openBulk('student'));
       case 'profile':
         return ProfileScreen(api: widget.api);
       case 'products':

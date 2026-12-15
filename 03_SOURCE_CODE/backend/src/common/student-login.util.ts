@@ -87,6 +87,18 @@ export async function provisionStudentLogin(
   const passwordHash = await argon2.hash(dobToPassword(opts.dob));
   const profile = JSON.stringify({ mustChangePassword: true });
 
+  // Pre-check the phone (E164) BEFORE the transaction: a 23505 inside the
+  // transaction aborts the WHOLE tx in Postgres, so the old "retry with null"
+  // path always failed with 25P02 (current transaction is aborted) and left
+  // the student row orphaned with no login. Pre-checking keeps the common
+  // collision case clean: drop the phone, keep the id+password login (D-021).
+  const phoneE164 = toE164(opts.phone);
+  let phoneToUse = phoneE164;
+  if (phoneE164) {
+    const used = await pool.query(`SELECT 1 FROM users WHERE phone = $1 LIMIT 1`, [phoneE164]);
+    if (used.rowCount) phoneToUse = null;
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -112,16 +124,13 @@ export async function provisionStudentLogin(
 
     let inserted;
     try {
-      inserted = await insertUser(toE164(opts.phone));
+      inserted = await insertUser(phoneToUse);
     } catch (err: any) {
-      if (err?.code === '23505') {
-        // Phone already used (parent/sibling) → drop phone on this account;
-        // admission+school_code login still disambiguates the right child.
-        inserted = await insertUser(null);
-      } else {
-        await client.query('ROLLBACK');
-        throw err;
-      }
+      // Rare race: another transaction took the phone after our pre-check.
+      // ROLLBACK the aborted tx, then re-provision WITHOUT the phone.
+      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('BEGIN');
+      inserted = await insertUser(null);
     }
 
     const userId = inserted.rows[0]?.id ?? opts.studentId;

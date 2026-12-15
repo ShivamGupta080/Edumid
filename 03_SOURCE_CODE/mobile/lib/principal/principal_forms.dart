@@ -106,9 +106,14 @@ class PrFormGroup extends StatelessWidget {
 /// `POST /school/students` (createStudent). Success navigates back to the
 /// roster and refreshes it.
 class NewStudentScreen extends StatefulWidget {
-  const NewStudentScreen({super.key, required this.api, required this.onDone});
+  const NewStudentScreen(
+      {super.key, required this.api, required this.onDone, this.onBulk});
   final Api api;
   final VoidCallback onDone;
+
+  /// When set, shows the "Bulk import" entry that opens the shared
+  /// [BulkUploadScreen] for this section (school-side roles with Add perm).
+  final VoidCallback? onBulk;
 
   @override
   State<NewStudentScreen> createState() => _NewStudentScreenState();
@@ -205,8 +210,9 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
-              onTap: () => showBlockedDialog(context, 'Bulk import',
-                  'Bulk import is the vendor/client capture flow (POST /clients/:clientId/imports/students). The school app has no import endpoint, so no students are imported. Add students one at a time with this form.')),
+              onTap: widget.onBulk ??
+                  () => showBlockedDialog(context, 'Bulk import',
+                      'Bulk import is the vendor/client capture flow (POST /clients/:clientId/imports/students). The school app has no import endpoint, so no students are imported. Add students one at a time with this form.')),
         ),
         const SizedBox(height: 12),
         if (_error != null) ...[PrError(message: _error!, onRetry: _submit), const SizedBox(height: 8)],
@@ -308,10 +314,19 @@ class _NewStudentScreenState extends State<NewStudentScreen> {
 
 /// Shared base for the NEW TEACHER / NEW STAFF onboarding forms.
 class NewMemberScreen extends StatefulWidget {
-  const NewMemberScreen({super.key, required this.api, required this.kind, required this.onDone});
+  const NewMemberScreen(
+      {super.key,
+      required this.api,
+      required this.kind,
+      required this.onDone,
+      this.onBulk});
   final Api api;
   final String kind; // 'teacher' | 'staff'
   final VoidCallback onDone;
+
+  /// When set, shows the "Bulk import" entry that opens the shared
+  /// [BulkUploadScreen] for this section (school-side roles with Add perm).
+  final VoidCallback? onBulk;
 
   @override
   State<NewMemberScreen> createState() => _NewMemberScreenState();
@@ -498,6 +513,13 @@ class _NewMemberScreenState extends State<NewMemberScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text(blurb, style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 10),
+        if (widget.onBulk != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PrActionChip('Bulk import (CSV)', icon: Icons.upload_file_outlined,
+                onTap: widget.onBulk!),
+          ),
         const SizedBox(height: 12),
         if (_error != null) ...[PrError(message: _error!, onRetry: _submit), const SizedBox(height: 8)],
         // ── Member Details ──────────────────────────────────────────────

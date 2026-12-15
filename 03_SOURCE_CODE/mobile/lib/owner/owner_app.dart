@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_scaffold.dart';
 import '../principal/principal_widgets.dart';
+import '../bulk_upload/bulk_upload_screen.dart';
 import 'owner_data.dart';
 import 'owner_screens.dart';
 
@@ -103,6 +104,18 @@ class _OwnerAppState extends State<OwnerApp> {
     setState(() {
       if (_stack.isNotEmpty) _route = _stack.removeLast();
     });
+  }
+
+  /// Open the shared Bulk Upload wizard for [section]. Owner (platform
+  /// super_admin) picks a target campus in the wizard (GET /auth/contexts).
+  void _openBulk(String section) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BulkUploadScreen(
+        api: widget.api,
+        section: section,
+        roleKey: 'super_admin',
+      ),
+    ));
   }
 
   bool get _isNavTab =>
@@ -225,11 +238,20 @@ class _OwnerAppState extends State<OwnerApp> {
         'quote' => OwnerQuoteScreen(
             quote: _quote, onBack: _back, onBlocked: _blocked),
         'newstudent' => OwnerNewPersonScreen(
-            api: widget.api, kind: 'student', onDone: _back),
+            api: widget.api,
+            kind: 'student',
+            onDone: _back,
+            onBulk: () => _openBulk('student')),
         'newteacher' => OwnerNewPersonScreen(
-            api: widget.api, kind: 'teacher', onDone: _back),
+            api: widget.api,
+            kind: 'teacher',
+            onDone: _back,
+            onBulk: () => _openBulk('teacher')),
         'newstaff' => OwnerNewPersonScreen(
-            api: widget.api, kind: 'staff', onDone: _back),
+            api: widget.api,
+            kind: 'staff',
+            onDone: _back,
+            onBulk: () => _openBulk('staff')),
         'activity' => OwnerActivityScreen(api: widget.api),
         'access' => OwnerAccessScreen(api: widget.api),
 

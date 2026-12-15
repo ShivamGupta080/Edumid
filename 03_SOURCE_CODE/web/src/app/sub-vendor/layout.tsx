@@ -19,6 +19,7 @@ const NAV_GROUPS: { group: string; items: { id: string; label: string; icon: str
     { id: 'projects', label: 'Projects', icon: 'layers' },
     { id: 'data', label: 'Data & Photos', icon: 'database', badge: 2, tone: 'warn' },
     { id: 'students', label: 'Students & Photos', icon: 'graduationCap', badge: 3, tone: 'warn' },
+    { id: 'bulk-upload', label: 'Bulk Upload', icon: 'upload' },
     { id: 'proof', label: 'Design & Proof', icon: 'image' },
     { id: 'vcard-fee', label: 'V-card Fee / Payment', icon: 'qrCode' },
     { id: 'production', label: 'Production & Delivery', icon: 'truck' },
