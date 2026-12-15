@@ -180,7 +180,16 @@ export class ParentService {
     })) };
   }
 
-  /** GET /api/parent/corrections — wards' correction requests. */
+  /**
+   * GET /api/parent/corrections — wards' correction requests.
+   *
+   * D-89: the read is TENANT-bounded as well as ward/own-raised bounded. The
+   * previous SQL (`WHERE student_id = ANY($1) OR raised_by = $2`) had no
+   * `client_id` predicate, so a correction row that the caller had raised in a
+   * DIFFERENT school (e.g. the user's `users.client_id` was re-pointed after a
+   * transfer) was returned to them — a cross-tenant read of another school's
+   * student name / field values / evidence ref.
+   */
   async corrections(user: AuthedUser) {
     const wards = await this.wardIds(user);
     if (!wards.length) return { data: [] };
@@ -189,9 +198,10 @@ export class ParentService {
               evidence_ref, raised_by, raised_by_role, note, teacher_id, status,
               created_at, teacher_approved_at
          FROM correction_requests
-        WHERE student_id = ANY($1::uuid[]) OR raised_by = $2
+        WHERE client_id = $3
+          AND (student_id = ANY($1::uuid[]) OR raised_by = $2)
         ORDER BY created_at DESC`,
-      [wards, user.sub],
+      [wards, user.sub, user.client],
     );
     return { data: r.rows.map((c) => ({
       id: c.id, studentId: c.student_id, classId: c.class_id,
