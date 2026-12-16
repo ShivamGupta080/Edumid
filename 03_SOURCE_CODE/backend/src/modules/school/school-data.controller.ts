@@ -88,7 +88,10 @@ export class SchoolDataController {
 
   /** GET /school/students — full roster of the caller's own school.
    *  `?unassigned=1` returns only students with no current class
-   *  (Students → Unassigned Students, from the class-deletion policy). */
+   *  (Students → Unassigned Students, from the class-deletion policy).
+   *  D-105(b): the permission guard above is NOT the whole policy — the service
+   *  gates the ROLE too (roster readers only, so a future `student.view` grant
+   *  cannot open the school-wide roster). */
   @Get('students')
   @RequireScope('client')
   @RequirePermission('student.view')

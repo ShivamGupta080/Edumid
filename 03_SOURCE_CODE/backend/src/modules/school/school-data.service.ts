@@ -61,6 +61,35 @@ const SCHOOL_OVERVIEW_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher'] as cons
  */
 const SCHOOL_CLASSES_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher', 'staff'] as const;
 /**
+ * D-105(b): readers of the school module's PEOPLE reads — the student ROSTER
+ * (`GET /school/students`) and the teacher/staff DIRECTORY
+ * (`GET /school/teachers|staff`). Both routes are `@RequireScope('client')` +
+ * `@RequirePermission('student.view'|'staff.view')`, and a permission KEY is not
+ * a role gate: `student.view` is ALSO held by `field_executive` and
+ * `vendor_staff` today (they fail the client-scope guard, not the role), and
+ * `staff.view` by `teacher` and `staff`, so the next grant re-opens a school-wide
+ * read — the D-84/D-85/D-86/D-101/D-104 class.
+ *
+ * Set = the MEASURED consumer matrix, not a guess:
+ *  • mobile — principal (app/extras/members/notice_compose), the principal+VP
+ *    shell `school_app.dart:189,450`, coordinator, owner, sp, STAFF
+ *    (`staff_screens.dart:531,965,1168`) and TEACHER (`teacher_screens.dart:893`)
+ *    read the roster; coordinator, owner and principal read the directory.
+ *  • web — `school/students/page.tsx` and `school/team/page.tsx` both whitelist
+ *    `school_admin, principal, teacher, staff`.
+ * Student / parent / driver have ZERO callers of either read.
+ *
+ * Aliased to SCHOOL_CLASSES_ROLES rather than re-declared so the two sets cannot
+ * drift (the D-92/D-104 lesson). NOTE the coupling is BIDIRECTIONAL: adding a
+ * role here for a class-picker reason widens the roster/directory too (child PII),
+ * so re-measure both caller sets before changing either. `super_admin` is
+ * admitted by the isSuperAdmin() bypass, not by this list.
+ * Whether teacher/staff SHOULD see the whole-school roster + staff directory is a
+ * product question filed as OWNER REVIEW D-105(c) — narrowing it needs the web
+ * console + mobile callers changed together, so it is not decided here.
+ */
+const SCHOOL_ROSTER_READ_ROLES = SCHOOL_CLASSES_ROLES;
+/**
  * D-104: readers of the school D8 CHANNEL SETTINGS (`GET /school/settings`).
  * The same audience as the WRITE (`PATCH /school/settings` carries
  * `@RequirePermission('settings.manage')`, held on the live grant table by
@@ -406,8 +435,21 @@ export class SchoolDataService {
   /**
    * GET /school/students — full roster of the caller's own school, ordered by
    * roll_no. gender/guardian/bloodGroup are projected from the `profile` jsonb.
+   *
+   * D-105(b) (security, D-84/D-85/D-86/D-101/D-104 class): the route is
+   * `@RequireScope('client')` + `@RequirePermission('student.view')`, and a
+   * PERMISSION KEY is not a role gate — the moment the key is granted to another
+   * role, that role reads the whole school roster (child names, admission
+   * numbers, guardian, blood group, ID-card stage). Gate the ROLE first, before
+   * `resolveReadCampuses`, so a refused caller is refused without any campus probe.
    */
   async students(user: AuthedUser, unassigned = false) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the student roster may read it (D-105b)',
+    );
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
 
@@ -945,8 +987,26 @@ export class SchoolDataService {
     return r.rows[0]?.name ?? null;
   }
 
-  /** GET /school/teachers | /school/staff — the caller's own school staff by role. */
+  /**
+   * GET /school/teachers | /school/staff — the caller's own school staff by role.
+   *
+   * D-105(b) (security, same class as `students()` above): the route is
+   * `@RequireScope('client')` + `@RequirePermission('staff.view')`, and that key
+   * is also held by `teacher` and `staff` — so a permission grant, not a role
+   * decision, currently decides who reads the whole directory (names, emails,
+   * phones, profile, assigned classes). Gate the ROLE first, before any campus
+   * probe or query, against the same measured consumer set as the roster:
+   * mobile coordinator/owner/principal + web `/school/team`
+   * (`team/page.tsx:39` whitelists `school_admin, principal, teacher, staff`).
+   * `super_admin` passes via the isSuperAdmin() bypass.
+   */
   async roleUsers(user: AuthedUser, roleKey: 'teacher' | 'staff') {
+    this.assertRoleIn(
+      user,
+      SCHOOL_ROSTER_READ_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the staff directory may read it (D-105b)',
+    );
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
