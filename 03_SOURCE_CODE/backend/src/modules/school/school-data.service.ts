@@ -192,7 +192,7 @@ export class SchoolDataService {
     return r.rows[0] ?? null;
   }
 
-  /** C1: super_admin bypasses the school-authority role gate (still tenant-scoped). */
+  /** C1: super_admin (Owner) bypasses the school-authority role gate (still tenant-scoped). `admin` is NOT here: it has teacher/staff add via ADMIN_MANAGE_ROLES but NO Add Student today, so bulk-upload student stays hidden for it (rule: show only where Add exists). */
   private isSuperAdmin(user: AuthedUser): boolean {
     return user?.role === 'super_admin';
   }
