@@ -1,31 +1,31 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
-import type { FieldSpec, TemplatePayload } from '@/lib/api';
+import { payloadToDesign, designToPayload } from '@/lib/design';
+import type { CardDesignState } from '@/lib/design';
 import CardPreview from '@/components/CardPreview';
 import { getToken } from '@/lib/session';
 
 /**
- * Simple template designer. Client picker + load template, live preview, and
- * direct manipulation of the design payload (background color, photo box, text
- * fields). Edits are client-side; saving calls PUT /clients/:id/template —
- * which may land with a template-version endpoint, so failures are surfaced
- * as a "save not yet wired" notice rather than an error.
+ * ID-card template designer. Client picker + load template, a Fabric.js canvas
+ * for direct manipulation of the design (background, photo box, text fields),
+ * a live CardPreview, and save via PUT /clients/:id/template. The payload
+ * contract (TemplatePayload) is unchanged from the previous number-input editor.
  */
 
-type Client = { id: string; school_code: string; name: string };
+const CardFabricDesigner = dynamic(
+  () => import('@/components/design/CardFabricDesigner'),
+  { ssr: false },
+);
 
-interface EditableDesign {
-  background: string;
-  photo: { x: number; y: number; w: number; h: number };
-  fields: FieldSpec[];
-}
+type Client = { id: string; school_code: string; name: string };
 
 export default function DesignStudioPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState('');
-  const [design, setDesign] = useState<EditableDesign | null>(null);
+  const [design, setDesign] = useState<CardDesignState | null>(null);
   const [loadingClients, setLoadingClients] = useState(true);
   const [loadingTemplate, setLoadingTemplate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,12 +55,12 @@ export default function DesignStudioPage() {
     setNotice(null);
     try {
       const t = await api.getTemplate(token, id);
-      setDesign(editableFromPayload(t));
+      setDesign(payloadToDesign(t));
       setDirty(false);
     } catch (e: any) {
-      // No template yet — seed a sensible default so the studio is usable.
+      // No template yet — payloadToDesign(null) seeds a sensible default.
       if (e.status === 404) {
-        setDesign(defaultDesign());
+        setDesign(payloadToDesign(null));
         setDirty(false);
         setNotice('No template saved yet — editing a fresh default. Save to persist.');
       } else {
@@ -78,7 +78,7 @@ export default function DesignStudioPage() {
     setError(null);
     setNotice(null);
     try {
-      const res = await api.saveTemplate(token, clientId, payloadFromEditable(design));
+      const res = await api.saveTemplate(token, clientId, designToPayload(design));
       setDirty(false);
       setNotice(
         `Saved${res.version ? ` as version ${res.version}` : ''}. A template-version endpoint will track revisions.`,
@@ -92,45 +92,11 @@ export default function DesignStudioPage() {
     }
   }
 
-  function updatePhoto(key: 'x' | 'y' | 'w' | 'h', value: number) {
-    setDesign((d) => (d ? { ...d, photo: { ...d.photo, [key]: value } } : d));
-    setDirty(true);
-  }
-
-  function updateField(index: number, patch: Partial<FieldSpec>) {
-    setDesign((d) => {
-      if (!d) return d;
-      const fields = d.fields.map((f, i) => (i === index ? { ...f, ...patch } : f));
-      return { ...d, fields };
-    });
-    setDirty(true);
-  }
-
-  function addField() {
-    setDesign((d) =>
-      d
-        ? {
-            ...d,
-            fields: [
-              ...d.fields,
-              { field: 'full_name', x: 320, y: 60, w: 360, h: 40, font_size: 32, color: '#1A237E' },
-            ],
-          }
-        : d,
-    );
-    setDirty(true);
-  }
-
-  function removeField(index: number) {
-    setDesign((d) => (d ? { ...d, fields: d.fields.filter((_, i) => i !== index) } : d));
-    setDirty(true);
-  }
-
   return (
     <main className="mx-auto max-w-6xl p-6">
       <h1 className="text-2xl font-semibold">Design Studio</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Load a client&apos;s template, tweak the design payload, and preview it live. Coordinates
+        Load a client&apos;s template, edit it on the card canvas, and save. Coordinates
         are in a fixed 1050×675 card canvas.
       </p>
 
@@ -184,129 +150,15 @@ export default function DesignStudioPage() {
       </section>
 
       {design && (
-        <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-          {/* Controls */}
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="text-lg font-semibold">Controls</h2>
+        <section className="mt-6 space-y-6">
+          <CardFabricDesigner
+            design={design}
+            onChange={(d) => {
+              setDesign(d);
+              setDirty(true);
+            }}
+          />
 
-            <div className="mt-4">
-              <label className="block text-sm text-slate-700">
-                Background color
-                <input
-                  type="color"
-                  className="ml-2 h-8 w-12 cursor-pointer border"
-                  value={design.background}
-                  onChange={(e) => {
-                    setDesign((d) => (d ? { ...d, background: e.target.value } : d));
-                    setDirty(true);
-                  }}
-                />
-              </label>
-            </div>
-
-            <div className="mt-4">
-              <h3 className="text-sm font-semibold text-slate-700">Photo box</h3>
-              <div className="mt-2 grid grid-cols-4 gap-2">
-                {(['x', 'y', 'w', 'h'] as const).map((k) => (
-                  <label key={k} className="block">
-                    <span className="text-xs uppercase text-slate-500">{k}</span>
-                    <input
-                      type="number"
-                      className="mt-1 w-full rounded border px-2 py-1 text-sm"
-                      value={design.photo[k]}
-                      onChange={(e) => updatePhoto(k, Number(e.target.value) || 0)}
-                    />
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-700">Text fields</h3>
-                <button
-                  onClick={addField}
-                  className="rounded border px-2 py-1 text-xs text-[#1A237E] hover:bg-slate-50"
-                >
-                  + Add field
-                </button>
-              </div>
-              <div className="mt-2 space-y-3">
-                {design.fields.length === 0 && (
-                  <p className="text-sm text-slate-500">No fields. Add one to place text.</p>
-                )}
-                {design.fields.map((f, i) => (
-                  <div key={i} className="rounded border border-slate-200 p-2">
-                    <div className="flex items-center gap-2">
-                      <select
-                        className="flex-1 rounded border px-2 py-1 text-sm"
-                        value={f.field}
-                        onChange={(e) => updateField(i, { field: e.target.value })}
-                      >
-                        <option value="full_name">Full name</option>
-                        <option value="roll_no">Roll no</option>
-                        <option value="admission_no">Admission no</option>
-                      </select>
-                      <button
-                        onClick={() => removeField(i)}
-                        className="rounded border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <div className="mt-2 grid grid-cols-4 gap-2">
-                      {(['x', 'y'] as const).map((k) => (
-                        <label key={k} className="block">
-                          <span className="text-xs uppercase text-slate-500">{k}</span>
-                          <input
-                            type="number"
-                            className="mt-1 w-full rounded border px-2 py-1 text-sm"
-                            value={f[k]}
-                            onChange={(e) => updateField(i, { [k]: Number(e.target.value) || 0 })}
-                          />
-                        </label>
-                      ))}
-                      {(['w', 'h'] as const).map((k) => (
-                        <label key={k} className="block">
-                          <span className="text-xs uppercase text-slate-500">{k}</span>
-                          <input
-                            type="number"
-                            className="mt-1 w-full rounded border px-2 py-1 text-sm"
-                            value={f[k] ?? (k === 'w' ? 240 : 32)}
-                            onChange={(e) => updateField(i, { [k]: Number(e.target.value) || 0 })}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <label className="block">
-                        <span className="text-xs uppercase text-slate-500">Font size</span>
-                        <input
-                          type="number"
-                          className="mt-1 w-full rounded border px-2 py-1 text-sm"
-                          value={f.font_size ?? 24}
-                          onChange={(e) =>
-                            updateField(i, { font_size: Number(e.target.value) || 24 })
-                          }
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="text-xs uppercase text-slate-500">Color</span>
-                        <input
-                          type="color"
-                          className="mt-1 h-8 w-full cursor-pointer border"
-                          value={f.color ?? '#1A237E'}
-                          onChange={(e) => updateField(i, { color: e.target.value })}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Live preview */}
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="text-lg font-semibold">Live preview</h2>
             <p className="mt-1 text-sm text-slate-600">
@@ -314,65 +166,11 @@ export default function DesignStudioPage() {
               client workspace.
             </p>
             <div className="mt-4 flex justify-center">
-              <CardPreview payload={payloadFromEditable(design)} width={560} />
+              <CardPreview payload={designToPayload(design)} width={560} />
             </div>
           </div>
         </section>
       )}
     </main>
   );
-}
-
-function defaultDesign(): EditableDesign {
-  return {
-    background: '#ffffff',
-    photo: { x: 40, y: 60, w: 220, h: 280 },
-    fields: [
-      { field: 'full_name', x: 320, y: 100, w: 420, h: 40, font_size: 34, color: '#1A237E' },
-      { field: 'roll_no', x: 320, y: 160, w: 260, h: 30, font_size: 24, color: '#37474F' },
-      { field: 'admission_no', x: 320, y: 200, w: 260, h: 30, font_size: 24, color: '#37474F' },
-    ],
-  };
-}
-
-function editableFromPayload(t: TemplatePayload | null): EditableDesign {
-  const p = (t ?? {}) as any;
-  const inner = p.design ?? p ?? {};
-  const photo = inner.photo ?? {};
-  return {
-    background: typeof inner.background === 'string' ? inner.background : '#ffffff',
-    photo: {
-      x: Number(photo.x) || 0,
-      y: Number(photo.y) || 0,
-      w: Number(photo.w) || 220,
-      h: Number(photo.h) || 280,
-    },
-    fields: Array.isArray(inner.fields)
-      ? inner.fields.map((f: any) => ({
-          field: f.field ?? f.key ?? '',
-          x: Number(f.x) || 0,
-          y: Number(f.y) || 0,
-          w: f.w != null ? Number(f.w) : undefined,
-          h: f.h != null ? Number(f.h) : undefined,
-          font_size: f.font_size != null ? Number(f.font_size) : 24,
-          color: typeof f.color === 'string' ? f.color : '#1A237E',
-        }))
-      : [],
-  };
-}
-
-function payloadFromEditable(d: EditableDesign): TemplatePayload {
-  return {
-    background: d.background,
-    photo: { x: d.photo.x, y: d.photo.y, w: d.photo.w, h: d.photo.h },
-    fields: d.fields.map((f) => ({
-      field: f.field,
-      x: f.x,
-      y: f.y,
-      w: f.w,
-      h: f.h,
-      font_size: f.font_size,
-      color: f.color,
-    })),
-  };
 }
