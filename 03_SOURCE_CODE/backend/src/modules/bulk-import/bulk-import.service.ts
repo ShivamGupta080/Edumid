@@ -130,7 +130,10 @@ export class BulkImportService {
     const decisions = dto.decisions ?? {};
     const hash = createHash('sha256').update(JSON.stringify({ clientId, section: dto.section, rows, mapping: dto.mapping, opts })).digest('hex');
     if (dto.idempotencyKey) {
-      const prior = await this.pool.query(`SELECT id, total_rows, imported_rows, skipped_rows FROM bulk_import_batches WHERE idempotency_key = $1`, [dto.idempotencyKey]);
+      // Tenant-scoped: `bulk_import_batches.idempotency_key` is globally UNIQUE,
+      // so an unscoped lookup handed ANOTHER tenant's batch row to a caller whose
+      // key collided with it.
+      const prior = await this.pool.query(`SELECT id, total_rows, imported_rows, skipped_rows FROM bulk_import_batches WHERE idempotency_key = $1 AND client_id = $2`, [dto.idempotencyKey, clientId]);
       if (prior.rows.length) return { data: prior.rows[0], duplicate: true };
     }
     const recs = await this.cleanRows(user, clientId, dto.section, rows, dto.mapping, opts);
@@ -163,10 +166,13 @@ export class BulkImportService {
 
   /* ── GET /bulk-import/batches — history. ── */
   async batches(user: AuthedUser, campusId?: string) {
-    const clientId = campusId ? await this.resolveClient(user, campusId) : null;
+    // D-91: ALWAYS resolve a client. The old `campusId ? resolveClient(...) : null`
+    // branch filtered with `($1 IS NULL OR client_id = $1)`, so any caller that
+    // omitted campusId received EVERY tenant's import history.
+    const clientId = await this.resolveClient(user, campusId);
     const res = await this.pool.query(
       `SELECT id, section, total_rows, imported_rows, skipped_rows, auto_fixed, status, created_at
-       FROM bulk_import_batches WHERE ($1::uuid IS NULL OR client_id = $1) ORDER BY created_at DESC LIMIT 50`,
+       FROM bulk_import_batches WHERE client_id = $1 ORDER BY created_at DESC LIMIT 50`,
       [clientId],
     );
     return { data: res.rows };
@@ -174,6 +180,7 @@ export class BulkImportService {
 
   /* ── GET /bulk-import/skipped-report/:batchId — CSV. ── */
   async skippedReport(user: AuthedUser, batchId: string) {
+    this.assertImportAuthority(user); // D-91: before the id guard, so 403 outranks 404
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(batchId)) {
       throw new NotFoundException({ code: 'BATCH_NOT_FOUND' });
     }
@@ -186,11 +193,65 @@ export class BulkImportService {
     return { csv, filename: `bulk-import-skipped-${batchId}.csv` };
   }
 
+  /**
+   * Roles that may drive the bulk-import wizard on the SCHOOL side (D-91).
+   * Derived from the caller matrix: `BulkUploadScreen` is mounted by the owner
+   * app, the principal app and the super-principal app only — no teacher /
+   * staff / driver / parent / student app mounts it. The vendor console imports
+   * for its own clients and is authorised by its `clientId` ownership check
+   * instead (see `resolveClient`).
+   */
+  private static readonly IMPORT_ROLES = [
+    'school_admin',
+    'super_principal',
+    'admin',
+    'vice_principal',
+  ];
+
+  /**
+   * D-91: campus scope is NOT authority. Before this gate the school-side
+   * branch of `resolveClient()` returned `[user.client]` for EVERY role that
+   * carries a client, so any client-scoped token could preview and COMMIT a
+   * student import (writing students and users) and read the batch history.
+   * Thrown as the first statement of every entry point so the 403 precedes
+   * campus resolution and any query. (A malformed BODY is still rejected with
+   * 400 by the global ValidationPipe before the handler runs — that is the
+   * pipe, not this service.)
+   */
+  private assertImportAuthority(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    // A caller with NO client is vendor-side or platform-side: the vendor branch
+    // of resolveClient() below still proves that the target clientId belongs to
+    // that vendor. A caller WITH a client is school-side and must hold an
+    // administrative role.
+    //
+    // Keying the exemption on the JWT `vendor` claim instead would be a BYPASS:
+    // D-021-provisioned student logins carry `owner_vendor_id` (the school's
+    // vendor) as their vendor claim, so a real student token would skip the gate
+    // and then satisfy the vendor ownership check for its own school.
+    if (!user?.client) return;
+    if (!BulkImportService.IMPORT_ROLES.includes(user.role ?? '')) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message:
+          'Bulk import is limited to the school\'s administrative roles (Principal, Vice Principal, Super Principal, platform Admin) and the vendor console',
+      });
+    }
+  }
+
   /* ────────────────────────── internal ────────────────────────── */
 
   /** Resolve the target client (campus). School-side: token campus / cross-campus scope. Vendor-side: clientId must belong to user.vendor. */
   private async resolveClient(user: AuthedUser, campusId?: string): Promise<string> {
-    if (user.vendor) {
+    // D-91: the role gate sits here because fields / preview / commit / batches
+    // all funnel through this method — so the 403 precedes campus resolution and
+    // any query on every one of those doors.
+    this.assertImportAuthority(user);
+    // `!user.client` matters: a school-side account provisioned through a vendor
+    // (signup-approved principal, D-021 student) carries the owner_vendor_id as
+    // its vendor claim, so keying the vendor branch on `user.vendor` alone sent
+    // them down the vendor path and demanded a clientId they never send.
+    if (user.vendor && !user.client) {
       // vendor-scoped: clientId required + must belong to the vendor
       if (!campusId) throw new BadRequestException({ code: 'CLIENT_REQUIRED', message: 'clientId is required for vendor scope' });
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(campusId)) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
