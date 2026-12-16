@@ -66,3 +66,11 @@ Found by the web subagent: `admin` had **no vendor/client claim and was not `sup
 - Web: **DONE-VERIFIED** (component built + tsc/build clean + live API + real render in served HTML + Admin fix).
 - Flutter: **DONE-VERIFIED** (shared screen + wiring + `flutter analyze` 0 errors).
 - Remaining (out of scope / flagged): Owner all-campuses list for Flutter (honest fallback exists); `.xls` import (clear message; .xlsx/.csv supported); `super_admin` lacks `student.view` (harmless — bulk-import has no `@RequirePermission`).
+
+## Production deploy (2026-12-16) — DONE-VERIFIED
+Backend + web + Flutter all live on Railway with the bulk-upload feature.
+- **Backend** (edumid-production.up.railway.app): `/api/v1/health` 200; `/api/v1/bulk-import/fields?section=student` 200 (auth) / 401 (unauth); `/api/v1/bulk-import/preview` 200 (row cleaned: status `fix`, name uppercased, dob `05/05/2018`, gender `Male`) — no writes (preview).
+- **Web** (edumid-web-production.up.railway.app): `/admin/bulk-upload` 200 (Next.js route); `/api/v1/health` + `/api/v1/bulk-import/fields` proxy to backend (200/401) — proxy + bulk-import live.
+- **Flutter** (edumid-flutter-web-production.up.railway.app): `index.html` 200, `main.dart.js` 200 (Content-Length 4331159) with `bulk-import` strings in the served bundle.
+- Deploy path: staging dirs (backend-only, web-only, flutter-static) + Railpack/Docker; backend `railpack.json` startCommand = `node dist/src/main.js` (node-pg-migrate dropped — .sql migrations can't be timestamped); pnpm `overrides` added to package.json (lockfile match); migration `0064_bulk_import` → `0065_bulk_import` (applied to prod via `railway run`, pgmigrations row present); shared `catalog.js` + `00_MASTER_KNOWLEDGE` marker must ship inside the deploy root (walk-up).
+- Known: local pnpm v12 ignores `pnpm.overrides` → `pnpm install` fails locally after the change (use `pnpm@9.15.9` or `--no-frozen-lockfile`).
