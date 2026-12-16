@@ -23,6 +23,7 @@ export class PhotosService {
 
   /** Register an uploaded/captured photo (original URL stored, never modified). */
   async register(user: AuthedUser, clientId: string, dto: RegisterPhotoDto) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
 
@@ -63,6 +64,7 @@ export class PhotosService {
 
   /** List photos for a client, optionally by AI status (Needs Review view, C20/C29). */
   async list(user: AuthedUser, clientId: string, aiStatus?: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) return { data: [] };
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const values: unknown[] = [clientId];
@@ -75,8 +77,13 @@ export class PhotosService {
     return { data: res.rows };
   }
 
-  /** Advance the AI state machine (called by the background worker in prod). */
+  /**
+   * Advance the AI state machine (vendor console + the retry path). The queue
+   * worker writes photo_assets directly — it never calls this with a synthetic
+   * user, so the vendor-side gate below costs it nothing (D-95).
+   */
   async setAiStatus(user: AuthedUser, photoId: string, status: string, processedUrl?: string, aiError?: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, photoId);
     if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
@@ -95,6 +102,7 @@ export class PhotosService {
 
   /** Set review status (human approves/rejects; never auto-applied, C29). */
   async setReview(user: AuthedUser, photoId: string, decision: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, photoId);
     if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
@@ -116,6 +124,7 @@ export class PhotosService {
    * back through review (pending) — a corrected photo is never auto-applied.
    */
   async correct(user: AuthedUser, photoId: string, dto: CorrectPhotoDto) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, photoId);
     if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
@@ -137,6 +146,7 @@ export class PhotosService {
 
   /** Assign an approved photo to a student (bulk-match by match_key/admission). */
   async assignToStudent(user: AuthedUser, clientId: string, photoId: string, studentId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     // photo must belong to this client
@@ -155,6 +165,7 @@ export class PhotosService {
 
   /** Bulk-match photos to students by match_key == admission_no (M4 bulk matching). */
   async bulkMatch(user: AuthedUser, clientId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     // match photos (approved) to students on match_key = admission_no
@@ -175,6 +186,7 @@ export class PhotosService {
    * batch summary for progress polling. One photo never blocks the batch.
    */
   async registerBulk(user: AuthedUser, clientId: string, dto: { items: RegisterPhotoDto[]; batchId?: string }) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     if (!dto.items?.length) throw new BadRequestException({ code: 'VALIDATION', message: 'items required' });
@@ -193,6 +205,7 @@ export class PhotosService {
 
   /** Per-batch progress aggregation from the 24×7 job record (C20/C29). */
   async bulkStatus(user: AuthedUser, clientId: string, batchId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     this.assertUuidId(batchId, 'BATCH_NOT_FOUND');
@@ -218,6 +231,7 @@ export class PhotosService {
    * not double-bumped. Cannot restore mid-processing.
    */
   async restore(user: AuthedUser, photoId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, photoId);
     if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
@@ -247,6 +261,7 @@ export class PhotosService {
 
   /** Retry a failed photo — re-enqueue into the slow lane, back to queued (C29). */
   async retry(user: AuthedUser, clientId: string, photoId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const row = await this.getScoped(user, photoId);
     if (!row) throw new NotFoundException({ code: 'PHOTO_NOT_FOUND' });
@@ -270,6 +285,26 @@ export class PhotosService {
   private assertUuidId(id: string, code: string): void {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       throw new NotFoundException({ code });
+    }
+  }
+
+  /**
+   * D-95: `@RequireScope('vendor')` is NOT vendor-only. `ScopeGuard` resolves
+   * the `vendor` claim from `users.owner_vendor_id`, and every D-021-provisioned
+   * school login carries its school's owner_vendor_id AS that claim — so a
+   * student / parent / teacher token satisfied the scope, and this service then
+   * scoped to `user.vendor`, which for a school token is the caller's OWN
+   * school. A caller carrying a CLIENT claim is school-side (D-91/D-93's own
+   * discriminator) and is refused here, BEFORE any query — `super_admin`
+   * (platform) bypasses. Vendor-side callers keep the tenant scoping below.
+   */
+  private assertVendorSide(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (user?.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'This surface is vendor-side only (the photo studio); school accounts use their own school endpoints',
+      });
     }
   }
 

@@ -14,6 +14,7 @@ export class TemplatesService {
 
   /** Create a template and its first (draft) version. */
   async createTemplate(user: AuthedUser, clientId: string, dto: CreateTemplateDto) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertClient(user, clientId))) throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' });
     if (!dto.name || !dto.design_json) {
@@ -33,6 +34,7 @@ export class TemplatesService {
 
   /** List templates for a client (with latest version). */
   async list(user: AuthedUser, clientId: string) {
+    this.assertVendorSide(user);
     if (!user?.vendor) return { data: [] };
     if (!(await this.assertClient(user, clientId))) return { data: [] };
     const res = await this.pool.query(
@@ -49,6 +51,7 @@ export class TemplatesService {
    * Re-approving the same version is a no-op; changes require a new version.
    */
   async approveVersion(user: AuthedUser, templateId: string, version: number) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertTemplateAccess(user, templateId))) throw new NotFoundException({ code: 'TEMPLATE_NOT_FOUND' });
     const res = await this.pool.query(
@@ -73,6 +76,7 @@ export class TemplatesService {
 
   /** Create a proof (draft) for a project. */
   async createProof(user: AuthedUser, projectId: string, dto: CreateProofDto) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     if (!(await this.assertProjectAccess(user, projectId))) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
     const res = await this.pool.query(
@@ -85,6 +89,7 @@ export class TemplatesService {
 
   /** Record a proof review decision (approved | changes_requested) — append-only. */
   async reviewProof(user: AuthedUser, proofId: string, dto: ReviewProofDto) {
+    this.assertVendorSide(user);
     if (!user?.vendor) throw new ForbiddenException();
     const proof = await this.getScopedProof(user, proofId);
     if (!proof) throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
@@ -112,6 +117,25 @@ export class TemplatesService {
   private assertUuidId(id: string, code: string): void {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       throw new NotFoundException({ code });
+    }
+  }
+
+  /**
+   * D-95: `@RequireScope('vendor')` is NOT vendor-only. `ScopeGuard` resolves
+   * the `vendor` claim from `users.owner_vendor_id`, and every D-021-provisioned
+   * school login carries its school's owner_vendor_id AS that claim — so a
+   * student / parent / teacher token satisfied the scope and this service then
+   * scoped to `user.vendor`, which for a school token is its OWN school. A
+   * caller carrying a CLIENT claim is school-side and is refused here, BEFORE
+   * any query; `super_admin` (platform) bypasses.
+   */
+  private assertVendorSide(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (user?.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'This surface is vendor-side only (ID-card templates/proofs); school accounts use their own school endpoints',
+      });
     }
   }
 
