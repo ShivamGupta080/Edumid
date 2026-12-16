@@ -161,12 +161,52 @@ export class ReprintService {
     return !!user?.client;
   }
 
+  /**
+   * D-99: a caller is VENDOR-SIDE only when it carries NO `client` claim.
+   * Every D-021-provisioned school login carries its school's owner_vendor_id AS
+   * the `vendor` claim (measured on :5433: 523 students + 113 school_admins + 1
+   * staff), so `isVendor` alone is TRUE for students/parents/school staff. The
+   * school claim WINS (D-93/D-98/D-99): a both-claim token is school-side.
+   */
+  private isVendorSide(user: AuthedUser): boolean {
+    return this.isVendor(user) && !this.isClient(user);
+  }
+
   private isApprover(user: AuthedUser): boolean {
+    if (this.isSuperAdmin(user)) return true;
+    // D-99: `isVendorSide` alone admitted EVERY vendor-scoped role (designer 853,
+    // driver 124 on :5433) to the money transitions — `resolve` fixes the C38
+    // liability + C57 price and `bill` raises the client invoice. The declared
+    // approver set is the policy; a caller carrying a school claim is never one.
     return (
-      this.isSuperAdmin(user) ||
-      this.isVendor(user) ||
+      !this.isClient(user) &&
       (ReprintService.APPROVER_ROLES as readonly string[]).includes(user?.role ?? '')
     );
+  }
+
+  /**
+   * D-99: the C38 ledger + report belong to the school OFFICE and the vendor
+   * side, never to an end recipient. Students/parents read their own record via
+   * `GET /student/reprints`; teachers via `GET /teacher/reprint-queue`.
+   *
+   * OWNER-REVIEW (recorded, not decided here): `teacher` and `staff` keep their
+   * PRE-EXISTING own-school read because shipped consoles call this route —
+   * `web/src/app/teacher/page.tsx:91` (`listReprints`, teacher's landing console)
+   * and `web/src/app/reprint/layout.tsx` (`ACTOR_FROM_ROLE` maps teacher/staff to
+   * the school actor; `web/src/app/dashboard/page.tsx:135` gives staff a tile).
+   * `scopePredicate` still limits them to their OWN school, exactly as before this
+   * ticket. Whether a teacher should read the school-wide C38 charge ledger
+   * instead of `GET /teacher/reprint-queue` is an owner call — see the queue note.
+   */
+  private assertCanReadLedger(user: AuthedUser): void {
+    if (this.isSuperAdmin(user) || this.isVendorSide(user)) return;
+    const role = user?.role ?? '';
+    if ((ReprintService.SCHOOL_REQUESTER_ROLES as readonly string[]).includes(role)) return;
+    if (role === 'teacher' || role === 'staff') return; // pre-existing shipped consoles
+    throw new ForbiddenException({
+      code: 'REPRINT_NOT_PERMITTED',
+      message: 'Only the school office, a vendor or Super Admin may read the reprint ledger (C38)',
+    });
   }
 
   /**
@@ -187,6 +227,10 @@ export class ReprintService {
    */
   private scopePredicate(user: AuthedUser): { sql: string; params: unknown[] } {
     if (this.isSuperAdmin(user)) return { sql: 'TRUE', params: [] };
+    // D-99: the SCHOOL claim wins. A both-claim token (school_admin, coordinator,
+    // principal) must never ride the vendor branch — `c.owner_vendor_id = $1`
+    // would return every client owned by that vendor (measured: up to 544).
+    if (this.isClient(user)) return { sql: 'c.id = $1', params: [user.client] };
     if (this.isVendor(user)) {
       // Own clients, plus VIEW-ONLY the Sub Vendors under this Main Vendor (C11).
       return {
@@ -195,7 +239,6 @@ export class ReprintService {
         params: [user.vendor],
       };
     }
-    if (this.isClient(user)) return { sql: 'c.id = $1', params: [user.client] };
     throw new ForbiddenException({
       code: 'REPRINT_NOT_PERMITTED',
       message: 'This caller has no reprint scope (C38/C57)',
@@ -208,6 +251,12 @@ export class ReprintService {
     ctx: { client_id: string; owner_vendor_id: string; servicing_vendor_id: string | null },
   ): void {
     if (this.isSuperAdmin(user)) return;
+    // D-99: the school claim wins — a both-claim school token may only raise a
+    // request against its OWN school, never against another client of its vendor.
+    if (this.isClient(user)) {
+      if (ctx.client_id === user.client) return;
+      throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
+    }
     if (this.isVendor(user)) {
       // A vendor may raise a request against its OWN or SERVICED clients. Viewing a
       // Sub Vendor's client (C11) is view-only and does NOT extend to raising
@@ -215,10 +264,6 @@ export class ReprintService {
       if (ctx.owner_vendor_id === user.vendor || ctx.servicing_vendor_id === user.vendor) {
         return;
       }
-      throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
-    }
-    if (this.isClient(user)) {
-      if (ctx.client_id === user.client) return;
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
     }
     throw new ForbiddenException({ code: 'REPRINT_NOT_PERMITTED', message: 'No reprint scope' });
@@ -368,7 +413,7 @@ export class ReprintService {
         });
       }
       maxPrice = dto.max_price ?? null;
-    } else if (this.isVendor(user)) {
+    } else if (this.isVendorSide(user)) {
       const v = await this.pool.query(
         `SELECT kind FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
         [user.vendor],
@@ -432,7 +477,7 @@ export class ReprintService {
           );
       return { data: r.rows.map((row) => this.projectRate(row)) };
     }
-    if (this.isVendor(user)) {
+    if (this.isVendorSide(user)) {
       // Which vendor's rates apply to me? A Sub Vendor → its Main Vendor's (C57).
       const v = await this.pool.query(
         `SELECT kind, parent_vendor_id FROM vendors WHERE id = $1 AND deleted_at IS NULL`,
@@ -470,7 +515,7 @@ export class ReprintService {
     // this, so a Student/Parent could raise their school's reprint.
     if (
       !this.isSuperAdmin(user) &&
-      !this.isVendor(user) &&
+      !this.isVendorSide(user) &&
       !(ReprintService.SCHOOL_REQUESTER_ROLES as readonly string[]).includes(user?.role ?? '')
     ) {
       throw new ForbiddenException({
@@ -1025,6 +1070,7 @@ export class ReprintService {
 
   /** GET /reprint — scoped list (school own; vendor own + view-only subs; SA all). */
   async list(user: AuthedUser, query: ListReprintsQuery) {
+    this.assertCanReadLedger(user);
     const scope = this.scopePredicate(user);
     const params: unknown[] = [...scope.params];
     const filters: string[] = [];
@@ -1061,6 +1107,7 @@ export class ReprintService {
    * reported on their own.
    */
   async report(user: AuthedUser, query: { date_from?: string; date_to?: string }) {
+    this.assertCanReadLedger(user);
     const scope = this.scopePredicate(user);
     const params: unknown[] = [...scope.params];
     const dateFilter = (col: string) => {
@@ -1123,7 +1170,7 @@ export class ReprintService {
       params,
     );
 
-    const scopeName = this.isSuperAdmin(user) ? 'platform' : this.isVendor(user) ? 'vendor' : 'client';
+    const scopeName = this.isSuperAdmin(user) ? 'platform' : this.isVendorSide(user) ? 'vendor' : 'client';
     return {
       data: {
         scope: scopeName,
