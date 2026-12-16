@@ -187,3 +187,21 @@ OWNER REVIEW (open): (a) D-103 teacher/staff school-wide C38 reprint ledger; (b)
 SIBLING: `PROJECT_TRACKER/CHECKPOINT.md` NOT written (sibling-owned). Its `M 03_SOURCE_CODE/web/src/app/sub-vendor/page.tsx`, `M 03_SOURCE_CODE/web/src/lib/api.ts` and `M 07_AI_AGENTS/Reports/Phase1/M8_PERFORMANCE_BENCHMARK.md` were untouched, unstaged, uncommitted.
 BRANCH: unchanged — `feat/web-fabric-card-designer` on arrival and at release; HEAD advanced `7c573a6` → `3521e26` (my commit). No switch, no rebase, no worktree.
 NEXT (run 188): **D-104** first (measured, small, same module) then **D-102** (the `!!user.vendor` authority idiom across `commission`/`clients`/`data.students`/`data.imports`/`cards` — split TENANT-SCOPE vs AUTHORITY per hit before any edit); D-100/D-105(a) wait on owner rulings. VC unchanged **28/37 ≈75.7%**.
+
+---
+SESSION: run 188 (cron, 2026-12-16 20:13–? IST) — CLAIMED per §11.4 (run-187 block carried `STATUS: DONE — lock RELEASED`, final heartbeat 19:3x IST; first check 20:13 → 38 min on a RELEASED lock, the run-187 precedent; HEAD `4a15c35` stable, no concurrent write in flight)
+STATUS: RUNNING — D-104 in progress
+HEARTBEAT: 2026-12-16T20:15 IST
+TARGET: run-187's own NEXT instruction — **D-104 (P2 SECURITY, same module)**: `GET /school/settings` has `@RequireScope('client')` only and `SchoolDataService.schoolSettings()` (~1993) has no role gate, so student / parent / driver read the school's D8 parent+student channel toggles.
+CALLER MATRIX RE-MEASURED THIS RUN (not inherited): `grep -rn "schoolSettings|school/settings" 03_SOURCE_CODE/mobile/lib 03_SOURCE_CODE/mobile/test 03_SOURCE_CODE/web/src` → ZERO hits in every tree. No shipped screen reads the toggles, so the fix is a pure role gate (no projection invented).
+BRANCH ON ARRIVAL: feat/web-fabric-card-designer @ 4a15c35.
+
+---
+
+SESSION: run 189 (cron, 2026-12-17 00:01–? IST) — CLAIMED per §11.4. Run-188's block carried `STATUS: RUNNING — D-104 in progress` with HEARTBEAT 2026-12-16T20:15 IST (lock file mtime 20:22); first check 00:01 IST → 3 h 46 min stale (>45 min), HEAD `4a15c35` unchanged since run 188's arrival, no concurrent write in flight. TAKEOVER LOGGED: run 188 died mid-D-104 and left its D-104 work UNCOMMITTED (school-data.service.ts +22 gate, controller comment, write-guard.spec +34 unit cases, untracked test/school-settings-access.e2e-spec.ts). This run adopts that work (never discards it), completes the RED→GREEN proof, review, verification and commit.
+⚠️ SIBLING: the `M 03_SOURCE_CODE/backend/src/modules/vendor/{vendor.controller,vendor.service}.ts` (+35/+215, new `/vendor/projects|quotes|proofs|dispatches|overview` endpoints), `M 03_SOURCE_CODE/web/src/app/sub-vendor/page.tsx`, `M 03_SOURCE_CODE/web/src/lib/api.ts` and `M 07_AI_AGENTS/Reports/Phase1/M8_PERFORMANCE_BENCHMARK.md` are a SIBLING sub-vendor lane — untouched, unstaged, uncommitted by this run.
+STATUS: DONE_VERIFIED — D-104 (commit ef24a85); lock RELEASED
+HEARTBEAT: 2026-12-17T00:5x IST (final)
+RESULT: D-104 DONE_VERIFIED. Adopted run 188's uncommitted fix, re-proved RED (2/5, Expected 403 / Received 200) against restored HEAD, then GREEN 6/6 after strengthening; unit 30/30; FULL unit 61/698; FULL e2e 71/502; tsc 0; build 0; review sa-0-78ef09c3 READY (0C/0I/3M all fixed in-commit). 4 files, +275/−1. SGR-237..242 filed.
+NEXT: D-105(b) — role gates on `students()` (:399) and `roleUsers()` (:938) in the same module (permission-row-only protection today). D-105(a) stays OWNER-GATED; D-102 (5-module `!!user.vendor` sweep) needs a per-module RED and is the item after that. D-103 is owner decision (a)/(b).
+SIBLING UNTOUCHED: vendor.{controller,service}.ts (+35/+215), web sub-vendor page, web/src/lib/api.ts, M8_PERFORMANCE_BENCHMARK.md — all still unstaged/uncommitted.
