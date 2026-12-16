@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Req, UnauthorizedException } from '@nestjs/common';
 import { RequirePermission, RequireScope } from '../../common/guards/permissions.decorator';
 import { AuthedUser } from '../../common/guards/auth.guard';
 import { ClientsService, CreateClientDto, UpdateClientDto } from './clients.service';
@@ -9,7 +9,12 @@ import { ClientsService, CreateClientDto, UpdateClientDto } from './clients.serv
  *   POST /clients        — vendor creates a client it OWNS (owner_vendor_id
  *                          asserted server-side from the verified `vendor` claim).
  *   PATCH /clients/:id   — vendor edits a client it OWNS (own-vendor scope).
- * App-layer filter is PRIMARY; RLS GUCs (set by ScopeGuard) are second line.
+ * App-layer filter is PRIMARY. When `req.dbClient` (the ScopeGuard's RLS-scoped
+ * connection) is present the RLS GUCs apply as a second line; the pool fallback
+ * has no GUCs, so the explicit owner_vendor_id filter is the only line there.
+ * D-94: a caller carrying a `client` claim (school-side) is refused on the list
+ * — its `vendor` claim is the school's owner_vendor_id, so scope alone would
+ * have let a student token enumerate the school.
  * Tenant isolation (C59/C-1): a vendor never sees/edits another vendor's clients.
  */
 @Controller('clients')
@@ -21,6 +26,16 @@ export class ClientsController {
   async list(@Req() req: any) {
     const user = req.user as AuthedUser | undefined;
     if (!user) throw new UnauthorizedException();
+    // D-94: the vendor client list is vendor-side only. `@RequireScope('vendor')`
+    // is satisfied by any D-021 school account (its `vendor` claim IS the
+    // school's owner_vendor_id), so a student token used to enumerate the school
+    // through this list. A caller carrying a client claim is school-side.
+    if (user.role !== 'super_admin' && user.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'The vendor client list is vendor-side only; school accounts use the school endpoints',
+      });
+    }
     // Prefer the scoped RLS client; fall back to the pool with an explicit filter.
     const exec = req.dbClient ?? req.app?.get?.('DB_POOL');
     const q = {

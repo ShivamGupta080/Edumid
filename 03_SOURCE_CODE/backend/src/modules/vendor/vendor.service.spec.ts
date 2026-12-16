@@ -231,10 +231,13 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       const svc = new VendorService(pool as any);
       const res: any = await svc.studentCollectionWorkflow(vendorUser, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
-      // Tenancy: student read is filtered by the caller's vendor.
+      // Tenancy: student read is filtered by the caller's vendor. D-93 swapped
+      // the binding order — the student id is `$1`, the vendor `$2` — because
+      // the previous `[vendorId, studentId]` pair fed the student id into a
+      // placeholder the SQL never used, so every vendor call 500'd on bind.
       const stuCall = pool.calls.find((c) => c.sql.includes('FROM students s'))!;
-      expect(stuCall.params).toEqual(['vendor-1', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb']);
-      expect(stuCall.sql).toMatch(/owner_vendor_id = \$1 OR servicing_vendor_id = \$1/);
+      expect(stuCall.params).toEqual(['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'vendor-1']);
+      expect(stuCall.sql).toMatch(/owner_vendor_id = \$2 OR servicing_vendor_id = \$2/);
 
       expect(res.data.student).toEqual({
         id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', admission_no: 'ADM-1', full_name: 'Asha', status: 'active',
@@ -355,6 +358,95 @@ describe('VendorService (vendor-scoped GET reads)', () => {
       const res: any = await svc.printJobs(vendorUser);
       expect(res.data).toBeNull();
       expect(res.meta.reason).toBe('no_print_jobs');
+    });
+  });
+
+  // ── 6. D-93 authority gate (all four school-wide reads) ──────────────────
+  describe('assertVendorSide (D-93)', () => {
+    const D021_STUDENT = {
+      sub: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      role: 'student',
+      vendor: 'vendor-1',
+      client: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    };
+    const SCHOOL_SIDE = { sub: 'u-school', role: 'school_admin', vendor: 'vendor-1', client: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+
+    const schoolWide = (svc: any, user: any) => [
+      () => svc.clientProject(user, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+      () => svc.studentCollectionWorkflow(user, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+      () => svc.socialCards(user),
+      () => svc.printJobs(user),
+    ];
+
+    it('refuses a D-021-shaped student token on every school-wide read BEFORE any query', async () => {
+      for (let i = 0; i < schoolWide(null, D021_STUDENT).length; i++) {
+        const pool = mockPool();
+        const svc = new VendorService(pool as any);
+        await expect(schoolWide(svc, D021_STUDENT)[i]()).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        expect(pool.query).not.toHaveBeenCalled();
+      }
+    });
+
+    it('refuses every client-carrying school role, before any query', async () => {
+      for (const role of ['school_admin', 'super_principal', 'vice_principal', 'teacher', 'staff', 'parent', 'driver']) {
+        const user = { ...SCHOOL_SIDE, role };
+        for (let i = 0; i < schoolWide(null, user).length; i++) {
+          const pool = mockPool();
+          const svc = new VendorService(pool as any);
+          await expect(schoolWide(svc, user)[i]()).rejects.toMatchObject({ status: 403 });
+          expect(pool.query).not.toHaveBeenCalled();
+        }
+      }
+    });
+
+    it('403 outranks the 404 id guard — a garbage id never becomes an existence oracle', async () => {
+      const pool = mockPool([() => ({ rows: [{}], rowCount: 1 })]); // permissive
+      const svc = new VendorService(pool as any);
+      await expect(svc.studentCollectionWorkflow(D021_STUDENT, 'not-a-uuid')).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'NOT_AUTHORISED' },
+      });
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('never over-blocks: a vendor-side caller (client null) still reaches the query', async () => {
+      const pool = mockPool([(sql) => (sql.includes('FROM print_orders po') ? { rows: [], rowCount: 0 } : undefined)]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs({ sub: 'v1', role: 'vendor_staff', vendor: 'vendor-1', client: null });
+      expect(res.meta.reason).toBe('no_print_jobs');
+      expect(pool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('super_admin is not blocked by the vendor-side gate', async () => {
+      const pool = mockPool([(sql) => (sql.includes('FROM print_orders po') ? { rows: [], rowCount: 0 } : undefined)]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.printJobs({ sub: 'sa', role: 'super_admin', vendor: 'vendor-1', client: null });
+      expect(res.meta.reason).toBe('no_print_jobs');
+      expect(pool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps /vendor/profile (the caller OWN users row) open to a school account', async () => {
+      const pool = mockPool([
+        (sql) =>
+          PROFILE_SQL()(sql)
+            ? {
+                rows: [
+                  {
+                    user_id: 'u-school', full_name: 'Principal', email: 'p@x', phone: null,
+                    account_status: 'active', vendor_id: 'vendor-1', vendor_code: 'V1',
+                    vendor_name: 'Vendor', vendor_kind: 'main_vendor', vendor_status: 'active',
+                  },
+                ],
+              }
+            : undefined,
+      ]);
+      const svc = new VendorService(pool as any);
+      const res: any = await svc.profile(SCHOOL_SIDE);
+      expect(res.data.user.full_name).toBe('Principal');
+      expect(pool.query).toHaveBeenCalledTimes(1);
     });
   });
 });

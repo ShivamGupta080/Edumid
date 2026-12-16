@@ -10,11 +10,35 @@ import { provisionStudentLogin, nextAdmissionNo, dobToPassword } from '../../com
  * M3 (Project & Data) — student roster. Tenant isolation is PRIMARY in the app
  * layer: every query joins clients.owner_vendor_id (or servicing) to the
  * caller's vendor, so a vendor can never read/write another tenant's students
- * even if it guesses IDs. RLS is the second line (ScopeGuard GUCs).
+ * even if it guesses IDs. This service is the VENDOR console's roster writer —
+ * the school-side doors are the `school/*` and `student/*` modules. RLS GUCs are
+ * set by ScopeGuard on its own connection, so they are NOT a second line for
+ * these pool queries; the vendor-side gate below is the only one.
  */
 @Injectable()
 export class StudentsService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
+
+  /**
+   * D-94: same discriminator as D-93/D-91. `ScopeGuard` resolves
+   * `@RequireScope('vendor')` from `users.owner_vendor_id`, and every
+   * D-021-provisioned school account (students included) carries the school's
+   * owner_vendor_id as that claim — so scope alone let a STUDENT token list,
+   * create, patch and soft-delete its school's roster. The roster service is
+   * vendor-console-only, so a caller that also carries a CLIENT claim is
+   * school-side and is refused before any query. Checked FIRST in every entry
+   * point, ahead of the vendor early-return, so the guard never depends on the
+   * order the scope guard happened to run in.
+   */
+  private assertVendorSide(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    if (user?.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'The roster write API is vendor-side only; school accounts use the school endpoints',
+      });
+    }
+  }
 
   private scopedClientFilter(user: AuthedUser): { sql: string; values: unknown[] } {
     // A vendor sees clients it owns OR services (C53 visibility, not ownership).
@@ -25,6 +49,7 @@ export class StudentsService {
   }
 
   async list(user: AuthedUser, clientId: string, classId?: string) {
+    this.assertVendorSide(user); // D-94: before the vendor early-return
     if (!user?.vendor) return { data: [] }; // no vendor scope → empty, never a leak
     this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     if (classId) this.assertUuidId(classId, 'CLASS_NOT_FOUND');
@@ -45,6 +70,7 @@ export class StudentsService {
   }
 
   async create(user: AuthedUser, clientId: string, dto: CreateStudentDto) {
+    this.assertVendorSide(user); // D-94
     if (!user?.vendor) throw new ForbiddenException();
     // D-69: reject a wrong-shaped body at the edge (400) instead of letting it
     // reach pg as 22P02 / throw a TypeError from `.trim()` → 500.
@@ -110,6 +136,7 @@ export class StudentsService {
   }
 
   async update(user: AuthedUser, studentId: string, dto: UpdateStudentDto) {
+    this.assertVendorSide(user); // D-94
     if (!user?.vendor) throw new ForbiddenException();
     this.assertStudentBody(dto, false);
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
@@ -154,6 +181,7 @@ export class StudentsService {
    * so a deleted photo can never return through restore or sync.
    */
   async softDelete(user: AuthedUser, studentId: string, req?: any) {
+    this.assertVendorSide(user); // D-94
     if (!user?.vendor) throw new ForbiddenException();
     this.assertUuidId(studentId, 'STUDENT_NOT_FOUND');
     const row = await this.getScoped(user, studentId);
@@ -216,6 +244,7 @@ export class StudentsService {
 
   /** Roster count per class for a client (import/validation views). */
   async rosterCounts(user: AuthedUser, clientId: string) {
+    this.assertVendorSide(user); // D-94
     if (!user?.vendor) return { data: [] };
     this.assertUuidId(clientId, 'CLIENT_NOT_FOUND');
     const scope = this.scopedClientFilter(user);

@@ -6,8 +6,9 @@ import { StudentsService } from './students.service';
  * D-64(b): pin the PRECEDENCE invariants of the malformed-id guards, so a future
  * edit cannot hoist a guard above the scope gate and turn a 403/empty answer into
  * an id-existence oracle with every other test still green.
- *   - a caller with NO vendor scope keeps its empty-list answer, even for a
- *     garbage id, and never reaches pg (no oracle, no 22P02);
+ *   - a school-side caller (client claim) is refused 403 before any query —
+ *     D-94 strengthened this from the old empty-list answer, same zero-query
+ *     invariant, and it is now explicit rather than a silent empty page;
  *   - a write from a caller with no vendor scope stays 403, before any query;
  *   - a vendor-scoped caller gets 404 for a malformed id, also with no query.
  */
@@ -23,8 +24,17 @@ describe('StudentsService — guard precedence (D-64b)', () => {
     service = new StudentsService(pool as unknown as Pool);
   });
 
-  it('no vendor scope + garbage clientId → empty list, zero queries', async () => {
-    await expect(service.list(noScope, 'not-a-uuid')).resolves.toEqual({ data: [] });
+  it('school-side caller + garbage clientId → 403 before any query (D-94)', async () => {
+    await expect(service.list(noScope, 'not-a-uuid')).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'NOT_AUTHORISED' },
+    });
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('a caller with neither claim keeps the empty-list answer, zero queries', async () => {
+    const bare = { sub: 'u3', role: 'school_admin', vendor: null, client: null } as any;
+    await expect(service.list(bare, 'not-a-uuid')).resolves.toEqual({ data: [] });
     expect(pool.query).not.toHaveBeenCalled();
   });
 

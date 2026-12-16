@@ -44,10 +44,14 @@ class ValidateShareDto {
  * Guards mirror the EXISTING vendor endpoints in src/modules/clients/:
  *   AuthGuard (global) → PermissionsGuard (global, no key = auth-only)
  *   → ScopeGuard (@RequireScope('vendor')) → AbacGuard (global).
- * A vendor token carries `client: null`, so @RequireScope('vendor') is the
- * correct tenant scope (NOT 'client' — that would 403 every vendor call, see
- * commission.controller.ts). All tenancy is additionally enforced in
- * VendorService on the verified `vendor` claim (app-layer PRIMARY).
+ * A genuine vendor-app token carries `client: null`, so @RequireScope('vendor')
+ * is the correct tenant scope (NOT 'client' — that would 403 every vendor call,
+ * see commission.controller.ts). But a D-021-provisioned school login also
+ * carries the school's `owner_vendor_id` as its `vendor` claim (D-93), so the
+ * scope alone does NOT make a caller vendor-side — the four school-wide reads
+ * additionally gate on the CLIENT claim in VendorService.assertVendorSide.
+ * All tenancy is additionally enforced in VendorService on the verified
+ * `vendor` claim (app-layer PRIMARY).
  */
 @Controller('vendor')
 export class VendorController {

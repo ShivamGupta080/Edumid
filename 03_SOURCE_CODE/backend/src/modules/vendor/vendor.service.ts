@@ -12,7 +12,9 @@ import { AuthedUser } from '../../common/guards/auth.guard';
  * TENANCY: app-layer scoping is PRIMARY (C59/C-1). Every query joins
  * clients.owner_vendor_id OR servicing_vendor_id (C53) to the caller's vendor,
  * so a vendor can never read another tenant's rows even if it guesses IDs.
- * The global ScopeGuard (@RequireScope('vendor')) + RLS GUCs are the second line.
+ * The global ScopeGuard (@RequireScope('vendor')) sets RLS GUCs on its own
+ * connection; these service queries use DB_POOL, so the GUCs do NOT apply here
+ * and the app-layer filter plus assertVendorSide (D-93) are the only lines.
  *
  * NOTE ON SCOPE: these routes use @RequireScope('vendor') — NOT 'client' —
  * mirroring the EXISTING vendor endpoints (clients.controller.ts, students.controller.ts).
@@ -33,6 +35,36 @@ export class VendorService {
       sql: `client_id IN (SELECT id FROM clients WHERE owner_vendor_id = $1 OR servicing_vendor_id = $1)`,
       values: [user.vendor ?? '00000000-0000-0000-0000-000000000000'],
     };
+  }
+
+  /**
+   * D-93: a CLIENT claim means the caller is school-side, not vendor-side.
+   * `ScopeGuard` resolves the `vendor` claim from `users.owner_vendor_id`, and
+   * D-021-provisioned STUDENT logins (and every signup-approved principal)
+   * carry the school's owner_vendor_id AS that claim — so a real student token
+   * satisfies `@RequireScope('vendor')`, and these reads then scope to the
+   * SCHOOL's vendor (its own school), which is a school-wide read: another
+   * child's admission_no / full_name / photo state, the school's project, its
+   * print-order ledger. The caller matrix is vendor-app-only
+   * (`mobile/lib/vendor/vendor_screens.dart`), so the discriminator is the
+   * CLIENT claim (D-91's own): client-carrying caller → 403 before any query
+   * (403 outranks the 404 id guard → no id/existence oracle). A vendor-side
+   * caller (vendor_staff / vendor_admin, `client: null`) keeps the tenant
+   * scoping the queries already apply. Thrown as the FIRST statement of every
+   * SCHOOL-WIDE read; `profile` (own users row) stays scope-only.
+   */
+  private assertVendorSide(user: AuthedUser): void {
+    if (user?.role === 'super_admin') return;
+    // Client claim first: a school-side caller is refused regardless of whether
+    // it happens to carry the vendor claim (D-021 shape) or not. An `admin`
+    // carrying a client claim is school-side too — only `super_admin` is
+    // platform-wide (mirrors D-91's IMPORT_ROLES).
+    if (user?.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'This read is vendor-side only (the vendor console); school accounts use their own school endpoints',
+      });
+    }
   }
 
   /**
@@ -93,6 +125,7 @@ export class VendorService {
    * A foreign clientId yields 404 (never another tenant's project).
    */
   async clientProject(user: AuthedUser, clientId: string) {
+    this.assertVendorSide(user); // D-93: before the id guard, so 403 outranks 404
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) {
       throw new NotFoundException({ code: 'CLIENT_NOT_FOUND' }); // D-60: uuid column, no query on garbage
@@ -173,18 +206,24 @@ export class VendorService {
    * A foreign studentId yields 404 (never another tenant's student).
    */
   async studentCollectionWorkflow(user: AuthedUser, studentId: string) {
+    this.assertVendorSide(user); // D-93: before the id guard, so 403 outranks 404
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studentId)) {
       throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' }); // D-60: uuid column, no query on garbage
     }
     const scope = this.scopedClientFilter(user);
+    // D-93: the scope filter carries the student id as `$2` and the vendor as
+    // `$1`. The previous form passed `$1`/`$2` in the wrong ORDER and its SQL
+    // referenced only `$1` while the call supplied two params, so pg refused
+    // every call with "bind message supplies 2 parameters, but prepared
+    // statement requires 1" → HTTP 500 for the vendor app's own screen.
     const stuRes = await this.pool.query(
       `SELECT s.id, s.client_id, s.admission_no, s.full_name, s.status,
               s.verified_at, s.updated_at,
               (s.photo_asset_id IS NOT NULL) AS photo_captured
        FROM students s
-       WHERE s.id = $1 AND s.deleted_at IS NULL AND ${scope.sql.replace('client_id', 's.client_id')}`,
-      [scope.values[0], studentId],
+       WHERE s.id = $1 AND s.deleted_at IS NULL AND ${scope.sql.replace('client_id', 's.client_id').replaceAll('$1', '$2')}`,
+      [studentId, scope.values[0]],
     );
     const student = stuRes.rows[0];
     if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
@@ -247,6 +286,7 @@ export class VendorService {
    * sibling role endpoints exactly.
    */
   async socialCards(user: AuthedUser) {
+    this.assertVendorSide(user); // D-93
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
     return {
       data: null,
@@ -266,10 +306,13 @@ export class VendorService {
    * print-job identity (name/admission/class) is NOT a column on print_orders
    * — the production model is order/job level, so per-student identity is
    * returned as null and the screen renders the honest marker `—` (C28), never
-   * an invented row. No matching row → `{data:null, meta:{reason}}`, not []. A
-   * non-vendor caller gets 403 at the ScopeGuard.
+   * an invented row. No matching row → `{data:null, meta:{reason}}`, not [].
+   * A caller with no vendor claim gets 403 at the ScopeGuard; a caller that
+   * HAS the claim but also carries a client claim is school-side and gets 403
+   * from assertVendorSide (D-93).
    */
   async printJobs(user: AuthedUser) {
+    this.assertVendorSide(user); // D-93: the school's print-order ledger is vendor-side only
     if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
     const res = await this.pool.query(
       `SELECT po.id AS order_id, po.order_no, po.status,
