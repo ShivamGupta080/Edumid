@@ -73,6 +73,7 @@ describe('SchoolDataService write-guards (TASK-1)', () => {
   const principal = { sub: 'user-p', role: 'school_admin', vendor: null, client: 'client-1' };
   const superPrincipal = { sub: 'user-sp', role: 'super_principal', vendor: null, client: 'client-1' };
   const owner = { sub: 'user-owner', role: 'super_admin', vendor: null, client: 'client-1' };
+  const admin = { sub: 'user-admin', role: 'admin', vendor: null, client: null };
   const vp = { sub: 'user-vp', role: 'vice_principal', vendor: null, client: 'client-1' };
   const coordinator = { sub: 'user-co', role: 'school_coordinator', vendor: null, client: 'client-1' };
   const teacher = { sub: 'user-t', role: 'teacher', vendor: null, client: 'client-1' };
@@ -265,6 +266,40 @@ describe('SchoolDataService write-guards (TASK-1)', () => {
         const svc = new SchoolDataService(pool);
         const res = await svc.overview(u as any);
         expect(res.data.counts).toBeDefined();
+      }
+    });
+  });
+
+  /**
+   * D-104 (security, the D-84/D-85/D-86/D-101 class): `GET /school/settings`
+   * carried `@RequireScope('client')` and NOTHING else, and `schoolSettings()`
+   * applied no role gate — so student / parent / teacher / staff / coordinator /
+   * driver read the school's D8 parent+student channel toggles. The allow-list is
+   * the WRITE audience (`settings.manage` → school_admin / super_principal /
+   * admin / super_admin), aliased to ADMIN_MANAGE_ROLES so the two cannot drift.
+   */
+  describe('D-104 — the D8 channel settings read is role-gated (deny before any query)', () => {
+    it('teacher / staff / VP / Coordinator / student / parent / driver → 403 NOT_AUTHORISED with ZERO queries', async () => {
+      for (const u of [teacher, staff, vp, coordinator, student, parent, driver]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        await expect(svc.schoolSettings(u as any)).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'NOT_AUTHORISED' },
+        });
+        // The gate is the FIRST statement: no campus resolve, no settings query.
+        expect(calls.length).toBe(0);
+      }
+    });
+
+    it('Principal / Super Principal / Owner / platform admin keep the toggle read (defaults ON when no row exists)', async () => {
+      for (const u of [principal, superPrincipal, owner, admin]) {
+        const { pool, calls } = mockPool(campusHandlers());
+        const svc = new SchoolDataService(pool);
+        const res = await svc.schoolSettings(u as any);
+        expect(res.data.parents).toEqual({ photo_upload: true, correction: true });
+        expect(res.data.students).toEqual({ photo_upload: true, correction: true });
+        expect(calls.length).toBeGreaterThan(0);
       }
     });
   });

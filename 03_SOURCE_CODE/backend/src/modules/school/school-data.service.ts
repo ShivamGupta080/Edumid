@@ -60,6 +60,16 @@ const SCHOOL_OVERVIEW_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher'] as cons
  * school-authority gate would instead break the teacher and staff home screens.
  */
 const SCHOOL_CLASSES_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher', 'staff'] as const;
+/**
+ * D-104: readers of the school D8 CHANNEL SETTINGS (`GET /school/settings`).
+ * The same audience as the WRITE (`PATCH /school/settings` carries
+ * `@RequirePermission('settings.manage')`, held on the live grant table by
+ * school_admin / super_principal / admin / super_admin — NOT by vice_principal,
+ * school_coordinator, teacher or staff). Aliased to ADMIN_MANAGE_ROLES rather
+ * than re-declared so the two sets cannot drift (the D-92 lesson);
+ * `super_admin` is admitted by the isSuperAdmin() bypass, not by this list.
+ */
+const SCHOOL_SETTINGS_ROLES = ADMIN_MANAGE_ROLES;
 const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
 
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
@@ -1989,8 +1999,21 @@ export class SchoolDataService {
    * GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the
    * Principal can toggle, for the caller's OWN school. Defaults applied
    * server-side (ON unless a settings row explicitly says OFF).
+   *
+   * D-104: the route carries `@RequireScope('client')` only, so without the gate
+   * below every client-scoped token (student / parent / teacher / staff /
+   * coordinator / driver) read the school's configuration surface. The allow-list
+   * is the WRITE audience (`settings.manage`); the gate is the FIRST statement,
+   * before `resolveReadCampuses`, so a refused caller performs zero DATA queries
+   * (no campus resolve, no settings read; the guard's own set_config still runs).
    */
   async schoolSettings(user: AuthedUser) {
+    this.assertRoleIn(
+      user,
+      SCHOOL_SETTINGS_ROLES,
+      'NOT_AUTHORISED',
+      'Only the Principal, Super Principal or Owner may read the school channel settings (D8)',
+    );
     const campuses = await this.resolveReadCampuses(user);
     // Multi-campus (Owner platform / SP across several): a channel reads as
     // enabled unless EVERY accessible campus has explicitly disabled it.

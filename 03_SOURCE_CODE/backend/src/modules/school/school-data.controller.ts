@@ -183,7 +183,10 @@ export class SchoolDataController {
   }
 
   /** GET /school/settings (P1-3 §20.8 / D8) — the parent/student channels the
-   *  Principal can toggle, for the caller's OWN school (defaults ON server-side). */
+   *  Principal can toggle, for the caller's OWN school (defaults ON server-side).
+   *  D-104: role-gated in the service (Principal / Super Principal / Owner +
+   *  platform admin — the `settings.manage` audience); `@RequireScope('client')`
+   *  alone let every client-scoped token read the toggles. */
   @Get('settings')
   @RequireScope('client')
   async schoolSettings(@Req() req: any) {
