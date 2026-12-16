@@ -48,6 +48,18 @@ const ADMIN_OR_COORDINATOR_ROLES = ['school_admin', 'super_principal', 'admin', 
  * row (`student_screens.dart:1197`) — so they are the leak this closes.
  */
 const SCHOOL_OVERVIEW_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher'] as const;
+/**
+ * D-101: readers of the school CLASS LIST (`GET /school/classes` — class names +
+ * per-class `studentCount`). Derived from the real consumers, not assumed: the
+ * principal app/forms/members/ops screens, the principal+VP shell
+ * (`school_app.dart:456`), the Coordinator, the Owner, the TEACHER
+ * (`teacher_app.dart:295`, `teacher_ops.dart:68,2155`, `teacher_screens.dart:1328` — class
+ * pickers) and STAFF
+ * (`staff_screens.dart:534` — a class count on the landing). Student / parent /
+ * driver have ZERO callers, so those three are the leak this closes — a blanket
+ * school-authority gate would instead break the teacher and staff home screens.
+ */
+const SCHOOL_CLASSES_ROLES = [...ADMIN_OR_COORDINATOR_ROLES, 'teacher', 'staff'] as const;
 const SEND_PRINT_ROLES = ['school_admin', 'super_principal', 'admin', 'vice_principal', 'school_coordinator', 'teacher', 'staff'] as const;
 
 /** Self-service photo uploaders (matrix §3.7): the student/parent own-profile flow. */
@@ -1252,6 +1264,16 @@ export class SchoolDataService {
 
   /** GET /school/classes — the caller's own school classes (project-scoped). */
   async classes(user: AuthedUser, deleted = false) {
+    // D-101 (security, D-84/D-85/D-86 class): the route is `@RequireScope('client')`
+    // only and that claim is carried by every school-side login, so the ROLE must be
+    // gated in the service. Gate FIRST — before resolveReadCampuses — so a forbidden
+    // caller is refused without any campus/id probe.
+    this.assertRoleIn(
+      user,
+      SCHOOL_CLASSES_ROLES,
+      'NOT_AUTHORISED',
+      'Only a school role that uses the class list may read it (TASK-1)',
+    );
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     if (deleted) {
@@ -1357,6 +1379,13 @@ export class SchoolDataService {
    * of class deletion — this number is what the confirmation dialog reports).
    */
   async classImpact(user: AuthedUser, classId: string) {
+    // D-101: the only shipped caller is the Principal's delete confirmation
+    // (`principal_addclass.dart:117`). The gate is the school-OFFICE set, which also
+    // admits the VP and the Coordinator (both already read `/school/classes`); the
+    // WRITE side (`deleteClass`) uses the tighter `assertAdminManage`. Gate BEFORE the
+    // uuid guard so a refused caller gets 403 on ANY id — 403 outranks 404, so the
+    // route cannot be used as a class-existence oracle.
+    this.assertAdminOrCoordinator(user);
     this.assertUuidId(classId, 'CLASS_NOT_FOUND');
     const campuses = await this.resolveReadCampuses(user);
     const own = await this.pool.query(
@@ -1601,6 +1630,10 @@ export class SchoolDataService {
 
   /** GET /school/projects — the caller's own school design projects (master designs). */
   async projects(user: AuthedUser) {
+    // D-101: callers are the principal+VP shell (`school_live.dart:55`) and the
+    // Super Principal app (`sp_live.dart:849`) only — no teacher/staff/student/
+    // parent/driver screen reads the template inventory.
+    this.assertAdminOrCoordinator(user);
     const campuses = await this.resolveReadCampuses(user);
     const cf = this.campusFilter(campuses);
     const r = await this.pool.query(
