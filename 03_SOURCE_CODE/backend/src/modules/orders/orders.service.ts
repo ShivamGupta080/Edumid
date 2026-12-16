@@ -14,9 +14,56 @@ import { AuthedUser } from '../../common/guards/auth.guard';
 export class OrdersService {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
 
+  /**
+   * D-98: the school's own quote acceptance (PRS §15.3 "Principal"). The
+   * client-scoped door is NOT open to every client-scoped role — a student /
+   * parent / teacher / staff / driver token must not lock the school's pricing.
+   * NOTE: derived from PRS §15.3 + C88/C89 (the VP and Coordinator may not
+   * exercise Principal authority), NOT from `role_permissions` — the matrix
+   * grants `quote.accept` to super_admin only, so do not add
+   * `@RequirePermission('quote.accept')` to the client route without adding the
+   * school-side grant first, or the Principal would be refused.
+   */
+  private static readonly QUOTE_ACCEPT_ROLES = ['school_admin', 'super_principal', 'admin'] as const;
+
+  private isSuperAdmin(user: AuthedUser): boolean {
+    return user?.role === 'super_admin';
+  }
+
+  /**
+   * D-98: `@RequireScope('vendor')` is a TENANT claim, not vendor-side authority.
+   * `ScopeGuard` resolves the claim from `users.owner_vendor_id`, and a D-021
+   * provisioned school login MAY carry its school's owner_vendor_id as that claim
+   * (measured on :5433: 619 accounts hold both claims — 507 students, 111
+   * school_admins, 1 staff; the console-provisioned teacher/staff path omits it),
+   * so without this gate such a caller drives the §3.7 print pipeline
+   * (quote-create, quote-accept, print-order-confirm, production-release,
+   * start-printing, qc) against its own school. Denied BEFORE any lookup, so 403
+   * outranks 404 and there is no id/existence oracle.
+   */
+  private assertVendorSide(user: AuthedUser): void {
+    if (this.isSuperAdmin(user)) return;
+    if (!user?.vendor || user.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'The print pipeline is vendor-side only (C45/C46)',
+      });
+    }
+  }
+
+  /** D-98: the client door is the Principal set (PRS §15.3), not every client role. */
+  private assertQuoteAuthority(user: AuthedUser): void {
+    if (this.isSuperAdmin(user)) return;
+    if (user && (OrdersService.QUOTE_ACCEPT_ROLES as readonly string[]).includes(user.role)) return;
+    throw new ForbiddenException({
+      code: 'NOT_AUTHORISED',
+      message: 'Only the Principal set accepts a quote for the school (PRS §15.3)',
+    });
+  }
+
   /** Create a draft quote with items for a project. */
   async createQuote(user: AuthedUser, projectId: string, dto: CreateQuoteDto) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     if (!(await this.assertProject(user, projectId))) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
     const q = await this.pool.query(
       `INSERT INTO quotes (project_id, version, status, total_amount) VALUES ($1,1,'draft',$2) RETURNING id, status`,
@@ -34,7 +81,7 @@ export class OrdersService {
 
   /** Action 1 of 4 (§3.7): quote-accept — draft/sent → accepted (audited). */
   async acceptQuote(user: AuthedUser, quoteId: string, req: any) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     const quote = await this.getScopedQuote(user, quoteId);
     if (!quote) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
     if (!['draft', 'sent'].includes(quote.status)) {
@@ -52,6 +99,7 @@ export class OrdersService {
    * the vendor action, and is audited the same way (§3.7).
    */
   async acceptQuoteForClient(user: AuthedUser, quoteId: string, req: any) {
+    this.assertQuoteAuthority(user);
     if (!user?.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const quote = await this.getClientQuote(user.client, quoteId);
     if (!quote) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
@@ -65,7 +113,7 @@ export class OrdersService {
 
   /** Action 2 of 4 (§3.7): print-order-confirm — requires an ACCEPTED quote. */
   async confirmPrintOrder(user: AuthedUser, projectId: string, quoteId: string, req: any) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     if (!(await this.assertProject(user, projectId))) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
     const quote = await this.getScopedQuote(user, quoteId);
     if (!quote || quote.project_id !== projectId) throw new NotFoundException({ code: 'QUOTE_NOT_FOUND' });
@@ -84,7 +132,7 @@ export class OrdersService {
 
   /** Action 3 of 4 (§3.7): production-release — confirmed → released. */
   async releaseProduction(user: AuthedUser, printOrderId: string, req: any) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     const po = await this.getScopedOrder(user, printOrderId);
     if (!po) throw new NotFoundException({ code: 'ORDER_NOT_FOUND' });
     if (po.status !== 'confirmed') {
@@ -105,7 +153,7 @@ export class OrdersService {
 
   /** Action 4 of 4 (§3.7): print-start — released → printing (per job). */
   async startPrinting(user: AuthedUser, jobId: string, req: any) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     const job = await this.getScopedJob(user, jobId);
     if (!job) throw new NotFoundException({ code: 'JOB_NOT_FOUND' });
     if (job.status !== 'released') {
@@ -122,7 +170,7 @@ export class OrdersService {
 
   /** Record a QC result for a job (C31). disposition: reprint|accept|scrap. */
   async recordQc(user: AuthedUser, jobId: string, dto: QcDto) {
-    if (!user?.vendor) throw new ForbiddenException();
+    this.assertVendorSide(user);
     const job = await this.getScopedJob(user, jobId);
     if (!job) throw new NotFoundException({ code: 'JOB_NOT_FOUND' });
     if (!['reprint', 'accept', 'scrap'].includes(dto.disposition ?? '')) {

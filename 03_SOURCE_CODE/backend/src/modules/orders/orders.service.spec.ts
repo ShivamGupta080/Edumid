@@ -24,7 +24,11 @@ describe('OrdersService malformed-id guard (D-16)', () => {
   });
 
   const GARBAGE = 'not-a-uuid';
-  const user = { sub: 'u', vendor: 'v', client: 'c', role: 'vendor_admin' } as any;
+  // D-98: the pipeline is vendor-side, so the fixture models a REAL vendor
+  // console caller — owner_vendor_id set, NO client claim (a caller carrying both
+  // is a D-021 school login and is refused by assertVendorSide).
+  const user = { sub: 'u', vendor: 'v', client: null, role: 'vendor_admin' } as any;
+  const principal = { sub: 'u', vendor: null, client: 'c', role: 'school_admin' } as any;
   const req = {} as any;
 
   it('acceptQuote: garbage quoteId → 404, pool.query NEVER called', async () => {
@@ -33,7 +37,7 @@ describe('OrdersService malformed-id guard (D-16)', () => {
   });
 
   it('acceptQuoteForClient: garbage quoteId → 404, pool.query NEVER called', async () => {
-    await expect(service.acceptQuoteForClient(user, GARBAGE, req)).rejects.toThrow(
+    await expect(service.acceptQuoteForClient(principal, GARBAGE, req)).rejects.toThrow(
       NotFoundException,
     );
     expect(pool.query).not.toHaveBeenCalled();
@@ -73,5 +77,35 @@ describe('OrdersService malformed-id guard (D-16)', () => {
     pool.query.mockResolvedValue({ rows: [], rowCount: 0 });
     await expect(service.acceptQuote(user, VALID, req)).rejects.toThrow(NotFoundException);
     expect(pool.query).toHaveBeenCalled(); // reached pg (clean 404, not guard-blocked)
+  });
+
+  /**
+   * D-98: `@RequireScope('vendor')` is a tenant claim, so a D-021 school login
+   * (both claims) passes the scope and used to pass the service check. The gate
+   * must refuse it BEFORE any query — 403 outranks 404, so no id/existence oracle.
+   */
+  it('D-98: a D-021 caller (both claims) is refused 403 with ZERO queries on every pipeline door', async () => {
+    const d021 = { sub: 'u', vendor: 'v', client: 'c', role: 'student' } as any;
+    for (const call of [
+      () => service.createQuote(d021, GARBAGE, {} as any),
+      () => service.acceptQuote(d021, GARBAGE, req),
+      () => service.confirmPrintOrder(d021, GARBAGE, GARBAGE, req),
+      () => service.releaseProduction(d021, GARBAGE, req),
+      () => service.startPrinting(d021, GARBAGE, req),
+      () => service.recordQc(d021, GARBAGE, { disposition: 'accept' } as any),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ response: { code: 'NOT_AUTHORISED' } });
+    }
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('D-98: an end-recipient role is refused 403 on the client quote door, the Principal is not', async () => {
+    const student = { sub: 'u', vendor: null, client: 'c', role: 'student' } as any;
+    await expect(service.acceptQuoteForClient(student, GARBAGE, req)).rejects.toMatchObject({
+      response: { code: 'NOT_AUTHORISED' },
+    });
+    expect(pool.query).not.toHaveBeenCalled();
+    // The Principal reaches the (garbage) id guard → 404, i.e. the gate let it through.
+    await expect(service.acceptQuoteForClient(principal, GARBAGE, req)).rejects.toThrow(NotFoundException);
   });
 });
