@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SchoolProofService } from './school-proof.controller';
 
 /**
@@ -71,5 +71,53 @@ describe('SchoolProofService', () => {
     const res = await svc.signOff(principal, goodId);
     expect(res.data.status).toBe('approved');
     expect(res.data.proof_id).toBe(goodId);
+  });
+
+  /**
+   * D-97: the delegation LEDGER is an access-control map (who delegated which
+   * authority to whom, with the Principal's and the delegate's full_name). It is
+   * a `@RequireScope('client')`-only route, so without a service gate every
+   * client-scoped end-recipient role reads it. The gate must run BEFORE any
+   * query (deny-before-touch), and the grantor set must still work.
+   */
+  it('D-97: an end-recipient role cannot read the delegation ledger — 403 with ZERO queries', async () => {
+    const pool = mockPool();
+    const svc = new SchoolProofService(pool as any);
+    for (const role of ['student', 'parent', 'teacher', 'staff', 'driver']) {
+      const who = { sub: `u-${role}`, role, vendor: null, client: 'client-1' };
+      await expect(svc.listDelegations(who as any)).rejects.toThrow(ForbiddenException);
+      await expect(svc.listDelegations(who as any)).rejects.toMatchObject({ response: { code: 'NOT_AUTHORISED' } });
+    }
+    expect(pool.calls).toHaveLength(0);
+  });
+
+  it('D-97: an end-recipient role cannot probe delegation ids on revoke — 403 with ZERO queries', async () => {
+    const pool = mockPool();
+    const svc = new SchoolProofService(pool as any);
+    const student = { sub: 'u-student', role: 'student', vendor: null, client: 'client-1' };
+    const realId = '11111111-2222-3333-4444-555555555555';
+    await expect(svc.revokeDelegation(student as any, realId)).rejects.toMatchObject({
+      response: { code: 'NOT_AUTHORISED' },
+    });
+    await expect(svc.revokeDelegation(student as any, garbageId)).rejects.toMatchObject({
+      response: { code: 'NOT_AUTHORISED' },
+    });
+    expect(pool.calls).toHaveLength(0);
+  });
+
+  it('D-97: the whole grantor set still reads the campus ledger (gate does not over-block)', async () => {
+    for (const role of ['school_admin', 'super_principal', 'super_admin']) {
+      const pool = mockPool([
+        (sql: string) =>
+          sql.includes('FROM delegations d')
+            ? { rows: [{ id: 'del-1', authority: 'proof.approve', delegate_name: 'VP', principal_name: 'Principal' }] }
+            : undefined,
+      ]);
+      const svc = new SchoolProofService(pool as any);
+      const who = { sub: 'u-grantor', role, vendor: null, client: 'client-1' };
+      const res = await svc.listDelegations(who as any);
+      expect(res.data).toHaveLength(1);
+      expect(pool.calls.filter((c) => c.sql.includes('FROM delegations d'))).toHaveLength(1);
+    }
   });
 });

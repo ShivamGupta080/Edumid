@@ -8,6 +8,22 @@ import { BulkSignOffDto } from './dto/bulk-sign-off.dto';
 import { GrantDelegationDto, DELEGABLE_AUTHORITIES } from './dto/grant-delegation.dto';
 
 /**
+ * D-97 (P1 SECURITY): the R-2 delegation LEDGER and its revoke door are
+ * `@RequireScope('client')`-only routes. A scope decorator is a TENANT claim,
+ * not an authorization — every client-scoped role (student, parent, teacher,
+ * staff, driver) satisfied ScopeGuard and then read the campus's whole
+ * delegation list (who delegated which authority to whom, with the Principal's
+ * and the delegate's `full_name`, the authority string, campus id and the
+ * granted/revoked/expiry dates) — an access-control map, i.e. exactly the
+ * information an attacker uses to pick a delegate to target. On the revoke door
+ * the same caller could probe delegation ids (404 vs 403 = an id oracle).
+ * The reader/revoker set is therefore the GRANTOR set (the same NATIVE
+ * authorities that may grant, C88/C89) and the gate is the FIRST statement of
+ * each method, so 403 outranks the uuid guard and the row lookup.
+ */
+const DELEGATION_AUTHORITY_ROLES = ['school_admin', 'super_principal', 'admin'] as const;
+
+/**
  * School-side proof sign-off (C36/C88/C89). RBAC lets the Principal
  * (school_admin), Super Principal and a delegated Vice Principal hold
  * `proof.approve`; ABAC then requires either (a) the caller to BE the campus
@@ -28,6 +44,31 @@ export class SchoolProofService {
   private assertProofId(proofId: string): void {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(proofId)) {
       throw new NotFoundException({ code: 'PROOF_NOT_FOUND' });
+    }
+  }
+
+  /** D-97: `super_admin` (platform Owner) bypasses the LEDGER gate. On the revoke door the
+   * pre-existing NATIVE check below still refuses a non-principal Owner (no delegation row can
+   * have a `super_admin` principal), so the bypass is effective for the READ only — measured,
+   * not assumed. */
+  private isSuperAdmin(user: AuthedUser): boolean {
+    return user?.role === 'super_admin';
+  }
+
+  /**
+   * D-97: deny BEFORE touch. Only a delegation-authority role (the grantor set)
+   * may read the delegation ledger or revoke a delegation; an end-recipient
+   * role (student / parent / teacher / staff / driver) is refused here, before
+   * the uuid guard and before any row lookup, so 403 outranks 404 and there is
+   * no delegation-id oracle.
+   */
+  private assertDelegationAuthority(user: AuthedUser): void {
+    if (this.isSuperAdmin(user)) return;
+    if (!user || !(DELEGATION_AUTHORITY_ROLES as readonly string[]).includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'Only a delegation authority (Principal, Super Principal or Owner) may read the ledger or revoke a delegation (C88/C89)',
+      });
     }
   }
 
@@ -69,7 +110,7 @@ export class SchoolProofService {
    * NON-native actor.
    */
   async grantDelegation(user: AuthedUser, dto: GrantDelegationDto) {
-    const NATIVE = new Set(['school_admin', 'super_principal', 'admin']);
+    const NATIVE = new Set<string>(DELEGATION_AUTHORITY_ROLES); // D-97: single source of policy
     if (!NATIVE.has(user.role)) {
       throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only a campus Principal may grant a delegation' });
     }
@@ -135,6 +176,9 @@ export class SchoolProofService {
    * denied (R-2 condition #7: revocation immediately invalidates). Audited.
    */
   async revokeDelegation(user: AuthedUser, id: string) {
+    // D-97: delegation-authority only, BEFORE the uuid guard and the row load
+    // (403 outranks 404 → a client-scoped end-recipient cannot probe ids).
+    this.assertDelegationAuthority(user);
     // D-12 malformed-:id guard: non-UUID id → 404 (not pg 22P02 → 500).
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       throw new NotFoundException({ code: 'DELEGATION_NOT_FOUND' });
@@ -142,7 +186,7 @@ export class SchoolProofService {
     const row = await this.pool.query(`SELECT * FROM delegations WHERE id = $1`, [id]);
     const d = row.rows[0];
     if (!d) throw new NotFoundException({ code: 'DELEGATION_NOT_FOUND' });
-    const NATIVE = new Set(['school_admin', 'super_principal', 'admin']);
+    const NATIVE = new Set<string>(DELEGATION_AUTHORITY_ROLES); // D-97: single source of policy
     const sameCampus = !user.client || !d.client_id || d.client_id === user.client;
     if (!(d.principal_id === user.sub || (NATIVE.has(user.role) && sameCampus))) {
       throw new ForbiddenException({ code: 'NOT_DELEGATOR', message: 'Only the delegating Principal may revoke' });
@@ -167,6 +211,9 @@ export class SchoolProofService {
    * different campus returns nothing).
    */
   async listDelegations(user: AuthedUser) {
+    // D-97: the delegation ledger is an access-control map — grantor set only,
+    // denied BEFORE the campus probe (403 outranks any scope/id answer).
+    this.assertDelegationAuthority(user);
     if (!user.client) throw new NotFoundException({ code: 'NO_CLIENT_SCOPE' });
     const r = await this.pool.query(
       `SELECT d.id, d.principal_id, d.delegate_id, d.authority, d.client_id,
