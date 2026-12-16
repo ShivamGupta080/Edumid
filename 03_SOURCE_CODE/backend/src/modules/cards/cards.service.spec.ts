@@ -103,13 +103,47 @@ describe('CardsService — buildCard print-release gate (P1-3)', () => {
     await expect(service.getCardBundleWithDesign(CLIENT_UUID, 'not-a-uuid', {})).resolves.toBeNull();
     expect(pool.query).not.toHaveBeenCalled();
 
+    // D-96: a caller carrying a CLIENT claim is school-side and is refused
+    // NOT_AUTHORISED before the vendor-scope test; a caller with NEITHER claim
+    // still gets the original SCOPE refusal.
     const noScope = { id: 'u9', role: 'school_admin', vendor: null, client: 'c9' } as any;
     await expect(service.buildCard(noScope, 'not-a-uuid', 'not-a-uuid')).rejects.toMatchObject({
-      response: { code: 'SCOPE' },
+      response: { code: 'NOT_AUTHORISED' },
     });
     await expect(service.getTemplate(noScope, 'not-a-uuid')).rejects.toMatchObject({
+      response: { code: 'NOT_AUTHORISED' },
+    });
+    const neither = { id: 'u10', role: 'unknown', vendor: null, client: null } as any;
+    await expect(service.getTemplate(neither, 'not-a-uuid')).rejects.toMatchObject({
       response: { code: 'SCOPE' },
     });
     expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  /**
+   * D-96 — the `@RequireScope('vendor')` bypass. `ScopeGuard` resolves the
+   * `vendor` claim from `users.owner_vendor_id`, which every D-021 school login
+   * carries as its school's owner_vendor_id, so `requireVendor`'s `user.vendor`
+   * check passed for a student/parent/teacher token and `assertClient` then
+   * matched the school's OWN client. The gate must refuse a client-carrying
+   * caller BEFORE any query, on all three entry points.
+   */
+  it('refuses every client-carrying caller with 403 NOT_AUTHORISED and ZERO queries (D-96)', async () => {
+    pool.query.mockClear();
+    const school = { id: 'us', role: 'student', vendor: 'v1', client: CLIENT_UUID } as any;
+    const denied = async (p: Promise<unknown>) => {
+      await expect(p).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(p).rejects.toMatchObject({ response: { code: 'NOT_AUTHORISED' } });
+    };
+    await denied(service.getTemplate(school, CLIENT_UUID));
+    await denied(service.buildCard(school, CLIENT_UUID, STUDENT_UUID));
+    await denied(service.buildBatch(school, CLIENT_UUID, { student_ids: [STUDENT_UUID] }));
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it('does NOT over-block a vendor-side caller (D-96)', async () => {
+    const t = await service.getTemplate(vendorUser, CLIENT_UUID);
+    expect(t).toBeDefined();
+    expect(pool.query).toHaveBeenCalled();
   });
 });

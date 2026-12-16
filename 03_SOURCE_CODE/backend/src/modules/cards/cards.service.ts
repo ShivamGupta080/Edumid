@@ -292,6 +292,19 @@ export class CardsService {
   }
 
   private requireVendor(user: AuthedUser) {
+    // D-96: `@RequireScope('vendor')` is NOT vendor-only — `ScopeGuard` resolves
+    // the claim from `users.owner_vendor_id`, which every D-021-provisioned
+    // school login carries as its school's owner_vendor_id. A caller holding a
+    // CLIENT claim is school-side (the D-91/D-93/D-94/D-95 discriminator) and
+    // must not reach the vendor console's template/card-build surface, where
+    // `assertClient` would otherwise resolve to the school's OWN vendor.
+    if (user?.role === 'super_admin') return;
+    if (user?.client) {
+      throw new ForbiddenException({
+        code: 'NOT_AUTHORISED',
+        message: 'This surface is vendor-side only (ID-card template + card build); school accounts use their own school endpoints',
+      });
+    }
     if (!user?.vendor) throw new ForbiddenException({ code: 'SCOPE', message: 'Vendor scope required' });
   }
 
