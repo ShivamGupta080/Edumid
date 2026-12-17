@@ -190,9 +190,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
         'principal' => _HomeHost(
             api: widget.api, role: widget.role, onOpen: _go),
         'projects' => ProjectsScreen(
+            api: widget.api,
             onOpenOrders: () => _go('orders'),
             onOpenStudio: () => _go('studio')),
-        'studio' => const StudioScreen(),
+        'studio' => StudioScreen(api: widget.api),
         'datahome' => DataHomeScreen(api: widget.api, onOpen: _go),
         'data' => IdCardTrackerScreen(api: widget.api,
             // Card tap → PR8 detail POPUP (opened by the tracker itself).

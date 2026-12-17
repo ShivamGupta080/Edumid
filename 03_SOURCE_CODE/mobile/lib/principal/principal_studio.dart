@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
 import 'principal_widgets.dart';
 
 /// DESIGN & PROOF STUDIO (studio · C21-C29): a faithful port of the prototype's
 /// `PR_screenStudio()` — the header (Design & Proof Studio + version pill), the
-/// ten step chips and the Projects overview (3 project cards). The full design
-/// wizard (designs / rules / allocation / validation / proofs / approval) runs
-/// in the web Design Studio; the mobile screen is the faithful project overview
-/// + step navigator, exactly as the prototype presents it.
+/// ten step chips and the Projects step.
+///
+/// The Projects step is LIVE: `GET /school/projects` (school-data.controller,
+/// the school's own + global design templates, client-scoped). Every field that
+/// endpoint does not return renders the honest marker `—` (C28) — never a
+/// static fake number. The remaining wizard steps (designs / instances / rules /
+/// allocation / validation / proofs / approval / changes / history) are not
+/// tracked on mobile: their content lives in the web Design Studio, so the step
+/// shows an honest "not tracked on mobile" state instead of sample progress.
 class StudioScreen extends StatefulWidget {
-  const StudioScreen({super.key});
+  const StudioScreen({super.key, required this.api});
+  final Api api;
+
   @override
   State<StudioScreen> createState() => _StudioScreenState();
 }
@@ -19,7 +27,11 @@ class StudioScreen extends StatefulWidget {
 class _StudioScreenState extends State<StudioScreen> {
   int _step = 0;
   int _selectedProject = 0;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
 
+  /// The prototype's ten studio steps (PR_stuSteps).
   static const _steps = [
     ('projects', 'Projects', Icons.assignment_outlined),
     ('designs', 'Designs', Icons.palette_outlined),
@@ -33,32 +45,58 @@ class _StudioScreenState extends State<StudioScreen> {
     ('history', 'History', Icons.history_outlined),
   ];
 
-  static const _projects = [
-    {
-      'name': 'Annual ID Card 2026\u201327', 'scope': 'All campuses · Students',
-      'designs': '5 designs', 'status': 'In review', 'due': 'Due 15 Dec 2026',
-      'stat': '2,140 cards',
-    },
-    {
-      'name': 'New Admission Batch 2026', 'scope': 'Selected campuses · New joiners',
-      'designs': '3 designs', 'status': 'Draft', 'due': 'Due 30 Nov 2026',
-      'stat': '312 cards',
-    },
-    {
-      'name': 'Staff Identity Cards 2026', 'scope': 'All campuses · Staff',
-      'designs': '2 designs', 'status': 'Proofing', 'due': 'Due 10 Dec 2026',
-      'stat': '186 cards',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.schoolProjects();
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        if (_selectedProject >= _items.length) _selectedProject = 0;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load design projects.';
+        _loading = false;
+      });
+    }
+  }
+
+  static String _date(Object? iso) {
+    final s = '${iso ?? ''}';
+    if (s.isEmpty || s == 'null') return '—';
+    return s.split('T').first;
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final sel = _items.isEmpty
+        ? null
+        : _items[_selectedProject < _items.length ? _selectedProject : 0];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SectionHead('Design & Proof Studio',
-            trailing: StatusChip('Draft', dot: true)),
+            // The lock state is not part of GET /school/projects → `—` until a
+            // project is selected; then the real template version is shown.
+            trailing: StatusChip(
+                sel == null ? '—' : 'v${sel['latestVersion'] ?? '—'}',
+                dot: true)),
         Text(
             'Configure ID-card designs, assign them by Form Setting data, review '
             'proofs and approve one authoritative project version.',
@@ -92,8 +130,19 @@ class _StudioScreenState extends State<StudioScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < _projects.length; i++) ...[
-          _projectCard(context, cs, _projects[i], i),
+        if (_loading)
+          const PrSkeletonList()
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_items.isEmpty)
+          const PrEmpty(
+            icon: Icons.assignment_outlined,
+            title: 'No design projects yet',
+            sub: 'A design project appears here once a card template is created '
+                'for your school.',
+          ),
+        for (var i = 0; i < _items.length; i++) ...[
+          _projectCard(context, cs, _items[i], i),
           const SizedBox(height: 10),
         ],
         const SizedBox(height: 4),
@@ -105,8 +154,12 @@ class _StudioScreenState extends State<StudioScreen> {
     );
   }
 
-  Widget _projectCard(BuildContext context, ColorScheme cs, Map<String, String> p, int i) {
-    final selected = i == _selectedProject;
+  Widget _projectCard(
+      BuildContext context, ColorScheme cs, Map<String, dynamic> p, int i) {
+    final selected = i == (_selectedProject < _items.length ? _selectedProject : 0);
+    final versions = p['versionCount'] ?? '—';
+    final latest = p['latestVersion'] ?? '—';
+    final isGlobal = p['isGlobal'] == true;
     return SectionCard(
       flat: !selected,
       padding: const EdgeInsets.all(16),
@@ -122,27 +175,31 @@ class _StudioScreenState extends State<StudioScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(p['name']!,
+              child: Text('${p['name'] ?? '—'}',
                   style: TextStyle(fontSize: M3Type.listTitle, fontWeight: FontWeight.w700, color: cs.onSurface)),
             ),
-            if (selected) PrPill('Selected'),
+            if (selected) const PrPill('Selected'),
           ],
         ),
         const SizedBox(height: 6),
-        Text(p['scope']!,
+        // Real scope: product kind + whether the template is global or the
+        // school's own (GET /school/projects).
+        Text(
+            '${p['productKind'] ?? '—'} · ${isGlobal ? 'Global template' : 'School template'}',
             style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 6,
           children: [
-            PrPill(p['designs']!),
-            PrPill(p['status']!),
-            PrPill(p['due']!),
+            PrPill('$versions versions'),
+            PrPill('v$latest'),
+            PrPill('Updated ${_date(p['updatedAt'])}'),
           ],
         ),
         const SizedBox(height: 10),
-        Text('Estimated volume · ${p['stat']}',
+        // Card volume is not returned by GET /school/projects → `—` (C28).
+        Text('Estimated volume · —',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
         PrActionChip(selected ? 'Continue to designs →' : 'Select project',
@@ -155,6 +212,8 @@ class _StudioScreenState extends State<StudioScreen> {
     );
   }
 
+  /// Honest state for the steps the mobile app does not track: the real
+  /// workflow runs in the web Design Studio, so no sample progress is shown.
   Widget _stepPlaceholder(BuildContext context, ColorScheme cs) {
     return SectionCard(
       flat: true,
@@ -165,7 +224,7 @@ class _StudioScreenState extends State<StudioScreen> {
             Icon(Icons.design_services_outlined, size: 22, color: cs.primary),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('${_steps[_step].$2} — open in Design Studio (web console)',
+              child: Text('${_steps[_step].$2} — not tracked on mobile',
                   style: TextStyle(fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
             ),
           ],
@@ -174,7 +233,8 @@ class _StudioScreenState extends State<StudioScreen> {
         Text(
             'The full ${_steps[_step].$2.toLowerCase()} workflow (designs, assignment rules, '
             'validation, proofs and approval) runs in the web Design Studio where the card '
-            'templates live. The mobile view shows this step as part of the studio navigator (C21-C29).',
+            'templates live. The mobile app shows no progress for this step — it is not '
+            'exposed by any endpoint the app calls (C21-C29).',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
       ],
     );

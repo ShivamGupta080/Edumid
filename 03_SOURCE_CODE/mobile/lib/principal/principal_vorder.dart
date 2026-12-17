@@ -1129,9 +1129,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 12),
             PrButton('Place order',
                 icon: Icons.shopping_cart_checkout_outlined,
+                // No fake success: the backend has no order-placement route
+                // (only GET /client/orders), so the button states the blocker.
                 onTap: any
-                    ? () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Order placed (C77).')))
+                    ? () => _showBlocked(
+                          context,
+                          'Order not placed (C77)',
+                          'C77 · Checkout has no order-placement endpoint. The '
+                              'backend serves only `GET /client/orders` '
+                              '(commerce.controller.ts) — there is no '
+                              '`POST /client/orders`, so this order was NOT '
+                              'created, nothing was charged and nothing was '
+                              'sent to the vendor. The backend must add the C77 '
+                              'order-placement route before checkout can submit.',
+                        )
                     : null),
           ],
         ),

@@ -64,43 +64,117 @@ String _errMessage(Object e) {
   return t;
 }
 
-/// PROJECTS: client project cards (sample data).
-class ProjectsScreen extends StatelessWidget {
-  const ProjectsScreen({super.key, required this.onOpenOrders, required this.onOpenStudio});
+/// PROJECTS: the school's print projects, live from `GET /client/orders` — the
+/// client-scoped project/order read behind the prototype's
+/// `GET /api/client/projects` label (that exact route does not exist in the
+/// backend; the print orders carry the same project identity). Every field the
+/// endpoint does not return renders the honest marker `—` (C28), and an empty
+/// list is an honest "No projects yet" state. Never sample rows.
+class ProjectsScreen extends StatefulWidget {
+  const ProjectsScreen({
+    super.key,
+    required this.api,
+    required this.onOpenOrders,
+    required this.onOpenStudio,
+  });
+  final Api api;
   final VoidCallback onOpenOrders;
   final VoidCallback onOpenStudio;
 
   @override
+  State<ProjectsScreen> createState() => _ProjectsScreenState();
+}
+
+class _ProjectsScreenState extends State<ProjectsScreen> {
+  List<Map<String, dynamic>> _rows = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.clientOrders();
+      if (!mounted) return;
+      setState(() {
+        _rows = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load projects.';
+        _loading = false;
+      });
+    }
+  }
+
+  static String _status(Map<String, dynamic> o) => '${o['status'] ?? ''}';
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final active = PrData.projects.where((p) => p['status'] != 'Delivered').length;
-    final delivered = PrData.projects.where((p) => p['status'] == 'Delivered').length;
-    final total = PrData.projects.fold<int>(0, (a, p) => a + (p['qty'] as int));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Projects',
-            trailing: StatusChip('${PrData.projects.length} total', dot: true)),
-        Text('Server-aggregated stage counts (PRS §15.3).',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        StatGrid(
-          cards: [
-            StatCard(icon: Icons.assignment_outlined, value: '$active', label: 'Active projects', tone: 0),
-            StatCard(icon: Icons.check_circle_outline, value: '$delivered', label: 'Delivered', tone: 1),
-            StatCard(icon: Icons.badge_outlined, value: '$total', label: 'Cards in scope', tone: 2),
-            StatCard(
-                icon: Icons.print_outlined,
-                value: '${PrData.projects.where((p) => p['status'] == 'In Production').length}',
-                label: 'In production',
-                tone: 0),
-          ],
-        ),
-        const SizedBox(height: 12),
-        for (final p in PrData.projects) ...[
-          _projectCard(context, p),
-          const SizedBox(height: 10),
-        ],
+    final total = _rows.length;
+    final delivered =
+        _rows.where((o) => _status(o).toLowerCase() == 'delivered').length;
+    final active = total - delivered;
+    final inProduction = _rows
+        .where((o) => _status(o).toLowerCase().contains('production'))
+        .length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Projects',
+              trailing: StatusChip(total > 0 ? '$total total' : '—', dot: true)),
+          Text(
+              "GET /client/orders · your school's print projects (PRS §15.3).",
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _rows,
+            onRetry: _load,
+            emptyIcon: Icons.assignment_outlined,
+            emptyTitle: 'No projects yet',
+            emptySub: 'A print project appears here as soon as a print order is '
+                'raised for your school.',
+            builder: (context, items) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StatGrid(
+                  cards: [
+                    StatCard(icon: Icons.assignment_outlined, value: '$active', label: 'Active projects', tone: 0),
+                    StatCard(icon: Icons.check_circle_outline, value: '$delivered', label: 'Delivered', tone: 1),
+                    StatCard(icon: Icons.badge_outlined, value: '—', label: 'Cards in scope', tone: 2),
+                    StatCard(
+                        icon: Icons.print_outlined,
+                        value: '$inProduction',
+                        label: 'In production',
+                        tone: 0),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (final o in items) ...[
+                  _projectCard(context, o as Map<String, dynamic>),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
         // Design Selection & Approval workflow entry
         Container(
           padding: const EdgeInsets.all(16),
@@ -140,66 +214,72 @@ class ProjectsScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
-                child: PrActionChip('Open Design Studio', icon: Icons.arrow_forward_outlined, onTap: onOpenStudio),
+                child: PrActionChip('Open Design Studio', icon: Icons.arrow_forward_outlined, onTap: widget.onOpenStudio),
               ),
             ],
           ),
         ),
       ],
+      ),
     );
   }
 
   Widget _projectCard(BuildContext context, Map<String, dynamic> p) {
     final cs = Theme.of(context).colorScheme;
-    final pr = PrData.stageProgress(p);
-    final ok = p['status'] == 'Delivered';
-    final warn = p['status'] == 'In Production';
+    final st = '${p['status'] ?? ''}';
+    final ok = st.toLowerCase() == 'delivered';
+    final warn = st.toLowerCase().contains('production');
     final tone = ok ? 1 : (warn ? 0 : 2);
     final icon = ok ? Icons.check_circle_outline : (warn ? Icons.print_outlined : Icons.pending_outlined);
-    return SectionCard(
-      flat: false,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 44, height: 44, alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: M3Vibrant.container(cs, tone),
-                borderRadius: BorderRadius.circular(13),
+    // Card tap = open the order progress screen (prototype `data-project`).
+    return InkWell(
+      onTap: widget.onOpenOrders,
+      borderRadius: BorderRadius.circular(16),
+      child: SectionCard(
+        flat: false,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44, height: 44, alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: M3Vibrant.container(cs, tone),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, color: M3Vibrant.onContainer(cs, tone)),
               ),
-              child: Icon(icon, color: M3Vibrant.onContainer(cs, tone)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p['name'],
-                      style: TextStyle(
-                          fontSize: M3Type.listTitle,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface)),
-                  Text('${p['grade']} · ${p['template']}',
-                      style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${p['projectName'] ?? '—'}',
+                        style: TextStyle(
+                            fontSize: M3Type.listTitle,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface)),
+                    // `productKind` / `orderNo` are what GET /client/orders
+                    // returns; grade/template are not in the payload → `—`.
+                    Text('${p['productKind'] ?? '—'} · Order ${p['orderNo'] ?? '—'}',
+                        style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+                  ],
+                ),
               ),
-            ),
-            PrPill(p['status']),
-          ],
-        ),
-        const SizedBox(height: 14),
-        PrProgress(value: (pr.toDouble().toDouble())),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _meta(context, '${p['qty']}', 'Cards'),
-            _meta(context, '$pr%', 'Progress'),
-            _meta(context, p['vendor'], 'Vendor'),
-            _meta(context, p['due'], 'Due'),
-          ],
-        ),
-      ],
+              PrPill(st.isEmpty ? '—' : st),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _meta(context, '—', 'Cards'),
+              _meta(context, '—', 'Progress'),
+              _meta(context, '—', 'Vendor'),
+              _meta(context, '—', 'Due'),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -579,7 +659,11 @@ class _ProofsScreenState extends State<ProofsScreen> {
   }
 }
 
-/// ORDERS: project order progress (sample data).
+/// ORDERS: order progress for the school's print orders, live from
+/// `GET /client/orders`. The prototype's stage funnel and card counts come from
+/// vendor-side production data that this client read does not return, so those
+/// cells render the honest marker `—` (C28) — never sample numbers. The
+/// timeline is built from the real order timestamps the endpoint does return.
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, required this.api});
   final Api api;
@@ -589,7 +673,15 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  Map<String, dynamic>? _order;
+  List<Map<String, dynamic>> _rows = const [];
+  int _sel = 0;
+  bool _loading = true;
+  String? _error;
+
+  /// The prototype's stage order (screenOrders): Queued → Delivered.
+  static const _stages = [
+    'Queued', 'Printing', 'Finishing', 'QC', 'Dispatched', 'Delivered',
+  ];
 
   @override
   void initState() {
@@ -598,53 +690,111 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final rows = await widget.api.clientOrders();
       if (!mounted) return;
       setState(() {
-        _order = rows.isNotEmpty && rows.first is Map
-            ? Map<String, dynamic>.from(rows.first as Map)
-            : null;
+        _rows = [
+          for (final r in rows)
+            if (r is Map) Map<String, dynamic>.from(r),
+        ];
+        if (_sel >= _rows.length) _sel = 0;
+        _loading = false;
       });
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load orders.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// ISO timestamp → date only; absent → the honest marker `—`.
+  static String _fmt(Object? iso) {
+    final s = '${iso ?? ''}';
+    if (s.isEmpty || s == 'null') return '—';
+    return s.split('T').first;
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final base = PrData.projects.first;
-    final p = (_order != null)
-        ? <String, dynamic>{
-            ...base,
-            'name': _order!['projectName'] ?? base['name'],
-            'status': _order!['status'] ?? base['status'],
-            'orderNo': _order!['orderNo'] ?? '—',
-          }
-        : base;
-    final pr = PrData.stageProgress(p);
-    final stages = ['Queued', 'Printing', 'Finishing', 'QC', 'Dispatched', 'Delivered'];
-    final doneCards = ['Queued', 'Printing', 'Finishing', 'QC']
-        .fold<int>(0, (a, s) => a + (((p['stages'] as Map<String, dynamic>)[s] as num?)?.toInt() ?? 0));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Order progress', trailing: PrPill(p['status'])),
-        // project chips
-        SizedBox(
-          height: 36,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final x in PrData.projects)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: M3Chip('${(x['name'] as String).split('\u2014')[0].trim()}',
-                      selected: x['id'] == p['id']),
+    final status =
+        _rows.isEmpty ? '' : '${_rows[_sel < _rows.length ? _sel : 0]['status'] ?? ''}';
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Order progress',
+              trailing: StatusChip(status.isEmpty ? '—' : status, dot: true)),
+          PrAsync(
+            loading: _loading,
+            error: _error,
+            items: _rows,
+            onRetry: _load,
+            emptyIcon: Icons.print_outlined,
+            emptyTitle: 'No orders yet',
+            emptySub: 'A print order appears here once a project is released to '
+                'production for your school.',
+            builder: (context, items) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // project chips (prototype `data-project` switch)
+                SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: M3Chip(
+                              '${items[i]['projectName'] ?? items[i]['orderNo'] ?? '—'}'
+                                  .split('\u2014')[0]
+                                  .trim(),
+                              selected: i == (_sel < items.length ? _sel : 0),
+                              onTap: () => setState(() => _sel = i)),
+                        ),
+                    ],
+                  ),
                 ),
-            ],
+                const SizedBox(height: 12),
+                _orderCard(context,
+                    items[_sel < items.length ? _sel : 0] as Map<String, dynamic>),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'C10 · C13: Stage changes are recorded with timestamps, responsible staff and remarks; only the Production Manager starts printing. Principal view is read-only.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orderCard(BuildContext context, Map<String, dynamic> o) {
+    final cs = Theme.of(context).colorScheme;
+    // Only the fields GET /client/orders actually returns are rendered; card
+    // counts, stage progress and due date are not in the payload → `—` (C28).
+    final events = <MapEntry<String, String>>[
+      if (_fmt(o['createdAt']) != '—')
+        MapEntry('Order created', _fmt(o['createdAt'])),
+      if (_fmt(o['confirmedAt']) != '—')
+        MapEntry('Confirmed by the vendor', _fmt(o['confirmedAt'])),
+      if (_fmt(o['releasedAt']) != '—')
+        MapEntry('Released to production', _fmt(o['releasedAt'])),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
@@ -662,12 +812,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p['name'],
+                      Text('${o['projectName'] ?? '—'}',
                           style: TextStyle(
                               fontSize: M3Type.listTitle,
                               fontWeight: FontWeight.w600,
                               color: cs.onSurface)),
-                      Text('${p['grade']} · ${p['template']} · ${p['vendor']}',
+                      Text(
+                          '${o['productKind'] ?? '—'} · Order ${o['orderNo'] ?? '—'} · v${o['version'] ?? '—'}',
                           style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
                     ],
                   ),
@@ -677,33 +828,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
             const SizedBox(height: 14),
             Row(
               children: [
-                _meta(context, '${p['qty']}', 'Cards'),
-                _meta(context, '$pr%', 'Progress'),
-                _meta(context, '$doneCards', 'Through QC'),
-                _meta(context, p['due'], 'Due'),
+                _meta(context, '—', 'Cards'),
+                _meta(context, '—', 'Progress'),
+                _meta(context, '—', 'Through QC'),
+                _meta(context, '—', 'Due'),
               ],
             ),
             const SizedBox(height: 14),
-            for (var i = 0; i < stages.length; i++)
+            for (final s in _stages)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
                   children: [
                     SizedBox(
                         width: 90,
-                        child: Text(stages[i],
+                        child: Text(s,
                             style: TextStyle(
                                 fontSize: M3Type.tiny, color: cs.onSurfaceVariant))),
                     Expanded(
                       child: Row(
                         children: [
-                          Expanded(
-                              child: PrProgress(
-                                  value: (((p['stages'] as Map<String, dynamic>)[stages[i]] as num?)?.toDouble() ?? 0) /
-                                      (p['qty'] as int) * 100)),
+                          const Expanded(child: PrProgress(value: 0)),
                           SizedBox(
                             width: 44,
-                            child: Text('${(p['stages'] as Map<String, dynamic>)[stages[i]] ?? 0}',
+                            child: Text('—',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                     fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
@@ -714,57 +862,59 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ],
                 ),
               ),
-            const SizedBox(height: 10),
-            PrProgress(value: (pr.toDouble().toDouble())),
+            const SizedBox(height: 8),
+            Text('Stage-wise counts are not returned by GET /client/orders — shown as — (C28).',
+                style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
           ],
         ),
         SectionHead('Production timeline',
-            trailing: PrActionChip('Stage', icon: Icons.add_outlined)),
+            trailing: PrActionChip('Stage',
+                icon: Icons.add_outlined,
+                onTap: () => _showBlocked(
+                    context,
+                    'Add stage',
+                    'C10 · C13: stage changes are recorded by the Production '
+                        'Manager. The Principal view is read-only, so a stage '
+                        'cannot be added from here.'))),
         SectionCard(
           flat: true,
-          children: [
-            for (final ev in (p['events'] as List))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                        (ev['done'] == true)
-                            ? Icons.check_circle
-                            : Icons.circle_outlined,
-                        size: 18,
-                        color: (ev['done'] == true) ? cs.primary : cs.onSurfaceVariant),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
+          children: events.isEmpty
+              ? [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text('No timeline events recorded yet —',
+                        style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+                  ),
+                ]
+              : [
+                  for (final ev in events)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(ev['t'],
-                              style: TextStyle(
-                                  fontSize: M3Type.listSub,
-                                  fontWeight: FontWeight.w600,
-                                  color: cs.onSurface)),
-                          Text(ev['s'],
-                              style: TextStyle(
-                                  fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                          Text(ev['time'],
-                              style: TextStyle(
-                                  fontSize: M3Type.tiny,
-                                  color: cs.onSurfaceVariant.withOpacity(0.8))),
+                          Icon(Icons.check_circle, size: 18, color: cs.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(ev.key,
+                                    style: TextStyle(
+                                        fontSize: M3Type.listSub,
+                                        fontWeight: FontWeight.w600,
+                                        color: cs.onSurface)),
+                                Text(ev.value,
+                                    style: TextStyle(
+                                        fontSize: M3Type.tiny,
+                                        color: cs.onSurfaceVariant.withOpacity(0.8))),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'C10 · C13: Stage changes are recorded with timestamps, responsible staff and remarks; only the Production Manager starts printing. Principal view is read-only.',
-          ),
+                ],
         ),
       ],
     );
@@ -786,7 +936,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 }
 
-/// DELIVERY (C26): receipt acknowledgement (sample data).
+/// DELIVERY (C26): receipt acknowledgement, live from `GET /client/shipments`
+/// and `POST /orders/shipments/:id/receipt` (action `confirm_full` /
+/// `report_issue`, Principal-authorized). No sample fallback: an empty result is
+/// an honest empty state.
 class DeliveryScreen extends StatefulWidget {
   const DeliveryScreen({super.key, required this.api});
   final Api api;
@@ -796,7 +949,10 @@ class DeliveryScreen extends StatefulWidget {
 }
 
 class _DeliveryScreenState extends State<DeliveryScreen> {
-  List<Map<String, Object>>? _rows;
+  List<Map<String, dynamic>> _rows = const [];
+  bool _loading = true;
+  String? _error;
+  String? _busyId;
 
   @override
   void initState() {
@@ -812,6 +968,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final rows = await widget.api.clientShipments();
       if (!mounted) return;
@@ -819,37 +979,114 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         _rows = [
           for (final r in rows)
             if (r is Map)
-              <String, Object>{
+              <String, dynamic>{
+                'raw_id': '${r['id'] ?? ''}',
                 'project': '${r['projectName'] ?? r['orderNo']}',
                 'orderNo': '${r['orderNo'] ?? '—'}',
                 'courier': '${r['carrierName'] ?? '—'}',
                 'awb': '${r['trackingNo'] ?? '—'}',
                 'date': '${r['dispatchDate'] ?? '—'}'.split('T').first,
                 'status': _st(r['status']),
-                'qtySent': (r['dispatchedQty'] as num?) ?? 0,
-                'qtyDelivered': (r['receivedQty'] as num?) ?? 0,
+                'qtySent': (r['dispatchedQty'] as num?)?.toInt() ?? 0,
+                'qtyDelivered': (r['receivedQty'] as num?)?.toInt() ?? 0,
                 'by': '',
               },
         ];
+        _loading = false;
       });
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load deliveries.';
+        _loading = false;
+      });
+    }
+  }
+
+  /// C26 receipt acknowledgement — the real `POST /orders/shipments/:id/receipt`
+  /// (Principal / Super Principal / Owner only, enforced by the service).
+  Future<void> _ack(Map<String, dynamic> d, String action,
+      {String? issueType}) async {
+    final id = '${d['raw_id'] ?? ''}';
+    if (id.isEmpty) return;
+    setState(() => _busyId = id);
+    try {
+      await widget.api.confirmShipmentReceipt(id, {
+        'action': action,
+        'level': 'principal',
+        if (issueType != null) 'issue_type': issueType,
+      });
+      if (!mounted) return;
+      setState(() => _busyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(action == 'report_issue'
+              ? 'Issue reported to the vendor ($issueType)'
+              : 'Receipt confirmed')));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busyId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not record the receipt: ${_errMessage(e)}')));
+    }
+  }
+
+  /// `report_issue` requires one of the backend's issue types (BAD_ISSUE_TYPE
+  /// otherwise) — ask, then send the real request.
+  Future<void> _report(Map<String, dynamic> d) async {
+    final pick = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Report a delivery issue'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final t in ['missing', 'damaged', 'misprinted'])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t[0].toUpperCase() + t.substring(1)),
+                onTap: () => Navigator.pop(ctx, t),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        ],
+      ),
+    );
+    if (pick != null) await _ack(d, 'report_issue', issueType: pick);
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final list = (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.deliveries;
-    final pending = list.where((d) => d['status'] == 'Partial').length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Delivery',
-            trailing: StatusChip('$pending discrepancies',
-                tone: pending > 0 ? PillTone.warn : PillTone.ok, dot: true)),
-        Text('Multi-level acknowledgement (C26): Production Manager dispatch → Vendor status → Principal receipt → Teacher distribution.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        for (final d in list) ...[
+    final pending = _rows.where((d) => d['status'] == 'Partial').length;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Delivery',
+              trailing: StatusChip(
+                  _rows.isEmpty ? '—' : '$pending discrepancies',
+                  tone: pending > 0 ? PillTone.warn : PillTone.ok,
+                  dot: true)),
+          Text('Multi-level acknowledgement (C26): Production Manager dispatch → Vendor status → Principal receipt → Teacher distribution.',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          // Live `GET /client/shipments` only — no sample fallback.
+          if (_loading)
+            const PrSkeletonList()
+          else if (_error != null)
+            PrError(message: _error!, onRetry: _load)
+          else if (_rows.isEmpty)
+            const PrEmpty(
+              icon: Icons.local_shipping_outlined,
+              title: 'No deliveries yet',
+              sub: 'A shipment appears here once the vendor dispatches your '
+                  'print order.',
+            ),
+          for (final d in _rows) ...[
           SectionCard(
             flat: false,
             padding: const EdgeInsets.all(16),
@@ -901,9 +1138,18 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: PrButton('Report', icon: Icons.report_outlined, onTap: () {}, outlined: true)),
+                    Expanded(
+                        child: PrButton('Report',
+                            icon: Icons.report_outlined,
+                            outlined: true,
+                            onTap: _busyId == null ? () => _report(d) : null)),
                     const SizedBox(width: 8),
-                    Expanded(child: PrButton('Confirm receipt', icon: Icons.assignment_turned_in_outlined, onTap: () {})),
+                    Expanded(
+                        child: PrButton('Confirm receipt',
+                            icon: Icons.assignment_turned_in_outlined,
+                            onTap: _busyId == null
+                                ? () => _ack(d, 'confirm_full')
+                                : null)),
                   ],
                 ),
               ],
@@ -911,7 +1157,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           ),
           const SizedBox(height: 10),
         ],
-      ],
+        ],
+      ),
     );
   }
 
@@ -941,6 +1188,7 @@ class ReprintsScreen extends StatefulWidget {
 
 class _ReprintsScreenState extends State<ReprintsScreen> {
   List<Map<String, dynamic>>? _rows;
+  String? _error;
 
   @override
   void initState() {
@@ -972,15 +1220,17 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
               },
         ];
       });
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not load reprint requests.');
+    }
   }
 
-  /// The list this screen renders: the live `GET /reprint` rows when they
-  /// loaded, otherwise the prototype's sample data. Both the cards and the
-  /// bulk "Approve all" action read from this SAME list, so what the user
-  /// sees awaiting a decision is exactly what gets signed off.
-  List<Map<String, dynamic>> _visibleList() =>
-      (_rows != null && _rows!.isNotEmpty) ? _rows! : PrData.reprints;
+  /// The list this screen renders: the live `GET /reprint` rows only — no
+  /// sample fallback. An empty result is an honest empty state. Both the cards
+  /// and the bulk "Approve all" action read from this SAME list, so what the
+  /// user sees awaiting a decision is exactly what gets signed off.
+  List<Map<String, dynamic>> _visibleList() => _rows ?? const [];
 
   /// C1=A stage 1 school sign-off on ONE reprint — the Principal's real
   /// `POST /reprint/:id/school-approve` (reprint.school_approve, granted to
@@ -1048,6 +1298,17 @@ class _ReprintsScreenState extends State<ReprintsScreen> {
             'vendor-side approver / Super Admin.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
+        if (_rows == null && _error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_rows == null)
+          const PrSkeletonList()
+        else if (list.isEmpty)
+          const PrEmpty(
+            icon: Icons.print_outlined,
+            title: 'No reprint requests',
+            sub: 'A reprint raised after a recorded QC failure appears here for '
+                'your school sign-off.',
+          ),
         for (final r in list) ...[
           SectionCard(
             flat: false,
