@@ -56,9 +56,13 @@ jobs:
         run: pnpm lint
 
       - name: Apply migrations
+        # The second -f needs its own line continuation: without it the shell treats
+        # `-f …0002_projects_data.sql` as a standalone command and the step dies with
+        # exit 127 (`line 3: -f: command not found`). ON_ERROR_STOP makes a real SQL
+        # error fail the step instead of silently continuing.
         run: |
-          PGPASSWORD=edumid psql -h localhost -p 5432 -U edumid -d edumid \
-            -f ../../04_DATABASE/migrations/0001_identity_tenancy.sql
+          PGPASSWORD=edumid psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U edumid -d edumid \
+            -f ../../04_DATABASE/migrations/0001_identity_tenancy.sql \
             -f ../../04_DATABASE/migrations/0002_projects_data.sql
 
       - name: Seed default vendor
