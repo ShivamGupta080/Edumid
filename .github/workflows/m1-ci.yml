@@ -56,14 +56,10 @@ jobs:
         run: pnpm lint
 
       - name: Apply migrations
-        # The second -f needs its own line continuation: without it the shell treats
-        # `-f …0002_projects_data.sql` as a standalone command and the step dies with
-        # exit 127 (`line 3: -f: command not found`). ON_ERROR_STOP makes a real SQL
-        # error fail the step instead of silently continuing.
-        run: |
-          PGPASSWORD=edumid psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U edumid -d edumid \
-            -f ../../04_DATABASE/migrations/0001_identity_tenancy.sql \
-            -f ../../04_DATABASE/migrations/0002_projects_data.sql
+        # The e2e suite needs the WHOLE schema. With only 0001+0002 applied (19 tables)
+        # 380 of 508 tests died on missing tables: "TypeError: Cannot read properties of
+        # undefined (reading 'id')". Use the same runner as local/prod (68 files).
+        run: pnpm migration:run
 
       - name: Seed default vendor
         run: |
