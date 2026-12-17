@@ -1,4 +1,9 @@
--- 0060_vendor_admin_console_reads.sql
+-- 0066_vendor_admin_console_reads.sql
+-- NUMBERING: 0066 is the next free number — prod `pgmigrations` and
+-- `backend/migrations_chain/` both end at 0065_bulk_import. This file was briefly
+-- numbered 0060, which collides with `migrations_chain/0060_vp_proof_approve_regrant.sql`
+-- (the migration prod actually ran as 0060) — that collision is why it was renumbered.
+--
 -- Sub-Vendor web console (role `vendor_admin`) is wired, but three READ keys the
 -- console calls were never granted to the role, so the reads 403 FORBIDDEN:
 --   GET /api/v1/api/change-requests -> design.change.list  (vendor-isolated list)
