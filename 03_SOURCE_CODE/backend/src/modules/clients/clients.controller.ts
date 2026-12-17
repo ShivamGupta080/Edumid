@@ -37,13 +37,31 @@ export class ClientsController {
       });
     }
     // Prefer the scoped RLS client; fall back to the pool with an explicit filter.
+    // C53: a vendor sees clients it OWNS or SERVICES. The servicing vendor is a
+    // first-class viewer (same visibility the students/photos/docs-wallet
+    // modules already apply), so the explicit filter is owner OR servicing.
+    // NOTE: the RLS policy `clients_vendor_scope` is still owner-only; widening
+    // it needs a migration (reported, not applied here).
     const exec = req.dbClient ?? req.app?.get?.('DB_POOL');
     const q = {
-      text: 'SELECT id, school_code, name FROM clients WHERE owner_vendor_id = $1 AND deleted_at IS NULL',
+      text: `SELECT id, school_code, name,
+                    (owner_vendor_id = $1) AS owns,
+                    (owner_vendor_id <> $1 AND servicing_vendor_id = $1) AS servicing
+               FROM clients
+              WHERE (owner_vendor_id = $1 OR servicing_vendor_id = $1)
+                AND deleted_at IS NULL`,
       values: [user.vendor ?? '00000000-0000-0000-0000-000000000000'],
     };
     const res = exec ? await exec.query(q.text, q.values) : { rows: [] };
-    return { data: res.rows };
+    return {
+      data: res.rows.map((r: any) => ({
+        id: r.id,
+        school_code: r.school_code,
+        name: r.name,
+        owns: r.owns === true,
+        servicing: r.servicing === true,
+      })),
+    };
   }
 
   /** POST /clients — vendor creates a client it OWNS (Phase B §3.1). */

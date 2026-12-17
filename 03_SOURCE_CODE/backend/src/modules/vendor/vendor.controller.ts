@@ -117,4 +117,62 @@ export class VendorController {
   async printJobs(@Req() req: any) {
     return this.vendor.printJobs(req.user);
   }
+
+  /** GET /vendor/projects — the vendor's projects (owner OR servicing, C53). */
+  @Get('projects')
+  @RequireScope('vendor')
+  async projects(@Req() req: any) {
+    return this.vendor.projects(req.user);
+  }
+
+  /** GET /vendor/quotes — the vendor's quotes (project → client, C53). */
+  @Get('quotes')
+  @RequireScope('vendor')
+  async quotes(@Req() req: any) {
+    return this.vendor.quotes(req.user);
+  }
+
+  /** GET /vendor/proofs — the vendor's proofs (project → client, C53). */
+  @Get('proofs')
+  @RequireScope('vendor')
+  async proofs(@Req() req: any) {
+    return this.vendor.proofs(req.user);
+  }
+
+  /** GET /vendor/dispatches — shipments + dispatch readiness (C53). */
+  @Get('dispatches')
+  @RequireScope('vendor')
+  async dispatches(@Req() req: any) {
+    return this.vendor.dispatches(req.user);
+  }
+
+  /** GET /vendor/overview — ONE aggregate dashboard call (real counts). */
+  @Get('overview')
+  @RequireScope('vendor')
+  async overview(@Req() req: any) {
+    return this.vendor.overview(req.user);
+  }
+
+  /**
+   * GET /vendor/my-orders — the public-catalog orders PLACED THROUGH this
+   * vendor (public_orders.vendor_id). Backs the sub-vendor "My Orders" screen
+   * (§W, BR-004: own scope only — never the parent's or a sibling's orders).
+   */
+  @Get('my-orders')
+  @RequireScope('vendor')
+  async myOrders(@Req() req: any) {
+    return this.vendor.myOrders(req.user);
+  }
+
+  /**
+   * GET /vendor/tickets — the support tickets (complaints) ASSIGNED to this
+   * vendor for a client it owns or services. Backs the sub-vendor "Support"
+   * screen. The school-side complaints routes are @RequireScope('client'), so
+   * a vendor token 403s there; this is the vendor-side read.
+   */
+  @Get('tickets')
+  @RequireScope('vendor')
+  async tickets(@Req() req: any) {
+    return this.vendor.tickets(req.user);
+  }
 }

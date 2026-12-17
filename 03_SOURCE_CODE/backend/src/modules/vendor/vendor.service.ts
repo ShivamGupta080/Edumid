@@ -361,4 +361,308 @@ export class VendorService {
     const res = await this.pool.query(sql, [clientId, user.vendor]);
     return res.rowCount === 1;
   }
+
+  /**
+   * GET /vendor/projects — the vendor's projects under clients it owns OR
+   * services (C53 visibility, same join as print-jobs). Real columns only.
+   */
+  async projects(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT p.id, p.client_id, c.name AS client_name, p.name, p.product_kind,
+              p.status, p.created_at, p.updated_at
+         FROM projects p
+         JOIN clients c ON c.id = p.client_id
+        WHERE p.deleted_at IS NULL
+          AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+        ORDER BY p.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_projects' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        name: r.name ?? null,
+        product_kind: r.product_kind ?? null,
+        status: r.status ?? null,
+        created_at: r.created_at ?? null,
+        updated_at: r.updated_at ?? null,
+      })),
+      meta: { reason: 'Real: projects under clients owned OR serviced by this vendor (C53).' },
+    };
+  }
+
+  /**
+   * GET /vendor/quotes — the vendor's quotes (quote → project → client, C53).
+   * Real columns: id, version, status, total_amount, currency, accepted_at.
+   */
+  async quotes(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT q.id, q.project_id, p.name AS project_name, c.name AS client_name,
+              q.version, q.status, q.total_amount, q.currency, q.accepted_at, q.created_at
+         FROM quotes q
+         JOIN projects p ON p.id = q.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE p.deleted_at IS NULL
+          AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+        ORDER BY q.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_quotes' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        client_name: r.client_name ?? null,
+        version: Number(r.version) || 1,
+        status: r.status ?? null,
+        total_amount: r.total_amount != null ? Number(r.total_amount) : null,
+        currency: r.currency ?? 'INR',
+        accepted_at: r.accepted_at ?? null,
+        created_at: r.created_at ?? null,
+      })),
+      meta: { reason: 'Real: quotes via project → client, scoped owner OR servicing (C53).' },
+    };
+  }
+
+  /**
+   * GET /vendor/proofs — the vendor's proofs (proof → project → client, C53).
+   * Real columns: id, version, status, watermarked_pdf_url.
+   */
+  async proofs(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT pr.id, pr.project_id, p.name AS project_name, c.name AS client_name,
+              pr.version, pr.status, pr.watermarked_pdf_url, pr.created_at, pr.updated_at
+         FROM proofs pr
+         JOIN projects p ON p.id = pr.project_id
+         JOIN clients c ON c.id = p.client_id
+        WHERE p.deleted_at IS NULL
+          AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+        ORDER BY pr.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_proofs' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        client_name: r.client_name ?? null,
+        version: Number(r.version) || 1,
+        status: r.status ?? null,
+        watermarked_pdf_url: r.watermarked_pdf_url ?? null,
+        created_at: r.created_at ?? null,
+        updated_at: r.updated_at ?? null,
+      })),
+      meta: { reason: 'Real: proofs via project → client, scoped owner OR servicing (C53).' },
+    };
+  }
+
+  /**
+   * GET /vendor/dispatches — shipments + dispatch-readiness for the vendor's
+   * print orders (shipment → print_order → project → client, C53). Real
+   * columns: status, quantities, tracking, dates. Dispatch-readiness joins
+   * per order (qc_approved / packed_quantity / dispatch_docs_ok).
+   */
+  async dispatches(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT s.id, s.print_order_id, po.order_no, c.name AS client_name,
+              s.status, s.channel_code, s.carrier_name, s.tracking_no, s.awb_no,
+              s.dispatched_qty, s.pending_qty, s.received_qty, s.distributed_qty,
+              s.dispatch_date, s.shipped_at, s.delivered_at,
+              dr.qc_approved, dr.packed_quantity, dr.dispatch_docs_ok
+         FROM shipments s
+         JOIN print_orders po ON po.id = s.print_order_id
+         JOIN projects p ON p.id = po.project_id
+         JOIN clients c ON c.id = p.client_id
+         LEFT JOIN dispatch_readiness dr ON dr.order_id = s.print_order_id
+        WHERE p.deleted_at IS NULL
+          AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+        ORDER BY s.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_dispatches' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        print_order_id: r.print_order_id ?? null,
+        order_no: r.order_no ?? null,
+        client_name: r.client_name ?? null,
+        status: r.status ?? null,
+        channel_code: r.channel_code ?? null,
+        carrier_name: r.carrier_name ?? null,
+        tracking_no: r.tracking_no ?? null,
+        awb_no: r.awb_no ?? null,
+        dispatched_qty: Number(r.dispatched_qty) || 0,
+        pending_qty: Number(r.pending_qty) || 0,
+        received_qty: Number(r.received_qty) || 0,
+        distributed_qty: Number(r.distributed_qty) || 0,
+        dispatch_date: r.dispatch_date ?? null,
+        shipped_at: r.shipped_at ?? null,
+        delivered_at: r.delivered_at ?? null,
+        qc_approved: r.qc_approved ?? null,
+        packed_quantity: r.packed_quantity != null ? Number(r.packed_quantity) : null,
+        dispatch_docs_ok: r.dispatch_docs_ok ?? null,
+      })),
+      meta: { reason: 'Real: shipments + dispatch readiness via print_order → project → client, C53.' },
+    };
+  }
+
+  /**
+   * GET /vendor/overview — ONE aggregate call for the dashboard. Real counts
+   * only. Status mapping follows the real print_orders.status enum
+   * (draft|confirmed|released|ready_for_dispatch|dispatched|closed):
+   *   open_orders     = not closed (any in-flight state)
+   *   awaiting_confirm = draft (created, not yet confirmed)
+   *   in_production   = confirmed/released/ready_for_dispatch (queued + in the pipeline)
+   */
+  async overview(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT
+        (SELECT COUNT(*)::int FROM clients c
+          WHERE c.deleted_at IS NULL
+            AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)) AS clients,
+        (SELECT COUNT(*)::int FROM students s
+          WHERE s.deleted_at IS NULL
+            AND s.client_id IN (SELECT id FROM clients c
+              WHERE c.deleted_at IS NULL
+                AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1))) AS students,
+        (SELECT COUNT(*)::int FROM projects p
+          JOIN clients c ON c.id = p.client_id
+          WHERE p.deleted_at IS NULL
+            AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)) AS projects,
+        (SELECT COUNT(*)::int FROM print_orders po
+          JOIN projects p ON p.id = po.project_id
+          JOIN clients c ON c.id = p.client_id
+          WHERE p.deleted_at IS NULL
+            AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+            AND po.status <> 'closed') AS open_orders,
+        (SELECT COUNT(*)::int FROM print_orders po
+          JOIN projects p ON p.id = po.project_id
+          JOIN clients c ON c.id = p.client_id
+          WHERE p.deleted_at IS NULL
+            AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+            AND po.status = 'draft') AS awaiting_confirm,
+        (SELECT COUNT(*)::int FROM print_orders po
+          JOIN projects p ON p.id = po.project_id
+          JOIN clients c ON c.id = p.client_id
+          WHERE p.deleted_at IS NULL
+            AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+            AND po.status IN ('confirmed','released','ready_for_dispatch')) AS in_production`,
+      [user.vendor],
+    );
+    const r = res.rows[0] ?? {};
+    return {
+      data: {
+        clients: Number(r.clients) || 0,
+        students: Number(r.students) || 0,
+        projects: Number(r.projects) || 0,
+        open_orders: Number(r.open_orders) || 0,
+        awaiting_confirm: Number(r.awaiting_confirm) || 0,
+        in_production: Number(r.in_production) || 0,
+      },
+      meta: { reason: 'Real counts from clients/students/projects/print_orders, scoped owner OR servicing (C53). Status map: draft=awaiting confirm, confirmed/released/ready_for_dispatch=in production.' },
+    };
+  }
+
+  /**
+   * GET /vendor/my-orders — the public-catalog orders placed THROUGH this
+   * vendor (`public_orders.vendor_id`). Own scope only (BR-004): the vendor_id
+   * filter IS the tenant boundary, and the client join keeps a deleted school
+   * out. Real columns only.
+   */
+  async myOrders(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT po.id, po.public_ref, po.order_id, po.project_id,
+              p.name AS project_name, c.id AS client_id, c.name AS client_name,
+              po.amount_total, po.advance_amount, po.payment_status,
+              po.payment_link, po.payment_ref, po.created_at, po.updated_at
+         FROM public_orders po
+         JOIN clients c ON c.id = po.client_id AND c.deleted_at IS NULL
+         LEFT JOIN projects p ON p.id = po.project_id
+        WHERE po.vendor_id = $1
+        ORDER BY po.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_my_orders' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        public_ref: r.public_ref ?? null,
+        order_id: r.order_id ?? null,
+        project_id: r.project_id ?? null,
+        project_name: r.project_name ?? null,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        amount_total: r.amount_total != null ? Number(r.amount_total) : null,
+        advance_amount: r.advance_amount != null ? Number(r.advance_amount) : null,
+        payment_status: r.payment_status ?? null,
+        payment_link: r.payment_link ?? null,
+        payment_ref: r.payment_ref ?? null,
+        created_at: r.created_at ?? null,
+        updated_at: r.updated_at ?? null,
+      })),
+      meta: { reason: 'Real: public-catalog orders placed through this vendor (public_orders.vendor_id), own scope only (BR-004).' },
+    };
+  }
+
+  /**
+   * GET /vendor/tickets — support tickets (complaints) assigned to this vendor
+   * for a client it owns or services. The school-side complaints routes are
+   * @RequireScope('client') and 403 a vendor token, so this is the vendor-side
+   * read behind the "Support" screen. Both the assignment AND the client scope
+   * must match (empty-not-leak: a foreign ticket is simply absent).
+   */
+  async tickets(user: AuthedUser) {
+    this.assertVendorSide(user);
+    if (!user?.vendor) return { data: null, meta: { reason: 'no_vendor_scope' } };
+    const res = await this.pool.query(
+      `SELECT cm.id, cm.subject, cm.status, cm.priority,
+              cm.created_at, cm.updated_at, cm.assigned_at, cm.response_by,
+              cm.resolution_by, cm.responded_at, cm.resolved_at, cm.closed_at,
+              cm.reopen_count, c.id AS client_id, c.name AS client_name
+         FROM complaints cm
+         JOIN clients c ON c.id = cm.client_id AND c.deleted_at IS NULL
+        WHERE cm.deleted_at IS NULL
+          AND cm.assigned_to_vendor_id = $1
+          AND (c.owner_vendor_id = $1 OR c.servicing_vendor_id = $1)
+        ORDER BY cm.created_at DESC`,
+      [user.vendor],
+    );
+    if (res.rows.length === 0) return { data: null, meta: { reason: 'no_tickets' } };
+    return {
+      data: res.rows.map((r) => ({
+        id: r.id,
+        subject: r.subject ?? null,
+        status: r.status ?? null,
+        priority: r.priority ?? null,
+        client_id: r.client_id ?? null,
+        client_name: r.client_name ?? null,
+        created_at: r.created_at ?? null,
+        updated_at: r.updated_at ?? null,
+        assigned_at: r.assigned_at ?? null,
+        response_by: r.response_by ?? null,
+        resolution_by: r.resolution_by ?? null,
+        responded_at: r.responded_at ?? null,
+        resolved_at: r.resolved_at ?? null,
+        closed_at: r.closed_at ?? null,
+        reopen_count: Number(r.reopen_count) || 0,
+      })),
+      meta: { reason: 'Real: complaints assigned to this vendor for a client it owns OR services (C53/C37).' },
+    };
+  }
 }

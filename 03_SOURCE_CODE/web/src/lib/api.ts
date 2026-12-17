@@ -252,9 +252,12 @@ export const vendorApi = {
 
   // data/students.controller.ts — GET /clients/:clientId/students/roster-counts
   rosterCounts: (token: string, clientId: string) =>
-    request<Record<string, number>>(`/clients/${clientId}/students/roster-counts`, {
-      headers: auth(token),
-    }),
+    request<{ data?: { class_id: string; class_name: string; student_count: string | number }[] }>(
+      `/clients/${clientId}/students/roster-counts`,
+      {
+        headers: auth(token),
+      },
+    ),
 
   // data/imports.controller.ts — GET /clients/:clientId/imports
   listImports: (token: string, clientId: string) =>
@@ -368,6 +371,209 @@ export const vendorApi = {
     request<{ data: unknown[] }>(`/orders/${orderId}/shipments`, {
       headers: auth(token),
     }),
+};
+
+/* ============================================================================
+ * Sub Vendor console (Operations slice) — /sub-vendor.
+ * A Sub Vendor is a vendor with kind='sub_vendor' and a parent_vendor_id
+ * (BR-001, C43/C70). Its scope is ITS OWN clients (owner_vendor_id = its own
+ * `vendor` claim — NOT the parent's portfolio) and its own print jobs
+ * (owner OR servicing, C53). Every call re-checks scope server-side; the
+ * client never authorizes (AGENTS.md). Endpoints verified against the NestJS
+ * controllers:
+ *   GET /clients                          ✅ vendor scope, own clients
+ *   GET /clients/:id/students             ✅ client-scoped ownership
+ *   GET /clients/:id/students/roster-counts ✅ client-scoped
+ *   GET /clients/:id/photos               ✅ client-scoped
+ *   GET /clients/:id/imports              ✅ client-scoped
+ *   GET /vendor/print-jobs                ✅ vendor scope (owner OR servicing)
+ *   GET /vendor/profile                   ✅ vendor scope
+ *   GET /public/catalog                   ✅ shared catalogue
+ *   GET /projects                         ❌ platform/campus read only (403 for
+ *                                            vendor scope) — FLAGGED, no
+ *                                            vendor-scoped project list exists.
+ *   (vendor proof list)                   ❌ no vendor-scoped proof endpoint —
+ *                                            FLAGGED.
+ * Honest rule (AGENTS.md): never fabricate a number; a flagged screen renders
+ * an empty state + a note naming the missing endpoint, never mock data.
+ * ========================================================================== */
+export const subVendorApi = {
+  /** GET /clients — the sub-vendor's OWN clients (never the parent's). */
+  listClients: (token: string) =>
+    request<{ data: { id: string; school_code: string; name: string }[] }>('/clients', {
+      headers: auth(token),
+    }),
+
+  /** GET /clients/:id/students/roster-counts — per-class student counts. */
+  rosterCounts: (token: string, clientId: string) =>
+    request<{ data?: { class_id: string; class_name: string; student_count: string | number }[] }>(
+      `/clients/${clientId}/students/roster-counts`,
+      {
+        headers: auth(token),
+      },
+    ),
+
+  /** GET /clients/:id/students — roster (name/roll/admission/photo_url). */
+  listStudents: (token: string, clientId: string) =>
+    request<{ data: Student[] }>(`/clients/${clientId}/students`, {
+      headers: auth(token),
+    }),
+
+  /** GET /clients/:id/photos — photo records for one client. */
+  listPhotos: (token: string, clientId: string) =>
+    request<{ data: Record<string, unknown>[] }>(`/clients/${clientId}/photos`, {
+      headers: auth(token),
+    }),
+
+  /** GET /clients/:id/imports — import history for one client. */
+  listImports: (token: string, clientId: string) =>
+    request<{ data: Record<string, unknown>[] }>(`/clients/${clientId}/imports`, {
+      headers: auth(token),
+    }),
+
+  /** GET /vendor/print-jobs — the vendor's print orders (owner OR servicing). */
+  printJobs: (token: string) =>
+    request<{
+      data: {
+        order_id: string;
+        order_no: string | null;
+        status: string | null;
+        project_id: string | null;
+        project_name: string | null;
+        product_kind: string | null;
+        client_id: string | null;
+        client_name: string | null;
+        confirmed_at: string | null;
+        released_at: string | null;
+        created_at: string | null;
+        job_count: number;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/print-jobs', { headers: auth(token) }),
+
+  /** GET /vendor/my-orders — public-catalog orders placed THROUGH this vendor. */
+  myOrders: (token: string) =>
+    request<{
+      data: SvPublicOrder[] | null;
+      meta?: { reason?: string };
+    }>('/vendor/my-orders', { headers: auth(token) }),
+
+  /**
+   * GET /clients/:clientId/templates — templates of ONE client with their latest
+   * version (photos/templates.controller.ts, @RequireScope('vendor') + campus ABAC).
+   */
+  clientTemplates: (token: string, clientId: string) =>
+    request<{
+      data: {
+        id: string;
+        name: string;
+        product_kind: string | null;
+        latest_version: number | string | null;
+      }[];
+    }>(`/clients/${clientId}/templates`, { headers: auth(token) }),
+
+  /** GET /vendor/profile — the sub-vendor's own vendor identity. */
+  profile: (token: string) =>
+    request<Record<string, unknown>>('/vendor/profile', { headers: auth(token) }),
+
+  /** GET /public/catalog — EDUM_CATALOG (the one shared live source). */
+  catalogue: (token: string) =>
+    request<{
+      data: { id: string; sku: string; name: string; category: string; rate?: number; unit?: string }[];
+      total?: number;
+    }>('/public/catalog', { headers: auth(token) }),
+
+  /** GET /vendor/projects — projects under clients owned OR serviced (C53). */
+  projects: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        client_id: string | null;
+        client_name: string | null;
+        name: string | null;
+        product_kind: string | null;
+        status: string | null;
+        created_at: string | null;
+        updated_at: string | null;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/projects', { headers: auth(token) }),
+
+  /** GET /vendor/quotes — quotes via project → client (C53). */
+  quotes: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        project_id: string | null;
+        project_name: string | null;
+        client_name: string | null;
+        version: number;
+        status: string | null;
+        total_amount: number | null;
+        currency: string;
+        accepted_at: string | null;
+        created_at: string | null;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/quotes', { headers: auth(token) }),
+
+  /** GET /vendor/proofs — proofs via project → client (C53). */
+  proofs: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        project_id: string | null;
+        project_name: string | null;
+        client_name: string | null;
+        version: number;
+        status: string | null;
+        watermarked_pdf_url: string | null;
+        created_at: string | null;
+        updated_at: string | null;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/proofs', { headers: auth(token) }),
+
+  /** GET /vendor/dispatches — shipments + dispatch readiness (C53). */
+  dispatches: (token: string) =>
+    request<{
+      data: {
+        id: string;
+        print_order_id: string | null;
+        order_no: string | null;
+        client_name: string | null;
+        status: string | null;
+        channel_code: string | null;
+        carrier_name: string | null;
+        tracking_no: string | null;
+        awb_no: string | null;
+        dispatched_qty: number;
+        pending_qty: number;
+        received_qty: number;
+        distributed_qty: number;
+        dispatch_date: string | null;
+        shipped_at: string | null;
+        delivered_at: string | null;
+        qc_approved: boolean | null;
+        packed_quantity: number | null;
+        dispatch_docs_ok: boolean | null;
+      }[];
+      meta?: { reason?: string };
+    }>('/vendor/dispatches', { headers: auth(token) }),
+
+  /** GET /vendor/overview — ONE aggregate call: real dashboard counts. */
+  overview: (token: string) =>
+    request<{
+      data: {
+        clients: number;
+        students: number;
+        projects: number;
+        open_orders: number;
+        awaiting_confirm: number;
+        in_production: number;
+      };
+      meta?: { reason?: string };
+    }>('/vendor/overview', { headers: auth(token) }),
 };
 
 /* ============================================================================
@@ -1067,4 +1273,355 @@ export const bulkImportApi = {
     }
     return res.text();
   },
+};
+
+/* ============================================================================
+ * Sub Vendor finance / commission / reprint / support / design / settings reads.
+ *
+ * Every path below is the REAL NestJS route, verified in the controller:
+ *   finance        -> settlement.controller.ts (@Controller('finance')) +
+ *                     docs-wallet.controller.ts (@Controller('finance'))
+ *   commission     -> commission.controller.ts (@Controller('commission'))
+ *   reprint        -> reprint.controller.ts (@Controller('reprint'))
+ *   support        -> vendor.controller.ts (@Get('tickets'))
+ *   design         -> design.controller.ts (@Controller() + 'api/designs' etc.)
+ *   notifications  -> notifications.controller.ts (@Controller('notifications'))
+ *   audit          -> audit.controller.ts (@Get('audit'))
+ * NOTE the double prefix on designs: API_BASE is already '/api/v1', so the
+ * real path is /api/v1/api/designs.
+ * None of these take a vendor_id/client_id from the client: the server filters
+ * by the token's own vendor claim (a foreign id is simply absent).
+ * ========================================================================== */
+
+export interface SvRate {
+  id: string;
+  scope: string;
+  vendor_id: string | null;
+  unit_price: number;
+  max_price: number | null;
+  set_by: string | null;
+  active: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SvWalletLedgerRow {
+  id: string;
+  client_id: string;
+  vendor_id: string | null;
+  direction: string;
+  source: string;
+  amount: number;
+  transaction_reference: string | null;
+  verification_status: string;
+  running_balance: number;
+  created_by: string | null;
+  created_at: string | null;
+}
+
+export interface SvSettlementLedger {
+  id: string;
+  vendor_id: string;
+  period: string;
+  gross_collections: string | number;
+  deductions: string | number;
+  net_payable: string | number;
+  status: string;
+  disputed_amount: string | number | null;
+  updated_at: string | null;
+}
+
+export interface SvWithdrawal {
+  id: string;
+  vendor_id: string;
+  main_vendor_id: string | null;
+  requested_by: string | null;
+  amount: string | number;
+  min_payout_threshold: string | number | null;
+  status: string;
+  disputed_amount: string | number | null;
+  approved_by: string | null;
+  rejected_reason: string | null;
+  created_at: string | null;
+  decided_at: string | null;
+}
+
+export interface SvExpense {
+  id: string;
+  vendor_id: string;
+  main_vendor_id: string | null;
+  category: string;
+  amount: string | number;
+  exp_date: string;
+  description: string | null;
+  document_url: string | null;
+  created_by: string | null;
+  created_at: string | null;
+}
+
+export interface SvProfit {
+  scope: string;
+  vendor_id?: string;
+  revenue: number;
+  direct_costs: number;
+  operating_expenses: number;
+  commissions: number;
+  net_profit: number;
+}
+
+export interface SvFinancialDoc {
+  id: string;
+  client_id: string;
+  vendor_id: string | null;
+  type: string;
+  doc_no: string;
+  issue_date: string;
+  legal_issuer_name: string;
+  legal_issuer_gstin: string | null;
+  customer_name: string;
+  customer_gstin: string | null;
+  amount_excl_gst: number;
+  gst_amount: number;
+  total_amount: number;
+  currency: string;
+  references_document_id: string | null;
+  status: string;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SvCommissionRule {
+  id: string;
+  scope: string;
+  vendor_id: string | null;
+  type: string;
+  rate: number;
+  max_rate: number | null;
+  active: boolean;
+  [k: string]: unknown;
+}
+
+export interface SvSalesPerson {
+  id: string;
+  name: string;
+  vendor_id: string | null;
+  [k: string]: unknown;
+}
+
+export interface SvCommissionReport {
+  scope: string;
+  sales_person_earnings: {
+    sales_person_id: string;
+    sales_person_name: string;
+    vendor_id: string;
+    payable_earnings: number;
+    paid_earnings: number;
+    attributed_amount_excl_gst: number;
+    pending_orders: number;
+  }[];
+  vendor_commissions: {
+    vendor_id: string;
+    payable: number;
+    settled: number;
+    attributed_amount_excl_gst: number;
+  }[];
+  pending_payouts: { vendor_id: string; pending_payout: number }[];
+  completed_settlements: { vendor_id: string; completed_settlement: number }[];
+}
+
+export interface SvReprintReport {
+  scope: string;
+  customer_billing: { billable_count: number; total: number };
+  free_replacements: { count: number; quantity: number };
+  internal_cost_liability: { count: number; quantity: number; total: number };
+  held: { count: number; quantity: number };
+  vendor_reprints: { count: number; quantity: number; internal_cost_liability: number };
+  lost_sub_project: { count: number; quantity: number; customer_billing_total: number };
+  totals: { reprints: number; quantity: number };
+  by_responsibility: { responsibility: string | null; count: number; quantity: number; total: number }[];
+}
+
+export interface SvTicket {
+  id: string;
+  subject: string | null;
+  status: string | null;
+  priority: string | null;
+  client_id: string | null;
+  client_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  assigned_at: string | null;
+  response_by: string | null;
+  resolution_by: string | null;
+  responded_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  reopen_count: number;
+}
+
+/**
+ * GET /vendor/my-orders row — a public-catalog order placed THROUGH this vendor
+ * (public_orders.vendor_id). Contract row 12; own scope only (BR-004).
+ */
+export interface SvPublicOrder {
+  id: string;
+  public_ref: string | null;
+  order_id: string | null;
+  project_id: string | null;
+  project_name: string | null;
+  client_id: string | null;
+  client_name: string | null;
+  amount_total: number | null;
+  advance_amount: number | null;
+  payment_status: string | null;
+  payment_link: string | null;
+  payment_ref: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SvDesign {
+  id: string;
+  name: string;
+  product_kind: string;
+  version: number;
+  design: Record<string, unknown>;
+}
+
+export interface SvNotificationPref {
+  event_key: string;
+  channel: string;
+  enabled: boolean;
+  updated_at: string | null;
+}
+
+export interface SvNotification {
+  id: string;
+  event_key: string;
+  title: string | null;
+  body: string | null;
+  status: string | null;
+  read_at: string | null;
+  created_at: string | null;
+}
+
+export const svFinanceApi = {
+  /** GET /reprint/rates — a Sub Vendor inherits its Main Vendor's rates (C57). */
+  reprintRates: (token: string) =>
+    request<{ data: SvRate[] }>('/reprint/rates', { headers: auth(token) }),
+
+  /** GET /reprint/report — C38 reprint liability report, scoped. */
+  reprintReport: (token: string) =>
+    request<{ data: SvReprintReport }>('/reprint/report', { headers: auth(token) }),
+
+  /** GET /finance/wallet/:clientId — C76 ledger + running balance for one client. */
+  wallet: (token: string, clientId: string) =>
+    request<{ data: { client_id: string; balance: number; ledger: SvWalletLedgerRow[] } }>(
+      `/finance/wallet/${clientId}`,
+      { headers: auth(token) },
+    ),
+
+  /** GET /finance/settlement/ledger — the caller's own settlement ledger (C77). */
+  settlementLedger: (token: string) =>
+    request<{ data: { scope: string; vendor_id?: string; ledgers: SvSettlementLedger[] } }>(
+      '/finance/settlement/ledger',
+      { headers: auth(token) },
+    ),
+
+  /** GET /finance/settlement/withdrawals — own withdrawal requests (C77). */
+  settlementWithdrawals: (token: string) =>
+    request<{ data: { requests: SvWithdrawal[] } }>('/finance/settlement/withdrawals', {
+      headers: auth(token),
+    }),
+
+  /** POST /finance/settlement/withdrawal — request a payout (C77, pending SA). */
+  requestWithdrawal: (token: string, body: { period: string; amount: number }) =>
+    request<{ data: unknown }>('/finance/settlement/withdrawal', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  /** GET /finance/expenses — ONLY this vendor + Super Admin (C83). */
+  expenses: (token: string) =>
+    request<{ data: { scope?: string; vendor_id?: string; expenses: SvExpense[] } }>(
+      '/finance/expenses',
+      { headers: auth(token) },
+    ),
+
+  /** POST /finance/expenses — record a business expense (C83, audited). */
+  createExpense: (token: string, body: {
+    category: string;
+    amount: number;
+    exp_date: string;
+    description?: string;
+  }) =>
+    request<{ data: unknown }>('/finance/expenses', {
+      method: 'POST',
+      headers: auth(token),
+      json: body,
+    }),
+
+  /** GET /finance/profit — revenue / direct / operating / commission / net (C83). */
+  profit: (token: string) =>
+    request<{ data: SvProfit }>('/finance/profit', { headers: auth(token) }),
+
+  /** GET /commission/rules — platform + own vendor rules (C71). */
+  commissionRules: (token: string) =>
+    request<{ data: SvCommissionRule[] }>('/commission/rules', { headers: auth(token) }),
+
+  /** GET /commission/report — earnings, commissions, payouts, settlements (C71). */
+  commissionReport: (token: string) =>
+    request<{ data: SvCommissionReport }>('/commission/report', { headers: auth(token) }),
+
+  /** GET /commission/sales-persons — vendor → own only (C72). */
+  salesPersons: (token: string) =>
+    request<{ data: SvSalesPerson[] }>('/commission/sales-persons', { headers: auth(token) }),
+
+  /** GET /finance/docs — C81 documents in scope. */
+  docs: (token: string) =>
+    request<{ data: SvFinancialDoc[] }>('/finance/docs', { headers: auth(token) }),
+
+  /** GET /finance/docs/:id — one document + its C81 event history. */
+  doc: (token: string, id: string) =>
+    request<{ data: SvFinancialDoc; events: Record<string, unknown>[] }>(`/finance/docs/${id}`, {
+      headers: auth(token),
+    }),
+
+  /** GET /vendor/tickets — complaints assigned to this vendor (C37/C53). */
+  tickets: (token: string) =>
+    request<{ data: SvTicket[] | null; meta?: { reason?: string } }>('/vendor/tickets', {
+      headers: auth(token),
+    }),
+
+  /** GET /api/designs — the real path is /api/v1/api/designs (double prefix). */
+  designs: (token: string) =>
+    request<{ data: SvDesign[] }>('/api/designs', { headers: auth(token) }),
+
+  /** GET /api/change-requests — 403 for vendor_admin (design.change.list). */
+  designChangeRequests: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/api/change-requests', { headers: auth(token) }),
+
+  /** GET /api/batches — 403 for vendor_admin (design.batch.list). */
+  designBatches: (token: string) =>
+    request<{ data: Record<string, unknown>[] }>('/api/batches', { headers: auth(token) }),
+
+  /** GET /notifications/preferences — the caller's own channel preferences (C55). */
+  notifPrefs: (token: string) =>
+    request<{ data: SvNotificationPref[] }>('/notifications/preferences', {
+      headers: auth(token),
+    }),
+
+  /** GET /notifications — the caller's own in-app notifications (C55). */
+  notifications: (token: string) =>
+    request<{ data: { unread: number; notifications: SvNotification[] } }>('/notifications', {
+      headers: auth(token),
+    }),
+
+  /** GET /audit — 403 for vendor_admin (needs report.view_scoped). */
+  audit: (token: string, limit = 50) =>
+    request<{ data: Record<string, unknown>[] }>(`/audit?limit=${limit}`, {
+      headers: auth(token),
+    }),
 };
