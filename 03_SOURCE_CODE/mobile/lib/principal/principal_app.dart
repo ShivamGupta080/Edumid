@@ -173,6 +173,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
             onOpenStudent: (s) {
               _student = s;
               _go('student');
+            },
+            onEditStudent: (s) {
+              _student = s;
+              _go('student');
             }),
         'classes' => ClassesScreen(
             api: widget.api,
@@ -189,6 +193,10 @@ class _PrincipalAppState extends State<PrincipalApp> {
             classFilter: _classFilter,
             className: _className,
             onOpenStudent: (s) {
+              _student = s;
+              _go('student');
+            },
+            onEditStudent: (s) {
               _student = s;
               _go('student');
             }),
