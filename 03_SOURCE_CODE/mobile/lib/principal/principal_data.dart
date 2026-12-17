@@ -118,7 +118,7 @@ class PrData {
     {'id': 'PF-3299', 'projectId': 'p1', 'student': 'Dev Mishra', 'cls': '7B', 'roll': 19, 'admission': 'ADM-2024-0521', 'version': 'v1', 'status': 'Pending', 'remarks': 'Admission no. mismatch \u2014 needs data correction', 'tags': ['data-issue']},
     {'id': 'PF-3298', 'projectId': 'p1', 'student': 'Vivaan Mehta', 'cls': '10A', 'roll': 17, 'admission': 'ADM-2024-0793', 'version': 'v2', 'status': 'Pending', 'remarks': '', 'tags': ['photo-ok']},
     {'id': 'PF-3297', 'projectId': 'p1', 'student': 'Meera Iyer', 'cls': '10B', 'roll': 8, 'admission': 'ADM-2024-0573', 'version': 'v1', 'status': 'Pending', 'remarks': 'New batch', 'tags': []},
-    {'id': 'PF-3296', 'projectId': 'p2', 'student': 'Aarav Sharma', 'cls': '10A', 'roll': 23, 'admission': 'ADM-2024-0871', 'version': 'v1', 'status': 'Approved', 'remarks': 'Approved · v1', 'tags': ['approved']},
+    {'id': 'PF-3296', 'projectId': 'p2', 'student': 'Sample Student', 'cls': '10A', 'roll': 23, 'admission': 'ADM-2024-0871', 'version': 'v1', 'status': 'Approved', 'remarks': 'Approved · v1', 'tags': ['approved']},
   ];
 
   // ---- reprints ----

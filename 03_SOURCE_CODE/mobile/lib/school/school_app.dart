@@ -195,7 +195,7 @@ class _SchoolAppState extends State<SchoolApp> {
       case 'attendance':
         return AttendanceScreen(api: widget.api);
       case 'attdetail':
-        return AttDetailScreen(onBack: _back);
+        return AttDetailScreen(api: widget.api, onBack: _back);
       case 'proofs':
         return VpProofsScreen(api: widget.api);
       case 'orders':

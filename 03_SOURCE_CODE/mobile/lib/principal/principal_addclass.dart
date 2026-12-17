@@ -508,8 +508,14 @@ class _AddClassScreenState extends State<AddClassScreen> {
 }
 
 /// ATTENDANCE ALERTS — `PR_screenAttAlerts`: master + per-status + delivery
-/// channels + SMS preview + quiet hours. Settings are UI-only (no endpoint);
-/// mirror the prototype's switch rows and SMS-format bubble.
+/// channels + SMS preview + quiet hours.
+///
+/// HONEST STATE (principal wave-2): the backend has NO attendance-alert
+/// settings endpoint and NO SMS send-log, so the toggles are a local preview
+/// (Save is an honest P-113 block) and the prototype's "12 sent today" is now
+/// `—`. The only REAL data on this screen is the school name
+/// (`GET /school/profile`) and today's marks (`GET /attendance/summary`), which
+/// is what these alerts are about.
 class AttendanceAlertsScreen extends StatefulWidget {
   const AttendanceAlertsScreen({super.key, this.api});
   final Api? api;
@@ -525,9 +531,56 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
   bool _quiet = false;
   String _smsTime = '8:30 AM';
   String _summaryTime = '9:00 PM';
-  int _smsCount = 12;
+
+  // REAL context (GET /school/profile + GET /attendance/summary for today).
+  String _schoolName = 'Your school';
+  bool _ctxLoading = true;
+  int? _present, _absent, _late, _total;
 
   int get _onCount => [_onPresent, _onAbsent, _onLeave].where((b) => b).length;
+
+  static String _fmt(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContext();
+  }
+
+  Future<void> _loadContext() async {
+    final api = widget.api;
+    if (api == null) {
+      if (mounted) setState(() => _ctxLoading = false);
+      return;
+    }
+    try {
+      final profile = await api.schoolProfile();
+      final summary = await api.attendanceSummary({'att_date': _fmt(DateTime.now())});
+      if (!mounted) return;
+      final classes = (summary['classes'] as List?) ?? const [];
+      var t = 0, p = 0, a = 0, l = 0;
+      for (final c in classes) {
+        final m = (c as Map).cast<String, dynamic>();
+        t += (m['total'] as num?)?.toInt() ?? 0;
+        p += (m['present'] as num?)?.toInt() ?? 0;
+        a += (m['absent'] as num?)?.toInt() ?? 0;
+        l += (m['late'] as num?)?.toInt() ?? 0;
+      }
+      setState(() {
+        _schoolName = '${profile['schoolName'] ?? _schoolName}';
+        _total = t;
+        _present = p;
+        _absent = a;
+        _late = l;
+        _ctxLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _ctxLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -572,6 +625,36 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
             ],
           ),
         ),
+        // REAL aggregate for today (GET /attendance/summary) — the numbers these
+        // alerts are actually about. No marks today → honest message, not 0.
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.fact_check_outlined, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _ctxLoading
+                      ? 'Loading today’s attendance…'
+                      : (_total == null || _total == 0)
+                          ? 'Today’s attendance is not available yet — no class '
+                              'marks recorded for today.'
+                          : 'Today: $_present present · $_absent absent · '
+                              '$_late late of $_total marked.',
+                  style: TextStyle(
+                      fontSize: M3Type.small, color: cs.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
         SectionHead('Master'),
         _toggleRow(context, 'Attendance notifications', 'Turn all attendance alerts on / off',
             _master, (v) => setState(() => _master = v)),
@@ -579,20 +662,20 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
             trailing: Text('per attendance status',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
         _statusRow(context, 'Present', 'Call when marked present', const Color(0xFF2E7D32),
-            _onPresent, (v) => setState(() => _onPresent = v)),
+            _onPresent, _master ? (v) => setState(() => _onPresent = v) : null),
         _statusRow(context, 'Absent', 'Call when marked absent', const Color(0xFFC62828),
-            _onAbsent, (v) => setState(() => _onAbsent = v)),
+            _onAbsent, _master ? (v) => setState(() => _onAbsent = v) : null),
         _statusRow(context, 'Leave', 'Call when leave is approved', const Color(0xFFF9A825),
-            _onLeave, (v) => setState(() => _onLeave = v)),
+            _onLeave, _master ? (v) => setState(() => _onLeave = v) : null),
         SectionHead('Delivery',
             trailing: Text('channels',
                 style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
         _toggleRow(context, 'Voice call (clip)', 'Parents hear it as an incoming call',
-            _callClip, (v) => setState(() => _callClip = v)),
+            _callClip, _master ? (v) => setState(() => _callClip = v) : null),
         _toggleRow(context, 'Daily SMS', 'Free SMS on parents’ mobile',
-            _smsDaily, (v) => setState(() => _smsDaily = v)),
+            _smsDaily, _master ? (v) => setState(() => _smsDaily = v) : null),
         _toggleRow(context, 'Daily summary', 'One digest of the day’s attendance',
-            _dailySummary, (v) => setState(() => _dailySummary = v)),
+            _dailySummary, _master ? (v) => setState(() => _dailySummary = v) : null),
         if (_smsDaily) ...[
           Container(
             margin: const EdgeInsets.only(top: 12),
@@ -611,19 +694,29 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
                           fontSize: M3Type.body,
                           fontWeight: FontWeight.w700,
                           color: cs.primary)),
-                  onTap: () => setState(() =>
-                      _smsTime = _smsTime == '8:30 AM' ? '9:00 AM' : '8:30 AM'),
+                  onTap: _master
+                      ? () => setState(() => _smsTime =
+                          _smsTime == '8:30 AM' ? '9:00 AM' : '8:30 AM')
+                      : null,
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: Icon(Icons.check, size: 20, color: cs.primary),
                   title: Text('Free daily SMS — attendance summary sent to each parent’s mobile at no cost.',
                       style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                  trailing: Text('$_smsCount sent today',
+                  trailing: Text('— sent today',
                       style: TextStyle(
                           fontSize: M3Type.small,
                           fontWeight: FontWeight.w700,
                           color: cs.primary)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Text(
+                    'SMS delivery isn’t tracked yet — the backend has no send-log '
+                    'endpoint, so the sent count shows —.',
+                    style: TextStyle(fontSize: 11, color: cs.outline),
+                  ),
                 ),
               ],
             ),
@@ -656,7 +749,7 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
           ),
         const SizedBox(height: 12),
         _toggleRow(context, 'Quiet hours', 'No calls 9 PM – 7 AM',
-            _quiet, (v) => setState(() => _quiet = v)),
+            _quiet, _master ? (v) => setState(() => _quiet = v) : null),
         const SizedBox(height: 8),
         Text(
           'Settings apply to the Principal & Super Principal apps and drive what parents receive. Attendance data itself is managed in the Attendance module.',
@@ -680,8 +773,15 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
             Expanded(
               flex: 2,
               child: PrButton('Save ($_onCount of 3 statuses)', icon: Icons.check, onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Attendance alert settings saved (UI preview)')));
+                // No settings endpoint exists — an honest P-113 block instead of
+                // a fake "saved" snackbar.
+                showBlockedDialog(
+                  context,
+                  'Alert settings not saved',
+                  'The backend has no attendance-alert settings endpoint yet, so '
+                  'these switches are a local preview and cannot be stored. '
+                  'Attendance data itself is managed in the Attendance module.',
+                );
               }),
             ),
           ],
@@ -691,7 +791,7 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
   }
 
   Widget _toggleRow(BuildContext context, String title, String sub, bool value,
-      ValueChanged<bool> onChanged) {
+      ValueChanged<bool>? onChanged) {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -724,7 +824,7 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
   }
 
   Widget _statusRow(BuildContext context, String title, String sub, Color dot,
-      bool value, ValueChanged<bool> onChanged) {
+      bool value, ValueChanged<bool>? onChanged) {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -794,7 +894,7 @@ class _AttendanceAlertsScreenState extends State<AttendanceAlertsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Sunrise Public School: Dear Parent, Aarav Sharma was marked Absent on 25 Nov 2026, 9:05 AM. For quick update use the EdumID app.',
+                  '$_schoolName: Dear Parent, <Student name> was marked <Status> on <date, time>. For quick update use the EdumID app.',
                   style: TextStyle(fontSize: M3Type.small, color: cs.onSurface, height: 1.4),
                 ),
                 const SizedBox(height: 8),

@@ -2526,122 +2526,307 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 }
 
-/// ATTENDANCE RECORD (attdetail): monthly, student-wise (sample data).
-class AttDetailScreen extends StatelessWidget {
-  const AttDetailScreen({super.key, required this.onBack});
+/// ATTENDANCE RECORD (attdetail) — prototype `PR_screenAttDetail`, CLASS-WISE.
+///
+/// HONEST STATE (principal wave-2): the prototype renders ONE student's month
+/// (name · `92%` · November cell grid). The backend has **no per-student monthly
+/// read and no per-student percentage**; it only exposes
+///   • `GET /school/classes` — the class picker,
+///   • `GET /attendance/summary?class_id&att_date` — per-class
+///     present/absent/late/total for a date,
+///   • `GET /attendance/records?class_id&att_date` — per-student status rows.
+/// So the screen keeps the prototype's hero + ring + counts + student list but
+/// scopes them to the selected CLASS and date, and the month calendar / weekly
+/// bars (no endpoint) become an explicit note. No sample name, no sample `92%`.
+class AttDetailScreen extends StatefulWidget {
+  const AttDetailScreen({super.key, required this.api, required this.onBack});
+  final Api api;
   final VoidCallback onBack;
+
+  @override
+  State<AttDetailScreen> createState() => _AttDetailScreenState();
+}
+
+class _AttDetailScreenState extends State<AttDetailScreen> {
+  List<dynamic> _classes = const [];
+  bool _classesLoading = true;
+  String? _classId;
+  DateTime _date = DateTime.now();
+  late final TextEditingController _dateCtrl;
+  Map<String, dynamic>? _row;
+  List<dynamic> _records = const [];
+  bool _loading = false;
+  String? _error;
+
+  static String _fmt(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  void initState() {
+    super.initState();
+    _dateCtrl = TextEditingController(text: _fmt(_date));
+    _loadClasses();
+  }
+
+  @override
+  void dispose() {
+    _dateCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadClasses() async {
+    setState(() => _classesLoading = true);
+    try {
+      final c = await widget.api.schoolClasses();
+      if (!mounted) return;
+      setState(() {
+        _classes = c;
+        _classesLoading = false;
+        if (_classId == null && c.isNotEmpty && c.first is Map) {
+          _classId = '${(c.first as Map)['id']}';
+        }
+      });
+      if (_classId != null) await _load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _classesLoading = false);
+    }
+  }
+
+  Future<void> _load() async {
+    final classId = _classId;
+    if (classId == null) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final sum = await widget.api
+          .attendanceSummary({'class_id': classId, 'att_date': _fmt(_date)});
+      final recs = await widget.api
+          .attendanceRecords(classId: classId, attDate: _fmt(_date));
+      if (!mounted) return;
+      Map<String, dynamic>? row;
+      final classes = (sum['classes'] as List?) ?? const [];
+      for (final c in classes) {
+        if (c is! Map) continue;
+        final m = c.cast<String, dynamic>();
+        if ('${m['class_id']}' == classId) {
+          row = m;
+          break;
+        }
+      }
+      setState(() {
+        _row = row;
+        _records = recs;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked == null) return;
+    setState(() {
+      _date = picked;
+      _dateCtrl.text = _fmt(picked);
+    });
+    await _load();
+  }
+
+  String _className() {
+    for (final c in _classes) {
+      if (c is Map && '${c['id']}' == _classId) {
+        return '${c['name'] ?? c['id']}';
+      }
+    }
+    return 'Attendance record';
+  }
+
+  int? _i(String k) => (_row?[k] as num?)?.toInt();
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    const cells = [
-      ('S', 1), ('M', 1), ('T', 1), ('W', 0), ('T', 1), ('F', 1), ('S', 0),
-      ('S', 0), ('M', 1), ('T', 1), ('W', 1), ('T', 1), ('F', 1), ('S', 0),
-    ];
-    const legend = [('Present', 0xFF4F46E5), ('Absent', 0xFFB3261E), ('Leave', 0xFF00696D), ('Late', 0xFF625B71)];
+    final present = _i('present');
+    final absent = _i('absent');
+    final late = _i('late');
+    final total = _i('total');
+    final pct = (total == null || total == 0 || present == null)
+        ? null
+        : (present * 100 / total).round();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        PrActionChip('Back to attendance', icon: Icons.arrow_back, onTap: onBack),
+        PrActionChip('Back to attendance',
+            icon: Icons.arrow_back, onTap: widget.onBack),
         const SizedBox(height: 12),
         HeroCard(
-          name: 'Aarav Sharma',
-          subtitle: '10A · Roll 23 · ADM-2024-0871',
-          tag: '92% present',
+          name: _className(),
+          subtitle: 'Class record · ${_fmt(_date)}',
+          tag: pct == null ? '— present' : '$pct% present',
         ),
         const SizedBox(height: 16),
         SectionCard(
           flat: false,
           padding: const EdgeInsets.all(16),
           children: [
-            Row(
-              children: [
-                _ring(context, 92),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _cell(context, '23', 'Present', cs.primary),
-                      _cell(context, '2', 'Absent', cs.error),
-                      _cell(context, '1', 'Leave', cs.tertiary),
-                    ],
-                  ),
+            if (_classesLoading)
+              const LinearProgressIndicator()
+            else
+              DropdownButtonFormField<String>(
+                value: _classId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Class',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.school_outlined),
                 ),
-              ],
-            ),
+                items: [
+                  for (final c in _classes)
+                    if (c is Map)
+                      DropdownMenuItem<String>(
+                        value: '${c['id']}',
+                        child: Text('${c['name'] ?? c['id']}'),
+                      ),
+                ],
+                onChanged: (v) {
+                  setState(() => _classId = v);
+                  _load();
+                },
+              ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Total working days: 26',
-                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                Text('Attendance 92%',
-                    style: TextStyle(
-                        fontSize: M3Type.listSub,
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary)),
-              ],
+            TextField(
+              readOnly: true,
+              controller: _dateCtrl,
+              onTap: _pickDate,
+              decoration: const InputDecoration(
+                labelText: 'Date',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.calendar_today_outlined),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('November 2026',
-                style: TextStyle(
-                    fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final c in cells)
-                  Container(
-                    width: 34, height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: c.$2 == 1 ? cs.primaryContainer : cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
+        if (_loading)
+          const PrSkeletonList(rows: 4)
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (_classId == null)
+          const PrEmpty(
+            icon: Icons.event_available_outlined,
+            title: 'Pick a class',
+            sub: 'Choose a class to see its attendance record.',
+          )
+        else ...[
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  _ring(context, pct),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _cell(context, present == null ? '—' : '$present',
+                            'Present', cs.primary),
+                        _cell(context, absent == null ? '—' : '$absent',
+                            'Absent', cs.error),
+                        _cell(context, late == null ? '—' : '$late', 'Late',
+                            cs.tertiary),
+                      ],
                     ),
-                    child: Text('${c.$1}',
-                        style: TextStyle(
-                            fontSize: M3Type.tiny,
-                            color: c.$2 == 1 ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              children: [
-                for (final l in legend)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(width: 10, height: 10,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: Color(l.$2))),
-                      const SizedBox(width: 5),
-                      Text(l.$1,
-                          style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-              ],
-            ),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'Monthly record for Aarav · today reflects the live class mark; overrides are audited (C16 · C34).',
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                      'Marked for ${_fmt(_date)}: '
+                      '${total ?? '—'}',
+                      style: TextStyle(
+                          fontSize: M3Type.small,
+                          color: cs.onSurfaceVariant)),
+                  Text(pct == null ? 'Attendance —' : 'Attendance $pct%',
+                      style: TextStyle(
+                          fontSize: M3Type.listSub,
+                          fontWeight: FontWeight.w600,
+                          color: cs.primary)),
+                ],
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 12),
+          SectionHead('Students', trailing: Text('$_records rows',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))),
+          if (_records.isEmpty)
+            const PrEmpty(
+              icon: Icons.event_available_outlined,
+              title: 'No marks on record',
+              sub: 'No attendance marks exist for this class and date yet.',
+            )
+          else
+            SectionCard(
+              flat: true,
+              children: [
+                for (final r in _records)
+                  if (r is Map)
+                    M3ListItem(
+                      icon: _recIcon('${r['status'] ?? ''}'),
+                      title: '${r['fullName'] ?? '—'}',
+                      subtitle: 'Roll ${r['rollNo'] ?? '—'} · '
+                          '${r['admissionNo'] ?? '—'}',
+                      trailing: _recChip('${r['status'] ?? ''}'),
+                    ),
+              ],
+            ),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'The month calendar and weekly bars need a per-student monthly '
+              'read; the backend only exposes class summaries and per-date '
+              'records, so they are not shown. Today reflects the live class '
+              'mark; overrides are audited (C16 · C34).',
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _ring(BuildContext context, int pct) {
+  IconData _recIcon(String status) => switch (status) {
+        'present' => Icons.check_circle_outline,
+        'absent' => Icons.cancel_outlined,
+        'late' => Icons.schedule_outlined,
+        _ => Icons.radio_button_unchecked,
+      };
+
+  Widget _recChip(String status) => switch (status) {
+        'present' => const StatusChip('Present', tone: PillTone.ok, dot: true),
+        'absent' => const StatusChip('Absent', tone: PillTone.err, dot: true),
+        'late' => const StatusChip('Late', tone: PillTone.warn, dot: true),
+        _ => const StatusChip('Unmarked', dot: true),
+      };
+
+  Widget _ring(BuildContext context, int? pct) {
     final cs = Theme.of(context).colorScheme;
     return SizedBox(
       width: 96, height: 96,
@@ -2651,7 +2836,7 @@ class AttDetailScreen extends StatelessWidget {
           SizedBox(
             width: 96, height: 96,
             child: CircularProgressIndicator(
-              value: pct / 100,
+              value: (pct ?? 0) / 100,
               strokeWidth: 8,
               backgroundColor: cs.surfaceContainerHighest,
               color: cs.primary,
@@ -2660,7 +2845,7 @@ class AttDetailScreen extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$pct%',
+              Text(pct == null ? '—' : '$pct%',
                   style: TextStyle(
                       fontSize: M3Type.kpiNumber,
                       fontWeight: FontWeight.w700,

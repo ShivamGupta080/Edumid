@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../m3/m3_components.dart';
 import '../m3/m3_theme.dart';
-import 'principal_data.dart';
 import 'principal_formsettings.dart';
 import 'principal_forms.dart';
 import 'principal_widgets.dart';
@@ -337,84 +336,61 @@ class ProductScreen extends StatelessWidget {
   }
 }
 
-/// PRODUCTION UPDATES: progress timeline (sample data).
+/// PRODUCT UPDATES (`pupdates`) — prototype `PR_screenPupdates`: the
+/// "Product Updates" head + a Gallery chip, the "Suggested to you" block, and
+/// the "Product updates" list.
+///
+/// HONEST STATE (principal wave-2): the backend exposes NO product catalogue
+/// and NO suggestion read to a school (no `products` controller/table exists),
+/// so both blocks render the prototype's own empty copy — never `PrData`
+/// sample rows.
 class PupdatesScreen extends StatelessWidget {
-  const PupdatesScreen({super.key});
+  const PupdatesScreen({super.key, this.onOpen});
+
+  /// Opens another screen id — the Gallery chip → 'products'.
+  final void Function(String id)? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        SectionHead('Production updates',
-            trailing: PrActionChip('New', icon: Icons.add_outlined, onTap: () {})),
-        Text('Vendor posts progress at each production stage (C71-C73) · GET /vendor/orders/:id/progress.',
+        SectionHead('Product Updates',
+            trailing: onOpen == null
+                ? null
+                : PrActionChip('Gallery',
+                    icon: Icons.storefront_outlined,
+                    onTap: () => onOpen!('products'))),
+        Text(
+            'Product updates from EdumID plus recommendations sent to you by '
+            'colleagues.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        const SizedBox(height: 10),
-        for (final p in PrData.projects) ...[
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44, height: 44, alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer, borderRadius: BorderRadius.circular(13)),
-                    child: Icon(Icons.print_outlined, color: cs.onPrimaryContainer),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${p['name']}',
-                            style: TextStyle(
-                                fontSize: M3Type.listTitle,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                        Text('${p['template']} · ${p['vendor']} · ${p['status']}',
-                            style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              PrProgress(value: PrData.stageProgress(p).toDouble()),
-              const SizedBox(height: 10),
-              for (final ev in (p['events'] as List))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon((ev['done'] == true) ? Icons.check_circle : Icons.circle_outlined,
-                          size: 16,
-                          color: (ev['done'] == true) ? cs.primary : cs.onSurfaceVariant),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${ev['t']}',
-                                style: TextStyle(
-                                    fontSize: M3Type.listSub, fontWeight: FontWeight.w600, color: cs.onSurface)),
-                            Text('${ev['s']} · ${ev['time']}',
-                                style: TextStyle(
-                                    fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
+        const SizedBox(height: 16),
+        Text('Suggested to you',
+            style: TextStyle(
+                fontSize: M3Type.small,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        const PrEmpty(
+          icon: Icons.lightbulb_outline,
+          title: 'No suggestions yet',
+          sub: 'When a colleague recommends a product to you it appears here.',
+        ),
+        const SizedBox(height: 20),
+        Text('Product updates',
+            style: TextStyle(
+                fontSize: M3Type.small,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        const PrEmpty(
+          icon: Icons.storefront_outlined,
+          title: 'No product updates yet',
+          sub: 'The EdumID product catalogue is not exposed to the school app '
+              'yet, so there are no updates to show.',
+        ),
       ],
     );
   }

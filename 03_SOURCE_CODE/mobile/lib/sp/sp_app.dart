@@ -372,7 +372,7 @@ class _SpShellState extends State<_SpShell> {
       case 'attendance':
         return AttendanceScreen(api: widget.api);
       case 'attdetail':
-        return AttDetailScreen(onBack: _back);
+        return AttDetailScreen(api: widget.api, onBack: _back);
       case 'proofs':
         return SpProofsScreen(api: widget.api);
       case 'student':

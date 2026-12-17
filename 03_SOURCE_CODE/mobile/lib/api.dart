@@ -1238,6 +1238,15 @@ class Api {
   /// (client-scoped). Backs the Owner "Transport" screen (J).
   Future<List<dynamic>> transportDrivers() => _schoolList('/transport/drivers');
 
+  /// PATCH /transport/drivers/:id — school admin binds a route/vehicle to ONE
+  /// driver of its OWN school (BindDriverDto {route?, vehicle?}; `null` keeps the
+  /// stored value, so this can never blank a field). Role-gated server-side
+  /// (school_admin / super_principal / admin / vice_principal) and audited as
+  /// `transport.driver.bind`. Returns the updated registry row.
+  Future<Map<String, dynamic>> bindTransportDriver(
+          String driverId, Map<String, dynamic> body) =>
+      _schoolPatch('/transport/drivers/$driverId', body);
+
   // ─── Vendor / Field-Executive (vendor-scoped) reads ────────────────────────
   //
   // These map to controller routes guarded by `@RequireScope('vendor')`, i.e.

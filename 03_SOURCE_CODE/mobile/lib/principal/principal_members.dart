@@ -703,7 +703,15 @@ class _ClassesScreenState extends State<ClassesScreen> {
   }
 }
 
-/// TRANSPORT (J): drivers & routes + LIVE GPS tracking (real `/transport/*`).
+/// TRANSPORT (J): the school's LIVE driver registry (`GET /transport/drivers`,
+/// D-80 school-authority gate) + LIVE GPS tracking (`/transport/*`).
+///
+/// Rows are the server's own registry fields (`name`, `driver_code`, `mobile`,
+/// `vehicle`, `route`, `license`, `status`, `gps_enabled`); a missing field
+/// renders `—`. There is NO route-list endpoint in the backend (the registry
+/// only carries a free-text `route` per driver), so the prototype's Routes block
+/// is an honest empty state — never sample routes. Vehicle/route assignment is a
+/// REAL `PATCH /transport/drivers/:id` (audited `transport.driver.bind`).
 class TransportScreen extends StatefulWidget {
   const TransportScreen({super.key, required this.api});
   final Api api;
@@ -712,22 +720,38 @@ class TransportScreen extends StatefulWidget {
 }
 
 class _TransportScreenState extends State<TransportScreen> {
-  // Mutable copy so assign-vehicle / assign-route update the cards live.
-  late List<Map<String, dynamic>> _drivers =
-      List<Map<String, dynamic>>.from(PrData.drivers);
+  List<Map<String, dynamic>> _drivers = const [];
+  bool _loading = true;
+  String? _error;
 
-  void _assignVehicle(String id, String vehicle) {
-    setState(() {
-      final i = _drivers.indexWhere((d) => d['id'] == id);
-      if (i >= 0) _drivers[i] = {..._drivers[i], 'vehicle': vehicle};
-    });
+  @override
+  void initState() {
+    super.initState();
+    _load();
   }
 
-  void _assignRoute(String id, String? routeId) {
+  Future<void> _load() async {
     setState(() {
-      final i = _drivers.indexWhere((d) => d['id'] == id);
-      if (i >= 0) _drivers[i] = {..._drivers[i], 'route': routeId};
+      _loading = true;
+      _error = null;
     });
+    try {
+      final rows = await widget.api.transportDrivers();
+      if (!mounted) return;
+      setState(() {
+        _drivers = [
+          for (final r in rows)
+            if (r is Map) (r).cast<String, dynamic>(),
+        ];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
   }
 
   /// LIVE GPS — push the real map (OpenStreetMap + polling), not a mock.
@@ -740,124 +764,165 @@ class _TransportScreenState extends State<TransportScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      children: [
-        SectionHead('Drivers & transport',
-            trailing: StatusChip('${_drivers.length} drivers', dot: true)),
-        Text('Driver, vehicle, route assignment; LIVE GPS tracking on a real map.',
-            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
-        Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 4),
-          child: FilledButton.icon(
-            onPressed: _openLiveGps,
-            icon: const Icon(Icons.map_outlined),
-            label: const Text('Open live GPS map'),
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          SectionHead('Drivers & transport',
+              trailing: StatusChip(
+                  _loading ? '…' : '${_drivers.length} drivers',
+                  dot: true)),
+          Text(
+              'Driver, vehicle, route assignment; LIVE GPS tracking on a real map '
+              '(GET /transport/drivers · PATCH /transport/drivers/:id).',
+              style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            child: FilledButton.icon(
+              onPressed: _openLiveGps,
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Open live GPS map'),
+            ),
           ),
-        ),
-        SectionHead('Routes'),
-        SectionCard(
-          flat: true,
-          children: [
-            for (final r in PrData.routes)
-              M3ListItem(
-                icon: Icons.route_outlined,
-                title: r['name'],
-                subtitle: '${r['bus']} · stop: ${r['stop']}',
-                tone: 2,
-                trailing: StatusChip(
-                    '${_drivers.where((d) => d['route'] == r['id']).length} driver'),
-              ),
-          ],
-        ),
-        SectionHead('Drivers'),
-        for (final d in _drivers) ...[
+          SectionHead('Routes'),
           SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(16),
+            flat: true,
             children: [
+              // The backend exposes no route LIST (only a `route` label on each
+              // driver row), so this block never invents route rows.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: cs.secondaryContainer,
-                    child: Text(m3Initials(d['name']),
-                        style: TextStyle(
-                            fontSize: M3Type.rosterName,
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSecondaryContainer)),
-                  ),
-                  const SizedBox(width: 12),
+                  Icon(Icons.route_outlined, color: cs.onSurfaceVariant, size: 20),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(d['name'],
-                            style: TextStyle(
-                                fontSize: M3Type.listTitle,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                        Text('${d['driverID']} · ${d['mobile']} · ${d['vehicle']}',
-                            style: TextStyle(
-                                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-                      ],
+                    child: Text(
+                      'No route list is exposed yet — the transport registry only '
+                      'carries a route label per driver. Each driver card below '
+                      'shows its own route.',
+                      style: TextStyle(
+                          fontSize: M3Type.small, color: cs.onSurfaceVariant),
                     ),
-                  ),
-                  PrPill(d['status']),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                StatusChip('License: ${d['license']}', dot: true),
-                StatusChip('${d['trips']} trips', dot: true),
-                StatusChip('GPS ${d['gps'] == true ? 'on' : 'off'}', dot: true),
-              ]),
-              const SizedBox(height: 10),
-              // The 6 transport actions (prototype driver-card chips).
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ActionChip(
-                    avatar: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('View'),
-                    onPressed: () => openDriverProfile(context, d),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.directions_bus_outlined, size: 18),
-                    label: const Text('Vehicle'),
-                    onPressed: () => openAssignVehicle(
-                        context, d, (v) => _assignVehicle(d['id'] as String, v)),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.route_outlined, size: 18),
-                    label: const Text('Route'),
-                    onPressed: () => openAssignRoute(
-                        context, d, (rid) => _assignRoute(d['id'] as String, rid)),
-                  ),
-                  ActionChip(
-                    avatar: Icon(Icons.my_location,
-                        size: 18, color: d['gps'] == true ? cs.primary : cs.outline),
-                    label: const Text('Live GPS'),
-                    onPressed: _openLiveGps,
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.timeline_outlined, size: 18),
-                    label: const Text('Trips'),
-                    onPressed: () => openTrips(context, d),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.groups_outlined, size: 18),
-                    label: const Text('Students'),
-                    onPressed: () => openTransportStudents(context, d),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SectionHead('Drivers'),
+          if (_loading)
+            const PrSkeletonList(rows: 3)
+          else if (_error != null)
+            PrError(message: _error!, onRetry: _load)
+          else if (_drivers.isEmpty)
+            PrEmpty(
+              icon: Icons.directions_bus_outlined,
+              title: 'No drivers yet',
+              sub: 'Drivers appear here once they are added to your school’s '
+                  'transport registry.',
+              action: PrButton('Reload', icon: Icons.refresh, onTap: _load),
+            )
+          else
+            for (final d in _drivers) ...[
+              SectionCard(
+                flat: false,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: cs.secondaryContainer,
+                        child: Text(m3Initials('${d['name'] ?? '—'}'),
+                            style: TextStyle(
+                                fontSize: M3Type.rosterName,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSecondaryContainer)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${d['name'] ?? '—'}',
+                                style: TextStyle(
+                                    fontSize: M3Type.listTitle,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface)),
+                            Text(
+                                '${d['driver_code'] ?? '—'} · '
+                                '${d['mobile'] ?? '—'} · '
+                                '${d['vehicle'] ?? '—'}',
+                                style: TextStyle(
+                                    fontSize: M3Type.listSub,
+                                    color: cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                      PrPill('${d['status'] ?? '—'}'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    StatusChip('License: ${d['license'] ?? '—'}', dot: true),
+                    StatusChip('Route: ${d['route'] ?? '—'}', dot: true),
+                    StatusChip(
+                        'GPS ${d['gps_enabled'] == true ? 'on' : 'off'}',
+                        dot: true),
+                  ]),
+                  const SizedBox(height: 10),
+                  // The 6 transport actions (prototype driver-card chips).
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ActionChip(
+                        avatar:
+                            const Icon(Icons.visibility_outlined, size: 18),
+                        label: const Text('View'),
+                        onPressed: () => openDriverProfile(context, d),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(
+                            Icons.directions_bus_outlined,
+                            size: 18),
+                        label: const Text('Vehicle'),
+                        onPressed: () =>
+                            openAssignVehicle(context, widget.api, d, _load),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.route_outlined, size: 18),
+                        label: const Text('Route'),
+                        onPressed: () =>
+                            openAssignRoute(context, widget.api, d, _load),
+                      ),
+                      ActionChip(
+                        avatar: Icon(Icons.my_location,
+                            size: 18,
+                            color: d['gps_enabled'] == true
+                                ? cs.primary
+                                : cs.outline),
+                        label: const Text('Live GPS'),
+                        onPressed: _openLiveGps,
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.timeline_outlined, size: 18),
+                        label: const Text('Trips'),
+                        onPressed: () => openTrips(context, d),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.groups_outlined, size: 18),
+                        label: const Text('Students'),
+                        onPressed: () => openTransportStudents(context, d),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
         ],
-      ],
+      ),
     );
   }
 }
