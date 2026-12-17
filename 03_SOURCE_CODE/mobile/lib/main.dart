@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'file_picker_web_register_stub.dart'
+    if (dart.library.js_interop) 'file_picker_web_register.dart';
 import 'login_screen.dart';
 import 'role_router.dart';
 
 void main() {
+  // On web, file_picker's singleton is not auto-registered (see
+  // file_picker_web_register.dart) — must happen before any picker use.
+  registerFilePickerWeb();
   runApp(const EdumIdApp());
 }
 
