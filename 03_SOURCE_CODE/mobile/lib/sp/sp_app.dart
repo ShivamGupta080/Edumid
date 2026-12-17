@@ -445,6 +445,7 @@ class _SpShellState extends State<_SpShell> {
         );
       case 'product':
         return ProductScreen(
+          api: widget.api,
           productId: _productId,
           onCheckout: () => _blockedAction(
             'Checkout',

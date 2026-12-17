@@ -1215,6 +1215,66 @@ class Api {
   /// GET /public/catalog — the product catalogue (seeded; read-only).
   Future<List<dynamic>> catalog() => _schoolList('/public/catalog');
 
+  /// GET /public/product/:id — ONE catalogue item (public.controller.ts,
+  /// `@Public()`, rate-limited). Returns `{id, sku, name, category, slug, line,
+  /// status, desc, unit, moq, rate, channel_rates, purchasable, variants:[
+  /// {name, opts:[...]}]}`. 404 `PRODUCT_NOT_FOUND` for an unknown id — the
+  /// caller renders an honest "detail not available" state, never a sample
+  /// product.
+  Future<Map<String, dynamic>> catalogProduct(String id) async {
+    final r = await _get('/public/product/${Uri.encodeComponent(id)}');
+    final body = jsonDecode(r.body);
+    if (r.statusCode == 200 && body is Map) {
+      final data = body['data'];
+      if (data is Map) return data.cast<String, dynamic>();
+    }
+    throw Exception('catalogProduct ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /client/quotes/:quoteId/accept — the school ACCEPTS a supplier quote
+  /// (orders.controller.ts `acceptQuoteForClient`, `@RequireScope('client')`).
+  /// Locks pricing and converts the quote to a print order (C36). Throws on
+  /// non-2xx with the server message, so the UI never claims an acceptance the
+  /// server did not record.
+  Future<Map<String, dynamic>> acceptClientQuote(String quoteId) async {
+    final r = await _post('/client/quotes/$quoteId/accept', <String, dynamic>{});
+    final body = jsonDecode(r.body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('acceptClientQuote ${r.statusCode} ${_errText(r)}');
+  }
+
+  /// POST /client/payments/initiate {invoice_id, amount, currency?, gateway,
+  /// gateway_ref} — records a PENDING payment intent against the caller's OWN
+  /// school invoice (finance.controller.ts `initiatePaymentForClient`). It never
+  /// marks a payment successful: only the signature-verified gateway webhook
+  /// does (C87 / BR-090). Returns `data` `{id|payment_id, status, amount,
+  /// currency, payment_link?}` (a duplicate gateway_ref returns the first row).
+  Future<Map<String, dynamic>> initiateClientPayment({
+    required String invoiceId,
+    required num amount,
+    String? currency,
+    String gatewayRef = 'razorpay',
+  }) async {
+    final r = await _post('/client/payments/initiate', <String, dynamic>{
+      'invoice_id': invoiceId,
+      'amount': amount,
+      if (currency != null && currency.isNotEmpty) 'currency': currency,
+      'gateway': 'razorpay',
+      'gateway_ref': gatewayRef,
+    });
+    final body = jsonDecode(r.body);
+    if (r.statusCode == 200 || r.statusCode == 201) {
+      final data = body is Map ? body['data'] : null;
+      if (data is Map) return data.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+    throw Exception('initiateClientPayment ${r.statusCode} ${_errText(r)}');
+  }
+
   // ─── School Owner (super_admin / platform) reads ──────────────────────────
   //
   // The Owner is a top-level (platform) role: PermissionsGuard returns true for

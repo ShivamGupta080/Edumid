@@ -31,11 +31,6 @@ const _catalog = [
   },
 ];
 
-const _invoices = [
-  {'no': 'INV-2041', 'po': 'PO-2041', 'date': '2026-11-20', 'items': 'ID Card ×120, Lanyard ×120', 'total': 8760.0, 'status': 'Unpaid'},
-  {'no': 'INV-2040', 'po': 'PO-2040', 'date': '2026-11-08', 'items': 'Card Sleeve ×300', 'total': 1800.0, 'status': 'Paid'},
-];
-
 const _quotes = [
   {'no': 'Q-7788', 'date': '2026-11-22', 'vendor': 'SmartCard Systems', 'items': 'ID Card ×200', 'total': 9000.0, 'status': 'Open'},
   {'no': 'Q-7787', 'date': '2026-11-19', 'vendor': 'TechGate Systems', 'items': 'RFID Reader ×2', 'total': 17000.0, 'status': 'Reviewed'},
@@ -257,80 +252,176 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 }
 
-/// PRODUCT: single product detail + order form.
-class ProductScreen extends StatelessWidget {
-  const ProductScreen({super.key, required this.productId, required this.onCheckout, required this.onBack});
+/// PRODUCT: single product detail (prototype `PR_screenProduct`).
+///
+/// LIVE: `GET /public/product/:id` (`Api.catalogProduct`, backend
+/// `public.controller.ts`). Only server fields are shown — rate, unit, MOQ,
+/// category/line, SKU, status, description and the variant groups. The
+/// prototype's gallery media / feature chips / lead time are NOT returned by
+/// the endpoint, so they render `—` (never a sample product, never a fake
+/// price). Unknown id or a failed read → an honest state with Retry.
+class ProductScreen extends StatefulWidget {
+  const ProductScreen({
+    super.key,
+    required this.api,
+    required this.productId,
+    required this.onCheckout,
+    required this.onBack,
+  });
+  final Api api;
   final String productId;
   final VoidCallback onCheckout;
   final VoidCallback onBack;
 
   @override
+  State<ProductScreen> createState() => _ProductScreenState();
+}
+
+class _ProductScreenState extends State<ProductScreen> {
+  Map<String, dynamic>? _p;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final p = await widget.api.catalogProduct(widget.productId);
+      if (!mounted) return;
+      setState(() {
+        _p = p;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  String _s(Object? v) {
+    if (v == null) return '—';
+    final t = '$v'.trim();
+    return t.isEmpty ? '—' : t;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final p = _catalog.firstWhere((x) => x['id'] == productId,
-        orElse: () => _catalog.first);
+    final p = _p;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        PrActionChip('Back to products', icon: Icons.arrow_back, onTap: onBack),
+        PrActionChip('Back to products', icon: Icons.arrow_back, onTap: widget.onBack),
         const SizedBox(height: 12),
-        HeroCard(
-          name: '${p['name']}',
-          subtitle: '${p['type']} · ${p['vendor']}',
-          tag: '₹${p['price']} ${p['unit']}',
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Product details',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 12),
-            PrKvTable(rows: [
-              MapEntry('Vendor', p['vendor'] as String),
-              MapEntry('Base price', '₹${p['price']} ${p['unit']}'),
-              MapEntry('MOQ', '${p['moq']}'),
-              MapEntry('Lead time', '${p['lead']} days'),
-              MapEntry('Variants', '${(p['variants'] as List).length}'),
-            ]),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Variants',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 10),
-            for (final v in (p['variants'] as List))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(Icons.sell_outlined, size: 16, color: cs.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Text(v,
-                            style: TextStyle(
-                                fontSize: M3Type.listSub, color: cs.onSurface))),
-                    Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'C75: Vendor cannot see school identity (school_name masked to school_code). C76: vendor can raise a quote before order acceptance.',
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          PrError(
+            message: 'Product detail not available from the backend '
+                '(GET /public/product/${widget.productId}). $_error',
+            onRetry: _load,
+          )
+        else if (p != null) ...[
+          HeroCard(
+            name: _s(p['name']),
+            subtitle: '${_s(p['category'])} · ${_s(p['line'])}',
+            tag: p['rate'] == null ? '—' : '₹${p['rate']} ${_s(p['unit'])}',
           ),
-        ),
-        const SizedBox(height: 12),
-        PrButton('Order this product', icon: Icons.shopping_cart_outlined, onTap: onCheckout),
+          const SizedBox(height: 16),
+          if ((p['desc'] ?? '').toString().trim().isNotEmpty) ...[
+            Text(_s(p['desc']),
+                style: TextStyle(fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+          ],
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Product details',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 12),
+              PrKvTable(rows: [
+                MapEntry('SKU', _s(p['sku'])),
+                MapEntry('Category', _s(p['category'])),
+                MapEntry('Channel', _s(p['line'])),
+                MapEntry('Status', _s(p['status'])),
+                MapEntry('Base price',
+                    p['rate'] == null ? '—' : '₹${p['rate']} ${_s(p['unit'])}'),
+                MapEntry('MOQ', _s(p['moq'])),
+                MapEntry('Lead time', '—'),
+                MapEntry('Purchasable', p['purchasable'] == true ? 'Yes' : 'No'),
+              ]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Variants',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 10),
+              if ((p['variants'] as List?)?.isNotEmpty != true)
+                Text('No variants published for this product.',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant))
+              else
+                for (final v in (p['variants'] as List))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.sell_outlined, size: 16, color: cs.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(v is Map ? _s(v['name']) : _s(v),
+                                  style: TextStyle(
+                                      fontSize: M3Type.listSub, color: cs.onSurface)),
+                              if (v is Map && (v['opts'] as List?)?.isNotEmpty == true)
+                                Text(
+                                    (v['opts'] as List)
+                                        .map((o) => '$o')
+                                        .join(' · '),
+                                    style: TextStyle(
+                                        fontSize: M3Type.tiny,
+                                        color: cs.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'C75: Vendor cannot see school identity (school_name masked to school_code). C76: vendor can raise a quote before order acceptance.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          PrButton('Add to order request',
+              icon: Icons.shopping_cart_outlined, onTap: widget.onCheckout),
+        ],
       ],
     );
   }
@@ -479,7 +570,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           for (final r in rows)
             if (r is Map)
               <String, Object>{
-                'no': '${r['invoiceNo'] ?? r['id']}',
+                'no': '${r['invoiceNo'] ?? r['invoice_no'] ?? r['id']}',
                 'po': '${r['id']}'.split('-').first.toUpperCase(),
                 'date': '${r['issuedAt'] ?? '—'}'.split('T').first,
                 'items': '${r['kind'] ?? '—'}',
@@ -501,8 +592,9 @@ class _InvoicesWrap extends StatelessWidget {
   final ValueChanged<String> onOpen;
   final List<Map<String, Object>>? rows;
 
-  List<Map<String, Object>> get _data =>
-      (rows != null && rows!.isNotEmpty) ? rows! : _invoices;
+  /// Live rows ONLY — the seeded sample invoices were removed (wave-3) so the
+  /// list can never show a fabricated INV row; empty = honest empty state.
+  List<Map<String, Object>> get _data => rows ?? const [];
 
   @override
   Widget build(BuildContext context) {
@@ -526,6 +618,12 @@ class _InvoicesWrap extends StatelessWidget {
               label: 'Total', tone: 0),
         ]),
         const SizedBox(height: 10),
+        if (_data.isEmpty)
+          const PrEmpty(
+            icon: Icons.receipt_long_outlined,
+            title: 'No invoices',
+            sub: 'Approved orders generate invoices here.',
+          ),
         for (final i in _data) ...[
           SectionCard(
             flat: false,
@@ -591,60 +689,232 @@ class _InvoicesWrap extends StatelessWidget {
   }
 }
 
-/// INVOICE: single invoice detail.
-class InvoiceScreen extends StatelessWidget {
-  const InvoiceScreen({super.key, required this.invoiceNo, required this.onBack});
+/// INVOICE: single invoice detail (prototype `PR_screenInvoice`).
+///
+/// LIVE: `GET /client/invoices` (row 32) is resolved to ONE row by
+/// `invoice_no` or `id`. Server fields: invoice_no / kind / status / amount /
+/// gst_amount / currency / issued_at / paid_amount. Line items are NOT returned
+/// by that read, so the lines block renders `—` + an honest note (never a
+/// sample line). `Pay now` posts the REAL `POST /client/payments/initiate`
+/// (pending intent only — C87: only the verified webhook can mark it paid) and
+/// surfaces exactly what the server answered.
+class InvoiceScreen extends StatefulWidget {
+  const InvoiceScreen({
+    super.key,
+    required this.api,
+    required this.invoiceNo,
+    required this.onBack,
+  });
+  final Api api;
   final String invoiceNo;
   final VoidCallback onBack;
 
   @override
+  State<InvoiceScreen> createState() => _InvoiceScreenState();
+}
+
+class _InvoiceScreenState extends State<InvoiceScreen> {
+  Map<String, dynamic>? _inv;
+  String? _error;
+  bool _loading = true;
+  bool _paying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.clientInvoices();
+      if (!mounted) return;
+      Map<String, dynamic>? hit;
+      for (final r in rows) {
+        if (r is! Map) continue;
+        final no = '${r['invoiceNo'] ?? r['invoice_no'] ?? ''}';
+        final id = '${r['id'] ?? ''}';
+        if (no == widget.invoiceNo || id == widget.invoiceNo) {
+          hit = r.cast<String, dynamic>();
+          break;
+        }
+      }
+      setState(() {
+        _inv = hit;
+        _loading = false;
+        if (hit == null) {
+          _error = 'Invoice ${widget.invoiceNo} is not in this school\'s ledger '
+              '(GET /client/invoices did not return it).';
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  num _n(Object? v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+
+  String _s(Object? v) {
+    if (v == null) return '—';
+    final t = '$v'.trim();
+    return t.isEmpty ? '—' : t;
+  }
+
+  Future<void> _pay() async {
+    final inv = _inv;
+    if (inv == null || _paying) return;
+    final amount = _payable(inv);
+    if (amount <= 0) return;
+    setState(() => _paying = true);
+    try {
+      final res = await widget.api.initiateClientPayment(
+        invoiceId: '${inv['id']}',
+        amount: amount,
+        currency: inv['currency'] as String?,
+        gatewayRef: 'mob-${DateTime.now().microsecondsSinceEpoch}',
+      );
+      if (!mounted) return;
+      setState(() => _paying = false);
+      final link = res['payment_link'];
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          'Payment intent recorded (server-confirmed): '
+          '${res['status'] ?? 'pending'} · ₹$amount'
+          '${link == null ? '' : ' · link $link'}'
+          '\nOnly the verified gateway webhook can mark it paid (C87).',
+        ),
+        duration: const Duration(seconds: 6),
+      ));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _paying = false);
+      await _showBlocked(
+        context,
+        'Payment not started',
+        'POST /client/payments/initiate did not accept this payment, so '
+            'nothing was charged.\n\n${e.toString()}\n\nThe route exists '
+            '(finance.controller.ts) but records a PENDING intent and needs '
+            'the gateway (Razorpay outbound) or a gateway_ref.',
+      );
+    }
+  }
+
+  /// The server's own due rule: `invoices.amount` − successful payments.
+  num _payable(Map<String, dynamic> inv) {
+    final due = _n(inv['amount']) - _n(inv['paid_amount']);
+    return due <= 0 ? 0 : due;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final i = _invoices.firstWhere((x) => x['no'] == invoiceNo, orElse: () => _invoices.first);
+    final inv = _inv;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        PrActionChip('Back to invoices', icon: Icons.arrow_back, onTap: onBack),
+        PrActionChip('Back to invoices', icon: Icons.arrow_back, onTap: widget.onBack),
         const SizedBox(height: 12),
-        HeroCard(
-          name: i['no'] as String,
-          subtitle: '${i['po']} · ${i['date']}',
-          tag: i['status'] as String,
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Invoice details',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 12),
-            PrKvTable(rows: [
-              MapEntry('Invoice', i['no'] as String),
-              MapEntry('Purchase order', i['po'] as String),
-              MapEntry('Date', i['date'] as String),
-              MapEntry('Items', i['items'] as String),
-              MapEntry('Total', '₹${i['total']}'),
-              MapEntry('Status', i['status'] as String),
-            ]),
-            const SizedBox(height: 12),
-            if (i['status'] == 'Unpaid')
-              PrButton('Pay now', icon: Icons.payment_outlined, onTap: () {}),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'C77: Vendor invoice → school pays. The vendor name appears only as school_code here.',
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (inv != null) ...[
+          HeroCard(
+            name: _s(inv['invoiceNo'] ?? inv['invoice_no']),
+            subtitle:
+                '${_s(inv['kind'])} · ${_s('${inv['issuedAt'] ?? inv['issued_at'] ?? '—'}'.split('T').first)}',
+            tag: _s(inv['status']),
           ),
-        ),
+          const SizedBox(height: 16),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Invoice details',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 12),
+              PrKvTable(rows: [
+                MapEntry('Invoice', _s(inv['invoiceNo'] ?? inv['invoice_no'])),
+                MapEntry('Kind', _s(inv['kind'])),
+                MapEntry('Date', _s('${inv['issuedAt'] ?? inv['issued_at'] ?? '—'}'.split('T').first)),
+                MapEntry('Currency', _s(inv['currency'])),
+                MapEntry('Status', _s(inv['status'])),
+              ]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Line items',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 6),
+              Text(
+                'GET /client/invoices returns invoice totals only — line items are '
+                'not exposed by the backend, so none are shown here.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              PrKvTable(rows: [
+                MapEntry('Subtotal', '₹${_n(inv['amount'])}'),
+                MapEntry('GST', inv['gstAmount'] == null && inv['gst_amount'] == null
+                    ? '—'
+                    : '₹${_n(inv['gstAmount'] ?? inv['gst_amount'])}'),
+                MapEntry(
+                    'Total',
+                    '₹${_n(inv['amount']) + _n(inv['gstAmount'] ?? inv['gst_amount'])}'),
+                MapEntry('Paid', '₹${_n(inv['paid_amount'])}'),
+                MapEntry(
+                    'Balance',
+                    '₹${_n(inv['amount']) + _n(inv['gstAmount'] ?? inv['gst_amount']) - _n(inv['paid_amount'])}'),
+              ]),
+              const SizedBox(height: 12),
+              if (_payable(inv) > 0)
+                PrButton(
+                    _paying ? 'Starting payment…' : 'Pay ₹${_payable(inv)} now',
+                    icon: Icons.payment_outlined,
+                    onTap: _paying ? null : _pay)
+              else
+                Text('Nothing payable through the payment route (the invoice base '
+                    'amount is settled).',
+                    style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
+            ],
+          ),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'C77: Vendor invoice → school pays. The vendor name appears only as school_code here.',
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// REQUESTS (C77 · C76).
+/// REQUESTS (C77 · C76) — prototype `PR_screenRequests`.
+///
+/// HONEST STATE (principal wave-3): the backend has NO request read. There is
+/// no `GET /client/requests` route (commerce.controller.ts serves
+/// orders/quotes/shipments/forms only) and no `requests` table read, so the
+/// static `_quotes` list is GONE. KPIs render `—` and the prototype's own empty
+/// card is shown with the missing route named. Raising a request still opens
+/// the real New-request form (which POSTs and surfaces the server answer).
 class RequestsScreen extends StatelessWidget {
   const RequestsScreen({super.key, required this.onNew});
   final VoidCallback onNew;
@@ -660,6 +930,19 @@ class _RequestsScreenWrap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    Widget kpi(String v, String l) => Expanded(
+          child: Column(
+            children: [
+              Text(v,
+                  style: TextStyle(
+                      fontSize: M3Type.kpiNumber,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface)),
+              Text(l,
+                  style: TextStyle(fontSize: M3Type.tiny, color: cs.onSurfaceVariant)),
+            ],
+          ),
+        );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -668,53 +951,30 @@ class _RequestsScreenWrap extends StatelessWidget {
         Text('C77 · C76: school raises requests; vendor can accept or raise a quote.',
             style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant)),
         const SizedBox(height: 10),
-        for (final q in _quotes) ...[
-          SectionCard(
-            flat: false,
-            padding: const EdgeInsets.all(14),
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40, height: 40, alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(Icons.help_outline_outlined, color: cs.onPrimaryContainer),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(q['no'] as String,
-                            style: TextStyle(
-                                fontSize: M3Type.listTitle,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface)),
-                        Text('${q['vendor']} · ${q['date']} · ${q['items']}',
-                            style: TextStyle(
-                                fontSize: M3Type.listSub, color: cs.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                  PrPill(q['status'] as String),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text('₹${q['total']}',
-                      style: TextStyle(
-                          fontSize: M3Type.kpiNumber, fontWeight: FontWeight.w700, color: cs.primary)),
-                  const Spacer(),
-                  PrActionChip('Quote', icon: Icons.receipt_outlined),
-                  PrActionChip('Open', icon: Icons.chevron_right),
-                ],
-              ),
-            ],
+        Row(
+          children: [
+            kpi('—', 'Awaiting you'),
+            kpi('—', 'Approved'),
+            kpi('—', 'Rejected'),
+          ],
+        ),
+        const SizedBox(height: 14),
+        PrEmpty(
+          icon: Icons.assignment_outlined,
+          title: 'No order requests',
+          sub: 'Staff and teacher requests appear here for approval.',
+          action: PrButton('Raise a request',
+              icon: Icons.shopping_bag_outlined, onTap: onNew, small: true),
+        ),
+        PrBanner(
+          icon: Icons.info_outline,
+          child: Text(
+            'The request list is not tracked yet: the backend has no '
+            '`GET /client/requests` read (commerce.controller.ts serves orders, '
+            'quotes, shipments and forms only), so no request rows can be shown.',
+            style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
           ),
-          const SizedBox(height: 10),
-        ],
+        ),
       ],
     );
   }
@@ -843,6 +1103,7 @@ class _QuotesScreenState extends State<QuotesScreen> {
           for (final r in rows)
             if (r is Map)
               <String, Object>{
+                'id': '${r['id']}',
                 'no': '${r['id']}'.split('-').first.toUpperCase(),
                 'po': '${r['projectName'] ?? '—'}',
                 'date': '${r['createdAt'] ?? '—'}'.split('T').first,
@@ -937,7 +1198,7 @@ class _QuotesWrap extends StatelessWidget {
                       style: TextStyle(
                           fontSize: M3Type.kpiNumber, fontWeight: FontWeight.w700, color: cs.primary)),
                   const Spacer(),
-                  PrButton('View', onTap: () => onOpen('${q['no']}'), small: true),
+                  PrButton('View', onTap: () => onOpen('${q['id'] ?? q['no']}'), small: true),
                 ],
               ),
             ],
@@ -949,59 +1210,208 @@ class _QuotesWrap extends StatelessWidget {
   }
 }
 
-/// QUOTE: single quote detail.
-class QuoteScreen extends StatelessWidget {
-  const QuoteScreen({super.key, required this.quoteNo, required this.onBack});
-  final String quoteNo;
+/// QUOTE: single quote detail (prototype `PR_screenQuote`).
+///
+/// LIVE: `GET /client/quotes` (row 40) resolved to ONE row by id. Server
+/// fields: id / version / status / totalAmount / currency / projectName /
+/// productKind / acceptedAt / createdAt. The supplier name, validity date,
+/// per-line quantities, GST split and note are NOT returned by that read → `—`
+/// (never a sample quote). `Accept` posts the REAL
+/// `POST /client/quotes/:id/accept` (converts the quote to a print order, C36);
+/// `Decline` is an honest block because no decline route exists.
+class QuoteScreen extends StatefulWidget {
+  const QuoteScreen({
+    super.key,
+    required this.api,
+    required this.quoteId,
+    required this.onBack,
+  });
+  final Api api;
+  final String quoteId;
   final VoidCallback onBack;
+
+  @override
+  State<QuoteScreen> createState() => _QuoteScreenState();
+}
+
+class _QuoteScreenState extends State<QuoteScreen> {
+  Map<String, dynamic>? _q;
+  String? _error;
+  bool _loading = true;
+  bool _accepting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.api.clientQuotes();
+      if (!mounted) return;
+      Map<String, dynamic>? hit;
+      for (final r in rows) {
+        if (r is Map && '${r['id']}' == widget.quoteId) {
+          hit = r.cast<String, dynamic>();
+          break;
+        }
+      }
+      setState(() {
+        _q = hit;
+        _loading = false;
+        if (hit == null) {
+          _error = 'Quote ${widget.quoteId} is not in this school\'s quote list '
+              '(GET /client/quotes did not return it).';
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  String _s(Object? v) {
+    if (v == null) return '—';
+    final t = '$v'.trim();
+    return t.isEmpty ? '—' : t;
+  }
+
+  Future<void> _accept() async {
+    final q = _q;
+    if (q == null || _accepting) return;
+    setState(() => _accepting = true);
+    try {
+      final res = await widget.api.acceptClientQuote('${q['id']}');
+      if (!mounted) return;
+      setState(() => _accepting = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          'Quote accepted (server-confirmed)'
+          '${res['orderNo'] == null ? '' : ' · order ${res['orderNo']}'}'
+          '${res['status'] == null ? '' : ' · ${res['status']}'}',
+        ),
+        duration: const Duration(seconds: 5),
+      ));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _accepting = false);
+      await _showBlocked(
+        context,
+        'Quote not accepted',
+        'POST /client/quotes/${q['id']}/accept was refused, so nothing was '
+            'converted.\n\n${e.toString()}',
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final q = _quotes.firstWhere((x) => x['no'] == quoteNo, orElse: () => _quotes.first);
+    final q = _q;
+    final st = '${q?['status'] ?? ''}'.toLowerCase();
+    final actionable = st == 'draft' || st == 'sent' || st == 'open' || st == 'reviewed';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        PrActionChip('Back to quotes', icon: Icons.arrow_back, onTap: onBack),
+        PrActionChip('Back to quotes', icon: Icons.arrow_back, onTap: widget.onBack),
         const SizedBox(height: 12),
-        HeroCard(
-          name: q['no'] as String,
-          subtitle: '${q['vendor']} · ${q['date']}',
-          tag: q['status'] as String,
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          flat: false,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Quote details',
-                style: TextStyle(
-                    fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
-            const SizedBox(height: 12),
-            PrKvTable(rows: [
-              MapEntry('Quote', q['no'] as String),
-              MapEntry('Vendor', q['vendor'] as String),
-              MapEntry('Date', q['date'] as String),
-              MapEntry('Items', q['items'] as String),
-              MapEntry('Total', '₹${q['total']}'),
-              MapEntry('Status', q['status'] as String),
-            ]),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: PrButton('Decline', onTap: () {}, outlined: true)),
-            const SizedBox(width: 8),
-            Expanded(child: PrButton('Accept', icon: Icons.check, onTap: () {})),
-          ],
-        ),
-        PrBanner(
-          icon: Icons.info_outline,
-          child: const Text(
-            'C76: Vendor can raise a quote before order acceptance; you can accept or decline it.',
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          PrError(message: _error!, onRetry: _load)
+        else if (q != null) ...[
+          HeroCard(
+            name: _s(q['id']),
+            subtitle:
+                '${_s(q['projectName'])} · ${_s('${q['createdAt'] ?? '—'}'.split('T').first)}',
+            tag: _s(q['status']),
           ),
-        ),
+          const SizedBox(height: 16),
+          SectionCard(
+            flat: false,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Quote details',
+                  style: TextStyle(
+                      fontSize: M3Type.listTitle, fontWeight: FontWeight.w600, color: cs.onSurface)),
+              const SizedBox(height: 12),
+              PrKvTable(rows: [
+                MapEntry('Quote', _s(q['id'])),
+                MapEntry('Version', _s(q['version'])),
+                MapEntry('Project', _s(q['projectName'])),
+                MapEntry('Product', _s(q['productKind'])),
+                MapEntry('Supplier', '—'),
+                MapEntry('Received', _s('${q['createdAt'] ?? '—'}'.split('T').first)),
+                MapEntry('Valid until', '—'),
+                MapEntry('Subtotal', q['totalAmount'] == null ? '—' : '₹${q['totalAmount']}'),
+                MapEntry('GST', '—'),
+                MapEntry('Total',
+                    q['totalAmount'] == null ? '—' : '₹${q['totalAmount']}'),
+                MapEntry('Currency', _s(q['currency'])),
+                MapEntry('Accepted at',
+                    _s('${q['acceptedAt'] ?? '—'}'.split('T').first)),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                'GET /client/quotes returns totals only — supplier name, per-line '
+                'quantities, the GST split and validity are not exposed.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (actionable)
+            Row(
+              children: [
+                Expanded(
+                  child: PrButton('Decline',
+                      outlined: true,
+                      onTap: () => _showBlocked(
+                            context,
+                            'Quote not declined',
+                            'There is no decline route: the backend exposes only '
+                                '`POST /client/quotes/:id/accept` '
+                                '(orders.controller.ts). A decline endpoint '
+                                '(`POST /client/quotes/:id/decline`) must be added '
+                                'before this action can work — nothing was changed.',
+                          )),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: PrButton(_accepting ? 'Accepting…' : 'Accept & create PO',
+                      icon: Icons.check, onTap: _accepting ? null : _accept),
+                ),
+              ],
+            )
+          else if (st == 'accepted')
+            PrBanner(
+              icon: Icons.check_circle_outline,
+              child: Text(
+                'Accepted · converted to a print order on '
+                '${_s('${q['acceptedAt'] ?? '—'}'.split('T').first)}. Track it '
+                'under Purchase orders.',
+                style: TextStyle(fontSize: M3Type.small, color: cs.onSurfaceVariant),
+              ),
+            ),
+          PrBanner(
+            icon: Icons.info_outline,
+            child: const Text(
+              'C76: Vendor can raise a quote before order acceptance; you can accept or decline it.',
+            ),
+          ),
+        ],
       ],
     );
   }

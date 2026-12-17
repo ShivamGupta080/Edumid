@@ -248,6 +248,7 @@ class _SchoolAppState extends State<SchoolApp> {
         );
       case 'product':
         return ProductScreen(
+          api: widget.api,
           productId: _productId,
           onCheckout: () => _blockedAction(
             'Checkout',

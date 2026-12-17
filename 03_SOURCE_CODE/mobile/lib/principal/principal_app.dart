@@ -241,6 +241,7 @@ class _PrincipalAppState extends State<PrincipalApp> {
             _go('product');
           }),
         'product' => ProductScreen(
+            api: widget.api,
             productId: _productId,
             onCheckout: () => _go('checkout'),
             onBack: _back),
@@ -255,7 +256,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
             _invoiceNo = no;
             _go('invoice');
           }),
-        'invoice' => InvoiceScreen(invoiceNo: _invoiceNo, onBack: _back),
+        'invoice' =>
+            InvoiceScreen(api: widget.api, invoiceNo: _invoiceNo, onBack: _back),
         'requests' => RequestsScreen(onNew: () => _go('newrequest')),
         'newrequest' => NewRequestScreen(api: widget.api),
         'newstudent' => NewStudentScreen(
@@ -277,7 +279,8 @@ class _PrincipalAppState extends State<PrincipalApp> {
             _quoteNo = no;
             _go('quote');
           }),
-        'quote' => QuoteScreen(quoteNo: _quoteNo, onBack: _back),
+        'quote' =>
+            QuoteScreen(api: widget.api, quoteId: _quoteNo, onBack: _back),
         _ => _HomeHost(api: widget.api, onOpen: _go),
       };
 
