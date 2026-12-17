@@ -319,9 +319,22 @@ Color stageDotColor(CardJourney j) {
 /// portal-managed (C21-C29) — the roster here is the school's real student list.
 class IdCardTrackerScreen extends StatefulWidget {
   const IdCardTrackerScreen({super.key, required this.api, this.onOpenStudent,
+      this.onEditStudent, this.teacherEndpoint = false,
       this.classFilter, this.className, this.embedded = true, this.title = 'ID Card Tracker'});
   final Api api;
   final void Function(Map<String, dynamic> student)? onOpenStudent;
+
+  /// Opens the student's editable record (PR8 / "Edit Profile"). When null the
+  /// detail card hides the Edit Profile action (a teacher scope has no
+  /// `student.edit` grant, so the button must not be a dead control).
+  final void Function(Map<String, dynamic> student)? onEditStudent;
+
+  /// Role → endpoint. This ONE tracker screen is shared by every role
+  /// (prototype: `tracker_mobile.html` embedded with `?role=<role>`):
+  ///   principal / owner / SP / VP / coordinator → GET /school/students
+  ///   teacher                                  → GET /teacher/students
+  /// Both methods already exist in `lib/api.dart`; nothing is invented here.
+  final bool teacherEndpoint;
 
   /// When set, only students of this class are shown (class-scoped roster).
   final String? classFilter;
@@ -348,12 +361,17 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   String _query = '';
   String _filter = 'all';
   String _sort = 'name';
-  String _view = 'compact'; // 'compact' | 'detail' (prototype view toggle)
+  // 'detail' | 'compact'. The prototype starts in the DETAIL CARD view
+  // (`tracker_mobile.html:796` `detailView:true`) — PR5 `data` and PR8
+  // `student` both render this tracker, so detail is the default for both.
+  String _view = 'detail';
   String? _classFilter;
   // Per-student "Send for Print" in-flight flags (student id -> true). The
   // release is POST /school/students/:id/send-print (P1-3 §20.8 / D8) — the
   // explicit school-side release the vendor card build gate requires.
   final Set<String> _sendingPrint = <String>{};
+  // Per-student "Edit Profile" PATCH in-flight flags (student id -> true).
+  final Set<String> _savingEdit = <String>{};
   // Mark-Received (per student) and Mark-Delivered (bulk) in-flight flags.
   // Mark Received = POST /orders/shipments/:id/receipt (action 'distribute',
   // level teacher) — the teacher/staff FINAL confirmation at class distribution.
@@ -391,7 +409,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final r = await widget.api.schoolStudents();
+      // Role → endpoint (no invented route): the teacher app's roster is
+      // GET /teacher/students (assigned classes only, server-scoped); every
+      // school-authority role reads the full GET /school/students roster.
+      final r = widget.teacherEndpoint
+          ? await widget.api.teacherStudents()
+          : await widget.api.schoolStudents();
       if (!mounted) return;
       setState(() {
         _items = r;
@@ -401,6 +424,79 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'Could not load the student roster.'; _loading = false; });
+    }
+  }
+
+  /// PR8 "Edit Profile" on the detail card — the prototype's edit-profile
+  /// sheet (C24: admissionNo is NEVER editable). Wired to the REAL endpoint
+  /// `PATCH /school/students/:id` (`api.updateStudent`); on success the roster
+  /// is reloaded so the card shows the server's own values. Any non-2xx throws
+  /// and surfaces the server message — never a fake "saved".
+  Future<void> _editProfile(Map<String, dynamic> m) async {
+    String s(String k) => (m[k] ?? '').toString();
+    final nameC = TextEditingController(text: s('fullName'));
+    final rollC = TextEditingController(text: s('rollNo'));
+    final guardC = TextEditingController(text: s('guardian'));
+    final bloodC = TextEditingController(text: s('bloodGroup'));
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+                controller: nameC,
+                decoration: const InputDecoration(labelText: 'Full name')),
+            const SizedBox(height: 8),
+            TextField(
+                controller: rollC,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Roll no')),
+            const SizedBox(height: 8),
+            TextField(
+                controller: guardC,
+                decoration: const InputDecoration(labelText: 'Guardian name')),
+            const SizedBox(height: 8),
+            TextField(
+                controller: bloodC,
+                decoration: const InputDecoration(labelText: 'Blood group')),
+            const SizedBox(height: 10),
+            Text('ADM ${s('admissionNo')} — admission no is never editable (C24)',
+                style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final id = s('id');
+    if (id.isEmpty) return;
+    setState(() => _savingEdit.add(id));
+    try {
+      await widget.api.updateStudent(id, {
+        'fullName': nameC.text.trim(),
+        'rollNo': int.tryParse(rollC.text.trim()) ?? 0,
+        'guardian': guardC.text.trim(),
+        'bloodGroup': bloodC.text.trim(),
+      });
+      if (!mounted) return;
+      setState(() => _savingEdit.remove(id));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Student profile updated.')));
+      await _load(); // re-read the server's own values — never echo local text
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _savingEdit.remove(id));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update the student. $e')));
     }
   }
 
@@ -943,18 +1039,29 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
     );
   }
 
-  /// Detailed student card (prototype `.card`): photo-col + live profile
-  /// fields, derived 8-stage progress + next action, honest logistics note and
-  /// the derived STATUS pill. Masked (C31) and absent (C28) fields render
-  /// honest '—' / an honest note — never invented.
+  /// Detailed student card (prototype `.card` — `tracker_mobile.html:1011`):
+  /// photo-col + live profile fields, derived 8-stage progress + next action,
+  /// honest logistics note, the derived STATUS pill, and the two actions
+  /// (Edit Profile → PATCH /school/students/:id, Send for Print →
+  /// POST /school/students/:id/send-print). This is the DEFAULT view
+  /// (prototype `detailView:true`). A field the server DTO does not project
+  /// renders an honest '—' — never invented (C28).
   Widget _detailCard(BuildContext context, ColorScheme cs, Map<String, dynamic> m,
       CardJourney j) {
     String s(dynamic v) => (v == null) ? '' : v.toString();
     final name = s(m['fullName']);
     final adm = s(m['admissionNo']);
     final cls = s(m['className']);
-    final guardian = s(m['guardian']);
+    // Prototype FORM_FIELDS order (Class · Father · Blood · DOB · Mother ·
+    // Contact · Address). `guardian` IS the school's father/guardian column;
+    // the rest are projected only once the roster DTO carries them — until
+    // then they render '—' (honest, never a sample value).
+    final father = s(m['father']).isNotEmpty ? s(m['father']) : s(m['guardian']);
+    final mother = s(m['mother']);
     final blood = s(m['bloodGroup']);
+    final dob = s(m['dateOfBirth']);
+    final contact = s(m['parentMobile']);
+    final address = s(m['address']);
     final (pb, pf) = journeyPillColors(j.kind);
     Widget fieldRow(IconData icon, String v) {
       return Padding(
@@ -1049,16 +1156,12 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
                               color: cs.onSurface)),
                       const SizedBox(height: 8),
                       fieldRow(Icons.school_outlined, cls),
-                      fieldRow(Icons.person_outline, guardian),
+                      fieldRow(Icons.person_outline, father),
                       fieldRow(Icons.bloodtype_outlined, blood),
-                      const SizedBox(height: 2),
-                      // C31: DOB / Father / Mother / Contact / Address are
-                      // masked from the school app — honest, not invented.
-                      Text(
-                          'DOB · Father · Mother · Contact · Address — masked '
-                          'from the school app (C31)',
-                          style: TextStyle(
-                              fontSize: 9, color: cs.onSurfaceVariant)),
+                      fieldRow(Icons.cake_outlined, dob),
+                      fieldRow(Icons.person_outline, mother),
+                      fieldRow(Icons.phone_outlined, contact),
+                      fieldRow(Icons.place_outlined, address),
                     ],
                   ),
                 ),
@@ -1125,6 +1228,26 @@ class _IdCardTrackerScreenState extends State<IdCardTrackerScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            // Edit Profile (REAL API): PATCH /school/students/:id (C24 —
+            // admissionNo never editable). Hidden for a scope without
+            // `student.edit` (teacher) so the button is never a dead control.
+            if (widget.onEditStudent != null)
+              OutlinedButton.icon(
+                onPressed: _savingEdit.contains((m['id'] ?? '').toString())
+                    ? null
+                    : () => _editProfile(m),
+                icon: _savingEdit.contains((m['id'] ?? '').toString())
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit Profile'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 42),
+                ),
+              ),
+            if (widget.onEditStudent != null) const SizedBox(height: 8),
             // Send for Print (REAL API): POST /school/students/:id/send-print.
             // This is the school's explicit release the vendor card-build gate
             // (cards.buildCard) requires (P1-3 §20.8 / D8). Disabled once the

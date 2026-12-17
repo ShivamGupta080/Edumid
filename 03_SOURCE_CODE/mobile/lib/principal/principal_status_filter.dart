@@ -169,6 +169,7 @@ class _StatusFilterScreenState extends State<StatusFilterScreen> {
             classFilter: widget.classFilter,
             className: widget.className,
             onOpenStudent: widget.onOpenItem,
+            onEditStudent: widget.onOpenItem,
           ),
         ));
         return;
