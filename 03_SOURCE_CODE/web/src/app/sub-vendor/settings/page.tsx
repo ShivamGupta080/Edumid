@@ -41,7 +41,7 @@ export default function SVSettingsPage() {
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const [auditErr, setAuditErr] = useState<{ status?: number; message: string } | null>(null);
+  const [auditErr, setAuditErr] = useState<{ status?: number; code?: string; message: string } | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -202,14 +202,20 @@ export default function SVSettingsPage() {
         <SvTableHead title="Activity log" chip="locked" tone="warn" />
         <SvLocked
           title={
-            auditErr?.status === 403
-              ? `GET /audit → 403 · ${auditErr.message}`
+            auditErr?.status
+              ? `GET /audit → ${auditErr.status}${auditErr.code ? ` ${auditErr.code}` : ''} · ${auditErr.message}`
               : auditErr
                 ? `GET /audit failed · ${auditErr.message}`
                 : 'Loading activity log…'
           }
-          reason="The audit route exists but this role is missing report.view_scoped (permission-seed gap on the backend). The activity log cannot be read, so no event row is invented."
-          who="Needs report.view_scoped"
+          reason={
+            auditErr?.code === 'SCOPE'
+              ? `The real cause: GET /audit requires the platform scope, and this account has no tenant scope — the scope guard refuses it (403 ${auditErr.code} · "${auditErr.message}") before any permission check. Secondary note: this role also does not hold report.view_scoped. The activity log cannot be read, so no event row is invented.`
+              : auditErr
+                ? `The read was refused with ${auditErr.status ?? 'an error'}${auditErr.code ? ` ${auditErr.code}` : ''} · ${auditErr.message}. No event row is invented.`
+                : 'Loading activity log…'
+          }
+          who={auditErr?.code === 'SCOPE' ? 'Needs platform scope' : 'Needs report.view_scoped'}
         />
 
         <SvBanner

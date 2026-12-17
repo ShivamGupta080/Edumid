@@ -22,18 +22,24 @@ import {
  * editor: GET /api/designs — note the double prefix, the real path is
  * /api/v1/api/designs (design.controller.ts is @Controller() + 'api/designs').
  *
- * change-requests + batches are 403 for vendor_admin: the routes exist but the
- * permission seed is missing design.change.list / design.batch.list. Both are
- * rendered as an honest locked panel naming the missing permission — never a
- * dead tab and never an empty "0 rows" lie.
+ * change-requests + batches are permission-gated by the backend
+ * (design.change.list / design.batch.list, scope vendor|campus). The state
+ * starts as null = "not answered yet"; the panel is only locked when the call
+ * actually failed (403/404), with the reason taken from the response. A 200
+ * with zero rows renders an honest empty table — never a fake "locked" chip
+ * and never an invented row.
  */
+
+type Row = Record<string, unknown>;
 
 export default function SVDesignStudioPage() {
   const [designs, setDesigns] = useState<SvDesign[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const [crErr, setCrErr] = useState<{ status?: number; message: string } | null>(null);
-  const [batchErr, setBatchErr] = useState<{ status?: number; message: string } | null>(null);
+  const [cr, setCr] = useState<Row[] | null>(null);
+  const [bat, setBat] = useState<Row[] | null>(null);
+  const [crErr, setCrErr] = useState<{ status?: number; code?: string; message: string } | null>(null);
+  const [batchErr, setBatchErr] = useState<{ status?: number; code?: string; message: string } | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -48,9 +54,19 @@ export default function SVDesignStudioPage() {
       .catch((e) => setErr(reasonOf(e).message))
       .finally(() => setLoading(false));
 
-    svFinanceApi.designChangeRequests(token).catch((e) => setCrErr(reasonOf(e)));
-    svFinanceApi.designBatches(token).catch((e) => setBatchErr(reasonOf(e)));
+    svFinanceApi
+      .designChangeRequests(token)
+      .then((r) => setCr(r.data ?? []))
+      .catch((e) => setCrErr(reasonOf(e)));
+    svFinanceApi
+      .designBatches(token)
+      .then((r) => setBat(r.data ?? []))
+      .catch((e) => setBatchErr(reasonOf(e)));
   }, []);
+
+  /* chip: open (real count) when the read answered, locked when it failed. */
+  const chipOf = (rows: Row[] | null, failed: boolean, label: string) =>
+    failed ? 'locked' : rows === null ? '…' : `${rows.length} ${label}`;
 
   return (
     <div>
@@ -127,31 +143,138 @@ export default function SVDesignStudioPage() {
           </table>
         </div>
 
-        <SvTableHead title="Change requests" chip="locked" tone="warn" />
-        <SvLocked
-          title={
-            crErr?.status === 403
-              ? `GET /api/change-requests → 403 · ${crErr.message}`
-              : crErr
-                ? `GET /api/change-requests failed · ${crErr.message}`
-                : 'Loading change requests…'
-          }
-          reason="The endpoint exists, but this role (vendor_admin) is missing the permission design.change.list. This is a permission-seed gap on the backend, not a missing route — the list cannot be read or shown, so nothing is faked."
-          who="Needs design.change.list"
+        <SvTableHead
+          title="Change requests"
+          chip={chipOf(cr, !!crErr, 'requests')}
+          tone={crErr ? 'warn' : undefined}
         />
+        {crErr ? (
+          <SvLocked
+            title={
+              crErr.status
+                ? `GET /api/change-requests → ${crErr.status}${crErr.code ? ` ${crErr.code}` : ''} · ${crErr.message}`
+                : `GET /api/change-requests failed · ${crErr.message}`
+            }
+            reason={`The backend refused the read: ${crErr.message}. No change-request row can be shown, so none is invented.`}
+            who={crErr.status === 403 ? 'Needs design.change.list' : 'Read failed'}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Proof</th>
+                  <th>Scope</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Decision</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cr === null ? (
+                  <tr>
+                    <td colSpan={6} className="cell-sub">
+                      Loading…
+                    </td>
+                  </tr>
+                ) : cr.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="cell-sub">
+                      No change request in my scope — GET /api/change-requests returned 0 rows.
+                    </td>
+                  </tr>
+                ) : (
+                  cr.map((c) => (
+                    <tr key={String(c.id)}>
+                      <td className="cell-sub num">{String(c.id).slice(0, 8)}</td>
+                      <td className="cell-sub num">{String(c.proof_id ?? '—').slice(0, 8)}</td>
+                      <td className="cell-sub">{String(c.scope ?? '—')}</td>
+                      <td>
+                        <div className="cell-main">{String(c.reason ?? '—')}</div>
+                      </td>
+                      <td>
+                        <SvChip tone={String(c.status) === 'pending' ? 'warn' : ''}>
+                          {String(c.status ?? '—')}
+                        </SvChip>
+                      </td>
+                      <td className="cell-sub num">
+                        {c.decision_at ? svDate(String(c.decision_at)) : '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        <SvTableHead title="Production batches" chip="locked" tone="warn" />
-        <SvLocked
-          title={
-            batchErr?.status === 403
-              ? `GET /api/batches → 403 · ${batchErr.message}`
-              : batchErr
-                ? `GET /api/batches failed · ${batchErr.message}`
-                : 'Loading batches…'
-          }
-          reason="The endpoint exists, but this role is missing design.batch.list — the batch list stays locked until the permission is granted in the backend seed."
-          who="Needs design.batch.list"
+        <SvTableHead
+          title="Production batches"
+          chip={chipOf(bat, !!batchErr, 'batches')}
+          tone={batchErr ? 'warn' : undefined}
         />
+        {batchErr ? (
+          <SvLocked
+            title={
+              batchErr.status
+                ? `GET /api/batches → ${batchErr.status}${batchErr.code ? ` ${batchErr.code}` : ''} · ${batchErr.message}`
+                : `GET /api/batches failed · ${batchErr.message}`
+            }
+            reason={`The backend refused the read: ${batchErr.message}. No batch row can be shown, so none is invented.`}
+            who={batchErr.status === 403 ? 'Needs design.batch.list' : 'Read failed'}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Batch</th>
+                  <th>Proof</th>
+                  <th>Sheets</th>
+                  <th>Cards</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Released</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bat === null ? (
+                  <tr>
+                    <td colSpan={7} className="cell-sub">
+                      Loading…
+                    </td>
+                  </tr>
+                ) : bat.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="cell-sub">
+                      No production batch in my scope — GET /api/batches returned 0 rows.
+                    </td>
+                  </tr>
+                ) : (
+                  bat.map((b) => (
+                    <tr key={String(b.id)}>
+                      <td>
+                        <div className="cell-main num">{String(b.batch_no ?? '—')}</div>
+                        <div className="cell-sub num">{String(b.id).slice(0, 8)}</div>
+                      </td>
+                      <td className="cell-sub num">{String(b.proof_id ?? '—').slice(0, 8)}</td>
+                      <td className="cell-sub num">{String(b.sheet_count ?? '—')}</td>
+                      <td className="cell-sub num">{String(b.card_count ?? '—')}</td>
+                      <td>
+                        <SvChip tone={String(b.status) === 'released' ? 'primary' : 'warn'}>
+                          {String(b.status ?? '—')}
+                        </SvChip>
+                      </td>
+                      <td className="cell-sub num">{svDate(b.created_at as string | null)}</td>
+                      <td className="cell-sub num">{b.released_at ? svDate(String(b.released_at)) : '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <div className="card">
           <div className="empty">
